@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -68,7 +69,6 @@ export default function TablaViaticosPage() {
   const [editingMunicipio, setEditingMunicipio] = useState<any | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [showNewMunicipioInput, setShowNewMunicipioInput] = useState(false);
-  const [editMode, setEditMode] = useState(false);
 
   // State for special rates modal
   const [isRatesModalOpen, setIsRatesModalOpen] = useState(false);
@@ -400,10 +400,6 @@ export default function TablaViaticosPage() {
                 <div className="space-y-1"><CardTitle>Tarifas de Transporte y Viáticos Intermunicipales</CardTitle><CardDescription>Valores de referencia para los desplazamientos entre municipios.</CardDescription></div>
                 <div className="flex w-full sm:w-auto items-center gap-2">
                     <div className="relative flex-grow sm:flex-grow-0 sm:w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar municipio..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-9"/></div>
-                     <div className="flex items-center space-x-2">
-                        <Switch id="edit-mode" checked={editMode} onCheckedChange={setEditMode} />
-                        <Label htmlFor="edit-mode" className="text-sm whitespace-nowrap">Editar Tabla</Label>
-                    </div>
                 </div>
             </CardHeader>
             <CardContent>
@@ -414,7 +410,7 @@ export default function TablaViaticosPage() {
                         {Object.keys(groupedData).length > 0 ? (
                             Object.entries(groupedData).map(([sectionName, items]) => (
                                 <React.Fragment key={sectionName}>
-                                    <TableRow><TableCell colSpan={cities.length * 3 + 1} className="sticky left-0 bg-gray-50 dark:bg-gray-700 font-bold border p-2">{sectionName}</TableCell></TableRow>
+                                    <TableRow><TableCell colSpan={cities.length * 3 + 1} className="sticky left-0 bg-gray-50 dark:bg-card font-bold border p-2">{sectionName}</TableCell></TableRow>
                                     {items.map(item => (
                                     <TableRow key={item.id || item.municipio}>
                                         <TableCell className="sticky left-0 bg-white dark:bg-card border p-2 font-medium relative group">
@@ -424,7 +420,7 @@ export default function TablaViaticosPage() {
                                         const rates = item[city] || [0,0,0];
                                         return (<React.Fragment key={`${item.id || item.municipio}-${city}`}>
                                             {[0, 1, 2].map(index => (
-                                                <TableCell key={index} className="border p-0 text-right" onClick={() => editMode && item.id && setEditingCell({ id: item.id, city, index })}>
+                                                <TableCell key={index} className="border p-0 text-right">
                                                     {editingCell?.id === item.id && editingCell?.city === city && editingCell?.index === index ? (
                                                         <Input type="text" defaultValue={rates[index]} autoFocus onBlur={(e) => handleCellUpdate(item.id, city, index, e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-input focus-visible:ring-1 focus-visible:ring-blue-500" />
                                                     ) : ( <div className="px-2 py-2 h-10 w-full">{formatCurrency(rates[index])}</div> )}
