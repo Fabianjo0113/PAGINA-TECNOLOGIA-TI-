@@ -86,7 +86,7 @@ export async function savePlantaPersonal(data: PlantaPersonalData): Promise<{ id
 export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<{ success: boolean; error?: string; createdCount?: number; updatedCount?: number; }> {
     let createdCount = 0;
     let updatedCount = 0;
-    const BATCH_SIZE = 499; // Firestore batch limit is 500 operations
+    const BATCH_SIZE = 499;
 
     try {
         const personalCollection = collection(db, 'planta-personal');
@@ -105,40 +105,33 @@ export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<
             const chunk = data.slice(i, i + BATCH_SIZE);
 
             for (const record of chunk) {
-                if (!record || typeof record !== 'object') {
-                    console.warn("Skipping invalid record for import (not an object):", record);
+                const validation = PlantaPersonalSchema.safeParse(record);
+                if (!validation.success) {
+                    console.warn("Skipping invalid record for import:", validation.error);
                     continue;
                 }
 
-                const validation = PlantaPersonalSchema.safeParse(record);
-
-                if (validation.success) {
-                    const payload = {
-                        ...validation.data,
-                        fechaContrato: validation.data.fechaContrato ? Timestamp.fromDate(new Date(validation.data.fechaContrato)) : null,
-                        fechaVencimiento: validation.data.fechaVencimiento ? Timestamp.fromDate(new Date(validation.data.fechaVencimiento)) : null,
-                    };
-                    
-                    const identificacion = payload.identificacion?.trim().toLowerCase();
-                    
-                    if (!identificacion) {
-                        console.warn("Skipping record without 'identificacion':", payload);
-                        continue;
-                    }
-                    
-                    const existingDocId = existingIdentificaciones.get(identificacion);
-
-                    if (existingDocId) {
-                        const docRef = doc(personalCollection, existingDocId);
-                        batch.update(docRef, { ...payload, updatedAt: Timestamp.now() });
-                        updatedCount++;
-                    } else {
-                        const newDocRef = doc(personalCollection);
-                        batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
-                        createdCount++;
-                    }
+                const payload = {
+                    ...validation.data,
+                    fechaContrato: validation.data.fechaContrato ? Timestamp.fromDate(new Date(validation.data.fechaContrato)) : null,
+                    fechaVencimiento: validation.data.fechaVencimiento ? Timestamp.fromDate(new Date(validation.data.fechaVencimiento)) : null,
+                };
+                
+                const identificacion = payload.identificacion?.trim().toLowerCase();
+                if (!identificacion) {
+                    console.warn("Skipping record without 'identificacion':", payload);
+                    continue;
+                }
+                
+                const existingDocId = existingIdentificaciones.get(identificacion);
+                if (existingDocId) {
+                    const docRef = doc(personalCollection, existingDocId);
+                    batch.update(docRef, { ...payload, updatedAt: Timestamp.now() });
+                    updatedCount++;
                 } else {
-                    console.warn("Skipping invalid record for import:", validation.error);
+                    const newDocRef = doc(personalCollection);
+                    batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
+                    createdCount++;
                 }
             }
             await batch.commit();

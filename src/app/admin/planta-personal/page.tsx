@@ -114,6 +114,7 @@ export default function PlantaPersonalPage() {
         Papa.parse<any>(file, {
             header: true,
             skipEmptyLines: true,
+            transformHeader: header => header.trim().toLowerCase(),
             complete: async (results) => {
                 if (results.errors.length) {
                     toast({ title: "Error de Importación", description: `Error al leer CSV: ${results.errors[0].message}`, variant: "destructive" });
@@ -123,7 +124,7 @@ export default function PlantaPersonalPage() {
 
                 try {
                     const dataToImport: PlantaPersonalData[] = results.data.map(row => ({
-                        identificacion: row['identificación'] || '', // Corrected field name
+                        identificacion: row['identificación'] || '',
                         nombres: row['nombres'] || '',
                         apellidos: row['apellidos'] || '',
                         tipoContrato: row['tipo_contrato'] || '',
@@ -136,39 +137,29 @@ export default function PlantaPersonalPage() {
                         correo: row['correo'] || '',
                     }));
 
-                    const BATCH_SIZE = 100;
-                    let createdCount = 0;
-                    let updatedCount = 0;
-
-                    for (let i = 0; i < dataToImport.length; i += BATCH_SIZE) {
-                        const batchData = dataToImport.slice(i, i + BATCH_SIZE);
-                        const result = await importPlantaPersonal(batchData);
-                        
-                        if (!result.success) {
-                            throw new Error(result.error || `Error en el lote que comienza en la fila ${i + 2}.`);
+                    const result = await importPlantaPersonal(dataToImport);
+                    
+                    if (result.success) {
+                        let description = 'Proceso de importación finalizado.';
+                        if ((result.createdCount || 0) > 0 && (result.updatedCount || 0) > 0) {
+                            description = `Se crearon ${result.createdCount} nuevos registros y se actualizaron ${result.updatedCount}.`;
+                        } else if ((result.createdCount || 0) > 0) {
+                            description = `${result.createdCount} nuevos registros fueron importados.`;
+                        } else if ((result.updatedCount || 0) > 0) {
+                            description = `${result.updatedCount} registros existentes fueron actualizados.`;
+                        } else {
+                            description = 'No se realizaron cambios. Los datos pueden estar ya actualizados.';
                         }
-                        
-                        createdCount += result.createdCount || 0;
-                        updatedCount += result.updatedCount || 0;
-                        setImportProgress(((i + batchData.length) / dataToImport.length) * 100);
-                    }
-
-                    let description = '';
-                    if (createdCount > 0 && updatedCount > 0) {
-                        description = `Se crearon ${createdCount} nuevos registros y se actualizaron ${updatedCount}.`;
-                    } else if (createdCount > 0) {
-                        description = `${createdCount} nuevos registros fueron importados.`;
-                    } else if (updatedCount > 0) {
-                        description = `${updatedCount} registros existentes fueron actualizados.`;
+                         toast({ title: "Importación Completa", description });
+                         fetchPersonal();
                     } else {
-                        description = 'No se realizaron cambios. Los datos pueden estar ya actualizados.';
+                         toast({ title: "Error de Importación", description: result.error || "No se pudo procesar el archivo.", variant: "destructive" });
                     }
-                    toast({ title: "Importación Completa", description });
-                    fetchPersonal();
 
                 } catch (error: any) {
                     toast({ title: "Error de Importación", description: error.message || "No se pudo procesar el archivo.", variant: "destructive" });
                 } finally {
+                    setImportProgress(100);
                     setTimeout(() => setIsImporting(false), 1500);
                 }
             },
@@ -341,12 +332,12 @@ export default function PlantaPersonalPage() {
               </AlertDialogContent>
             </AlertDialog>
 
-            <Dialog open={isImporting} onOpenChange={setIsImporting}>
-              <DialogContent onInteractOutside={(e) => e.preventDefault()}>
+            <Dialog open={isImporting}>
+              <DialogContent onInteractOutside={(e) => e.preventDefault()} hideCloseButton>
                 <DialogHeader>
                   <DialogTitle>Importando Archivo</DialogTitle>
                   <DialogDescription>
-                    Cargando <span className="font-semibold text-primary">{importFileName}</span>... por favor espere.
+                    Procesando <span className="font-semibold text-primary">{importFileName}</span>... por favor espere.
                   </DialogDescription>
                 </DialogHeader>
                 <div className="space-y-2 py-4">
