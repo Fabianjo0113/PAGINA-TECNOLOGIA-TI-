@@ -111,6 +111,7 @@ export default function TablaViaticosPage() {
       const selectedData = data.find(item => item.municipio === value);
       if (selectedData) {
         setEditingMunicipio(selectedData);
+        // Find a representative rate to populate the form, prefer a specific hub or the first available
         const firstCityWithRates = cities.find(city => selectedData[city] && selectedData[city].length === 3);
         const baseRates = firstCityWithRates ? selectedData[firstCityWithRates] : [0, 0, 0];
         
@@ -184,30 +185,46 @@ export default function TablaViaticosPage() {
   };
 
   const handleSaveMunicipio = async (formData: NewMunicipioFormValues) => {
+    const isUpdate = !!formData.id;
     const finalMunicipioName = formData.municipio === 'otro' ? formData.nuevoMunicipio! : formData.municipio;
 
-    const payload: any = {
+    const basePayload: any = {
         municipio: finalMunicipioName,
         section: formData.section,
     };
+
+    let payload: any = {};
     
-    cities.forEach(city => {
-        payload[city] = [formData.pernoctado || 0, formData.sinPernotar || 0, formData.transporte || 0];
-    });
-    
-    const result = formData.id
-      ? await updateViaticoData(formData.id, payload)
+    // If updating, preserve existing city rates and only apply new base rates where missing
+    if (isUpdate) {
+        const existingData = data.find(item => item.id === formData.id);
+        payload = { ...existingData, ...basePayload };
+        cities.forEach(city => {
+            // If a city's rate array doesn't exist or is incomplete, create it with base values
+            if (!payload[city] || !Array.isArray(payload[city]) || payload[city].length < 3) {
+                 payload[city] = [formData.pernoctado || 0, formData.sinPernotar || 0, formData.transporte || 0];
+            }
+        });
+    } else {
+        // If creating new, apply base rates to all cities
+        payload = { ...basePayload };
+        cities.forEach(city => {
+            payload[city] = [formData.pernoctado || 0, formData.sinPernotar || 0, formData.transporte || 0];
+        });
+    }
+
+    const result = isUpdate
+      ? await updateViaticoData(formData.id!, payload)
       : await addViaticoMunicipio(payload);
 
     if (result.success) {
-        toast({ title: `Municipio ${formData.id ? 'Actualizado' : 'Agregado'}`, description: `${finalMunicipioName} ha sido ${formData.id ? 'actualizado' : 'añadido'}.` });
+        toast({ title: `Municipio ${isUpdate ? 'Actualizado' : 'Agregado'}`, description: `${finalMunicipioName} ha sido ${isUpdate ? 'actualizado' : 'añadido'}.` });
         fetchData();
-        setEditingMunicipio(null);
-        form.reset({ id: undefined, municipio: '', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 });
+        setIsMunicipioModalOpen(false); // Close modal on success
     } else {
         toast({ title: "Error", description: result.error, variant: "destructive" });
     }
-  };
+};
 
   const handleDeleteMunicipio = async () => {
     if (!deletingId) return;
