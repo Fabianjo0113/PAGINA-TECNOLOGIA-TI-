@@ -23,20 +23,35 @@ export default function EditPlantaPersonalPage() {
   const [loadingData, setLoadingData] = useState(true);
 
   useEffect(() => {
+    // This effect will only run on the client side, after the component has mounted
+    // and the `id` from `useParams` is available.
+    if (!id) {
+      // If there's no ID even on the client, show a loading or error state, but don't call notFound() directly
+      // as it might be a temporary state during rendering.
+      setLoadingData(false); // Stop loading, let the component render its empty/error state
+      return;
+    }
+
     async function fetchPersonal() {
-      const personal = await getPlantaPersonalById(id);
-      if (!personal) {
-        notFound();
-      } else {
-        setInitialData(personal);
+      try {
+        const personal = await getPlantaPersonalById(id);
+        if (!personal) {
+          // If not found after a valid fetch attempt, then redirect.
+          toast({ title: "Error", description: "Registro no encontrado.", variant: "destructive" });
+          router.push('/admin/planta-personal');
+        } else {
+          setInitialData(personal);
+        }
+      } catch (error) {
+        toast({ title: "Error", description: "No se pudieron cargar los datos.", variant: "destructive" });
+        router.push('/admin/planta-personal');
+      } finally {
+        setLoadingData(false);
       }
-      setLoadingData(false);
     }
     
-    if (id) {
-        fetchPersonal();
-    }
-  }, [id, notFound]);
+    fetchPersonal();
+  }, [id, router, toast]);
 
   const handleSubmit = async (data: PlantaPersonalData) => {
     setIsLoading(true);
@@ -94,3 +109,4 @@ export default function EditPlantaPersonalPage() {
     </div>
   );
 }
+
