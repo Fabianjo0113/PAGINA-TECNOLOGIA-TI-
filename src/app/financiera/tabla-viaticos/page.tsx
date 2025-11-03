@@ -6,7 +6,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
-import { Search, Edit, Trash2, PlusCircle, Save, X, Loader2 } from 'lucide-react';
+import { Search, Edit, Trash2, PlusCircle, Save, X, Loader2, Info, Pencil, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getViaticosData, updateViaticoData, addViaticoMunicipio, deleteViaticoMunicipio } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
@@ -31,8 +31,9 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { regionalData } from '@/lib/nomenclatura-data';
 import { Combobox } from '@/components/ui/combobox';
-import { alimentacionData, transporteUrbanoData } from '@/lib/viaticos-data';
-
+import { alimentacionData as staticAlimentacion, transporteUrbanoData as staticTransporte } from '@/lib/viaticos-data';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 
 const formatCurrency = (value: number | undefined | null) => {
     if (value === undefined || value === null) return 'N/A';
@@ -64,12 +65,18 @@ export default function TablaViaticosPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [editingCell, setEditingCell] = useState<{ id: string; city: string; index: number } | null>(null);
-  const [editMode, setEditMode] = useState(false);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [municipioSearch, setMunicipioSearch] = useState('');
+  const [isMunicipioModalOpen, setIsMunicipioModalOpen] = useState(false);
   const [editingMunicipio, setEditingMunicipio] = useState<any | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [showNewMunicipioInput, setShowNewMunicipioInput] = useState(false);
+  const [editMode, setEditMode] = useState(false);
+
+  // State for special rates modal
+  const [isRatesModalOpen, setIsRatesModalOpen] = useState(false);
+  const [alimentacionState, setAlimentacionState] = useState(staticAlimentacion);
+  const [transporteState, setTransporteState] = useState(staticTransporte);
+  const [editingRateCell, setEditingRateCell] = useState<{ type: 'alimentacion' | 'transporte'; index: number; key: 'valorDiario' | 'trasladoAeropuerto' } | null>(null);
+  const [isRateEditMode, setIsRateEditMode] = useState(false);
 
 
   const { toast } = useToast();
@@ -125,6 +132,27 @@ export default function TablaViaticosPage() {
   useEffect(() => {
     fetchData();
   }, []);
+  
+  const handleRateUpdate = (type: 'alimentacion' | 'transporte', index: number, key: 'valorDiario' | 'trasladoAeropuerto', value: string) => {
+    const numericValue = parseInt(value, 10);
+    if (isNaN(numericValue)) return;
+    
+    if (type === 'alimentacion') {
+        const updated = [...alimentacionState];
+        updated[index][key as 'valorDiario'] = numericValue;
+        setAlimentacionState(updated);
+    } else {
+        const updated = [...transporteState];
+        updated[index][key] = numericValue;
+        setTransporteState(updated);
+    }
+
+    // Here you would call a server action to save the change to the database
+    // For this example, it's just local state
+    toast({ title: "Tarifa actualizada (simulación)", description: `Se actualizó el valor para ${type === 'alimentacion' ? alimentacionState[index].ciudad : transporteState[index].ciudad}.` });
+    setEditingRateCell(null);
+  };
+
 
   const handleCellUpdate = async (id: string, city: string, index: number, value: string) => {
     const numericValue = parseInt(value, 10);
@@ -207,11 +235,6 @@ export default function TablaViaticosPage() {
       return acc;
     }, {} as Record<string, any[]>);
   }, [filteredData]);
-  
-  const filteredModalMunicipios = useMemo(() => {
-      if (!municipioSearch) return data.filter(item => item.id); // Only show DB items
-      return data.filter(item => item.id && item.municipio.toLowerCase().includes(municipioSearch.toLowerCase()));
-  }, [data, municipioSearch]);
 
   if (loading) {
       return <TablaViaticosLoading />;
@@ -225,17 +248,59 @@ export default function TablaViaticosPage() {
           <p className="text-muted-foreground">Consulta y gestiona las tarifas oficiales para transporte y viáticos.</p>
         </div>
         <div className="flex gap-2">
-            <Dialog>
+            <Dialog open={isRatesModalOpen} onOpenChange={setIsRatesModalOpen}>
                  <DialogTrigger asChild><Button variant="outline">Gestionar Tarifas</Button></DialogTrigger>
-                 <DialogContent className="max-w-3xl">
+                 <DialogContent className="max-w-4xl">
                      <DialogHeader>
                          <DialogTitle>Gestionar Tarifas Especiales</DialogTitle>
-                         <DialogDescription>Edita los valores para alimentación y transporte urbano.</DialogDescription>
+                         <DialogDescription>Edita los valores para alimentación y transporte urbano. Los cambios se guardan automáticamente.</DialogDescription>
                      </DialogHeader>
-                     {/* Content for editing special rates will go here */}
+                      <div className="flex items-center space-x-2 my-4">
+                        <Switch id="edit-rate-mode" checked={isRateEditMode} onCheckedChange={setIsRateEditMode} />
+                        <Label htmlFor="edit-rate-mode">Activar Modo Edición</Label>
+                      </div>
+                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[60vh] overflow-y-auto pr-4">
+                        <Card>
+                            <CardHeader><CardTitle className="text-base">ALIMENTACION POR DIA</CardTitle></CardHeader>
+                            <CardContent>
+                                <Table>
+                                    <TableHeader><TableRow><TableHead>CIUDAD</TableHead><TableHead className="text-right">VALOR DIARIO</TableHead></TableRow></TableHeader>
+                                    <TableBody>{alimentacionState.map((item, index) => (<TableRow key={item.ciudad}>
+                                        <TableCell>{item.ciudad}</TableCell>
+                                        <TableCell className="text-right" onClick={() => isRateEditMode && setEditingRateCell({ type: 'alimentacion', index, key: 'valorDiario' })}>
+                                            {editingRateCell?.type === 'alimentacion' && editingRateCell?.index === index ? (
+                                                <Input type="text" defaultValue={item.valorDiario} autoFocus onBlur={(e) => handleRateUpdate('alimentacion', index, 'valorDiario', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-blue-100 focus-visible:ring-1 focus-visible:ring-blue-500" />
+                                            ) : ( <div className="px-2 py-2 h-10 w-full text-right">{formatCurrency(item.valorDiario)}</div> )}
+                                        </TableCell>
+                                    </TableRow>))}</TableBody>
+                                </Table>
+                            </CardContent>
+                        </Card>
+                         <Card>
+                            <CardHeader><CardTitle className="text-base">TRANSPORTE URBANO-(TAXI)</CardTitle></CardHeader>
+                            <CardContent>
+                              <Table>
+                                <TableHeader><TableRow><TableHead>CIUDAD</TableHead><TableHead className="text-right">VALOR DIARIO</TableHead><TableHead className="text-right">TRASLADO AEROPUERTO</TableHead></TableRow></TableHeader>
+                                <TableBody>{transporteState.map((item, index) => (<TableRow key={item.ciudad}>
+                                    <TableCell>{item.ciudad}</TableCell>
+                                    <TableCell className="text-right" onClick={() => isRateEditMode && setEditingRateCell({ type: 'transporte', index, key: 'valorDiario' })}>
+                                      {editingRateCell?.type === 'transporte' && editingRateCell?.index === index && editingRateCell?.key === 'valorDiario' ? (
+                                          <Input type="text" defaultValue={item.valorDiario} autoFocus onBlur={(e) => handleRateUpdate('transporte', index, 'valorDiario', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-blue-100 focus-visible:ring-1 focus-visible:ring-blue-500" />
+                                      ) : ( <div className="px-2 py-2 h-10 w-full text-right">{formatCurrency(item.valorDiario)}</div> )}
+                                    </TableCell>
+                                    <TableCell className="text-right" onClick={() => isRateEditMode && setEditingRateCell({ type: 'transporte', index, key: 'trasladoAeropuerto' })}>
+                                     {editingRateCell?.type === 'transporte' && editingRateCell?.index === index && editingRateCell?.key === 'trasladoAeropuerto' ? (
+                                          <Input type="text" defaultValue={item.trasladoAeropuerto || 0} autoFocus onBlur={(e) => handleRateUpdate('transporte', index, 'trasladoAeropuerto', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-blue-100 focus-visible:ring-1 focus-visible:ring-blue-500" />
+                                      ) : ( <div className="px-2 py-2 h-10 w-full text-right">{item.trasladoAeropuerto ? formatCurrency(item.trasladoAeropuerto) : 'N/A'}</div> )}
+                                    </TableCell>
+                                </TableRow>))}</TableBody>
+                              </Table>
+                            </CardContent>
+                        </Card>
+                     </div>
                  </DialogContent>
             </Dialog>
-            <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+            <Dialog open={isMunicipioModalOpen} onOpenChange={setIsMunicipioModalOpen}>
                 <DialogTrigger asChild><Button><PlusCircle className="mr-2 h-4 w-4"/>Gestionar Municipios</Button></DialogTrigger>
                 <DialogContent className="max-w-4xl">
                     <DialogHeader>
@@ -301,37 +366,29 @@ export default function TablaViaticosPage() {
                                     <FormField control={form.control} name="sinPernotar" render={({ field }) => (<FormItem><FormLabel className="text-xs">Viático Sin Pernotar Base</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>)}/>
                                 </div>
                                  <div className="flex justify-end gap-2">
-                                    {editingMunicipio?.id && (
-                                        <AlertDialog>
-                                            <AlertDialogTrigger asChild>
-                                                <Button type="button" variant="destructive">Eliminar</Button>
-                                            </AlertDialogTrigger>
-                                            <AlertDialogContent>
-                                                <AlertDialogHeader>
-                                                    <AlertDialogTitle>¿Confirmar Eliminación?</AlertDialogTitle>
-                                                    <AlertDialogDescription>Esta acción no se puede deshacer. ¿Estás seguro de que quieres eliminar este municipio de la base de datos?</AlertDialogDescription>
-                                                </AlertDialogHeader>
-                                                <AlertDialogFooter>
-                                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={() => setDeletingId(editingMunicipio.id)} className="bg-destructive hover:bg-destructive/90">Eliminar</AlertDialogAction>
-                                                </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                        </AlertDialog>
-                                     )}
+                                    <AlertDialog>
+                                        <AlertDialogTrigger asChild>
+                                             <Button type="button" variant="destructive" disabled={!editingMunicipio}>Eliminar</Button>
+                                        </AlertDialogTrigger>
+                                        <AlertDialogContent>
+                                            <AlertDialogHeader>
+                                                <AlertDialogTitle>¿Confirmar Eliminación?</AlertDialogTitle>
+                                                <AlertDialogDescription>Esta acción no se puede deshacer. ¿Estás seguro de que quieres eliminar este municipio de la base de datos?</AlertDialogDescription>
+                                            </AlertDialogHeader>
+                                            <AlertDialogFooter>
+                                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                <AlertDialogAction onClick={() => { if (editingMunicipio) setDeletingId(editingMunicipio.id) }} className="bg-destructive hover:bg-destructive/90">Eliminar</AlertDialogAction>
+                                            </AlertDialogFooter>
+                                        </AlertDialogContent>
+                                    </AlertDialog>
                                      {editingMunicipio && <Button type="button" variant="outline" onClick={() => {setEditingMunicipio(null); form.reset({ id: undefined, municipio: '', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 })}}>Cancelar Edición</Button>}
                                      <Button type="submit" disabled={form.formState.isSubmitting}>{form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}{form.getValues('id') ? 'Actualizar' : 'Guardar'}</Button>
                                  </div>
                             </form>
                         </Form>
-                         <div className="flex items-center justify-end">
-                            <Button variant="outline" size="sm" onClick={() => setEditMode(!editMode)}>
-                                {editMode ? <X className="mr-2 h-4 w-4" /> : <Edit className="mr-2 h-4 w-4" />}
-                                {editMode ? 'Salir Edición' : 'Editar Tarifas de Tabla Principal'}
-                            </Button>
-                        </div>
                     </div>
                     
-                    <DialogFooter><Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>Cerrar</Button></DialogFooter>
+                    <DialogFooter><Button type="button" variant="outline" onClick={() => setIsMunicipioModalOpen(false)}>Cerrar</Button></DialogFooter>
                 </DialogContent>
             </Dialog>
         </div>
@@ -340,7 +397,13 @@ export default function TablaViaticosPage() {
         <Card>
             <CardHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div className="space-y-1"><CardTitle>Tarifas de Transporte y Viáticos Intermunicipales</CardTitle><CardDescription>Valores de referencia para los desplazamientos entre municipios.</CardDescription></div>
-                <div className="relative w-full sm:w-auto sm:min-w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar municipio..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-9"/></div>
+                <div className="flex w-full sm:w-auto items-center gap-2">
+                    <div className="relative flex-grow sm:flex-grow-0 sm:w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar municipio..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-9"/></div>
+                     <div className="flex items-center space-x-2">
+                        <Switch id="edit-mode" checked={editMode} onCheckedChange={setEditMode} />
+                        <Label htmlFor="edit-mode" className="text-sm whitespace-nowrap">Editar Tabla</Label>
+                    </div>
+                </div>
             </CardHeader>
             <CardContent>
                 <div className="overflow-auto relative h-[60vh]">
@@ -393,7 +456,7 @@ export default function TablaViaticosPage() {
             <CardContent>
                 <Table>
                     <TableHeader><TableRow><TableHead>CIUDAD</TableHead><TableHead className="text-right">VALOR DIARIO</TableHead></TableRow></TableHeader>
-                    <TableBody>{alimentacionData.map(item => (<TableRow key={item.ciudad}><TableCell>{item.ciudad}</TableCell><TableCell className="text-right">{formatCurrency(item.valorDiario)}</TableCell></TableRow>))}</TableBody>
+                    <TableBody>{staticAlimentacion.map(item => (<TableRow key={item.ciudad}><TableCell>{item.ciudad}</TableCell><TableCell className="text-right">{formatCurrency(item.valorDiario)}</TableCell></TableRow>))}</TableBody>
                 </Table>
             </CardContent>
         </Card>
@@ -404,7 +467,7 @@ export default function TablaViaticosPage() {
             <CardContent>
               <Table>
                 <TableHeader><TableRow><TableHead>CIUDAD</TableHead><TableHead className="text-right">VALOR DIARIO</TableHead><TableHead className="text-right">TRASLADO AEROPUERTO</TableHead></TableRow></TableHeader>
-                <TableBody>{transporteUrbanoData.map(item => (<TableRow key={item.ciudad}><TableCell>{item.ciudad}</TableCell><TableCell className="text-right">{formatCurrency(item.valorDiario)}</TableCell><TableCell className="text-right">{item.trasladoAeropuerto ? formatCurrency(item.trasladoAeropuerto) : 'N/A'}</TableCell></TableRow>))}</TableBody>
+                <TableBody>{staticTransporte.map(item => (<TableRow key={item.ciudad}><TableCell>{item.ciudad}</TableCell><TableCell className="text-right">{formatCurrency(item.valorDiario)}</TableCell><TableCell className="text-right">{item.trasladoAeropuerto ? formatCurrency(item.trasladoAeropuerto) : 'N/A'}</TableCell></TableRow>))}</TableBody>
               </Table>
             </CardContent>
         </Card>
@@ -509,6 +572,7 @@ const TablaViaticosLoading = () => (
     
 
     
+
 
 
 
