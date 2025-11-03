@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useMemo } from 'react';
@@ -9,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { DollarSign, Globe, Bus, Utensils, Building, ArrowRight } from 'lucide-react';
+import { DollarSign, Globe, Bus, Utensils, Building, ArrowRight, Plane } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { viaticosData } from '@/lib/viaticos-data';
 
@@ -103,13 +102,13 @@ export default function ViaticosStartPage() {
                             </div>
                            
                              <div className="flex flex-wrap gap-x-6 gap-y-2 items-center">
-                                <div className="flex items-center space-x-2">
-                                    <Switch id="aplica-alimentacion" checked={aplicaAlimentacion} onCheckedChange={setAplicaAlimentacion} />
-                                    <Label htmlFor="aplica-alimentacion" className="text-sm flex items-center gap-1.5 cursor-pointer"><Utensils className="h-4 w-4"/>¿Aplica Alimentación?</Label>
-                                </div>
                                  <div className="flex items-center space-x-2">
                                     <Switch id="aplica-hotel" checked={aplicaHotel} onCheckedChange={setAplicaHotel} />
                                     <Label htmlFor="aplica-hotel" className="text-sm flex items-center gap-1.5 cursor-pointer"><Building className="h-4 w-4"/>¿Aplica Hotel?</Label>
+                                </div>
+                                <div className="flex items-center space-x-2">
+                                    <Switch id="aplica-alimentacion" checked={aplicaAlimentacion} onCheckedChange={setAplicaAlimentacion} />
+                                    <Label htmlFor="aplica-alimentacion" className="text-sm flex items-center gap-1.5 cursor-pointer"><Utensils className="h-4 w-4"/>¿Aplica Alimentación?</Label>
                                 </div>
                             </div>
                          </div>
@@ -120,11 +119,17 @@ export default function ViaticosStartPage() {
                              <Bus className="h-5 w-5 text-primary" />
                              <Label className="font-semibold">Medio de Transporte Principal</Label>
                         </div>
-                        <RadioGroup value={transportePrincipal} onValueChange={setTransportePrincipal}>
+                        <RadioGroup value={transportePrincipal} onValueChange={setTransportePrincipal} className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <Label htmlFor="terrestre" className={cn("flex items-center space-x-2 border p-4 rounded-lg cursor-pointer transition-colors", transportePrincipal === 'terrestre' && "border-primary ring-2 ring-primary")}>
                                 <RadioGroupItem value="terrestre" id="terrestre" />
-                                <span className="font-medium text-sm">Terrestre</span>
+                                <div className="flex items-center gap-2 font-medium text-sm"><Bus className="h-4 w-4"/> Terrestre</div>
                             </Label>
+                             {ambito === 'ciudad_principal' && (
+                                <Label htmlFor="aereo" className={cn("flex items-center space-x-2 border p-4 rounded-lg cursor-pointer transition-colors", transportePrincipal === 'aereo' && "border-primary ring-2 ring-primary")}>
+                                    <RadioGroupItem value="aereo" id="aereo" />
+                                    <div className="flex items-center gap-2 font-medium text-sm"><Plane className="h-4 w-4"/> Aéreo</div>
+                                </Label>
+                             )}
                         </RadioGroup>
                     </div>
 
@@ -138,4 +143,5 @@ export default function ViaticosStartPage() {
         </div>
     );
 }
+
     
