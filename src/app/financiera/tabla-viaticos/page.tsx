@@ -149,17 +149,14 @@ export default function TablaViaticosPage() {
   const handleSaveMunicipio = async (formData: NewMunicipioFormValues) => {
     const finalMunicipioName = formData.municipio === 'otro' ? formData.nuevoMunicipio! : formData.municipio;
 
-    const payload = {
+    const payload: any = {
         municipio: finalMunicipioName,
         section: formData.section,
-        cartagena: [formData.pernoctado || 0, formData.sinPernotar || 0, formData.transporte || 0],
-        barranquilla: [formData.pernoctado || 0, formData.sinPernotar || 0, formData.transporte || 0],
-        santamarta: [formData.pernoctado || 0, formData.sinPernotar || 0, formData.transporte || 0],
-        monteria: [formData.pernoctado || 0, formData.sinPernotar || 0, formData.transporte || 0],
-        sincelejo: [formData.pernoctado || 0, formData.sinPernotar || 0, formData.transporte || 0],
-        elcarmen: [formData.pernoctado || 0, formData.sinPernotar || 0, formData.transporte || 0],
-        magangue: [formData.pernoctado || 0, formData.sinPernotar || 0, formData.transporte || 0],
     };
+    
+    cities.forEach(city => {
+        payload[city] = [formData.pernoctado || 0, formData.sinPernotar || 0, formData.transporte || 0];
+    });
     
     const result = formData.id
       ? await updateViaticoData(formData.id, payload)
@@ -293,9 +290,9 @@ export default function TablaViaticosPage() {
                                 </div>
                                  <div className="flex justify-end gap-2">
                                      {editingMunicipio?.id && (
-                                        <AlertDialog>
+                                        <AlertDialog open={deletingId === editingMunicipio.id} onOpenChange={(open) => !open && setDeletingId(null)}>
                                             <AlertDialogTrigger asChild>
-                                                <Button type="button" variant="destructive">Eliminar</Button>
+                                                <Button type="button" variant="destructive" onClick={() => setDeletingId(editingMunicipio.id)}>Eliminar</Button>
                                             </AlertDialogTrigger>
                                             <AlertDialogContent>
                                                 <AlertDialogHeader>
@@ -304,7 +301,7 @@ export default function TablaViaticosPage() {
                                                 </AlertDialogHeader>
                                                 <AlertDialogFooter>
                                                     <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={() => {if(editingMunicipio?.id) {setDeletingId(editingMunicipio.id); handleDeleteMunicipio();}}} className="bg-destructive hover:bg-destructive/90">Eliminar</AlertDialogAction>
+                                                    <AlertDialogAction onClick={handleDeleteMunicipio} className="bg-destructive hover:bg-destructive/90">Eliminar</AlertDialogAction>
                                                 </AlertDialogFooter>
                                             </AlertDialogContent>
                                         </AlertDialog>
@@ -336,15 +333,15 @@ export default function TablaViaticosPage() {
             <CardContent>
                 <div className="overflow-auto relative">
                   <Table className="border border-collapse min-w-full">
-                    <TableHeader><TableRow className="bg-gray-100 dark:bg-gray-800"><TableHead rowSpan={2} className="border align-middle text-center font-semibold text-black dark:text-white p-1 min-w-[200px]">MUNICIPIO</TableHead>{cities.map(city => (<TableHead key={city} colSpan={3} className="border text-center font-semibold text-black dark:text-white p-1 bg-gray-100 dark:bg-gray-800 capitalize">{city.replace('elcarmen', 'El Carmen')}</TableHead>))}</TableRow><TableRow className="bg-gray-100 dark:bg-gray-800">{cities.map(city => (<React.Fragment key={`${city}-cols`}><TableHead className="border text-center font-semibold text-black dark:text-white text-xs p-1 bg-gray-100 dark:bg-gray-800">PERNOCTADO</TableHead><TableHead className="border text-center font-semibold text-black dark:text-white text-xs p-1 bg-gray-100 dark:bg-gray-800">SIN PERNOTAR</TableHead><TableHead className="border text-center font-semibold text-black dark:text-white text-xs p-1 bg-gray-100 dark:bg-gray-800">TRANSPORTE</TableHead></React.Fragment>))}</TableRow></TableHeader>
+                    <TableHeader><TableRow className="bg-gray-100 dark:bg-gray-800"><TableHead rowSpan={2} className="sticky left-0 z-10 bg-gray-100 dark:bg-gray-800 border align-middle text-center font-semibold text-black dark:text-white p-1 min-w-[200px]">MUNICIPIO</TableHead>{cities.map(city => (<TableHead key={city} colSpan={3} className="border text-center font-semibold text-black dark:text-white p-1 bg-gray-100 dark:bg-gray-800 capitalize">{city.replace('elcarmen', 'El Carmen')}</TableHead>))}</TableRow><TableRow className="bg-gray-100 dark:bg-gray-800">{cities.map(city => (<React.Fragment key={`${city}-cols`}><TableHead className="border text-center font-semibold text-black dark:text-white text-xs p-1 bg-gray-100 dark:bg-gray-800">PERNOCTADO</TableHead><TableHead className="border text-center font-semibold text-black dark:text-white text-xs p-1 bg-gray-100 dark:bg-gray-800">SIN PERNOTAR</TableHead><TableHead className="border text-center font-semibold text-black dark:text-white text-xs p-1 bg-gray-100 dark:bg-gray-800">TRANSPORTE</TableHead></React.Fragment>))}</TableRow></TableHeader>
                     <TableBody>
                         {Object.keys(groupedData).length > 0 ? (
                             Object.entries(groupedData).map(([sectionName, items]) => (
                                 <React.Fragment key={sectionName}>
-                                    <TableRow><TableCell colSpan={cities.length * 3 + 1} className="font-bold border p-2 bg-gray-50 dark:bg-gray-700">{sectionName}</TableCell></TableRow>
+                                    <TableRow><TableCell colSpan={cities.length * 3 + 1} className="sticky left-0 bg-gray-50 dark:bg-gray-700 font-bold border p-2">{sectionName}</TableCell></TableRow>
                                     {items.map(item => (
                                     <TableRow key={item.id || item.municipio}>
-                                        <TableCell className="border p-2 font-medium relative group">
+                                        <TableCell className="sticky left-0 bg-white dark:bg-card border p-2 font-medium relative group">
                                           {item.municipio}
                                         </TableCell>
                                         {cities.map(city => {
@@ -469,6 +466,7 @@ const TablaViaticosLoading = () => (
     
 
     
+
 
 
 
