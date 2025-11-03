@@ -6,7 +6,7 @@ import { getPlantaPersonal, deletePlantaPersonal, type PlantaPersonalData } from
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Eye, Pencil, Trash2, FilePlus } from 'lucide-react';
+import { MoreHorizontal, Eye, Pencil, Trash2, FilePlus, UserPlus } from 'lucide-react';
 import Link from 'next/link';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -130,6 +130,12 @@ export default function PlantaPersonalPage() {
                 />
                 <div className="flex gap-2">
                     <DataTableViewOptions table={table} />
+                    <Button asChild>
+                        <Link href="/admin/planta-personal/new">
+                            <UserPlus className="mr-2 h-4 w-4"/>
+                            Nuevo Funcionario
+                        </Link>
+                    </Button>
                     <Button>
                         <FilePlus className="mr-2 h-4 w-4"/>
                         Importar desde CSV
@@ -218,4 +224,3 @@ export default function PlantaPersonalPage() {
         </div>
     );
 }
-
