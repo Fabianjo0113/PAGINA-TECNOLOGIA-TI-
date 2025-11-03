@@ -24,7 +24,6 @@ export default function EditPlantaPersonalPage() {
 
   useEffect(() => {
     async function fetchPersonal() {
-      if (!id) return;
       const personal = await getPlantaPersonalById(id);
       if (!personal) {
         notFound();
@@ -33,7 +32,10 @@ export default function EditPlantaPersonalPage() {
       }
       setLoadingData(false);
     }
-    fetchPersonal();
+    
+    if (id) {
+        fetchPersonal();
+    }
   }, [id]);
 
   const handleSubmit = async (data: PlantaPersonalData) => {
