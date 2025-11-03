@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -94,38 +95,39 @@ export default function TablaViaticosPage() {
   
   const watchedMunicipio = form.watch('municipio');
 
-  useEffect(() => {
-    const isNew = watchedMunicipio === 'otro';
-    setShowNewMunicipioInput(isNew);
-    if (!isNew && watchedMunicipio) {
-        const selectedData = data.find(item => item.municipio === watchedMunicipio);
-        if (selectedData) {
-            setEditingMunicipio(selectedData);
-            // Use the first available city's rates as a base or default to 0
-            const firstCityWithRates = cities.find(city => selectedData[city] && selectedData[city].length === 3);
-            const baseRates = firstCityWithRates ? selectedData[firstCityWithRates] : [0, 0, 0];
-
-            form.reset({
-                id: selectedData.id,
-                municipio: selectedData.municipio,
-                section: selectedData.section,
-                pernoctado: baseRates[0] || 0,
-                sinPernotar: baseRates[1] || 0,
-                transporte: baseRates[2] || 0,
-            });
-        }
-    } else if (isNew) {
-        setEditingMunicipio(null);
-        form.reset({ id: undefined, municipio: 'otro', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 });
-    }
-  }, [watchedMunicipio, data, form, cities]);
-
   const allMunicipiosOptions = useMemo(() => 
       [{ label: 'Otro (Crear Nuevo)', value: 'otro' }, ...[...new Set(data.map(item => item.municipio.trim()))]
       .sort()
       .map(m => ({ label: m, value: m }))],
     [data]
   );
+  
+  const handleMunicipioSelection = (value: string) => {
+    form.setValue('municipio', value);
+    const isNew = value === 'otro';
+    setShowNewMunicipioInput(isNew);
+    
+    if (!isNew && value) {
+      const selectedData = data.find(item => item.municipio === value);
+      if (selectedData) {
+        setEditingMunicipio(selectedData);
+        const firstCityWithRates = cities.find(city => selectedData[city] && selectedData[city].length === 3);
+        const baseRates = firstCityWithRates ? selectedData[firstCityWithRates] : [0, 0, 0];
+        
+        form.reset({
+          id: selectedData.id,
+          municipio: selectedData.municipio,
+          section: selectedData.section,
+          pernoctado: baseRates[0] || 0,
+          sinPernotar: baseRates[1] || 0,
+          transporte: baseRates[2] || 0,
+        });
+      }
+    } else if (isNew) {
+      setEditingMunicipio(null);
+      form.reset({ id: undefined, municipio: 'otro', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 });
+    }
+  };
 
   const fetchData = async () => {
     setLoading(true);
@@ -327,15 +329,7 @@ export default function TablaViaticosPage() {
                                          <Combobox
                                              options={allMunicipiosOptions}
                                              value={field.value}
-                                             onChange={(value) => {
-                                                 field.onChange(value);
-                                                 if(value !== 'otro') {
-                                                     const selected = data.find(d => d.municipio === value);
-                                                     setEditingMunicipio(selected || null);
-                                                 } else {
-                                                     setEditingMunicipio(null);
-                                                 }
-                                             }}
+                                             onChange={handleMunicipioSelection}
                                              placeholder="Seleccionar o crear..."
                                          />
                                          <FormMessage />
