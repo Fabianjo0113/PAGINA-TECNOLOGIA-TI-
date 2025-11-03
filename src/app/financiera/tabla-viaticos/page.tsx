@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -269,7 +268,7 @@ export default function TablaViaticosPage() {
                                         <TableCell>{item.ciudad}</TableCell>
                                         <TableCell className="text-right" onClick={() => isRateEditMode && setEditingRateCell({ type: 'alimentacion', index, key: 'valorDiario' })}>
                                             {editingRateCell?.type === 'alimentacion' && editingRateCell?.index === index ? (
-                                                <Input type="text" defaultValue={item.valorDiario} autoFocus onBlur={(e) => handleRateUpdate('alimentacion', index, 'valorDiario', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-blue-100 focus-visible:ring-1 focus-visible:ring-blue-500" />
+                                                <Input type="text" defaultValue={item.valorDiario} autoFocus onBlur={(e) => handleRateUpdate('alimentacion', index, 'valorDiario', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-input focus-visible:ring-1 focus-visible:ring-blue-500" />
                                             ) : ( <div className="px-2 py-2 h-10 w-full text-right">{formatCurrency(item.valorDiario)}</div> )}
                                         </TableCell>
                                     </TableRow>))}</TableBody>
@@ -285,12 +284,12 @@ export default function TablaViaticosPage() {
                                     <TableCell>{item.ciudad}</TableCell>
                                     <TableCell className="text-right" onClick={() => isRateEditMode && setEditingRateCell({ type: 'transporte', index, key: 'valorDiario' })}>
                                       {editingRateCell?.type === 'transporte' && editingRateCell?.index === index && editingRateCell?.key === 'valorDiario' ? (
-                                          <Input type="text" defaultValue={item.valorDiario} autoFocus onBlur={(e) => handleRateUpdate('transporte', index, 'valorDiario', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-blue-100 focus-visible:ring-1 focus-visible:ring-blue-500" />
+                                          <Input type="text" defaultValue={item.valorDiario} autoFocus onBlur={(e) => handleRateUpdate('transporte', index, 'valorDiario', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-input focus-visible:ring-1 focus-visible:ring-blue-500" />
                                       ) : ( <div className="px-2 py-2 h-10 w-full text-right">{formatCurrency(item.valorDiario)}</div> )}
                                     </TableCell>
                                     <TableCell className="text-right" onClick={() => isRateEditMode && setEditingRateCell({ type: 'transporte', index, key: 'trasladoAeropuerto' })}>
                                      {editingRateCell?.type === 'transporte' && editingRateCell?.index === index && editingRateCell?.key === 'trasladoAeropuerto' ? (
-                                          <Input type="text" defaultValue={item.trasladoAeropuerto || 0} autoFocus onBlur={(e) => handleRateUpdate('transporte', index, 'trasladoAeropuerto', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-blue-100 focus-visible:ring-1 focus-visible:ring-blue-500" />
+                                          <Input type="text" defaultValue={item.trasladoAeropuerto || 0} autoFocus onBlur={(e) => handleRateUpdate('transporte', index, 'trasladoAeropuerto', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-input focus-visible:ring-1 focus-visible:ring-blue-500" />
                                       ) : ( <div className="px-2 py-2 h-10 w-full text-right">{item.trasladoAeropuerto ? formatCurrency(item.trasladoAeropuerto) : 'N/A'}</div> )}
                                     </TableCell>
                                 </TableRow>))}</TableBody>
@@ -366,9 +365,10 @@ export default function TablaViaticosPage() {
                                     <FormField control={form.control} name="sinPernotar" render={({ field }) => (<FormItem><FormLabel className="text-xs">Viático Sin Pernotar Base</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>)}/>
                                 </div>
                                  <div className="flex justify-end gap-2">
-                                    <AlertDialog>
+                                    {editingMunicipio?.id && (
+                                      <AlertDialog>
                                         <AlertDialogTrigger asChild>
-                                             <Button type="button" variant="destructive" disabled={!editingMunicipio}>Eliminar</Button>
+                                          <Button type="button" variant="destructive">Eliminar</Button>
                                         </AlertDialogTrigger>
                                         <AlertDialogContent>
                                             <AlertDialogHeader>
@@ -377,10 +377,11 @@ export default function TablaViaticosPage() {
                                             </AlertDialogHeader>
                                             <AlertDialogFooter>
                                                 <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                <AlertDialogAction onClick={() => { if (editingMunicipio) setDeletingId(editingMunicipio.id) }} className="bg-destructive hover:bg-destructive/90">Eliminar</AlertDialogAction>
+                                                <AlertDialogAction onClick={() => { if (editingMunicipio) setDeletingId(editingMunicipio.id); handleDeleteMunicipio(); }} className="bg-destructive hover:bg-destructive/90">Eliminar</AlertDialogAction>
                                             </AlertDialogFooter>
                                         </AlertDialogContent>
                                     </AlertDialog>
+                                    )}
                                      {editingMunicipio && <Button type="button" variant="outline" onClick={() => {setEditingMunicipio(null); form.reset({ id: undefined, municipio: '', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 })}}>Cancelar Edición</Button>}
                                      <Button type="submit" disabled={form.formState.isSubmitting}>{form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}{form.getValues('id') ? 'Actualizar' : 'Guardar'}</Button>
                                  </div>
@@ -425,7 +426,7 @@ export default function TablaViaticosPage() {
                                             {[0, 1, 2].map(index => (
                                                 <TableCell key={index} className="border p-0 text-right" onClick={() => editMode && item.id && setEditingCell({ id: item.id, city, index })}>
                                                     {editingCell?.id === item.id && editingCell?.city === city && editingCell?.index === index ? (
-                                                        <Input type="text" defaultValue={rates[index]} autoFocus onBlur={(e) => handleCellUpdate(item.id, city, index, e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-blue-100 focus-visible:ring-1 focus-visible:ring-blue-500" />
+                                                        <Input type="text" defaultValue={rates[index]} autoFocus onBlur={(e) => handleCellUpdate(item.id, city, index, e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-input focus-visible:ring-1 focus-visible:ring-blue-500" />
                                                     ) : ( <div className="px-2 py-2 h-10 w-full">{formatCurrency(rates[index])}</div> )}
                                                 </TableCell>
                                             ))}
@@ -558,29 +559,4 @@ const TablaViaticosLoading = () => (
     </div>
 );
     
-
     
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-
-
-
-
-
-
-
-
-
-
-
