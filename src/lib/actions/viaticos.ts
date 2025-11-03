@@ -1,9 +1,10 @@
 
+
 'use server';
 
 import { db } from '@/lib/firebase';
 import { ViaticosDataSchema, type ViaticosData } from '@/lib/schema';
-import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, updateDoc, where, deleteDoc } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, updateDoc, where, deleteDoc, setDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { viaticosData as staticViaticosData } from '@/lib/viaticos-data';
@@ -239,14 +240,21 @@ export async function getViaticosData(): Promise<any[]> {
 }
 
 export async function updateViaticoData(id: string, data: any): Promise<{ success: boolean; error?: string }> {
-    if (!id) return { success: false, error: "ID is required to update viatico data."};
+    if (!id) return { success: false, error: "ID is required to update viatico data." };
     try {
         const docRef = doc(db, 'viaticosData', id);
-        await updateDoc(docRef, data);
+        const docSnap = await getDoc(docRef);
+
+        if (docSnap.exists()) {
+            await updateDoc(docRef, data);
+        } else {
+            await setDoc(docRef, data);
+        }
+
         revalidatePath('/financiera/tabla-viaticos');
         return { success: true };
     } catch (error: any) {
-        console.error("Error updating viatico data:", error);
+        console.error("Error upserting viatico data:", error);
         return { success: false, error: error.message };
     }
 }
