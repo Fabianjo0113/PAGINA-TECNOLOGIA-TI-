@@ -101,14 +101,16 @@ export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<
                 fechaVencimiento: validation.data.fechaVencimiento ? Timestamp.fromDate(new Date(validation.data.fechaVencimiento)) : null,
             };
 
-            if (!payload.identificacion) {
+            const identificacion = payload.identificacion;
+
+            if (!identificacion) {
                  console.warn("Skipping record without 'identificacion':", payload);
                  continue;
             }
 
-            const existingQuery = query(personalCollection, where('identificacion', '==', payload.identificacion), limit(1));
+            const existingQuery = query(personalCollection, where('identificacion', '==', identificacion), limit(1));
             const existingDocs = await getDocs(existingQuery);
-
+            
             const batch = writeBatch(db);
             if (!existingDocs.empty) {
                 const docRef = existingDocs.docs[0].ref;
@@ -180,4 +182,3 @@ export async function deletePlantaPersonal(id: string): Promise<{ success: boole
         return { success: false, error: error.message };
     }
 }
-

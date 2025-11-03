@@ -32,7 +32,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 export default function PlantaPersonalPage() {
     const [personal, setPersonal] = useState<(PlantaPersonalData & { id: string })[]>([]);
     const [loading, setLoading] = useState(true);
-    const [itemToDelete, setItemToDelete] = useState<PlantaPersonalData | null>(null);
+    const [itemToDelete, setItemToDelete] = useState<(PlantaPersonalData & { id: string }) | null>(null);
     const { toast } = useToast();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [isImporting, setIsImporting] = useState(false);
@@ -91,7 +91,7 @@ export default function PlantaPersonalPage() {
 
                 try {
                     const dataToImport: PlantaPersonalData[] = results.data.map(row => ({
-                        identificacion: row['identificacion'] || '',
+                        identificacion: row['identificación'] || '', // Corrected field name
                         nombres: row['nombres'] || '',
                         apellidos: row['apellidos'] || '',
                         tipoContrato: row['tipo_contrato'] || '',
@@ -322,4 +322,3 @@ export default function PlantaPersonalPage() {
         </div>
     );
 }
-
