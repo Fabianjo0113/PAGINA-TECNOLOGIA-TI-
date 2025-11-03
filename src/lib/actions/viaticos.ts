@@ -272,3 +272,5 @@ export async function deleteViaticoMunicipio(id: string): Promise<{ success: boo
         return { success: false, error: error.message };
     }
 }
+
+    
