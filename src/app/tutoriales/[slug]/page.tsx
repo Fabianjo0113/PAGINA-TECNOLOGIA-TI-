@@ -13,7 +13,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Save, ArrowLeft, Edit } from 'lucide-react';
 import { useRouter, useParams, notFound } from 'next/navigation';
-import { getTutorialBySlug, saveTutorial } from '@/lib/actions';
+import { getTutorialBySlug, saveTutorial, getUserProfile } from '@/lib/actions';
 import { PageHeader } from '@/components/page-header';
 import Link from 'next/link';
 import { Switch } from '@/components/ui/switch';
@@ -30,7 +30,17 @@ export default function TutorialPage() {
     const [isDataLoading, setIsDataLoading] = useState(true);
     const [isEditMode, setIsEditMode] = useState(false);
     const { user } = useAuth();
-    const isAdmin = user?.email === 'soporteti.mutualser@gmail.com';
+    const [isAdmin, setIsAdmin] = useState(false);
+
+    useEffect(() => {
+        const checkAdmin = async () => {
+            if (user) {
+                const profile = await getUserProfile(user.uid);
+                setIsAdmin(profile?.role === 'admin');
+            }
+        };
+        checkAdmin();
+    }, [user]);
 
     useEffect(() => {
         async function fetchTutorial() {

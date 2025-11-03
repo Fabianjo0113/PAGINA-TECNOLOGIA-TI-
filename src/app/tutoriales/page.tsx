@@ -5,20 +5,27 @@ import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { ArrowRight, BookOpenText, Wrench, Trash2, FilePlus, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getTutorials } from "@/lib/actions";
+import { getTutorials, getUserProfile } from "@/lib/actions";
 import { type TutorialData } from "@/lib/schema";
 import { useState, useEffect } from 'react';
 import { useAuth } from "@/hooks/use-auth";
 import { PageHeader } from "@/components/page-header";
 
-const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
-
 export default function TutorialsPage() {
   const [tutorials, setTutorials] = useState<(TutorialData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
+  const [isAdmin, setIsAdmin] = useState(false);
   
-  const isAdmin = user?.email === ADMIN_EMAIL;
+  useEffect(() => {
+    const checkAdmin = async () => {
+        if (user) {
+            const profile = await getUserProfile(user.uid);
+            setIsAdmin(profile?.role === 'admin');
+        }
+    };
+    checkAdmin();
+  }, [user]);
 
   useEffect(() => {
     const fetchTutorials = async () => {

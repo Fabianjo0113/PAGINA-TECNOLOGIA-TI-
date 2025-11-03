@@ -9,7 +9,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { auth, db } from '@/lib/firebase';
-import { doc, setDoc, Timestamp, collection, query, where, getDocs, limit } from 'firebase/firestore';
+import { doc, setDoc, Timestamp } from 'firebase/firestore';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 import { UserPlus, Eye, EyeOff } from 'lucide-react';
 import { findPersonalByEmail } from '@/lib/actions';
 
+const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
 const signupSchema = z.object({
   email: z.string().email({ message: "Por favor ingrese un correo válido." }),
@@ -53,13 +54,11 @@ export default function SignupPage() {
       const user = userCredential.user;
 
       const personalData = await findPersonalByEmail(user.email!);
-
       const displayName = personalData ? `${personalData.nombres || ''} ${personalData.apellidos || ''}`.trim() : user.email!.split('@')[0];
+      const isSuperAdmin = user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
 
-      // Update the user's profile in Firebase Auth
       await updateProfile(user, { displayName });
 
-      // Create a document for the new user in the 'users' collection
       await setDoc(doc(db, "users", user.uid), {
         email: user.email,
         createdAt: Timestamp.now(),
@@ -69,7 +68,7 @@ export default function SignupPage() {
         lastName: personalData?.apellidos || '',
         cargo: personalData?.cargo || "AUXILIAR DE SERVICIO TI",
         documentoIdentidad: personalData?.identificacion || '',
-        // Add any other fields you want to pull from 'personnel'
+        role: isSuperAdmin ? 'admin' : 'usuario',
       });
       
       toast({

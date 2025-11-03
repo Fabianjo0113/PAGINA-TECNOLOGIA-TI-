@@ -37,8 +37,6 @@ import { cn } from '@/lib/utils';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { Trash2, Pencil } from 'lucide-react';
 
-
-const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 const COORDINADOR_SOPORTE_ROLE = 'COORDINADOR DE SOPORTE';
 
 interface ViaticoStatusActionsProps {
@@ -60,6 +58,7 @@ const statusOrder: ViaticosData['status'][] = ['Pendiente', 'Aprobado por Líder
 export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess }: ViaticoStatusActionsProps) {
   const [user, setUser] = useState<User | null>(null);
   const [userRole, setUserRole] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [dialogType, setDialogType] = useState<'approve' | 'reject' | null>(null);
@@ -80,7 +79,8 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
       setUser(currentUser);
       if (currentUser) {
         const profile = await getUserProfile(currentUser.uid);
-        setUserRole(profile?.cargo || '');
+        setUserRole(profile?.role || '');
+        setIsAdmin(profile?.role === 'admin');
         if (dialogType === 'approve') {
           setAutorizaNombre(profile?.displayName || currentUser.displayName || '');
         }
@@ -91,11 +91,10 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
   
   const canManage = useMemo(() => {
     if (!user) return false;
-    const email = user.email?.trim().toLowerCase();
-    if (email === ADMIN_EMAIL) return true;
+    if (isAdmin) return true;
     if (userRole === COORDINADOR_SOPORTE_ROLE) return true;
     return false;
-  }, [user, userRole]);
+  }, [user, userRole, isAdmin]);
 
   const handleUpdateClick = () => {
     if (selectedStatus === currentStatus) return;
@@ -293,7 +292,7 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
                     {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     Actualizar Estado
                 </Button>
-                {currentStatus === 'Aprobado por Líder' && (
+                {currentStatus === 'Aprobado por Líder' && isAdmin && (
                     <Button onClick={() => handleConfirmUpdate('Pagado')} disabled={isLoading}>
                         <Banknote className="mr-2 h-4 w-4"/> Marcar como Pagado
                     </Button>

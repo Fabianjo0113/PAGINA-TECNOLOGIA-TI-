@@ -13,7 +13,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Save, PlusCircle, Trash2, ArrowLeft, Edit } from 'lucide-react';
 import { useRouter, useParams, notFound } from 'next/navigation';
-import { getPresentationBySlug, savePresentation } from '@/lib/actions';
+import { getPresentationBySlug, savePresentation, getUserProfile } from '@/lib/actions';
 import { PageHeader } from '@/components/page-header';
 import Link from 'next/link';
 import { Switch } from '@/components/ui/switch';
@@ -44,7 +44,7 @@ export default function PresentationPage() {
     const [isDataLoading, setIsDataLoading] = useState(true);
     const [isEditMode, setIsEditMode] = useState(false);
     const { user } = useAuth();
-    const isAdmin = user?.email === 'soporteti.mutualser@gmail.com';
+    const [isAdmin, setIsAdmin] = useState(false);
 
     const form = useForm<PresentationData>({
         resolver: zodResolver(PresentationSchema),
@@ -56,6 +56,16 @@ export default function PresentationPage() {
         name: "sections"
     });
     
+     useEffect(() => {
+        const checkAdmin = async () => {
+            if (user) {
+                const profile = await getUserProfile(user.uid);
+                setIsAdmin(profile?.role === 'admin');
+            }
+        };
+        checkAdmin();
+    }, [user]);
+
     useEffect(() => {
         async function fetchPresentation() {
             setIsDataLoading(true);

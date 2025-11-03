@@ -22,10 +22,7 @@ import { nomenclatureData } from '@/lib/nomenclatura-data';
 import { regions } from '@/lib/regional-data';
 import { dependenciaOptions } from '@/lib/options';
 import { findPersonalByEmail, getPlantaPersonal } from '@/lib/actions';
-import type { PlantaPersonalData } from '@/lib/schema';
-
-
-const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
+import type { PlantaPersonalData, UserProfileData } from '@/lib/schema';
 
 const regionOptions = regions
   .filter(r => r.slug !== 'general')
@@ -39,10 +36,10 @@ const cargoOptions = nomenclatureData.map(item => ({ value: item.cargo, label: i
 
 export default function PerfilFormComponent() {
   const [user, setUser] = useState<User | null>(null);
+  const [userProfile, setUserProfile] = useState<UserProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
   const [plantaPersonal, setPlantaPersonal] = useState<(PlantaPersonalData & { id: string })[]>([]);
 
   // Form state
@@ -93,65 +90,43 @@ export default function PerfilFormComponent() {
       if (currentUser) {
         setUser(currentUser);
         
-        const currentUserIsAdmin = currentUser.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
-        setIsAdmin(currentUserIsAdmin);
+        const userDocRef = doc(db, 'users', currentUser.uid);
+        const userDocSnap = await getDoc(userDocRef);
+        
+        let profileData: UserProfileData = { email: currentUser.email! };
 
-        const personalData = await findPersonalByEmail(currentUser.email!);
-        
-        let profileData = {
-            phoneNumber: currentUser.phoneNumber || '',
-            cargo: '',
-            regional: '', // This will be set from user profile doc if exists
-            location: '', // This will be set from user profile doc if exists
-            firstName: '',
-            lastName: '',
-            documentoIdentidad: '',
-            dependencia: '', // This will be set from superior
-            nombreSuperior: '',
-            cargoSuperior: '',
-        };
-        
-        if (personalData) {
-            profileData.firstName = personalData.nombres || '';
-            profileData.lastName = personalData.apellidos || '';
-            profileData.documentoIdentidad = personalData.identificacion || '';
-            profileData.cargo = personalData.cargo || '';
+        if (userDocSnap.exists()) {
+            profileData = { ...profileData, ...userDocSnap.data() };
         } else {
-            const nameParts = currentUser.displayName?.split(' ') || [];
-            profileData.firstName = nameParts[0] || '';
-            profileData.lastName = nameParts.slice(1).join(' ');
-        }
-        
-        setImagePreview(currentUser.photoURL);
-        
-        try {
-            const userDocRef = doc(db, 'users', currentUser.uid);
-            const userDocSnap = await getDoc(userDocRef);
-
-            if (userDocSnap.exists()) {
-                const userData = userDocSnap.data();
-                profileData = { ...profileData, ...userData };
-            }
-            
-            setFirstName(profileData.firstName);
-            setLastName(profileData.lastName);
-            setPhoneNumber(profileData.phoneNumber);
-            setCargo(profileData.cargo);
-            setRegional(profileData.regional);
-            setLocation(profileData.location);
-            setDocumentoIdentidad(profileData.documentoIdentidad);
-            setDependencia(profileData.dependencia);
-            setNombreSuperior(profileData.nombreSuperior);
-            setCargoSuperior(profileData.cargoSuperior);
-
-            setInitialData({
+            const personalData = await findPersonalByEmail(currentUser.email!);
+            profileData = {
                 ...profileData,
-                photoURL: currentUser.photoURL,
-            });
-
-        } catch (error) {
-            console.error("Error fetching user profile data:", error);
+                firstName: personalData?.nombres || '',
+                lastName: personalData?.apellidos || '',
+                documentoIdentidad: personalData?.identificacion || '',
+                cargo: personalData?.cargo || 'AUXILIAR DE SERVICIO TI',
+            };
         }
+
+        setUserProfile(profileData);
+        
+        setFirstName(profileData.firstName || '');
+        setLastName(profileData.lastName || '');
+        setPhoneNumber(profileData.phoneNumber || '');
+        setCargo(profileData.cargo || '');
+        setRegional(profileData.regional || '');
+        setLocation(profileData.location || '');
+        setDocumentoIdentidad(profileData.documentoIdentidad || '');
+        setDependencia(profileData.dependencia || '');
+        setNombreSuperior(profileData.nombreSuperior || '');
+        setCargoSuperior(profileData.cargoSuperior || '');
+        setImagePreview(currentUser.photoURL);
+
+        setInitialData({
+            ...profileData,
+            photoURL: currentUser.photoURL,
+        });
+
       } else {
         router.push('/login');
       }
@@ -209,12 +184,13 @@ export default function PerfilFormComponent() {
         photoURL: photoURL || '',
         phoneNumber,
         location,
-        cargo: isAdmin ? cargo : (initialData.cargo || 'AUXILIAR DE SERVICIO TI'),
+        cargo,
         regional,
         documentoIdentidad,
         dependencia,
         nombreSuperior,
-        cargoSuperior
+        cargoSuperior,
+        role: userProfile?.role, // Preserve existing role
       };
 
       await setDoc(userDocRef, dataToSave, { merge: true });
@@ -224,9 +200,7 @@ export default function PerfilFormComponent() {
         description: "Tus datos han sido actualizados correctamente.",
       });
       setUser(auth.currentUser); 
-      setInitialData({
-        ...dataToSave,
-      });
+      setInitialData({ ...dataToSave });
       setIsEditing(false);
       setImageFile(null);
 
@@ -277,6 +251,8 @@ export default function PerfilFormComponent() {
     value: `${p.nombres || ''} ${p.apellidos || ''}`.trim(),
     label: `${p.nombres || ''} ${p.apellidos || ''}`.trim(),
   }));
+
+  const isAdmin = userProfile?.role === 'admin';
 
 
   return (
@@ -442,5 +418,3 @@ export default function PerfilFormComponent() {
     </div>
   );
 }
-
-    

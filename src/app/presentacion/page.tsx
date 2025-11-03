@@ -7,11 +7,9 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { ArrowRight, PlusCircle, Loader2, Presentation as PresentationIcon, Trash2, Edit } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
-import { getPresentations, deletePresentation } from '@/lib/actions';
+import { getPresentations, deletePresentation, getUserProfile } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import { PageHeader } from '@/components/page-header';
-
-const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
 interface Presentation {
   id: string;
@@ -36,8 +34,18 @@ export default function GeneralPresentationPage() {
   const [presentations, setPresentations] = useState<Presentation[]>([]);
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
-  const isAdmin = user?.email === ADMIN_EMAIL;
+  const [isAdmin, setIsAdmin] = useState(false);
   const { toast } = useToast();
+
+  useEffect(() => {
+    const checkAdmin = async () => {
+        if (user) {
+            const profile = await getUserProfile(user.uid);
+            setIsAdmin(profile?.role === 'admin');
+        }
+    };
+    checkAdmin();
+  }, [user]);
 
   const fetchPresentations = async () => {
     setLoading(true);
@@ -53,7 +61,6 @@ export default function GeneralPresentationPage() {
   }, []);
 
   const handleDelete = async (id: string, title: string) => {
-    // Prevent deleting default presentations if they don't exist in the database
     if (defaultPresentations.some(dp => dp.id === id)) {
         toast({ title: 'Acción no permitida', description: 'Las presentaciones por defecto no se pueden eliminar.', variant: 'destructive' });
         return;
