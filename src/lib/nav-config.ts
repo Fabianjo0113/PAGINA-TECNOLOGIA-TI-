@@ -103,7 +103,6 @@ export const navConfig = [
     {
         label: 'Administración del Portal',
         icon: Settings,
-        allowedRoles: ['admin'],
         subItems: [
             { href: '/dashboard', label: 'Dashboard General', icon: LayoutDashboard },
             {
