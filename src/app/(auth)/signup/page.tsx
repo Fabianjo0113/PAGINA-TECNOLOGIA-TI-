@@ -56,8 +56,13 @@ export default function SignupPage() {
       const personalData = await findPersonalByEmail(user.email!);
       const displayName = personalData ? `${personalData.nombres || ''} ${personalData.apellidos || ''}`.trim() : user.email!.split('@')[0];
       const isSuperAdmin = user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-      const userRole = isSuperAdmin ? 'admin' : (personalData?.cargo === 'AUXILIAR DE SERVICIO TI' ? 'tecnico' : 'usuario');
-
+      
+      let userRole = 'usuario';
+      if (isSuperAdmin) {
+        userRole = 'admin';
+      } else if (personalData?.cargo?.toUpperCase().includes('AUXILIAR DE SERVICIO TI')) {
+        userRole = 'tecnico';
+      }
 
       await updateProfile(user, { displayName });
 
