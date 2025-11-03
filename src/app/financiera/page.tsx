@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -14,6 +13,9 @@ import { cn } from '@/lib/utils';
 import { viaticosData } from '@/lib/viaticos-data';
 
 const todosLosMunicipios = [...new Set(viaticosData.map(item => item.municipio.trim()))].sort();
+const ciudadesPrincipales = [
+    'CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN DE BOLIVAR', 'MAGANGUE'
+].sort();
 
 export default function ViaticosStartPage() {
     const router = useRouter();
@@ -43,6 +45,10 @@ export default function ViaticosStartPage() {
         
         router.push(`/financiera/viaticos?${queryParams.toString()}`);
     };
+
+    const municipiosDisponibles = useMemo(() => {
+        return ambito === 'ciudad_principal' ? ciudadesPrincipales : todosLosMunicipios;
+    }, [ambito]);
 
     return (
         <div className="w-full max-w-4xl mx-auto">
@@ -91,14 +97,14 @@ export default function ViaticosStartPage() {
                                 <Label htmlFor="transporte-urbano" className="text-sm flex items-center gap-1.5"><Bus className="h-4 w-4"/>Transporte Urbano</Label>
                                 <Select value={transporteUrbano} onValueChange={setTransporteUrbano}>
                                     <SelectTrigger id="transporte-urbano"><SelectValue placeholder="Seleccionar ciudad..." /></SelectTrigger>
-                                    <SelectContent>{todosLosMunicipios.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                                    <SelectContent>{municipiosDisponibles.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
                                 </Select>
                             </div>
                              <div className="space-y-1">
                                 <Label htmlFor="alimentacion" className="text-sm flex items-center gap-1.5"><Utensils className="h-4 w-4"/>Alimentación</Label>
                                 <Select value={alimentacion} onValueChange={setAlimentacion} disabled={!aplicaAlimentacion}>
                                      <SelectTrigger id="alimentacion"><SelectValue placeholder="Seleccionar ciudad..." /></SelectTrigger>
-                                     <SelectContent>{todosLosMunicipios.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                                     <SelectContent>{municipiosDisponibles.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
                                 </Select>
                             </div>
                             <div className="flex items-center space-x-2">
@@ -135,3 +141,4 @@ export default function ViaticosStartPage() {
         </div>
     );
 }
+    
