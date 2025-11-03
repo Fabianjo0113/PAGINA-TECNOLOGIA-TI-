@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState } from 'react';
@@ -16,6 +15,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Badge } from './ui/badge';
 import { formatCurrency } from '@/lib/utils';
+import { useAuth } from '@/hooks/use-auth';
 
 
 interface ProductDetailClientProps {
@@ -26,9 +26,12 @@ interface ProductDetailClientProps {
 export function ProductDetailClient({ product, categoryPath }: ProductDetailClientProps) {
   const { addToCart } = useCart();
   const router = useRouter();
+  const { userProfile } = useAuth();
   
   const [mainImage, setMainImage] = useState<string | null>(product.imageUrls?.[0] || 'https://placehold.co/600x600.png');
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+
+  const canOrder = userProfile?.role === 'admin' || userProfile?.role === 'tecnico' || userProfile?.role === 'gestor_inventario';
 
   const handleThumbnailClick = (url: string, index: number) => {
     setMainImage(url);
@@ -142,10 +145,12 @@ export function ProductDetailClient({ product, categoryPath }: ProductDetailClie
                    <p className="text-sm text-muted-foreground pl-5">Cantidad: 1 unidad ({product.stock} disponibles)</p>
                 </div>
                 
-                <div className="space-y-3">
-                  <Button size="lg" className="w-full bg-blue-500 hover:bg-blue-600" onClick={handleBuyNow} disabled={product.stock === 0}>Comprar ahora</Button>
-                  <Button size="lg" variant="outline" className="w-full bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 border-blue-200" onClick={() => addToCart(product)} disabled={product.stock === 0}><ShoppingCart className="mr-2 h-5 w-5" />Agregar al carrito</Button>
-                </div>
+                {canOrder && (
+                  <div className="space-y-3">
+                    <Button size="lg" className="w-full bg-blue-500 hover:bg-blue-600" onClick={handleBuyNow} disabled={product.stock === 0}>Comprar ahora</Button>
+                    <Button size="lg" variant="outline" className="w-full bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 border-blue-200" onClick={() => addToCart(product)} disabled={product.stock === 0}><ShoppingCart className="mr-2 h-5 w-5" />Agregar al carrito</Button>
+                  </div>
+                )}
               </div>
            </div>
            

@@ -69,14 +69,16 @@ export const navConfig = [
             {
                 label: 'Tienda e-lab',
                 icon: ShoppingCart,
+                allowedRoles: ['admin', 'tecnico', 'gestor_inventario'],
                 subItems: [
                     { href: '/elab', label: 'Catálogo de Productos', icon: Store },
-                    { href: '/admin/elab/orders', label: 'Historial de Pedidos', icon: List },
+                    { href: '/admin/elab/orders', label: 'Mis Pedidos', icon: List },
                 ]
             },
              {
                 label: 'Admin. de Inventario',
                 icon: PackageCheck,
+                allowedRoles: ['admin', 'gestor_inventario'],
                 subItems: [
                     { href: '/admin/elab/products', label: 'Gestión de Productos', icon: Wrench },
                     { href: '/inventario-admin/entradas', label: 'Registrar Compras', icon: ShoppingCart },
@@ -101,6 +103,7 @@ export const navConfig = [
     {
         label: 'Administración del Portal',
         icon: Settings,
+        allowedRoles: ['admin'],
         subItems: [
             { href: '/dashboard', label: 'Dashboard General', icon: LayoutDashboard },
             {

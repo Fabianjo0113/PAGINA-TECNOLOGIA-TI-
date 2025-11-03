@@ -6,22 +6,27 @@ import { OrderSummary } from '@/components/order-summary';
 import { useCart } from '@/context/cart-context';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { ArrowLeft, Lock } from 'lucide-react';
+import { ArrowLeft, Lock, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/hooks/use-auth';
 
 export default function CheckoutPage() {
   const { cartItems, totalPrice } = useCart();
   const router = useRouter();
-
+  const { userProfile, loading } = useAuth();
+  
   useEffect(() => {
-    if (cartItems.length === 0) {
-      router.replace('/cart');
+    if (!loading) {
+      const canAccess = userProfile?.role === 'admin' || userProfile?.role === 'tecnico' || userProfile?.role === 'gestor_inventario';
+      if (!canAccess || cartItems.length === 0) {
+        router.replace('/elab');
+      }
     }
-  }, [cartItems, router]);
+  }, [cartItems, userProfile, loading, router]);
 
-  if (cartItems.length === 0) {
-    return null; // or a loading state
+  if (loading || cartItems.length === 0) {
+    return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
   }
 
   return (

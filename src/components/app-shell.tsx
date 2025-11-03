@@ -47,12 +47,9 @@ import { ThemeToggle } from "./theme-toggle"
 
 const checkActive = (item: any, path: string): boolean => {
   if (item.href) {
-    // Exact match or prefix match for non-root paths
     if (path === item.href) return true;
     if (item.href !== '/' && path.startsWith(item.href)) return true;
   }
-  // If it has sub-items, check if any of them are active, but only for the current page, not for keeping the accordion open.
-  // This part is crucial for correctly identifying the *current* active link, not the whole active trail.
   if (item.subItems) {
       return item.subItems.some((sub: any) => checkActive(sub, path));
   }
@@ -77,6 +74,7 @@ const NavLink = ({
   openMenus,
   setOpenMenus,
   parentIsActive,
+  userRole,
 }: {
   item: any;
   siblings: any[];
@@ -84,16 +82,18 @@ const NavLink = ({
   openMenus: string[];
   setOpenMenus: React.Dispatch<React.SetStateAction<string[]>>;
   parentIsActive: boolean;
+  userRole: string | null;
 }) => {
   const pathname = usePathname();
   const isActive = useMemo(() => checkActive(item, pathname), [item, pathname]);
   const hasSubItems = item.subItems && item.subItems.length > 0;
   const isSearchActive = searchTerm.trim() !== '';
 
+  const hasPermission = !item.allowedRoles || (userRole && item.allowedRoles.includes(userRole));
+
   const isOpen = openMenus.includes(item.label);
 
   useEffect(() => {
-    // Automatically open the menu if it's active on page load and not in search mode
     if (isActive && !isSearchActive) {
       if (!openMenus.includes(item.label)) {
         setOpenMenus(prev => [...prev, item.label]);
@@ -102,7 +102,6 @@ const NavLink = ({
   }, [isActive, item.label, isSearchActive, setOpenMenus, openMenus]);
 
   useEffect(() => {
-    // Open menus based on search term
     if (isSearchActive) {
       const shouldOpen = doesItemMatchSearch(item, searchTerm);
       if (shouldOpen && !isOpen) {
@@ -119,10 +118,8 @@ const NavLink = ({
     setOpenMenus(prev => {
         const isCurrentlyOpen = prev.includes(item.label);
         
-        // Filter out all siblings from the open menus list
         const newOpenMenus = prev.filter(menuLabel => !siblings.some(s => s.label === menuLabel));
         
-        // If it wasn't open, add it to the list to open it.
         if (!isCurrentlyOpen) {
             newOpenMenus.push(item.label);
         }
@@ -131,7 +128,7 @@ const NavLink = ({
     });
   };
 
-  if (isSearchActive && !doesItemMatchSearch(item, searchTerm)) {
+  if (!hasPermission || (isSearchActive && !doesItemMatchSearch(item, searchTerm))) {
     return null;
   }
   
@@ -152,6 +149,7 @@ const NavLink = ({
               openMenus={openMenus}
               setOpenMenus={setOpenMenus}
               parentIsActive={isActive}
+              userRole={userRole}
             />
           ))}
         </SidebarMenuSubItem>
@@ -173,10 +171,12 @@ const NavLink = ({
 
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { user, logout } = useAuth();
+  const { user, userProfile, logout } = useAuth();
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [openMenus, setOpenMenus] = useState<string[]>([]);
+  const userRole = userProfile?.role || 'usuario';
+
 
   const getInitials = (name?: string | null): string => {
     if (!name) return 'U';
@@ -208,7 +208,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </SidebarHeader>
         <SidebarMenu>
           {navConfig.map((item, index) => (
-            <NavLink key={index} item={item} siblings={navConfig} searchTerm={searchTerm} openMenus={openMenus} setOpenMenus={setOpenMenus} parentIsActive={true}/>
+            <NavLink key={index} item={item} siblings={navConfig} searchTerm={searchTerm} openMenus={openMenus} setOpenMenus={setOpenMenus} parentIsActive={true} userRole={userRole} />
           ))}
         </SidebarMenu>
          <div className="p-4 mt-auto border-t border-sidebar-border/50">

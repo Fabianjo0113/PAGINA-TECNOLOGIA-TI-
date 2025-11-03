@@ -10,6 +10,7 @@ import { Button } from './ui/button';
 import { ShoppingCart, Tag } from 'lucide-react';
 import { useCart } from '@/context/cart-context';
 import { formatCurrency } from '@/lib/utils';
+import { useAuth } from '@/hooks/use-auth';
 
 interface ProductCardProps {
   product: ProductData & { id: string };
@@ -17,6 +18,8 @@ interface ProductCardProps {
 
 export function ProductCard({ product }: ProductCardProps) {
   const { addToCart } = useCart();
+  const { userProfile } = useAuth();
+  const canOrder = userProfile?.role === 'admin' || userProfile?.role === 'tecnico' || userProfile?.role === 'gestor_inventario';
 
   const handleAddToCart = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
@@ -54,17 +57,19 @@ export function ProductCard({ product }: ProductCardProps) {
           </div>
         </CardContent>
       </Link>
-      <CardFooter className="p-2 pt-0">
-        <Button 
-            className="w-full h-9" 
-            size="sm" 
-            onClick={handleAddToCart} 
-            disabled={product.stock === 0}
-        >
-          <ShoppingCart className="mr-2 h-4 w-4" />
-          Agregar
-        </Button>
-      </CardFooter>
+      {canOrder && (
+        <CardFooter className="p-2 pt-0">
+          <Button 
+              className="w-full h-9" 
+              size="sm" 
+              onClick={handleAddToCart} 
+              disabled={product.stock === 0}
+          >
+            <ShoppingCart className="mr-2 h-4 w-4" />
+            Agregar
+          </Button>
+        </CardFooter>
+      )}
     </Card>
   );
 }

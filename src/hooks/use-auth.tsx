@@ -1,12 +1,16 @@
+
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
+import { getUserProfile } from '@/lib/actions';
+import type { UserProfileData } from '@/lib/schema';
 
 interface AuthContextType {
     user: User | null;
+    userProfile: UserProfileData | null;
     loading: boolean;
     logout: () => void;
     auth: typeof auth | null;
@@ -16,12 +20,19 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [user, setUser] = useState<User | null>(null);
+    const [userProfile, setUserProfile] = useState<UserProfileData | null>(null);
     const [loading, setLoading] = useState(true);
     const router = useRouter();
 
     useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+        const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
             setUser(currentUser);
+            if (currentUser) {
+                const profile = await getUserProfile(currentUser.uid);
+                setUserProfile(profile);
+            } else {
+                setUserProfile(null);
+            }
             setLoading(false);
         });
 
@@ -38,7 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     return (
-        <AuthContext.Provider value={{ user, loading, logout, auth }}>
+        <AuthContext.Provider value={{ user, userProfile, loading, logout, auth }}>
             {children}
         </AuthContext.Provider>
     );
