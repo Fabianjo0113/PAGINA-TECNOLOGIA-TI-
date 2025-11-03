@@ -165,7 +165,7 @@ export default function TablaViaticosPage() {
     const result = await updateViaticoData(id, citiesData);
     if (result.success) {
       toast({ title: "Fila actualizada", description: `Se guardaron los cambios para ${municipio}.` });
-      fetchData();
+      fetchData(); // Refresh data from the server
     } else {
       toast({ title: "Error", description: result.error, variant: "destructive" });
     }
@@ -181,19 +181,21 @@ export default function TablaViaticosPage() {
         section: formData.section,
     };
     
+    // Al actualizar, queremos mantener los valores existentes para otras ciudades
+    // y solo usar los valores base para las nuevas o las que no tienen datos.
     if (isUpdate) {
         const existingData = data.find(item => item.id === formData.id);
-        payload = { ...existingData, ...payload };
-         cities.forEach(city => {
-            if (!payload[city] || !Array.isArray(payload[city]) || payload[city].length < 3) {
-                 payload[city] = [formData.pernoctado || 0, formData.sinPernotar || 0, formData.transporte || 0];
-            }
-        });
-    } else {
-        cities.forEach(city => {
-            payload[city] = [formData.pernoctado || 0, formData.sinPernotar || 0, formData.transporte || 0];
-        });
+        if (existingData) {
+            payload = { ...existingData, ...payload };
+        }
     }
+
+    cities.forEach(city => {
+        // Solo establece los valores base si la propiedad de la ciudad no existe o está vacía/incompleta.
+        if (!payload[city] || !Array.isArray(payload[city]) || payload[city].length < 3 || payload[city].every((v: number) => v === 0)) {
+            payload[city] = [formData.pernoctado || 0, formData.sinPernotar || 0, formData.transporte || 0];
+        }
+    });
 
     const result = isUpdate
       ? await updateViaticoData(formData.id!, payload)
@@ -406,35 +408,38 @@ export default function TablaViaticosPage() {
                                             {sectionName}
                                         </TableCell>
                                     </TableRow>
-                                    {items.map(item => (
-                                    <TableRow key={item.id || item.municipio}>
-                                        <TableCell className="border p-2 font-medium sticky left-0 bg-card z-10">
-                                          {item.municipio}
-                                        </TableCell>
-                                        {cities.map(city => {
-                                        const rates = editingRowId === item.id ? (rowData?.[city] || []) : (item[city] || [0,0,0]);
-                                        return (<React.Fragment key={`${item.id || item.municipio}-${city}`}>
-                                            {[0, 1, 2].map(index => (
-                                                <TableCell key={index} className="border p-0 text-right">
-                                                    {editingRowId === item.id ? (
-                                                        <Input type="number" value={rates[index]} onChange={(e) => handleRowDataChange(city, index, e.target.value)} className="h-full w-full border-0 text-right bg-input text-foreground focus-visible:ring-1 focus-visible:ring-primary dark:bg-gray-800 dark:text-white" />
-                                                    ) : ( <div className="px-2 py-2 h-10 w-full">{formatCurrency(rates[index])}</div> )}
-                                                </TableCell>
-                                            ))}
-                                        </React.Fragment>)
-                                        })}
-                                        <TableCell className="border p-1 text-center">
-                                            {editingRowId === item.id ? (
-                                                <div className="flex gap-1">
-                                                    <Button size="icon" variant="ghost" onClick={() => handleSaveRow(item.id)}><Save className="h-4 w-4 text-green-600" /></Button>
-                                                    <Button size="icon" variant="ghost" onClick={cancelEditing}><X className="h-4 w-4 text-red-600" /></Button>
-                                                </div>
-                                            ) : (
-                                                <Button size="icon" variant="ghost" onClick={() => startEditing(item)}><Pencil className="h-4 w-4" /></Button>
-                                            )}
-                                        </TableCell>
-                                    </TableRow>
-                                    ))}
+                                    {items.map(item => {
+                                      const ratesForEditing = rowData && rowData.id === item.id ? rowData : item;
+                                      return (
+                                        <TableRow key={item.id || item.municipio}>
+                                            <TableCell className="border p-2 font-medium sticky left-0 bg-card z-10">
+                                              {item.municipio}
+                                            </TableCell>
+                                            {cities.map(city => {
+                                            const rates = editingRowId === item.id ? (ratesForEditing?.[city] || []) : (item[city] || [0,0,0]);
+                                            return (<React.Fragment key={`${item.id || item.municipio}-${city}`}>
+                                                {[0, 1, 2].map(index => (
+                                                    <TableCell key={index} className="border p-0 text-right">
+                                                        {editingRowId === item.id ? (
+                                                            <Input type="number" value={rates[index]} onChange={(e) => handleRowDataChange(city, index, e.target.value)} className="h-full w-full border-0 text-right bg-input text-foreground focus-visible:ring-1 focus-visible:ring-primary dark:bg-gray-800 dark:text-white" />
+                                                        ) : ( <div className="px-2 py-2 h-10 w-full">{formatCurrency(rates[index])}</div> )}
+                                                    </TableCell>
+                                                ))}
+                                            </React.Fragment>)
+                                            })}
+                                            <TableCell className="border p-1 text-center">
+                                                {editingRowId === item.id ? (
+                                                    <div className="flex gap-1">
+                                                        <Button size="icon" variant="ghost" onClick={() => handleSaveRow(item.id)}><Save className="h-4 w-4 text-green-600" /></Button>
+                                                        <Button size="icon" variant="ghost" onClick={cancelEditing}><X className="h-4 w-4 text-red-600" /></Button>
+                                                    </div>
+                                                ) : (
+                                                    <Button size="icon" variant="ghost" onClick={() => startEditing(item)}><Pencil className="h-4 w-4" /></Button>
+                                                )}
+                                            </TableCell>
+                                        </TableRow>
+                                      )
+                                    })}
                                 </React.Fragment>
                             ))
                         ) : (<TableRow><TableCell colSpan={cities.length * 3 + 2} className="text-center h-24 text-muted-foreground">No se encontraron datos.</TableCell></TableRow>)}
@@ -592,3 +597,4 @@ const TablaViaticosLoading = () => (
     
 
     
+
