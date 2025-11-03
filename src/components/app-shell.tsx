@@ -193,7 +193,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Avatar>
               <div>
                 <h2 className="font-semibold text-sm">{user?.displayName || 'Usuario'}</h2>
-                <p className="text-xs text-muted-foreground">{user?.email}</p>
+                <p className="text-xs text-muted-foreground capitalize">{userRole.replace(/_/g, ' ')}</p>
               </div>
           </div>
            <div className="relative pt-2">
