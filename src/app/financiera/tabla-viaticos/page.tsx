@@ -405,19 +405,19 @@ export default function TablaViaticosPage() {
             <CardContent>
                 <div className="overflow-auto relative h-[60vh]">
                   <Table className="border-collapse min-w-full">
-                    <TableHeader className="sticky top-0 bg-background/95 backdrop-blur-sm z-40"><TableRow><TableHead rowSpan={2} className="sticky left-0 z-30 bg-background/95 align-middle text-center font-semibold text-foreground p-1 min-w-[200px] border">MUNICIPIO</TableHead>{cities.map(city => (<TableHead key={city} colSpan={3} className="border text-center font-semibold text-foreground p-1 capitalize">{city.replace('elcarmen', 'El Carmen')}</TableHead>))}</TableRow><TableRow>{cities.map(city => (<React.Fragment key={`${city}-cols`}><TableHead className="border text-center font-semibold text-foreground text-xs p-1">PERNOCTADO</TableHead><TableHead className="border text-center font-semibold text-foreground text-xs p-1">SIN PERNOTAR</TableHead><TableHead className="border text-center font-semibold text-foreground text-xs p-1">TRANSPORTE</TableHead></React.Fragment>))}</TableRow></TableHeader>
+                    <TableHeader><TableRow><TableHead rowSpan={2} className="align-middle text-center font-semibold text-foreground p-1 min-w-[200px] border">MUNICIPIO</TableHead>{cities.map(city => (<TableHead key={city} colSpan={3} className="border text-center font-semibold text-foreground p-1 capitalize">{city.replace('elcarmen', 'El Carmen')}</TableHead>))}</TableRow><TableRow>{cities.map(city => (<React.Fragment key={`${city}-cols`}><TableHead className="border text-center font-semibold text-foreground text-xs p-1">PERNOCTADO</TableHead><TableHead className="border text-center font-semibold text-foreground text-xs p-1">SIN PERNOTAR</TableHead><TableHead className="border text-center font-semibold text-foreground text-xs p-1">TRANSPORTE</TableHead></React.Fragment>))}</TableRow></TableHeader>
                     <TableBody>
                         {Object.keys(groupedData).length > 0 ? (
                             Object.entries(groupedData).map(([sectionName, items]) => (
                                 <React.Fragment key={sectionName}>
                                     <TableRow>
-                                        <TableCell colSpan={cities.length * 3 + 1} className="sticky left-0 bg-muted/50 font-bold border p-2 z-30">
+                                        <TableCell colSpan={cities.length * 3 + 1} className="bg-muted/50 font-bold border p-2">
                                             {sectionName}
                                         </TableCell>
                                     </TableRow>
                                     {items.map(item => (
                                     <TableRow key={item.id || item.municipio}>
-                                        <TableCell className="sticky left-0 bg-background border p-2 font-medium z-30">
+                                        <TableCell className="border p-2 font-medium">
                                           {item.municipio}
                                         </TableCell>
                                         {cities.map(city => {
