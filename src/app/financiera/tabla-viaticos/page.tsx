@@ -66,7 +66,7 @@ export default function TablaViaticosPage() {
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [editingCell, setEditingCell] = useState<{ id: string; city: string; index: number } | null>(null);
+  const [editingRowId, setEditingRowId] = useState<string | null>(null);
   const [isMunicipioModalOpen, setIsMunicipioModalOpen] = useState(false);
   const [editingMunicipio, setEditingMunicipio] = useState<any | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -77,9 +77,8 @@ export default function TablaViaticosPage() {
   const [alimentacionState, setAlimentacionState] = useState(staticAlimentacion);
   const [transporteState, setTransporteState] = useState(staticTransporte);
   const [editingRateCell, setEditingRateCell] = useState<{ type: 'alimentacion' | 'transporte'; index: number; key: 'valorDiario' | 'trasladoAeropuerto' } | null>(null);
-  const [isRateEditMode, setIsRateEditMode] = useState(false);
-  const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
-
+  
+  const [rowData, setRowData] = useState<any | null>(null);
 
   const { toast } = useToast();
 
@@ -154,60 +153,63 @@ export default function TablaViaticosPage() {
         updated[index][key] = numericValue;
         setTransporteState(updated);
     }
-
-    // Here you would call a server action to save the change to the database
-    // For this example, it's just local state
     toast({ title: "Tarifa actualizada (simulación)", description: `Se actualizó el valor para ${type === 'alimentacion' ? alimentacionState[index].ciudad : transporteState[index].ciudad}.` });
     setEditingRateCell(null);
   };
 
+  const startEditing = (item: any) => {
+    setEditingRowId(item.id);
+    setRowData(JSON.parse(JSON.stringify(item))); // Deep copy
+  };
 
-  const handleCellUpdate = async (id: string, city: string, index: number, value: string) => {
-    const numericValue = parseInt(value, 10);
-    if (isNaN(numericValue)) return;
+  const cancelEditing = () => {
+    setEditingRowId(null);
+    setRowData(null);
+  };
+  
+  const handleRowDataChange = (city: string, index: number, value: string) => {
+      if (!rowData) return;
+      const newRowData = { ...rowData };
+      if (!newRowData[city]) {
+          newRowData[city] = [0, 0, 0];
+      }
+      const numericValue = parseInt(value, 10);
+      newRowData[city][index] = isNaN(numericValue) ? 0 : numericValue;
+      setRowData(newRowData);
+  };
 
-    const originalRow = data.find(item => item.id === id);
-    if (!originalRow) return;
 
-    const updatedRates = [...(originalRow[city] || [0, 0, 0])];
-    updatedRates[index] = numericValue;
-    
-    const payload = { [city]: updatedRates };
-
-    const result = await updateViaticoData(id, payload);
+  const handleSaveRow = async (id: string) => {
+    if (!rowData) return;
+    const { id: rowId, municipio, section, ...citiesData } = rowData;
+    const result = await updateViaticoData(id, citiesData);
     if (result.success) {
-      toast({ title: "Tarifa actualizada", description: `Se actualizó el valor para ${originalRow.municipio}.` });
-      fetchData(); // Refresh data
+      toast({ title: "Fila actualizada", description: `Se guardaron los cambios para ${municipio}.` });
+      fetchData();
     } else {
       toast({ title: "Error", description: result.error, variant: "destructive" });
     }
-    setEditingCell(null);
+    cancelEditing();
   };
 
   const handleSaveMunicipio = async (formData: NewMunicipioFormValues) => {
     const isUpdate = !!formData.id;
     const finalMunicipioName = formData.municipio === 'otro' ? formData.nuevoMunicipio! : formData.municipio;
 
-    const basePayload: any = {
+    let payload: any = {
         municipio: finalMunicipioName,
         section: formData.section,
     };
-
-    let payload: any = {};
     
-    // If updating, preserve existing city rates and only apply new base rates where missing
     if (isUpdate) {
         const existingData = data.find(item => item.id === formData.id);
-        payload = { ...existingData, ...basePayload };
-        cities.forEach(city => {
-            // If a city's rate array doesn't exist or is incomplete, create it with base values
+        payload = { ...existingData, ...payload };
+         cities.forEach(city => {
             if (!payload[city] || !Array.isArray(payload[city]) || payload[city].length < 3) {
                  payload[city] = [formData.pernoctado || 0, formData.sinPernotar || 0, formData.transporte || 0];
             }
         });
     } else {
-        // If creating new, apply base rates to all cities
-        payload = { ...basePayload };
         cities.forEach(city => {
             payload[city] = [formData.pernoctado || 0, formData.sinPernotar || 0, formData.transporte || 0];
         });
@@ -277,10 +279,6 @@ export default function TablaViaticosPage() {
                       <DialogTitle>Gestionar Tarifas Especiales</DialogTitle>
                       <DialogDescription>Edita los valores para alimentación y transporte urbano. Los cambios se guardan automáticamente.</DialogDescription>
                   </DialogHeader>
-                    <div className="flex items-center space-x-2 my-4">
-                      <Switch id="edit-rate-mode" checked={isRateEditMode} onCheckedChange={setIsRateEditMode} />
-                      <Label htmlFor="edit-rate-mode">Activar Modo Edición</Label>
-                    </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[60vh] overflow-y-auto pr-4">
                      <Card>
                          <CardHeader><CardTitle className="text-base">ALIMENTACION POR DIA</CardTitle></CardHeader>
@@ -289,7 +287,7 @@ export default function TablaViaticosPage() {
                                  <TableHeader><TableRow><TableHead className="w-auto">CIUDAD</TableHead><TableHead className="text-right">VALOR DIARIO</TableHead></TableRow></TableHeader>
                                  <TableBody>{alimentacionState.map((item, index) => (<TableRow key={item.ciudad}>
                                      <TableCell className="whitespace-nowrap">{item.ciudad}</TableCell>
-                                     <TableCell className="text-right" onClick={() => isRateEditMode && setEditingRateCell({ type: 'alimentacion', index, key: 'valorDiario' })}>
+                                     <TableCell className="text-right">
                                          {editingRateCell?.type === 'alimentacion' && editingRateCell?.index === index ? (
                                              <Input type="text" defaultValue={item.valorDiario} autoFocus onBlur={(e) => handleRateUpdate('alimentacion', index, 'valorDiario', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-input text-foreground focus-visible:ring-1 focus-visible:ring-primary dark:bg-gray-800 dark:text-white" />
                                          ) : ( <div className="px-2 py-2 h-10 w-full text-right">{formatCurrency(item.valorDiario)}</div> )}
@@ -307,12 +305,12 @@ export default function TablaViaticosPage() {
                            <Table>
                              <TableHeader><TableRow><TableHead className="w-auto text-xs">CIUDAD</TableHead><TableHead className="text-right text-xs">VALOR DIARIO</TableHead><TableHead className="text-right w-auto text-xs whitespace-nowrap">AEROPUERTO</TableHead></TableRow></TableHeader>
                              <TableBody>{transporteState.map((item, index) => (<TableRow key={item.ciudad}><TableCell className="whitespace-nowrap">{item.ciudad}</TableCell>
-                                 <TableCell className="text-right" onClick={() => isRateEditMode && setEditingRateCell({ type: 'transporte', index, key: 'valorDiario' })}>
+                                 <TableCell className="text-right">
                                    {editingRateCell?.type === 'transporte' && editingRateCell?.index === index && editingRateCell?.key === 'valorDiario' ? (
                                        <Input type="text" defaultValue={item.valorDiario} autoFocus onBlur={(e) => handleRateUpdate('transporte', index, 'valorDiario', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-input text-foreground focus-visible:ring-1 focus-visible:ring-primary dark:bg-gray-800 dark:text-white" />
                                    ) : ( <div className="px-2 py-2 h-10 w-full text-right">{formatCurrency(item.valorDiario)}</div> )}
                                  </TableCell>
-                                 <TableCell className="text-right" onClick={() => isRateEditMode && setEditingRateCell({ type: 'transporte', index, key: 'trasladoAeropuerto' })}>
+                                 <TableCell className="text-right">
                                   {editingRateCell?.type === 'transporte' && editingRateCell?.index === index && editingRateCell?.key === 'trasladoAeropuerto' ? (
                                        <Input type="text" defaultValue={item.trasladoAeropuerto || 0} autoFocus onBlur={(e) => handleRateUpdate('transporte', index, 'trasladoAeropuerto', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-input text-foreground focus-visible:ring-1 focus-visible:ring-primary dark:bg-gray-800 dark:text-white" />
                                    ) : ( <div className="px-2 py-2 h-10 w-full text-right">{item.trasladoAeropuerto ? formatCurrency(item.trasladoAeropuerto) : 'N/A'}</div> )}
@@ -424,42 +422,48 @@ export default function TablaViaticosPage() {
             <CardContent>
                 <div className="overflow-x-auto">
                   <Table className="border-collapse min-w-full">
-                    <TableHeader><TableRow><TableHead rowSpan={2} className="align-middle text-center font-semibold text-foreground p-1 min-w-[200px] border">MUNICIPIO</TableHead>{cities.map(city => (<TableHead key={city} colSpan={3} className="border text-center font-semibold text-foreground p-1 capitalize">{city.replace('elcarmen', 'El Carmen')}</TableHead>))}</TableRow><TableRow>{cities.map(city => (<React.Fragment key={`${city}-cols`}><TableHead className="border text-center font-semibold text-foreground text-xs p-1">PERNOCTADO</TableHead><TableHead className="border text-center font-semibold text-foreground text-xs p-1">SIN PERNOTAR</TableHead><TableHead className="border text-center font-semibold text-foreground text-xs p-1">TRANSPORTE</TableHead></React.Fragment>))}</TableRow></TableHeader>
+                    <TableHeader><TableRow><TableHead rowSpan={2} className="align-middle text-center font-semibold text-foreground p-1 min-w-[200px] border sticky left-0 bg-card z-10">MUNICIPIO</TableHead>{cities.map(city => (<TableHead key={city} colSpan={3} className="border text-center font-semibold text-foreground p-1 capitalize">{city.replace('elcarmen', 'El Carmen')}</TableHead>))}<TableHead rowSpan={2} className="align-middle text-center font-semibold text-foreground p-1 min-w-[100px] border">ACCIONES</TableHead></TableRow><TableRow>{cities.map(city => (<React.Fragment key={`${city}-cols`}><TableHead className="border text-center font-semibold text-foreground text-xs p-1">PERNOCTADO</TableHead><TableHead className="border text-center font-semibold text-foreground text-xs p-1">SIN PERNOTAR</TableHead><TableHead className="border text-center font-semibold text-foreground text-xs p-1">TRANSPORTE</TableHead></React.Fragment>))}</TableRow></TableHeader>
                     <TableBody>
                         {Object.keys(groupedData).length > 0 ? (
                             Object.entries(groupedData).map(([sectionName, items]) => (
                                 <React.Fragment key={sectionName}>
                                     <TableRow className="bg-muted/50">
-                                        <TableCell colSpan={cities.length * 3 + 1} className="font-bold border p-2">
+                                        <TableCell colSpan={cities.length * 3 + 2} className="font-bold border p-2 sticky left-0 bg-muted/50 z-10">
                                             {sectionName}
                                         </TableCell>
                                     </TableRow>
                                     {items.map(item => (
-                                    <TableRow 
-                                        key={item.id || item.municipio} 
-                                        className={cn("cursor-pointer", selectedRowId === (item.id || item.municipio) && "bg-primary/10")}
-                                        onClick={() => setSelectedRowId(item.id || item.municipio)}
-                                    >
-                                        <TableCell className="border p-2 font-medium">
+                                    <TableRow key={item.id || item.municipio}>
+                                        <TableCell className="border p-2 font-medium sticky left-0 bg-card z-10">
                                           {item.municipio}
                                         </TableCell>
                                         {cities.map(city => {
-                                        const rates = item[city] || [0,0,0];
+                                        const rates = editingRowId === item.id ? rowData?.[city] : (item[city] || [0,0,0]);
                                         return (<React.Fragment key={`${item.id || item.municipio}-${city}`}>
                                             {[0, 1, 2].map(index => (
                                                 <TableCell key={index} className="border p-0 text-right">
-                                                    {editingCell?.id === item.id && editingCell?.city === city && editingCell?.index === index ? (
-                                                        <Input type="text" defaultValue={rates[index]} autoFocus onBlur={(e) => handleCellUpdate(item.id, city, index, e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-input text-foreground focus-visible:ring-1 focus-visible:ring-primary dark:bg-gray-800 dark:text-white" />
+                                                    {editingRowId === item.id ? (
+                                                        <Input type="number" value={rates[index]} onChange={(e) => handleRowDataChange(city, index, e.target.value)} className="h-full w-full border-0 text-right bg-input text-foreground focus-visible:ring-1 focus-visible:ring-primary dark:bg-gray-800 dark:text-white" />
                                                     ) : ( <div className="px-2 py-2 h-10 w-full">{formatCurrency(rates[index])}</div> )}
                                                 </TableCell>
                                             ))}
                                         </React.Fragment>)
                                         })}
+                                        <TableCell className="border p-1 text-center">
+                                            {editingRowId === item.id ? (
+                                                <div className="flex gap-1">
+                                                    <Button size="icon" variant="ghost" onClick={() => handleSaveRow(item.id)}><Save className="h-4 w-4 text-green-600" /></Button>
+                                                    <Button size="icon" variant="ghost" onClick={cancelEditing}><X className="h-4 w-4 text-red-600" /></Button>
+                                                </div>
+                                            ) : (
+                                                <Button size="icon" variant="ghost" onClick={() => startEditing(item)}><Pencil className="h-4 w-4" /></Button>
+                                            )}
+                                        </TableCell>
                                     </TableRow>
                                     ))}
                                 </React.Fragment>
                             ))
-                        ) : (<TableRow><TableCell colSpan={cities.length * 3 + 1} className="text-center h-24 text-muted-foreground">No se encontraron datos.</TableCell></TableRow>)}
+                        ) : (<TableRow><TableCell colSpan={cities.length * 3 + 2} className="text-center h-24 text-muted-foreground">No se encontraron datos.</TableCell></TableRow>)}
                     </TableBody>
                   </Table>
                 </div>
@@ -557,7 +561,7 @@ const TablaViaticosLoading = () => (
                   <Table className="border-collapse min-w-full">
                       <TableHeader>
                       <TableRow>
-                          {[...Array(22)].map((_, i) => (
+                          {[...Array(23)].map((_, i) => (
                           <TableHead key={i} className="border p-2"><Skeleton className="h-5 w-24" /></TableHead>
                           ))}
                       </TableRow>
@@ -565,7 +569,7 @@ const TablaViaticosLoading = () => (
                       <TableBody>
                       {[...Array(10)].map((_, i) => (
                           <TableRow key={i}>
-                          {[...Array(22)].map((_, j) => (
+                          {[...Array(23)].map((_, j) => (
                               <TableCell key={j} className="border p-2"><Skeleton className="h-5 w-full" /></TableCell>
                           ))}
                           </TableRow>
