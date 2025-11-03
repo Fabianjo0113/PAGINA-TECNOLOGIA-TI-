@@ -470,10 +470,11 @@ export default function TablaViaticosPage() {
         <Card>
             <CardHeader>
                 <CardTitle className="text-base">TRANSPORTE URBANO-(TAXI)</CardTitle>
+                <CardDescription className="text-xs">El Transporte urbano se reconocerá por día para el traslado...</CardDescription>
             </CardHeader>
             <CardContent>
               <Table>
-                <TableHeader><TableRow><TableHead className="w-auto whitespace-nowrap">CIUDAD</TableHead><TableHead className="text-right">VALOR DIARIO</TableHead><TableHead className="text-right w-auto whitespace-nowrap">TRASLADO AEROPUERTO</TableHead></TableRow></TableHeader>
+                <TableHeader><TableRow><TableHead className="w-auto whitespace-nowrap text-xs">CIUDAD</TableHead><TableHead className="text-right text-xs">VALOR DIARIO</TableHead><TableHead className="text-right w-auto whitespace-nowrap text-xs">TRASLADO AEROPUERTO</TableHead></TableRow></TableHeader>
                 <TableBody>{staticTransporte.map(item => (<TableRow key={item.ciudad}><TableCell className="whitespace-nowrap">{item.ciudad}</TableCell><TableCell className="text-right">{formatCurrency(item.valorDiario)}</TableCell><TableCell className="text-right">{item.trasladoAeropuerto ? formatCurrency(item.trasladoAeropuerto) : 'N/A'}</TableCell></TableRow>))}</TableBody>
               </Table>
             </CardContent>
