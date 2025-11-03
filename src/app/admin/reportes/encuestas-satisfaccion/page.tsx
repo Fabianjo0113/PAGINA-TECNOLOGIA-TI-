@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, useMemo } from 'react';
@@ -12,6 +13,7 @@ import { es } from 'date-fns/locale';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
+import { PageHeader } from '@/components/page-header';
 
 const StatCard = ({ title, value, icon: Icon }: { title: string; value: string | number; icon: React.ElementType }) => (
     <Card>
@@ -78,10 +80,10 @@ export default function EncuestasSatisfaccionPage() {
 
     return (
         <div className="w-full space-y-6">
-            <header>
-                <h1 className="text-3xl font-bold">Informe de Satisfacción</h1>
-                <p className="text-muted-foreground">Análisis de las encuestas de mantenimiento completadas.</p>
-            </header>
+            <PageHeader 
+                title="Informe de Satisfacción"
+                description="Análisis de las encuestas de mantenimiento completadas."
+            />
 
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                 <StatCard title="Total Encuestas" value={stats.total} icon={Star} />

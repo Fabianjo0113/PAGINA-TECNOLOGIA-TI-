@@ -9,6 +9,7 @@ import { ArrowRight, PlusCircle, Loader2, Presentation as PresentationIcon, Tras
 import { useAuth } from '@/hooks/use-auth';
 import { getPresentations, deletePresentation } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
+import { PageHeader } from '@/components/page-header';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
@@ -70,19 +71,19 @@ export default function GeneralPresentationPage() {
 
   return (
     <div className="w-full space-y-6">
-      <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">Centro de Presentaciones</h1>
-          <p className="text-muted-foreground">Informes detallados y resúmenes de los módulos del proyecto.</p>
-        </div>
+      <PageHeader 
+        title="Centro de Presentaciones"
+        description="Informes detallados y resúmenes de los módulos del proyecto."
+      />
         {isAdmin && (
-          <Button asChild>
-            <Link href="/presentacion/crear">
-              <PlusCircle className="mr-2 h-4 w-4" /> Crear Nueva Presentación
-            </Link>
-          </Button>
+          <div className="flex justify-end">
+            <Button asChild>
+                <Link href="/presentacion/crear">
+                <PlusCircle className="mr-2 h-4 w-4" /> Crear Nueva Presentación
+                </Link>
+            </Button>
+          </div>
         )}
-      </header>
 
       {loading ? (
         <div className="flex justify-center items-center h-64">

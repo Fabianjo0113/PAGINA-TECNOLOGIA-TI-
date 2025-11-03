@@ -33,6 +33,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
+import { PageHeader } from '@/components/page-header';
 
 const getInitials = (name: string | null | undefined) => {
   if (!name) return 'U';
@@ -271,10 +272,10 @@ function GestionUsuarios() {
 export default function AdministracionEncuestaPage() {
   return (
     <div className="w-full space-y-6">
-        <header className="space-y-1">
-            <h1 className="text-3xl font-bold tracking-tight">Administración de Encuestas</h1>
-            <p className="text-muted-foreground">Gestiona las preguntas de la encuesta y visualiza los usuarios registrados.</p>
-        </header>
+        <PageHeader 
+            title="Administración de Encuestas"
+            description="Gestiona las preguntas de la encuesta y visualiza los usuarios registrados."
+        />
 
         <Tabs defaultValue="preguntas" className="w-full">
             <TabsList className="grid w-full grid-cols-2">

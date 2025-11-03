@@ -19,6 +19,7 @@ import Link from 'next/link';
 import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/hooks/use-auth';
 import { QuillEditor } from '@/components/quill-editor';
+import { Label } from '@/components/ui/label';
 
 const PresentationSectionSchema = z.object({
   title: z.string().min(1, "El título de la sección es requerido."),
@@ -111,17 +112,17 @@ export default function PresentationPage() {
 
     return (
         <div className="w-full space-y-6">
+            <PageHeader title={form.getValues('title')} description={form.getValues('description')} />
             <div className="flex justify-between items-center">
-                <PageHeader title={form.getValues('title')} description={form.getValues('description')} />
                 <div className="flex items-center gap-4">
                     {isAdmin && (
                         <div className="flex items-center space-x-2">
                             <Switch id="edit-mode" checked={isEditMode} onCheckedChange={setIsEditMode} />
-                            <Label htmlFor="edit-mode">Activar Modo Edición</Label>
+                            <Label htmlFor="edit-mode">Modo Edición</Label>
                         </div>
                     )}
-                    <Button asChild variant="outline"><Link href="/presentacion"><ArrowLeft className="mr-2 h-4 w-4" /> Volver</Link></Button>
                 </div>
+                <Button asChild variant="outline"><Link href="/presentacion"><ArrowLeft className="mr-2 h-4 w-4" /> Volver</Link></Button>
             </div>
             
             <Form {...form}>

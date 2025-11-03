@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { ExtensionForm } from '@/components/extension-form';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { PageHeader } from '@/components/page-header';
 
 export default function DirectorioInternoPage() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -147,10 +148,10 @@ export default function DirectorioInternoPage() {
   return (
     <div className="flex flex-col min-h-screen bg-background">
       <main className="flex-1 container mx-auto px-4 py-8 sm:px-6 lg:px-8 space-y-6">
-        <header className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">DIRECTORIO TELEFONICO MUTUAL SER</h1>
-          <p className="text-muted-foreground">Colaboradores MutualSER EPS</p>
-        </header>
+        <PageHeader 
+          title="Directorio Telefónico Mutual SER"
+          description="Encuentra la información de contacto de todos los colaboradores."
+        />
 
           <div className="flex items-center justify-end space-x-2">
             <Switch id="admin-mode" checked={isAdmin} onCheckedChange={setIsAdmin} />

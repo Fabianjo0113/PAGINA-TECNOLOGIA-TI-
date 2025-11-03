@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { MoreHorizontal, Edit, Trash2 } from 'lucide-react';
 import Link from 'next/link';
+import { PageHeader } from '@/components/page-header';
 
 // Hardcoded data as the single source of truth for this feature
 const initialLideres = [
@@ -41,13 +42,11 @@ export default function LiderDeProcesoPage() {
   const [lideres, setLideres] = useState(initialLideres);
   
   return (
-    <div className="w-full">
-      <header className="flex justify-between items-center mb-8">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">Líderes de Proceso</h1>
-          <p className="text-muted-foreground">Gestiona los líderes de proceso para las solicitudes de viáticos.</p>
-        </div>
-      </header>
+    <div className="w-full space-y-6">
+      <PageHeader
+        title="Líderes de Proceso"
+        description="Gestiona los líderes de proceso para las solicitudes de viáticos."
+      />
 
       <Card>
         <CardHeader>
@@ -88,4 +87,3 @@ export default function LiderDeProcesoPage() {
     </div>
   );
 }
-

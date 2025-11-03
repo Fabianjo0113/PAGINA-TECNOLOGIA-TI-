@@ -57,17 +57,17 @@ export default function TutorialPage() {
 
     return (
         <div className="w-full space-y-6">
-            <div className="flex justify-between items-center">
-                <PageHeader title={tutorial.title} description={tutorial.description} />
+            <PageHeader title={tutorial.title} description={tutorial.description} />
+             <div className="flex justify-between items-center">
                 <div className="flex items-center gap-4">
                     {isAdmin && (
                         <div className="flex items-center space-x-2">
                             <Switch id="edit-mode" checked={isEditMode} onCheckedChange={setIsEditMode} />
-                            <Label htmlFor="edit-mode">Activar Modo Edición</Label>
+                            <Label htmlFor="edit-mode">Modo Edición</Label>
                         </div>
                     )}
-                    <Button asChild variant="outline"><Link href="/tutoriales"><ArrowLeft className="mr-2 h-4 w-4" /> Volver</Link></Button>
                 </div>
+                <Button asChild variant="outline"><Link href="/tutoriales"><ArrowLeft className="mr-2 h-4 w-4" /> Volver</Link></Button>
             </div>
 
             <div className="space-y-8">

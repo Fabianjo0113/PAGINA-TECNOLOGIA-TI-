@@ -10,9 +10,9 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, description, className }: PageHeaderProps) {
   return (
-    <header className={cn("space-y-1 mb-6", className)}>
+    <header className={cn("bg-primary text-primary-foreground p-4 rounded-lg shadow-md mb-6", className)}>
       <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-      {description && <p className="text-muted-foreground">{description}</p>}
+      {description && <p className="text-sm opacity-90">{description}</p>}
     </header>
   );
 }

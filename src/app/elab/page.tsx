@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -12,6 +13,7 @@ import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious
 import Autoplay from "embla-carousel-autoplay";
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { PageHeader } from '@/components/page-header';
 
 function ElabStorePageContent() {
   const [products, setProducts] = useState<(ProductData & { id: string })[]>([]);
@@ -57,10 +59,10 @@ function ElabStorePageContent() {
 
   return (
     <div className="w-full space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Tienda Virtual</h1>
-        <p className="text-muted-foreground">Tu centro de recursos de TI y periféricos.</p>
-      </header>
+        <PageHeader 
+            title="Tienda Virtual e-lab"
+            description="Tu centro de recursos de TI y periféricos."
+        />
       
        <section>
           <div className="flex justify-between items-center mb-4">

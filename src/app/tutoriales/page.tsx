@@ -9,6 +9,7 @@ import { getTutorials } from "@/lib/actions";
 import { type TutorialData } from "@/lib/schema";
 import { useState, useEffect } from 'react';
 import { useAuth } from "@/hooks/use-auth";
+import { PageHeader } from "@/components/page-header";
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
@@ -31,23 +32,19 @@ export default function TutorialsPage() {
 
   return (
     <div className="w-full space-y-6">
-      <header className="flex justify-between items-center">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">
-            Tutoriales y Guías
-          </h1>
-          <p className="text-muted-foreground">
-            Tu centro de recursos para aprender a utilizar nuestras herramientas y sistemas.
-          </p>
-        </div>
+        <PageHeader 
+            title="Tutoriales y Guías"
+            description="Tu centro de recursos para aprender a utilizar nuestras herramientas y sistemas."
+        />
         {isAdmin && (
-          <Button asChild>
-            <Link href="/tutoriales/crear">
-              <FilePlus className="mr-2 h-4 w-4" /> Crear Nuevo Tutorial
-            </Link>
-          </Button>
+          <div className="flex justify-end">
+            <Button asChild>
+                <Link href="/tutoriales/crear">
+                <FilePlus className="mr-2 h-4 w-4" /> Crear Nuevo Tutorial
+                </Link>
+            </Button>
+          </div>
         )}
-      </header>
 
       {loading ? (
         <div className="flex justify-center items-center h-64">

@@ -11,6 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { ArrowLeft, Save, Loader2 } from 'lucide-react';
 import EditLiderLoading from './loading';
+import { PageHeader } from '@/components/page-header';
 
 // Hardcoded data as the single source of truth for this feature
 const lideres = [
@@ -78,10 +79,10 @@ export default function EditLiderPage() {
 
   return (
     <div className="w-full max-w-2xl mx-auto space-y-6">
-       <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Editar Líder de Proceso</h1>
-        <p className="text-muted-foreground">Modifica la información del líder seleccionado.</p>
-      </header>
+       <PageHeader
+          title="Editar Líder de Proceso"
+          description="Modifica la información del líder seleccionado."
+        />
       <Card>
         <form onSubmit={handleSave}>
           <CardHeader>

@@ -75,13 +75,12 @@ export default function AdminProductsPage() {
     }
 
     return (
-        <div className="w-full">
+        <div className="w-full space-y-6">
             <PageHeader
                 title="Gestión de Productos"
                 description="Añade, edita o elimina productos del catálogo de la tienda."
-                className="flex-1"
             />
-            <div className="flex justify-end mb-6">
+            <div className="flex justify-end">
                  <Button asChild>
                     <Link href="/admin/elab/products/new">
                         <FilePlus className="mr-2 h-4 w-4" /> Nuevo Producto

@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { formatCurrency } from '@/lib/utils';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import type { DateRange } from 'react-day-picker';
+import { PageHeader } from '@/components/page-header';
 
 const StatCard = ({ title, value, icon: Icon, description }: { title: string, value: string | number, icon: React.ElementType, description?: string }) => (
     <Card>
@@ -154,13 +155,13 @@ export default function ElabReportsPage() {
 
     return (
         <div className="w-full space-y-6">
-            <header className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
-                <div className="space-y-1">
-                    <h1 className="text-2xl font-bold tracking-tight">Informes de Ventas</h1>
-                    <p className="text-muted-foreground">Análisis de ventas, productos y rendimiento general.</p>
-                </div>
+            <PageHeader 
+                title="Informes de Ventas e-lab"
+                description="Análisis de ventas, productos y rendimiento general."
+            />
+            <div className="flex justify-end">
                 <DateRangePicker date={dateRange} setDate={setDateRange} />
-            </header>
+            </div>
 
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                 <StatCard title="Ingresos Totales" value={formatCurrency(stats.totalRevenue)} icon={DollarSign} />

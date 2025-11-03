@@ -16,6 +16,7 @@ import { type ColumnDef, type SortingState, type ColumnFiltersState, type Visibi
 import { Input } from '@/components/ui/input';
 import { DataTableViewOptions } from '@/components/data-table-view-options';
 import { DataTableColumnHeader } from '@/components/data-table-column-header';
+import { PageHeader } from '@/components/page-header';
 
 import {
   Dialog,
@@ -110,31 +111,11 @@ export default function HistorialActasPage() {
 
   return (
     <div className="w-full space-y-6">
-       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="flex items-center gap-2">
-          <h1 className="text-xl font-bold tracking-tight">Historial de Actas</h1>
-          <Dialog>
-            <DialogTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8">
-                    <Info className="h-5 w-5 text-muted-foreground" />
-                </Button>
-            </DialogTrigger>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Historial de Actas de Mantenimiento</DialogTitle>
-                    <DialogDescription>
-                        Esta tabla muestra todas las actas de mantenimiento preventivo que han sido guardadas, tanto borradores como finalizadas.
-                    </DialogDescription>
-                </DialogHeader>
-                 <DialogFooter>
-                    <DialogClose asChild>
-                        <Button type="button">Cerrar</Button>
-                    </DialogClose>
-                </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        </div>
-        <div className="flex gap-2">
+       <PageHeader 
+        title="Historial de Actas de Mantenimiento"
+        description="Esta tabla muestra todas las actas de mantenimiento preventivo que han sido guardadas, tanto borradores como finalizadas."
+       />
+        <div className="flex justify-end gap-2">
           <Button asChild variant="outline">
             <Link href="/consultar-acta">
               <Search className="mr-2 h-4 w-4" /> Búsqueda Avanzada
@@ -146,7 +127,6 @@ export default function HistorialActasPage() {
             </Link>
           </Button>
         </div>
-      </header>
 
       <Card>
         <CardHeader>

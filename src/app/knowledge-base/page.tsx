@@ -9,6 +9,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Send, Bot, User, Loader2 } from 'lucide-react';
 import { queryKnowledgeBase } from '@/ai/flows/knowledge-base-flow';
+import { PageHeader } from '@/components/page-header';
 
 export default function KnowledgeBasePage() {
   const [messages, setMessages] = useState<{ role: 'user' | 'model'; content: string }[]>([
@@ -40,10 +41,10 @@ export default function KnowledgeBasePage() {
   return (
     <Card className="w-full h-[calc(100vh-10rem)] flex flex-col">
       <CardHeader>
-        <CardTitle>Base de Conocimiento</CardTitle>
-        <CardDescription>
-          Pregunta lo que necesites sobre el manual de configuración de la VPN.
-        </CardDescription>
+        <PageHeader 
+          title="Base de Conocimiento IA"
+          description="Pregunta lo que necesites sobre el manual de configuración de la VPN."
+        />
       </CardHeader>
       <CardContent className="flex-grow overflow-hidden">
         <ScrollArea className="h-full pr-4">
