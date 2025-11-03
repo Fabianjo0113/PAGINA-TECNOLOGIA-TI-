@@ -245,154 +245,153 @@ export default function TablaViaticosPage() {
       <PageHeader
         title="Tabla de Viáticos"
         description="Consulta y gestiona las tarifas oficiales para transporte y viáticos."
-       />
-        <div className="flex gap-2">
-            <Dialog open={isRatesModalOpen} onOpenChange={setIsRatesModalOpen}>
-                 <DialogTrigger asChild><Button variant="outline">Gestionar Tarifas</Button></DialogTrigger>
-                 <DialogContent className="max-w-4xl">
-                     <DialogHeader>
-                         <DialogTitle>Gestionar Tarifas Especiales</DialogTitle>
-                         <DialogDescription>Edita los valores para alimentación y transporte urbano. Los cambios se guardan automáticamente.</DialogDescription>
-                     </DialogHeader>
-                      <div className="flex items-center space-x-2 my-4">
-                        <Switch id="edit-rate-mode" checked={isRateEditMode} onCheckedChange={setIsRateEditMode} />
-                        <Label htmlFor="edit-rate-mode">Activar Modo Edición</Label>
-                      </div>
-                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[60vh] overflow-y-auto pr-4">
-                        <Card>
-                            <CardHeader><CardTitle className="text-base">ALIMENTACION POR DIA</CardTitle></CardHeader>
-                            <CardContent>
-                                <Table>
-                                    <TableHeader><TableRow><TableHead className="w-1/2">CIUDAD</TableHead><TableHead className="text-right">VALOR DIARIO</TableHead></TableRow></TableHeader>
-                                    <TableBody>{alimentacionState.map((item, index) => (<TableRow key={item.ciudad}>
-                                        <TableCell>{item.ciudad}</TableCell>
-                                        <TableCell className="text-right" onClick={() => isRateEditMode && setEditingRateCell({ type: 'alimentacion', index, key: 'valorDiario' })}>
-                                            {editingRateCell?.type === 'alimentacion' && editingRateCell?.index === index ? (
-                                                <Input type="text" defaultValue={item.valorDiario} autoFocus onBlur={(e) => handleRateUpdate('alimentacion', index, 'valorDiario', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-input text-foreground focus-visible:ring-1 focus-visible:ring-blue-500" />
-                                            ) : ( <div className="px-2 py-2 h-10 w-full text-right">{formatCurrency(item.valorDiario)}</div> )}
-                                        </TableCell>
-                                    </TableRow>))}</TableBody>
-                                </Table>
-                            </CardContent>
-                        </Card>
-                         <Card>
-                            <CardHeader><CardTitle className="text-base">TRANSPORTE URBANO-(TAXI)</CardTitle></CardHeader>
-                            <CardContent>
-                              <Table>
-                                <TableHeader><TableRow><TableHead className="w-1/3">CIUDAD</TableHead><TableHead className="text-right">VALOR DIARIO</TableHead><TableHead className="text-right">TRASLADO AEROPUERTO</TableHead></TableRow></TableHeader>
-                                <TableBody>{transporteState.map((item, index) => (<TableRow key={item.ciudad}>
-                                    <TableCell>{item.ciudad}</TableCell>
-                                    <TableCell className="text-right" onClick={() => isRateEditMode && setEditingRateCell({ type: 'transporte', index, key: 'valorDiario' })}>
-                                      {editingRateCell?.type === 'transporte' && editingRateCell?.index === index && editingRateCell?.key === 'valorDiario' ? (
-                                          <Input type="text" defaultValue={item.valorDiario} autoFocus onBlur={(e) => handleRateUpdate('transporte', index, 'valorDiario', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-input text-foreground focus-visible:ring-1 focus-visible:ring-blue-500" />
-                                      ) : ( <div className="px-2 py-2 h-10 w-full text-right">{formatCurrency(item.valorDiario)}</div> )}
-                                    </TableCell>
-                                    <TableCell className="text-right" onClick={() => isRateEditMode && setEditingRateCell({ type: 'transporte', index, key: 'trasladoAeropuerto' })}>
-                                     {editingRateCell?.type === 'transporte' && editingRateCell?.index === index && editingRateCell?.key === 'trasladoAeropuerto' ? (
-                                          <Input type="text" defaultValue={item.trasladoAeropuerto || 0} autoFocus onBlur={(e) => handleRateUpdate('transporte', index, 'trasladoAeropuerto', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-input text-foreground focus-visible:ring-1 focus-visible:ring-blue-500" />
-                                      ) : ( <div className="px-2 py-2 h-10 w-full text-right">{item.trasladoAeropuerto ? formatCurrency(item.trasladoAeropuerto) : 'N/A'}</div> )}
-                                    </TableCell>
-                                </TableRow>))}</TableBody>
-                              </Table>
-                            </CardContent>
-                        </Card>
-                     </div>
-                 </DialogContent>
-            </Dialog>
-            <Dialog open={isMunicipioModalOpen} onOpenChange={setIsMunicipioModalOpen}>
-                <DialogTrigger asChild><Button><PlusCircle className="mr-2 h-4 w-4"/>Gestionar Municipios</Button></DialogTrigger>
-                <DialogContent className="max-w-4xl">
-                    <DialogHeader>
-                      <DialogTitle>Gestionar Municipios</DialogTitle>
-                      <DialogDescription>Añade, busca, edita o elimina municipios y sus tarifas.</DialogDescription>
-                    </DialogHeader>
-                    
-                    <div className="max-h-[70vh] overflow-y-auto p-1 pr-4 space-y-6">
-                        <Form {...form}>
-                            <form id="new-municipio-form" onSubmit={form.handleSubmit(handleSaveMunicipio)} className="space-y-4 p-4 border rounded-lg bg-muted/50">
-                                <h3 className="font-semibold text-lg">{editingMunicipio ? `Editando: ${editingMunicipio.municipio}` : 'Agregar o Editar Municipio'}</h3>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                     <FormField
-                                        control={form.control}
-                                        name="municipio"
-                                        render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Municipio</FormLabel>
-                                            <Combobox
-                                                options={allMunicipiosOptions}
-                                                value={field.value}
-                                                onChange={(value) => {
-                                                    field.onChange(value);
-                                                    if(value !== 'otro') {
-                                                        const selected = data.find(d => d.municipio === value);
-                                                        setEditingMunicipio(selected || null);
-                                                    } else {
-                                                        setEditingMunicipio(null);
-                                                    }
-                                                }}
-                                                placeholder="Seleccionar o crear..."
-                                            />
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}/>
-                                    {showNewMunicipioInput && (
-                                        <FormField control={form.control} name="nuevoMunicipio" render={({ field }) => (
-                                            <FormItem>
-                                                <FormLabel>Nombre del Nuevo Municipio</FormLabel>
-                                                <FormControl><Input {...field} placeholder="Ej: Plato" /></FormControl>
-                                                <FormMessage />
-                                            </FormItem>
-                                        )} />
-                                    )}
-                                    <FormField control={form.control} name="section" render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Regional / Sección</FormLabel>
-                                            <Select onValueChange={field.onChange} value={field.value}>
-                                                <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
-                                                <SelectContent>
-                                                    {uniqueRegionalSections.map(section => (
-                                                        <SelectItem key={section} value={section}>{section}</SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}/>
-                                </div>
-                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                    <FormField control={form.control} name="transporte" render={({ field }) => (<FormItem><FormLabel className="text-xs">Transporte Base</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>)}/>
-                                    <FormField control={form.control} name="pernoctado" render={({ field }) => (<FormItem><FormLabel className="text-xs">Viático Pernoctado Base</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>)}/>
-                                    <FormField control={form.control} name="sinPernotar" render={({ field }) => (<FormItem><FormLabel className="text-xs">Viático Sin Pernotar Base</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>)}/>
-                                </div>
-                                 <div className="flex justify-end gap-2">
-                                    {editingMunicipio?.id && (
-                                      <AlertDialog>
-                                        <AlertDialogTrigger asChild>
-                                          <Button type="button" variant="destructive">Eliminar</Button>
-                                        </AlertDialogTrigger>
-                                        <AlertDialogContent>
-                                            <AlertDialogHeader>
-                                                <AlertDialogTitle>¿Confirmar Eliminación?</AlertDialogTitle>
-                                                <AlertDialogDescription>Esta acción no se puede deshacer. ¿Estás seguro de que quieres eliminar este municipio de la base de datos?</AlertDialogDescription>
-                                            </AlertDialogHeader>
-                                            <AlertDialogFooter>
-                                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                <AlertDialogAction onClick={() => { if (editingMunicipio) setDeletingId(editingMunicipio.id); handleDeleteMunicipio(); }} className="bg-destructive hover:bg-destructive/90">Eliminar</AlertDialogAction>
-                                            </AlertDialogFooter>
-                                        </AlertDialogContent>
-                                    </AlertDialog>
-                                    )}
-                                     {editingMunicipio && <Button type="button" variant="outline" onClick={() => {setEditingMunicipio(null); form.reset({ id: undefined, municipio: '', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 })}}>Cancelar Edición</Button>}
-                                     <Button type="submit" disabled={form.formState.isSubmitting}>{form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}{form.getValues('id') ? 'Actualizar' : 'Guardar'}</Button>
-                                 </div>
-                            </form>
-                        </Form>
+       >
+        <Dialog open={isRatesModalOpen} onOpenChange={setIsRatesModalOpen}>
+              <DialogTrigger asChild><Button variant="outline">Gestionar Tarifas</Button></DialogTrigger>
+              <DialogContent className="max-w-4xl">
+                  <DialogHeader>
+                      <DialogTitle>Gestionar Tarifas Especiales</DialogTitle>
+                      <DialogDescription>Edita los valores para alimentación y transporte urbano. Los cambios se guardan automáticamente.</DialogDescription>
+                  </DialogHeader>
+                    <div className="flex items-center space-x-2 my-4">
+                      <Switch id="edit-rate-mode" checked={isRateEditMode} onCheckedChange={setIsRateEditMode} />
+                      <Label htmlFor="edit-rate-mode">Activar Modo Edición</Label>
                     </div>
-                    
-                    <DialogFooter><Button type="button" variant="outline" onClick={() => setIsMunicipioModalOpen(false)}>Cerrar</Button></DialogFooter>
-                </DialogContent>
-            </Dialog>
-        </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[60vh] overflow-y-auto pr-4">
+                     <Card>
+                         <CardHeader><CardTitle className="text-base">ALIMENTACION POR DIA</CardTitle></CardHeader>
+                         <CardContent>
+                             <Table>
+                                 <TableHeader><TableRow><TableHead className="w-1/2">CIUDAD</TableHead><TableHead className="text-right">VALOR DIARIO</TableHead></TableRow></TableHeader>
+                                 <TableBody>{alimentacionState.map((item, index) => (<TableRow key={item.ciudad}>
+                                     <TableCell>{item.ciudad}</TableCell>
+                                     <TableCell className="text-right" onClick={() => isRateEditMode && setEditingRateCell({ type: 'alimentacion', index, key: 'valorDiario' })}>
+                                         {editingRateCell?.type === 'alimentacion' && editingRateCell?.index === index ? (
+                                             <Input type="text" defaultValue={item.valorDiario} autoFocus onBlur={(e) => handleRateUpdate('alimentacion', index, 'valorDiario', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-input text-foreground focus-visible:ring-1 focus-visible:ring-primary dark:bg-gray-800 dark:text-white" />
+                                         ) : ( <div className="px-2 py-2 h-10 w-full text-right">{formatCurrency(item.valorDiario)}</div> )}
+                                     </TableCell>
+                                 </TableRow>))}</TableBody>
+                             </Table>
+                         </CardContent>
+                     </Card>
+                      <Card>
+                         <CardHeader><CardTitle className="text-base">TRANSPORTE URBANO-(TAXI)</CardTitle></CardHeader>
+                         <CardContent>
+                           <Table>
+                             <TableHeader><TableRow><TableHead className="w-auto">CIUDAD</TableHead><TableHead className="text-right w-auto">VALOR DIARIO</TableHead><TableHead className="text-right w-auto">TRASLADO AEROPUERTO</TableHead></TableRow></TableHeader>
+                             <TableBody>{transporteState.map((item, index) => (<TableRow key={item.ciudad}>
+                                 <TableCell className="whitespace-nowrap">{item.ciudad}</TableCell>
+                                 <TableCell className="text-right" onClick={() => isRateEditMode && setEditingRateCell({ type: 'transporte', index, key: 'valorDiario' })}>
+                                   {editingRateCell?.type === 'transporte' && editingRateCell?.index === index && editingRateCell?.key === 'valorDiario' ? (
+                                       <Input type="text" defaultValue={item.valorDiario} autoFocus onBlur={(e) => handleRateUpdate('transporte', index, 'valorDiario', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-input text-foreground focus-visible:ring-1 focus-visible:ring-primary dark:bg-gray-800 dark:text-white" />
+                                   ) : ( <div className="px-2 py-2 h-10 w-full text-right">{formatCurrency(item.valorDiario)}</div> )}
+                                 </TableCell>
+                                 <TableCell className="text-right" onClick={() => isRateEditMode && setEditingRateCell({ type: 'transporte', index, key: 'trasladoAeropuerto' })}>
+                                  {editingRateCell?.type === 'transporte' && editingRateCell?.index === index && editingRateCell?.key === 'trasladoAeropuerto' ? (
+                                       <Input type="text" defaultValue={item.trasladoAeropuerto || 0} autoFocus onBlur={(e) => handleRateUpdate('transporte', index, 'trasladoAeropuerto', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-input text-foreground focus-visible:ring-1 focus-visible:ring-primary dark:bg-gray-800 dark:text-white" />
+                                   ) : ( <div className="px-2 py-2 h-10 w-full text-right">{item.trasladoAeropuerto ? formatCurrency(item.trasladoAeropuerto) : 'N/A'}</div> )}
+                                 </TableCell>
+                             </TableRow>))}</TableBody>
+                           </Table>
+                         </CardContent>
+                     </Card>
+                  </div>
+              </DialogContent>
+         </Dialog>
+         <Dialog open={isMunicipioModalOpen} onOpenChange={setIsMunicipioModalOpen}>
+             <DialogTrigger asChild><Button><PlusCircle className="mr-2 h-4 w-4"/>Gestionar Municipios</Button></DialogTrigger>
+             <DialogContent className="max-w-4xl">
+                 <DialogHeader>
+                   <DialogTitle>Gestionar Municipios</DialogTitle>
+                   <DialogDescription>Añade, busca, edita o elimina municipios y sus tarifas.</DialogDescription>
+                 </DialogHeader>
+                 
+                 <div className="max-h-[70vh] overflow-y-auto p-1 pr-4 space-y-6">
+                     <Form {...form}>
+                         <form id="new-municipio-form" onSubmit={form.handleSubmit(handleSaveMunicipio)} className="space-y-4 p-4 border rounded-lg bg-muted/50">
+                             <h3 className="font-semibold text-lg">{editingMunicipio ? `Editando: ${editingMunicipio.municipio}` : 'Agregar o Editar Municipio'}</h3>
+                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                  <FormField
+                                     control={form.control}
+                                     name="municipio"
+                                     render={({ field }) => (
+                                     <FormItem>
+                                         <FormLabel>Municipio</FormLabel>
+                                         <Combobox
+                                             options={allMunicipiosOptions}
+                                             value={field.value}
+                                             onChange={(value) => {
+                                                 field.onChange(value);
+                                                 if(value !== 'otro') {
+                                                     const selected = data.find(d => d.municipio === value);
+                                                     setEditingMunicipio(selected || null);
+                                                 } else {
+                                                     setEditingMunicipio(null);
+                                                 }
+                                             }}
+                                             placeholder="Seleccionar o crear..."
+                                         />
+                                         <FormMessage />
+                                     </FormItem>
+                                 )}/>
+                                 {showNewMunicipioInput && (
+                                     <FormField control={form.control} name="nuevoMunicipio" render={({ field }) => (
+                                         <FormItem>
+                                             <FormLabel>Nombre del Nuevo Municipio</FormLabel>
+                                             <FormControl><Input {...field} placeholder="Ej: Plato" /></FormControl>
+                                             <FormMessage />
+                                         </FormItem>
+                                     )} />
+                                 )}
+                                 <FormField control={form.control} name="section" render={({ field }) => (
+                                     <FormItem>
+                                         <FormLabel>Regional / Sección</FormLabel>
+                                         <Select onValueChange={field.onChange} value={field.value}>
+                                             <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
+                                             <SelectContent>
+                                                 {uniqueRegionalSections.map(section => (
+                                                     <SelectItem key={section} value={section}>{section}</SelectItem>
+                                                 ))}
+                                             </SelectContent>
+                                         </Select>
+                                         <FormMessage />
+                                     </FormItem>
+                                 )}/>
+                             </div>
+                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                 <FormField control={form.control} name="transporte" render={({ field }) => (<FormItem><FormLabel className="text-xs">Transporte Base</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>)}/>
+                                 <FormField control={form.control} name="pernoctado" render={({ field }) => (<FormItem><FormLabel className="text-xs">Viático Pernoctado Base</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>)}/>
+                                 <FormField control={form.control} name="sinPernotar" render={({ field }) => (<FormItem><FormLabel className="text-xs">Viático Sin Pernotar Base</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>)}/>
+                             </div>
+                              <div className="flex justify-end gap-2">
+                                 {editingMunicipio?.id && (
+                                   <AlertDialog>
+                                     <AlertDialogTrigger asChild>
+                                       <Button type="button" variant="destructive">Eliminar</Button>
+                                     </AlertDialogTrigger>
+                                     <AlertDialogContent>
+                                         <AlertDialogHeader>
+                                             <AlertDialogTitle>¿Confirmar Eliminación?</AlertDialogTitle>
+                                             <AlertDialogDescription>Esta acción no se puede deshacer. ¿Estás seguro de que quieres eliminar este municipio de la base de datos?</AlertDialogDescription>
+                                         </AlertDialogHeader>
+                                         <AlertDialogFooter>
+                                             <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                             <AlertDialogAction onClick={() => { if (editingMunicipio) setDeletingId(editingMunicipio.id); handleDeleteMunicipio(); }} className="bg-destructive hover:bg-destructive/90">Eliminar</AlertDialogAction>
+                                         </AlertDialogFooter>
+                                     </AlertDialogContent>
+                                 </AlertDialog>
+                                 )}
+                                  {editingMunicipio && <Button type="button" variant="outline" onClick={() => {setEditingMunicipio(null); form.reset({ id: undefined, municipio: '', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 })}}>Cancelar Edición</Button>}
+                                  <Button type="submit" disabled={form.formState.isSubmitting}>{form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}{form.getValues('id') ? 'Actualizar' : 'Guardar'}</Button>
+                              </div>
+                         </form>
+                     </Form>
+                 </div>
+                 
+                 <DialogFooter><Button type="button" variant="outline" onClick={() => setIsMunicipioModalOpen(false)}>Cerrar</Button></DialogFooter>
+             </DialogContent>
+         </Dialog>
+      </PageHeader>
       <div>
         <Card>
             <CardHeader>
@@ -453,8 +452,8 @@ export default function TablaViaticosPage() {
             </CardHeader>
             <CardContent>
                 <Table>
-                    <TableHeader><TableRow><TableHead className="w-1/2">CIUDAD</TableHead><TableHead className="text-right">VALOR DIARIO</TableHead></TableRow></TableHeader>
-                    <TableBody>{staticAlimentacion.map(item => (<TableRow key={item.ciudad}><TableCell>{item.ciudad}</TableCell><TableCell className="text-right">{formatCurrency(item.valorDiario)}</TableCell></TableRow>))}</TableBody>
+                    <TableHeader><TableRow><TableHead className="w-auto">CIUDAD</TableHead><TableHead className="text-right w-auto">VALOR DIARIO</TableHead></TableRow></TableHeader>
+                    <TableBody>{staticAlimentacion.map(item => (<TableRow key={item.ciudad}><TableCell className="whitespace-nowrap">{item.ciudad}</TableCell><TableCell className="text-right">{formatCurrency(item.valorDiario)}</TableCell></TableRow>))}</TableBody>
                 </Table>
             </CardContent>
         </Card>
@@ -464,8 +463,8 @@ export default function TablaViaticosPage() {
             </CardHeader>
             <CardContent>
               <Table>
-                <TableHeader><TableRow><TableHead className="w-1/3">CIUDAD</TableHead><TableHead className="text-right w-1/3">VALOR DIARIO</TableHead><TableHead className="text-right w-1/3">TRASLADO AEROPUERTO</TableHead></TableRow></TableHeader>
-                <TableBody>{staticTransporte.map(item => (<TableRow key={item.ciudad}><TableCell>{item.ciudad}</TableCell><TableCell className="text-right">{formatCurrency(item.valorDiario)}</TableCell><TableCell className="text-right">{item.trasladoAeropuerto ? formatCurrency(item.trasladoAeropuerto) : 'N/A'}</TableCell></TableRow>))}</TableBody>
+                <TableHeader><TableRow><TableHead className="w-auto">CIUDAD</TableHead><TableHead className="text-right w-auto">VALOR DIARIO</TableHead><TableHead className="text-right w-auto">TRASLADO AEROPUERTO</TableHead></TableRow></TableHeader>
+                <TableBody>{staticTransporte.map(item => (<TableRow key={item.ciudad}><TableCell className="whitespace-nowrap">{item.ciudad}</TableCell><TableCell className="text-right">{formatCurrency(item.valorDiario)}</TableCell><TableCell className="text-right">{item.trasladoAeropuerto ? formatCurrency(item.trasladoAeropuerto) : 'N/A'}</TableCell></TableRow>))}</TableBody>
               </Table>
             </CardContent>
         </Card>
