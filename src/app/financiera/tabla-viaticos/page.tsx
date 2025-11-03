@@ -148,16 +148,22 @@ export default function TablaViaticosPage() {
   };
   
   const handleRowDataChange = (city: string, index: number, value: string) => {
-      if (!rowData) return;
-      const newRowData = { ...rowData };
-      if (!newRowData[city]) {
-          newRowData[city] = [0, 0, 0];
-      }
-      const numericValue = parseInt(value, 10);
-      newRowData[city][index] = isNaN(numericValue) ? 0 : numericValue;
-      setRowData(newRowData);
+    if (!rowData) return;
+    
+    setRowData((prevData: any) => {
+        const newRowData = { ...prevData };
+        // Ensure the city array exists and has the correct length
+        if (!newRowData[city] || !Array.isArray(newRowData[city])) {
+            newRowData[city] = [0, 0, 0];
+        }
+        
+        const numericValue = parseInt(value, 10);
+        // Update the specific value in the array
+        newRowData[city][index] = isNaN(numericValue) ? 0 : numericValue;
+        
+        return newRowData;
+    });
   };
-
 
   const handleSaveRow = async (id: string) => {
     if (!rowData) return;
@@ -416,7 +422,7 @@ export default function TablaViaticosPage() {
                                               {item.municipio}
                                             </TableCell>
                                             {cities.map(city => {
-                                            const rates = editingRowId === item.id ? (ratesForEditing?.[city] || []) : (item[city] || [0,0,0]);
+                                            const rates = (editingRowId === item.id ? ratesForEditing : item)?.[city] || [];
                                             return (<React.Fragment key={`${item.id || item.municipio}-${city}`}>
                                                 {[0, 1, 2].map(index => (
                                                     <TableCell key={index} className="border p-0 text-right">
@@ -597,4 +603,5 @@ const TablaViaticosLoading = () => (
     
 
     
+
 
