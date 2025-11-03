@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -9,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { Wrench, Package, Loader2, User, Clock, DollarSign } from 'lucide-react';
+import { Wrench, Package, Loader2, User, Clock, DollarSign, Plane } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import Link from 'next/link';
@@ -18,6 +17,7 @@ import { ViaticoStatusActions } from '@/components/viatico-status-actions';
 import { ViaticosPreview } from '@/components/viaticos-preview';
 import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
+import { PageHeader } from '@/components/page-header';
 
 const statusColors: { [key in NonNullable<ViaticosData['status']>]: string } = {
   Pendiente: 'bg-yellow-100 text-yellow-800 border-yellow-300',
@@ -99,6 +99,13 @@ export default function GestionViaticosPage() {
         setIsManagementDialogOpen(false);
         setSelectedViatico(null);
     };
+    
+    const { pendientes, aprobados } = useMemo(() => {
+        return {
+            pendientes: viaticos.filter(v => v.status === 'Pendiente'),
+            aprobados: viaticos.filter(v => v.status === 'Aprobado'),
+        };
+    }, [viaticos]);
 
     if (loading) {
         return (
@@ -109,59 +116,14 @@ export default function GestionViaticosPage() {
     }
 
     return (
-        <div className="w-full">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Gestión de Viáticos Pendientes</CardTitle>
-                    <CardDescription>Aprueba o rechaza las solicitudes de viáticos pendientes.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    {viaticos.length === 0 ? (
-                        <div className="text-center py-10">
-                            <Package className="mx-auto h-12 w-12 text-muted-foreground" />
-                            <p className="mt-4 text-muted-foreground">¡Todo al día! No hay solicitudes de viáticos pendientes.</p>
-                        </div>
-                    ) : (
-                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                           {viaticos.map((viatico, index) => {
-                               const total = calculateTotal(viatico.items);
-                               return (
-                                   <Card key={`${viatico.id}-${index}`} className="flex flex-col overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-                                       <CardContent className="p-4 flex-grow space-y-3">
-                                            <div className="flex justify-between items-start">
-                                                <p className="font-bold text-gray-800">{viatico.consecutivo}</p>
-                                                <Badge variant="outline" className={cn(statusColors[viatico.status])}>
-                                                    {viatico.status}
-                                                </Badge>
-                                           </div>
-                                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                                <User className="h-4 w-4 shrink-0" />
-                                                <span className="font-medium truncate">{viatico.nombreTrabajador || 'N/A'}</span>
-                                            </div>
-                                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                               <Clock className="h-4 w-4 shrink-0" />
-                                               <span>
-                                                    {viatico.items[0]?.fechaSalida ? format(new Date(viatico.items[0].fechaSalida), 'dd MMM', { locale: es }) : 'N/A'} - {viatico.items[viatico.items.length - 1]?.fechaRetorno ? format(new Date(viatico.items[viatico.items.length - 1].fechaRetorno!), 'dd MMM', { locale: es }) : 'N/A'}
-                                               </span>
-                                            </div>
-                                             <div className="flex items-center gap-2 text-sm text-muted-foreground font-semibold">
-                                               <DollarSign className="h-4 w-4 shrink-0 text-green-600" />
-                                               <span className="text-green-700">{formatCurrency(total)}</span>
-                                            </div>
-                                       </CardContent>
-                                       <div className="p-2 bg-primary">
-                                            <Button size="sm" className="w-full bg-transparent hover:bg-primary/80 text-white shadow-none" onClick={() => handleOpenManagementDialog(viatico)}>
-                                                   <Wrench className="mr-2 h-4 w-4" />
-                                                   Gestionar
-                                            </Button>
-                                       </div>
-                                   </Card>
-                               )
-                           })}
-                       </div>
-                    )}
-                </CardContent>
-            </Card>
+        <div className="w-full space-y-6">
+            <PageHeader 
+                title="Gestión de Viáticos"
+                description="Aprueba, rechaza o procesa las solicitudes de viáticos pendientes."
+            />
+            
+            <Section title="Pendientes de Aprobación" solicitudes={pendientes} onManageClick={handleOpenManagementDialog} />
+            <Section title="Aprobados para Pago" solicitudes={aprobados} onManageClick={handleOpenManagementDialog} />
 
             <Dialog open={isManagementDialogOpen} onOpenChange={setIsManagementDialogOpen}>
                 <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col">
@@ -182,5 +144,67 @@ export default function GestionViaticosPage() {
                 </DialogContent>
             </Dialog>
         </div>
+    );
+}
+
+interface SectionProps {
+    title: string;
+    solicitudes: (ViaticosData & { id: string })[];
+    onManageClick: (viatico: ViaticosData & { id: string }) => void;
+}
+
+function Section({ title, solicitudes, onManageClick }: SectionProps) {
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>{title}</CardTitle>
+            </CardHeader>
+            <CardContent>
+                {solicitudes.length === 0 ? (
+                    <div className="text-center py-10">
+                        <Package className="mx-auto h-12 w-12 text-muted-foreground" />
+                        <p className="mt-4 text-muted-foreground">¡Todo al día! No hay solicitudes en esta sección.</p>
+                    </div>
+                ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                        {solicitudes.map((viatico, index) => {
+                            const total = calculateTotal(viatico.items);
+                            return (
+                                <Card key={`${viatico.id}-${index}`} className="flex flex-col overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                                    <CardContent className="p-4 flex-grow space-y-3">
+                                        <div className="flex justify-between items-start">
+                                            <p className="font-bold text-gray-800">{viatico.consecutivo}</p>
+                                            <Badge variant="outline" className={cn(statusColors[viatico.status])}>
+                                                {viatico.status}
+                                            </Badge>
+                                        </div>
+                                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                            <User className="h-4 w-4 shrink-0" />
+                                            <span className="font-medium truncate">{viatico.nombreTrabajador || 'N/A'}</span>
+                                        </div>
+                                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                            <Clock className="h-4 w-4 shrink-0" />
+                                            <span>
+                                                {viatico.items[0]?.fechaSalida ? format(new Date(viatico.items[0].fechaSalida), 'dd MMM', { locale: es }) : 'N/A'} - {viatico.items[viatico.items.length - 1]?.fechaRetorno ? format(new Date(viatico.items[viatico.items.length - 1].fechaRetorno!), 'dd MMM', { locale: es }) : 'N/A'}
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center gap-2 text-sm text-muted-foreground font-semibold">
+                                            <DollarSign className="h-4 w-4 shrink-0 text-green-600" />
+                                            <span className="text-green-700">{formatCurrency(total)}</span>
+                                        </div>
+                                    </CardContent>
+                                    <div className="p-2 bg-primary">
+                                        <Button size="sm" className="w-full bg-transparent hover:bg-primary/80 text-white shadow-none" onClick={() => onManageClick(viatico)}>
+                                            <Wrench className="mr-2 h-4 w-4" />
+                                            Gestionar
+                                        </Button>
+                                    </div>
+                                </Card>
+                            )
+                        })}
+                    </div>
+                )}
+            </CardContent>
+        </Card>
     );
 }
