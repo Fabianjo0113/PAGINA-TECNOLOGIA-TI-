@@ -2,20 +2,12 @@
 "use client";
 
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
-import { getPlantaPersonal, deletePlantaPersonal, type PlantaPersonalData } from '@/lib/actions';
+import { getPlantaPersonal, deletePlantaPersonal, type PlantaPersonalData, importPlantaPersonal } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Eye, Pencil, Trash2, FilePlus, UserPlus } from 'lucide-react';
+import { MoreHorizontal, Eye, Pencil, Trash2, FilePlus, UserPlus, FileUp, Loader2 } from 'lucide-react';
 import Link from 'next/link';
-import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { useToast } from '@/hooks/use-toast';
 import {
   AlertDialog,
@@ -32,12 +24,20 @@ import { Input } from '@/components/ui/input';
 import { DataTableViewOptions } from '@/components/data-table-view-options';
 import { DataTableColumnHeader } from '@/components/data-table-column-header';
 import { PageHeader } from '@/components/page-header';
+import { useRef } from 'react';
+import Papa from 'papaparse';
+import { Progress } from '@/components/ui/progress';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 export default function PlantaPersonalPage() {
     const [personal, setPersonal] = useState<(PlantaPersonalData & { id: string })[]>([]);
     const [loading, setLoading] = useState(true);
     const [itemToDelete, setItemToDelete] = useState<PlantaPersonalData | null>(null);
     const { toast } = useToast();
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const [isImporting, setIsImporting] = useState(false);
+    const [importProgress, setImportProgress] = useState(0);
+    const [importFileName, setImportFileName] = useState("");
 
     const [sorting, setSorting] = useState<SortingState>([]);
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
@@ -65,6 +65,88 @@ export default function PlantaPersonalPage() {
             toast({ title: "Error", description: result.error || "No se pudo eliminar el registro.", variant: "destructive" });
         }
         setItemToDelete(null);
+    };
+
+    const handleImportClick = () => {
+        fileInputRef.current?.click();
+    };
+
+    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        setImportFileName(file.name);
+        setIsImporting(true);
+        setImportProgress(0);
+
+        Papa.parse<any>(file, {
+            header: true,
+            skipEmptyLines: true,
+            complete: async (results) => {
+                if (results.errors.length) {
+                    toast({ title: "Error de Importación", description: `Error al leer CSV: ${results.errors[0].message}`, variant: "destructive" });
+                    setIsImporting(false);
+                    return;
+                }
+
+                try {
+                    const dataToImport: PlantaPersonalData[] = results.data.map(row => ({
+                        identificacion: row['identificacion'] || '',
+                        nombres: row['nombres'] || '',
+                        apellidos: row['apellidos'] || '',
+                        tipoContrato: row['tipo_contrato'] || '',
+                        fechaContrato: row['fecha_contrato'] ? new Date(row['fecha_contrato']) : undefined,
+                        fechaVencimiento: row['fecha_vencimiento'] ? new Date(row['fecha_vencimiento']) : undefined,
+                        descripcionCargo: row['descripcion_cargo'] || '',
+                        cargo: row['cargo'] || '',
+                        centroCosto: row['centro_costo'] || '',
+                        nombreCentroCosto: row['nombre_centro_costo'] || '',
+                        correo: row['correo'] || '',
+                    }));
+
+                    const BATCH_SIZE = 100;
+                    let createdCount = 0;
+                    let updatedCount = 0;
+
+                    for (let i = 0; i < dataToImport.length; i += BATCH_SIZE) {
+                        const batchData = dataToImport.slice(i, i + BATCH_SIZE);
+                        const result = await importPlantaPersonal(batchData);
+                        
+                        if (!result.success) {
+                            throw new Error(result.error || `Error en el lote que comienza en la fila ${i + 2}.`);
+                        }
+                        
+                        createdCount += result.createdCount || 0;
+                        updatedCount += result.updatedCount || 0;
+                        setImportProgress(((i + batchData.length) / dataToImport.length) * 100);
+                    }
+
+                    let description = '';
+                    if (createdCount > 0 && updatedCount > 0) {
+                        description = `Se crearon ${createdCount} nuevos registros y se actualizaron ${updatedCount}.`;
+                    } else if (createdCount > 0) {
+                        description = `${createdCount} nuevos registros fueron importados.`;
+                    } else if (updatedCount > 0) {
+                        description = `${updatedCount} registros existentes fueron actualizados.`;
+                    } else {
+                        description = 'No se realizaron cambios. Los datos pueden estar ya actualizados.';
+                    }
+                    toast({ title: "Importación Completa", description });
+                    fetchPersonal();
+
+                } catch (error: any) {
+                    toast({ title: "Error de Importación", description: error.message || "No se pudo procesar el archivo.", variant: "destructive" });
+                } finally {
+                    setTimeout(() => setIsImporting(false), 1500);
+                }
+            },
+            error: (error: Error) => {
+                toast({ title: "Error al leer archivo", description: error.message, variant: "destructive" });
+                setIsImporting(false);
+            }
+        });
+
+        if (event.target) event.target.value = '';
     };
 
     const columns = useMemo<ColumnDef<PlantaPersonalData & { id: string }>[]>(() => [
@@ -136,10 +218,11 @@ export default function PlantaPersonalPage() {
                             Nuevo Funcionario
                         </Link>
                     </Button>
-                    <Button>
-                        <FilePlus className="mr-2 h-4 w-4"/>
+                    <Button variant="outline" onClick={handleImportClick}>
+                        <FileUp className="mr-2 h-4 w-4"/>
                         Importar desde CSV
                     </Button>
+                    <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
                 </div>
             </div>
             
@@ -221,6 +304,22 @@ export default function PlantaPersonalPage() {
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
+
+            <Dialog open={isImporting} onOpenChange={setIsImporting}>
+              <DialogContent onInteractOutside={(e) => e.preventDefault()}>
+                <DialogHeader>
+                  <DialogTitle>Importando Archivo</DialogTitle>
+                  <DialogDescription>
+                    Cargando <span className="font-semibold text-primary">{importFileName}</span>... por favor espere.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-2 py-4">
+                  <Progress value={importProgress} className="w-full" />
+                  <p className="text-sm text-muted-foreground text-center">{Math.round(importProgress)}%</p>
+                </div>
+              </DialogContent>
+            </Dialog>
         </div>
     );
 }
+
