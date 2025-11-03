@@ -87,61 +87,64 @@ export async function savePlantaPersonal(data: PlantaPersonalData): Promise<{ id
 export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<{ success: boolean; error?: string; createdCount?: number; updatedCount?: number; }> {
     let createdCount = 0;
     let updatedCount = 0;
+    const BATCH_SIZE = 499; // Firestore batch limit is 500 operations
 
     try {
         const personalCollection = collection(db, 'planta-personal');
         const allDocsSnapshot = await getDocs(personalCollection);
-        const existingSerials = new Map<string, string>();
+        const existingIdentificaciones = new Map<string, string>();
         allDocsSnapshot.forEach(doc => {
             const docData = doc.data() as PlantaPersonalData;
             const identificacion = docData.identificacion;
             if (identificacion) {
-                existingSerials.set(identificacion.trim().toLowerCase(), doc.id);
+                existingIdentificaciones.set(identificacion.trim().toLowerCase(), doc.id);
             }
         });
 
-        // Use a single batch for all operations
-        const batch = writeBatch(db);
+        for (let i = 0; i < data.length; i += BATCH_SIZE) {
+            const batch = writeBatch(db);
+            const chunk = data.slice(i, i + BATCH_SIZE);
 
-        for (const record of data) {
-             if (!record || typeof record !== 'object') {
-                console.warn("Skipping invalid record for import (not an object):", record);
-                continue;
-            }
-
-            const validation = PlantaPersonalSchema.safeParse(record);
-
-            if (validation.success) {
-                const payload = {
-                    ...validation.data,
-                    fechaContrato: validation.data.fechaContrato ? Timestamp.fromDate(new Date(validation.data.fechaContrato)) : null,
-                    fechaVencimiento: validation.data.fechaVencimiento ? Timestamp.fromDate(new Date(validation.data.fechaVencimiento)) : null,
-                };
-                
-                const identificacion = payload.identificacion?.trim().toLowerCase();
-                
-                if (!identificacion) {
-                     console.warn("Skipping record without 'identificacion':", payload);
-                     continue;
+            for (const record of chunk) {
+                if (!record || typeof record !== 'object') {
+                    console.warn("Skipping invalid record for import (not an object):", record);
+                    continue;
                 }
-                
-                const existingDocId = existingSerials.get(identificacion);
 
-                if (existingDocId) {
-                    const docRef = doc(personalCollection, existingDocId);
-                    batch.update(docRef, { ...payload, updatedAt: Timestamp.now() });
-                    updatedCount++;
+                const validation = PlantaPersonalSchema.safeParse(record);
+
+                if (validation.success) {
+                    const payload = {
+                        ...validation.data,
+                        fechaContrato: validation.data.fechaContrato ? Timestamp.fromDate(new Date(validation.data.fechaContrato)) : null,
+                        fechaVencimiento: validation.data.fechaVencimiento ? Timestamp.fromDate(new Date(validation.data.fechaVencimiento)) : null,
+                    };
+                    
+                    const identificacion = payload.identificacion?.trim().toLowerCase();
+                    
+                    if (!identificacion) {
+                        console.warn("Skipping record without 'identificacion':", payload);
+                        continue;
+                    }
+                    
+                    const existingDocId = existingIdentificaciones.get(identificacion);
+
+                    if (existingDocId) {
+                        const docRef = doc(personalCollection, existingDocId);
+                        batch.update(docRef, { ...payload, updatedAt: Timestamp.now() });
+                        updatedCount++;
+                    } else {
+                        const newDocRef = doc(personalCollection);
+                        batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
+                        createdCount++;
+                    }
                 } else {
-                    const newDocRef = doc(personalCollection);
-                    batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
-                    createdCount++;
+                    console.warn("Skipping invalid record for import:", validation.error);
                 }
-            } else {
-                console.warn("Skipping invalid record for import:", validation.error);
             }
+            await batch.commit();
         }
 
-        await batch.commit();
         revalidatePath('/admin/planta-personal');
         return { success: true, createdCount, updatedCount };
 
