@@ -2,7 +2,7 @@
 'use server';
 
 import { db, auth } from '@/lib/firebase';
-import { type UserProfileData } from '@/lib/schema';
+import { type UserProfileData, type PlantaPersonalData } from '@/lib/schema';
 import { collection, getDocs, doc, getDoc, Timestamp, orderBy, query, setDoc, updateDoc, where, limit, deleteDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import { sendPasswordResetEmail } from 'firebase/auth';
@@ -203,3 +203,5 @@ export async function getPlantaPersonal(): Promise<(PlantaPersonalData & { id: s
         return [];
     }
 }
+
+    

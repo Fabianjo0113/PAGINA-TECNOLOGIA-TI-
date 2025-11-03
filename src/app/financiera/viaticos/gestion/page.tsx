@@ -171,10 +171,10 @@ function Section({ title, solicitudes, onManageClick }: SectionProps) {
                             const total = calculateTotal(viatico.items);
                             return (
                                 <Card key={`${viatico.id}-${index}`} className="flex flex-col overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-                                    <CardContent className="p-4 flex-grow space-y-3">
+                                    <CardContent className="p-4 flex-grow space-y-2">
                                         <div className="flex justify-between items-start">
                                             <p className="font-bold text-gray-800">{viatico.consecutivo}</p>
-                                            <Badge variant="outline" className={cn(statusColors[viatico.status])}>
+                                            <Badge variant="outline" className={cn("text-xs", statusColors[viatico.status])}>
                                                 {viatico.status}
                                             </Badge>
                                         </div>
@@ -208,3 +208,5 @@ function Section({ title, solicitudes, onManageClick }: SectionProps) {
         </Card>
     );
 }
+
+    
