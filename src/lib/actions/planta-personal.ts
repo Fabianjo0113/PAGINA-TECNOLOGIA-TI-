@@ -82,45 +82,55 @@ export async function savePlantaPersonal(data: PlantaPersonalData): Promise<{ id
 }
 
 export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<{ success: boolean; error?: string; createdCount?: number; updatedCount?: number; }> {
-    const batch = writeBatch(db);
     let createdCount = 0;
     let updatedCount = 0;
 
-    for (const record of data) {
-        const validation = PlantaPersonalSchema.safeParse(record);
-        if (validation.success) {
+    try {
+        const personalCollection = collection(db, 'planta-personal');
+        
+        for (const record of data) {
+            const validation = PlantaPersonalSchema.safeParse(record);
+            if (!validation.success) {
+                console.warn("Skipping invalid record for import:", validation.error);
+                continue;
+            }
+
             const payload = {
                 ...validation.data,
                 fechaContrato: validation.data.fechaContrato ? Timestamp.fromDate(new Date(validation.data.fechaContrato)) : null,
                 fechaVencimiento: validation.data.fechaVencimiento ? Timestamp.fromDate(new Date(validation.data.fechaVencimiento)) : null,
             };
 
-            const existingQuery = query(collection(db, 'planta-personal'), where('identificacion', '==', payload.identificacion), limit(1));
+            if (!payload.identificacion) {
+                 console.warn("Skipping record without 'identificacion':", payload);
+                 continue;
+            }
+
+            const existingQuery = query(personalCollection, where('identificacion', '==', payload.identificacion), limit(1));
             const existingDocs = await getDocs(existingQuery);
 
+            const batch = writeBatch(db);
             if (!existingDocs.empty) {
                 const docRef = existingDocs.docs[0].ref;
-                batch.update(docRef, payload);
+                batch.update(docRef, { ...payload, updatedAt: Timestamp.now() });
                 updatedCount++;
             } else {
-                const newDocRef = doc(collection(db, 'planta-personal'));
+                const newDocRef = doc(personalCollection);
                 batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
                 createdCount++;
             }
-        } else {
-            console.warn("Skipping invalid record for import:", validation.error);
+            await batch.commit();
         }
-    }
 
-    try {
-        await batch.commit();
         revalidatePath('/admin/planta-personal');
         return { success: true, createdCount, updatedCount };
+
     } catch (error: any) {
         console.error("Error importing personal data:", error);
         return { success: false, error: error.message };
     }
 }
+
 
 export async function getPlantaPersonalById(id: string): Promise<(PlantaPersonalData & { id: string }) | null> {
     try {
@@ -170,3 +180,4 @@ export async function deletePlantaPersonal(id: string): Promise<{ success: boole
         return { success: false, error: error.message };
     }
 }
+
