@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -12,7 +13,7 @@ import { DollarSign, Globe, Bus, Utensils, Building, ArrowRight } from 'lucide-r
 import { cn } from '@/lib/utils';
 import { viaticosData } from '@/lib/viaticos-data';
 
-const ciudadesPrincipales = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN DE BOLIVAR', 'MAGANGUE', 'BOGOTA'];
+const todosLosMunicipios = [...new Set(viaticosData.map(item => item.municipio.trim()))].sort();
 
 export default function ViaticosStartPage() {
     const router = useRouter();
@@ -90,14 +91,14 @@ export default function ViaticosStartPage() {
                                 <Label htmlFor="transporte-urbano" className="text-sm flex items-center gap-1.5"><Bus className="h-4 w-4"/>Transporte Urbano</Label>
                                 <Select value={transporteUrbano} onValueChange={setTransporteUrbano}>
                                     <SelectTrigger id="transporte-urbano"><SelectValue placeholder="Seleccionar ciudad..." /></SelectTrigger>
-                                    <SelectContent>{ciudadesPrincipales.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                                    <SelectContent>{todosLosMunicipios.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
                                 </Select>
                             </div>
                              <div className="space-y-1">
                                 <Label htmlFor="alimentacion" className="text-sm flex items-center gap-1.5"><Utensils className="h-4 w-4"/>Alimentación</Label>
                                 <Select value={alimentacion} onValueChange={setAlimentacion} disabled={!aplicaAlimentacion}>
                                      <SelectTrigger id="alimentacion"><SelectValue placeholder="Seleccionar ciudad..." /></SelectTrigger>
-                                     <SelectContent>{ciudadesPrincipales.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                                     <SelectContent>{todosLosMunicipios.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
                                 </Select>
                             </div>
                             <div className="flex items-center space-x-2">
