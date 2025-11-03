@@ -50,10 +50,7 @@ export default function LiderDeProcesoPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Listado de Líderes</CardTitle>
-          <CardDescription>
-            Estos son los líderes actualmente configurados en el sistema.
-          </CardDescription>
+          <CardTitle className="text-base font-semibold">Listado de Líderes</CardTitle>
         </CardHeader>
         <CardContent>
             <Table>
