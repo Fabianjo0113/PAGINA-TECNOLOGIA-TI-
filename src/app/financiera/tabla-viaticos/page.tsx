@@ -34,6 +34,7 @@ import { Combobox } from '@/components/ui/combobox';
 import { alimentacionData as staticAlimentacion, transporteUrbanoData as staticTransporte } from '@/lib/viaticos-data';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { PageHeader } from '@/components/page-header';
 
 const formatCurrency = (value: number | undefined | null) => {
     if (value === undefined || value === null) return 'N/A';
@@ -241,11 +242,10 @@ export default function TablaViaticosPage() {
   
   return (
     <div className="w-full space-y-8">
-      <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">Tabla de Viáticos</h1>
-          <p className="text-muted-foreground">Consulta y gestiona las tarifas oficiales para transporte y viáticos.</p>
-        </div>
+      <PageHeader
+        title="Tabla de Viáticos"
+        description="Consulta y gestiona las tarifas oficiales para transporte y viáticos."
+       />
         <div className="flex gap-2">
             <Dialog open={isRatesModalOpen} onOpenChange={setIsRatesModalOpen}>
                  <DialogTrigger asChild><Button variant="outline">Gestionar Tarifas</Button></DialogTrigger>
@@ -263,7 +263,7 @@ export default function TablaViaticosPage() {
                             <CardHeader><CardTitle className="text-base">ALIMENTACION POR DIA</CardTitle></CardHeader>
                             <CardContent>
                                 <Table>
-                                    <TableHeader><TableRow><TableHead>CIUDAD</TableHead><TableHead className="text-right">VALOR DIARIO</TableHead></TableRow></TableHeader>
+                                    <TableHeader><TableRow><TableHead className="w-1/2">CIUDAD</TableHead><TableHead className="text-right">VALOR DIARIO</TableHead></TableRow></TableHeader>
                                     <TableBody>{alimentacionState.map((item, index) => (<TableRow key={item.ciudad}>
                                         <TableCell>{item.ciudad}</TableCell>
                                         <TableCell className="text-right" onClick={() => isRateEditMode && setEditingRateCell({ type: 'alimentacion', index, key: 'valorDiario' })}>
@@ -279,7 +279,7 @@ export default function TablaViaticosPage() {
                             <CardHeader><CardTitle className="text-base">TRANSPORTE URBANO-(TAXI)</CardTitle></CardHeader>
                             <CardContent>
                               <Table>
-                                <TableHeader><TableRow><TableHead>CIUDAD</TableHead><TableHead className="text-right">VALOR DIARIO</TableHead><TableHead className="text-right">TRASLADO AEROPUERTO</TableHead></TableRow></TableHeader>
+                                <TableHeader><TableRow><TableHead className="w-1/3">CIUDAD</TableHead><TableHead className="text-right">VALOR DIARIO</TableHead><TableHead className="text-right">TRASLADO AEROPUERTO</TableHead></TableRow></TableHeader>
                                 <TableBody>{transporteState.map((item, index) => (<TableRow key={item.ciudad}>
                                     <TableCell>{item.ciudad}</TableCell>
                                     <TableCell className="text-right" onClick={() => isRateEditMode && setEditingRateCell({ type: 'transporte', index, key: 'valorDiario' })}>
@@ -393,27 +393,28 @@ export default function TablaViaticosPage() {
                 </DialogContent>
             </Dialog>
         </div>
-      </header>
       <div>
         <Card>
-            <CardHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div className="space-y-1"><CardTitle>Tarifas de Transporte y Viáticos Intermunicipales</CardTitle><CardDescription>Valores de referencia para los desplazamientos entre municipios.</CardDescription></div>
-                <div className="flex w-full sm:w-auto items-center gap-2">
-                    <div className="relative flex-grow sm:flex-grow-0 sm:w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar municipio..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-9"/></div>
+            <CardHeader>
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div className="space-y-1"><CardTitle>Tarifas de Transporte y Viáticos Intermunicipales</CardTitle><CardDescription>Valores de referencia para los desplazamientos entre municipios.</CardDescription></div>
+                    <div className="flex w-full sm:w-auto items-center gap-2">
+                        <div className="relative flex-grow sm:flex-grow-0 sm:w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar municipio..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-9"/></div>
+                    </div>
                 </div>
             </CardHeader>
             <CardContent>
                 <div className="overflow-auto relative h-[60vh]">
                   <Table className="border-collapse min-w-full">
-                    <TableHeader className="sticky top-0 z-40 bg-gray-100 dark:bg-gray-900"><TableRow><TableHead rowSpan={2} className="sticky left-0 z-30 bg-background border align-middle text-center font-semibold text-black dark:text-white p-1 min-w-[200px]">MUNICIPIO</TableHead>{cities.map(city => (<TableHead key={city} colSpan={3} className="border text-center font-semibold text-black dark:text-white p-1 capitalize">{city.replace('elcarmen', 'El Carmen')}</TableHead>))}</TableRow><TableRow>{cities.map(city => (<React.Fragment key={`${city}-cols`}><TableHead className="border text-center font-semibold text-black dark:text-white text-xs p-1">PERNOCTADO</TableHead><TableHead className="border text-center font-semibold text-black dark:text-white text-xs p-1">SIN PERNOTAR</TableHead><TableHead className="border text-center font-semibold text-black dark:text-white text-xs p-1">TRANSPORTE</TableHead></React.Fragment>))}</TableRow></TableHeader>
+                    <TableHeader className="sticky top-0 bg-background/95 backdrop-blur-sm z-40"><TableRow><TableHead rowSpan={2} className="sticky left-0 z-30 bg-background/95 align-middle text-center font-semibold text-foreground p-1 min-w-[200px] border">MUNICIPIO</TableHead>{cities.map(city => (<TableHead key={city} colSpan={3} className="border text-center font-semibold text-foreground p-1 capitalize">{city.replace('elcarmen', 'El Carmen')}</TableHead>))}</TableRow><TableRow>{cities.map(city => (<React.Fragment key={`${city}-cols`}><TableHead className="border text-center font-semibold text-foreground text-xs p-1">PERNOCTADO</TableHead><TableHead className="border text-center font-semibold text-foreground text-xs p-1">SIN PERNOTAR</TableHead><TableHead className="border text-center font-semibold text-foreground text-xs p-1">TRANSPORTE</TableHead></React.Fragment>))}</TableRow></TableHeader>
                     <TableBody>
                         {Object.keys(groupedData).length > 0 ? (
                             Object.entries(groupedData).map(([sectionName, items]) => (
                                 <React.Fragment key={sectionName}>
-                                    <TableRow><TableCell colSpan={cities.length * 3 + 1} className="sticky left-0 bg-gray-50 dark:bg-card font-bold border p-2 z-20">{sectionName}</TableCell></TableRow>
+                                    <TableRow><TableCell colSpan={cities.length * 3 + 1} className="sticky left-0 bg-muted/50 font-bold border p-2 z-30">{sectionName}</TableCell></TableRow>
                                     {items.map(item => (
                                     <TableRow key={item.id || item.municipio}>
-                                        <TableCell className="sticky left-0 bg-background border p-2 font-medium z-20">
+                                        <TableCell className="sticky left-0 bg-background border p-2 font-medium z-30">
                                           {item.municipio}
                                         </TableCell>
                                         {cities.map(city => {
@@ -440,9 +441,9 @@ export default function TablaViaticosPage() {
         </Card>
       </div>
       
-       <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-        <h3 className="font-bold text-blue-800">NOTA ACLARATORIA</h3>
-        <p className="text-sm text-blue-700">Cuando no se cuente con convenios de hoteles que incluyan alimentación, se reconocerá el valor diario por este concepto de acuerdo con lo estipulado en el presente documento.</p>
+       <div className="p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+        <h3 className="font-bold text-blue-800 dark:text-blue-300">NOTA ACLARATORIA</h3>
+        <p className="text-sm text-blue-700 dark:text-blue-400">Cuando no se cuente con convenios de hoteles que incluyan alimentación, se reconocerá el valor diario por este concepto de acuerdo con lo estipulado en el presente documento.</p>
       </div>
 
        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -452,7 +453,7 @@ export default function TablaViaticosPage() {
             </CardHeader>
             <CardContent>
                 <Table>
-                    <TableHeader><TableRow><TableHead className="w-2/3">CIUDAD</TableHead><TableHead className="text-right">VALOR DIARIO</TableHead></TableRow></TableHeader>
+                    <TableHeader><TableRow><TableHead className="w-1/2">CIUDAD</TableHead><TableHead className="text-right">VALOR DIARIO</TableHead></TableRow></TableHeader>
                     <TableBody>{staticAlimentacion.map(item => (<TableRow key={item.ciudad}><TableCell>{item.ciudad}</TableCell><TableCell className="text-right">{formatCurrency(item.valorDiario)}</TableCell></TableRow>))}</TableBody>
                 </Table>
             </CardContent>
@@ -463,7 +464,7 @@ export default function TablaViaticosPage() {
             </CardHeader>
             <CardContent>
               <Table>
-                <TableHeader><TableRow><TableHead className="w-1/2">CIUDAD</TableHead><TableHead className="text-right">VALOR DIARIO</TableHead><TableHead className="text-right">TRASLADO AEROPUERTO</TableHead></TableRow></TableHeader>
+                <TableHeader><TableRow><TableHead className="w-1/3">CIUDAD</TableHead><TableHead className="text-right w-1/3">VALOR DIARIO</TableHead><TableHead className="text-right w-1/3">TRASLADO AEROPUERTO</TableHead></TableRow></TableHeader>
                 <TableBody>{staticTransporte.map(item => (<TableRow key={item.ciudad}><TableCell>{item.ciudad}</TableCell><TableCell className="text-right">{formatCurrency(item.valorDiario)}</TableCell><TableCell className="text-right">{item.trasladoAeropuerto ? formatCurrency(item.trasladoAeropuerto) : 'N/A'}</TableCell></TableRow>))}</TableBody>
               </Table>
             </CardContent>
