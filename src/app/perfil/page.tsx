@@ -55,7 +55,7 @@ export default function PerfilFormComponent() {
   const [cargoSuperior, setCargoSuperior] = useState('');
   
   // State to hold initial data for cancellation
-  const [initialData, setInitialData] = useState({
+  const [initialData, setInitialData] = useState<Partial<UserProfileData>>({
     firstName: '',
     lastName: '',
     cargo: '',
@@ -67,6 +67,7 @@ export default function PerfilFormComponent() {
     dependencia: '',
     nombreSuperior: '',
     cargoSuperior: '',
+    role: 'usuario',
   });
 
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -93,7 +94,7 @@ export default function PerfilFormComponent() {
         const userDocRef = doc(db, 'users', currentUser.uid);
         const userDocSnap = await getDoc(userDocRef);
         
-        let profileData: UserProfileData = { email: currentUser.email! };
+        let profileData: Partial<UserProfileData> = { email: currentUser.email! };
 
         if (userDocSnap.exists()) {
             profileData = { ...profileData, ...userDocSnap.data() };
@@ -104,11 +105,11 @@ export default function PerfilFormComponent() {
                 firstName: personalData?.nombres || '',
                 lastName: personalData?.apellidos || '',
                 documentoIdentidad: personalData?.identificacion || '',
-                cargo: personalData?.cargo || 'AUXILIAR DE SERVICIO TI',
+                cargo: personalData?.cargo || "AUXILIAR DE SERVICIO TI",
             };
         }
 
-        setUserProfile(profileData);
+        setUserProfile(profileData as UserProfileData);
         
         setFirstName(profileData.firstName || '');
         setLastName(profileData.lastName || '');
@@ -177,7 +178,7 @@ export default function PerfilFormComponent() {
       });
 
       const userDocRef = doc(db, "users", user.uid);
-      const dataToSave = {
+      const dataToSave: Partial<UserProfileData> = {
         firstName,
         lastName,
         displayName: newDisplayName,
@@ -190,7 +191,7 @@ export default function PerfilFormComponent() {
         dependencia,
         nombreSuperior,
         cargoSuperior,
-        role: userProfile?.role, // Preserve existing role
+        role: initialData.role, // Preserve existing role
       };
 
       await setDoc(userDocRef, dataToSave, { merge: true });
@@ -200,7 +201,7 @@ export default function PerfilFormComponent() {
         description: "Tus datos han sido actualizados correctamente.",
       });
       setUser(auth.currentUser); 
-      setInitialData({ ...dataToSave });
+      setInitialData({ ...initialData, ...dataToSave });
       setIsEditing(false);
       setImageFile(null);
 
@@ -217,17 +218,17 @@ export default function PerfilFormComponent() {
   };
   
   const handleCancel = () => {
-    setFirstName(initialData.firstName);
-    setLastName(initialData.lastName);
-    setCargo(initialData.cargo);
-    setRegional(initialData.regional);
-    setPhoneNumber(initialData.phoneNumber);
-    setLocation(initialData.location);
-    setImagePreview(initialData.photoURL);
-    setDocumentoIdentidad(initialData.documentoIdentidad);
-    setDependencia(initialData.dependencia);
-    setNombreSuperior(initialData.nombreSuperior);
-    setCargoSuperior(initialData.cargoSuperior);
+    setFirstName(initialData.firstName || '');
+    setLastName(initialData.lastName || '');
+    setCargo(initialData.cargo || '');
+    setRegional(initialData.regional || '');
+    setPhoneNumber(initialData.phoneNumber || '');
+    setLocation(initialData.location || '');
+    setImagePreview(initialData.photoURL || null);
+    setDocumentoIdentidad(initialData.documentoIdentidad || '');
+    setDependencia(initialData.dependencia || '');
+    setNombreSuperior(initialData.nombreSuperior || '');
+    setCargoSuperior(initialData.cargoSuperior || '');
     setImageFile(null);
     setIsEditing(false);
   };
