@@ -100,7 +100,7 @@ export async function getPendingViaticos(): Promise<(ViaticosData & { id: string
   try {
     const q = query(
       collection(db, 'viaticos'), 
-      where('status', '==', 'Pendiente')
+      where('status', 'in', ['Pendiente', 'Aprobado por Líder'])
     );
     const querySnapshot = await getDocs(q);
     const viaticos = querySnapshot.docs.map(doc => {
@@ -171,7 +171,7 @@ export async function updateViaticoStatus(
   const docRef = doc(db, 'viaticos', id);
   try {
     const payload: any = { status };
-    if (status === 'Aprobado') {
+    if (status === 'Aprobado por Líder') {
       payload.firmaAutorizaNombre = autorizaNombre;
       payload.firmaAutorizaFirma = autorizaFirma;
     }

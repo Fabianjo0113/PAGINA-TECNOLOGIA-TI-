@@ -422,7 +422,7 @@ export const ViaticosDataSchema = z.object({
   firmaAutorizaNombre: z.string().optional().default(''),
   firmaAutorizaFirma: z.string().optional().default(''),
   
-  status: z.enum(['Pendiente', 'Aprobado', 'Rechazado', 'Pagado']).default('Pendiente'),
+  status: z.enum(['Pendiente', 'Aprobado por Líder', 'Rechazado', 'Pagado']).default('Pendiente'),
   rejectionReason: z.string().optional().default(''),
 });
 export type ViaticosData = z.infer<typeof ViaticosDataSchema>;

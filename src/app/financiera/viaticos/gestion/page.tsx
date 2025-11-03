@@ -20,10 +20,10 @@ import { auth } from '@/lib/firebase';
 import { PageHeader } from '@/components/page-header';
 
 const statusColors: { [key in NonNullable<ViaticosData['status']>]: string } = {
-  Pendiente: 'bg-yellow-100 text-yellow-800 border-yellow-300',
-  Aprobado: 'bg-blue-100 text-blue-800 border-blue-300',
-  Rechazado: 'bg-red-100 text-red-800 border-red-300',
-  Pagado: 'bg-green-100 text-green-800 border-green-300',
+  'Pendiente': 'bg-yellow-100 text-yellow-800 border-yellow-300',
+  'Aprobado por Líder': 'bg-blue-100 text-blue-800 border-blue-300',
+  'Rechazado': 'bg-red-100 text-red-800 border-red-300',
+  'Pagado': 'bg-green-100 text-green-800 border-green-300',
 };
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -103,7 +103,7 @@ export default function GestionViaticosPage() {
     const { pendientes, aprobados } = useMemo(() => {
         return {
             pendientes: viaticos.filter(v => v.status === 'Pendiente'),
-            aprobados: viaticos.filter(v => v.status === 'Aprobado'),
+            aprobados: viaticos.filter(v => v.status === 'Aprobado por Líder'),
         };
     }, [viaticos]);
 
