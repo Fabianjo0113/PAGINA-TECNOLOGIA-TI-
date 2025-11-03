@@ -249,7 +249,7 @@ export default function TablaViaticosPage() {
         description="Consulta y gestiona las tarifas oficiales para transporte y viáticos."
        >
         <Dialog open={isRatesModalOpen} onOpenChange={setIsRatesModalOpen}>
-              <DialogTrigger asChild><Button variant="outline">Gestionar Tarifas</Button></DialogTrigger>
+              <DialogTrigger asChild><Button variant="secondary">Gestionar Tarifas</Button></DialogTrigger>
               <DialogContent className="max-w-4xl">
                   <DialogHeader>
                       <DialogTitle>Gestionar Tarifas Especiales</DialogTitle>
@@ -301,7 +301,7 @@ export default function TablaViaticosPage() {
               </DialogContent>
          </Dialog>
          <Dialog open={isMunicipioModalOpen} onOpenChange={setIsMunicipioModalOpen}>
-             <DialogTrigger asChild><Button><PlusCircle className="mr-2 h-4 w-4"/>Gestionar Municipios</Button></DialogTrigger>
+             <DialogTrigger asChild><Button variant="secondary"><PlusCircle className="mr-2 h-4 w-4"/>Gestionar Municipios</Button></DialogTrigger>
              <DialogContent className="max-w-4xl">
                  <DialogHeader>
                    <DialogTitle>Gestionar Municipios</DialogTitle>
