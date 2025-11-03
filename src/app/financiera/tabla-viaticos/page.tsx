@@ -284,8 +284,7 @@ export default function TablaViaticosPage() {
                          <CardContent>
                            <Table>
                              <TableHeader><TableRow><TableHead className="w-auto whitespace-nowrap text-xs">CIUDAD</TableHead><TableHead className="text-right text-xs whitespace-nowrap">VALOR DIARIO</TableHead><TableHead className="text-right w-auto whitespace-nowrap text-xs">AEROPUERTO</TableHead></TableRow></TableHeader>
-                             <TableBody>{transporteState.map((item, index) => (<TableRow key={item.ciudad}>
-                                 <TableCell className="whitespace-nowrap">{item.ciudad}</TableCell>
+                             <TableBody>{transporteState.map((item, index) => (<TableRow key={item.ciudad}><TableCell className="whitespace-nowrap">{item.ciudad}</TableCell>
                                  <TableCell className="text-right" onClick={() => isRateEditMode && setEditingRateCell({ type: 'transporte', index, key: 'valorDiario' })}>
                                    {editingRateCell?.type === 'transporte' && editingRateCell?.index === index && editingRateCell?.key === 'valorDiario' ? (
                                        <Input type="text" defaultValue={item.valorDiario} autoFocus onBlur={(e) => handleRateUpdate('transporte', index, 'valorDiario', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-input text-foreground focus-visible:ring-1 focus-visible:ring-primary dark:bg-gray-800 dark:text-white" />
