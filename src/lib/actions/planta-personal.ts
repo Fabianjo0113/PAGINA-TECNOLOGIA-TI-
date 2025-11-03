@@ -74,8 +74,7 @@ export async function savePlantaPersonal(data: PlantaPersonalData): Promise<{ id
              }
         }
         
-        const newDocRef = doc(collection(db, 'planta-personal'));
-        await setDoc(newDocRef, payload);
+        const newDocRef = await addDoc(collection(db, 'planta-personal'), payload);
         revalidatePath('/admin/planta-personal');
         return { id: newDocRef.id };
 
