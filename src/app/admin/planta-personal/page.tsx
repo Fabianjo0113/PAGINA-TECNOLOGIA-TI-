@@ -6,7 +6,7 @@ import { getPlantaPersonal, deletePlantaPersonal, type PlantaPersonalData, impor
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Eye, Pencil, Trash2, FilePlus, UserPlus, FileUp, Loader2 } from 'lucide-react';
+import { MoreHorizontal, Eye, Pencil, Trash2, FilePlus, UserPlus, FileUp, Loader2, FileDown } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -32,6 +32,7 @@ import { DataTableColumnHeader } from '@/components/data-table-column-header';
 import { PageHeader } from '@/components/page-header';
 import { useRef } from 'react';
 import Papa from 'papaparse';
+import { saveAs } from 'file-saver';
 import { Progress } from '@/components/ui/progress';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
@@ -75,6 +76,31 @@ export default function PlantaPersonalPage() {
 
     const handleImportClick = () => {
         fileInputRef.current?.click();
+    };
+    
+    const handleExport = () => {
+        const dataToExport = personal.map(p => ({
+            'identificación': p.identificacion,
+            'nombres': p.nombres,
+            'apellidos': p.apellidos,
+            'tipo_contrato': p.tipoContrato,
+            'fecha_contrato': p.fechaContrato ? new Date(p.fechaContrato).toISOString().split('T')[0] : '',
+            'fecha_vencimiento': p.fechaVencimiento ? new Date(p.fechaVencimiento).toISOString().split('T')[0] : '',
+            'descripcion_cargo': p.descripcionCargo,
+            'cargo': p.cargo,
+            'centro_costo': p.centroCosto,
+            'nombre_centro_costo': p.nombreCentroCosto,
+            'correo': p.correo,
+        }));
+
+        const csv = Papa.unparse(dataToExport, {
+            quotes: true,
+            delimiter: ",",
+            header: true,
+        });
+
+        const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+        saveAs(blob, 'planta_de_personal.csv');
     };
 
     const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -227,6 +253,10 @@ export default function PlantaPersonalPage() {
                     <Button variant="outline" onClick={handleImportClick}>
                         <FileUp className="mr-2 h-4 w-4"/>
                         Importar desde CSV
+                    </Button>
+                     <Button variant="outline" onClick={handleExport}>
+                        <FileDown className="mr-2 h-4 w-4" />
+                        Exportar a CSV
                     </Button>
                     <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
                 </div>
