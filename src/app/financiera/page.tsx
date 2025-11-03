@@ -102,9 +102,15 @@ export default function ViaticosStartPage() {
                                 </Select>
                             </div>
                            
-                            <div className="flex items-center space-x-2">
-                                <Switch id="aplica-alimentacion" checked={aplicaAlimentacion} onCheckedChange={setAplicaAlimentacion} />
-                                <Label htmlFor="aplica-alimentacion" className="text-sm flex items-center gap-1.5 cursor-pointer"><Utensils className="h-4 w-4"/>¿Aplica Alimentación?</Label>
+                             <div className="flex flex-wrap gap-x-6 gap-y-2 items-center">
+                                <div className="flex items-center space-x-2">
+                                    <Switch id="aplica-alimentacion" checked={aplicaAlimentacion} onCheckedChange={setAplicaAlimentacion} />
+                                    <Label htmlFor="aplica-alimentacion" className="text-sm flex items-center gap-1.5 cursor-pointer"><Utensils className="h-4 w-4"/>¿Aplica Alimentación?</Label>
+                                </div>
+                                 <div className="flex items-center space-x-2">
+                                    <Switch id="aplica-hotel" checked={aplicaHotel} onCheckedChange={setAplicaHotel} />
+                                    <Label htmlFor="aplica-hotel" className="text-sm flex items-center gap-1.5 cursor-pointer"><Building className="h-4 w-4"/>¿Aplica Hotel?</Label>
+                                </div>
                             </div>
                          </div>
                     </div>
