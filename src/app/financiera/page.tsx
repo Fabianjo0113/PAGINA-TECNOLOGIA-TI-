@@ -11,6 +11,7 @@ import { Switch } from '@/components/ui/switch';
 import { DollarSign, Globe, Bus, Utensils, Building, ArrowRight, Plane } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { viaticosData } from '@/lib/viaticos-data';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 const todosLosMunicipios = [...new Set(viaticosData.map(item => item.municipio.trim()))].sort();
 const ciudadesPrincipales = [
@@ -56,10 +57,10 @@ export default function ViaticosStartPage() {
                 <CardHeader>
                     <CardTitle>Paso 1: Define el Tipo de Viaje</CardTitle>
                     <CardDescription>
-                        Elige el ámbito y el medio de transporte para tu solicitud de viáticos.
+                        Configura las opciones principales para tu solicitud de viáticos. La selección del ámbito afectará las opciones de transporte y tarifas disponibles.
                     </CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-6">
+                <CardContent className="space-y-8">
                      <div className="space-y-3">
                         <div className="flex items-center gap-2">
                              <Globe className="h-5 w-5 text-primary" />
@@ -87,21 +88,25 @@ export default function ViaticosStartPage() {
                         </RadioGroup>
                     </div>
 
-                     <div className="space-y-3">
+                    <div className="space-y-3">
                         <div className="flex items-center gap-2">
                             <DollarSign className="h-5 w-5 text-primary" />
-                            <Label className="font-semibold">Tarifas Especiales</Label>
+                            <Label className="font-semibold">Conceptos Adicionales</Label>
                         </div>
-                         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 items-end">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 items-start">
                             <div className="space-y-1">
-                                <Label htmlFor="transporte-urbano" className="text-sm flex items-center gap-1.5"><Bus className="h-4 w-4"/>Transporte Urbano</Label>
+                                <Label htmlFor="transporte-urbano" className="text-sm flex items-center gap-1.5"><Bus className="h-4 w-4"/>Transporte Urbano (Opcional)</Label>
                                 <Select value={transporteUrbano} onValueChange={setTransporteUrbano}>
                                     <SelectTrigger id="transporte-urbano"><SelectValue placeholder="Seleccionar ciudad..." /></SelectTrigger>
-                                    <SelectContent>{municipiosDisponibles.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                                    <SelectContent>
+                                        <ScrollArea className="h-72">
+                                            {municipiosDisponibles.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                                        </ScrollArea>
+                                    </SelectContent>
                                 </Select>
                             </div>
                            
-                             <div className="flex flex-wrap gap-x-6 gap-y-2 items-center">
+                             <div className="flex items-center space-x-6 pt-7">
                                  <div className="flex items-center space-x-2">
                                     <Switch id="aplica-hotel" checked={aplicaHotel} onCheckedChange={setAplicaHotel} />
                                     <Label htmlFor="aplica-hotel" className="text-sm flex items-center gap-1.5 cursor-pointer"><Building className="h-4 w-4"/>¿Aplica Hotel?</Label>
@@ -113,6 +118,7 @@ export default function ViaticosStartPage() {
                             </div>
                          </div>
                     </div>
+
 
                     <div className="space-y-3">
                          <div className="flex items-center gap-2">
@@ -143,5 +149,3 @@ export default function ViaticosStartPage() {
         </div>
     );
 }
-
-    
