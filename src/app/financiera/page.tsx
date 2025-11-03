@@ -22,6 +22,7 @@ export default function ViaticosStartPage() {
     const router = useRouter();
     const [ambito, setAmbito] = useState('intermunicipal');
     const [transporteUrbano, setTransporteUrbano] = useState('');
+    const [aplicaAlimentacion, setAplicaAlimentacion] = useState(false);
     const [aplicaHotel, setAplicaHotel] = useState(false);
     const [transportePrincipal, setTransportePrincipal] = useState('terrestre');
     
@@ -37,6 +38,10 @@ export default function ViaticosStartPage() {
         
         if (aplicaHotel) {
             queryParams.set('aplicaHotel', 'true');
+        }
+
+        if (aplicaAlimentacion) {
+            queryParams.set('aplicaAlimentacion', 'true');
         }
         
         router.push(`/financiera/viaticos?${queryParams.toString()}`);
@@ -98,8 +103,8 @@ export default function ViaticosStartPage() {
                             </div>
                            
                             <div className="flex items-center space-x-2">
-                                <Switch id="aplica-hotel" checked={aplicaHotel} onCheckedChange={setAplicaHotel} />
-                                <Label htmlFor="aplica-hotel" className="text-sm flex items-center gap-1.5 cursor-pointer"><Building className="h-4 w-4"/>¿Aplica Hotel?</Label>
+                                <Switch id="aplica-alimentacion" checked={aplicaAlimentacion} onCheckedChange={setAplicaAlimentacion} />
+                                <Label htmlFor="aplica-alimentacion" className="text-sm flex items-center gap-1.5 cursor-pointer"><Utensils className="h-4 w-4"/>¿Aplica Alimentación?</Label>
                             </div>
                          </div>
                     </div>
