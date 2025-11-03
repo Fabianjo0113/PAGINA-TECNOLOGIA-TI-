@@ -36,7 +36,7 @@ export default function EditPlantaPersonalPage() {
     if (id) {
         fetchPersonal();
     }
-  }, [id]);
+  }, [id, notFound]);
 
   const handleSubmit = async (data: PlantaPersonalData) => {
     setIsLoading(true);
