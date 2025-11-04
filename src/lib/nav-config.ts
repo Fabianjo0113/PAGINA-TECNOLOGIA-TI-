@@ -80,7 +80,7 @@ export const navConfig = [
                 icon: PackageCheck,
                 allowedRoles: ['admin', 'gestor_inventario'],
                 subItems: [
-                    { href: '/admin/elab/products', label: 'Gestión de Productos', icon: Wrench },
+                    { href: '/admin/elab/products', label: 'Gestión de Productos', icon: Wrench, allowedRoles: ['admin', 'tecnico', 'gestor_inventario'] },
                     { href: '/inventario-admin/entradas', label: 'Registrar Compras', icon: ShoppingCart },
                     { href: '/inventario-admin/salidas', label: 'Salida de Repuestos', icon: ArrowLeft },
                      { href: '/inventario-admin/devoluciones', label: 'Devoluciones', icon: ArrowRight },
