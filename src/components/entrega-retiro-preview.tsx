@@ -5,6 +5,8 @@ import React from 'react';
 import type { EntregaRetiroActaData } from '@/lib/schema';
 import Image from 'next/image';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 
 interface EntregaRetiroPreviewProps {
   data: Partial<EntregaRetiroActaData>;

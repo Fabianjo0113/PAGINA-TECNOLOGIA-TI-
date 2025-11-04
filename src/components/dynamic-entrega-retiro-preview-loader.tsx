@@ -2,8 +2,8 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Download, Loader2 } from 'lucide-react';
-import { useState } from 'react';
+import { Download, Loader2, Mail, Copy, Check } from 'lucide-react';
+import { useState, useCallback } from 'react';
 import { useToast } from "@/hooks/use-toast";
 import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType, ImageRun, Header, Footer, ShadingType } from 'docx';
 import { saveAs } from 'file-saver';
@@ -17,6 +17,7 @@ async function fetchImageAsBuffer(url: string): Promise<Buffer | null> {
     if (!url) return null;
     try {
         let finalUrl = url;
+        // Use a CORS proxy for non-data URLs to avoid tainted canvas issues
         if (!url.startsWith('data:') && !url.startsWith('blob:')) {
             finalUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
         }
