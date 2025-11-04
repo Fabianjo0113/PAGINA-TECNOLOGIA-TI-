@@ -1,3 +1,4 @@
+
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -108,6 +109,7 @@ export async function updateInventarioEquipo(id: string, data: InventarioEquipoD
             ...validation.data,
             fechaCompra: validation.data.fechaCompra ? Timestamp.fromDate(new Date(validation.data.fechaCompra)) : null,
             fechaGarantia: validation.data.fechaGarantia ? Timestamp.fromDate(new Date(validation.data.fechaGarantia)) : null,
+            ultimoLogin: new Date().toISOString(), // Update ultimoLogin on every edit
         } as any);
         revalidatePath('/inventario');
         return { success: true };
@@ -173,31 +175,32 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
 
             for (const record of chunk) {
                 const validation = InventarioEquipoSchema.safeParse(record);
-                if (validation.success) {
-                    const payload = {
-                        ...validation.data,
-                        fechaCompra: validation.data.fechaCompra ? Timestamp.fromDate(new Date(validation.data.fechaCompra)) : null,
-                        fechaVencimiento: (validation.data as any).fechaVencimiento ? Timestamp.fromDate(new Date((validation.data as any).fechaVencimiento)) : null,
-                    };
-                    
-                    const serial = payload.serial?.trim().toLowerCase();
-                    if (!serial) {
-                        console.warn("Skipping record without 'serial':", payload);
-                        continue;
-                    }
-                    
-                    const existingDocId = existingSerials.get(serial);
-                    if (existingDocId) {
-                        const docRef = doc(inventarioCollection, existingDocId);
-                        batch.update(docRef, { ...payload, updatedAt: Timestamp.now() });
-                        updatedCount++;
-                    } else {
-                        const newDocRef = doc(inventarioCollection);
-                        batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
-                        createdCount++;
-                    }
-                } else {
+                if (!validation.success) {
                     console.warn("Skipping invalid record for import:", validation.error);
+                    continue;
+                }
+
+                const payload = {
+                    ...validation.data,
+                    fechaCompra: validation.data.fechaCompra ? Timestamp.fromDate(new Date(validation.data.fechaCompra)) : null,
+                    fechaVencimiento: (validation.data as any).fechaVencimiento ? Timestamp.fromDate(new Date((validation.data as any).fechaVencimiento)) : null,
+                };
+                
+                const serial = payload.serial?.trim().toLowerCase();
+                if (!serial) {
+                    console.warn("Skipping record without 'serial':", payload);
+                    continue;
+                }
+                
+                const existingDocId = existingSerials.get(serial);
+                if (existingDocId) {
+                    const docRef = doc(inventarioCollection, existingDocId);
+                    batch.update(docRef, { ...payload, updatedAt: Timestamp.now() });
+                    updatedCount++;
+                } else {
+                    const newDocRef = doc(inventarioCollection);
+                    batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
+                    createdCount++;
                 }
             }
             await batch.commit();
@@ -280,3 +283,5 @@ export async function findInventarioById(id: string): Promise<(InventarioEquipoD
         return null;
     }
 }
+
+    
