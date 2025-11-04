@@ -114,17 +114,17 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
         let y = margin;
         
         const [headerImgBase64, footerImgBase64] = await Promise.all([
-          fetchImageAsBase64("https://i.ibb.co/3y0KP3t4/ECABEZADO-1.png"),
-          fetchImageAsBase64("https://i.ibb.co/DP1q5CPw/PIE-DE-PAGINA-1.png")
+          fetchImageAsBase64("https://i.ibb.co/JWCVcrS8/ECABEZADO.png"),
+          fetchImageAsBase64("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png")
         ]);
 
         const addHeader = () => {
             if (headerImgBase64) {
                 const imgProps = doc.getImageProperties(headerImgBase64);
-                const w = pageWidth;
+                const w = pageWidth; // Use full page width
                 const h = (imgProps.height * w) / imgProps.width;
                 doc.addImage(headerImgBase64, 'PNG', 0, 0, w, h);
-                y = h - 5;
+                y = h - 25; // Adjust starting y position based on actual header image height
             } else {
                 y = margin;
             }
@@ -144,7 +144,7 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
               addFooter();
               doc.addPage();
               addHeader();
-              y = 45; // Reset y position for new page after header
+              y = 50; // Reset y position for new page after header
             }
         }
         
@@ -155,14 +155,14 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
         doc.text('FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS', pageWidth / 2, y, { align: 'center' });
         y += 5;
 
-        const fechaTableWidth = 60;
+        const fechaTableWidth = 55;
         doc.autoTable({
             startY: y,
             head: [[
-                { content: 'FECHA', rowSpan: 2, styles: { fontStyle: 'bold', fillColor: [243, 244, 246], valign: 'middle' } },
-                { content: 'AÑO', styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } },
-                { content: 'MES', styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } },
-                { content: 'DIA', styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } }
+                { content: 'FECHA', rowSpan: 2, styles: { fontStyle: 'bold', fillColor: [229, 231, 235], valign: 'middle' } },
+                { content: 'AÑO', styles: { fontStyle: 'bold', fillColor: [229, 231, 235] } },
+                { content: 'MES', styles: { fontStyle: 'bold', fillColor: [229, 231, 235] } },
+                { content: 'DIA', styles: { fontStyle: 'bold', fillColor: [229, 231, 235] } }
             ]],
             body: [
               [
@@ -170,28 +170,28 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
                 formatDatePart(acta.fechaMantenimiento, 'month'), 
                 formatDatePart(acta.fechaMantenimiento, 'day')
               ],
-              [{ content: 'Semestre', colSpan: 2, styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } }, { content: acta.semestre || '', colSpan: 2, styles: { halign: 'center' }}]
+              [{ content: 'Semestre', styles: { fontStyle: 'bold', fillColor: [229, 231, 235] } }, { content: acta.semestre || '', colSpan: 3, styles: { halign: 'center' }}]
             ],
             theme: 'grid',
-            styles: { fontSize: 9, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
+            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
             headStyles: { halign: 'center', fontSize: 8 },
             bodyStyles: { halign: 'center' },
             tableWidth: fechaTableWidth,
             margin: { left: margin },
         });
 
-        const infoTableY = y; 
+      const infoTableY = y; 
 
-        doc.autoTable({
+      doc.autoTable({
           startY: infoTableY,
           body: [
-            [{content: 'Nombre de Usuario:', styles: {fillColor: [243, 244, 246]}}, acta.nombreUsuario || '', {content: 'Cedula:', styles: {fillColor: [243, 244, 246]}}, acta.cedula || ''],
-            [{content: 'Cargo:', styles: {fillColor: [243, 244, 246]}}, acta.cargo || '', {content: 'Nivel:', styles: {fillColor: [243, 244, 246]}}, acta.nivel || ''],
-            [{content: 'Sede:', styles: {fillColor: [243, 244, 246]}}, acta.sede || '', {content: 'Piso:', styles: {fillColor: [243, 244, 246]}}, acta.piso || ''],
-            [{content: 'Teléfono:', styles: {fillColor: [243, 244, 246]}}, {content: acta.tel || '', colSpan:3}],
+            [{content: 'Nombre de Usuario:', styles: {fillColor: [229, 231, 235]}}, acta.nombreUsuario || '', {content: 'Cédula:', styles: {fillColor: [229, 231, 235]}}, acta.cedula || ''],
+            [{content: 'Cargo:', styles: {fillColor: [229, 231, 235]}}, acta.cargo || '', {content: 'Nivel:', styles: {fillColor: [229, 231, 235]}}, acta.nivel || ''],
+            [{content: 'Sede:', styles: {fillColor: [229, 231, 235]}}, acta.sede || '', {content: 'Piso:', styles: {fillColor: [229, 231, 235]}}, acta.piso || ''],
+            [{content: 'Teléfono:', styles: {fillColor: [229, 231, 235]}}, {content: acta.tel || '', colSpan:3}],
           ],
           theme: 'grid',
-          styles: { fontSize: 9, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
+          styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
           columnStyles: {
               0: { fontStyle: 'bold', cellWidth: 30 },
               2: { fontStyle: 'bold', cellWidth: 15 },
@@ -202,7 +202,7 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
       y = doc.lastAutoTable.finalY + 2;
 
       const equiposBody = acta.equipos?.map(eq => [
-        {content: `${eq.tipo?.replace('_', ' ')}:`, styles: { fontStyle: 'bold', fillColor: [243, 244, 246]}}, 
+        {content: `${eq.tipo?.replace('_', ' ')}:`, styles: { fontStyle: 'bold', fillColor: [229, 231, 235]}}, 
         `Modelo: ${eq.modelo}`, 
         `Serial: ${eq.serial}`, 
         `Placa: ${eq.placa}`
@@ -213,8 +213,8 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
           head: [[{ content: 'Datos del Equipo y dispositivos', colSpan: 4, styles: { fillColor: [31, 41, 55], textColor: 255, fontStyle: 'bold', fontSize: 9 } }]],
           body: [
               ...equiposBody,
-              [{content: 'Componentes', styles: { fontStyle: 'bold', fillColor: [243, 244, 246] }}, {content: Object.entries(acta.componentes || {}).map(([key, value]) => `${key} ${value ? '[X]' : '[ ]'}`).join(' '), colSpan: 3}],
-              [{content: 'NOVEDAD ENCONTRADA:', styles: { fontStyle: 'bold', fillColor: [243, 244, 246], valign: 'top' }}, {content: acta.novedadEncontrada || '', colSpan: 3, styles: {minCellHeight: 10}}]
+              [{content: 'Componentes', styles: { fontStyle: 'bold', fillColor: [229, 231, 235] }}, {content: Object.entries(acta.componentes || {}).map(([key, value]) => `${key} ${value ? '[X]' : '[ ]'}`).join(' '), colSpan: 3}],
+              [{content: 'NOVEDAD ENCONTRADA:', styles: { fontStyle: 'bold', fillColor: [229, 231, 235], valign: 'top' }}, {content: acta.novedadEncontrada || '', colSpan: 3, styles: {minCellHeight: 10}}]
           ],
           theme: 'grid',
           styles: { fontSize: 8, cellPadding: 1.5, lineWidth: 0.1, lineColor: 0 },
@@ -235,7 +235,7 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
       
       doc.addPage();
       addHeader();
-      y = 45;
+      y = 50;
 
       y = drawTaskTable(doc, 'EVIDENCIAS', evidenciasTasksList, acta.evidenciasTasks, y + 2);
         
@@ -259,8 +259,8 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
                   { content: firmaEntregaBase64 ? { image: firmaEntregaBase64, width: 60, height: 20 } : '', styles: { minCellHeight: 25, halign: 'center' } }
               ],
               [
-                  { content: `${acta.firmaRecibiNombre || ''}\nRecibí a conformidad`, styles: { halign: 'center', valign: 'top', cellPadding: {top: 2}, cellWidth: 'wrap' } },
-                  { content: `${acta.firmaEntregaNombre || ''}\nEntregué a conformidad`, styles: { halign: 'center', valign: 'top', cellPadding: {top: 2}, cellWidth: 'wrap' } }
+                  { content: `${acta.firmaRecibiNombre || ''}\nRecibí a conformidad`, styles: { halign: 'center', valign: 'top' } },
+                  { content: `${acta.firmaEntregaNombre || ''}\nEntregué a conformidad`, styles: { halign: 'center', valign: 'top' } }
               ],
           ],
           theme: 'plain',
@@ -299,7 +299,5 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
         </Button>
     );
 }
-
-    
 
     
