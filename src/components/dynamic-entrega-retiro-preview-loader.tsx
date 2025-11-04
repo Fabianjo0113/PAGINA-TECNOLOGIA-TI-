@@ -1,20 +1,13 @@
 
 "use client";
 
-import dynamic from 'next/dynamic';
-import type { EntregaRetiroActaData } from '@/lib/schema';
-import ActaEntregaRetiroPreviewLoading from '@/app/actas/entrega-retiro/[id]/loading';
 import { Button } from "@/components/ui/button";
-import { Download, Loader2, Mail, Copy, Check } from 'lucide-react';
+import { Download, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast";
 import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType, ImageRun, Header, Footer, ShadingType } from 'docx';
 import { saveAs } from 'file-saver';
-
-const EntregaRetiroActaPreviewClientDynamic = dynamic(() => import('@/components/entrega-retiro-acta-preview-client'), {
-  ssr: false,
-  loading: () => <ActaEntregaRetiroPreviewLoading />,
-});
+import type { EntregaRetiroActaData } from '@/lib/schema';
 
 interface DynamicEntregaRetiroPreviewLoaderProps {
   acta: EntregaRetiroActaData & { id: string };
@@ -45,11 +38,6 @@ async function fetchImageAsBuffer(url: string): Promise<Buffer | null> {
 export default function DynamicEntregaRetiroPreviewLoader({ acta }: DynamicEntregaRetiroPreviewLoaderProps) {
   const { toast } = useToast();
   const [isDownloading, setIsDownloading] = useState(false);
-  const [isGeneratingLink, setIsGeneratingLink] = useState(false);
-  const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
-  const [recipientEmail, setRecipientEmail] = useState('');
-  const [generatedLink, setGeneratedLink] = useState<string | null>(null);
-  const [hasCopied, setHasCopied] = useState(false);
 
   const generateDocx = async (actaData: EntregaRetiroActaData & { id: string }) => {
     try {
@@ -148,42 +136,14 @@ export default function DynamicEntregaRetiroPreviewLoader({ acta }: DynamicEntre
 
     setIsDownloading(false);
   };
-  
-  const handleEmailFlow = async () => {
-     toast({ title: "Función no implementada", description: "La generación de PDF para email está en desarrollo.", variant: "default" });
-  };
-
-  const openEmailDialog = () => {
-    setRecipientEmail('');
-    setGeneratedLink(null);
-    setHasCopied(false);
-    setIsEmailDialogOpen(true);
-  };
-
-  const copyToClipboard = () => {
-    if (generatedLink) {
-      navigator.clipboard.writeText(generatedLink);
-      setHasCopied(true);
-      setTimeout(() => setHasCopied(false), 2000);
-    }
-  };
-
-  const subject = `Acta de Entrega/Retiro: ${acta.consecutivo || acta.id}`;
-  const body = `Hola,\n\nPuedes ver el acta de Entrega/Retiro en el siguiente enlace:\n\n${generatedLink || ''}\n\nSaludos.`;
-  const mailtoLink = `mailto:${encodeURIComponent(recipientEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
   return (
-    <>
-      <div className="flex justify-end mb-4 print-hide">
-        <Button onClick={handleDownloadDocx} disabled={isDownloading}>
-          {isDownloading ? (
-            <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Descargando...</>
-          ) : (
-            <><Download className="mr-2 h-4 w-4" /> Descargar DOCX</>
-          )}
-        </Button>
-      </div>
-      <EntregaRetiroActaPreviewClientDynamic acta={acta} />
-    </>
+    <Button onClick={handleDownloadDocx} disabled={isDownloading}>
+        {isDownloading ? (
+        <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Descargando...</>
+        ) : (
+        <><Download className="mr-2 h-4 w-4" /> Descargar DOCX</>
+        )}
+    </Button>
   );
 }
