@@ -19,6 +19,7 @@ import { DataTableColumnHeader } from '@/components/data-table-column-header';
 import { PageHeader } from '@/components/page-header';
 import { ActaPreview } from '@/components/acta-preview';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import DynamicActaPreviewLoader from '@/components/dynamic-acta-preview-loader';
 
 import {
   Dialog,
@@ -214,9 +215,12 @@ export default function HistorialActasPage() {
       
       <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
         <DialogContent className="max-w-[90vw] md:max-w-6xl h-[90vh] flex flex-col">
-          <DialogHeader>
-              <DialogTitle>Vista Previa del Acta: {selectedActa?.consecutivo}</DialogTitle>
-              <DialogDescription>Visualización del acta de mantenimiento para imprimir o revisar.</DialogDescription>
+          <DialogHeader className="flex-row items-center justify-between">
+            <div className="space-y-1.5">
+                <DialogTitle>Vista Previa del Acta: {selectedActa?.consecutivo}</DialogTitle>
+                <DialogDescription>Visualización del acta de mantenimiento para imprimir o revisar.</DialogDescription>
+            </div>
+            {selectedActa && <DynamicActaPreviewLoader acta={selectedActa} />}
           </DialogHeader>
           <div className="flex-grow overflow-hidden">
             <ScrollArea className="h-full">
