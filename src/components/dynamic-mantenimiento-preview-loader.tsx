@@ -50,21 +50,6 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     }
 };
 
-const formatDatePart = (date: any, part: 'year' | 'month' | 'day') => {
-    if (!date) return ' ';
-    try {
-        const d = new Date(date);
-        if (isNaN(d.getTime())) return ' ';
-        if (part === 'year') return format(d, 'yyyy');
-        if (part === 'month') return format(d, 'MM');
-        if (part === 'day') return format(d, 'dd');
-    } catch {
-        return ' ';
-    }
-    return ' ';
-};
-
-
 const drawTaskTable = (doc: jsPDFWithAutoTable, title: string, tasks: string[], data: Record<string, { aplica?: boolean; noAplica?: boolean }> | undefined, startY: number) => {
     const head = [[{ content: title, colSpan: 3, styles: { fillColor: [31, 41, 55], textColor: 255, fontStyle: 'bold', halign: 'center', fontSize: 9 } }]];
     const body = tasks.map(task => {
@@ -78,7 +63,7 @@ const drawTaskTable = (doc: jsPDFWithAutoTable, title: string, tasks: string[], 
         head: head,
         body: [],
         theme: 'grid',
-        styles: {cellPadding: 0.5, lineWidth: 0.1, lineColor: 0},
+        styles: {cellPadding: 0.5, lineWidth: 0.1, lineColor: [0,0,0]},
         headStyles: { fontStyle: 'bold' }
     });
 
@@ -88,7 +73,7 @@ const drawTaskTable = (doc: jsPDFWithAutoTable, title: string, tasks: string[], 
         body: body,
         theme: 'grid',
         headStyles: { fontStyle: 'bold', fillColor: [229, 231, 235], textColor: 0, fontSize: 8, halign: 'center' },
-        styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
+        styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0,0,0] },
         columnStyles: {
             0: { cellWidth: 'auto' },
             1: { halign: 'center', cellWidth: 20, fontStyle: 'bold' },
@@ -107,177 +92,140 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
         setIsDownloading(true);
         toast({ title: 'Generando PDF...', description: 'Por favor, espera un momento.' });
 
-        const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' }) as jsPDFWithAutoTable;
-        const margin = 10;
-        const pageHeight = doc.internal.pageSize.getHeight();
+        const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' }) as jsPDFWithAutoTable;
+        const margin = 15;
         const pageWidth = doc.internal.pageSize.getWidth();
+        const pageHeight = doc.internal.pageSize.getHeight();
         let y = margin;
-
-        const [headerIcontec, headerIqnet, headerMutual] = await Promise.all([
-            fetchImageAsBase64("https://i.ibb.co/LQrM2Th/image.png"),
-            fetchImageAsBase64("https://i.ibb.co/9vj2LWB/image.png"),
-            fetchImageAsBase64("https://i.ibb.co/QPF0d1B/logo-mutualser.png")
-        ]);
-
-        const addHeader = () => {
-          if(headerIcontec) doc.addImage(headerIcontec, 'PNG', 15, 10, 30, 15);
-          if(headerIqnet) doc.addImage(headerIqnet, 'PNG', 45, 10, 30, 15);
-          if(headerMutual) doc.addImage(headerMutual, 'PNG', pageWidth - margin - 60, 10, 50, 15);
-          
-          doc.setFontSize(7);
-          doc.text('SC-CER812220', 25, 28);
-          doc.text('CO-SC-CER812220', 50, 28);
-
-          doc.setFontSize(10);
-          doc.setFont(undefined, 'bold');
-          doc.text('FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS', pageWidth / 2, 35, { align: 'center' });
-          y = 40;
-        };
         
-        const addFooter = (docInstance: jsPDF) => {
-             const footerText = "FOR-TIC-02 Versión 02(03) Aprobado 2019-09-27 | Aprueba: Junta Directiva";
-             docInstance.setFontSize(8);
-             docInstance.setFont(undefined, 'normal');
-             docInstance.text(footerText, pageWidth / 2, pageHeight - 10, { align: 'center' });
-        };
-        
-        addHeader();
-
-        // FECHA/SEMESTRE TABLE
-        doc.autoTable({
-          startY: y,
-          body: [
-            [
-              { content: 'FECHA', rowSpan: 2, styles: { valign: 'middle', halign: 'center', fontStyle: 'bold', fillColor: [243, 244, 246] } },
-              { content: 'AÑO', styles: { fontStyle: 'bold', fillColor: [243, 244, 246], halign: 'center' } },
-              { content: 'MES', styles: { fontStyle: 'bold', fillColor: [243, 244, 246], halign: 'center' } },
-              { content: 'DIA', styles: { fontStyle: 'bold', fillColor: [243, 244, 246], halign: 'center' } },
-            ],
-            [
-              formatDatePart(acta.fechaMantenimiento, 'year'),
-              formatDatePart(acta.fechaMantenimiento, 'month'),
-              formatDatePart(acta.fechaMantenimiento, 'day'),
-            ],
-            [{ content: 'Semestre', styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } }, { content: acta.semestre || '', colSpan: 3 }],
-          ],
-          theme: 'grid',
-          styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0, halign: 'center' },
-          tableWidth: 60,
-          margin: { left: margin },
-        });
-
-        const lastYLeft = doc.lastAutoTable.finalY;
-
-        // USER INFO TABLE
-        doc.autoTable({
-          startY: y,
-          body: [
-            ['Nombre de Usuario:', acta.nombreUsuario || '', 'Cédula:', acta.cedula || ''],
-            ['Cargo:', acta.cargo || '', 'Nivel:', acta.nivel || ''],
-            ['Sede:', acta.sede || '', 'Piso:', acta.piso || ''],
-            [{ content: 'Teléfono:', colSpan: 1 }, { content: acta.tel || '', colSpan: 3 }],
-          ],
-          theme: 'grid',
-          styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
-          columnStyles: {
-            0: { fontStyle: 'bold', fillColor: [243, 244, 246], cellWidth: 30 },
-            2: { fontStyle: 'bold', fillColor: [243, 244, 246], cellWidth: 15 },
-          },
-          tableWidth: pageWidth - margin * 2 - 65,
-          margin: { left: margin + 65 },
-        });
-        
-        y = Math.max(lastYLeft, doc.lastAutoTable.finalY) + 2;
-
-        // EQUIPOS
-        doc.autoTable({
-            startY: y,
-            head: [[{ content: 'Datos del Equipo y dispositivos', colSpan: 4, styles: { fillColor: [31, 41, 55], textColor: 255, fontStyle: 'bold', halign: 'center', fontSize: 9 } }]],
-            body: (acta.equipos || []).map(e => [
-                { content: `${e.tipo || ''}:`, styles: { fontStyle: 'bold' } },
-                `Modelo: ${e.modelo || ''}`,
-                `Serial: ${e.serial || ''}`,
-                `Placa: ${e.placa || ''}`
-            ]),
-            theme: 'grid',
-            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
-            columnStyles: { 0: { cellWidth: 25 } }
-        });
-        y = doc.lastAutoTable.finalY;
-
-        // COMPONENTES Y NOVEDAD
-        const componentesText = Object.entries(acta.componentes || {}).map(([key, value]) => `${key} ${value ? '[X]' : '[ ]'}`).join('  ');
-        doc.autoTable({
-            startY: y,
-            body: [
-                [{ content: 'Componentes', styles: { fontStyle: 'bold', cellWidth: 30, fillColor: [243, 244, 246] } }, componentesText],
-                [{ content: 'NOVEDAD ENCONTRADA:', styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } }, { content: acta.novedadEncontrada || '', styles: { minCellHeight: 10 } }],
-            ],
-            theme: 'grid',
-            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 }
-        });
-        y = doc.lastAutoTable.finalY;
-
-        const checkAndAddPage = (requiredHeight: number) => {
-            if (y + requiredHeight > pageHeight - 20) {
-                addFooter(doc);
-                doc.addPage();
-                addHeader();
-                y = 40; 
+        const addHeader = async () => {
+            const headerImg = await fetchImageAsBase64("https://i.ibb.co/3y0KP3t4/ECABEZADO-1.png");
+            if (headerImg) {
+                const imgProps = doc.getImageProperties(headerImg);
+                const w = pageWidth;
+                const h = (imgProps.height * w) / imgProps.width;
+                doc.addImage(headerImg, 'PNG', 0, 0, w, h);
+                y = h;
+            } else {
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'bold');
+                doc.text('FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS', pageWidth / 2, y, { align: 'center' });
+                y += 10;
             }
         };
 
-        checkAndAddPage(80);
-        y = drawTaskTable(doc, 'HARDWARE - SOFTWARE', hardwareSoftwareTasksList, acta.hardwareSoftwareTasks, y + 2);
+        const addFooter = (docInstance: jsPDF) => {
+            const footerImg = "https://i.ibb.co/DP1q5CPw/PIE-DE-PAGINA-1.png";
+            // This is a placeholder, as fetching image for footer on every page is complex.
+            // For a single page or if the image is pre-loaded, this would work.
+            // In a multi-page scenario, it's better to draw it once at the end if possible, or preload.
+            docInstance.setFontSize(8).text('FOR-ADM-03 Versión 03 Aprobado 2022-05-13', pageWidth / 2, pageHeight - 15, { align: 'center' });
+            docInstance.text('Aprobó: Junta Directiva', pageWidth / 2, pageHeight - 10, { align: 'center' });
+        };
         
-        checkAndAddPage(30);
-        y = drawTaskTable(doc, 'CONECTIVIDAD - DATACENTER', conectividadTasksList, acta.conectividadTasks, y + 2);
-        
-        checkAndAddPage(50);
-        y = drawTaskTable(doc, 'CAPACITACION Y ORIENTACION', capacitacionTasksList, acta.capacitacionTasks, y + 2);
-        
-        checkAndAddPage(150); // Space for evidences, obs, and signatures
-
-        y = drawTaskTable(doc, 'EVIDENCIAS', evidenciasTasksList, acta.evidenciasTasks, y + 2);
-        
-        doc.autoTable({
-            startY: y + 2,
-            head: [[{ content: 'OBSERVACIONES', styles: { fillColor: [31, 41, 55], textColor: 255, fontStyle: 'bold', halign: 'center', fontSize: 9 } }]],
-            body: [[{ content: acta.observaciones || '', styles: { minCellHeight: 30, valign: 'top' } }]],
-            theme: 'grid',
-            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
-        });
-        y = doc.lastAutoTable.finalY;
-
-        const [firmaRecibiBase64, firmaEntregaBase64] = await Promise.all([
-          fetchImageAsBase64(acta.firmaRecibiFirma || ''),
-          fetchImageAsBase64(acta.firmaEntregaFirma || '')
-        ]);
-        
+        await addHeader();
         y += 5;
-        const firmaY = y;
-        const firmaWidth = (pageWidth - margin * 2 - 10) / 2;
+
+        // Date and Consecutivo
+        doc.setFontSize(9);
+        doc.setFont(undefined, 'normal');
+        doc.text(`Fecha Mant.: ${acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento as string), 'PPP', { locale: es }) : 'N/A'}`, margin, y);
+        doc.text(`Consecutivo: ${acta.consecutivo || 'N/A'}`, pageWidth - margin, y, { align: 'right' });
+        y += 8;
+
+        // User Info Table
+        doc.autoTable({
+            startY: y,
+            head: [[{ content: 'Información del Usuario', styles: { fillColor: [229, 231, 235], textColor: 0, fontStyle: 'bold' } }]],
+            body: [
+                ['Nombre:', acta.nombreUsuario || ''],
+                ['Cédula:', acta.cedula || ''],
+                ['Cargo:', acta.cargo || ''],
+                ['Sede:', acta.sede || ''],
+            ],
+            theme: 'grid',
+            headStyles: { fontStyle: 'bold', fontSize: 10 },
+            bodyStyles: { fontSize: 9, cellPadding: 2 },
+            columnStyles: { 0: { fontStyle: 'bold', cellWidth: 30 } },
+            margin: { left: margin, right: margin }
+        });
+        y = doc.lastAutoTable.finalY + 5;
+
+        // Equipos Table
+        doc.autoTable({
+            startY: y,
+            head: [[{ content: 'Equipos', colSpan: 4, styles: { fillColor: [229, 231, 235], textColor: 0, fontStyle: 'bold' } }]],
+            body: [
+                ['Tipo', 'Modelo', 'Serial', 'Placa'],
+                ...(acta.equipos || []).map(e => [e.tipo, e.modelo, e.serial, e.placa])
+            ],
+            theme: 'grid',
+            headStyles: { fontStyle: 'bold', halign: 'center', fontSize: 9 },
+            bodyStyles: { fontSize: 9, cellPadding: 2 },
+            margin: { left: margin, right: margin }
+        });
+        y = doc.lastAutoTable.finalY + 5;
+
+        // Checklist tables
+        y = drawTaskTable(doc, 'HARDWARE - SOFTWARE', hardwareSoftwareTasksList, acta.hardwareSoftwareTasks, y);
         
-        if (firmaRecibiBase64) doc.addImage(firmaRecibiBase64, 'PNG', margin, firmaY, firmaWidth, 25, undefined, 'FAST');
-        doc.line(margin, firmaY + 30, margin + firmaWidth, firmaY + 30);
-        doc.text(acta.firmaRecibiNombre || '', margin + firmaWidth / 2, firmaY + 35, { align: 'center', fontSize: 8 });
-        doc.text('Recibí a conformidad', margin + firmaWidth / 2, firmaY + 39, { align: 'center', fontSize: 8, fontStyle: 'bold' });
-        
-        if (firmaEntregaBase64) doc.addImage(firmaEntregaBase64, 'PNG', margin + firmaWidth + 10, firmaY, firmaWidth, 25, undefined, 'FAST');
-        doc.line(margin + firmaWidth + 10, firmaY + 30, pageWidth - margin, firmaY + 30);
-        doc.text(acta.firmaEntregaNombre || '', margin + firmaWidth + 10 + firmaWidth / 2, firmaY + 35, { align: 'center', fontSize: 8 });
-        doc.text('Entregué a conformidad', margin + firmaWidth + 10 + firmaWidth / 2, firmaY + 39, { align: 'center', fontSize: 8, fontStyle: 'bold' });
-       
-        addFooter(doc);
-        
-        for (let i = 1; i <= doc.getNumberOfPages(); i++) {
-            doc.setPage(i);
-            if (i > 1) addHeader();
-            if (i < doc.getNumberOfPages()) addFooter(doc);
+        let spaceForNextTable = 120; // Approximate height for next sections
+        if (y + spaceForNextTable > pageHeight - 30) {
+            addFooter(doc);
+            doc.addPage();
+            await addHeader();
+            y = 45;
         }
 
-        doc.save(`acta-${acta.consecutivo || 'preview'}.pdf`);
+        y = drawTaskTable(doc, 'CONECTIVIDAD - DATACENTER', conectividadTasksList, acta.conectividadTasks, y + 5);
+        y = drawTaskTable(doc, 'CAPACITACION Y ORIENTACION', capacitacionTasksList, acta.capacitacionTasks, y + 5);
+        
+        spaceForNextTable = 150; // Evidencias + obs + firmas
+        if (y + spaceForNextTable > pageHeight - 30) {
+            addFooter(doc);
+            doc.addPage();
+            await addHeader();
+            y = 45;
+        }
 
+        y = drawTaskTable(doc, 'EVIDENCIAS', evidenciasTasksList, acta.evidenciasTasks, y + 5);
+
+        // Observaciones y Firmas
+        doc.autoTable({
+            startY: y + 5,
+            head: [[{ content: "OBSERVACIONES", styles: { fillColor: [31, 41, 55], textColor: 255, fontStyle: 'bold', halign: 'center' } }]],
+            body: [[{ content: acta.observaciones || '', styles: { minCellHeight: 30, valign: 'top' } }]],
+            theme: 'grid', margin: { left: margin, right: margin }
+        });
+        y = doc.lastAutoTable.finalY + 10;
+        
+        const firmaRecibiBase64 = await fetchImageAsBase64(acta.firmaRecibiFirma || '');
+        const firmaEntregaBase64 = await fetchImageAsBase64(acta.firmaEntregaFirma || '');
+        
+        const firmaWidth = (pageWidth - (margin * 2) - 10) / 2;
+        const firmaY = y;
+        
+        const addSignature = (signatureBase64: string | null, name: string, label: string, x: number) => {
+            if (signatureBase64) {
+                try {
+                    const imgProps = doc.getImageProperties(signatureBase64);
+                    const aspectRatio = imgProps.height / imgProps.width;
+                    const imgHeight = Math.min(25, firmaWidth * aspectRatio);
+                    const imgX = x + (firmaWidth - (imgHeight/aspectRatio)) / 2;
+                    doc.addImage(signatureBase64, 'PNG', imgX, firmaY, imgHeight/aspectRatio, imgHeight);
+                } catch(e) { console.error("Error adding signature image:", e)}
+            }
+            doc.line(x, firmaY + 30, x + firmaWidth, firmaY + 30);
+            doc.text(name, x + firmaWidth / 2, firmaY + 35, { align: 'center', fontSize: 9 });
+            doc.text(label, x + firmaWidth / 2, firmaY + 39, { align: 'center', fontSize: 9, fontStyle: 'bold' });
+        };
+
+        addSignature(firmaRecibiBase64, acta.firmaRecibiNombre || '', 'Recibí a conformidad', margin);
+        addSignature(firmaEntregaBase64, acta.firmaEntregaNombre || '', 'Entregué a conformidad', margin + firmaWidth + 10);
+        
+        addFooter(doc);
+
+        doc.save(`acta-${acta.consecutivo || 'preview'}.pdf`);
         setIsDownloading(false);
         toast({ title: 'PDF Generado', description: 'El acta se ha descargado correctamente.' });
     };
