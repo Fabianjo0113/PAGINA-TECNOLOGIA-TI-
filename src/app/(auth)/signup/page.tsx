@@ -73,7 +73,7 @@ export default function SignupPage() {
         photoURL: user.photoURL || '',
         firstName: personalData?.nombres || '',
         lastName: personalData?.apellidos || '',
-        cargo: personalData?.cargo || "Sin Cargo",
+        cargo: isSuperAdmin ? 'Administrador del Sistema' : (personalData?.cargo || "Sin Cargo"),
         documentoIdentidad: personalData?.identificacion || '',
         role: userRole,
       });
