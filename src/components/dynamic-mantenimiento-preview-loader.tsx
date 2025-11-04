@@ -147,11 +147,21 @@ export default function DynamicActaPreviewLoader({ acta }: { acta: ActaData }) {
                 docInstance.addImage(footerImgBase64, 'PNG', 0, pageHeight - h, w, h);
             }
         };
+        
+        const checkPageBreak = (currentY: number, requiredHeight: number): number => {
+            if (currentY + requiredHeight > pageHeight - 20) { // 20 for footer margin
+                addFooter(doc);
+                doc.addPage();
+                addHeader(doc);
+                return 25; // New start Y
+            }
+            return currentY;
+        };
 
         addHeader(doc);
         y = 25;
 
-        doc.setFontSize(9);
+        doc.setFontSize(10);
         doc.setFont(undefined, 'bold');
         doc.text('FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS', pageWidth / 2, y, { align: 'center' });
         y += 5;
@@ -162,17 +172,17 @@ export default function DynamicActaPreviewLoader({ acta }: { acta: ActaData }) {
             startY: y,
             body: [
                 [
-                    { content: 'FECHA', rowSpan: 2, styles: { valign: 'middle', fontStyle: 'bold', fillColor: [229, 231, 235] } },
-                    { content: 'AÑO', styles: { fontStyle: 'bold', fillColor: [229, 231, 235] } },
-                    { content: 'MES', styles: { fontStyle: 'bold', fillColor: [229, 231, 235] } },
-                    { content: 'DIA', styles: { fontStyle: 'bold', fillColor: [229, 231, 235] } },
+                    { content: 'FECHA', rowSpan: 2, styles: { valign: 'middle', fontStyle: 'bold', fillColor: [243, 244, 246] } },
+                    { content: 'AÑO', styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } },
+                    { content: 'MES', styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } },
+                    { content: 'DIA', styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } },
                 ],
                 [
                     formatDatePart(acta.fechaMantenimiento, 'year'),
                     formatDatePart(acta.fechaMantenimiento, 'month'),
                     formatDatePart(acta.fechaMantenimiento, 'day'),
                 ],
-                [{ content: 'Semestre', styles: { fontStyle: 'bold', fillColor: [229, 231, 235] } }, { content: acta.semestre || '', colSpan: 3 }],
+                [{ content: 'Semestre', styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } }, { content: acta.semestre || '', colSpan: 3 }],
             ],
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1, halign: 'center', lineWidth: 0.1, lineColor: 0 },
@@ -185,9 +195,9 @@ export default function DynamicActaPreviewLoader({ acta }: { acta: ActaData }) {
         (doc as any).autoTable({
             startY: y,
             body: [
-                [{ content: 'Nombre de Usuario:', styles: { fontStyle: 'bold', fillColor: [229, 231, 235] } }, { content: acta.nombreUsuario || '', colSpan: 2 }, { content: 'Cedula:', styles: { fontStyle: 'bold', fillColor: [229, 231, 235] } }, { content: acta.cedula || '' }],
-                [{ content: 'Cargo:', styles: { fontStyle: 'bold', fillColor: [229, 231, 235] } }, { content: acta.cargo || '', colSpan: 2 }, { content: 'Nivel:', styles: { fontStyle: 'bold', fillColor: [229, 231, 235] } }, { content: acta.nivel || '' }],
-                [{ content: 'Sede:', styles: { fontStyle: 'bold', fillColor: [229, 231, 235] } }, { content: acta.sede || '' }, { content: 'Piso:', styles: { fontStyle: 'bold', fillColor: [229, 231, 235] } }, { content: acta.piso || '' }, { content: 'Tel:', styles: { fontStyle: 'bold', fillColor: [229, 231, 235] } }, { content: acta.tel || '' }],
+                [{ content: 'Nombre de Usuario:', styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } }, { content: acta.nombreUsuario || '', colSpan: 2 }, { content: 'Cedula:', styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } }, { content: acta.cedula || '' }],
+                [{ content: 'Cargo:', styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } }, { content: acta.cargo || '', colSpan: 2 }, { content: 'Nivel:', styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } }, { content: acta.nivel || '' }],
+                [{ content: 'Sede:', styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } }, { content: acta.sede || '' }, { content: 'Piso:', styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } }, { content: acta.piso || '' }, { content: 'Tel:', styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } }, { content: acta.tel || '' }],
             ],
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1, halign: 'left', lineWidth: 0.1, lineColor: 0 },
@@ -199,77 +209,62 @@ export default function DynamicActaPreviewLoader({ acta }: { acta: ActaData }) {
         y = Math.max(lastYLeft, (doc as any).lastAutoTable.finalY) + 2;
 
         const equiposBody = (acta.equipos || []).map(e => [
-            e.tipo?.replace('_', ' ') || '', e.modelo || '', e.serial || '', e.placa || ''
+            { content: e.tipo?.replace('_', ' ') || '', styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } },
+            { content: `Modelo: ${e.modelo || ''}` },
+            { content: `Serial: ${e.serial || ''}` },
+            { content: `Placa: ${e.placa || ''}` },
+        ]);
+        
+        equiposBody.push([
+            { content: 'Componentes', styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } },
+            { content: Object.entries(acta.componentes || {}).map(([key, value]) => `${key} ${value ? '[X]' : '[ ]'}`).join('  '), colSpan: 3 }
+        ]);
+        equiposBody.push([
+             { content: 'NOVEDAD ENCONTRADA:', styles: { fontStyle: 'bold', fillColor: [243, 244, 246], valign: 'middle' } },
+             { content: acta.novedadEncontrada || '', colSpan: 3, styles: { minCellHeight: 10 } }
         ]);
 
-        (doc as any).autoTable({
+        doc.autoTable({
             startY: y,
             head: [[{ content: 'Datos del Equipo y dispositivos', colSpan: 4, styles: { fillColor: [31, 41, 55], textColor: 255, fontStyle: 'bold', halign: 'center', fontSize: 9 } }]],
             body: equiposBody,
-            foot: [[
-                { content: 'NOVEDAD ENCONTRADA:', styles: { fontStyle: 'bold', fillColor: [229, 231, 235], valign: 'middle' } },
-                { content: acta.novedadEncontrada || '', colSpan: 3, styles: { minCellHeight: 10 } }
-            ]],
             theme: 'grid',
-            didParseCell: (data: any) => {
-                if(data.section === 'head') return;
-                // Add headers for each row of devices
-                if(data.section === 'body') {
-                    if (data.column.index === 0) data.cell.styles.fontStyle = 'bold';
-                    if (data.column.index === 1) data.cell.text = `Modelo: ${data.cell.text}`;
-                    if (data.column.index === 2) data.cell.text = `Serial: ${data.cell.text}`;
-                    if (data.column.index === 3) data.cell.text = `Placa: ${data.cell.text}`;
-                }
-            },
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
         });
-        y = (doc as any).lastAutoTable.finalY;
-
-        // Checklists
+        y = doc.lastAutoTable.finalY;
+        
+        // --- PAGE 1 END ---
+        
+        y = checkPageBreak(y, 100);
         y = drawTaskTable(doc, 'HARDWARE - SOFTWARE', hardwareSoftwareTasksList, acta.hardwareSoftwareTasks, y + 2);
+        
+        y = checkPageBreak(y, 40);
         y = drawTaskTable(doc, 'CONECTIVIDAD - DATACENTER', conectividadTasksList, acta.conectividadTasks, y + 2);
-
-        if (y > pageHeight - 50) {
-            addFooter(doc);
-            doc.addPage();
-            y = margin;
-            addHeader(doc);
-             y = 25;
-        }
-
+        
+        y = checkPageBreak(y, 70);
         y = drawTaskTable(doc, 'CAPACITACION Y ORIENTACION', capacitacionTasksList, acta.capacitacionTasks, y + 2);
         
-        if (y > pageHeight - 50) {
-            addFooter(doc);
-            doc.addPage();
-            y = margin;
-            addHeader(doc);
-             y = 25;
+        // --- PAGE 2 START ---
+        y = checkPageBreak(y, 150); // check space for evidences, obs, and signatures
+        if (y === 25) { // new page was added
+          // No need to do anything extra here if the checkPageBreak handles it
         }
-        
+
         y = drawTaskTable(doc, 'EVIDENCIAS', evidenciasTasksList, acta.evidenciasTasks, y + 2);
-
-        // Signatures and observations
-         if (y > pageHeight - 120) {
-            addFooter(doc);
-            doc.addPage();
-            y = margin;
-            addHeader(doc);
-            y = 25;
-        }
-
-        (doc as any).autoTable({
+        
+        doc.autoTable({
             startY: y + 2,
             head: [[{ content: 'OBSERVACIONES', styles: { fillColor: [31, 41, 55], textColor: 255, fontStyle: 'bold', halign: 'center', fontSize: 9 } }]],
             body: [[{ content: acta.observaciones || '', styles: { minCellHeight: 30 } }]],
             theme: 'grid',
+            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
         });
-        y = (doc as any).lastAutoTable.finalY;
-
+        y = doc.lastAutoTable.finalY;
+        
         const firmaRecibiBase64 = await fetchImageAsBase64(acta.firmaRecibiFirma || '');
         const firmaEntregaBase64 = await fetchImageAsBase64(acta.firmaEntregaFirma || '');
-
-        (doc as any).autoTable({
+        
+        doc.autoTable({
             startY: y + 5,
             body: [
                 [
@@ -277,14 +272,21 @@ export default function DynamicActaPreviewLoader({ acta }: { acta: ActaData }) {
                     { content: firmaEntregaBase64 ? { image: firmaEntregaBase64, width: 60, height: 20 } : '', styles: { minCellHeight: 25, halign: 'center' } }
                 ],
                 [
-                    { content: `________________________\n${acta.firmaRecibiNombre || 'Recibí a Conformidad'}\nRecibí a conformidad`, styles: { halign: 'center', fontStyle: 'bold', fontSize: 8 } },
-                    { content: `________________________\n${acta.firmaEntregaNombre || 'Entregué a Conformidad'}\nEntregué a conformidad`, styles: { halign: 'center', fontStyle: 'bold', fontSize: 8 } }
+                    { content: `________________________\n${acta.firmaRecibiNombre || ''}\nRecibí a conformidad`, styles: { halign: 'center', fontStyle: 'bold', fontSize: 8 } },
+                    { content: `________________________\n${acta.firmaEntregaNombre || ''}\nEntregué a conformidad`, styles: { halign: 'center', fontStyle: 'bold', fontSize: 8 } }
                 ]
             ],
             theme: 'plain',
+            styles: { cellPadding: 2, halign: 'center' }
         });
         
         addFooter(doc);
+
+        const pageCount = doc.getNumberOfPages();
+        for (let i = 2; i <= pageCount; i++) {
+          doc.setPage(i);
+          addFooter(doc);
+        }
 
         doc.save(`acta-${acta.consecutivo || 'preview'}.pdf`);
 
@@ -308,4 +310,3 @@ export default function DynamicActaPreviewLoader({ acta }: { acta: ActaData }) {
         </Button>
     );
 }
-
