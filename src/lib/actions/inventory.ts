@@ -153,60 +153,54 @@ export async function deleteMultipleInventarioEquipos(ids: string[]): Promise<{ 
 export async function importInventarioEquipos(data: InventarioEquipoData[]): Promise<{ success: boolean; error?: string; createdCount?: number; updatedCount?: number; }> {
     let createdCount = 0;
     let updatedCount = 0;
+    const BATCH_SIZE = 499;
 
     try {
         const inventarioCollection = collection(db, 'inventario');
         const allDocsSnapshot = await getDocs(inventarioCollection);
-        const existingSerials = new Map<string, { id: string, data: InventarioEquipoData }>();
+        const existingSerials = new Map<string, string>();
         allDocsSnapshot.forEach(doc => {
             const docData = doc.data() as InventarioEquipoData;
             const serial = docData.serial;
             if (serial) {
-                existingSerials.set(serial.trim().toLowerCase(), { id: doc.id, data: docData });
+                existingSerials.set(serial.trim().toLowerCase(), doc.id);
             }
         });
 
-        for (const record of data) {
-            const batch = writeBatch(db); 
+        for (let i = 0; i < data.length; i += BATCH_SIZE) {
+            const batch = writeBatch(db);
+            const chunk = data.slice(i, i + BATCH_SIZE);
 
-            if (!record || typeof record !== 'object') {
-                console.warn("Skipping invalid record for import (not an object):", record);
-                continue;
-            }
-
-            const validation = InventarioEquipoSchema.safeParse(record);
-            if (validation.success) {
-                const payload = {
-                    ...validation.data,
-                    fechaCompra: validation.data.fechaCompra ? Timestamp.fromDate(new Date(validation.data.fechaCompra)) : null,
-                    fechaVencimiento: (validation.data as any).fechaVencimiento ? Timestamp.fromDate(new Date((validation.data as any).fechaVencimiento)) : null,
-                };
-                
-                const serial = payload.serial?.trim().toLowerCase();
-
-                if (serial && existingSerials.has(serial)) {
-                    const existingDoc = existingSerials.get(serial)!;
-                    const docRef = doc(db, 'inventario', existingDoc.id);
-
-                    const existingPeripherals = new Map((existingDoc.data.dispositivosAdicionales || []).map(p => [p.serial, p]));
-                    (payload.dispositivosAdicionales || []).forEach(newP => {
-                        if (newP.serial && !existingPeripherals.has(newP.serial)) {
-                            existingPeripherals.set(newP.serial, newP);
-                        }
-                    });
-                    const mergedPeripherals = Array.from(existingPeripherals.values());
-
-                    batch.update(docRef, { ...payload, dispositivosAdicionales: mergedPeripherals, updatedAt: Timestamp.now() });
-                    updatedCount++;
+            for (const record of chunk) {
+                const validation = InventarioEquipoSchema.safeParse(record);
+                if (validation.success) {
+                    const payload = {
+                        ...validation.data,
+                        fechaCompra: validation.data.fechaCompra ? Timestamp.fromDate(new Date(validation.data.fechaCompra)) : null,
+                        fechaVencimiento: (validation.data as any).fechaVencimiento ? Timestamp.fromDate(new Date((validation.data as any).fechaVencimiento)) : null,
+                    };
+                    
+                    const serial = payload.serial?.trim().toLowerCase();
+                    if (!serial) {
+                        console.warn("Skipping record without 'serial':", payload);
+                        continue;
+                    }
+                    
+                    const existingDocId = existingSerials.get(serial);
+                    if (existingDocId) {
+                        const docRef = doc(inventarioCollection, existingDocId);
+                        batch.update(docRef, { ...payload, updatedAt: Timestamp.now() });
+                        updatedCount++;
+                    } else {
+                        const newDocRef = doc(inventarioCollection);
+                        batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
+                        createdCount++;
+                    }
                 } else {
-                    const newDocRef = doc(collection(db, 'inventario'));
-                    batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
-                    createdCount++;
+                    console.warn("Skipping invalid record for import:", validation.error);
                 }
-                await batch.commit();
-            } else {
-                console.warn("Skipping invalid record for import:", validation.error);
             }
+            await batch.commit();
         }
 
         revalidatePath('/inventario');

@@ -223,7 +223,7 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
     };
     
     const regionOptions = useMemo(() => 
-        regions.filter(r => r.slug !== 'general').flatMap(region => 
+        regions.filter(r => r.slug !== 'general').flatMap(region =>
             region.subRegions 
                 ? region.subRegions.map(sub => ({ label: sub.name, value: sub.name }))
                 : { label: region.name, value: region.name }

@@ -393,7 +393,7 @@ export function InventarioPageComponent() {
   const handleExport = () => {
       const headers = [
         'Usuario', 'Cédula', 'regional', 'localizacion', 'area', 'name equipo', 'Tipo', 'manufacturer', 'modelo',
-        'serial_no', 'placa', 'Estado', 'Fecha de Compra', 'Garantia', 'Memory', 'S.O', 'Processor Type',
+        'serial_no', 'placa', 'Estado', 'Fecha de Compra', 'Garantia', 'Memory', 'S.O', 'Processor Type', 'IP',
         'Monitor Modelo', 'Monitor Serial', 'Monitor Placa',
         'Impresora Modelo', 'Impresora Serial', 'Impresora Placa',
         'Escaner Modelo', 'Escáner placa', 'Escáner serial',
@@ -428,6 +428,7 @@ export function InventarioPageComponent() {
             'Memory': item.memoria || '',
             'S.O': item.sistemaOperativo || '',
             'Processor Type': item.processorType || '',
+            'IP': item.ip || '',
             'Monitor Modelo': (monitor as DispositivoAdicionalData).modelo || '',
             'Monitor Serial': (monitor as DispositivoAdicionalData).serial || '',
             'Monitor Placa': (monitor as DispositivoAdicionalData).placa || '',
@@ -510,6 +511,7 @@ export function InventarioPageComponent() {
                         memoria: row['Memory'],
                         sistemaOperativo: row['S.O'],
                         processorType: row['Processor Type'],
+                        ip: row['IP'],
                         dispositivosAdicionales,
                         observaciones: row['Observaciones'],
                         ultimoLogin: row['Ultimo login'],
