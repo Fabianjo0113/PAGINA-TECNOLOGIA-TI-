@@ -73,23 +73,23 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#050510] font-sans p-4 overflow-hidden relative">
-        <AnimatedBackground />
-        <AnimatedParticles />
+    <div className="min-h-screen flex items-center justify-center font-sans p-4">
         <div className={cn(
           "w-full max-w-3xl bg-transparent border-2 border-[#0ef] shadow-[0_0_25px_#0ef] transition-all duration-500 ease-in-out z-10 rounded-lg flex",
            isRedirecting && "opacity-0 scale-95"
         )}>
-          <div className="w-1/2 p-8 flex-col justify-center items-center text-center text-white hidden md:flex">
+          <div className="relative w-1/2 p-8 flex-col justify-center items-center text-center text-white hidden md:flex overflow-hidden rounded-l-lg">
+            <AnimatedBackground />
+            <AnimatedParticles />
              <Image 
                 src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" 
                 alt="Logo" 
                 width={150} 
                 height={150} 
-                className="animate-float"
+                className="animate-float z-10"
             />
-            <h2 className="text-3xl font-bold text-[#0ef] mt-4">Bienvenido</h2>
-            <p className="text-gray-300 mt-2">al centro de soporte técnico de Mutualser.</p>
+            <h2 className="text-3xl font-bold text-[#0ef] mt-4 z-10">Bienvenido</h2>
+            <p className="text-gray-300 mt-2 z-10">al centro de soporte técnico de Mutualser.</p>
           </div>
           <div className="w-full md:w-1/2 p-6 md:p-8 bg-gray-900/20 rounded-r-lg">
             <Card className="bg-transparent border-none shadow-none">
