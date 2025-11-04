@@ -7,9 +7,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Eye, FilePlus, Search, Info, MoreHorizontal, Pencil } from 'lucide-react';
+import { Eye, FilePlus, Search, Info, MoreHorizontal, Pencil, Loader2 } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import { type ActaData } from '@/lib/schema';
 import ActasHistorialLoading from './loading';
 import { type ColumnDef, type SortingState, type ColumnFiltersState, type VisibilityState, getCoreRowModel, getFilteredRowModel, getSortedRowModel, useReactTable, flexRender } from '@tanstack/react-table';
@@ -17,6 +17,8 @@ import { Input } from '@/components/ui/input';
 import { DataTableViewOptions } from '@/components/data-table-view-options';
 import { DataTableColumnHeader } from '@/components/data-table-column-header';
 import { PageHeader } from '@/components/page-header';
+import { ActaPreview } from '@/components/acta-preview';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 import {
   Dialog,
@@ -32,22 +34,29 @@ import {
 export default function HistorialActasPage() {
   const [actas, setActas] = useState<(ActaData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedActa, setSelectedActa] = useState<(ActaData & { id: string }) | null>(null);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [globalFilter, setGlobalFilter] = useState('');
 
-  const fetchActas = async () => {
+  const fetchActas = useCallback(async () => {
     setLoading(true);
     const data = await getActas();
     setActas(data);
     setLoading(false);
-  }
+  }, []);
 
   useEffect(() => {
     fetchActas();
-  }, []);
+  }, [fetchActas]);
+  
+  const handleRowClick = (acta: ActaData & { id: string }) => {
+    setSelectedActa(acta);
+    setIsPreviewOpen(true);
+  };
 
   const columns = useMemo<ColumnDef<ActaData & { id: string }>[]>(() => [
     { accessorKey: 'consecutivo', header: ({ column }) => <DataTableColumnHeader column={column} title="Consecutivo" />, cell: ({ row }) => <div className="font-medium">{row.getValue('consecutivo') || 'N/A'}</div> },
@@ -73,10 +82,8 @@ export default function HistorialActasPage() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem asChild>
-                <Link href={`/actas/${row.original.id}`}>
-                  <Eye className="mr-2 h-4 w-4" /> Ver
-                </Link>
+              <DropdownMenuItem onClick={() => handleRowClick(row.original)}>
+                <Eye className="mr-2 h-4 w-4" /> Ver Vista Previa
               </DropdownMenuItem>
               {row.original.status === 'Borrador' && (
                   <DropdownMenuItem asChild>
@@ -157,7 +164,12 @@ export default function HistorialActasPage() {
                     <TableBody>
                     {table.getRowModel().rows?.length ? (
                         table.getRowModel().rows.map((row) => (
-                        <TableRow key={row.id} data-state={row.getIsSelected() && "selected"}>
+                        <TableRow 
+                            key={row.id} 
+                            data-state={row.getIsSelected() && "selected"}
+                            onClick={() => handleRowClick(row.original)}
+                            className="cursor-pointer"
+                        >
                             {row.getVisibleCells().map(cell => (
                             <TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
                             ))}
@@ -199,6 +211,31 @@ export default function HistorialActasPage() {
             </div>
         </CardFooter>
       </Card>
+      
+      <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
+        <DialogContent className="max-w-[90vw] md:max-w-6xl h-[90vh] flex flex-col">
+          <DialogHeader>
+              <DialogTitle>Vista Previa del Acta: {selectedActa?.consecutivo}</DialogTitle>
+              <DialogDescription>Visualización del acta de mantenimiento para imprimir o revisar.</DialogDescription>
+          </DialogHeader>
+          <div className="flex-grow overflow-hidden">
+            <ScrollArea className="h-full">
+              {selectedActa ? (
+                <ActaPreview acta={selectedActa} />
+              ) : (
+                <div className="flex justify-center items-center h-full">
+                  <Loader2 className="h-8 w-8 animate-spin" />
+                </div>
+              )}
+            </ScrollArea>
+          </div>
+          <DialogFooter>
+             <DialogClose asChild>
+                <Button type="button" variant="secondary">Cerrar</Button>
+             </DialogClose>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
