@@ -97,8 +97,8 @@ export async function saveEntregaRetiroActa(data: EntregaRetiroActaData): Promis
     }
 
     revalidatePath('/'); 
-    revalidatePath('/actas-entrega-retiro');
-    revalidatePath(`/actas-entrega-retiro/${newActaId}`);
+    revalidatePath('/actas/entrega-retiro');
+    revalidatePath(`/actas/entrega-retiro/${newActaId}`);
     return { id: newActaId, consecutivoPlaceholder: consecutivoFormattedForToast };
 
   } catch (error: any) {
@@ -147,8 +147,9 @@ export async function getEntregaRetiroActa(id: string): Promise<(EntregaRetiroAc
   }
 }
 
-export async function updateEntregaRetiroActa(id: string, data: EntregaRetiroActaData): Promise<{ success?: boolean; error?: string; issues?: ZodIssue[] }> {
-  const validation = EntregaRetiroActaDataSchema.safeParse(data);
+export async function updateEntregaRetiroActa(id: string, data: Partial<EntregaRetiroActaData>): Promise<{ success?: boolean; error?: string; issues?: ZodIssue[] }> {
+  // We use .partial() here to allow updating a subset of fields
+  const validation = EntregaRetiroActaDataSchema.partial().safeParse(data);
   if (!validation.success) {
     console.error("Validation failed for updating EntregaRetiroActa:", validation.error.issues);
     return { error: "Validation failed", issues: validation.error.issues };
@@ -157,12 +158,12 @@ export async function updateEntregaRetiroActa(id: string, data: EntregaRetiroAct
   const docRef = doc(db, 'actasEntregaRetiro', id);
   
   try {
-    const { id: schemaId, consecutivo, fechaCreacion, ...payloadToUpdate } = validation.data;
-    await updateDoc(docRef, payloadToUpdate as any);
+    // Only send the validated data to Firestore
+    await updateDoc(docRef, validation.data);
 
-    revalidatePath('/actas-entrega-retiro');
-    revalidatePath(`/actas-entrega-retiro/${id}`);
-    revalidatePath(`/actas-entrega-retiro/${id}/edit`);
+    revalidatePath('/actas/entrega-retiro');
+    revalidatePath(`/actas/entrega-retiro/${id}`);
+    revalidatePath(`/actas/entrega-retiro/${id}/edit`);
 
     return { success: true };
   } catch (error: any) {
