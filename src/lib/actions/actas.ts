@@ -6,7 +6,7 @@ import { ActaDataSchema, type ActaData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, where, writeBatch, deleteDoc, limit, updateDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
-import { getInventarioEquipos } from './inventory';
+import { getInventarioEquipos, updateInventarioEquipo } from './inventory';
 import { scheduleNextMaintenance } from './maintenance-schedule';
 
 // Helper to convert Firestore Timestamp or other date formats to an ISO string, or null.
@@ -67,38 +67,54 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
 
     if (validation.data.equipos && validation.data.equipos.length > 0) {
       const allInventory = await getInventarioEquipos();
-      const inventorySerials = new Set(allInventory.map(item => item.serial?.toLowerCase()));
+      const inventorySerials = new Map(allInventory.map(item => [item.serial?.toLowerCase(), item.id]));
       const batch = writeBatch(db);
       
       const mainDeviceTypes = ["PORTATIL", "ESCRITORIO", "TODO EN UNO"];
 
       for (const equipo of validation.data.equipos) {
         const serial = equipo.serial?.trim().toLowerCase();
-        // Only create new inventory item if it's a main device and doesn't exist
-        if (serial && mainDeviceTypes.includes(equipo.tipo.toUpperCase()) && !inventorySerials.has(serial)) {
-          console.log(`Main device with serial ${serial} not found in inventory. Adding it.`);
-          const newInventoryItemRef = doc(collection(db, 'inventario'));
-          const newItemPayload = {
-              tipo: equipo.tipo,
-              marca: 'Desconocido',
-              modelo: equipo.modelo || 'Desconocido',
-              serial: equipo.serial,
-              placa: equipo.placa || '',
-              nombreEquipo: `${equipo.tipo} - ${equipo.serial}`,
-              usuarioAsignado: validation.data.nombreUsuario || 'No asignado',
-              cedula: validation.data.cedula || '',
-              regional: validation.data.sede || 'No especificada',
-              ubicacion: validation.data.sede || 'No especificada',
-              area: validation.data.cargo || '',
-              estado: 'Activo',
-              createdAt: Timestamp.now(),
-              fechaCompra: new Date(),
-          };
-          batch.set(newInventoryItemRef, newItemPayload);
-        }
+        if (!serial) continue;
+        
+        const isMainDevice = mainDeviceTypes.includes(equipo.tipo.toUpperCase());
+        const existingInventoryId = inventorySerials.get(serial);
 
-        // Schedule next maintenance only for the primary device in the acta
-        if (mainDeviceTypes.includes(equipo.tipo.toUpperCase())) {
+        // If it's a main device, either update it or create it if it doesn't exist
+        if (isMainDevice) {
+            const updatePayload: any = {
+                usuarioAsignado: validation.data.nombreUsuario,
+                cedula: validation.data.cedula,
+                regional: validation.data.sede,
+            };
+
+            if (validation.data.status === 'Finalizado') {
+                updatePayload.ultimoLogin = validation.data.fechaMantenimiento ? new Date(validation.data.fechaMantenimiento).toISOString() : new Date().toISOString();
+                updatePayload.ultimoEscaneo = validation.data.fechaMantenimiento ? new Date(validation.data.fechaMantenimiento).toISOString() : new Date().toISOString();
+            }
+
+            if (existingInventoryId) {
+                // Update existing inventory item
+                const inventoryRef = doc(db, 'inventario', existingInventoryId);
+                batch.update(inventoryRef, updatePayload);
+            } else {
+                // Create new inventory item as it doesn't exist
+                 const newInventoryItemRef = doc(collection(db, 'inventario'));
+                 const newItemPayload = {
+                    ...updatePayload,
+                    tipo: equipo.tipo,
+                    marca: 'Desconocido',
+                    modelo: equipo.modelo || 'Desconocido',
+                    serial: equipo.serial,
+                    placa: equipo.placa || '',
+                    nombreEquipo: `${equipo.tipo} - ${equipo.serial}`,
+                    estado: 'Activo',
+                    createdAt: Timestamp.now(),
+                    fechaCompra: new Date(),
+                 };
+                 batch.set(newInventoryItemRef, newItemPayload);
+            }
+
+            // Schedule next maintenance only for the primary device in the acta
             const maintenanceDate = validation.data.fechaMantenimiento ? new Date(validation.data.fechaMantenimiento as string) : new Date();
             await scheduleNextMaintenance(
                 validation.data.cargo || 'N/A',
@@ -143,6 +159,31 @@ export async function updateActa(id: string, data: Partial<ActaData>): Promise<{
         delete (payloadToUpdate as any).fechaCreacion;
 
       await updateDoc(docRef, payloadToUpdate as any);
+
+      if (validation.data.status === 'Finalizado' && validation.data.equipos) {
+          const allInventory = await getInventarioEquipos();
+          const inventorySerials = new Map(allInventory.map(item => [item.serial?.toLowerCase(), item.id]));
+          const batch = writeBatch(db);
+          const mainDeviceTypes = ["PORTATIL", "ESCRITORIO", "TODO EN UNO"];
+
+          for (const equipo of validation.data.equipos) {
+              const serial = equipo.serial?.trim().toLowerCase();
+              if (serial && mainDeviceTypes.includes(equipo.tipo.toUpperCase())) {
+                  const existingInventoryId = inventorySerials.get(serial);
+                  if (existingInventoryId) {
+                      const inventoryRef = doc(db, 'inventario', existingInventoryId);
+                      const updatePayload = {
+                          ultimoLogin: validation.data.fechaMantenimiento ? new Date(validation.data.fechaMantenimiento).toISOString() : new Date().toISOString(),
+                          ultimoEscaneo: validation.data.fechaMantenimiento ? new Date(validation.data.fechaMantenimiento).toISOString() : new Date().toISOString(),
+                          usuarioAsignado: validation.data.nombreUsuario,
+                      };
+                      batch.update(inventoryRef, updatePayload);
+                  }
+              }
+          }
+          await batch.commit();
+          revalidatePath('/inventario');
+      }
   
       revalidatePath('/actas/historial');
       revalidatePath(`/actas/${id}`);
@@ -327,3 +368,5 @@ export async function deleteAllActas(): Promise<{ success: boolean; deletedCount
     return { success: false, error: "Failed to delete all maintenance acts." };
   }
 }
+
+    
