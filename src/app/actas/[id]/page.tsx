@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Edit, Eye, Download, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { ActaPreview } from '@/components/acta-preview';
-import DynamicActaPreviewLoader from '@/components/dynamic-acta-preview-loader';
+import DynamicMantenimientoPreviewLoader from '@/components/dynamic-mantenimiento-preview-loader';
 
 
 interface ActaPageProps {
@@ -36,7 +36,7 @@ export default async function ActaPage({ params }: ActaPageProps) {
                         Abrir Vista de Impresión
                     </Link>
                 </Button>
-                <DynamicActaPreviewLoader acta={serializableActa} />
+                <DynamicMantenimientoPreviewLoader acta={serializableActa} />
                 <Button asChild variant="outline">
                     <Link href={`/actas/${acta.id}/edit`}>
                         <Edit className="mr-2 h-4 w-4" />
