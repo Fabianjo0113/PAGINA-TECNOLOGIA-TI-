@@ -46,7 +46,7 @@ export default function CreateEntregaRetiroActaPage() {
         title: "Acta de Entrega/Retiro Guardada",
         description: `El acta ha sido guardada con ID: ${result.id}. Consecutivo: ${result.consecutivoPlaceholder || 'N/A'}`,
       });
-      router.push('/'); // Redirect to main menu after successful save
+      router.push('/actas/entrega-retiro/historial'); 
     } else {
       toast({
         title: "Error al Guardar Acta de Entrega/Retiro",
