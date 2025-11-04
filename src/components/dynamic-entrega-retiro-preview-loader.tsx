@@ -5,10 +5,10 @@ import dynamic from 'next/dynamic';
 import type { EntregaRetiroActaData } from '@/lib/schema';
 import ActaEntregaRetiroPreviewLoading from '@/app/actas/entrega-retiro/[id]/loading';
 import { Button } from "@/components/ui/button";
-import { Download, Loader2 } from 'lucide-react';
+import { Download, Loader2, Mail, Copy, Check } from 'lucide-react';
 import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast";
-import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType, ImageRun, Header, Footer } from 'docx';
+import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType, ImageRun, Header, Footer, ShadingType } from 'docx';
 import { saveAs } from 'file-saver';
 
 const EntregaRetiroActaPreviewClientDynamic = dynamic(() => import('@/components/entrega-retiro-acta-preview-client'), {
@@ -45,6 +45,11 @@ async function fetchImageAsBuffer(url: string): Promise<Buffer | null> {
 export default function DynamicEntregaRetiroPreviewLoader({ acta }: DynamicEntregaRetiroPreviewLoaderProps) {
   const { toast } = useToast();
   const [isDownloading, setIsDownloading] = useState(false);
+  const [isGeneratingLink, setIsGeneratingLink] = useState(false);
+  const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
+  const [recipientEmail, setRecipientEmail] = useState('');
+  const [generatedLink, setGeneratedLink] = useState<string | null>(null);
+  const [hasCopied, setHasCopied] = useState(false);
 
   const generateDocx = async (actaData: EntregaRetiroActaData & { id: string }) => {
     try {
@@ -58,6 +63,11 @@ export default function DynamicEntregaRetiroPreviewLoader({ acta }: DynamicEntre
         if (!headerImageBuffer) {
           throw new Error("Could not load header image.");
         }
+
+        const createHeaderCell = (text: string) => new TableCell({
+            children: [new Paragraph({ children: [new TextRun({ text, bold: true, color: "FFFFFF" })] })],
+            shading: { fill: "2E75B5", type: ShadingType.CLEAR, color: "auto" },
+        });
 
         const doc = new Document({
             sections: [{
@@ -93,17 +103,17 @@ export default function DynamicEntregaRetiroPreviewLoader({ acta }: DynamicEntre
                         rows: [
                             new TableRow({
                                 children: [
-                                    new TableCell({ children: [new Paragraph({ text: "Entregado por:" }), new Paragraph({ text: actaData.entregadoPorNombre || '' })] }),
-                                    new TableCell({ children: [new Paragraph({ text: "Recibido por:" }), new Paragraph({ text: actaData.recibidoPorNombre || '' })] }),
+                                    createHeaderCell("Entregado por:"),
+                                    createHeaderCell("Recibido por:"),
                                 ]
                             }),
                              new TableRow({
                                 children: [
                                     new TableCell({
-                                        children: entregadoPorFirmaBuffer ? [new Paragraph({ children: [new ImageRun({ data: entregadoPorFirmaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ text: "" })]
+                                        children: entregadoPorFirmaBuffer ? [new Paragraph({ children: [new ImageRun({ data: entregadoPorFirmaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ text: actaData.entregadoPorNombre || '' })]
                                     }),
                                     new TableCell({
-                                        children: recibidoPorFirmaBuffer ? [new Paragraph({ children: [new ImageRun({ data: recibidoPorFirmaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ text: "" })]
+                                        children: recibidoPorFirmaBuffer ? [new Paragraph({ children: [new ImageRun({ data: recibidoPorFirmaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ text: actaData.recibidoPorNombre || '' })]
                                     }),
                                 ]
                             })
@@ -139,6 +149,29 @@ export default function DynamicEntregaRetiroPreviewLoader({ acta }: DynamicEntre
     setIsDownloading(false);
   };
   
+  const handleEmailFlow = async () => {
+     toast({ title: "Función no implementada", description: "La generación de PDF para email está en desarrollo.", variant: "default" });
+  };
+
+  const openEmailDialog = () => {
+    setRecipientEmail('');
+    setGeneratedLink(null);
+    setHasCopied(false);
+    setIsEmailDialogOpen(true);
+  };
+
+  const copyToClipboard = () => {
+    if (generatedLink) {
+      navigator.clipboard.writeText(generatedLink);
+      setHasCopied(true);
+      setTimeout(() => setHasCopied(false), 2000);
+    }
+  };
+
+  const subject = `Acta de Entrega/Retiro: ${acta.consecutivo || acta.id}`;
+  const body = `Hola,\n\nPuedes ver el acta de Entrega/Retiro en el siguiente enlace:\n\n${generatedLink || ''}\n\nSaludos.`;
+  const mailtoLink = `mailto:${encodeURIComponent(recipientEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
   return (
     <>
       <div className="flex justify-end mb-4 print-hide">
