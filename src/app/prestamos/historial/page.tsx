@@ -21,7 +21,7 @@ const statusColors: { [key in PrestamoEquipoData['status']]: string } = {
   Pendiente: 'bg-yellow-100 text-yellow-800 border-yellow-200',
   Aprobado: 'bg-blue-100 text-blue-800 border-blue-200',
   Rechazado: 'bg-red-100 text-red-800 border-red-200',
-  Entregado: 'bg-purple-100 text-purple-800 border-purple-200',
+  Entregado: 'bg-purple-100 text-purple-800 border-purple-300',
   Devuelto: 'bg-green-100 text-green-800 border-green-200',
 };
 
@@ -32,8 +32,8 @@ export default async function PrestamosHistorialPage() {
     <div className="w-full space-y-6">
       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="space-y-1">
-          <h1 className="text-xl font-bold tracking-tight">Historial de Préstamos</h1>
-          <p className="text-muted-foreground">Consulta todas las solicitudes de préstamo de equipos.</p>
+          <h1 className="text-lg font-bold tracking-tight">Historial de Préstamos</h1>
+          <p className="text-xs text-muted-foreground">Consulta todas las solicitudes de préstamo de equipos.</p>
         </div>
         <Button asChild>
           <Link href="/solicitud-prestamo">
@@ -56,17 +56,17 @@ export default async function PrestamosHistorialPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Consecutivo</TableHead>
-                  <TableHead>Fecha Solicitud</TableHead>
-                  <TableHead>Solicitante</TableHead>
-                  <TableHead>Fecha Préstamo</TableHead>
-                  <TableHead>Estado</TableHead>
-                  <TableHead className="text-right">Acciones</TableHead>
+                  <TableHead className="text-xs">Consecutivo</TableHead>
+                  <TableHead className="text-xs">Fecha Solicitud</TableHead>
+                  <TableHead className="text-xs">Solicitante</TableHead>
+                  <TableHead className="text-xs">Fecha Préstamo</TableHead>
+                  <TableHead className="text-xs">Estado</TableHead>
+                  <TableHead className="text-right text-xs">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {prestamos.map((prestamo) => (
-                  <TableRow key={prestamo.id}>
+                  <TableRow key={prestamo.id} className="text-xs">
                     <TableCell className="font-medium">{prestamo.consecutivo || 'N/A'}</TableCell>
                     <TableCell>
                       {prestamo.fechaSolicitud ? format(new Date(prestamo.fechaSolicitud), "dd 'de' MMM, yyyy", { locale: es }) : 'N/A'}
@@ -76,7 +76,7 @@ export default async function PrestamosHistorialPage() {
                       {prestamo.fechaInicio ? format(new Date(prestamo.fechaInicio), "dd/MM/yyyy", { locale: es }) : 'N/A'}
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline" className={cn(statusColors[prestamo.status])}>
+                      <Badge variant="outline" className={cn("text-xs", statusColors[prestamo.status])}>
                         {prestamo.status}
                       </Badge>
                     </TableCell>

@@ -136,7 +136,7 @@ const NavLink = ({
     return (
       <SidebarMenuSub open={isOpen}>
         <SidebarMenuSubButton isActive={isActive && parentIsActive} className="text-xs font-medium" onClick={handleToggle}>
-          <item.icon className="h-5 w-5" />
+          <item.icon className="h-4 w-4" />
           {item.label}
         </SidebarMenuSubButton>
         <SidebarMenuSubItem>
@@ -161,7 +161,7 @@ const NavLink = ({
     <SidebarMenuItem asChild>
       <Link href={item.href || "#"} className="text-xs">
         <SidebarMenuButton isActive={isActive} className="justify-start">
-            {item.icon && <item.icon className="h-5 w-5" />}
+            {item.icon && <item.icon className="h-4 w-4" />}
             {item.label}
         </SidebarMenuButton>
       </Link>
@@ -187,9 +187,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <>
        <SidebarHeader className="p-4 border-b border-sidebar-border/50">
            <div className="flex items-center gap-3">
-              <Avatar className="h-12 w-12 border-2 border-primary">
+              <Avatar className="h-10 w-10 border-2 border-primary">
                 <AvatarImage src={user?.photoURL || undefined} />
-                <AvatarFallback className="text-xl bg-primary/20 text-primary-foreground">{getInitials(user?.displayName)}</AvatarFallback>
+                <AvatarFallback className="text-base bg-primary/20 text-primary-foreground">{getInitials(user?.displayName)}</AvatarFallback>
               </Avatar>
               <div>
                 <h2 className="font-semibold text-sm">{user?.displayName || 'Usuario'}</h2>
@@ -227,7 +227,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </Sidebar>
 
         <div className="flex flex-col sm:pl-[var(--sidebar-width)]">
-           <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-sidebar border-sidebar-border text-sidebar-foreground px-4 sm:px-6">
+           <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-sidebar border-sidebar-border text-sidebar-foreground px-4 sm:px-6">
             <Sheet>
               <SheetTrigger asChild>
                 <Button size="icon" variant="outline" className="sm:hidden">
@@ -245,8 +245,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link href="/" className="hidden sm:block">
                 <Image
                     src="https://i.ibb.co/4wfyS71N/Recurso-6.png"
-                    width={150}
-                    height={40}
+                    width={120}
+                    height={32}
                     alt="Mutual SER"
                     className="object-contain"
                 />
@@ -261,8 +261,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </Button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                     <Button variant="ghost" className="relative h-10 w-10 rounded-full">
-                        <Avatar className="h-9 w-9">
+                     <Button variant="ghost" className="relative h-9 w-9 rounded-full">
+                        <Avatar className="h-8 w-8">
                             <AvatarImage src={user?.photoURL || undefined} />
                             <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
                         </Avatar>
@@ -284,12 +284,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </DropdownMenu>
             </div>
           </header>
-          <main className="flex-1 p-4 sm:px-6">
+          <main className="flex-1 p-4 sm:p-6">
             {children}
           </main>
         </div>
-        <Button className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg" onClick={() => setIsChatOpen(true)}>
-            <Bot className="h-7 w-7"/>
+        <Button className="fixed bottom-6 right-6 h-12 w-12 rounded-full shadow-lg" onClick={() => setIsChatOpen(true)}>
+            <Bot className="h-6 w-6"/>
         </Button>
         <FloatingChat isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} />
       </div>

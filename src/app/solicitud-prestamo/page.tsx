@@ -147,8 +147,8 @@ export default function SolicitudPrestamoPage() {
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Información del Solicitante</CardTitle>
-              <CardDescription>Tus datos se cargan automáticamente desde tu perfil.</CardDescription>
+              <CardTitle className="text-base">Información del Solicitante</CardTitle>
+              <CardDescription className="text-xs">Tus datos se cargan automáticamente desde tu perfil.</CardDescription>
             </CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-2">
               {isUserLoading ? (
@@ -158,31 +158,31 @@ export default function SolicitudPrestamoPage() {
               ) : (
                 <>
                   <FormField control={form.control} name="usuarioSolicitante" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs">Usuario Solicitante</FormLabel><FormControl><Input {...field} readOnly className="bg-muted h-9" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs">Usuario Solicitante</FormLabel><FormControl><Input {...field} readOnly className="bg-muted h-9 text-xs" /></FormControl><FormMessage /></FormItem>
                   )} />
                    <FormField control={form.control} name="cargo" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs">Cargo</FormLabel><FormControl><Input {...field} readOnly className="bg-muted h-9" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs">Cargo</FormLabel><FormControl><Input {...field} readOnly className="bg-muted h-9 text-xs" /></FormControl><FormMessage /></FormItem>
                   )} />
                   <FormField control={form.control} name="usuarioResponsable" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs">Usuario Responsable</FormLabel><FormControl><Input {...field} readOnly className="bg-muted h-9" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs">Usuario Responsable</FormLabel><FormControl><Input {...field} readOnly className="bg-muted h-9 text-xs" /></FormControl><FormMessage /></FormItem>
                   )} />
                    <FormField control={form.control} name="area" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs">Área</FormLabel><FormControl><Input {...field} readOnly className="bg-muted h-9" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs">Área</FormLabel><FormControl><Input {...field} readOnly className="bg-muted h-9 text-xs" /></FormControl><FormMessage /></FormItem>
                   )} />
                    <FormField control={form.control} name="sede" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs">Sede</FormLabel><FormControl><Input {...field} readOnly className="bg-muted h-9" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs">Sede</FormLabel><FormControl><Input {...field} readOnly className="bg-muted h-9 text-xs" /></FormControl><FormMessage /></FormItem>
                   )} />
                    <FormField control={form.control} name="regional" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs">Regional</FormLabel><FormControl><Input {...field} readOnly className="bg-muted h-9" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs">Regional</FormLabel><FormControl><Input {...field} readOnly className="bg-muted h-9 text-xs" /></FormControl><FormMessage /></FormItem>
                   )} />
                    <FormField control={form.control} name="puesto" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs">Puesto</FormLabel><FormControl><Input {...field} className="h-9" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs">Puesto</FormLabel><FormControl><Input {...field} className="h-9 text-xs" /></FormControl><FormMessage /></FormItem>
                   )} />
                    <FormField control={form.control} name="piso" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs">Piso</FormLabel><FormControl><Input {...field} className="h-9" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs">Piso</FormLabel><FormControl><Input {...field} className="h-9 text-xs" /></FormControl><FormMessage /></FormItem>
                   )} />
                    <FormField control={form.control} name="tel" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs">Teléfono</FormLabel><FormControl><Input {...field} readOnly className="bg-muted h-9" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs">Teléfono</FormLabel><FormControl><Input {...field} readOnly className="bg-muted h-9 text-xs" /></FormControl><FormMessage /></FormItem>
                   )} />
                 </>
               )}
@@ -191,8 +191,8 @@ export default function SolicitudPrestamoPage() {
           
             <Card>
                 <CardHeader>
-                    <CardTitle>Equipos Solicitados</CardTitle>
-                    <CardDescription>Selecciona los equipos que necesitas y especifica la cantidad y accesorios.</CardDescription>
+                    <CardTitle className="text-base">Equipos Solicitados</CardTitle>
+                    <CardDescription className="text-xs">Selecciona los equipos que necesitas y especifica la cantidad y accesorios.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -208,7 +208,7 @@ export default function SolicitudPrestamoPage() {
                                             <FormItem className="flex flex-row items-center justify-between p-3 cursor-pointer">
                                                 <div className="flex items-center gap-2">
                                                     <Icon className="h-5 w-5 text-muted-foreground" />
-                                                    <FormLabel className="font-medium cursor-pointer">{item.tipo}</FormLabel>
+                                                    <FormLabel className="font-medium cursor-pointer text-sm">{item.tipo}</FormLabel>
                                                 </div>
                                                 <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl>
                                             </FormItem>
@@ -240,15 +240,15 @@ export default function SolicitudPrestamoPage() {
 
            <Card>
             <CardHeader>
-              <CardTitle>Detalles del Préstamo</CardTitle>
+              <CardTitle className="text-base">Detalles del Préstamo</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                  <FormField control={form.control} name="casoZonaTic" render={({ field }) => (
-                    <FormItem><FormLabel>Caso Zona Tic</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs">Caso Zona Tic</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                   )} />
                 <FormField control={form.control} name="fechaInicio" render={({ field }) => (
-                  <FormItem className="flex flex-col"><FormLabel>Fecha de Inicio</FormLabel>
+                  <FormItem className="flex flex-col"><FormLabel className="text-xs">Fecha de Inicio</FormLabel>
                     <Popover><PopoverTrigger asChild><FormControl><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !field.value && "text-muted-foreground")}>
                       <CalendarIcon className="mr-2 h-4 w-4" />
                       {field.value ? format(new Date(field.value), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
@@ -258,7 +258,7 @@ export default function SolicitudPrestamoPage() {
                   </FormItem>
                 )} />
                 <FormField control={form.control} name="fechaFin" render={({ field }) => (
-                  <FormItem className="flex flex-col"><FormLabel>Fecha de Fin</FormLabel>
+                  <FormItem className="flex flex-col"><FormLabel className="text-xs">Fecha de Fin</FormLabel>
                     <Popover><PopoverTrigger asChild><FormControl><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !field.value && "text-muted-foreground")}>
                       <CalendarIcon className="mr-2 h-4 w-4" />
                       {field.value ? format(new Date(field.value), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
@@ -273,17 +273,17 @@ export default function SolicitudPrestamoPage() {
            
            <Card>
              <CardHeader>
-                <CardTitle>Otros Dispositivos y Escenario</CardTitle>
+                <CardTitle className="text-base">Otros Dispositivos y Escenario</CardTitle>
              </CardHeader>
              <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <FormLabel>Otros Dispositivos</FormLabel>
+                  <FormLabel className="text-sm">Otros Dispositivos</FormLabel>
                    <div className="grid grid-cols-2 gap-x-4 gap-y-2 mt-2 p-4 border rounded-md">
                       {OtrosDispositivosEnum.map((item) => (
                         <FormField key={item} control={form.control} name={`otrosDispositivos.${item}`} render={({ field }) => (
                             <FormItem className="flex flex-row items-start space-x-3 space-y-0">
                                 <FormControl><Checkbox checked={!!field.value} onCheckedChange={field.onChange} /></FormControl>
-                                <FormLabel className="font-normal capitalize text-sm">{item.replace(/([A-Z])/g, ' $1').toLowerCase()}</FormLabel>
+                                <FormLabel className="font-normal capitalize text-xs">{item.replace(/([A-Z])/g, ' $1').toLowerCase()}</FormLabel>
                             </FormItem>
                         )} />
                       ))}
@@ -294,13 +294,13 @@ export default function SolicitudPrestamoPage() {
                    </div>
                 </div>
                  <div>
-                  <FormLabel>Escenario del Préstamo</FormLabel>
+                  <FormLabel className="text-sm">Escenario del Préstamo</FormLabel>
                    <div className="grid grid-cols-2 gap-x-4 gap-y-2 mt-2 p-4 border rounded-md">
                       {EscenarioPrestamoEnum.map((item) => (
                         <FormField key={item} control={form.control} name={`escenarioPrestamo.${item}`} render={({ field }) => (
                             <FormItem className="flex flex-row items-start space-x-3 space-y-0">
                                 <FormControl><Checkbox checked={!!field.value} onCheckedChange={field.onChange} /></FormControl>
-                                <FormLabel className="font-normal capitalize text-sm">{item.replace(/([A-Z])/g, ' $1').toLowerCase()}</FormLabel>
+                                <FormLabel className="font-normal capitalize text-xs">{item.replace(/([A-Z])/g, ' $1').toLowerCase()}</FormLabel>
                             </FormItem>
                         )} />
                       ))}
@@ -310,10 +310,10 @@ export default function SolicitudPrestamoPage() {
            </Card>
 
            <Card>
-                <CardHeader><CardTitle>Justificación del Préstamo</CardTitle></CardHeader>
+                <CardHeader><CardTitle className="text-base">Justificación del Préstamo</CardTitle></CardHeader>
                 <CardContent>
                      <FormField control={form.control} name="justificacion" render={({ field }) => (
-                        <FormItem><FormLabel>Justificación / Observaciones</FormLabel><FormControl><Textarea {...field} rows={4} placeholder="Describe el motivo del préstamo y cualquier otra observación relevante..." /></FormControl><FormMessage /></FormItem>
+                        <FormItem><FormLabel className="text-xs">Justificación / Observaciones</FormLabel><FormControl><Textarea {...field} rows={4} placeholder="Describe el motivo del préstamo y cualquier otra observación relevante..." /></FormControl><FormMessage /></FormItem>
                       )} />
                 </CardContent>
            </Card>

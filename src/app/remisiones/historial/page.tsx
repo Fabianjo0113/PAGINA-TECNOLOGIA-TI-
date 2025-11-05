@@ -69,23 +69,23 @@ export default function HistorialRemisionesPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Consecutivo</TableHead>
-                  <TableHead>Fecha</TableHead>
-                  <TableHead>Origen</TableHead>
-                  <TableHead>Destino</TableHead>
-                  <TableHead>Estado</TableHead>
-                  <TableHead className="text-right">Acciones</TableHead>
+                  <TableHead className="text-xs">Consecutivo</TableHead>
+                  <TableHead className="text-xs">Fecha</TableHead>
+                  <TableHead className="text-xs">Origen</TableHead>
+                  <TableHead className="text-xs">Destino</TableHead>
+                  <TableHead className="text-xs">Estado</TableHead>
+                  <TableHead className="text-right text-xs">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {remisiones.map((remision) => (
-                  <TableRow key={remision.id}>
+                  <TableRow key={remision.id} className="text-xs">
                     <TableCell className="font-medium">{remision.consecutivo}</TableCell>
                     <TableCell>{remision.fechaSolicitud ? format(new Date(remision.fechaSolicitud as string), 'dd/MM/yyyy') : 'N/A'}</TableCell>
                     <TableCell>{remision.origen}</TableCell>
                     <TableCell>{remision.destino}</TableCell>
                     <TableCell>
-                      <Badge variant="outline" className={cn(statusColors[remision.estado])}>{remision.estado}</Badge>
+                      <Badge variant="outline" className={cn("text-xs", statusColors[remision.estado])}>{remision.estado}</Badge>
                     </TableCell>
                     <TableCell className="text-right">
                        <DropdownMenu>

@@ -13,8 +13,8 @@ export function TeamMembersCard() {
   return (
     <Card className="h-full">
       <CardHeader>
-        <CardTitle className="text-lg">Equipo de Desarrollo</CardTitle>
-        <CardDescription>Conoce al equipo detrás del portal.</CardDescription>
+        <CardTitle className="text-base">Equipo de Desarrollo</CardTitle>
+        <CardDescription className="text-xs">Conoce al equipo detrás del portal.</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
@@ -25,7 +25,7 @@ export function TeamMembersCard() {
                         <AvatarFallback>{member.name.split(' ').map(n => n[0]).join('')}</AvatarFallback>
                     </Avatar>
                     <div>
-                        <p className="font-semibold">{member.name}</p>
+                        <p className="text-sm font-semibold">{member.name}</p>
                         <p className="text-xs text-muted-foreground">{member.role}</p>
                     </div>
                 </div>

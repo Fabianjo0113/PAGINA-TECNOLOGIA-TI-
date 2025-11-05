@@ -261,7 +261,7 @@ export default function PerfilFormComponent() {
       <Card className="w-full max-w-4xl">
         <form onSubmit={handleSaveChanges}>
           <CardHeader>
-            <CardTitle>Mi Perfil</CardTitle>
+            <CardTitle className="text-xl">Mi Perfil</CardTitle>
             <CardDescription>Gestiona tu información personal y de seguridad.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -294,35 +294,35 @@ export default function PerfilFormComponent() {
                 )}
               </div>
               <div>
-                <h2 className="text-xl font-bold">{getDisplayName() || 'Usuario'}</h2>
-                <p className="text-sm text-muted-foreground">{user.email}</p>
+                <h2 className="text-lg font-bold">{getDisplayName() || 'Usuario'}</h2>
+                <p className="text-xs text-muted-foreground">{user.email}</p>
               </div>
             </div>
             
             <div className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                        <Label htmlFor="documentoIdentidad">Documento de Identidad</Label>
+                        <Label htmlFor="documentoIdentidad" className="text-xs">Documento de Identidad</Label>
                         <Input id="documentoIdentidad" value={documentoIdentidad} onChange={(e) => setDocumentoIdentidad(e.target.value)} placeholder="Tu documento" disabled={!isEditing}/>
                     </div>
                     <div className="space-y-2">
-                        <Label htmlFor="email">Correo Electrónico</Label>
+                        <Label htmlFor="email" className="text-xs">Correo Electrónico</Label>
                         <Input id="email" type="email" value={user.email || ''} disabled />
                     </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="firstName">Nombres</Label>
+                      <Label htmlFor="firstName" className="text-xs">Nombres</Label>
                       <Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} disabled={!isEditing} />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="lastName">Apellidos</Label>
+                      <Label htmlFor="lastName" className="text-xs">Apellidos</Label>
                       <Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} disabled={!isEditing} />
                     </div>
                 </div>
                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="cargo">Cargo</Label>
+                      <Label htmlFor="cargo" className="text-xs">Cargo</Label>
                       {isAdmin ? (
                         <Select value={cargo} onValueChange={setCargo} disabled={!isEditing}>
                             <SelectTrigger id="cargo">
@@ -335,13 +335,13 @@ export default function PerfilFormComponent() {
                        ) : ( <Input id="cargo" value={cargo} readOnly disabled className="bg-muted"/> )}
                     </div>
                     <div className="space-y-2">
-                       <Label htmlFor="dependencia">Gerencia / Dependencia</Label>
+                       <Label htmlFor="dependencia" className="text-xs">Gerencia / Dependencia</Label>
                        <Input id="dependencia" value={dependencia} readOnly disabled className="bg-muted" />
                     </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                      <div className="space-y-2">
-                        <Label htmlFor="nombreSuperior">Nombre Superior</Label>
+                        <Label htmlFor="nombreSuperior" className="text-xs">Nombre Superior</Label>
                          <Select value={nombreSuperior} onValueChange={setNombreSuperior} disabled={!isEditing}>
                             <SelectTrigger id="nombreSuperior">
                                 <SelectValue placeholder="Seleccionar..." />
@@ -353,20 +353,20 @@ export default function PerfilFormComponent() {
                             </SelectContent>
                         </Select>
                     </div>
-                     <div className="space-y-2"><Label htmlFor="cargoSuperior">Cargo Superior</Label><Input id="cargoSuperior" value={cargoSuperior} readOnly className="bg-muted" /></div>
+                     <div className="space-y-2"><Label htmlFor="cargoSuperior" className="text-xs">Cargo Superior</Label><Input id="cargoSuperior" value={cargoSuperior} readOnly className="bg-muted" /></div>
                 </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="telefono">Teléfono</Label>
+                  <Label htmlFor="telefono" className="text-xs">Teléfono</Label>
                   <Input id="telefono" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="Añade tu número de teléfono" disabled={!isEditing}/>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="ubicacion">Localización (Ciudad/Municipio)</Label>
+                  <Label htmlFor="ubicacion" className="text-xs">Localización (Ciudad/Municipio)</Label>
                   <Input id="ubicacion" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Tu dirección" disabled={!isEditing}/>
                 </div>
               </div>
                <div className="space-y-2">
-                    <Label htmlFor="regional">Regional</Label>
+                    <Label htmlFor="regional" className="text-xs">Regional</Label>
                     <Select value={regional} onValueChange={setRegional} disabled={!isEditing}>
                         <SelectTrigger id="regional">
                             <SelectValue placeholder="Seleccionar regional..." />

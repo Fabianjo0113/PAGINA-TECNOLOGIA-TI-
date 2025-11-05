@@ -58,7 +58,7 @@ export default function ViaticosStartPage() {
         <div className="w-full max-w-4xl mx-auto space-y-6">
             <Card>
                 <CardHeader>
-                    <CardTitle>Paso 1: Define el Tipo de Viaje</CardTitle>
+                    <CardTitle className="text-xl">Paso 1: Define el Tipo de Viaje</CardTitle>
                     <CardDescription>
                         Configura las opciones principales para tu solicitud de viáticos. La selección del ámbito afectará las opciones de transporte y tarifas disponibles.
                     </CardDescription>
@@ -67,7 +67,7 @@ export default function ViaticosStartPage() {
                      <div className="space-y-3">
                         <div className="flex items-center gap-2">
                              <Globe className="h-5 w-5 text-primary" />
-                             <Label className="font-semibold">Ámbito del Viaje</Label>
+                             <Label className="font-semibold text-sm">Ámbito del Viaje</Label>
                         </div>
                         <RadioGroup value={ambito} onValueChange={setAmbito} className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <Label htmlFor="intermunicipal" className={cn("flex flex-col p-4 border rounded-lg cursor-pointer transition-all", ambito === 'intermunicipal' && "border-primary ring-2 ring-primary")}>
@@ -94,11 +94,11 @@ export default function ViaticosStartPage() {
                     <div className="space-y-3">
                         <div className="flex items-center gap-2">
                             <DollarSign className="h-5 w-5 text-primary" />
-                            <Label className="font-semibold">Conceptos Adicionales</Label>
+                            <Label className="font-semibold text-sm">Conceptos Adicionales</Label>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 items-start">
                             <div className="space-y-1">
-                                <Label htmlFor="transporte-urbano" className="text-sm flex items-center gap-1.5"><Bus className="h-4 w-4"/>Transporte Urbano (Opcional)</Label>
+                                <Label htmlFor="transporte-urbano" className="text-xs flex items-center gap-1.5"><Bus className="h-4 w-4"/>Transporte Urbano (Opcional)</Label>
                                 <Select value={transporteUrbano} onValueChange={setTransporteUrbano}>
                                     <SelectTrigger id="transporte-urbano"><SelectValue placeholder="Seleccionar ciudad..." /></SelectTrigger>
                                     <SelectContent>
@@ -112,16 +112,16 @@ export default function ViaticosStartPage() {
                              <div className="flex items-center space-x-6 pt-7">
                                  <div className="flex items-center space-x-2">
                                     <Switch id="aplica-hotel" checked={aplicaHotel} onCheckedChange={setAplicaHotel} />
-                                    <Label htmlFor="aplica-hotel" className="text-sm flex items-center gap-1.5 cursor-pointer"><Building className="h-4 w-4"/>¿Aplica Hotel?</Label>
+                                    <Label htmlFor="aplica-hotel" className="text-xs flex items-center gap-1.5 cursor-pointer"><Building className="h-4 w-4"/>¿Aplica Hotel?</Label>
                                 </div>
                                  <div className="flex items-center space-x-2">
                                     <Switch id="aplica-alimentacion" checked={aplicaAlimentacion} onCheckedChange={setAplicaAlimentacion} />
-                                    <Label htmlFor="aplica-alimentacion" className="text-sm flex items-center gap-1.5 cursor-pointer"><Utensils className="h-4 w-4"/>¿Aplica Alimentación?</Label>
+                                    <Label htmlFor="aplica-alimentacion" className="text-xs flex items-center gap-1.5 cursor-pointer"><Utensils className="h-4 w-4"/>¿Aplica Alimentación?</Label>
                                 </div>
                             </div>
                             {aplicaAlimentacion && (
                                 <div className="space-y-1 md:col-span-2">
-                                    <Label htmlFor="alimentacion-ciudad" className="text-sm">Ciudad de Alimentación</Label>
+                                    <Label htmlFor="alimentacion-ciudad" className="text-xs">Ciudad de Alimentación</Label>
                                     <Select value={alimentacion} onValueChange={setAlimentacion}>
                                         <SelectTrigger id="alimentacion-ciudad"><SelectValue placeholder="Seleccionar ciudad para alimentación..." /></SelectTrigger>
                                         <SelectContent>
@@ -139,7 +139,7 @@ export default function ViaticosStartPage() {
                     <div className="space-y-3">
                          <div className="flex items-center gap-2">
                              <Bus className="h-5 w-5 text-primary" />
-                             <Label className="font-semibold">Medio de Transporte Principal</Label>
+                             <Label className="font-semibold text-sm">Medio de Transporte Principal</Label>
                         </div>
                         <RadioGroup value={transportePrincipal} onValueChange={setTransportePrincipal} className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <Label htmlFor="terrestre" className={cn("flex items-center space-x-2 border p-4 rounded-lg cursor-pointer transition-colors", transportePrincipal === 'terrestre' && "border-primary ring-2 ring-primary")}>

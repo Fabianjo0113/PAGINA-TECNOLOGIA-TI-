@@ -21,13 +21,13 @@ export function WelcomeCard() {
   return (
     <Card className="bg-gradient-to-r from-[#003366] to-[#0055A4] text-white shadow-lg">
         <CardHeader>
-            <CardTitle className="text-2xl">{greeting}, {userName}!</CardTitle>
-            <CardDescription className="text-gray-200">
+            <CardTitle className="text-xl">{greeting}, {userName}!</CardTitle>
+            <CardDescription className="text-gray-200 text-xs">
                 Bienvenido al Portal Integrado de Soporte y Gestión de TI.
             </CardDescription>
         </CardHeader>
         <CardContent>
-            <p>Desde aquí puedes acceder a todas las herramientas y recursos que necesitas para tus labores diarias. Si tienes alguna duda, puedes consultar a nuestro <Link href="/knowledge-base" className="font-semibold underline hover:text-cyan-300 transition-colors">asistente con IA <Bot className="inline-block h-4 w-4" /></Link>.</p>
+            <p className="text-sm">Desde aquí puedes acceder a todas las herramientas y recursos que necesitas para tus labores diarias. Si tienes alguna duda, puedes consultar a nuestro <Link href="/knowledge-base" className="font-semibold underline hover:text-cyan-300 transition-colors">asistente con IA <Bot className="inline-block h-4 w-4" /></Link>.</p>
         </CardContent>
     </Card>
   );
