@@ -20,6 +20,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PageHeader } from '@/components/page-header';
 
 const COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
 
@@ -208,10 +209,10 @@ export default function DashboardPage() {
 
   return (
     <div className="w-full space-y-8">
-      <header className="space-y-1">
-        <h1 className="text-3xl font-bold tracking-tight">Dashboard Principal</h1>
-        <p className="text-muted-foreground">Vista general de la actividad del portal.</p>
-      </header>
+      <PageHeader 
+        title="Dashboard Principal"
+        description="Vista general de la actividad del portal."
+      />
       
       <Tabs defaultValue="general">
         <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 md:grid-cols-6">
