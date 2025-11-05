@@ -1,4 +1,3 @@
-
 "use client";
 
 import { getViaticos } from '@/lib/actions';
@@ -20,6 +19,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { PageHeader } from '@/components/page-header';
 
 const statusColors: { [key in NonNullable<ViaticosData['status']>]: string } = {
   'Pendiente': 'bg-yellow-100 text-yellow-800 border-yellow-200',
@@ -60,17 +60,16 @@ export default function HistorialViaticosPage() {
 
   return (
     <div className="w-full space-y-6">
-      <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="space-y-1">
-          <h1 className="text-xl font-bold tracking-tight">Historial de Viáticos</h1>
-          <p className="text-muted-foreground">Consulta todas las solicitudes de viáticos registradas.</p>
-        </div>
+      <PageHeader
+        title="Historial de Viáticos"
+        description="Consulta todas las solicitudes de viáticos registradas."
+      >
         <Button asChild>
           <Link href="/financiera">
             <PlusCircle className="mr-2 h-4 w-4" /> Nueva Solicitud
           </Link>
         </Button>
-      </header>
+      </PageHeader>
 
       {viaticos.length === 0 ? (
         <Card>

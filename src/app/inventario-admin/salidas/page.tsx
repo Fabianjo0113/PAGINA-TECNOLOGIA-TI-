@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useInventory, InventoryProvider } from "@/contexts/inventory-context";
@@ -18,6 +17,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Label } from "@/components/ui/label";
 import type { ProductData } from "@/lib/schema";
+import { PageHeader } from "@/components/page-header";
 
 interface StockOutItem {
     productId: string;
@@ -121,26 +121,10 @@ function StockOutComponent() {
 
     return (
         <div className="space-y-8">
-             <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div className="flex items-center gap-2">
-                    <h1 className="text-2xl font-bold tracking-tight">Salida de Repuestos</h1>
-                     <Dialog>
-                        <DialogTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8">
-                                <Info className="h-5 w-5 text-muted-foreground" />
-                            </Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                            <DialogHeader>
-                                <DialogTitle>Salida de Repuestos</DialogTitle>
-                                <DialogDescription>
-                                    Registra la salida de repuestos del inventario para ser utilizados en reparaciones, asignándolos a un destino y un técnico responsable.
-                                </DialogDescription>
-                            </DialogHeader>
-                            <DialogFooter><DialogClose asChild><Button type="button">Cerrar</Button></DialogClose></DialogFooter>
-                        </DialogContent>
-                    </Dialog>
-                </div>
+            <PageHeader
+                title="Salida de Repuestos"
+                description="Registra la salida de repuestos del inventario para ser utilizados en reparaciones, asignándolos a un destino y un técnico responsable."
+            >
                  <Dialog open={isModalOpen} onOpenChange={(isOpen) => {
                     if(!isOpen) {
                         setStockOutItems([]);
@@ -220,7 +204,7 @@ function StockOutComponent() {
                         </DialogFooter>
                     </DialogContent>
                 </Dialog>
-            </header>
+            </PageHeader>
             
             <Card>
                  <CardHeader><CardTitle>Historial de Salidas de Repuestos</CardTitle><CardDescription>Lista de todos los movimientos de salida para reparaciones.</CardDescription></CardHeader>

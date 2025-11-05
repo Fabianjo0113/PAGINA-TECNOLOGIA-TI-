@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useInventory, InventoryProvider } from "@/contexts/inventory-context";
@@ -12,6 +11,7 @@ import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/page-header";
 
 const LOW_STOCK_THRESHOLD = 5;
 
@@ -68,10 +68,10 @@ function InventoryReportsComponent() {
 
   return (
     <div className="space-y-6">
-        <CardHeader className="px-0">
-            <CardTitle>Informes de Inventario</CardTitle>
-            <CardDescription>Análisis detallado del estado y movimientos de tu inventario de repuestos.</CardDescription>
-        </CardHeader>
+        <PageHeader 
+            title="Informes de Inventario"
+            description="Análisis detallado del estado y movimientos de tu inventario de repuestos."
+        />
         
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
             <StatCard title="Productos Únicos" value={stats.totalProducts} icon={Package} />

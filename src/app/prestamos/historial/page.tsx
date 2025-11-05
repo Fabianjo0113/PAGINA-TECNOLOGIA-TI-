@@ -1,4 +1,3 @@
-
 import { getPrestamosEquipos } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -16,6 +15,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { PageHeader } from '@/components/page-header';
 
 const statusColors: { [key in PrestamoEquipoData['status']]: string } = {
   Pendiente: 'bg-yellow-100 text-yellow-800 border-yellow-200',
@@ -30,17 +30,16 @@ export default async function PrestamosHistorialPage() {
   
   return (
     <div className="w-full space-y-6">
-      <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="space-y-1">
-          <h1 className="text-lg font-bold tracking-tight">Historial de Préstamos</h1>
-          <p className="text-xs text-muted-foreground">Consulta todas las solicitudes de préstamo de equipos.</p>
-        </div>
+      <PageHeader
+        title="Historial de Préstamos"
+        description="Consulta todas las solicitudes de préstamo de equipos."
+      >
         <Button asChild>
           <Link href="/solicitud-prestamo">
             <PlusCircle className="mr-2 h-4 w-4" /> Nueva Solicitud
           </Link>
         </Button>
-      </header>
+      </PageHeader>
 
       {prestamos.length === 0 ? (
         <Card>

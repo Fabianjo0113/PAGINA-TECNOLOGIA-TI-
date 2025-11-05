@@ -1,4 +1,3 @@
-
 "use client";
 
 import { getRemisiones } from '@/lib/actions';

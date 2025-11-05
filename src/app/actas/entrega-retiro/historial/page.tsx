@@ -18,6 +18,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { PageHeader } from '@/components/page-header';
 
 export default function HistorialEntregaRetiroPage() {
   const [actas, setActas] = useState<(EntregaRetiroActaData & { id: string })[]>([]);
@@ -35,15 +36,18 @@ export default function HistorialEntregaRetiroPage() {
   }, []);
 
   return (
-    <div className="container mx-auto py-10 px-4">
-      <div className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-bold">Historial de Actas de Entrega/Retiro</h1>
+    <div className="w-full space-y-6">
+      <PageHeader
+        title="Historial de Actas de Entrega/Retiro"
+        description="Consulta y gestiona todas las actas de entrega y retiro de equipos."
+      >
         <Button asChild>
           <Link href="/entrega-retiro-equipos">
             <FilePlus className="mr-2 h-4 w-4" /> Nueva Acta
           </Link>
         </Button>
-      </div>
+      </PageHeader>
+      
       <Card>
         <CardContent className="p-0">
           <Table>
