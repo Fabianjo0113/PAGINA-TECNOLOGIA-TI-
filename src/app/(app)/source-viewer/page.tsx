@@ -331,7 +331,271 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
     return { error: \`Failed to save acta. Details: \${error.message}\` };
   }
 }` },
-  // ... more files for remisiones, prestamos, viaticos
+  // --- REMISIONES ---
+  { path: 'src/app/remisiones/page.tsx', content: `
+"use client";
+
+import React, { useState, useEffect, Suspense } from 'react';
+import { RemisionForm } from '@/components/remision-form';
+import type { RemisionData } from '@/lib/schema';
+import { saveRemision } from '@/lib/actions';
+import { useToast } from "@/hooks/use-toast";
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
+import RemisionesLoading from './loading';
+import { PageHeader } from '@/components/page-header';
+
+function CreateRemisionPageContent() {
+  const { toast } = useToast();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [isLoading, setIsLoading] = useState(false);
+  const [initialData, setInitialData] = useState<Partial<RemisionData> | null>(null);
+  const [isDataLoading, setIsDataLoading] = useState(true);
+
+  useEffect(() => {
+    const origen = searchParams.get('origen');
+    const destino = searchParams.get('destino');
+    const elementosString = searchParams.get('elementos');
+    const observaciones = searchParams.get('observaciones');
+    const entregaNombre = searchParams.get('entregaNombre');
+    const entregaCC = searchParams.get('entregaCC');
+    
+    if (destino && elementosString) {
+        try {
+            const elementos = JSON.parse(elementosString);
+            const prefilledData: Partial<RemisionData> = {
+                origen: origen || 'Bodega Principal',
+                destino: destino,
+                elementos: elementos,
+                observaciones: observaciones || '',
+                entregaNombre: entregaNombre || '',
+                entregaCC: entregaCC || '',
+                tiposItems: { equipos: true, otros: true }
+            };
+            setInitialData(prefilledData);
+        } catch (e) {
+            console.error("Failed to parse remision data from URL", e);
+        }
+    }
+    setIsDataLoading(false);
+  }, [searchParams]);
+
+  const handleSubmit = async (data: RemisionData) => {
+    setIsLoading(true);
+    const result = await saveRemision(data);
+    setIsLoading(false);
+
+    if (result.id) {
+      toast({
+        title: "Remisión Guardada",
+        description: \`La remisión ha sido guardada con consecutivo: \${result.consecutivoPlaceholder || 'N/A'}\`,
+      });
+      router.push(\`/remisiones/historial\`);
+    } else {
+      toast({
+        title: "Error al Guardar",
+        description: result.error || "No se pudo guardar la remisión.",
+        variant: "destructive",
+      });
+      if (result.issues) {
+        console.error("Validation Issues:", result.issues);
+      }
+       if (result.error) {
+        console.error("Detailed error from saveRemision:", result.error);
+      }
+    }
+  };
+
+  if (isDataLoading) {
+    return <RemisionesLoading />;
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Crear Remisión"
+        description={initialData ? 'Revisa y confirma la información de la remisión generada por la devolución.' : 'Completa la información para registrar un nuevo envío.'}
+      />
+      <RemisionForm onSubmit={handleSubmit} isLoading={isLoading} initialData={initialData || undefined} />
+    </div>
+  );
+}
+
+export default function CreateRemisionPage() {
+    return (
+        <Suspense fallback={<RemisionesLoading />}>
+            <CreateRemisionPageContent />
+        </Suspense>
+    )
+}
+`},
+  { path: 'src/lib/actions/remisiones.ts', content: `
+'use server';
+
+import { db } from '@/lib/firebase';
+import { RemisionDataSchema, type RemisionData } from '@/lib/schema';
+import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, updateDoc, deleteDoc } from 'firebase/firestore';
+import { revalidatePath } from 'next/cache';
+import type { ZodIssue } from 'zod';
+
+/**
+ * Saves a new remission guide to Firestore.
+ * @param {RemisionData} data - The remission data to save.
+ * @returns {Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }>} An object with the new remission's ID, or an error.
+ */
+export async function saveRemision(data: RemisionData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
+  const validation = RemisionDataSchema.safeParse(data);
+  if (!validation.success) {
+    console.error("Validation failed for Remision:", validation.error.issues);
+    return { error: "Validation failed", issues: validation.error.issues };
+  }
+
+  const counterRef = doc(db, 'counters', 'remisionesConsecutivo');
+  let consecutivoFormattedForToast = 'N/A';
+
+  try {
+    const newRemisionId = await runTransaction(db, async (transaction) => {
+      const counterSnap = await transaction.get(counterRef);
+      let nextConsecutivoValue = 1;
+      if (counterSnap.exists()) {
+        nextConsecutivoValue = (counterSnap.data().currentValue || 0) + 1;
+      }
+
+      const consecutivoFormatted = \`REM-\${String(nextConsecutivoValue).padStart(5, '0')}\`;
+      consecutivoFormattedForToast = consecutivoFormatted;
+
+      const remisionPayload = {
+        ...validation.data,
+        consecutivo: consecutivoFormatted,
+        fechaCreacion: Timestamp.now(),
+        fechaSolicitud: validation.data.fechaSolicitud ? Timestamp.fromDate(new Date(validation.data.fechaSolicitud)) : Timestamp.now(),
+      };
+
+      const newRemisionRef = doc(collection(db, 'remisiones'));
+      transaction.set(newRemisionRef, remisionPayload);
+
+      if (counterSnap.exists()) {
+        transaction.update(counterRef, { currentValue: nextConsecutivoValue });
+      } else {
+        transaction.set(counterRef, { currentValue: nextConsecutivoValue });
+      }
+
+      return newRemisionRef.id;
+    });
+
+    revalidatePath('/remisiones/historial');
+    revalidatePath(\`/remisiones/\${newRemisionId}\`);
+    return { id: newRemisionId, consecutivoPlaceholder: consecutivoFormattedForToast };
+
+  } catch (error: any) {
+    console.error("Error saving remision with transaction: ", error);
+    return { error: \`Failed to save remision. Details: \${error.message}\` };
+  }
+}
+`},
+  // --- PRÉSTAMOS ---
+  { path: 'src/app/solicitud-prestamo/page.tsx', content: `
+"use client";
+
+import React, { useEffect, useState } from 'react';
+import { useForm, useFieldArray, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { PrestamoEquipoDataSchema, type PrestamoEquipoData, OtrosDispositivosEnum, EscenarioPrestamoEnum } from '@/lib/schema';
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { CalendarIcon, PlusCircle, Save, Trash2, Loader2, Laptop, Monitor, Printer, Scan, Projector, Phone, ArrowLeft } from 'lucide-react';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
+import { savePrestamoEquipo, getUserProfile } from '@/lib/actions';
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import Link from 'next/link';
+import { PageHeader } from '@/components/page-header';
+`},
+  { path: 'src/lib/actions/prestamos.ts', content: `
+'use server';
+
+import { db } from '@/lib/firebase';
+import { PrestamoEquipoDataSchema, type PrestamoEquipoData } from '@/lib/schema';
+import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, updateDoc, where } from 'firebase/firestore';
+import { revalidatePath } from 'next/cache';
+import type { ZodIssue } from 'zod';
+
+const toISOorNull = (date: any): string | null => {
+    if (!date) return null; // Return null if the date is falsy
+    if (date instanceof Timestamp) {
+        return date.toDate().toISOString();
+    }
+    if (date instanceof Date) {
+        return date.toISOString();
+    }
+    return null;
+};
+`},
+  // --- VIÁTICOS ---
+  { path: 'src/app/financiera/page.tsx', content: `
+"use client";
+
+import { useState, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { DollarSign, Globe, Bus, Utensils, Building, ArrowRight, Plane } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { viaticosData } from '@/lib/viaticos-data';
+import { ScrollArea } from '@/components/ui/scroll-area';
+`},
+  { path: 'src/app/financiera/viaticos/page.tsx', content: `
+"use client";
+
+import { useState, useRef, Suspense } from 'react';
+import { ViaticosForm } from '@/components/viaticos-form';
+import type { ViaticosData } from '@/lib/schema';
+import { saveViatico } from '@/lib/actions';
+import { useToast } from "@/hooks/use-toast";
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Button } from '@/components/ui/button';
+import { ArrowLeft, Info } from 'lucide-react';
+import Link from 'next/link';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogClose,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { PageHeader } from '@/components/page-header';
+`},
+  { path: 'src/lib/actions/viaticos.ts', content: `
+'use server';
+
+import { db } from '@/lib/firebase';
+import { ViaticosDataSchema, type ViaticosData } from '@/lib/schema';
+import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, updateDoc, where, deleteDoc, setDoc } from 'firebase/firestore';
+import { revalidatePath } from 'next/cache';
+import type { ZodIssue } from 'zod';
+import { viaticosData as staticViaticosData } from '@/lib/viaticos-data';
+`},
 ];
 
 const SourceCodeViewer: React.FC = () => {
@@ -345,7 +609,7 @@ const SourceCodeViewer: React.FC = () => {
         <CardContent className="p-4">
           <Accordion type="multiple" className="w-full">
             {sourceFiles.map((file, index) => (
-              <AccordionItem value={`item-${index}`} key={file.path}>
+              <AccordionItem value={\`item-\${index}\`} key={file.path}>
                 <AccordionTrigger className="font-mono text-sm text-primary">{file.path}</AccordionTrigger>
                 <AccordionContent>
                   <ScrollArea className="h-96 w-full rounded-md border bg-muted">
