@@ -1,6 +1,6 @@
 
 import {
-    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Code
+    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search
 } from 'lucide-react';
 
 export const navConfig = [
@@ -130,7 +130,6 @@ export const navConfig = [
                     { href: '/utilidades/telepresencia', label: 'Agenda Telepresencia', icon: Video },
                     { href: '/directorio-interno', label: 'Directorio Interno', icon: Phone },
                     { href: '/utilidades/nomenclatura', label: 'Nomenclatura Equipos', icon: BookOpen },
-                    { href: '/dev/source-code', label: 'Código Fuente', icon: Code },
                 ]
             },
         ]
