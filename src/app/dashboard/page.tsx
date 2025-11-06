@@ -1,4 +1,3 @@
-
 "use client";
 
 import { getActas, getPrestamosEquipos, getViaticos, getOrders, getRemisiones, getPendingOrdersCount, getUpcomingMaintenanceCount, getPendingRemisionesCount, getPendingPrestamosCount, getPendingViaticosCount } from '@/lib/actions';
@@ -242,9 +241,31 @@ export default function DashboardPage() {
                             {upcomingPrestamos.length > 0 ? (<ul className="space-y-3">{upcomingPrestamos.map((p) => (<li key={p.id} className="flex items-center justify-between text-sm"><div className="flex items-center gap-2 truncate"><UsersIcon className="h-4 w-4 text-muted-foreground"/><span className="font-medium truncate">{p.solicitanteNombre}</span></div><Badge variant={differenceInCalendarDays(new Date(p.fechaFin!), new Date()) <= 1 ? 'destructive' : 'secondary'}><Clock className="mr-1.5 h-3 w-3"/>{format(new Date(p.fechaFin!), 'dd MMM', {locale: es})}</Badge></li>))}</ul>) : <p className="text-sm text-muted-foreground text-center py-4">No hay devoluciones próximas.</p>}
                         </CardContent>
                     </Card>
-                    <Card><CardHeader className="flex flex-row items-center justify-between p-4 pb-0"><CardTitle className="text-base">Mantenimientos Recientes</CardTitle><Link href="/actas/historial"><Button variant="link" className="text-xs p-0 h-auto">Ver todo <ArrowRight className="h-3 w-3 ml-1"/></Button></Link></CardHeader>
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between p-4 pb-0">
+                            <CardTitle className="text-base">Mantenimientos Recientes</CardTitle>
+                            <Link href="/actas/historial">
+                                <Button variant="link" className="text-xs p-0 h-auto">Ver todo <ArrowRight className="h-3 w-3 ml-1"/></Button>
+                            </Link>
+                        </CardHeader>
                         <CardContent className="p-4">
-                            {recentMaintenances.length > 0 ? (<ul className="space-y-3">{recentMaintenances.map((m, i) => (<li key={m.id || i} className="flex items-center justify-between text-sm"><div className="flex items-center gap-2 truncate"><Wrench className="h-4 w-4 text-muted-foreground"/><span className="font-medium truncate">{m.nombreUsuario}</span></div><span className="text-xs text-muted-foreground">{m.fechaCreacion ? format(new Date(m.fechaCreacion), 'dd MMM') : ''}</span></li>))}</ul>) : <p className="text-sm text-muted-foreground text-center py-4">No hay mantenimientos recientes.</p>}
+                            {recentMaintenances.length > 0 ? (
+                                <ul className="space-y-3">
+                                    {recentMaintenances.map((m, i) => (
+                                        <li key={m.id || i} className="flex items-center justify-between text-sm">
+                                            <div className="flex items-center gap-2 truncate">
+                                                <Wrench className="h-4 w-4 text-muted-foreground"/>
+                                                <span className="font-medium truncate">{m.nombreUsuario}</span>
+                                            </div>
+                                            <span className="text-xs text-muted-foreground">
+                                                {m.fechaCreacion ? format(new Date(m.fechaCreacion), 'dd MMM') : ''}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : (
+                                <p className="text-sm text-muted-foreground text-center py-4">No hay mantenimientos recientes.</p>
+                            )}
                         </CardContent>
                     </Card>
                 </div>
