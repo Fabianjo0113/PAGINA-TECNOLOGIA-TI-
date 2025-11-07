@@ -11,43 +11,39 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Save, PlusCircle, Trash2, ArrowLeft, X, Share2, Image as ImageIcon } from 'lucide-react';
+import { Loader2, Save, PlusCircle, Trash2, ArrowLeft, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { saveTutorial } from '@/lib/actions';
 import { PageHeader } from '@/components/page-header';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { QuillEditor } from '@/components/quill-editor';
 
-const PresentationSectionSchema = z.object({
-  title: z.string().min(1, "El título de la sección es requerido."),
-  description: z.string().min(1, "El contenido de la sección es requerido."),
-  imageSrc: z.string().optional().default(''),
+const TutorialStepSchema = z.object({
+  content: z.string().min(1, "El contenido del paso es requerido."),
 });
 
-const PresentationSchema = z.object({
+const TutorialSchema = z.object({
   title: z.string().min(1, "El título es requerido."),
   slug: z.string().min(1, "La URL (slug) es requerida.").regex(/^[a-z0-9-]+$/, "La URL solo puede contener letras minúsculas, números y guiones."),
   description: z.string().min(1, "La descripción es requerida."),
-  steps: z.array(PresentationSectionSchema).min(1, "Debe haber al menos una sección."),
+  steps: z.array(TutorialStepSchema).min(1, "Debe haber al menos un paso."),
 });
 
-type PresentationData = z.infer<typeof PresentationSchema>;
+type TutorialData = z.infer<typeof TutorialSchema>;
 
 export default function CreateTutorialPage() {
     const { toast } = useToast();
     const router = useRouter();
     const [isLoading, setIsLoading] = useState(false);
     
-    const form = useForm<PresentationData>({
-        resolver: zodResolver(PresentationSchema),
+    const form = useForm<TutorialData>({
+        resolver: zodResolver(TutorialSchema),
         defaultValues: {
             title: '',
             slug: '',
             description: '',
             steps: [{
-                title: "Paso 1: Título de Ejemplo",
-                description: "<h2>Subtítulo del Paso</h2><p>Escribe aquí la descripción detallada. Puedes añadir <strong>texto en negrita</strong>, <em>cursiva</em>, listas y más.</p><p><br></p><p>Para agregar una imagen, haz clic en el ícono de imagen en la barra de herramientas del editor.</p>",
-                imageSrc: ""
+                content: "<h2>Paso 1: Título de Ejemplo</h2><p>Escribe aquí la descripción detallada. Puedes añadir <strong>texto en negrita</strong>, <em>cursiva</em>, listas y más. Para agregar una imagen, haz clic en el ícono de imagen en la barra de herramientas del editor.</p>",
             }]
         },
     });
@@ -65,7 +61,7 @@ export default function CreateTutorialPage() {
         form.setValue('slug', slug);
     };
 
-    const onSubmit = async (data: PresentationData) => {
+    const onSubmit = async (data: TutorialData) => {
         setIsLoading(true);
         const result = await saveTutorial(data);
         setIsLoading(false);
@@ -101,7 +97,7 @@ export default function CreateTutorialPage() {
         <div className="w-full space-y-6">
             <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                         <PageHeader
                             title="Nuevo Tutorial Interactivo"
                             description="Crea guías dinámicas combinando texto e imágenes en cada paso."
@@ -166,21 +162,11 @@ export default function CreateTutorialPage() {
                                      </div>
                                  </CardHeader>
                                  <CardContent className="space-y-4">
-                                    <FormField control={form.control} name={`steps.${index}.title`} render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Título del Paso</FormLabel>
-                                            <FormControl>
-                                                <Input placeholder={`Ej: Descargar e Instalar el Cliente VPN`} {...field} />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}/>
                                     <FormField
                                         control={form.control}
-                                        name={`steps.${index}.description`}
+                                        name={`steps.${index}.content`}
                                         render={({ field }) => (
                                             <FormItem>
-                                                <FormLabel>Contenido del Paso</FormLabel>
                                                 <FormControl>
                                                     <QuillEditor
                                                         theme="snow"
@@ -188,7 +174,7 @@ export default function CreateTutorialPage() {
                                                         onChange={field.onChange}
                                                         modules={quillModules}
                                                         className="bg-background min-h-[250px]"
-                                                        placeholder="Escribe aquí... puedes arrastrar imágenes o usar el botón de la barra de herramientas."
+                                                        placeholder="Escribe aquí... puedes añadir títulos, texto, listas e imágenes."
                                                     />
                                                 </FormControl>
                                                 <FormMessage />
@@ -198,7 +184,7 @@ export default function CreateTutorialPage() {
                                  </CardContent>
                             </Card>
                         ))}
-                         <Button type="button" variant="outline" onClick={() => append({ title: `Paso ${fields.length + 1}`, description: '', imageSrc: '' })}>
+                         <Button type="button" variant="outline" onClick={() => append({ content: `<h2>Paso ${fields.length + 1}</h2><p>Nuevo contenido...</p>` })}>
                             <PlusCircle className="mr-2 h-4 w-4" /> Añadir Paso
                         </Button>
                     </div>

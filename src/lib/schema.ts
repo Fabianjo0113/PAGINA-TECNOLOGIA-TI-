@@ -650,9 +650,7 @@ export const SupplierSchema = z.object({
 export type SupplierData = z.infer<typeof SupplierSchema>;
 
 export const TutorialStepSchema = z.object({
-  title: z.string().min(1, "El título del paso es requerido."),
-  description: z.string().min(1, "La descripción del paso es requerida."),
-  imageSrc: z.string().url("Debe ser una URL de imagen válida."),
+  content: z.string().min(1, "El contenido del paso es requerido."),
 });
 export type TutorialStepData = z.infer<typeof TutorialStepSchema>;
 
