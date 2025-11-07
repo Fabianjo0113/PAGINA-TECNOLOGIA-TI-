@@ -17,6 +17,7 @@ export * from './remisiones';
 export * from './suppliers';
 export * from './surveys';
 export * from './telepresencia';
+export * from './tutorials';
 export * from './users';
 export * from './viaticos';
 export * from './common';
