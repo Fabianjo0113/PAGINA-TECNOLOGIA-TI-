@@ -5,7 +5,7 @@ import 'react-quill/dist/quill.snow.css';
 import React, { useState, useMemo } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { TutorialSchema, type TutorialData, type TutorialStepData } from '@/lib/schema';
+import { z } from 'zod';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,13 +18,28 @@ import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { QuillEditor } from '@/components/quill-editor';
 
+const PresentationSectionSchema = z.object({
+  title: z.string().min(1, "El título de la sección es requerido."),
+  description: z.string().min(1, "El contenido de la sección es requerido."),
+  imageSrc: z.string().optional().default(''),
+});
+
+const PresentationSchema = z.object({
+  title: z.string().min(1, "El título es requerido."),
+  slug: z.string().min(1, "La URL (slug) es requerida.").regex(/^[a-z0-9-]+$/, "La URL solo puede contener letras minúsculas, números y guiones."),
+  description: z.string().min(1, "La descripción es requerida."),
+  steps: z.array(PresentationSectionSchema).min(1, "Debe haber al menos una sección."),
+});
+
+type PresentationData = z.infer<typeof PresentationSchema>;
+
 export default function CreateTutorialPage() {
     const { toast } = useToast();
     const router = useRouter();
     const [isLoading, setIsLoading] = useState(false);
     
-    const form = useForm<TutorialData>({
-        resolver: zodResolver(TutorialSchema),
+    const form = useForm<PresentationData>({
+        resolver: zodResolver(PresentationSchema),
         defaultValues: {
             title: '',
             slug: '',
@@ -32,7 +47,7 @@ export default function CreateTutorialPage() {
             steps: [{
                 title: "Paso 1: Título de Ejemplo",
                 description: "<h2>Subtítulo del Paso</h2><p>Escribe aquí la descripción detallada. Puedes añadir <strong>texto en negrita</strong>, <em>cursiva</em>, listas y más.</p><p><br></p><p>Para agregar una imagen, haz clic en el ícono de imagen en la barra de herramientas del editor.</p>",
-                imageSrc: "" // imageSrc is now optional as images are embedded in content
+                imageSrc: ""
             }]
         },
     });
@@ -50,7 +65,7 @@ export default function CreateTutorialPage() {
         form.setValue('slug', slug);
     };
 
-    const onSubmit = async (data: TutorialData) => {
+    const onSubmit = async (data: PresentationData) => {
         setIsLoading(true);
         const result = await saveTutorial(data);
         setIsLoading(false);
@@ -192,4 +207,3 @@ export default function CreateTutorialPage() {
         </div>
     );
 }
-```
