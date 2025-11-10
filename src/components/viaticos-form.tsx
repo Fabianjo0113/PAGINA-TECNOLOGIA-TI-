@@ -218,16 +218,16 @@ interface ViaticosFormProps {
     onSubmit?: (data: ViaticosData) => Promise<void>;
     isLoading?: boolean;
     readOnly?: boolean;
-    ambito: string;
-    transporteUrbanoConfig: string | null;
-    aplicaAlimentacion: boolean;
-    aplicaHotel: boolean;
 }
 
-export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnly, ambito, transporteUrbanoConfig, aplicaAlimentacion, aplicaHotel }: ViaticosFormProps) {
+export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnly }: ViaticosFormProps) {
     const router = useRouter();
     const [activeAccordionItem, setActiveAccordionItem] = useState("item-1");
-
+    const [aplicaAlimentacion, setAplicaAlimentacion] = useState(false);
+    const [aplicaHotel, setAplicaHotel] = useState(false);
+    const [aplicaTransporteUrbano, setAplicaTransporteUrbano] = useState(false);
+    const [transporteUrbanoDestino, setTransporteUrbanoDestino] = useState('');
+    
     const form = useForm<ViaticosData>({
         resolver: zodResolver(ViaticosDataSchema),
         defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
@@ -239,7 +239,9 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     const { toast } = useToast();
     const [isSearching, setIsSearching] = useState(false);
     
+    const ambito = initialData?.ambito || 'intermunicipal'; // Fallback
     const ciudadesPrincipales = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN DE BOLIVAR', 'MAGANGUE', 'BOGOTA'];
+    
     const allLocationsOptions = useMemo(() => {
         if (ambito === 'ciudad_principal') {
             return ciudadesPrincipales.map(m => ({ label: m, value: m }));
@@ -311,24 +313,25 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             nights = differenceInCalendarDays(endDate, startDate);
             stayDays = nights + 1;
         } else if (startDate && isValid(startDate)) {
-            stayDays = 1; // At least one day if start date is valid
+            stayDays = 1; 
         }
         
+        const paymentBlocks = Math.ceil(stayDays / 2);
+
         let urbanRate = 0;
-        if (transporteUrbanoConfig) {
-            const rateData = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === transporteUrbanoConfig.toUpperCase());
+        if (aplicaTransporteUrbano && transporteUrbanoDestino) {
+            const rateData = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === transporteUrbanoDestino.toUpperCase());
             urbanRate = rateData?.valorDiario || 10000;
         }
-        newItem.transporteUrbano = urbanRate * stayDays;
+        newItem.transporteUrbano = urbanRate * paymentBlocks;
         
+        let foodRate = 0;
         if (aplicaAlimentacion) {
             const foodRateData = alimentacionData.find(d => d.ciudad === 'MUNICIPIOS');
-            const foodRate = foodRateData?.valorDiario || 30000;
-            newItem.alimentacion = foodRate * stayDays;
-        } else {
-            newItem.alimentacion = 0;
+            foodRate = foodRateData?.valorDiario || 30000;
         }
-
+        newItem.alimentacion = foodRate * paymentBlocks;
+        
         let transportRate = 0;
         if (item.origen && item.destino) {
             const rates = getViaticoRates(item.origen, item.destino);
@@ -355,7 +358,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
 
     setValue('items', updatedItems, { shouldDirty: true });
     toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
-}, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion, transporteUrbanoConfig]);
+}, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion, aplicaTransporteUrbano, transporteUrbanoDestino]);
 
     const handleAddTramo = () => {
         const lastItem = fields.length > 0 ? fields[fields.length - 1] : null;
@@ -396,10 +399,10 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     };
 
     useEffect(() => {
-        if (transporteUrbanoConfig && fields.length > 0) {
-            setValue('items.0.destino', transporteUrbanoConfig);
+        if (transporteUrbanoDestino && fields.length > 0) {
+            setValue('items.0.destino', transporteUrbanoDestino);
         }
-    }, [transporteUrbanoConfig, fields, setValue]);
+    }, [transporteUrbanoDestino, fields, setValue]);
 
 
     return (
