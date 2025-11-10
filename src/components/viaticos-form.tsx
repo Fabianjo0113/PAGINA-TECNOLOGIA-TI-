@@ -284,70 +284,71 @@ function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnl
         }
     };
     
-    const handleCalculateTotals = useCallback(() => {
-        const currentItems = getValues('items');
-        const ciudadOrigenGeneral = getValues('ciudadMunicipio');
-        if (!currentItems || currentItems.length === 0) return;
-    
-        const updatedItems = currentItems.map(item => {
-            let newItem = { ...item };
-            let nights = 0;
-            let stayDays = 0;
-    
-            const startDate = item.fechaSalida ? new Date(item.fechaSalida) : null;
-            const endDate = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
-    
-            if (startDate && endDate && isValid(startDate) && isValid(endDate) && endDate >= startDate) {
-                nights = differenceInCalendarDays(endDate, startDate);
-                stayDays = nights + 1;
-            } else if (startDate && isValid(startDate)) {
-                stayDays = 1;
-            }
-            
-            const isReturnTrip = item.destino?.toUpperCase() === ciudadOrigenGeneral?.toUpperCase();
+   const handleCalculateTotals = useCallback(() => {
+    const currentItems = getValues('items');
+    const ciudadOrigenGeneral = getValues('ciudadMunicipio');
+    if (!currentItems || currentItems.length === 0) return;
 
-            // Intermunicipal Transport & Viaticos
-            let transportRate = 0;
-            let pernoctadoRate = 0;
-            let sinPernotarRate = 0;
-            
-            if (item.origen && item.destino) {
-                const rates = getViaticoRates(item.origen, item.destino);
-                if (rates) {
-                    transportRate = (rates[2] || 0) / 2; // Half for one way
-                    pernoctadoRate = rates[0] || 0;
-                    sinPernotarRate = rates[1] || 0;
-                }
-            }
-            newItem.transporteIntermunicipal = transportRate;
+    const updatedItems = currentItems.map(item => {
+        let newItem = { ...item };
+        let nights = 0;
+        let stayDays = 0;
 
-            // Urban Transport
-            const urbanRateData = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === item.destino?.toUpperCase());
-            const urbanRate = urbanRateData?.valorDiario || 10000;
-            
-            // Food
-            const foodRateData = alimentacionData.find(d => ciudadesPrincipales.includes(item.destino?.toUpperCase() || '')) || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS');
-            const foodRate = foodRateData?.valorDiario || 30000;
-            
-            // Logic for return trip without hotel
-            if (isReturnTrip && !aplicaHotel) {
-                newItem.transporteUrbano = 0;
+        const startDate = item.fechaSalida ? new Date(item.fechaSalida) : null;
+        const endDate = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
+
+        if (startDate && endDate && isValid(startDate) && isValid(endDate) && endDate >= startDate) {
+            nights = differenceInCalendarDays(endDate, startDate);
+            stayDays = nights + 1;
+        } else if (startDate && isValid(startDate)) {
+            stayDays = 1;
+        }
+        
+        const isReturnTrip = item.destino?.toUpperCase() === ciudadOrigenGeneral?.toUpperCase();
+
+        let transportRate = 0;
+        let pernoctadoRate = 0;
+        let sinPernotarRate = 0;
+        
+        if (item.origen && item.destino) {
+            const rates = getViaticoRates(item.origen, item.destino);
+            if (rates) {
+                transportRate = (rates[2] || 0) / 2; // Half for one way
+                pernoctadoRate = rates[0] || 0;
+                sinPernotarRate = rates[1] || 0;
+            }
+        }
+        newItem.transporteIntermunicipal = transportRate;
+
+        const urbanRateData = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === item.destino?.toUpperCase());
+        const urbanRate = urbanRateData?.valorDiario || 10000;
+        
+        const foodRateData = alimentacionData.find(d => ciudadesPrincipales.includes(item.destino?.toUpperCase() || '')) || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS');
+        const foodRate = foodRateData?.valorDiario || 30000;
+        
+        if (isReturnTrip) {
+            newItem.transporteUrbano = 0;
+            newItem.alimentacion = 0;
+            if (aplicaHotel) {
+                newItem.viaticoPernoctado = (nights > 0) ? (pernoctadoRate * nights) : 0;
+                newItem.viaticosSinPernotar = (nights === 0 && stayDays > 0) ? sinPernotarRate : 0;
+            } else {
                 newItem.viaticoPernoctado = 0;
                 newItem.viaticosSinPernotar = sinPernotarRate;
-                newItem.alimentacion = 0;
-            } else { // Logic for all other cases (outbound or return with hotel)
-                newItem.transporteUrbano = (nights > 0) ? urbanRate * nights : 0;
-                newItem.viaticoPernoctado = (nights > 0 && aplicaHotel) ? (pernoctadoRate * nights) : 0;
-                newItem.viaticosSinPernotar = (nights === 0 && stayDays > 0) ? sinPernotarRate : 0;
-                newItem.alimentacion = (aplicaAlimentacion && stayDays > 0) ? foodRate * Math.ceil(stayDays / 2) : 0;
             }
-    
-            return newItem;
-        });
-    
-        setValue('items', updatedItems, { shouldDirty: true });
-        toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
-    }, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion]);
+        } else {
+            newItem.transporteUrbano = (nights > 0) ? urbanRate * nights : 0;
+            newItem.viaticoPernoctado = (nights > 0 && aplicaHotel) ? (pernoctadoRate * nights) : 0;
+            newItem.viaticosSinPernotar = (nights === 0 && stayDays > 0) ? sinPernotarRate : 0;
+            newItem.alimentacion = (aplicaAlimentacion && stayDays > 0) ? foodRate * Math.ceil(stayDays / 2) : 0;
+        }
+
+        return newItem;
+    });
+
+    setValue('items', updatedItems, { shouldDirty: true });
+    toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
+}, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion]);
 
 
     const handleAddTramo = () => {
@@ -524,3 +525,4 @@ function ViaticosFormWrapper(props: Omit<ViaticosFormProps, 'aplicaAlimentacionC
     // These are not needed anymore as the state is handled inside ViaticosFormContent
     return <ViaticosFormContent {...props} />
 }
+
