@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -221,17 +220,14 @@ interface ViaticosFormProps {
     isLoading?: boolean;
     readOnly?: boolean;
     ambito: string;
+    transporteUrbanoConfig: string | null;
+    aplicaAlimentacion: boolean;
+    aplicaHotel: boolean;
 }
 
-export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnly, ambito }: ViaticosFormProps) {
+export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnly, ambito, transporteUrbanoConfig, aplicaAlimentacion, aplicaHotel }: ViaticosFormProps) {
     const router = useRouter();
-    const [activeAccordionItem, setActiveAccordionItem] = useState("item-1");
 
-    const [aplicaAlimentacion, setAplicaAlimentacion] = useState(false);
-    const [aplicaHotel, setAplicaHotel] = useState(false);
-    const [aplicaTransporteUrbano, setAplicaTransporteUrbano] = useState(false);
-    const [transporteUrbanoDestino, setTransporteUrbanoDestino] = useState('');
-    
     const form = useForm<ViaticosData>({
         resolver: zodResolver(ViaticosDataSchema),
         defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
@@ -300,68 +296,68 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         }
     };
     
-   const handleCalculateTotals = useCallback(() => {
-    const currentItems = getValues('items');
-    if (!currentItems || currentItems.length === 0) return;
-
-    const updatedItems = currentItems.map(item => {
-        let newItem = { ...item };
-        let nights = 0;
-        let stayDays = 0;
-
-        const startDate = item.fechaSalida ? new Date(item.fechaSalida) : null;
-        const endDate = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
-
-        if (startDate && endDate && isValid(startDate) && isValid(endDate) && endDate >= startDate) {
-            nights = differenceInCalendarDays(endDate, startDate);
-            stayDays = nights + (isSameDay(startDate, endDate) ? 1 : 1);
-        } else if (startDate && isValid(startDate)) {
-            stayDays = 1;
-        }
-        
-        const paymentBlocks = Math.ceil(stayDays / 2);
-
-        let urbanRate = 0;
-        if (aplicaTransporteUrbano && transporteUrbanoDestino) {
-            const rateData = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === transporteUrbanoDestino.toUpperCase());
-            urbanRate = rateData?.valorDiario || 10000;
-        }
-        newItem.transporteUrbano = urbanRate * paymentBlocks;
-        
-        let foodRate = 0;
-        if (aplicaAlimentacion) {
-            const foodRateData = alimentacionData.find(d => d.ciudad === 'MUNICIPIOS');
-            foodRate = foodRateData?.valorDiario || 30000;
-        }
-        newItem.alimentacion = foodRate * paymentBlocks;
-        
-        let transportRate = 0;
-        if (item.origen && item.destino) {
-            const rates = getViaticoRates(item.origen, item.destino);
-            if (rates) {
-                transportRate = rates[2] || 0;
+    const handleCalculateTotals = useCallback(() => {
+        const currentItems = getValues('items');
+        if (!currentItems || currentItems.length === 0) return;
+    
+        const updatedItems = currentItems.map(item => {
+            let newItem = { ...item };
+            let nights = 0;
+            let stayDays = 0;
+    
+            const startDate = item.fechaSalida ? new Date(item.fechaSalida) : null;
+            const endDate = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
+    
+            if (startDate && endDate && isValid(startDate) && isValid(endDate) && endDate >= startDate) {
+                nights = differenceInCalendarDays(endDate, startDate);
+                stayDays = nights + 1; // Un viaje de un día (misma fecha de salida y retorno) debe contar como 1 día.
+            } else if (startDate && isValid(startDate)) {
+                stayDays = 1;
             }
-        }
-        newItem.transporteIntermunicipal = transportRate / 2;
-
-        let pernoctadoRate = 0;
-        let sinPernotarRate = 0;
-        if (item.origen && item.destino) {
-            const rates = getViaticoRates(item.origen, item.destino);
-            if (rates) {
-                [pernoctadoRate, sinPernotarRate] = [rates[0] || 0, rates[1] || 0];
+            
+            const paymentBlocks = Math.ceil(stayDays / 2);
+    
+            let urbanRate = 0;
+            if (transporteUrbanoConfig) {
+                const rateData = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === transporteUrbanoConfig.toUpperCase());
+                urbanRate = rateData?.valorDiario || 10000;
             }
-        }
-        
-        newItem.viaticoPernoctado = (nights > 0 && aplicaHotel) ? (pernoctadoRate * nights) : 0;
-        newItem.viaticosSinPernotar = (nights === 0 && stayDays > 0) ? sinPernotarRate : 0;
-
-        return newItem;
-    });
-
-    setValue('items', updatedItems, { shouldDirty: true });
-    toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
-}, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion, transporteUrbanoDestino]);
+            newItem.transporteUrbano = urbanRate * paymentBlocks;
+            
+            let foodRate = 0;
+            if (aplicaAlimentacion) {
+                const foodRateData = alimentacionData.find(d => d.ciudad === 'MUNICIPIOS');
+                foodRate = foodRateData?.valorDiario || 30000;
+            }
+            newItem.alimentacion = foodRate * paymentBlocks;
+            
+            let transportRate = 0;
+            if (item.origen && item.destino) {
+                const rates = getViaticoRates(item.origen, item.destino);
+                if (rates) {
+                    transportRate = (rates[2] || 0) / 2;
+                }
+            }
+            newItem.transporteIntermunicipal = transportRate;
+    
+            let pernoctadoRate = 0;
+            let sinPernotarRate = 0;
+            if (item.origen && item.destino) {
+                const rates = getViaticoRates(item.origen, item.destino);
+                if (rates) {
+                    [pernoctadoRate, sinPernotarRate] = [rates[0] || 0, rates[1] || 0];
+                }
+            }
+            
+            newItem.viaticoPernoctado = (nights > 0 && aplicaHotel) ? (pernoctadoRate * nights) : 0;
+            newItem.viaticosSinPernotar = (nights === 0 && stayDays > 0) ? sinPernotarRate : 0;
+    
+            return newItem;
+        });
+    
+        setValue('items', updatedItems, { shouldDirty: true });
+        toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
+    }, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion, transporteUrbanoConfig]);
 
     const handleAddTramo = () => {
         const lastItem = fields.length > 0 ? fields[fields.length - 1] : null;
@@ -400,13 +396,12 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             onSubmit(data);
         }
     };
-
+    
     useEffect(() => {
-        if (transporteUrbanoDestino && fields.length > 0) {
-            setValue('items.0.destino', transporteUrbanoDestino);
+        if (transporteUrbanoConfig && fields.length > 0) {
+            setValue('items.0.destino', transporteUrbanoConfig);
         }
-    }, [transporteUrbanoDestino, fields, setValue]);
-
+    }, [transporteUrbanoConfig, fields, setValue]);
 
     return (
         <FormProvider {...form}>
@@ -463,40 +458,6 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                             <FormMessage />
                           </FormItem>
                         )} />
-                    </CardContent>
-                </Card>
-
-                 <Card>
-                    <CardHeader>
-                        <CardTitle>Conceptos Adicionales</CardTitle>
-                        <CardDescription>Activa los conceptos de gastos que apliquen a tu viaje.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                         <div className="flex items-center space-x-4 p-3 border rounded-md">
-                            <Switch id="aplica-alimentacion" checked={aplicaAlimentacion} onCheckedChange={setAplicaAlimentacion} disabled={readOnly}/>
-                            <Label htmlFor="aplica-alimentacion" className="text-sm font-medium">¿Aplica Alimentación?</Label>
-                         </div>
-                         <div className="flex items-center space-x-4 p-3 border rounded-md">
-                            <Switch id="aplica-hotel" checked={aplicaHotel} onCheckedChange={setAplicaHotel} disabled={readOnly}/>
-                            <Label htmlFor="aplica-hotel" className="text-sm font-medium">¿Aplica Hotel/Pernoctado?</Label>
-                         </div>
-                         <div className="p-3 border rounded-md space-y-3">
-                            <div className="flex items-center space-x-4">
-                               <Switch id="aplica-transporte-urbano" checked={aplicaTransporteUrbano} onCheckedChange={setAplicaTransporteUrbano} disabled={readOnly}/>
-                               <Label htmlFor="aplica-transporte-urbano" className="text-sm font-medium">¿Aplica Transporte Urbano?</Label>
-                            </div>
-                            {aplicaTransporteUrbano && (
-                                <div className="pl-8 space-y-2">
-                                    <Label>Ciudad de Destino para Transporte Urbano</Label>
-                                    <Select value={transporteUrbanoDestino} onValueChange={setTransporteUrbanoDestino} disabled={readOnly}>
-                                        <SelectTrigger><SelectValue placeholder="Seleccionar ciudad..." /></SelectTrigger>
-                                        <SelectContent>
-                                            {allLocationsOptions.map(opt => <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>)}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                            )}
-                         </div>
                     </CardContent>
                 </Card>
                 
