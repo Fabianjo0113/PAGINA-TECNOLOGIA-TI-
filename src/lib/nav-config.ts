@@ -129,7 +129,8 @@ export const navConfig = [
                 subItems: [
                     { href: '/utilidades/telepresencia', label: 'Agenda Telepresencia', icon: Video },
                     { href: '/directorio-interno', label: 'Directorio Interno', icon: Phone },
-                    { href: '/utilidades/nomenclatura', label: 'Nomenclatura Equipos', icon: BookOpen },
+                    { href: '/utilidades/generador-nomenclatura', label: 'Generador Nomenclatura', icon: Wand2 },
+                    { href: '/utilidades/nomenclatura', label: 'Ver Nomenclatura', icon: BookOpen },
                 ]
             },
         ]
