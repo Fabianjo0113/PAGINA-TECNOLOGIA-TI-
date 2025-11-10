@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -222,7 +223,7 @@ interface ViaticosFormProps {
     readOnly?: boolean;
 }
 
-export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnly }: ViaticosFormProps) {
+function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnly }: ViaticosFormProps) {
     const router = useRouter();
     const searchParams = useSearchParams();
 
@@ -238,7 +239,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     const [isSearching, setIsSearching] = useState(false);
     
     const ambito = searchParams.get('ambito') || 'intermunicipal';
-    const transporteUrbanoConfig = searchParams.get('transporteUrbano');
+    const transporteUrbanoDestino = searchParams.get('transporteUrbano');
 
     const [aplicaAlimentacion, setAplicaAlimentacion] = useState(searchParams.get('aplicaAlimentacion') === 'true');
     const [aplicaHotel, setAplicaHotel] = useState(searchParams.get('aplicaHotel') === 'true');
@@ -318,18 +319,18 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                 nights = differenceInCalendarDays(endDate, startDate);
                 stayDays = nights + 1;
             } else if (startDate && isValid(startDate)) {
-                stayDays = 1;
+                stayDays = 1; // At least one day if start date is valid
             }
             
             const isReturnTrip = item.destino?.toUpperCase() === ciudadOrigenGeneral?.toUpperCase();
             
             // Urban Transport
             let urbanRate = 0;
-            if (transporteUrbanoConfig) {
-                const rateData = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === transporteUrbanoConfig.toUpperCase());
+            if (transporteUrbanoDestino) {
+                const rateData = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === transporteUrbanoDestino.toUpperCase());
                 urbanRate = rateData?.valorDiario || 10000;
             }
-            newItem.transporteUrbano = urbanRate * nights; // Changed from stayDays to nights
+            newItem.transporteUrbano = urbanRate * nights; 
             
             // Food
             newItem.alimentacion = 0;
@@ -369,7 +370,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     
         setValue('items', updatedItems, { shouldDirty: true });
         toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
-    }, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion, transporteUrbanoConfig]);
+    }, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion, transporteUrbanoDestino]);
 
     const handleAddTramo = () => {
         const lastItem = fields.length > 0 ? fields[fields.length - 1] : null;
@@ -404,10 +405,10 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     }, [initialData, setValue, form]);
     
     useEffect(() => {
-        if (transporteUrbanoConfig && fields.length > 0) {
-            setValue('items.0.destino', transporteUrbanoConfig);
+        if (transporteUrbanoDestino && fields.length > 0 && !initialData) {
+            setValue('items.0.destino', transporteUrbanoDestino);
         }
-    }, [transporteUrbanoConfig, fields, setValue]);
+    }, [transporteUrbanoDestino, fields, setValue, initialData]);
 
     const handleFinalSubmit = (data: ViaticosData) => {
         if (onSubmit) {
@@ -495,7 +496,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                         {!readOnly && (
                             <div className="flex flex-wrap gap-2 pt-4">
                                 <Button type="button" variant="outline" onClick={handleAddTramo} className="flex-1"><PlusCircle className="mr-2 h-4 w-4" /> Añadir Tramo</Button>
-                                <Button type="button" onClick={handleCalculateTotals} className="flex-1"><Calculator className="mr-2 h-4 w-4" /> Calcular Totales</Button>
+                                <Button type="button" onClick={() => handleCalculateTotals(aplicaAlimentacion, aplicaHotel)} className="flex-1"><Calculator className="mr-2 h-4 w-4" /> Calcular Totales</Button>
                             </div>
                         )}
                         <TotalDisplay />
@@ -538,11 +539,10 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     );
 }
 
-// Wrapper component to handle Suspense for searchParams
-export default function ViaticosFormWrapper(props: ViaticosFormProps) {
+export function ViaticosForm(props: ViaticosFormProps) {
   return (
     <React.Suspense fallback={<div>Cargando configuración...</div>}>
-      <ViaticosForm {...props} />
+      <ViaticosFormContent {...props} />
     </React.Suspense>
   );
 }
