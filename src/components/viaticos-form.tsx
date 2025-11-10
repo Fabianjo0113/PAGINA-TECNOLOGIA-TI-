@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -341,14 +340,18 @@ function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnl
             
             if (isReturnTrip) {
                 newItem.transporteUrbano = 0;
-                newItem.alimentacion = 0; // Explicitly set food to 0 on return trips
-                newItem.viaticoPernoctado = 0; // No pernoctado on return trips
-                newItem.viaticosSinPernotar = aplicaHotel ? 0 : sinPernotarRate;
+                newItem.alimentacion = 0;
+                newItem.viaticoPernoctado = 0;
+                if (!aplicaHotel) {
+                  newItem.viaticosSinPernotar = sinPernotarRate;
+                } else {
+                  newItem.viaticosSinPernotar = 0;
+                }
             } else {
-                 newItem.transporteUrbano = nights > 0 ? urbanRate * nights : 0; // Based on nights
+                 newItem.transporteUrbano = nights > 0 ? urbanRate * nights : 0;
                 newItem.viaticoPernoctado = (nights > 0 && aplicaHotel) ? (pernoctadoRate * nights) : 0;
-                newItem.viaticosSinPernotar = (nights === 0 && stayDays > 0) ? sinPernotarRate : 0;
-                newItem.alimentacion = (aplicaAlimentacion && stayDays > 0) ? foodRate * Math.ceil(stayDays / 2) : 0;
+                newItem.viaticosSinPernotar = (nights === 0 && stayDays > 0 && !aplicaHotel) ? sinPernotarRate : 0;
+                newItem.alimentacion = aplicaAlimentacion ? foodRate * stayDays : 0;
             }
 
             return newItem;
@@ -458,18 +461,6 @@ function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnl
                     <CardHeader>
                         <CardTitle>Itinerario y Costos</CardTitle>
                         <CardDescription>Detalla los tramos del viaje. Presiona "Calcular Totales" para estimar los costos.</CardDescription>
-                         {!readOnly && (
-                            <div className="flex flex-wrap gap-4 pt-4">
-                                <div className="flex items-center space-x-2">
-                                    <Switch id="aplica-alimentacion-form" checked={aplicaAlimentacion} onCheckedChange={setAplicaAlimentacion} />
-                                    <Label htmlFor="aplica-alimentacion-form">¿Aplica Alimentación?</Label>
-                                </div>
-                                <div className="flex items-center space-x-2">
-                                    <Switch id="aplica-hotel-form" checked={aplicaHotel} onCheckedChange={setAplicaHotel} />
-                                    <Label htmlFor="aplica-hotel-form">¿Aplica Hotel/Pernoctado?</Label>
-                                </div>
-                            </div>
-                        )}
                     </CardHeader>
                     <CardContent className="space-y-4">
                         {fields.map((field, index) => <ItineraryItem key={field.id} index={index} remove={remove} readOnly={!!readOnly} allLocationsOptions={allLocationsOptions}/>)}
@@ -526,3 +517,6 @@ export function ViaticosForm(props: Partial<ViaticosFormProps>) {
     </React.Suspense>
   );
 }
+
+
+    
