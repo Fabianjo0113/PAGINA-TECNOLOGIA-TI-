@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -236,11 +237,12 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     const { toast } = useToast();
     const [isSearching, setIsSearching] = useState(false);
     
-    const [aplicaAlimentacion, setAplicaAlimentacion] = useState(initialData?.items?.some(i => i.alimentacion > 0) || false);
-    const [aplicaHotel, setAplicaHotel] = useState(initialData?.items?.some(i => i.viaticoPernoctado > 0) || false);
-
     const ambito = searchParams.get('ambito') || 'intermunicipal';
     const transporteUrbanoConfig = searchParams.get('transporteUrbano');
+
+    const [aplicaAlimentacion, setAplicaAlimentacion] = useState(searchParams.get('aplicaAlimentacion') === 'true');
+    const [aplicaHotel, setAplicaHotel] = useState(searchParams.get('aplicaHotel') === 'true');
+
 
     const ciudadesPrincipales = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN DE BOLIVAR', 'MAGANGUE', 'BOGOTA'];
     
@@ -314,29 +316,26 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     
             if (startDate && endDate && isValid(startDate) && isValid(endDate) && endDate >= startDate) {
                 nights = differenceInCalendarDays(endDate, startDate);
-                stayDays = nights + (isSameDay(startDate, endDate) ? 1 : 1);
+                stayDays = nights + 1;
             } else if (startDate && isValid(startDate)) {
                 stayDays = 1;
             }
             
             const isReturnTrip = item.destino?.toUpperCase() === ciudadOrigenGeneral?.toUpperCase();
-
-            // Calculate payment blocks of 2 days
-            const paymentBlocks = Math.ceil(stayDays / 2);
-    
+            
             // Urban Transport
             let urbanRate = 0;
             if (transporteUrbanoConfig) {
                 const rateData = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === transporteUrbanoConfig.toUpperCase());
                 urbanRate = rateData?.valorDiario || 10000;
             }
-            newItem.transporteUrbano = urbanRate * paymentBlocks;
+            newItem.transporteUrbano = urbanRate * nights; // Changed from stayDays to nights
             
             // Food
             newItem.alimentacion = 0;
             if (aplicaAlimentacion && !isReturnTrip) {
                 const foodRateData = alimentacionData.find(d => d.ciudad === 'MUNICIPIOS');
-                newItem.alimentacion = (foodRateData?.valorDiario || 30000) * paymentBlocks;
+                newItem.alimentacion = (foodRateData?.valorDiario || 30000) * Math.ceil(stayDays / 2);
             }
             
             // Intermunicipal Transport & Viaticos
@@ -359,6 +358,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                 newItem.viaticoPernoctado = 0;
                 newItem.viaticosSinPernotar = sinPernotarRate;
                 newItem.alimentacion = 0; // No food on return trip
+                newItem.transporteUrbano = 0; // No urban transport on return trip
             } else {
                 newItem.viaticoPernoctado = (nights > 0 && aplicaHotel) ? (pernoctadoRate * nights) : 0;
                 newItem.viaticosSinPernotar = (nights === 0 && stayDays > 0) ? sinPernotarRate : 0;
@@ -403,6 +403,12 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         }
     }, [initialData, setValue, form]);
     
+    useEffect(() => {
+        if (transporteUrbanoConfig && fields.length > 0) {
+            setValue('items.0.destino', transporteUrbanoConfig);
+        }
+    }, [transporteUrbanoConfig, fields, setValue]);
+
     const handleFinalSubmit = (data: ViaticosData) => {
         if (onSubmit) {
             onSubmit(data);
@@ -540,4 +546,3 @@ export default function ViaticosFormWrapper(props: ViaticosFormProps) {
     </React.Suspense>
   );
 }
-
