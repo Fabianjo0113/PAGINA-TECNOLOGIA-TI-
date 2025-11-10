@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -337,14 +338,14 @@ function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnl
             
             if (isReturnTrip) {
                 newItem.transporteUrbano = 0;
-                newItem.alimentacion = 0;
+                newItem.alimentacion = 0; // No food allowance on return trip
                 newItem.viaticoPernoctado = 0;
                 newItem.viaticosSinPernotar = !aplicaHotel ? sinPernotarRate : 0;
             } else {
                 newItem.transporteUrbano = nights > 0 ? urbanRate * nights : 0;
                 newItem.viaticoPernoctado = (nights > 0 && aplicaHotel) ? (pernoctadoRate * nights) : 0;
                 newItem.viaticosSinPernotar = (nights === 0 && stayDays > 0 && !aplicaHotel) ? sinPernotarRate : 0;
-                newItem.alimentacion = aplicaAlimentacion ? foodRate * stayDays : 0;
+                newItem.alimentacion = aplicaAlimentacion && nights > 0 ? foodRate * nights : 0;
             }
 
             return newItem;
