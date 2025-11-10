@@ -220,7 +220,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     readOnly?: boolean;
     ambito: string;
     transporteUrbanoConfig: string | null;
-    alimentacionConfig: string | null;
+    alimentacionConfig: boolean;
     aplicaHotel: boolean;
 }) {
     const router = useRouter();
@@ -307,26 +307,22 @@ const handleCalculateTotals = useCallback(() => {
 
         if (startDate && endDate && isValid(startDate) && isValid(endDate) && endDate >= startDate) {
             nights = differenceInCalendarDays(endDate, startDate);
-            stayDays = (index === currentItems.length - 1 && isSameDay(startDate, endDate)) ? 0 : nights;
-             if (index < currentItems.length - 1) { 
-                stayDays = nights > 0 ? nights : 1;
-            }
+            stayDays = nights + 1; // Correctly calculate total days of stay
         }
 
         let urbanRate = 0;
         if (transporteUrbanoConfig) {
             const rateData = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === transporteUrbanoConfig.toUpperCase());
-            urbanRate = rateData?.valorDiario || 10000; // Default a 10000 si no se encuentra
+            urbanRate = rateData?.valorDiario || 10000;
         }
-        newItem.transporteUrbano = urbanRate * stayDays;
+        newItem.transporteUrbano = urbanRate * (stayDays > 0 ? stayDays : 1);
 
         let foodRate = 0;
-        // La lógica para la alimentación ahora depende solo de si la opción fue marcada, no de una ciudad específica.
-        if (alimentacionConfig) { // 'alimentacionConfig' ahora es un booleano (true/false)
-             foodRate = alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 30000;
-        }
-        newItem.alimentacion = foodRate * (stayDays + (isSameDay(startDate!, endDate!) ? 1 : 0) );
-        if (index === currentItems.length - 1 && isSameDay(startDate!, endDate!)) {
+        if (alimentacionConfig) {
+             const rateData = alimentacionData.find(d => d.ciudad === 'MUNICIPIOS');
+             foodRate = rateData?.valorDiario || 30000;
+             newItem.alimentacion = foodRate * (stayDays > 0 ? stayDays : 1);
+        } else {
             newItem.alimentacion = 0;
         }
 
@@ -351,7 +347,7 @@ const handleCalculateTotals = useCallback(() => {
         
         newItem.viaticoPernoctado = (nights > 0 && aplicaHotel) ? (pernoctadoRate * nights) : 0;
         
-        newItem.viaticosSinPernotar = (index === currentItems.length - 1 && isSameDay(startDate!, endDate!))
+        newItem.viaticosSinPernotar = (nights === 0)
             ? sinPernotarRate
             : 0;
         
@@ -404,8 +400,7 @@ const handleCalculateTotals = useCallback(() => {
         const query = new URLSearchParams({
             ambito,
             transporteUrbano: transporteUrbanoConfig || '',
-            aplicaAlimentacion: String(!!alimentacionConfig),
-            alimentacion: alimentacionConfig || '',
+            aplicaAlimentacion: String(alimentacionConfig),
             aplicaHotel: String(aplicaHotel),
         });
         router.push(`/financiera?${query.toString()}`);
@@ -523,3 +518,4 @@ const handleCalculateTotals = useCallback(() => {
         </FormProvider>
     );
 }
+
