@@ -28,6 +28,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ScrollArea } from './ui/scroll-area';
 import { useRouter } from 'next/navigation';
 import { SignatureField } from './signature-field';
+import { Label } from './ui/label';
+import { Switch } from './ui/switch';
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -218,11 +220,13 @@ interface ViaticosFormProps {
     onSubmit?: (data: ViaticosData) => Promise<void>;
     isLoading?: boolean;
     readOnly?: boolean;
+    ambito: string;
 }
 
-export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnly }: ViaticosFormProps) {
+export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnly, ambito }: ViaticosFormProps) {
     const router = useRouter();
     const [activeAccordionItem, setActiveAccordionItem] = useState("item-1");
+
     const [aplicaAlimentacion, setAplicaAlimentacion] = useState(false);
     const [aplicaHotel, setAplicaHotel] = useState(false);
     const [aplicaTransporteUrbano, setAplicaTransporteUrbano] = useState(false);
@@ -239,7 +243,6 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     const { toast } = useToast();
     const [isSearching, setIsSearching] = useState(false);
     
-    const ambito = initialData?.ambito || 'intermunicipal'; // Fallback
     const ciudadesPrincipales = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN DE BOLIVAR', 'MAGANGUE', 'BOGOTA'];
     
     const allLocationsOptions = useMemo(() => {
@@ -311,9 +314,9 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
 
         if (startDate && endDate && isValid(startDate) && isValid(endDate) && endDate >= startDate) {
             nights = differenceInCalendarDays(endDate, startDate);
-            stayDays = nights + 1;
+            stayDays = nights + (isSameDay(startDate, endDate) ? 1 : 1);
         } else if (startDate && isValid(startDate)) {
-            stayDays = 1; 
+            stayDays = 1;
         }
         
         const paymentBlocks = Math.ceil(stayDays / 2);
@@ -358,7 +361,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
 
     setValue('items', updatedItems, { shouldDirty: true });
     toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
-}, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion, aplicaTransporteUrbano, transporteUrbanoDestino]);
+}, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion, transporteUrbanoDestino]);
 
     const handleAddTramo = () => {
         const lastItem = fields.length > 0 ? fields[fields.length - 1] : null;
@@ -463,6 +466,39 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                     </CardContent>
                 </Card>
 
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Conceptos Adicionales</CardTitle>
+                        <CardDescription>Activa los conceptos de gastos que apliquen a tu viaje.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                         <div className="flex items-center space-x-4 p-3 border rounded-md">
+                            <Switch id="aplica-alimentacion" checked={aplicaAlimentacion} onCheckedChange={setAplicaAlimentacion} disabled={readOnly}/>
+                            <Label htmlFor="aplica-alimentacion" className="text-sm font-medium">¿Aplica Alimentación?</Label>
+                         </div>
+                         <div className="flex items-center space-x-4 p-3 border rounded-md">
+                            <Switch id="aplica-hotel" checked={aplicaHotel} onCheckedChange={setAplicaHotel} disabled={readOnly}/>
+                            <Label htmlFor="aplica-hotel" className="text-sm font-medium">¿Aplica Hotel/Pernoctado?</Label>
+                         </div>
+                         <div className="p-3 border rounded-md space-y-3">
+                            <div className="flex items-center space-x-4">
+                               <Switch id="aplica-transporte-urbano" checked={aplicaTransporteUrbano} onCheckedChange={setAplicaTransporteUrbano} disabled={readOnly}/>
+                               <Label htmlFor="aplica-transporte-urbano" className="text-sm font-medium">¿Aplica Transporte Urbano?</Label>
+                            </div>
+                            {aplicaTransporteUrbano && (
+                                <div className="pl-8 space-y-2">
+                                    <Label>Ciudad de Destino para Transporte Urbano</Label>
+                                    <Select value={transporteUrbanoDestino} onValueChange={setTransporteUrbanoDestino} disabled={readOnly}>
+                                        <SelectTrigger><SelectValue placeholder="Seleccionar ciudad..." /></SelectTrigger>
+                                        <SelectContent>
+                                            {allLocationsOptions.map(opt => <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                            )}
+                         </div>
+                    </CardContent>
+                </Card>
                 
                  <Card>
                     <CardHeader>
@@ -482,19 +518,24 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                 </Card>
 
                 <Card>
-                    <CardHeader><CardTitle>Firma del Solicitante</CardTitle></CardHeader>
-                    <CardContent>
-                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                           <SignatureField
-                                label="Firma Solicitante:"
-                                nameField={form.register('firmaSolicitanteNombre')}
-                                ccField={null}
-                                signatureFieldName="firmaSolicitanteFirma"
-                                setSignatureValue={(value) => form.setValue('firmaSolicitanteFirma', value)}
-                                isReadOnly={readOnly}
-                                initialSignature={initialData?.firmaSolicitanteFirma}
-                            />
-                       </div>
+                    <CardHeader><CardTitle>Firmas</CardTitle></CardHeader>
+                    <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                       <SignatureField
+                            label="Firma Solicitante:"
+                            nameField={form.register('firmaSolicitanteNombre')}
+                            ccField={null}
+                            signatureFieldName="firmaSolicitanteFirma"
+                            isReadOnly={readOnly}
+                            initialSignature={initialData?.firmaSolicitanteFirma}
+                        />
+                         <SignatureField
+                            label="Firma de quien Autoriza:"
+                            nameField={form.register('firmaAutorizaNombre')}
+                            ccField={null}
+                            signatureFieldName="firmaAutorizaFirma"
+                            isReadOnly={readOnly}
+                            initialSignature={initialData?.firmaAutorizaFirma}
+                        />
                     </CardContent>
                 </Card>
 
