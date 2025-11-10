@@ -300,14 +300,14 @@ const handleCalculateTotals = useCallback(() => {
     const updatedItems = currentItems.map((item, index) => {
         let newItem = { ...item };
         let nights = 0;
-        let stayDays = 0;
+        let stayDays = 1; // Default to 1 day for same-day trips
 
         const startDate = item.fechaSalida ? new Date(item.fechaSalida) : null;
         const endDate = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
 
         if (startDate && endDate && isValid(startDate) && isValid(endDate) && endDate >= startDate) {
             nights = differenceInCalendarDays(endDate, startDate);
-            stayDays = nights + 1; // Correctly calculate total days of stay
+            stayDays = nights + 1;
         }
 
         let urbanRate = 0;
@@ -315,13 +315,13 @@ const handleCalculateTotals = useCallback(() => {
             const rateData = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === transporteUrbanoConfig.toUpperCase());
             urbanRate = rateData?.valorDiario || 10000;
         }
-        newItem.transporteUrbano = urbanRate * (stayDays > 0 ? stayDays : 1);
+        newItem.transporteUrbano = urbanRate * stayDays;
 
         let foodRate = 0;
         if (alimentacionConfig) {
              const rateData = alimentacionData.find(d => d.ciudad === 'MUNICIPIOS');
              foodRate = rateData?.valorDiario || 30000;
-             newItem.alimentacion = foodRate * (stayDays > 0 ? stayDays : 1);
+             newItem.alimentacion = foodRate * stayDays;
         } else {
             newItem.alimentacion = 0;
         }
@@ -334,7 +334,7 @@ const handleCalculateTotals = useCallback(() => {
             }
         }
         
-        newItem.transporteIntermunicipal = transportRate / 2;
+        newItem.transporteIntermunicipal = transportRate;
 
         let pernoctadoRate = 0;
         let sinPernotarRate = 0;
@@ -519,3 +519,4 @@ const handleCalculateTotals = useCallback(() => {
     );
 }
 
+    
