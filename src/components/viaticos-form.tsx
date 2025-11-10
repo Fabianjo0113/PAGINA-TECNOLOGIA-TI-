@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -212,7 +213,7 @@ const TotalDisplay = () => {
   );
 };
 
-export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnly, ambito, transporteUrbanoConfig: initialTransporteUrbanoConfig, aplicaAlimentacion: initialAplicaAlimentacion, aplicaHotel: initialAplicaHotel }: {
+interface ViaticosFormProps {
     initialData?: Partial<ViaticosData>;
     onSubmit?: (data: ViaticosData) => Promise<void>;
     isLoading?: boolean;
@@ -221,7 +222,9 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     transporteUrbanoConfig: string | null;
     aplicaAlimentacion: boolean;
     aplicaHotel: boolean;
-}) {
+}
+
+export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnly, ambito, transporteUrbanoConfig, aplicaAlimentacion, aplicaHotel }: ViaticosFormProps) {
     const router = useRouter();
     const [activeAccordionItem, setActiveAccordionItem] = useState("item-1");
 
@@ -292,11 +295,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         }
     };
     
-   const handleCalculateTotals = useCallback((
-    aplicaHotelParam: boolean, 
-    aplicaAlimentacionParam: boolean, 
-    transporteUrbanoConfigParam: string | null
-   ) => {
+   const handleCalculateTotals = useCallback(() => {
     const currentItems = getValues('items');
     if (!currentItems || currentItems.length === 0) return;
 
@@ -316,16 +315,15 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         }
         
         let urbanRate = 0;
-        if (transporteUrbanoConfigParam) {
-            const rateData = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === transporteUrbanoConfigParam.toUpperCase());
+        if (transporteUrbanoConfig) {
+            const rateData = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === transporteUrbanoConfig.toUpperCase());
             urbanRate = rateData?.valorDiario || 10000;
         }
         newItem.transporteUrbano = urbanRate * stayDays;
         
-        let foodRate = 0;
-        if (aplicaAlimentacionParam) {
-            const rateData = alimentacionData.find(d => d.ciudad === 'MUNICIPIOS');
-            foodRate = rateData?.valorDiario || 30000;
+        if (aplicaAlimentacion) {
+            const foodRateData = alimentacionData.find(d => d.ciudad === 'MUNICIPIOS');
+            const foodRate = foodRateData?.valorDiario || 30000;
             newItem.alimentacion = foodRate * stayDays;
         } else {
             newItem.alimentacion = 0;
@@ -349,7 +347,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             }
         }
         
-        newItem.viaticoPernoctado = (nights > 0 && aplicaHotelParam) ? (pernoctadoRate * nights) : 0;
+        newItem.viaticoPernoctado = (nights > 0 && aplicaHotel) ? (pernoctadoRate * nights) : 0;
         newItem.viaticosSinPernotar = (nights === 0 && stayDays > 0) ? sinPernotarRate : 0;
 
         return newItem;
@@ -357,7 +355,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
 
     setValue('items', updatedItems, { shouldDirty: true });
     toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
-}, [getValues, setValue, toast]);
+}, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion, transporteUrbanoConfig]);
 
     const handleAddTramo = () => {
         const lastItem = fields.length > 0 ? fields[fields.length - 1] : null;
@@ -389,7 +387,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
           });
           return () => unsubscribe();
         }
-    }, [initialData, setValue]);
+    }, [initialData, setValue, form]);
     
     const handleFinalSubmit = (data: ViaticosData) => {
         if (onSubmit) {
@@ -482,7 +480,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                         {!readOnly && (
                             <div className="flex flex-wrap gap-2 pt-4">
                                 <Button type="button" variant="outline" onClick={handleAddTramo} className="flex-1"><PlusCircle className="mr-2 h-4 w-4" /> Añadir Tramo</Button>
-                                <Button type="button" onClick={() => handleCalculateTotals(aplicaHotel, aplicaAlimentacion, transporteUrbanoConfig)} className="flex-1"><Calculator className="mr-2 h-4 w-4" /> Calcular Totales</Button>
+                                <Button type="button" onClick={() => handleCalculateTotals()} className="flex-1"><Calculator className="mr-2 h-4 w-4" /> Calcular Totales</Button>
                             </div>
                         )}
                         <TotalDisplay />
