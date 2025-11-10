@@ -284,7 +284,7 @@ function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnl
         }
     };
     
-   const handleCalculateTotals = useCallback(() => {
+    const handleCalculateTotals = useCallback(() => {
     const currentItems = getValues('items');
     const ciudadOrigenGeneral = getValues('ciudadMunicipio');
     if (!currentItems || currentItems.length === 0) return;
@@ -328,16 +328,16 @@ function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnl
         
         if (isReturnTrip) {
             newItem.transporteUrbano = 0;
-            newItem.alimentacion = 0;
+            newItem.alimentacion = 0; // Explicitly set food to 0 on return trips
             if (aplicaHotel) {
                 newItem.viaticoPernoctado = (nights > 0) ? (pernoctadoRate * nights) : 0;
-                newItem.viaticosSinPernotar = (nights === 0 && stayDays > 0) ? sinPernotarRate : 0;
+                 newItem.viaticosSinPernotar = (nights === 0 && stayDays > 0) ? sinPernotarRate : 0;
             } else {
                 newItem.viaticoPernoctado = 0;
                 newItem.viaticosSinPernotar = sinPernotarRate;
             }
         } else {
-            newItem.transporteUrbano = (nights > 0) ? urbanRate * nights : 0;
+             newItem.transporteUrbano = (nights > 0) ? urbanRate * (stayDays -1) : 0;
             newItem.viaticoPernoctado = (nights > 0 && aplicaHotel) ? (pernoctadoRate * nights) : 0;
             newItem.viaticosSinPernotar = (nights === 0 && stayDays > 0) ? sinPernotarRate : 0;
             newItem.alimentacion = (aplicaAlimentacion && stayDays > 0) ? foodRate * Math.ceil(stayDays / 2) : 0;
@@ -525,4 +525,3 @@ function ViaticosFormWrapper(props: Omit<ViaticosFormProps, 'aplicaAlimentacionC
     // These are not needed anymore as the state is handled inside ViaticosFormContent
     return <ViaticosFormContent {...props} />
 }
-
