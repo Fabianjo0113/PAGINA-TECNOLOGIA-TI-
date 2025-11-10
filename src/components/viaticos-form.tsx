@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -293,65 +292,65 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         }
     };
     
-    const handleCalculateTotals = useCallback(() => {
-        const currentItems = getValues('items');
-        if (!currentItems || currentItems.length === 0) return;
+   const handleCalculateTotals = useCallback(() => {
+    const currentItems = getValues('items');
+    if (!currentItems || currentItems.length === 0) return;
 
-        const updatedItems = currentItems.map((item, index) => {
-            let newItem = { ...item };
-            let nights = 0;
-            let stayDays = 1; // Default to 1 day for same-day trips
+    const updatedItems = currentItems.map(item => {
+        let newItem = { ...item };
+        let nights = 0;
+        let stayDays = 0;
 
-            const startDate = item.fechaSalida ? new Date(item.fechaSalida) : null;
-            const endDate = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
+        const startDate = item.fechaSalida ? new Date(item.fechaSalida) : null;
+        const endDate = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
 
-            if (startDate && endDate && isValid(startDate) && isValid(endDate) && endDate >= startDate) {
-                nights = differenceInCalendarDays(endDate, startDate);
-                stayDays = nights > 0 ? nights + 1 : 1; // Correctly calculate stay days
+        if (startDate && endDate && isValid(startDate) && isValid(endDate) && endDate >= startDate) {
+            nights = differenceInCalendarDays(endDate, startDate);
+            stayDays = nights + 1; // Stay days is always nights + 1
+        }
+        
+        let urbanRate = 0;
+        if (transporteUrbanoConfig) {
+            const rateData = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === transporteUrbanoConfig.toUpperCase());
+            urbanRate = rateData?.valorDiario || 10000;
+        }
+        newItem.transporteUrbano = urbanRate * stayDays;
+        
+        let foodRate = 0;
+        if (alimentacionConfig) {
+            const rateData = alimentacionData.find(d => d.ciudad === 'MUNICIPIOS');
+            foodRate = rateData?.valorDiario || 30000;
+        }
+        newItem.alimentacion = foodRate * stayDays;
+
+
+        let transportRate = 0;
+        if (item.origen && item.destino) {
+            const rates = getViaticoRates(item.origen, item.destino);
+            if (rates) {
+                transportRate = rates[2] || 0;
             }
+        }
+        newItem.transporteIntermunicipal = transportRate / 2;
 
-            let urbanRate = 0;
-            if (transporteUrbanoConfig) {
-                const rateData = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === transporteUrbanoConfig.toUpperCase());
-                urbanRate = rateData?.valorDiario || 10000;
+        let pernoctadoRate = 0;
+        let sinPernotarRate = 0;
+        if (item.origen && item.destino) {
+            const rates = getViaticoRates(item.origen, item.destino);
+            if (rates) {
+                [pernoctadoRate, sinPernotarRate] = [rates[0] || 0, rates[1] || 0];
             }
-            newItem.transporteUrbano = urbanRate * stayDays;
+        }
+        
+        newItem.viaticoPernoctado = (nights > 0 && aplicaHotel) ? (pernoctadoRate * nights) : 0;
+        newItem.viaticosSinPernotar = (nights === 0 && stayDays > 0) ? sinPernotarRate : 0;
 
-            let foodRate = 0;
-            if (alimentacionConfig) {
-                const rateData = alimentacionData.find(d => d.ciudad === 'MUNICIPIOS');
-                foodRate = rateData?.valorDiario || 30000;
-            }
-            newItem.alimentacion = foodRate * stayDays;
+        return newItem;
+    });
 
-            let transportRate = 0;
-            if (item.origen && item.destino) {
-                const rates = getViaticoRates(item.origen, item.destino);
-                if (rates) {
-                    transportRate = rates[2] || 0;
-                }
-            }
-            
-            newItem.transporteIntermunicipal = transportRate / 2;
-
-            let pernoctadoRate = 0;
-            let sinPernotarRate = 0;
-            if (item.origen && item.destino) {
-                const rates = getViaticoRates(item.origen, item.destino);
-                if (rates) {
-                    [pernoctadoRate, sinPernotarRate] = [rates[0] || 0, rates[1] || 0];
-                }
-            }
-            
-            newItem.viaticoPernoctado = (nights > 0 && aplicaHotel) ? (pernoctadoRate * nights) : 0;
-            newItem.viaticosSinPernotar = (nights === 0) ? sinPernotarRate : 0;
-            
-            return newItem;
-        });
-
-        setValue('items', updatedItems, { shouldDirty: true });
-        toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
-    }, [getValues, setValue, toast, aplicaHotel, alimentacionConfig, transporteUrbanoConfig]);
+    setValue('items', updatedItems, { shouldDirty: true });
+    toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
+}, [getValues, setValue, toast, aplicaHotel, alimentacionConfig, transporteUrbanoConfig]);
 
     const handleAddTramo = () => {
         const lastItem = fields.length > 0 ? fields[fields.length - 1] : null;
@@ -513,5 +512,3 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         </FormProvider>
     );
 }
-
-    
