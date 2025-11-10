@@ -10,11 +10,11 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Save, PlusCircle, Trash2, ArrowLeft } from 'lucide-react';
+import { Loader2, Save, PlusCircle, Trash2, ArrowLeft, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { savePresentation } from '@/lib/actions';
 import { PageHeader } from '@/components/page-header';
-import Link from 'next/link';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { QuillEditor } from '@/components/quill-editor';
 
 const PresentationSectionSchema = z.object({
@@ -42,7 +42,7 @@ export default function CreatePresentationPage() {
             title: '',
             slug: '',
             description: '',
-            sections: [{ title: "Nueva Sección", content: "" }]
+            sections: [{ title: "Nueva Sección", content: "<p>Empieza a escribir aquí...</p>" }]
         },
     });
 
@@ -81,95 +81,113 @@ export default function CreatePresentationPage() {
     
     const quillModules = useMemo(() => ({
         toolbar: [
-            [{ 'header': [1, 2, 3, false] }],
-            ['bold', 'italic', 'underline', 'strike', 'blockquote'],
+            [{ 'header': [1, 2, 3, 4, false] }],
+            ['bold', 'italic', 'underline', 'strike', 'blockquote', 'code-block'],
             [{'list': 'ordered'}, {'list': 'bullet'}, {'indent': '-1'}, {'indent': '+1'}],
-            ['link', 'image'],
+            ['link', 'image', 'video'],
             [{ 'color': [] }, { 'background': [] }],
+            [{ 'align': [] }],
             ['clean']
         ],
     }), []);
 
     return (
         <div className="w-full space-y-6">
-            <div className="flex justify-between items-center">
-              <PageHeader title="Crear Nueva Presentación" description="Completa los campos para construir tu presentación." />
-              <Button asChild variant="outline">
-                  <Link href="/presentacion">
-                      <ArrowLeft className="mr-2 h-4 w-4" /> Volver
-                  </Link>
-              </Button>
-            </div>
-            
             <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                         <FormField
-                            control={form.control}
-                            name="title"
-                            render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Título de la Presentación</FormLabel>
-                                    <FormControl>
-                                        <Input 
-                                            placeholder="Ej: Informe Trimestral de TI" 
-                                            {...field}
-                                            onChange={(e) => {
-                                                field.onChange(e);
-                                                handleTitleChange(e);
-                                            }}
-                                        />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                            )}
+                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                        <PageHeader
+                            title="Crear Nueva Presentación"
+                            description="Construye tu presentación con secciones de contenido enriquecido."
                         />
-                         <FormField control={form.control} name="slug" render={({ field }) => (
-                            <FormItem><FormLabel>URL (Slug)</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                         )} />
+                        <div className="flex items-center gap-2 w-full sm:w-auto">
+                            <Button type="button" variant="outline" onClick={() => router.back()} className="w-full">
+                                <X className="mr-2 h-4 w-4" />
+                                Cerrar
+                            </Button>
+                            <Button type="submit" disabled={isLoading} className="w-full">
+                                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                                Publicar
+                            </Button>
+                        </div>
                     </div>
-                     <FormField control={form.control} name="description" render={({ field }) => (
-                        <FormItem><FormLabel>Descripción Corta</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
-                     )} />
                     
-                    <div className="space-y-4">
-                        <h3 className="text-lg font-semibold">Secciones</h3>
-                        {fields.map((field, index) => (
-                             <div key={field.id} className="border p-4 rounded-lg space-y-3 relative">
-                                <Button type="button" variant="destructive" size="icon" className="absolute top-2 right-2 h-7 w-7" onClick={() => remove(index)}><Trash2 className="h-4 w-4"/></Button>
-                                <FormField control={form.control} name={`sections.${index}.title`} render={({ field }) => (
-                                    <FormItem><FormLabel>Título de la Sección {index + 1}</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                                )}/>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Información Principal</CardTitle>
+                            <CardDescription>Define el título, la URL y una breve descripción para tu presentación.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <FormField
                                     control={form.control}
-                                    name={`sections.${index}.content`}
+                                    name="title"
                                     render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel>Contenido</FormLabel>
+                                            <FormLabel>Título de la Presentación</FormLabel>
                                             <FormControl>
-                                                <QuillEditor
-                                                    theme="snow"
-                                                    value={field.value}
-                                                    onChange={field.onChange}
-                                                    modules={quillModules}
-                                                    className="bg-background"
+                                                <Input 
+                                                    placeholder="Ej: Informe Trimestral de TI" 
+                                                    {...field}
+                                                    onChange={(e) => {
+                                                        field.onChange(e);
+                                                        handleTitleChange(e);
+                                                    }}
                                                 />
                                             </FormControl>
                                             <FormMessage />
                                         </FormItem>
                                     )}
                                 />
+                                 <FormField control={form.control} name="slug" render={({ field }) => (
+                                    <FormItem><FormLabel>URL (Slug)</FormLabel><FormControl><Input {...field} readOnly className="bg-muted/50" /></FormControl><FormMessage /></FormItem>
+                                 )} />
                             </div>
-                        ))}
-                         <Button type="button" variant="outline" onClick={() => append({ title: `Nueva Sección ${fields.length + 1}`, content: '' })}>
-                            <PlusCircle className="mr-2 h-4 w-4" /> Añadir Sección
-                        </Button>
-                    </div>
+                             <FormField control={form.control} name="description" render={({ field }) => (
+                                <FormItem><FormLabel>Descripción Corta</FormLabel><FormControl><Textarea placeholder="Una breve introducción al contenido de la presentación." {...field} /></FormControl><FormMessage /></FormItem>
+                             )} />
+                        </CardContent>
+                    </Card>
 
-                    <div className="flex justify-end">
-                         <Button type="submit" disabled={isLoading} size="lg">
-                             {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                             Guardar Presentación
+                    <div className="space-y-4">
+                        {fields.map((field, index) => (
+                             <Card key={field.id}>
+                                 <CardHeader>
+                                     <div className="flex justify-between items-center">
+                                        <FormField control={form.control} name={`sections.${index}.title`} render={({ field }) => (
+                                            <FormItem className="flex-grow">
+                                                <FormControl><Input placeholder={`Título de la Sección ${index + 1}`} {...field} className="text-lg font-semibold border-0 border-b-2 rounded-none px-0 focus-visible:ring-0 focus:border-primary" /></FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}/>
+                                        <Button type="button" variant="ghost" size="icon" className="text-destructive h-8 w-8 ml-4" onClick={() => remove(index)}><Trash2 className="h-4 w-4"/></Button>
+                                     </div>
+                                 </CardHeader>
+                                 <CardContent>
+                                    <FormField
+                                        control={form.control}
+                                        name={`sections.${index}.content`}
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormControl>
+                                                    <QuillEditor
+                                                        theme="snow"
+                                                        value={field.value}
+                                                        onChange={field.onChange}
+                                                        modules={quillModules}
+                                                        className="bg-background min-h-[250px]"
+                                                        placeholder="Escribe aquí... puedes añadir títulos, texto, listas e imágenes."
+                                                    />
+                                                </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                 </CardContent>
+                            </Card>
+                        ))}
+                         <Button type="button" variant="outline" onClick={() => append({ title: `Nueva Sección ${fields.length + 1}`, content: '<p>Contenido...</p>' })}>
+                            <PlusCircle className="mr-2 h-4 w-4" /> Añadir Sección
                         </Button>
                     </div>
                 </form>
