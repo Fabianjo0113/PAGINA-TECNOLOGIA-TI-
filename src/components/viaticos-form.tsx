@@ -216,17 +216,7 @@ const TotalDisplay = () => {
   );
 };
 
-interface ViaticosFormProps {
-    initialData?: Partial<ViaticosData>;
-    onSubmit?: (data: ViaticosData) => Promise<void>;
-    isLoading?: boolean;
-    readOnly?: boolean;
-}
-
-function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnly }: ViaticosFormProps) {
-    const router = useRouter();
-    const searchParams = useSearchParams();
-
+function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnly }: Omit<ViaticosFormProps, 'aplicaAlimentacionConfig' | 'aplicaHotelConfig' | 'transporteUrbanoConfig'>) {
     const form = useForm<ViaticosData>({
         resolver: zodResolver(ViaticosDataSchema),
         defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
@@ -238,23 +228,15 @@ function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnl
     const { toast } = useToast();
     const [isSearching, setIsSearching] = useState(false);
     
-    const ambito = searchParams.get('ambito') || 'intermunicipal';
-    const transporteUrbanoDestino = searchParams.get('transporteUrbano');
-
-    const [aplicaAlimentacion, setAplicaAlimentacion] = useState(searchParams.get('aplicaAlimentacion') === 'true');
-    const [aplicaHotel, setAplicaHotel] = useState(searchParams.get('aplicaHotel') === 'true');
-
+    const [aplicaAlimentacion, setAplicaAlimentacion] = useState(false);
+    const [aplicaHotel, setAplicaHotel] = useState(false);
 
     const ciudadesPrincipales = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN DE BOLIVAR', 'MAGANGUE', 'BOGOTA'];
     
     const allLocationsOptions = useMemo(() => {
-        if (ambito === 'ciudad_principal') {
-            return ciudadesPrincipales.map(m => ({ label: m, value: m }));
-        }
-        
         const uniqueMunicipios = [...new Set(allViaticosData.map(item => item.municipio.toUpperCase()))].sort();
         return uniqueMunicipios.map((m) => ({ label: m, value: m }));
-    }, [ambito]);
+    }, []);
     
     const regionOptions = useMemo(() => 
         regions.filter(r => r.slug !== 'general').flatMap(region =>
@@ -319,26 +301,11 @@ function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnl
                 nights = differenceInCalendarDays(endDate, startDate);
                 stayDays = nights + 1;
             } else if (startDate && isValid(startDate)) {
-                stayDays = 1; // At least one day if start date is valid
+                stayDays = 1;
             }
             
             const isReturnTrip = item.destino?.toUpperCase() === ciudadOrigenGeneral?.toUpperCase();
-            
-            // Urban Transport
-            let urbanRate = 0;
-            if (transporteUrbanoDestino) {
-                const rateData = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === transporteUrbanoDestino.toUpperCase());
-                urbanRate = rateData?.valorDiario || 10000;
-            }
-            newItem.transporteUrbano = urbanRate * nights; 
-            
-            // Food
-            newItem.alimentacion = 0;
-            if (aplicaAlimentacion && !isReturnTrip) {
-                const foodRateData = alimentacionData.find(d => d.ciudad === 'MUNICIPIOS');
-                newItem.alimentacion = (foodRateData?.valorDiario || 30000) * Math.ceil(stayDays / 2);
-            }
-            
+
             // Intermunicipal Transport & Viaticos
             let transportRate = 0;
             let pernoctadoRate = 0;
@@ -353,16 +320,26 @@ function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnl
                 }
             }
             newItem.transporteIntermunicipal = transportRate;
-    
-            // Viatics based on stay duration and if it's a return trip
-            if (isReturnTrip) {
+
+            // Urban Transport
+            const urbanRateData = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === item.destino?.toUpperCase());
+            const urbanRate = urbanRateData?.valorDiario || 10000;
+            
+            // Food
+            const foodRateData = alimentacionData.find(d => ciudadesPrincipales.includes(item.destino?.toUpperCase() || '')) || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS');
+            const foodRate = foodRateData?.valorDiario || 30000;
+            
+            // Logic for return trip without hotel
+            if (isReturnTrip && !aplicaHotel) {
+                newItem.transporteUrbano = 0;
                 newItem.viaticoPernoctado = 0;
                 newItem.viaticosSinPernotar = sinPernotarRate;
-                newItem.alimentacion = 0; // No food on return trip
-                newItem.transporteUrbano = 0; // No urban transport on return trip
-            } else {
+                newItem.alimentacion = 0;
+            } else { // Logic for all other cases (outbound or return with hotel)
+                newItem.transporteUrbano = (nights > 0) ? urbanRate * nights : 0;
                 newItem.viaticoPernoctado = (nights > 0 && aplicaHotel) ? (pernoctadoRate * nights) : 0;
                 newItem.viaticosSinPernotar = (nights === 0 && stayDays > 0) ? sinPernotarRate : 0;
+                newItem.alimentacion = (aplicaAlimentacion && stayDays > 0) ? foodRate * Math.ceil(stayDays / 2) : 0;
             }
     
             return newItem;
@@ -370,7 +347,8 @@ function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnl
     
         setValue('items', updatedItems, { shouldDirty: true });
         toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
-    }, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion, transporteUrbanoDestino]);
+    }, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion]);
+
 
     const handleAddTramo = () => {
         const lastItem = fields.length > 0 ? fields[fields.length - 1] : null;
@@ -403,12 +381,6 @@ function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnl
           return () => unsubscribe();
         }
     }, [initialData, setValue, form]);
-    
-    useEffect(() => {
-        if (transporteUrbanoDestino && fields.length > 0 && !initialData) {
-            setValue('items.0.destino', transporteUrbanoDestino);
-        }
-    }, [transporteUrbanoDestino, fields, setValue, initialData]);
 
     const handleFinalSubmit = (data: ViaticosData) => {
         if (onSubmit) {
@@ -496,7 +468,7 @@ function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnl
                         {!readOnly && (
                             <div className="flex flex-wrap gap-2 pt-4">
                                 <Button type="button" variant="outline" onClick={handleAddTramo} className="flex-1"><PlusCircle className="mr-2 h-4 w-4" /> Añadir Tramo</Button>
-                                <Button type="button" onClick={() => handleCalculateTotals(aplicaAlimentacion, aplicaHotel)} className="flex-1"><Calculator className="mr-2 h-4 w-4" /> Calcular Totales</Button>
+                                <Button type="button" onClick={handleCalculateTotals} className="flex-1"><Calculator className="mr-2 h-4 w-4" /> Calcular Totales</Button>
                             </div>
                         )}
                         <TotalDisplay />
@@ -539,10 +511,16 @@ function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnl
     );
 }
 
-export function ViaticosForm(props: ViaticosFormProps) {
+export function ViaticosForm(props: Omit<ViaticosFormProps, 'aplicaAlimentacionConfig' | 'aplicaHotelConfig' | 'transporteUrbanoConfig'>) {
   return (
-    <React.Suspense fallback={<div>Cargando configuración...</div>}>
-      <ViaticosFormContent {...props} />
+    <React.Suspense fallback={<div className="flex items-center justify-center h-96"><Loader2 className="h-8 w-8 animate-spin"/></div>}>
+      <ViaticosFormWrapper {...props} />
     </React.Suspense>
   );
+}
+
+function ViaticosFormWrapper(props: Omit<ViaticosFormProps, 'aplicaAlimentacionConfig' | 'aplicaHotelConfig' | 'transporteUrbanoConfig'>) {
+    const searchParams = useSearchParams();
+    // These are not needed anymore as the state is handled inside ViaticosFormContent
+    return <ViaticosFormContent {...props} />
 }
