@@ -97,7 +97,7 @@ export default function ViaticosStartPage() {
                         </div>
                         <div className="p-4 border rounded-lg space-y-4">
                              <div className="flex items-center justify-between">
-                                <Label htmlFor="aplica-transporte-urbano" className="flex items-center gap-2 cursor-pointer"><Bus className="h-4 w-4"/>¿Aplica Transporte Urbano?</Label>
+                                <Label htmlFor="aplica-transporte-urbano" className="flex items-center gap-2 cursor-pointer text-sm"><Bus className="h-4 w-4"/>¿Aplica Transporte Urbano?</Label>
                                 <Switch id="aplica-transporte-urbano" checked={aplicaTransporteUrbano} onCheckedChange={setAplicaTransporteUrbano} />
                             </div>
                              {aplicaTransporteUrbano && (
@@ -112,12 +112,12 @@ export default function ViaticosStartPage() {
                                     </Select>
                                 </div>
                             )}
-                             <div className="flex items-center justify-between">
-                                <Label htmlFor="aplica-alimentacion" className="flex items-center gap-2 cursor-pointer"><Utensils className="h-4 w-4"/>¿Aplica Alimentación?</Label>
+                            <div className="flex items-center justify-between">
+                                <Label htmlFor="aplica-alimentacion" className="flex items-center gap-2 cursor-pointer text-sm"><Utensils className="h-4 w-4"/>¿Aplica Alimentación?</Label>
                                 <Switch id="aplica-alimentacion" checked={aplicaAlimentacion} onCheckedChange={setAplicaAlimentacion} />
                             </div>
                              <div className="flex items-center justify-between">
-                                <Label htmlFor="aplica-hotel" className="flex items-center gap-2 cursor-pointer"><Building className="h-4 w-4"/>¿Aplica Hotel?</Label>
+                                <Label htmlFor="aplica-hotel" className="flex items-center gap-2 cursor-pointer text-sm"><Building className="h-4 w-4"/>¿Aplica Hotel?</Label>
                                 <Switch id="aplica-hotel" checked={aplicaHotel} onCheckedChange={setAplicaHotel} />
                             </div>
                         </div>
@@ -153,4 +153,3 @@ export default function ViaticosStartPage() {
         </div>
     );
 }
-

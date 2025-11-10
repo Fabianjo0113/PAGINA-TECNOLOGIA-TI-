@@ -395,21 +395,12 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         }
     };
 
-    const handleBack = () => {
-        const query = new URLSearchParams({
-            ambito,
-            transporteUrbano: transporteUrbanoConfig || '',
-            aplicaAlimentacion: String(aplicaAlimentacion),
-            aplicaHotel: String(aplicaHotel),
-        });
-        router.push(`/financiera?${query.toString()}`);
-    };
-
     useEffect(() => {
         if (transporteUrbanoConfig && fields.length > 0) {
             setValue('items.0.destino', transporteUrbanoConfig);
         }
     }, [transporteUrbanoConfig, fields, setValue]);
+
 
     return (
         <FormProvider {...form}>
@@ -480,7 +471,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                         {!readOnly && (
                             <div className="flex flex-wrap gap-2 pt-4">
                                 <Button type="button" variant="outline" onClick={handleAddTramo} className="flex-1"><PlusCircle className="mr-2 h-4 w-4" /> Añadir Tramo</Button>
-                                <Button type="button" onClick={() => handleCalculateTotals()} className="flex-1"><Calculator className="mr-2 h-4 w-4" /> Calcular Totales</Button>
+                                <Button type="button" onClick={handleCalculateTotals} className="flex-1"><Calculator className="mr-2 h-4 w-4" /> Calcular Totales</Button>
                             </div>
                         )}
                         <TotalDisplay />
