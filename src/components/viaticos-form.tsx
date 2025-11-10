@@ -220,14 +220,15 @@ interface ViaticosFormProps {
     readOnly?: boolean;
     onSubmit?: (data: ViaticosData) => Promise<void>;
     isLoading?: boolean;
-    ambito: string;
-    transporteUrbanoConfig: string | null;
-    aplicaAlimentacion: boolean;
-    aplicaHotel: boolean;
 }
 
 
-function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnly }: Omit<ViaticosFormProps, 'ambito' | 'transporteUrbanoConfig' | 'aplicaAlimentacion' | 'aplicaHotel'>) {
+function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnly }: ViaticosFormProps) {
+    const searchParams = useSearchParams();
+
+    const [aplicaHotel, setAplicaHotel] = useState(searchParams.get('aplicaHotel') === 'true');
+    const [aplicaAlimentacion, setAplicaAlimentacion] = useState(searchParams.get('aplicaAlimentacion') === 'true');
+    
     const form = useForm<ViaticosData>({
         resolver: zodResolver(ViaticosDataSchema),
         defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
@@ -239,9 +240,6 @@ function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnl
     const { toast } = useToast();
     const [isSearching, setIsSearching] = useState(false);
     
-    const [aplicaAlimentacion, setAplicaAlimentacion] = useState(false);
-    const [aplicaHotel, setAplicaHotel] = useState(false);
-
     const ciudadesPrincipales = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN DE BOLIVAR', 'MAGANGUE', 'BOGOTA'];
     
     const allLocationsOptions = useMemo(() => {
@@ -317,7 +315,6 @@ function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnl
             
             const isReturnTrip = item.destino?.toUpperCase() === ciudadOrigenGeneral?.toUpperCase();
 
-            // Reset values
             let transportRate = 0;
             let pernoctadoRate = 0;
             let sinPernotarRate = 0;
@@ -325,7 +322,7 @@ function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnl
             if (item.origen && item.destino) {
                 const rates = getViaticoRates(item.origen, item.destino);
                 if (rates) {
-                    transportRate = (rates[2] || 0) / 2; // Half for one way
+                    transportRate = (rates[2] || 0) / 2;
                     pernoctadoRate = rates[0] || 0;
                     sinPernotarRate = rates[1] || 0;
                 }
@@ -342,13 +339,9 @@ function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnl
                 newItem.transporteUrbano = 0;
                 newItem.alimentacion = 0;
                 newItem.viaticoPernoctado = 0;
-                if (!aplicaHotel) {
-                  newItem.viaticosSinPernotar = sinPernotarRate;
-                } else {
-                  newItem.viaticosSinPernotar = 0;
-                }
+                newItem.viaticosSinPernotar = !aplicaHotel ? sinPernotarRate : 0;
             } else {
-                 newItem.transporteUrbano = nights > 0 ? urbanRate * nights : 0;
+                newItem.transporteUrbano = nights > 0 ? urbanRate * nights : 0;
                 newItem.viaticoPernoctado = (nights > 0 && aplicaHotel) ? (pernoctadoRate * nights) : 0;
                 newItem.viaticosSinPernotar = (nights === 0 && stayDays > 0 && !aplicaHotel) ? sinPernotarRate : 0;
                 newItem.alimentacion = aplicaAlimentacion ? foodRate * stayDays : 0;
@@ -517,6 +510,3 @@ export function ViaticosForm(props: Partial<ViaticosFormProps>) {
     </React.Suspense>
   );
 }
-
-
-    
