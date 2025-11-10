@@ -23,10 +23,10 @@ export default function ViaticosStartPage() {
     const router = useRouter();
     const [ambito, setAmbito] = useState('intermunicipal');
     const [transporteUrbano, setTransporteUrbano] = useState('');
-    const [alimentacion, setAlimentacion] = useState('');
     const [aplicaHotel, setAplicaHotel] = useState(false);
     const [transportePrincipal, setTransportePrincipal] = useState('terrestre');
     const [aplicaAlimentacion, setAplicaAlimentacion] = useState(false);
+    const [aplicaTransporteUrbano, setAplicaTransporteUrbano] = useState(false);
     
     const handleContinue = () => {
         const queryParams = new URLSearchParams({
@@ -34,7 +34,7 @@ export default function ViaticosStartPage() {
             transportePrincipal,
         });
 
-        if (transporteUrbano) {
+        if (aplicaTransporteUrbano && transporteUrbano) {
             queryParams.set('transporteUrbano', transporteUrbano);
         }
         
@@ -44,8 +44,6 @@ export default function ViaticosStartPage() {
 
         if (aplicaAlimentacion) {
             queryParams.set('aplicaAlimentacion', 'true');
-            // Como ya no se selecciona ciudad, podemos pasar un valor genérico o ninguno.
-            // Para este caso, no pasaremos 'alimentacion' si no hay selección explícita.
         }
         
         router.push(`/financiera/viaticos?${queryParams.toString()}`);
@@ -92,35 +90,37 @@ export default function ViaticosStartPage() {
                         </RadioGroup>
                     </div>
 
-                    <div className="space-y-3">
+                    <div className="space-y-4">
                         <div className="flex items-center gap-2">
                             <DollarSign className="h-5 w-5 text-primary" />
                             <Label className="font-semibold text-sm">Conceptos Adicionales</Label>
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 items-start">
-                            <div className="space-y-1">
-                                <Label htmlFor="transporte-urbano" className="text-xs flex items-center gap-1.5"><Bus className="h-4 w-4"/>Transporte Urbano (Opcional)</Label>
-                                <Select value={transporteUrbano} onValueChange={setTransporteUrbano}>
-                                    <SelectTrigger id="transporte-urbano"><SelectValue placeholder="Seleccionar ciudad..." /></SelectTrigger>
-                                    <SelectContent>
-                                        <ScrollArea className="h-72">
-                                            {municipiosDisponibles.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                                        </ScrollArea>
-                                    </SelectContent>
-                                </Select>
+                        <div className="p-4 border rounded-lg space-y-4">
+                             <div className="flex items-center justify-between">
+                                <Label htmlFor="aplica-transporte-urbano" className="flex items-center gap-2 cursor-pointer"><Bus className="h-4 w-4"/>¿Aplica Transporte Urbano?</Label>
+                                <Switch id="aplica-transporte-urbano" checked={aplicaTransporteUrbano} onCheckedChange={setAplicaTransporteUrbano} />
                             </div>
-                           
-                             <div className="flex items-center space-x-6 pt-7">
-                                 <div className="flex items-center space-x-2">
-                                    <Switch id="aplica-hotel" checked={aplicaHotel} onCheckedChange={setAplicaHotel} />
-                                    <Label htmlFor="aplica-hotel" className="text-xs flex items-center gap-1.5 cursor-pointer"><Building className="h-4 w-4"/>¿Aplica Hotel?</Label>
+                             {aplicaTransporteUrbano && (
+                                <div className="pl-6">
+                                     <Select value={transporteUrbano} onValueChange={setTransporteUrbano}>
+                                        <SelectTrigger><SelectValue placeholder="Seleccionar ciudad..." /></SelectTrigger>
+                                        <SelectContent>
+                                            <ScrollArea className="h-72">
+                                                {municipiosDisponibles.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                                            </ScrollArea>
+                                        </SelectContent>
+                                    </Select>
                                 </div>
-                                 <div className="flex items-center space-x-2">
-                                    <Switch id="aplica-alimentacion" checked={aplicaAlimentacion} onCheckedChange={setAplicaAlimentacion} />
-                                    <Label htmlFor="aplica-alimentacion" className="text-xs flex items-center gap-1.5 cursor-pointer"><Utensils className="h-4 w-4"/>¿Aplica Alimentación?</Label>
-                                </div>
+                            )}
+                             <div className="flex items-center justify-between">
+                                <Label htmlFor="aplica-alimentacion" className="flex items-center gap-2 cursor-pointer"><Utensils className="h-4 w-4"/>¿Aplica Alimentación?</Label>
+                                <Switch id="aplica-alimentacion" checked={aplicaAlimentacion} onCheckedChange={setAplicaAlimentacion} />
                             </div>
-                         </div>
+                             <div className="flex items-center justify-between">
+                                <Label htmlFor="aplica-hotel" className="flex items-center gap-2 cursor-pointer"><Building className="h-4 w-4"/>¿Aplica Hotel?</Label>
+                                <Switch id="aplica-hotel" checked={aplicaHotel} onCheckedChange={setAplicaHotel} />
+                            </div>
+                        </div>
                     </div>
 
 
@@ -153,3 +153,4 @@ export default function ViaticosStartPage() {
         </div>
     );
 }
+
