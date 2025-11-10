@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -219,7 +220,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     readOnly?: boolean;
     ambito: string;
     transporteUrbanoConfig: string | null;
-    alimentacionConfig: boolean;
+    aplicaAlimentacion: boolean;
     aplicaHotel: boolean;
 }) {
     const router = useRouter();
@@ -306,7 +307,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
 
         if (startDate && endDate && isValid(startDate) && isValid(endDate) && endDate >= startDate) {
             nights = differenceInCalendarDays(endDate, startDate);
-            stayDays = nights + 1; // Stay days is always nights + 1
+            stayDays = nights + 1;
         }
         
         let urbanRate = 0;
@@ -317,12 +318,13 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         newItem.transporteUrbano = urbanRate * stayDays;
         
         let foodRate = 0;
-        if (alimentacionConfig) {
+        if (aplicaAlimentacion) {
             const rateData = alimentacionData.find(d => d.ciudad === 'MUNICIPIOS');
             foodRate = rateData?.valorDiario || 30000;
+            newItem.alimentacion = foodRate * stayDays;
+        } else {
+            newItem.alimentacion = 0;
         }
-        newItem.alimentacion = foodRate * stayDays;
-
 
         let transportRate = 0;
         if (item.origen && item.destino) {
@@ -350,7 +352,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
 
     setValue('items', updatedItems, { shouldDirty: true });
     toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
-}, [getValues, setValue, toast, aplicaHotel, alimentacionConfig, transporteUrbanoConfig]);
+}, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion, transporteUrbanoConfig]);
 
     const handleAddTramo = () => {
         const lastItem = fields.length > 0 ? fields[fields.length - 1] : null;
@@ -394,7 +396,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         const query = new URLSearchParams({
             ambito,
             transporteUrbano: transporteUrbanoConfig || '',
-            aplicaAlimentacion: String(alimentacionConfig),
+            aplicaAlimentacion: String(aplicaAlimentacion),
             aplicaHotel: String(aplicaHotel),
         });
         router.push(`/financiera?${query.toString()}`);
@@ -512,3 +514,5 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         </FormProvider>
     );
 }
+
+    
