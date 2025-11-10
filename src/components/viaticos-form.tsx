@@ -213,7 +213,7 @@ const TotalDisplay = () => {
   );
 };
 
-export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnly, ambito, transporteUrbanoConfig, alimentacionConfig, aplicaHotel }: {
+export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnly, ambito, transporteUrbanoConfig, aplicaAlimentacion, aplicaHotel }: {
     initialData?: Partial<ViaticosData>;
     onSubmit?: (data: ViaticosData) => Promise<void>;
     isLoading?: boolean;
@@ -308,6 +308,8 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         if (startDate && endDate && isValid(startDate) && isValid(endDate) && endDate >= startDate) {
             nights = differenceInCalendarDays(endDate, startDate);
             stayDays = nights + 1;
+        } else if (startDate && isValid(startDate)) {
+            stayDays = 1; // At least one day if start date is valid
         }
         
         let urbanRate = 0;
@@ -514,5 +516,3 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         </FormProvider>
     );
 }
-
-    
