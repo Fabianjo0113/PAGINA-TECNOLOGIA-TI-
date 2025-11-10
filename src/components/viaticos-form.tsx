@@ -314,14 +314,16 @@ const handleCalculateTotals = useCallback(() => {
         }
 
         let urbanRate = 0;
-        if (transporteUrbanoConfig && item.destino) {
-            urbanRate = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === transporteUrbanoConfig.toUpperCase())?.valorDiario || 10000;
+        if (transporteUrbanoConfig) {
+            const rateData = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === transporteUrbanoConfig.toUpperCase());
+            urbanRate = rateData?.valorDiario || 10000; // Default a 10000 si no se encuentra
         }
         newItem.transporteUrbano = urbanRate * stayDays;
 
         let foodRate = 0;
-        if (alimentacionConfig && item.destino) {
-            foodRate = alimentacionData.find(d => d.ciudad.toUpperCase() === alimentacionConfig.toUpperCase())?.valorDiario || 30000;
+        // La lógica para la alimentación ahora depende solo de si la opción fue marcada, no de una ciudad específica.
+        if (alimentacionConfig) { // 'alimentacionConfig' ahora es un booleano (true/false)
+             foodRate = alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 30000;
         }
         newItem.alimentacion = foodRate * (stayDays + (isSameDay(startDate!, endDate!) ? 1 : 0) );
         if (index === currentItems.length - 1 && isSameDay(startDate!, endDate!)) {
