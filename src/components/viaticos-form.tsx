@@ -25,7 +25,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFoo
 import { Separator } from './ui/separator';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ScrollArea } from './ui/scroll-area';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { SignatureField } from './signature-field';
 import { Label } from './ui/label';
 import { Switch } from './ui/switch';
@@ -219,14 +219,11 @@ interface ViaticosFormProps {
     onSubmit?: (data: ViaticosData) => Promise<void>;
     isLoading?: boolean;
     readOnly?: boolean;
-    ambito: string;
-    transporteUrbanoConfig: string | null;
-    aplicaAlimentacion: boolean;
-    aplicaHotel: boolean;
 }
 
-export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnly, ambito, transporteUrbanoConfig, aplicaAlimentacion, aplicaHotel }: ViaticosFormProps) {
+export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnly }: ViaticosFormProps) {
     const router = useRouter();
+    const searchParams = useSearchParams();
 
     const form = useForm<ViaticosData>({
         resolver: zodResolver(ViaticosDataSchema),
@@ -239,6 +236,12 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     const { toast } = useToast();
     const [isSearching, setIsSearching] = useState(false);
     
+    const [aplicaAlimentacion, setAplicaAlimentacion] = useState(initialData?.items?.some(i => i.alimentacion > 0) || false);
+    const [aplicaHotel, setAplicaHotel] = useState(initialData?.items?.some(i => i.viaticoPernoctado > 0) || false);
+
+    const ambito = searchParams.get('ambito') || 'intermunicipal';
+    const transporteUrbanoConfig = searchParams.get('transporteUrbano');
+
     const ciudadesPrincipales = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN DE BOLIVAR', 'MAGANGUE', 'BOGOTA'];
     
     const allLocationsOptions = useMemo(() => {
@@ -298,6 +301,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     
     const handleCalculateTotals = useCallback(() => {
         const currentItems = getValues('items');
+        const ciudadOrigenGeneral = getValues('ciudadMunicipio');
         if (!currentItems || currentItems.length === 0) return;
     
         const updatedItems = currentItems.map(item => {
@@ -310,13 +314,17 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     
             if (startDate && endDate && isValid(startDate) && isValid(endDate) && endDate >= startDate) {
                 nights = differenceInCalendarDays(endDate, startDate);
-                stayDays = nights + 1; // Un viaje de un día (misma fecha de salida y retorno) debe contar como 1 día.
+                stayDays = nights + (isSameDay(startDate, endDate) ? 1 : 1);
             } else if (startDate && isValid(startDate)) {
                 stayDays = 1;
             }
             
+            const isReturnTrip = item.destino?.toUpperCase() === ciudadOrigenGeneral?.toUpperCase();
+
+            // Calculate payment blocks of 2 days
             const paymentBlocks = Math.ceil(stayDays / 2);
     
+            // Urban Transport
             let urbanRate = 0;
             if (transporteUrbanoConfig) {
                 const rateData = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === transporteUrbanoConfig.toUpperCase());
@@ -324,33 +332,37 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             }
             newItem.transporteUrbano = urbanRate * paymentBlocks;
             
-            let foodRate = 0;
-            if (aplicaAlimentacion) {
+            // Food
+            newItem.alimentacion = 0;
+            if (aplicaAlimentacion && !isReturnTrip) {
                 const foodRateData = alimentacionData.find(d => d.ciudad === 'MUNICIPIOS');
-                foodRate = foodRateData?.valorDiario || 30000;
+                newItem.alimentacion = (foodRateData?.valorDiario || 30000) * paymentBlocks;
             }
-            newItem.alimentacion = foodRate * paymentBlocks;
             
+            // Intermunicipal Transport & Viaticos
             let transportRate = 0;
+            let pernoctadoRate = 0;
+            let sinPernotarRate = 0;
+            
             if (item.origen && item.destino) {
                 const rates = getViaticoRates(item.origen, item.destino);
                 if (rates) {
-                    transportRate = (rates[2] || 0) / 2;
+                    transportRate = (rates[2] || 0) / 2; // Half for one way
+                    pernoctadoRate = rates[0] || 0;
+                    sinPernotarRate = rates[1] || 0;
                 }
             }
             newItem.transporteIntermunicipal = transportRate;
     
-            let pernoctadoRate = 0;
-            let sinPernotarRate = 0;
-            if (item.origen && item.destino) {
-                const rates = getViaticoRates(item.origen, item.destino);
-                if (rates) {
-                    [pernoctadoRate, sinPernotarRate] = [rates[0] || 0, rates[1] || 0];
-                }
+            // Viatics based on stay duration and if it's a return trip
+            if (isReturnTrip) {
+                newItem.viaticoPernoctado = 0;
+                newItem.viaticosSinPernotar = sinPernotarRate;
+                newItem.alimentacion = 0; // No food on return trip
+            } else {
+                newItem.viaticoPernoctado = (nights > 0 && aplicaHotel) ? (pernoctadoRate * nights) : 0;
+                newItem.viaticosSinPernotar = (nights === 0 && stayDays > 0) ? sinPernotarRate : 0;
             }
-            
-            newItem.viaticoPernoctado = (nights > 0 && aplicaHotel) ? (pernoctadoRate * nights) : 0;
-            newItem.viaticosSinPernotar = (nights === 0 && stayDays > 0) ? sinPernotarRate : 0;
     
             return newItem;
         });
@@ -396,12 +408,6 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             onSubmit(data);
         }
     };
-    
-    useEffect(() => {
-        if (transporteUrbanoConfig && fields.length > 0) {
-            setValue('items.0.destino', transporteUrbanoConfig);
-        }
-    }, [transporteUrbanoConfig, fields, setValue]);
 
     return (
         <FormProvider {...form}>
@@ -464,7 +470,19 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                  <Card>
                     <CardHeader>
                         <CardTitle>Itinerario y Costos</CardTitle>
-                        <CardDescription>Detalla los tramos del viaje y luego presiona "Calcular Totales".</CardDescription>
+                        <CardDescription>Detalla los tramos del viaje. Presiona "Calcular Totales" para estimar los costos.</CardDescription>
+                         {!readOnly && (
+                            <div className="flex flex-wrap gap-4 pt-4">
+                                <div className="flex items-center space-x-2">
+                                    <Switch id="aplica-alimentacion-form" checked={aplicaAlimentacion} onCheckedChange={setAplicaAlimentacion} />
+                                    <Label htmlFor="aplica-alimentacion-form">¿Aplica Alimentación?</Label>
+                                </div>
+                                <div className="flex items-center space-x-2">
+                                    <Switch id="aplica-hotel-form" checked={aplicaHotel} onCheckedChange={setAplicaHotel} />
+                                    <Label htmlFor="aplica-hotel-form">¿Aplica Hotel/Pernoctado?</Label>
+                                </div>
+                            </div>
+                        )}
                     </CardHeader>
                     <CardContent className="space-y-4">
                         {fields.map((field, index) => <ItineraryItem key={field.id} index={index} remove={remove} readOnly={!!readOnly} allLocationsOptions={allLocationsOptions}/>)}
@@ -513,3 +531,13 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         </FormProvider>
     );
 }
+
+// Wrapper component to handle Suspense for searchParams
+export default function ViaticosFormWrapper(props: ViaticosFormProps) {
+  return (
+    <React.Suspense fallback={<div>Cargando configuración...</div>}>
+      <ViaticosForm {...props} />
+    </React.Suspense>
+  );
+}
+
