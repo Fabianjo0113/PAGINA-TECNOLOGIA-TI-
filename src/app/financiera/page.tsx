@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useMemo } from 'react';
@@ -9,8 +8,9 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ArrowRight, Plane, Building2 } from 'lucide-react';
+import { viaticosData } from '@/lib/viaticos-data';
 
-const transporteUrbanoOptions = [
+const ciudadesPrincipales = [
     { value: "CARTAGENA", label: "Cartagena" },
     { value: "BARRANQUILLA", label: "Barranquilla" },
     { value: "SANTA MARTA", label: "Santa Marta" },
@@ -21,6 +21,11 @@ const transporteUrbanoOptions = [
     { value: "BOGOTA", label: "Bogotá" },
 ];
 
+const todosLosMunicipios = [...new Set(viaticosData.map(item => item.municipio))]
+    .sort()
+    .map(municipio => ({ value: municipio.toUpperCase(), label: municipio }));
+
+
 export default function FinancieraPage() {
     const router = useRouter();
     const [ambito, setAmbito] = useState('intermunicipal');
@@ -29,6 +34,10 @@ export default function FinancieraPage() {
     const [aplicaAlimentacion, setAplicaAlimentacion] = useState(false);
     const [aplicaHotel, setAplicaHotel] = useState(false);
     
+    const transporteUrbanoOptions = useMemo(() => {
+        return ambito === 'intermunicipal' ? todosLosMunicipios : ciudadesPrincipales;
+    }, [ambito]);
+
     const handleContinue = () => {
         const params = new URLSearchParams();
         params.set('ambito', ambito);
