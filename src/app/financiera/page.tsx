@@ -42,9 +42,10 @@ export default function ViaticosStartPage() {
             queryParams.set('aplicaHotel', 'true');
         }
 
-        if (aplicaAlimentacion && alimentacion) {
+        if (aplicaAlimentacion) {
             queryParams.set('aplicaAlimentacion', 'true');
-            queryParams.set('alimentacion', alimentacion);
+            // Como ya no se selecciona ciudad, podemos pasar un valor genérico o ninguno.
+            // Para este caso, no pasaremos 'alimentacion' si no hay selección explícita.
         }
         
         router.push(`/financiera/viaticos?${queryParams.toString()}`);
@@ -119,19 +120,6 @@ export default function ViaticosStartPage() {
                                     <Label htmlFor="aplica-alimentacion" className="text-xs flex items-center gap-1.5 cursor-pointer"><Utensils className="h-4 w-4"/>¿Aplica Alimentación?</Label>
                                 </div>
                             </div>
-                            {aplicaAlimentacion && (
-                                <div className="space-y-1 md:col-span-2">
-                                    <Label htmlFor="alimentacion-ciudad" className="text-xs">Ciudad de Alimentación</Label>
-                                    <Select value={alimentacion} onValueChange={setAlimentacion}>
-                                        <SelectTrigger id="alimentacion-ciudad"><SelectValue placeholder="Seleccionar ciudad para alimentación..." /></SelectTrigger>
-                                        <SelectContent>
-                                            <ScrollArea className="h-72">
-                                                {municipiosDisponibles.map(c => <SelectItem key={`alimentacion-${c}`} value={c}>{c}</SelectItem>)}
-                                            </ScrollArea>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                            )}
                          </div>
                     </div>
 
