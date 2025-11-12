@@ -294,62 +294,56 @@ function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnl
         }
     };
     
-    const handleCalculateTotals = useCallback(() => {
-        const currentItems = getValues('items');
-        const ciudadOrigenGeneral = getValues('ciudadMunicipio');
-        if (!currentItems || currentItems.length === 0) return;
+   const handleCalculateTotals = useCallback(() => {
+    const currentItems = getValues('items');
+    const ciudadOrigenGeneral = getValues('ciudadMunicipio');
+    if (!currentItems || currentItems.length === 0) return;
 
-        const updatedItems = currentItems.map(item => {
-            let newItem = { ...item };
-            let nights = 0;
+    const updatedItems = currentItems.map(item => {
+        let newItem = { ...item };
+        let nights = 0;
 
-            const startDate = item.fechaSalida ? new Date(item.fechaSalida) : null;
-            const endDate = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
+        const startDate = item.fechaSalida ? new Date(item.fechaSalida) : null;
+        const endDate = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
 
-            if (startDate && endDate && isValid(startDate) && isValid(endDate) && endDate >= startDate) {
-                nights = differenceInCalendarDays(endDate, startDate);
+        if (startDate && endDate && isValid(startDate) && isValid(endDate) && endDate > startDate) {
+            nights = differenceInCalendarDays(endDate, startDate);
+        }
+        
+        const isReturnTrip = item.destino?.toUpperCase() === ciudadOrigenGeneral?.toUpperCase();
+
+        let transportRate = 0;
+        let pernoctadoRate = 0;
+        let sinPernotarRate = 0;
+        
+        if (item.origen && item.destino) {
+            const rates = getViaticoRates(item.origen, item.destino);
+            if (rates) {
+                transportRate = rates[2] || 0;
+                pernoctadoRate = rates[0] || 0;
+                sinPernotarRate = rates[1] || 0;
             }
-            
-            const isReturnTrip = item.destino?.toUpperCase() === ciudadOrigenGeneral?.toUpperCase();
+        }
+        
+        const urbanRateData = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === item.destino?.toUpperCase());
+        const urbanRate = urbanRateData?.valorDiario || 10000;
+        
+        const foodRateData = alimentacionData.find(d => ciudadesPrincipales.includes(item.destino?.toUpperCase() || '')) || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS');
+        const foodRate = foodRateData?.valorDiario || 30000;
 
-            let transportRate = 0;
-            let pernoctadoRate = 0;
-            let sinPernotarRate = 0;
-            
-            if (item.origen && item.destino) {
-                const rates = getViaticoRates(item.origen, item.destino);
-                if (rates) {
-                    transportRate = (rates[2] || 0) / 2;
-                    pernoctadoRate = rates[0] || 0;
-                    sinPernotarRate = rates[1] || 0;
-                }
-            }
-            newItem.transporteIntermunicipal = transportRate;
+        // Apply rules
+        newItem.transporteIntermunicipal = isReturnTrip ? transportRate / 2 : transportRate;
+        newItem.viaticoPernoctado = (nights > 0 && aplicaHotel) ? pernoctadoRate * nights : 0;
+        newItem.viaticosSinPernotar = isReturnTrip && !aplicaHotel ? sinPernotarRate : 0;
+        newItem.transporteUrbano = isReturnTrip ? 0 : (nights > 0 ? urbanRate * nights : 0);
+        newItem.alimentacion = isReturnTrip ? 0 : (aplicaAlimentacion && nights > 0 ? foodRate * nights : 0);
 
-            const urbanRateData = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === item.destino?.toUpperCase());
-            const urbanRate = urbanRateData?.valorDiario || 10000;
-            
-            const foodRateData = alimentacionData.find(d => ciudadesPrincipales.includes(item.destino?.toUpperCase() || '')) || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS');
-            const foodRate = foodRateData?.valorDiario || 30000;
-            
-            if (isReturnTrip) {
-                newItem.transporteUrbano = 0;
-                newItem.alimentacion = 0; // No food allowance on return trip
-                newItem.viaticoPernoctado = 0;
-                newItem.viaticosSinPernotar = sinPernotarRate; // Only non-overnight allowance applies on return
-            } else {
-                newItem.transporteUrbano = nights > 0 ? urbanRate * nights : 0;
-                newItem.viaticoPernoctado = (nights > 0 && aplicaHotel) ? (pernoctadoRate * nights) : 0;
-                newItem.viaticosSinPernotar = 0; // Does not apply if not return trip (handled by pernoctado)
-                newItem.alimentacion = aplicaAlimentacion && nights > 0 ? foodRate * nights : 0;
-            }
+        return newItem;
+    });
 
-            return newItem;
-        });
-
-        setValue('items', updatedItems, { shouldDirty: true });
-        toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
-    }, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion]);
+    setValue('items', updatedItems, { shouldDirty: true });
+    toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
+}, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion]);
 
     const handleAddTramo = () => {
         const lastItem = fields.length > 0 ? fields[fields.length - 1] : null;
@@ -451,16 +445,6 @@ function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnl
                     <CardHeader>
                         <CardTitle>Itinerario y Costos</CardTitle>
                         <CardDescription>Detalla los tramos del viaje. Presiona "Calcular Totales" para estimar los costos.</CardDescription>
-                         <div className="flex flex-col sm:flex-row gap-4 pt-2">
-                             <div className="flex items-center space-x-2">
-                                <Switch id="aplica-alimentacion" checked={aplicaAlimentacion} onCheckedChange={setAplicaAlimentacion} disabled={readOnly} />
-                                <Label htmlFor="aplica-alimentacion">¿Aplica Alimentación?</Label>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                                <Switch id="aplica-hotel" checked={aplicaHotel} onCheckedChange={setAplicaHotel} disabled={readOnly}/>
-                                <Label htmlFor="aplica-hotel">¿Aplica Hotel/Pernoctado?</Label>
-                            </div>
-                        </div>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         {fields.map((field, index) => <ItineraryItem key={field.id} index={index} remove={remove} readOnly={!!readOnly} allLocationsOptions={allLocationsOptions}/>)}
