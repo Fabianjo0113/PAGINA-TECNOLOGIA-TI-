@@ -302,16 +302,12 @@ function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnl
         const updatedItems = currentItems.map(item => {
             let newItem = { ...item };
             let nights = 0;
-            let stayDays = 0;
 
             const startDate = item.fechaSalida ? new Date(item.fechaSalida) : null;
             const endDate = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
 
             if (startDate && endDate && isValid(startDate) && isValid(endDate) && endDate >= startDate) {
                 nights = differenceInCalendarDays(endDate, startDate);
-                stayDays = nights + 1;
-            } else if (startDate && isValid(startDate)) {
-                stayDays = 1;
             }
             
             const isReturnTrip = item.destino?.toUpperCase() === ciudadOrigenGeneral?.toUpperCase();
@@ -340,11 +336,11 @@ function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnl
                 newItem.transporteUrbano = 0;
                 newItem.alimentacion = 0; // No food allowance on return trip
                 newItem.viaticoPernoctado = 0;
-                newItem.viaticosSinPernotar = !aplicaHotel ? sinPernotarRate : 0;
+                newItem.viaticosSinPernotar = sinPernotarRate; // Only non-overnight allowance applies on return
             } else {
                 newItem.transporteUrbano = nights > 0 ? urbanRate * nights : 0;
                 newItem.viaticoPernoctado = (nights > 0 && aplicaHotel) ? (pernoctadoRate * nights) : 0;
-                newItem.viaticosSinPernotar = (nights === 0 && stayDays > 0 && !aplicaHotel) ? sinPernotarRate : 0;
+                newItem.viaticosSinPernotar = 0; // Does not apply if not return trip (handled by pernoctado)
                 newItem.alimentacion = aplicaAlimentacion && nights > 0 ? foodRate * nights : 0;
             }
 
@@ -455,6 +451,16 @@ function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnl
                     <CardHeader>
                         <CardTitle>Itinerario y Costos</CardTitle>
                         <CardDescription>Detalla los tramos del viaje. Presiona "Calcular Totales" para estimar los costos.</CardDescription>
+                         <div className="flex flex-col sm:flex-row gap-4 pt-2">
+                             <div className="flex items-center space-x-2">
+                                <Switch id="aplica-alimentacion" checked={aplicaAlimentacion} onCheckedChange={setAplicaAlimentacion} disabled={readOnly} />
+                                <Label htmlFor="aplica-alimentacion">¿Aplica Alimentación?</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                                <Switch id="aplica-hotel" checked={aplicaHotel} onCheckedChange={setAplicaHotel} disabled={readOnly}/>
+                                <Label htmlFor="aplica-hotel">¿Aplica Hotel/Pernoctado?</Label>
+                            </div>
+                        </div>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         {fields.map((field, index) => <ItineraryItem key={field.id} index={index} remove={remove} readOnly={!!readOnly} allLocationsOptions={allLocationsOptions}/>)}
