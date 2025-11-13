@@ -1,10 +1,9 @@
-
 "use client";
 
 import React from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { InventarioProductoSchema, type InventarioProductoData } from '@/lib/schema';
+import { InventarioProductoFormSchema, type InventarioProductoFormValues } from '@/lib/schema';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -15,7 +14,7 @@ import { Textarea } from './ui/textarea';
 import Image from 'next/image';
 
 interface InventarioProductoFormProps {
-    onSubmit: (data: InventarioProductoData) => Promise<void>;
+    onSubmit: (data: InventarioProductoFormValues) => Promise<void>;
     isLoading?: boolean;
     className?: string;
 }
@@ -30,8 +29,8 @@ const categories = [
 ];
 
 export function InventarioProductoForm({ onSubmit, isLoading = false, className }: InventarioProductoFormProps) {
-    const form = useForm<InventarioProductoData>({
-        resolver: zodResolver(InventarioProductoSchema),
+    const form = useForm<InventarioProductoFormValues>({
+        resolver: zodResolver(InventarioProductoFormSchema),
         defaultValues: {
             nombre: '',
             description: '',

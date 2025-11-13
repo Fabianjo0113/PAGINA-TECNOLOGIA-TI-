@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useInventory, InventoryProvider } from "@/contexts/inventory-context";
@@ -16,9 +17,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Label } from "@/components/ui/label";
-import type { ProductData, StockMovementData, InventarioProductoData } from "@/lib/schema";
+import type { StockMovementData, InventarioEquipoData, InventarioProductoFormValues } from "@/lib/schema";
 import { InventarioProductoForm } from "@/components/inventario-producto-form";
-import { saveProduct, importStockMovements, getInventarioEquipos, saveInventarioEquipo } from '@/lib/actions';
+import { saveInventarioEquipo, importStockMovements, getInventarioEquipos } from '@/lib/actions';
 import Papa from 'papaparse';
 import { saveAs } from 'file-saver';
 import { Progress } from "@/components/ui/progress";
@@ -31,7 +32,7 @@ interface SalvagedItem {
     observaciones: string;
 }
 
-interface ProductWithQuantity extends InventarioProductoData {
+interface ProductWithQuantity extends InventarioEquipoData {
   id: string;
   quantity: number;
 }
@@ -115,7 +116,7 @@ function SalvageStockComponent() {
         );
     }, [products, productSearchTerm]);
 
-    const handleSaveNewProduct = async (data: InventarioProductoData) => {
+    const handleSaveNewProduct = async (data: InventarioProductoFormValues) => {
         setIsSavingNewProduct(true);
         const result = await saveInventarioEquipo({ ...data, origen: 'Laboratorio' });
         if (result.id) {
@@ -169,19 +170,20 @@ function SalvageStockComponent() {
                 const inventoryByCode = new Map(inventory.map(p => [p.codigo, p.id]));
                 
                 const movementsToCreate: Omit<StockMovementData, 'id'>[] = [];
-                const productsToCreate: InventarioProductoData[] = [];
+                const productsToCreate: InventarioEquipoData[] = [];
                 const productsToUpdate: {id: string, stock: number}[] = [];
 
                 for(const row of results.data) {
                     const stock = parseInt(row.stock, 10);
                     if (isNaN(stock) || stock <= 0) continue;
 
-                    let productId = row.codigo ? inventoryByCode.get(row.codigo) : undefined;
+                    const code = row.codigo?.trim().toLowerCase();
+                    let productId = code ? inventoryByCode.get(code) : undefined;
                     
                     if (productId) { // Product exists
                         productsToUpdate.push({ id: productId, stock });
                     } else { // Product needs to be created
-                         const newProduct: InventarioProductoData = {
+                         const newProduct: InventarioEquipoData = {
                             nombre: row.nombre,
                             description: row.description || '',
                             stock: 0, // Will be updated by movement

@@ -635,19 +635,25 @@ export const EncuestaPreguntaSchema = z.object({
 });
 export type EncuestaPreguntaData = z.infer<typeof EncuestaPreguntaSchema>;
 
-export const InventarioProductoSchema = z.object({
-    id: z.string().optional(),
+export const InventarioProductoFormSchema = z.object({
     nombre: z.string().min(1, "El nombre es requerido."),
     description: z.string().optional().default(''),
     categoria: z.string().optional().default(''),
     codigo: z.string().optional().default(''),
     stock: z.coerce.number().int().nonnegative("El stock no puede ser negativo.").default(0),
-    precioCompra: z.coerce.number().nonnegative("El precio no puede ser negativo.").optional().default(0),
     servitag: z.string().optional().default(''),
     numeroActivo: z.string().optional().default(''),
     condition: z.enum(['Nuevo', 'Reacondicionado']).optional().default('Reacondicionado'),
-    imageUrls: z.array(z.string().url().or(z.literal(''))).optional().default([]),
+    imageUrls: z.array(z.string().url({ message: "URL inválida" }).or(z.literal(''))).optional().default([]),
+});
+export type InventarioProductoFormValues = z.infer<typeof InventarioProductoFormSchema>;
+
+
+export const InventarioProductoSchema = InventarioProductoFormSchema.extend({
+    id: z.string().optional(),
+    precioCompra: z.coerce.number().nonnegative("El precio no puede ser negativo.").optional().default(0),
     createdAt: z.union([z.date(), z.string()]).optional(),
+    origen: z.enum(['Compra', 'Laboratorio', 'Otro']).optional().default('Compra'),
 });
 export type InventarioProductoData = z.infer<typeof InventarioProductoSchema>;
 
