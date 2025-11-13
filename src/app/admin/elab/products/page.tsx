@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useEffect, useState, useRef } from 'react';
@@ -80,7 +81,6 @@ export default function AdminProductsPage() {
 
      const handleExport = () => {
         const dataToExport = products.map(p => ({
-            'codigo': p.codigo || '',
             'nombre': p.name,
             'descripcion': p.description,
             'precio': p.price,
