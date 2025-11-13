@@ -1,6 +1,6 @@
 "use client";
 
-import { useInventory, InventoryProvider } from "@/contexts/inventory-context";
+import { useInventory } from "@/contexts/inventory-context";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -18,7 +18,6 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Label } from "@/components/ui/label";
 import type { ProductData, RemisionData } from "@/lib/schema";
 import { getSuppliers, saveSupplier } from '@/lib/actions/suppliers';
-import { saveRemision } from '@/lib/actions/remisiones';
 import { getUserProfile } from "@/lib/actions/users";
 import { Combobox } from "@/components/ui/combobox";
 import { SupplierForm, type SupplierFormValues } from "@/components/supplier-form";
@@ -119,13 +118,13 @@ export default function ReturnsComponent() {
     const returnMovements = useMemo(() => 
         (movements || [])
             .filter(m => m.type === 'out' && m.observaciones?.startsWith('Devolución a proveedor'))
-            .map(m => ({ ...m, productName: products.find(p => p.id === m.productId)?.name || 'Producto no encontrado' }))
+            .map(m => ({ ...m, productName: products.find(p => p.id === m.productId)?.nombre || 'Producto no encontrado' }))
             .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),
         [movements, products]
     );
     
     const handleAddProductToReturn = (product: ProductWithQuantity) => {
-        if (product.stock <= 0) {
+        if (!product.stock || product.stock <= 0) {
             toast({ title: 'Sin Stock', description: 'No puedes devolver un producto sin stock.', variant: 'destructive'});
             return;
         }
@@ -142,7 +141,7 @@ export default function ReturnsComponent() {
             } else {
                 return [...prev, {
                     productId: product.id,
-                    productName: product.name,
+                    productName: product.name || 'Producto sin nombre',
                     productCode: product.codigo,
                     quantity: 1,
                 }];
@@ -293,7 +292,7 @@ export default function ReturnsComponent() {
                                             filteredProductsForSearch.map(p => (
                                                 <div key={p.id} className={cn("flex items-center justify-between p-2 hover:bg-muted/50 text-sm border-b cursor-pointer")} onClick={() => handleAddProductToReturn(p as ProductWithQuantity)}>
                                                     <div><p className="font-semibold">{p.name}</p><p className="text-xs text-muted-foreground">{p.codigo}</p></div>
-                                                    <Badge variant={p.stock > 0 ? "secondary" : "destructive"}>{p.stock} en stock</Badge>
+                                                    <Badge variant={(p.stock || 0) > 0 ? "secondary" : "destructive"}>{p.stock} en stock</Badge>
                                                 </div>
                                             ))
                                         ) : (<div className="p-4 text-center text-sm text-muted-foreground">No se encontraron productos.</div>)}
@@ -335,21 +334,10 @@ export default function ReturnsComponent() {
             </header>
             
             <Card>
-                 <CardHeader>
-                    <CardTitle>Historial de Devoluciones a Proveedores</CardTitle>
-                    <CardDescription>Lista de todos los movimientos de salida por devolución.</CardDescription>
-                </CardHeader>
+                 <CardHeader><CardTitle>Historial de Devoluciones a Proveedores</CardTitle><CardDescription>Lista de todos los movimientos de salida por devolución.</CardDescription></CardHeader>
                 <CardContent>
                     <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Fecha</TableHead>
-                                <TableHead>Producto</TableHead>
-                                <TableHead>Proveedor</TableHead>
-                                <TableHead>Motivo</TableHead>
-                                <TableHead className="text-right">Cantidad Devuelta</TableHead>
-                            </TableRow>
-                        </TableHeader>
+                        <TableHeader><TableRow><TableHead>Fecha</TableHead><TableHead>Producto</TableHead><TableHead>Proveedor</TableHead><TableHead>Motivo</TableHead><TableHead className="text-right">Cantidad Devuelta</TableHead></TableRow></TableHeader>
                         <TableBody>
                             {returnMovements.length > 0 ? (
                                 returnMovements.map(mov => (

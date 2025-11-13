@@ -31,6 +31,8 @@ interface ComboboxProps {
 export function Combobox({ options, value, onChange, placeholder = "Seleccionar...", disabled = false }: ComboboxProps) {
   const [open, setOpen] = React.useState(false)
 
+  const selectedOption = options.find((option) => option.value === value);
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -41,9 +43,7 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
           className="w-full justify-between font-normal"
           disabled={disabled}
         >
-          {value
-            ? options.find((option) => option.value === value)?.label
-            : placeholder}
+          {selectedOption ? selectedOption.label : placeholder}
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
@@ -59,8 +59,9 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
                     key={option.value}
                     value={option.value}
                     onSelect={(currentValue) => {
-                      // Logic corrected here: use the option's value directly
-                      onChange(currentValue === value ? "" : option.value)
+                      // Find the option by value to pass to onChange
+                      const selected = options.find(opt => opt.value.toLowerCase() === currentValue.toLowerCase());
+                      onChange(selected ? selected.value : "")
                       setOpen(false)
                     }}
                   >
