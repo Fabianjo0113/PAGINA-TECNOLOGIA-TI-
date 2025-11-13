@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useInventory, InventoryProvider } from "@/contexts/inventory-context";
@@ -130,17 +129,14 @@ function SalvageStockComponent() {
     };
 
     const handleExport = () => {
-        const dataToExport = stockInMovements.map(mov => ({
-            'Fecha': format(new Date(mov.date), 'dd/MM/yyyy HH:mm'),
-            'Producto': mov.productName,
-            'Observaciones': mov.observaciones,
-            'Cantidad': mov.quantity,
-            'ID Producto': mov.productId,
-        }));
-        
-        const csv = Papa.unparse(dataToExport);
+        const templateHeaders = ['productId', 'quantity', 'observaciones'];
+        const csv = Papa.unparse({
+            fields: templateHeaders,
+            data: [],
+        });
         const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
-        saveAs(blob, 'historial_repuestos_recuperados.csv');
+        saveAs(blob, 'plantilla_importacion_recuperados.csv');
+        toast({ title: "Plantilla de importación descargada", description: "Llena el archivo CSV y úsalo para importar masivamente." });
     };
 
     const handleImportClick = () => {
@@ -216,7 +212,7 @@ function SalvageStockComponent() {
                 </div>
                 <div className="flex w-full sm:w-auto gap-2">
                     <Button onClick={handleImportClick} variant="outline"><FileUp className="mr-2 h-4 w-4"/>Importar</Button>
-                    <Button onClick={handleExport} variant="outline"><FileDown className="mr-2 h-4 w-4"/>Exportar</Button>
+                    <Button onClick={handleExport} variant="outline"><FileDown className="mr-2 h-4 w-4"/>Exportar Plantilla</Button>
                     <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
                      <Dialog open={isModalOpen} onOpenChange={(isOpen) => {
                         if(!isOpen) {
@@ -368,13 +364,5 @@ function SalvageStockComponent() {
               </DialogContent>
             </Dialog>
         </div>
-    );
-}
-
-export default function SalvageStockPage() {
-    return (
-        <InventoryProvider>
-            <SalvageStockComponent />
-        </InventoryProvider>
     );
 }
