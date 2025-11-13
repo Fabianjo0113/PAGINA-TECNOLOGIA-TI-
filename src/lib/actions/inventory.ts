@@ -2,7 +2,7 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { InventarioEquipoSchema, type InventarioEquipoData } from '@/lib/schema';
+import { InventarioEquipoSchema, type InventarioEquipoData, type StockMovementData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, updateDoc, deleteDoc, writeBatch, where, limit, getDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
@@ -281,6 +281,52 @@ export async function findInventarioById(id: string): Promise<(InventarioEquipoD
     } catch (error) {
         console.error("Error fetching inventory by ID:", error);
         return null;
+    }
+}
+
+export async function importStockMovements(movements: Omit<StockMovementData, 'id'>[]): Promise<{ success: boolean; error?: string; count?: number; }> {
+    const batch = writeBatch(db);
+    let count = 0;
+    
+    const productsCollection = collection(db, 'inventario');
+
+    for (const movement of movements) {
+        // Basic validation
+        if (!movement.productId || !movement.quantity || movement.quantity <= 0) {
+            console.warn("Skipping invalid movement for import:", movement);
+            continue;
+        }
+
+        const newMovement: StockMovementData = {
+            ...movement,
+            id: new Date().toISOString() + Math.random(), // This is temporary, will be replaced by Firestore ID
+        };
+        
+        const docRef = doc(productsCollection, movement.productId);
+        const productDoc = await getDoc(docRef);
+
+        if (productDoc.exists()) {
+            const currentStock = productDoc.data().stock || 0;
+            const newStock = currentStock + newMovement.quantity;
+            batch.update(docRef, { stock: newStock });
+            
+            // Note: In a real app, you'd save the movement to a 'movements' collection.
+            // Since the current app uses localStorage for movements, we can't add to it from the server.
+            // This action will just update the stock.
+            count++;
+        } else {
+            console.warn(`Product with ID ${movement.productId} not found. Skipping stock movement.`);
+        }
+    }
+
+    try {
+        await batch.commit();
+        revalidatePath('/inventario');
+        revalidatePath('/inventario-admin/salidas');
+        return { success: true, count };
+    } catch (error: any) {
+        console.error("Error importing stock movements:", error);
+        return { success: false, error: error.message };
     }
 }
 

@@ -2,7 +2,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
-import { getInventarioEquipos } from '@/lib/actions';
+import { getInventarioEquipos, getStockMovements } from '@/lib/actions';
 import type { InventarioEquipoData, StockMovementData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
 
@@ -12,6 +12,7 @@ interface InventoryContextType {
   loading: boolean;
   addStockMovement: (movement: Omit<StockMovementData, 'id'>) => void;
   refreshProducts: () => void;
+  refreshMovements: () => void;
 }
 
 const InventoryContext = createContext<InventoryContextType | undefined>(undefined);
@@ -34,8 +35,9 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  useEffect(() => {
-    fetchProducts();
+  const fetchMovements = useCallback(async () => {
+    // In a real app, this would fetch from Firestore.
+    // We continue using localStorage for this example's scope.
     try {
       const storedMovements = localStorage.getItem('stockMovements');
       if (storedMovements) {
@@ -44,7 +46,12 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       console.error("Could not parse stock movements from local storage", e);
     }
-  }, [fetchProducts]);
+  }, []);
+
+  useEffect(() => {
+    fetchProducts();
+    fetchMovements();
+  }, [fetchProducts, fetchMovements]);
 
   useEffect(() => {
     try {
@@ -70,6 +77,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     loading,
     addStockMovement,
     refreshProducts: fetchProducts,
+    refreshMovements: fetchMovements,
   };
 
   return (
