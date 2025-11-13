@@ -14,7 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { saveInventarioEquipo, updateInventarioEquipo, getInventarioEquipos as fetchInventarioEquipos } from '@/lib/actions/inventory';
 import { Loader2, Save, PlusCircle, Trash2, QrCode } from 'lucide-react';
 import { regions } from '@/lib/regional-data';
-import { DatePicker } from './ui/date-picker';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Card, CardHeader, CardTitle, CardContent } from './ui/card';
 import { regionalData } from '@/lib/nomenclatura-data';
 import { dependenciaOptions } from '@/lib/options';
