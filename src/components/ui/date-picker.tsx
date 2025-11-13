@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -18,12 +17,12 @@ import {
 interface DatePickerProps {
     date: Date | undefined;
     setDate: (date: Date | undefined) => void;
-    isOpen: boolean;
-    setIsOpen: (isOpen: boolean) => void;
     disabled?: boolean;
 }
 
-export function DatePicker({ date, setDate, isOpen, setIsOpen, disabled }: DatePickerProps) {
+export function DatePicker({ date, setDate, disabled }: DatePickerProps) {
+  const [isOpen, setIsOpen] = React.useState(false);
+
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>

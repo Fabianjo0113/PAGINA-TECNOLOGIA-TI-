@@ -26,11 +26,12 @@ import { regions } from '@/lib/regional-data';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter as TableFoot } from "@/components/ui/table";
 import { Separator } from './ui/separator';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ScrollArea } from './ui/scroll-area';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { SignatureField } from './signature-field';
 import { Label } from './ui/label';
 import { Switch } from './ui/switch';
+import { DatePicker } from './ui/date-picker';
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -90,12 +91,7 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
                     render={({ field }) => (
                          <FormItem className="w-full">
                             <FormLabel>Fecha de Salida</FormLabel>
-                            <Popover><PopoverTrigger asChild><FormControl>
-                                <Button disabled={readOnly} variant={"outline"} className={cn("w-full justify-start text-left font-normal", !field.value && "text-muted-foreground")}>
-                                    <CalendarIcon className="mr-2 h-4 w-4" />
-                                    {field.value ? format(new Date(field.value), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
-                                </Button>
-                            </FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus locale={es}/></PopoverContent></Popover>
+                            <DatePicker date={field.value ? new Date(field.value) : undefined} setDate={field.onChange} disabled={readOnly} />
                             <FormMessage />
                         </FormItem>
                     )}
@@ -106,12 +102,7 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
                     render={({ field }) => (
                          <FormItem className="w-full">
                             <FormLabel>Fecha de Retorno</FormLabel>
-                            <Popover><PopoverTrigger asChild><FormControl>
-                                <Button disabled={readOnly} variant={"outline"} className={cn("w-full justify-start text-left font-normal", !field.value && "text-muted-foreground")}>
-                                    <CalendarIcon className="mr-2 h-4 w-4" />
-                                    {field.value ? format(new Date(field.value), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
-                                </Button>
-                            </FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus locale={es}/></PopoverContent></Popover>
+                            <DatePicker date={field.value ? new Date(field.value) : undefined} setDate={field.onChange} disabled={readOnly} />
                             <FormMessage />
                         </FormItem>
                     )}
@@ -411,7 +402,7 @@ function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnl
                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                             <FormField control={control} name="fecha" render={({ field }) => (
                                 <FormItem className="flex flex-col"><FormLabel>Fecha Solicitud</FormLabel>
-                                    <Popover><PopoverTrigger asChild><FormControl><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !field.value && "text-muted-foreground")}>{field.value ? format(new Date(field.value), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus locale={es}/></PopoverContent></Popover>
+                                    <DatePicker date={field.value ? new Date(field.value) : undefined} setDate={field.onChange} disabled={readOnly} />
                                 <FormMessage /></FormItem>
                             )} />
                             <FormField control={control} name="nombreTrabajador" render={({ field }) => (<FormItem><FormLabel>Nombre del trabajador</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} />

@@ -1,4 +1,3 @@
-
 "use client";
 
 import React from 'react';
@@ -42,10 +41,6 @@ export function PersonalForm({ initialData, onSubmit, isLoading = false }: Perso
             fechaVencimiento: initialData?.fechaVencimiento ? new Date(initialData.fechaVencimiento) : undefined,
         },
     });
-    
-    const [isFechaContratoOpen, setIsFechaContratoOpen] = React.useState(false);
-    const [isFechaVencimientoOpen, setIsFechaVencimientoOpen] = React.useState(false);
-
 
     return (
         <Form {...form}>
@@ -89,12 +84,12 @@ export function PersonalForm({ initialData, onSubmit, isLoading = false }: Perso
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField control={form.control} name="fechaContrato" render={({ field }) => (
                         <FormItem><FormLabel>Fecha de Contrato</FormLabel>
-                            <DatePicker date={field.value} setDate={field.onChange} isOpen={isFechaContratoOpen} setIsOpen={setIsFechaContratoOpen} />
+                            <DatePicker date={field.value} setDate={field.onChange} />
                         <FormMessage /></FormItem>
                     )} />
                      <FormField control={form.control} name="fechaVencimiento" render={({ field }) => (
                         <FormItem><FormLabel>Fecha de Vencimiento</FormLabel>
-                             <DatePicker date={field.value} setDate={field.onChange} isOpen={isFechaVencimientoOpen} setIsOpen={setIsFechaVencimientoOpen} />
+                             <DatePicker date={field.value} setDate={field.onChange} />
                         <FormMessage /></FormItem>
                     )} />
                 </div>
