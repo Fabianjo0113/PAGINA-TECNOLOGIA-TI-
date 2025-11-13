@@ -101,7 +101,7 @@ export default function StockInComponent() {
     const stockInMovements = useMemo(() => 
         (movements || [])
             .filter(m => m.type === 'in' && m.supplier !== 'Laboratorio (Recuperado)')
-            .map(m => ({ ...m, productName: products.find(p => p.id === m.productId)?.name || 'Producto no encontrado' }))
+            .map(m => ({ ...m, productName: products.find(p => p.id === m.productId)?.nombre || 'Producto no encontrado' }))
             .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),
         [movements, products]
     );
@@ -168,7 +168,7 @@ export default function StockInComponent() {
     const filteredProductsForSearch = useMemo(() => {
         if (!productSearchTerm) return products;
         return products.filter(product =>
-            (product.name || '').toLowerCase().includes(productSearchTerm.toLowerCase()) ||
+            (product.nombre || '').toLowerCase().includes(productSearchTerm.toLowerCase()) ||
             (product.codigo || '').toLowerCase().includes(productSearchTerm.toLowerCase())
         );
     }, [products, productSearchTerm]);
@@ -273,7 +273,7 @@ export default function StockInComponent() {
                                 {filteredProductsForSearch.length > 0 ? (
                                     filteredProductsForSearch.map(p => (
                                         <div key={p.id} className={cn("flex items-center justify-between p-2 hover:bg-gray-800 text-sm border-b border-gray-700 cursor-pointer", selectedProduct?.id === p.id && "bg-[#00cccc]/10")} onClick={() => setSelectedProduct({ ...p, quantityToAdd: 1 })}>
-                                            <div><p className="font-semibold">{p.name}</p><p className="text-xs text-gray-400">{p.codigo}</p></div>
+                                            <div><p className="font-semibold">{p.nombre}</p><p className="text-xs text-gray-400">{p.codigo}</p></div>
                                             <Badge variant="secondary" className="bg-gray-700 text-gray-300">{p.stock} en stock</Badge>
                                         </div>
                                     ))
@@ -286,8 +286,8 @@ export default function StockInComponent() {
                             {selectedProduct && (
                                 <Card className="bg-[#2a2a2a] border-gray-700">
                                     <CardHeader className="p-4">
-                                        <CardTitle className="text-base text-white">Añadir: {selectedProduct.name}</CardTitle>
-                                        <CardDescription className="text-gray-400">Precio unitario: {formatCurrency(selectedProduct.price)}</CardDescription>
+                                        <CardTitle className="text-base text-white">Añadir: {selectedProduct.nombre}</CardTitle>
+                                        <CardDescription className="text-gray-400">Precio unitario: {formatCurrency(selectedProduct.precioCompra || 0)}</CardDescription>
                                     </CardHeader>
                                     <CardContent className="p-4 pt-0">
                                         <div className="space-y-1">
@@ -320,8 +320,8 @@ export default function StockInComponent() {
                                                     <TableCell className="text-center py-1">
                                                         <Input type="number" min="1" value={item.quantity} onChange={(e) => setPurchaseItems(prev => prev.map((pi, i) => i === index ? {...pi, quantity: parseInt(e.target.value, 10) || 1} : pi))} className="h-8 text-center bg-[#2a2a2a] border-gray-600"/>
                                                     </TableCell>
-                                                    <TableCell className="text-right py-1 text-xs">
-                                                        {formatCurrency(item.precioCompra)}
+                                                    <TableCell className="text-right py-1">
+                                                        <Input type="number" min="0" value={item.precioCompra} onChange={(e) => setPurchaseItems(prev => prev.map((pi, i) => i === index ? {...pi, precioCompra: parseFloat(e.target.value) || 0} : pi))} className="h-8 text-right bg-[#2a2a2a] border-gray-600"/>
                                                     </TableCell>
                                                     <TableCell className="py-1">
                                                         <Button variant="ghost" size="icon" className="h-6 w-6 hover:bg-gray-700" onClick={() => setPurchaseItems(p => p.filter((_, i) => i !== index))}>
@@ -383,5 +383,3 @@ export default function StockInComponent() {
 
     
 }
-
-    
