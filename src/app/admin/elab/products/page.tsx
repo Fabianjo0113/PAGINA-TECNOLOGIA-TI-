@@ -1,13 +1,13 @@
 
 "use client";
 
-import { useEffect, useState } from 'react';
-import { getProducts, deleteProduct, type ProductData } from '@/lib/actions';
+import { useEffect, useState, useRef } from 'react';
+import { getProducts, deleteProduct, type ProductData, importProducts } from '@/lib/actions';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Eye, ShoppingCart, FilePlus, Edit, Trash2, Loader2 } from 'lucide-react';
+import { MoreHorizontal, Eye, ShoppingCart, FilePlus, Edit, Trash2, Loader2, FileUp, FileDown } from 'lucide-react';
 import Link from 'next/link';
 import {
   DropdownMenu,
@@ -30,12 +30,20 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Progress } from '@/components/ui/progress';
+import Papa from 'papaparse';
+import { saveAs } from 'file-saver';
 
 export default function AdminProductsPage() {
     const [products, setProducts] = useState<(ProductData & { id: string })[]>([]);
     const [loading, setLoading] = useState(true);
     const [deletingId, setDeletingId] = useState<string | null>(null);
     const { toast } = useToast();
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const [isImporting, setIsImporting] = useState(false);
+    const [importProgress, setImportProgress] = useState(0);
+    const [importFileName, setImportFileName] = useState("");
 
     const fetchProducts = async () => {
         setLoading(true);
@@ -70,6 +78,99 @@ export default function AdminProductsPage() {
         setDeletingId(null);
     };
 
+     const handleExport = () => {
+        const dataToExport = products.map(p => ({
+            'codigo': p.codigo || '',
+            'nombre': p.name,
+            'descripcion': p.description,
+            'precio': p.price,
+            'stock': p.stock,
+            'categoria': p.category,
+            'condicion': p.condition,
+            'origen': p.origen,
+            'servitag_equipo_origen': p.servitag,
+            'activo_equipo_origen': p.numeroActivo,
+            'imagen_url_1': p.imageUrls?.[0] || '',
+            'imagen_url_2': p.imageUrls?.[1] || '',
+        }));
+
+        const csv = Papa.unparse(dataToExport);
+        const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+        saveAs(blob, 'catalogo_productos_elab.csv');
+    };
+
+    const handleImportClick = () => {
+        fileInputRef.current?.click();
+    };
+
+    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        setImportFileName(file.name);
+        setIsImporting(true);
+        setImportProgress(0);
+
+        Papa.parse<any>(file, {
+            header: true,
+            skipEmptyLines: true,
+            complete: async (results) => {
+                if (results.errors.length) {
+                    toast({ title: "Error de Importación", description: `Error al leer CSV: ${results.errors[0].message}`, variant: "destructive" });
+                    setIsImporting(false);
+                    return;
+                }
+
+                try {
+                    const dataToImport: ProductData[] = results.data.map(row => ({
+                        codigo: row.codigo,
+                        name: row.nombre,
+                        description: row.descripcion,
+                        price: parseFloat(row.precio) || 0,
+                        stock: parseInt(row.stock, 10) || 0,
+                        category: row.categoria,
+                        condition: row.condicion === 'Reacondicionado' ? 'Reacondicionado' : 'Nuevo',
+                        origen: row.origen === 'Laboratorio' ? 'Laboratorio' : 'Compra',
+                        servitag: row.servitag_equipo_origen,
+                        numeroActivo: row.activo_equipo_origen,
+                        imageUrls: [row.imagen_url_1, row.imagen_url_2].filter(Boolean),
+                    }));
+
+                    const result = await importProducts(dataToImport);
+                    
+                     if (result.success) {
+                        let description = 'Proceso de importación finalizado.';
+                        if ((result.createdCount || 0) > 0 && (result.updatedCount || 0) > 0) {
+                            description = `Se crearon ${result.createdCount} nuevos productos y se actualizaron ${result.updatedCount}.`;
+                        } else if ((result.createdCount || 0) > 0) {
+                            description = `${result.createdCount} nuevos productos fueron importados.`;
+                        } else if ((result.updatedCount || 0) > 0) {
+                            description = `${result.updatedCount} productos existentes fueron actualizados.`;
+                        } else {
+                            description = 'No se realizaron cambios. Los datos pueden estar ya actualizados.';
+                        }
+                         toast({ title: "Importación Completa", description });
+                         await fetchProducts();
+                    } else {
+                         toast({ title: "Error de Importación", description: result.error || "No se pudo procesar el archivo.", variant: "destructive" });
+                    }
+
+                } catch (error: any) {
+                    toast({ title: "Error de Importación", description: error.message || "No se pudo procesar el archivo.", variant: "destructive" });
+                } finally {
+                    setImportProgress(100);
+                    setTimeout(() => setIsImporting(false), 1500);
+                }
+            },
+            error: (error: Error) => {
+                toast({ title: "Error al leer archivo", description: error.message, variant: "destructive" });
+                setIsImporting(false);
+            }
+        });
+
+        if (event.target) event.target.value = '';
+    };
+
     if (loading) {
         return <AdminProductsLoading />;
     }
@@ -80,12 +181,19 @@ export default function AdminProductsPage() {
                 title="Gestión de Productos"
                 description="Añade, edita o elimina productos del catálogo de la tienda."
             />
-            <div className="flex justify-end">
+            <div className="flex justify-end gap-2">
                  <Button asChild>
                     <Link href="/admin/elab/products/new">
                         <FilePlus className="mr-2 h-4 w-4" /> Nuevo Producto
                     </Link>
                 </Button>
+                <Button variant="outline" onClick={handleImportClick}>
+                    <FileUp className="mr-2 h-4 w-4"/> Importar
+                </Button>
+                <Button variant="outline" onClick={handleExport}>
+                    <FileDown className="mr-2 h-4 w-4"/> Exportar
+                </Button>
+                <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
             </div>
             
             <Card>
@@ -173,6 +281,21 @@ export default function AdminProductsPage() {
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
+
+             <Dialog open={isImporting}>
+              <DialogContent onInteractOutside={(e) => e.preventDefault()} hideCloseButton>
+                <DialogHeader>
+                  <DialogTitle>Importando Productos</DialogTitle>
+                  <DialogDescription>
+                    Procesando <span className="font-semibold text-primary">{importFileName}</span>... por favor espere.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-2 py-4">
+                  <Progress value={importProgress} className="w-full" />
+                  <p className="text-sm text-muted-foreground text-center">{Math.round(importProgress)}%</p>
+                </div>
+              </DialogContent>
+            </Dialog>
         </div>
     );
 }

@@ -3,7 +3,7 @@
 
 import { db } from '@/lib/firebase';
 import { ProductSchema, type ProductData } from '@/lib/schema';
-import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, updateDoc, deleteDoc } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, updateDoc, deleteDoc, where, writeBatch, limit } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 
@@ -116,4 +116,64 @@ export async function deleteProduct(id: string): Promise<{ success?: boolean; er
     console.error("Error deleting product: ", error);
     return { error: `Failed to delete product. Details: ${error.message}` };
   }
+}
+
+export async function importProducts(data: ProductData[]): Promise<{ success: boolean; error?: string; createdCount?: number; updatedCount?: number; }> {
+    let createdCount = 0;
+    let updatedCount = 0;
+    const BATCH_SIZE = 499;
+
+    try {
+        const productsCollection = collection(db, 'products');
+        const allDocsSnapshot = await getDocs(productsCollection);
+        const existingCodes = new Map<string, string>();
+        allDocsSnapshot.forEach(doc => {
+            const docData = doc.data() as ProductData;
+            const code = docData.codigo;
+            if (code) {
+                existingCodes.set(code.trim().toLowerCase(), doc.id);
+            }
+        });
+
+        for (let i = 0; i < data.length; i += BATCH_SIZE) {
+            const batch = writeBatch(db);
+            const chunk = data.slice(i, i + BATCH_SIZE);
+
+            for (const record of chunk) {
+                const validation = ProductSchema.safeParse(record);
+                if (!validation.success) {
+                    console.warn("Skipping invalid record for import:", validation.error);
+                    continue;
+                }
+
+                const payload = { ...validation.data };
+                const code = payload.codigo?.trim().toLowerCase();
+
+                if (!code) {
+                    console.warn("Skipping record without 'codigo':", payload);
+                    continue;
+                }
+                
+                const existingDocId = existingCodes.get(code);
+                if (existingDocId) {
+                    const docRef = doc(productsCollection, existingDocId);
+                    batch.update(docRef, { ...payload, updatedAt: Timestamp.now() });
+                    updatedCount++;
+                } else {
+                    const newDocRef = doc(productsCollection);
+                    batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
+                    createdCount++;
+                }
+            }
+            await batch.commit();
+        }
+
+        revalidatePath('/admin/elab/products');
+        revalidatePath('/elab');
+        return { success: true, createdCount, updatedCount };
+
+    } catch (error: any) {
+        console.error("Error importing products data:", error);
+        return { success: false, error: error.message };
+    }
 }
