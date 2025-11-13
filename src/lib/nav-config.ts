@@ -64,7 +64,6 @@ export const navConfig = [
                 icon: Briefcase,
                 subItems: [
                     { href: '/inventario', label: 'Inventario General', icon: List },
-                    { href: '/inventario', label: 'Programación Mant.', icon: Calendar },
                 ]
             },
             {
@@ -81,7 +80,7 @@ export const navConfig = [
                 icon: PackageCheck,
                 allowedRoles: ['admin', 'gestor_inventario'],
                 subItems: [
-                    { href: '/admin/elab/products', label: 'Gestión de Productos', icon: Wrench, allowedRoles: ['admin', 'tecnico', 'gestor_inventario'] },
+                    { href: '/admin/elab/products', label: 'Gestión de Productos', icon: Wrench },
                     { href: '/inventario-admin/entradas', label: 'Registrar Compras', icon: ShoppingCart },
                     { href: '/inventario-admin/salidas', label: 'Salida de Repuestos', icon: ArrowLeft },
                     { href: '/inventario-admin/devoluciones', label: 'Devolución a Proveedor', icon: ArrowRight },
