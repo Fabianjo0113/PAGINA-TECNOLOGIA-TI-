@@ -16,7 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose, DialogTrigger } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Label } from "@/components/ui/label";
-import type { ProductData } from '@/lib/schema';
+import type { ProductData, RemisionData } from "@/lib/schema";
 import { getSuppliers, saveSupplier } from '@/lib/actions/suppliers';
 import { saveRemision } from '@/lib/actions/remisiones';
 import { getUserProfile } from "@/lib/actions/users";
@@ -82,7 +82,7 @@ function NewSupplierDialog({ onSupplierCreated }: { onSupplierCreated: (newSuppl
     );
 }
 
-function ReturnsComponent() {
+export default function ReturnsComponent() {
     const { products, addStockMovement, movements } = useInventory();
     const { toast } = useToast();
     const router = useRouter();
@@ -369,5 +369,3 @@ function ReturnsComponent() {
         </div>
     );
 }
-
-export default ReturnsComponent;
