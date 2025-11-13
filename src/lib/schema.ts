@@ -87,6 +87,19 @@ export const InventarioEquipoSchema = z.object({
   createdAt: z.union([z.date(), z.string()]).optional(),
   responsable: z.string().optional(),
   cargo: z.string().optional(),
+  // Fields for inventory products
+  nombre: z.string().optional(),
+  description: z.string().optional(),
+  price: z.coerce.number().optional(),
+  stock: z.coerce.number().int().optional(),
+  category: z.string().optional(),
+  condition: z.enum(['Nuevo', 'Reacondicionado']).optional(),
+  imageUrls: z.array(z.string().url().or(z.literal(''))).optional(),
+  codigo: z.string().optional(),
+  servitag: z.string().optional(),
+  numeroActivo: z.string().optional(),
+  origen: z.enum(['Compra', 'Laboratorio', 'Otro']).optional(),
+  precioCompra: z.coerce.number().optional(),
 });
 export type InventarioEquipoData = z.infer<typeof InventarioEquipoSchema>;
 

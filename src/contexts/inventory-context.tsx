@@ -2,7 +2,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
-import { getInventarioEquipos, updateInventarioEquipo, saveInventarioEquipo } from '@/lib/actions';
+import { getInventarioEquipos } from '@/lib/actions';
 import type { InventarioEquipoData, StockMovementData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
 
@@ -25,7 +25,6 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   const fetchProducts = useCallback(async () => {
     setLoading(true);
     try {
-      // Corrected to fetch from the main inventory collection
       const fetchedProducts = await getInventarioEquipos();
       setProducts(fetchedProducts);
     } catch (error) {
@@ -62,14 +61,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     };
     
     setMovements(prev => [...prev, newMovement]);
-
-    const product = products.find(p => p.id === movement.productId);
-    if (product) {
-        // This is a simplification. A real app would need a proper stock management system,
-        // but for this context, we assume stock is not directly managed on the InventarioEquipoData.
-        // We just record the movement.
-        await fetchProducts(); // Refresh to reflect any backend changes if they were to happen.
-    }
+    await fetchProducts();
   };
 
   const value = {

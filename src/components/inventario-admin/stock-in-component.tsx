@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { ProductForm } from "@/components/product-form";
-import type { ProductData } from "@/lib/schema";
+import type { InventarioEquipoData, ProductData } from '@/lib/schema';
 import { saveProduct } from '@/lib/actions/elab-products';
 import { getSuppliers, saveSupplier } from '@/lib/actions/suppliers';
 import { formatCurrency } from "@/lib/utils";
@@ -36,7 +36,7 @@ interface PurchaseItem {
     precioCompra: number;
 }
 
-interface ProductWithQuantity extends ProductData {
+interface ProductWithQuantity extends InventarioEquipoData {
   id: string;
   quantity: number;
 }
@@ -51,7 +51,7 @@ export default function StockInComponent() {
     const [purchaseInfo, setPurchaseInfo] = useState({ supplier: '', numeroFactura: '', date: new Date() as Date | undefined });
     const [purchaseItems, setPurchaseItems] = useState<PurchaseItem[]>([]);
     const [productSearchTerm, setProductSearchTerm] = useState('');
-    const [selectedProduct, setSelectedProduct] = useState<(ProductWithQuantity & { quantityToAdd?: number }) | null>(null);
+    const [selectedProduct, setSelectedProduct] = useState<(InventarioEquipoData & { id: string, quantityToAdd?: number }) | null>(null);
 
     const [isNewProductModalOpen, setIsNewProductModalOpen] = useState(false);
     const [isSavingNewProduct, setIsSavingNewProduct] = useState(false);
@@ -124,10 +124,10 @@ export default function StockInComponent() {
             } else {
                 return [...prev, {
                     productId: selectedProduct.id,
-                    productName: selectedProduct.name,
+                    productName: selectedProduct.nombre,
                     productCode: selectedProduct.codigo,
                     quantity: quantity,
-                    precioCompra: selectedProduct.price,
+                    precioCompra: selectedProduct.precioCompra || 0,
                 }];
             }
         });
@@ -272,7 +272,7 @@ export default function StockInComponent() {
                             <ScrollArea className="border rounded-md flex-grow border-gray-700">
                                 {filteredProductsForSearch.length > 0 ? (
                                     filteredProductsForSearch.map(p => (
-                                        <div key={p.id} className={cn("flex items-center justify-between p-2 hover:bg-gray-800 text-sm border-b border-gray-700 cursor-pointer", selectedProduct?.id === p.id && "bg-[#00cccc]/10")} onClick={() => setSelectedProduct({ ...p, quantityToAdd: 1 })}>
+                                        <div key={p.id} className={cn("flex items-center justify-between p-2 hover:bg-gray-800 text-sm border-b border-gray-700 cursor-pointer", selectedProduct?.id === p.id && "bg-[#00cccc]/10")} onClick={() => setSelectedProduct({ ...(p as any), quantityToAdd: 1 })}>
                                             <div><p className="font-semibold">{p.nombre}</p><p className="text-xs text-gray-400">{p.codigo}</p></div>
                                             <Badge variant="secondary" className="bg-gray-700 text-gray-300">{p.stock} en stock</Badge>
                                         </div>
@@ -287,7 +287,7 @@ export default function StockInComponent() {
                                 <Card className="bg-[#2a2a2a] border-gray-700">
                                     <CardHeader className="p-4">
                                         <CardTitle className="text-base text-white">Añadir: {selectedProduct.nombre}</CardTitle>
-                                        <CardDescription className="text-gray-400">Precio unitario: {formatCurrency(selectedProduct.precioCompra || 0)}</CardDescription>
+                                        <CardDescription className="text-gray-400">Precio unitario de compra: {formatCurrency(selectedProduct.precioCompra || 0)}</CardDescription>
                                     </CardHeader>
                                     <CardContent className="p-4 pt-0">
                                         <div className="space-y-1">
