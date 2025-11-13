@@ -18,7 +18,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Label } from "@/components/ui/label";
 import type { ProductData, StockMovementData, InventarioProductoData } from "@/lib/schema";
 import { InventarioProductoForm } from "@/components/inventario-producto-form";
-import { saveProduct, importStockMovements } from '@/lib/actions';
+import { saveProduct, importStockMovements, getInventarioEquipos, saveInventarioEquipo } from '@/lib/actions';
 import Papa from 'papaparse';
 import { saveAs } from 'file-saver';
 import { Progress } from "@/components/ui/progress";
@@ -117,7 +117,7 @@ function SalvageStockComponent() {
 
     const handleSaveNewProduct = async (data: InventarioProductoData) => {
         setIsSavingNewProduct(true);
-        const result = await saveProduct({ ...data, origen: 'Laboratorio' });
+        const result = await saveInventarioEquipo({ ...data, origen: 'Laboratorio' });
         if (result.id) {
             toast({ title: "Producto Registrado", description: `${data.nombre} ha sido añadido.` });
             setIsNewProductModalOpen(false);
@@ -129,7 +129,17 @@ function SalvageStockComponent() {
     };
 
     const handleExport = () => {
-        const templateHeaders = ['productId', 'quantity', 'observaciones'];
+        const templateHeaders = [
+            'nombre',
+            'description',
+            'stock',
+            'codigo',
+            'categoria',
+            'condition',
+            'servitag',
+            'numeroActivo',
+            'imageUrls'
+        ];
         const csv = Papa.unparse({
             fields: templateHeaders,
             data: [],
@@ -155,23 +165,80 @@ function SalvageStockComponent() {
             header: true,
             skipEmptyLines: true,
             complete: async (results) => {
-                const dataToImport = results.data.map(row => ({
-                    productId: row.productId,
-                    type: 'in' as const,
-                    quantity: parseInt(row.quantity, 10),
-                    observaciones: row.observaciones,
-                    supplier: 'Laboratorio (Recuperado)',
-                    date: new Date().toISOString(),
-                })).filter(item => item.productId && !isNaN(item.quantity) && item.quantity > 0);
+                const inventory = await getInventarioEquipos();
+                const inventoryByCode = new Map(inventory.map(p => [p.codigo, p.id]));
                 
-                try {
-                    const result = await importStockMovements(dataToImport);
-                    if (result.success) {
-                        toast({ title: "Importación Completa", description: `${result.count || 0} movimientos de recuperación fueron importados.` });
-                        refreshMovements();
-                    } else {
-                        toast({ title: "Error de Importación", description: result.error || "No se pudo procesar el archivo.", variant: "destructive" });
+                const movementsToCreate: Omit<StockMovementData, 'id'>[] = [];
+                const productsToCreate: InventarioProductoData[] = [];
+                const productsToUpdate: {id: string, stock: number}[] = [];
+
+                for(const row of results.data) {
+                    const stock = parseInt(row.stock, 10);
+                    if (isNaN(stock) || stock <= 0) continue;
+
+                    let productId = row.codigo ? inventoryByCode.get(row.codigo) : undefined;
+                    
+                    if (productId) { // Product exists
+                        productsToUpdate.push({ id: productId, stock });
+                    } else { // Product needs to be created
+                         const newProduct: InventarioProductoData = {
+                            nombre: row.nombre,
+                            description: row.description || '',
+                            stock: 0, // Will be updated by movement
+                            codigo: row.codigo || `REC-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+                            categoria: row.categoria || 'Recuperado',
+                            condition: (row.condition === 'Nuevo' || row.condition === 'Reacondicionado') ? row.condition : 'Reacondicionado',
+                            servitag: row.servitag || '',
+                            numeroActivo: row.numeroActivo || '',
+                            imageUrls: row.imageUrls ? row.imageUrls.split(',').map((url: string) => url.trim()) : [],
+                            origen: 'Laboratorio'
+                        };
+                        productsToCreate.push(newProduct);
                     }
+                }
+
+                try {
+                    // Step 1: Create new products and get their IDs
+                    for (const productData of productsToCreate) {
+                        const result = await saveInventarioEquipo(productData);
+                        if (result.id) {
+                            movementsToCreate.push({
+                                productId: result.id,
+                                type: 'in',
+                                quantity: parseInt(results.data.find(r => r.codigo === productData.codigo)?.stock || '0', 10),
+                                observaciones: `Importación masiva de recuperados.`,
+                                supplier: 'Laboratorio (Recuperado)',
+                                date: new Date().toISOString(),
+                            });
+                        }
+                    }
+
+                    // Step 2: Prepare movements for existing products
+                    for (const productUpdate of productsToUpdate) {
+                         movementsToCreate.push({
+                            productId: productUpdate.id,
+                            type: 'in',
+                            quantity: productUpdate.stock,
+                            observaciones: `Importación masiva de recuperados.`,
+                            supplier: 'Laboratorio (Recuperado)',
+                            date: new Date().toISOString(),
+                        });
+                    }
+
+                    // Step 3: Batch-import all stock movements
+                    if (movementsToCreate.length > 0) {
+                        const result = await importStockMovements(movementsToCreate);
+                        if(result.success) {
+                            toast({ title: "Importación Completa", description: `${result.count || 0} movimientos de recuperación fueron importados.` });
+                            await refreshProducts();
+                            await refreshMovements();
+                        } else {
+                            throw new Error(result.error || "Error al importar movimientos de stock.");
+                        }
+                    } else {
+                        toast({title: "Nada que importar", description: "No se encontraron productos válidos para importar en el archivo.", variant: 'default'});
+                    }
+
                 } catch(error: any) {
                     toast({ title: "Error de Importación", description: error.message || "No se pudo procesar el archivo.", variant: "destructive" });
                 } finally {
