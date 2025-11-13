@@ -1,6 +1,6 @@
 
 import {
-    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search
+    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Recycle
 } from 'lucide-react';
 
 export const navConfig = [
@@ -82,7 +82,7 @@ export const navConfig = [
                 subItems: [
                     { href: '/admin/elab/products', label: 'Gestión de Productos', icon: Wrench },
                     { href: '/inventario-admin/entradas', label: 'Registrar Compras', icon: ShoppingCart },
-                    { href: '/inventario-admin/salidas', label: 'Salida de Repuestos', icon: ArrowLeft },
+                    { href: '/inventario-admin/salidas', label: 'Repuestos Recuperados', icon: Recycle },
                     { href: '/inventario-admin/devoluciones', label: 'Devolución a Proveedor', icon: ArrowRight },
                     { href: '/inventario-admin/stock', label: 'Dashboard de Stock', icon: FileStack },
                     { href: '/inventario-admin/proveedores', label: 'Proveedores', icon: LandPlot },
