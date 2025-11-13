@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { getPrestamosEntregados, updatePrestamoStatus } from '@/lib/actions';
+import { getPrestamosEquipos, updatePrestamoStatus } from '@/lib/actions';
 import type { PrestamoEquipoData } from '@/lib/schema';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -69,8 +69,8 @@ export default function GestionEntregasPage() {
 
     const fetchPrestamos = async () => {
         setLoading(true);
-        const data = await getPrestamosEntregados();
-        setPrestamos(data);
+        const data = await getPrestamosEquipos();
+        setPrestamos(data.filter(p => ['Pendiente', 'Aprobado', 'Entregado'].includes(p.status)));
         setLoading(false);
     }
 
