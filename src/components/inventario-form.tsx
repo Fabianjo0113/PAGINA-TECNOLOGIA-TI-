@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
@@ -36,8 +35,6 @@ const deviceModelsByType: Record<string, string[]> = {
 export function InventarioForm({ initialData, onSuccess, readOnly = false }: InventarioFormProps) {
     const { toast } = useToast();
     const [isLoading, setIsLoading] = React.useState(false);
-    const [isFechaCompraOpen, setIsFechaCompraOpen] = React.useState(false);
-    const [isFechaGarantiaOpen, setIsFechaGarantiaOpen] = React.useState(false);
     
     const [allModels, setAllModels] = useState<Record<string, string[]>>({});
     const [showOtherModelInput, setShowOtherModelInput] = useState(false);
@@ -321,8 +318,8 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
                         <FormField control={form.control} name="sistemaOperativo" render={({ field }) => ( <FormItem><FormLabel>Sistema Operativo</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{sistemaOperativoOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
                         <FormField control={form.control} name="processorType" render={({ field }) => ( <FormItem><FormLabel>Procesador</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{processorOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
                         <FormField control={form.control} name="memoria" render={({ field }) => ( <FormItem><FormLabel>Memoria RAM</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{memoryOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
-                        <FormField control={form.control} name="fechaCompra" render={({ field }) => ( <FormItem><FormLabel>Fecha de Compra</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} isOpen={isFechaCompraOpen} setIsOpen={setIsFechaCompraOpen} disabled={readOnly} /><FormMessage /></FormItem> )} />
-                        <FormField control={form.control} name="fechaGarantia" render={({ field }) => ( <FormItem><FormLabel>Vencimiento de Garantía</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} isOpen={isFechaGarantiaOpen} setIsOpen={setIsFechaGarantiaOpen} disabled={readOnly} /><FormMessage /></FormItem> )} />
+                        <FormField control={form.control} name="fechaCompra" render={({ field }) => ( <FormItem><FormLabel>Fecha de Compra</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} disabled={readOnly} /><FormMessage /></FormItem> )} />
+                        <FormField control={form.control} name="fechaGarantia" render={({ field }) => ( <FormItem><FormLabel>Vencimiento de Garantía</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} disabled={readOnly} /><FormMessage /></FormItem> )} />
                         <FormField control={form.control} name="ip" render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel>Dirección IP</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )} />
                     </CardContent>
                 </Card>

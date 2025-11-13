@@ -43,7 +43,7 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
           className="w-full justify-between font-normal"
           disabled={disabled}
         >
-          {selectedOption ? selectedOption.label : placeholder}
+          {selectedOption?.label ?? placeholder}
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
@@ -57,10 +57,10 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
                 {options.map((option) => (
                   <CommandItem
                     key={option.value}
-                    value={option.value}
-                    onSelect={(currentValue) => {
-                      // Find the option by value to pass to onChange
-                      const selected = options.find(opt => opt.value.toLowerCase() === currentValue.toLowerCase());
+                    value={option.label} // Search by label
+                    onSelect={(currentLabel) => {
+                      // Find the option by label to pass the value to onChange
+                      const selected = options.find(opt => opt.label.toLowerCase() === currentLabel.toLowerCase());
                       onChange(selected ? selected.value : "")
                       setOpen(false)
                     }}
