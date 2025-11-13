@@ -1,7 +1,5 @@
 "use client";
 
-import { Card, CardContent } from "@/components/ui/card";
-
 export default function TutorialesLayout({
   children,
 }: {
@@ -9,11 +7,7 @@ export default function TutorialesLayout({
 }) {
   return (
     <div className="w-full">
-      <Card>
-        <CardContent className="pt-6">
-          {children}
-        </CardContent>
-      </Card>
+      {children}
     </div>
   );
 }
