@@ -119,7 +119,7 @@ export default function ReturnsComponent() {
     const returnMovements = useMemo(() => 
         (movements || [])
             .filter(m => m.type === 'out' && m.observaciones?.startsWith('Devolución a proveedor'))
-            .map(m => ({ ...m, productName: products.find(p => p.id === m.productId)?.nombre || 'Producto no encontrado' }))
+            .map(m => ({ ...m, productName: products.find(p => p.id === m.productId)?.name || 'Producto no encontrado' }))
             .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),
         [movements, products]
     );
