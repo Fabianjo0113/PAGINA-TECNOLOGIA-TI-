@@ -16,7 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Label } from "@/components/ui/label";
-import type { ProductData, StockMovementData } from "@/lib/schema";
+import type { ProductData, StockMovementData, InventarioProductoData } from "@/lib/schema";
 import { InventarioProductoForm } from "@/components/inventario-producto-form";
 import { saveProduct, importStockMovements } from '@/lib/actions';
 import Papa from 'papaparse';
@@ -31,7 +31,7 @@ interface SalvagedItem {
     observaciones: string;
 }
 
-interface ProductWithQuantity extends ProductData {
+interface ProductWithQuantity extends InventarioProductoData {
   id: string;
   quantity: number;
 }
@@ -70,7 +70,7 @@ function SalvageStockComponent() {
             } else {
                 return [...prev, {
                     productId: product.id,
-                    productName: product.nombre,
+                    productName: product.nombre || 'Producto sin nombre',
                     productCode: product.codigo,
                     quantity: 1,
                     observaciones: 'Recuperado de laboratorio',
@@ -115,11 +115,11 @@ function SalvageStockComponent() {
         );
     }, [products, productSearchTerm]);
 
-    const handleSaveNewProduct = async (data: ProductData) => {
+    const handleSaveNewProduct = async (data: InventarioProductoData) => {
         setIsSavingNewProduct(true);
         const result = await saveProduct({ ...data, origen: 'Laboratorio' });
         if (result.id) {
-            toast({ title: "Producto Registrado", description: `${data.name} ha sido añadido.` });
+            toast({ title: "Producto Registrado", description: `${data.nombre} ha sido añadido.` });
             setIsNewProductModalOpen(false);
             refreshProducts();
         } else {
@@ -364,5 +364,13 @@ function SalvageStockComponent() {
               </DialogContent>
             </Dialog>
         </div>
+    );
+}
+
+export default function SalvageStockPage() {
+    return (
+        <InventoryProvider>
+            <SalvageStockComponent />
+        </InventoryProvider>
     );
 }
