@@ -205,7 +205,7 @@ function SalvageStockComponent() {
                             movementsToCreate.push({
                                 productId: result.id,
                                 type: 'in',
-                                quantity: parseInt(results.data.find(r => r.codigo === productData.codigo)?.stock || '0', 10),
+                                quantity: parseInt(results.data.find(r => r.nombre === productData.nombre)?.stock || '0', 10),
                                 observaciones: `Importación masiva de recuperados.`,
                                 supplier: 'Laboratorio (Recuperado)',
                                 date: new Date().toISOString(),
@@ -441,3 +441,5 @@ export default function SalvageStockPage() {
         </InventoryProvider>
     );
 }
+
+    
