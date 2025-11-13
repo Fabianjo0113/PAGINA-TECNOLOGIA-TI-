@@ -347,7 +347,7 @@ export default function StockInComponent() {
             <Card>
                  <CardHeader>
                     <CardTitle>Historial de Compras</CardTitle>
-                    <CardDescription>Lista de todos los movimientos de entrada de stock.</CardDescription>
+                    <CardDescription>Lista de todos los movimientos de entrada de stock por compra.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Table>

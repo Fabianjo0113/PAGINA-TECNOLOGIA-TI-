@@ -623,7 +623,7 @@ export type EncuestaPreguntaData = z.infer<typeof EncuestaPreguntaSchema>;
 
 export const InventarioProductoSchema = z.object({
     id: z.string().optional(),
-    nombre: z.string().min(1, "El nombre es requerido."),
+    name: z.string().min(1, "El nombre es requerido."),
     description: z.string().optional().default(''),
     categoria: z.string().optional().default(''),
     codigo: z.string().optional().default(''),
