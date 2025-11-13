@@ -20,9 +20,10 @@ interface DatePickerProps {
     setDate: (date: Date | undefined) => void;
     isOpen: boolean;
     setIsOpen: (isOpen: boolean) => void;
+    disabled?: boolean;
 }
 
-export function DatePicker({ date, setDate, isOpen, setIsOpen }: DatePickerProps) {
+export function DatePicker({ date, setDate, isOpen, setIsOpen, disabled }: DatePickerProps) {
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
@@ -32,6 +33,7 @@ export function DatePicker({ date, setDate, isOpen, setIsOpen }: DatePickerProps
             "w-full justify-start text-left font-normal",
             !date && "text-muted-foreground"
           )}
+          disabled={disabled}
         >
           <CalendarIcon className="mr-2 h-4 w-4" />
           {date ? format(date, "PPP", { locale: es }) : <span>Selecciona una fecha</span>}
@@ -47,9 +49,9 @@ export function DatePicker({ date, setDate, isOpen, setIsOpen }: DatePickerProps
           }}
           initialFocus
           locale={es}
+          disabled={disabled}
         />
       </PopoverContent>
     </Popover>
   )
 }
-

@@ -312,7 +312,7 @@ export default function StockInComponent() {
                                     <div className="h-full flex items-center justify-center text-sm text-gray-400">Agrega productos desde la izquierda.</div>
                                 ) : (
                                     <Table>
-                                        <TableHeader><TableRow className="border-gray-700 hover:bg-gray-800"><TableHead className="text-white">Producto</TableHead><TableHead className="w-20 text-center text-white">Cant.</TableHead><TableHead className="w-32 text-right text-white">Precio Unit.</TableHead><TableHead className="w-8"></TableHead></TableRow></TableHeader>
+                                        <TableHeader><TableRow className="border-gray-700 hover:bg-gray-800"><TableHead className="text-white">Producto</TableHead><TableHead className="w-20 text-center text-white">Cant.</TableHead><TableHead className="w-28 text-right text-white">Precio</TableHead><TableHead className="w-8"></TableHead></TableRow></TableHeader>
                                         <TableBody>
                                             {purchaseItems.map((item, index) => (
                                                 <TableRow key={item.productId} className="border-gray-700 hover:bg-gray-800">
@@ -381,5 +381,3 @@ export default function StockInComponent() {
         </div>
     );
 }
-
-    
