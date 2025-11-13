@@ -5,7 +5,7 @@ import React from 'react';
 import type { ViaticosData } from '@/lib/schema';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter as TableFoot } from "@/components/ui/table";
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 
@@ -123,7 +123,7 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
                       </TableRow>
                   ))}
               </TableBody>
-              <TableFooter>
+              <TableFoot>
                   <TableRow className="bg-gray-100 font-bold [&_td]:p-1 [&_td]:border [&_td]:border-black text-right">
                        <TableCell colSpan={4} className="text-center">Total</TableCell>
                        <TableCell>{formatCurrency(totals.transporteIntermunicipal)}</TableCell>
@@ -133,7 +133,7 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
                        <TableCell>{formatCurrency(totals.alimentacion)}</TableCell>
                        <TableCell>{formatCurrency(totals.total)}</TableCell>
                   </TableRow>
-              </TableFooter>
+              </TableFoot>
           </Table>
         </div>
 
