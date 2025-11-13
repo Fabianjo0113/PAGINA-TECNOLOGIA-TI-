@@ -1,62 +1,113 @@
-import { getEntregaRetiroActa } from '@/lib/actions';
-import { notFound } from 'next/navigation';
-import DynamicEntregaRetiroPreviewLoader from '@/components/dynamic-entrega-retiro-preview-loader';
-import type { EntregaRetiroActaData } from '@/lib/schema';
+"use client";
+
+import React, { useState, useEffect } from 'react';
+import { getRemision, updateRemision } from '@/lib/actions/remisiones';
+import { RemisionForm } from '@/components/remision-form';
+import type { RemisionData } from '@/lib/schema';
+import { useToast } from "@/hooks/use-toast";
+import { useRouter, notFound, useParams } from 'next/navigation';
+import { Loader2 } from 'lucide-react';
+import DynamicRemisionPreviewLoader from '@/components/dynamic-remision-preview-loader';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { RemisionStatusActions } from '@/components/remision-status-actions';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { Pencil, Download } from 'lucide-react';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { ArrowLeft } from 'lucide-react';
 
+export default function RemisionManagePage() {
+  const { toast } = useToast();
+  const router = useRouter();
+  const params = useParams<{ id: string }>();
+  const id = params.id;
 
-interface ActaEntregaRetiroPreviewPageProps {
-  params: {
-    id: string;
+  const [isLoading, setIsLoading] = useState(false);
+  const [initialData, setInitialData] = useState<(RemisionData & { id: string }) | null>(null);
+  const [loadingData, setLoadingData] = useState(true);
+
+  const fetchAndSetData = async () => {
+    if (!id) return;
+    setLoadingData(true);
+    const remision = await getRemision(id);
+    if (!remision) {
+      notFound();
+    } else {
+      setInitialData(remision);
+    }
+    setLoadingData(false);
   };
-}
-
-export default async function ActaEntregaRetiroPreviewPage({ params }: ActaEntregaRetiroPreviewPageProps) {
-  const acta = await getEntregaRetiroActa(params.id);
-
-  if (!acta) {
-    notFound();
-  }
   
-  // The `fechaCreacion` field is a Date object, which is not serializable.
-  // We must convert it to a primitive type (like an ISO string) before passing
-  // it to the client-side `DynamicEntregaRetiroPreviewLoader`.
-  const serializableActa = {
-    ...acta,
-    fechaCreacion: acta.fechaCreacion ? new Date(acta.fechaCreacion).toISOString() : undefined,
+  useEffect(() => {
+    fetchAndSetData();
+  }, [id]);
+
+  const handleSubmit = async (data: RemisionData) => {
+    setIsLoading(true);
+    const result = await updateRemision(id, {
+      estado: 'Recibido',
+      recibeNombre: data.recibeNombre,
+      recibeCC: data.recibeCC,
+      recibeFirma: data.recibeFirma,
+      observaciones: data.observaciones,
+    });
+    setIsLoading(false);
+
+    if (result.success) {
+      toast({
+        title: "Recepción Confirmada",
+        description: `La remisión ${initialData?.consecutivo} ha sido marcada como 'Recibido'.`,
+      });
+      router.push(`/remisiones/historial`);
+    } else {
+      toast({
+        title: "Error al Confirmar",
+        description: result.error || "No se pudo confirmar la recepción.",
+        variant: "destructive",
+      });
+    }
   };
 
+  if (loadingData || !initialData) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <Loader2 className="h-10 w-10 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  // If the remission is already received, show a read-only form.
+  // Otherwise, show the form for the receiver to fill out.
+  const isReadOnly = initialData.estado === 'Recibido';
+  
   return (
     <div className="space-y-6">
-       <Card className="print-hide">
-        <CardHeader>
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <div>
-              <CardTitle>Detalle del Acta: {acta.consecutivo}</CardTitle>
-              <CardDescription>
-                Visualiza, descarga o edita la información del acta de entrega/retiro.
-              </CardDescription>
-            </div>
-             <div className="flex items-center gap-2">
-                <Button asChild variant="outline">
-                  <Link href={`/actas-entrega-retiro/${acta.id}/edit`}>
-                      <Pencil className="mr-2 h-4 w-4" /> Editar Acta
-                  </Link>
-                </Button>
-            </div>
-          </div>
-        </CardHeader>
-      </Card>
-      <DynamicEntregaRetiroPreviewLoader acta={serializableActa as EntregaRetiroActaData & { id: string }} />
+        <div className="print-hide">
+             <Button asChild variant="outline" className="mb-4">
+                <Link href="/remisiones/historial">
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    Volver al historial
+                </Link>
+            </Button>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Gestionar Remisión: {initialData.consecutivo}</CardTitle>
+                    <CardDescription>Confirma la recepción de los elementos o elimina la remisión si fue un error.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <RemisionStatusActions remisionId={id} onActionSuccess={fetchAndSetData} />
+                    <div className="mt-4">
+                        <DynamicRemisionPreviewLoader remision={initialData} />
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
+
+        <h2 className="text-xl font-bold mt-8">Formulario de Recepción</h2>
+        <RemisionForm
+          initialData={initialData}
+          onSubmit={handleSubmit}
+          isLoading={isLoading}
+          readOnly={isReadOnly}
+        />
     </div>
   );
 }

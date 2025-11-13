@@ -8,6 +8,12 @@ import type { RemisionData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, notFound, useParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
+import DynamicRemisionPreviewLoader from '@/components/dynamic-remision-preview-loader';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { RemisionStatusActions } from '@/components/remision-status-actions';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
 
 export default function RemisionManagePage() {
   const { toast } = useToast();
@@ -19,19 +25,20 @@ export default function RemisionManagePage() {
   const [initialData, setInitialData] = useState<(RemisionData & { id: string }) | null>(null);
   const [loadingData, setLoadingData] = useState(true);
 
-  useEffect(() => {
-    async function fetchRemision() {
-      if (!id) return;
-      setLoadingData(true);
-      const remision = await getRemision(id);
-      if (!remision) {
-        notFound();
-      } else {
-        setInitialData(remision);
-      }
-      setLoadingData(false);
+  const fetchAndSetData = async () => {
+    if (!id) return;
+    setLoadingData(true);
+    const remision = await getRemision(id);
+    if (!remision) {
+      notFound();
+    } else {
+      setInitialData(remision);
     }
-    fetchRemision();
+    setLoadingData(false);
+  };
+  
+  useEffect(() => {
+    fetchAndSetData();
   }, [id]);
 
   const handleSubmit = async (data: RemisionData) => {
@@ -73,11 +80,35 @@ export default function RemisionManagePage() {
   const isReadOnly = initialData.estado === 'Recibido';
   
   return (
-    <RemisionForm
-      initialData={initialData}
-      onSubmit={handleSubmit}
-      isLoading={isLoading}
-      readOnly={isReadOnly}
-    />
+    <div className="space-y-6">
+        <div className="print-hide">
+             <Button asChild variant="outline" className="mb-4">
+                <Link href="/remisiones/historial">
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    Volver al historial
+                </Link>
+            </Button>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Gestionar Remisión: {initialData.consecutivo}</CardTitle>
+                    <CardDescription>Confirma la recepción de los elementos o elimina la remisión si fue un error.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <RemisionStatusActions remisionId={id} onActionSuccess={fetchAndSetData} />
+                    <div className="mt-4">
+                        <DynamicRemisionPreviewLoader remision={initialData} />
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
+
+        <h2 className="text-xl font-bold mt-8">Formulario de Recepción</h2>
+        <RemisionForm
+          initialData={initialData}
+          onSubmit={handleSubmit}
+          isLoading={isLoading}
+          readOnly={isReadOnly}
+        />
+    </div>
   );
 }
