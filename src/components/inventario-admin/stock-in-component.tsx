@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { PlusCircle, CalendarIcon, ArrowDown, Search, PackagePlus, ShoppingCart, DollarSign, X, Building, Loader2 } from "lucide-react";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -16,16 +16,16 @@ import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
-import { ProductForm } from "@/components/product-form";
-import type { InventarioEquipoData, ProductData } from '@/lib/schema';
-import { saveProduct } from '@/lib/actions/elab-products';
+import { ProductData, InventarioProductoData } from '@/lib/schema';
+import { saveProduct } from '@/lib/actions';
 import { getSuppliers, saveSupplier } from '@/lib/actions/suppliers';
 import { formatCurrency } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "./ui/separator";
+import { Separator } from "@/components/ui/separator";
 import { Combobox } from "@/components/ui/combobox";
 import { Label } from "@/components/ui/label";
 import { SupplierForm, type SupplierFormValues } from "@/components/supplier-form";
+import { InventarioProductoForm } from '../inventario-producto-form';
 
 
 interface PurchaseItem {
@@ -36,7 +36,7 @@ interface PurchaseItem {
     precioCompra: number;
 }
 
-interface ProductWithQuantity extends InventarioEquipoData {
+interface ProductWithQuantity extends InventarioProductoData {
   id: string;
   quantity: number;
 }
@@ -51,7 +51,7 @@ export default function StockInComponent() {
     const [purchaseInfo, setPurchaseInfo] = useState({ supplier: '', numeroFactura: '', date: new Date() as Date | undefined });
     const [purchaseItems, setPurchaseItems] = useState<PurchaseItem[]>([]);
     const [productSearchTerm, setProductSearchTerm] = useState('');
-    const [selectedProduct, setSelectedProduct] = useState<(InventarioEquipoData & { id: string, quantityToAdd?: number }) | null>(null);
+    const [selectedProduct, setSelectedProduct] = useState<(InventarioProductoData & { id: string, quantityToAdd?: number }) | null>(null);
 
     const [isNewProductModalOpen, setIsNewProductModalOpen] = useState(false);
     const [isSavingNewProduct, setIsSavingNewProduct] = useState(false);
@@ -70,7 +70,7 @@ export default function StockInComponent() {
     }, []);
 
 
-    const handleSaveNewProduct = async (data: ProductData) => {
+    const handleSaveNewProduct = async (data: InventarioProductoData) => {
         setIsSavingNewProduct(true);
         const result = await saveProduct({ ...data, origen: 'Compra' });
         if (result.id) {
@@ -261,7 +261,7 @@ export default function StockInComponent() {
                                         <DialogTitle className="text-white">Registrar Nuevo Producto</DialogTitle>
                                         <DialogDescription className="text-gray-400">Crea un nuevo producto que no existe en el inventario.</DialogDescription>
                                     </DialogHeader>
-                                    <ProductForm onSubmit={handleSaveNewProduct} isLoading={isSavingNewProduct} className="max-h-[70vh] overflow-y-auto p-1" />
+                                    <InventarioProductoForm onSubmit={handleSaveNewProduct} isLoading={isSavingNewProduct} className="max-h-[70vh] overflow-y-auto p-1" />
                                 </DialogContent>
                                </Dialog>
                             </div>
@@ -380,6 +380,6 @@ export default function StockInComponent() {
             </Card>
         </div>
     );
+}
 
     
-}
