@@ -1,8 +1,6 @@
 "use client";
 
 import React, { useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -10,13 +8,14 @@ import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { auth, db } from '@/lib/firebase';
 import { doc, setDoc, Timestamp } from 'firebase/firestore';
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { UserPlus, Eye, EyeOff, LogIn } from 'lucide-react';
 import { findPersonalByEmail } from '@/lib/actions';
 import Image from 'next/image';
+import Link from 'next/link';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
@@ -35,8 +34,7 @@ interface SignupFormProps {
     onSignupSuccess?: () => void;
 }
 
-export default function SignupForm({ onSignupSuccess }: SignupFormProps) {
-  const router = useRouter();
+export function SignupForm({ onSignupSuccess }: SignupFormProps) {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -89,8 +87,6 @@ export default function SignupForm({ onSignupSuccess }: SignupFormProps) {
 
       if (onSignupSuccess) {
         onSignupSuccess();
-      } else {
-        router.push('/login');
       }
 
     } catch (error: any) {
@@ -111,14 +107,14 @@ export default function SignupForm({ onSignupSuccess }: SignupFormProps) {
 
   return (
       <Card className="w-full max-w-md shadow-xl border-none bg-transparent">
-        <CardHeader className="text-center items-center">
-          <Image src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" alt="Logo Gerencia de TI" width={80} height={80} className="mb-4" />
+        <CardHeader className="text-center items-center p-0 mb-4">
+           <Image src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" alt="Logo Gerencia de TI" width={80} height={80} className="mb-4 md:hidden" />
           <CardTitle className="text-2xl font-bold flex items-center justify-center text-[#0ef]">
             <UserPlus className="mr-2 h-6 w-6" /> Crear Cuenta
           </CardTitle>
-          <CardDescription className="text-gray-400">Regístrate con tu correo corporativo.</CardDescription>
+          <CardDescription className="text-gray-400 text-sm pt-2">Regístrate con tu correo corporativo.</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               <FormField
@@ -126,11 +122,10 @@ export default function SignupForm({ onSignupSuccess }: SignupFormProps) {
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-gray-400">Correo Electrónico Corporativo</FormLabel>
                     <FormControl>
                       <Input 
                         type="email" 
-                        placeholder="tu.usuario@mutualser.com" 
+                        placeholder="Correo electrónico" 
                         className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
                         {...field}
                       />
@@ -144,12 +139,11 @@ export default function SignupForm({ onSignupSuccess }: SignupFormProps) {
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-gray-400">Contraseña</FormLabel>
                     <div className="relative">
                         <FormControl>
                           <Input 
                             type={showPassword ? "text" : "password"} 
-                            placeholder="••••••••" 
+                            placeholder="Contraseña" 
                             className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
                             {...field}
                           />
@@ -167,12 +161,11 @@ export default function SignupForm({ onSignupSuccess }: SignupFormProps) {
                 name="confirmPassword"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-gray-400">Confirmar Contraseña</FormLabel>
                      <div className="relative">
                         <FormControl>
                           <Input 
                             type={showConfirmPassword ? "text" : "password"} 
-                            placeholder="••••••••" 
+                            placeholder="Confirmar Contraseña" 
                             className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
                             {...field}
                           />
@@ -196,6 +189,14 @@ export default function SignupForm({ onSignupSuccess }: SignupFormProps) {
             </form>
           </Form>
         </CardContent>
+         <CardFooter className="p-0 mt-4 md:hidden">
+            <p className="text-xs text-gray-400 w-full text-center">
+              ¿Ya tienes cuenta?{' '}
+              <Link href="/login" className="font-medium text-[#0ef] hover:underline">
+                  Inicia sesión
+              </Link>
+            </p>
+        </CardFooter>
       </Card>
   );
 }
