@@ -10,11 +10,11 @@ import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { auth, db } from '@/lib/firebase';
 import { doc, setDoc, Timestamp } from 'firebase/firestore';
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
-import { UserPlus, Eye, EyeOff } from 'lucide-react';
+import { UserPlus, Eye, EyeOff, LogIn } from 'lucide-react';
 import { findPersonalByEmail } from '@/lib/actions';
 import Image from 'next/image';
 
@@ -110,13 +110,13 @@ export default function SignupForm({ onSignupSuccess }: SignupFormProps) {
   };
 
   return (
-      <Card className="w-full max-w-md shadow-xl border-none">
+      <Card className="w-full max-w-md shadow-xl border-none bg-transparent">
         <CardHeader className="text-center items-center">
           <Image src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" alt="Logo Gerencia de TI" width={80} height={80} className="mb-4" />
-          <CardTitle className="text-2xl font-bold flex items-center justify-center">
+          <CardTitle className="text-2xl font-bold flex items-center justify-center text-[#0ef]">
             <UserPlus className="mr-2 h-6 w-6" /> Crear Cuenta
           </CardTitle>
-          <CardDescription>Regístrate con tu correo corporativo.</CardDescription>
+          <CardDescription className="text-gray-400">Regístrate con tu correo corporativo.</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -126,11 +126,16 @@ export default function SignupForm({ onSignupSuccess }: SignupFormProps) {
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Correo Electrónico Corporativo</FormLabel>
+                    <FormLabel className="text-gray-400">Correo Electrónico Corporativo</FormLabel>
                     <FormControl>
-                      <Input type="email" placeholder="tu.usuario@mutualser.com" {...field} />
+                      <Input 
+                        type="email" 
+                        placeholder="tu.usuario@mutualser.com" 
+                        className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
+                        {...field}
+                      />
                     </FormControl>
-                    <FormMessage />
+                    <FormMessage className="text-red-400 text-xs"/>
                   </FormItem>
                 )}
               />
@@ -139,16 +144,21 @@ export default function SignupForm({ onSignupSuccess }: SignupFormProps) {
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Contraseña</FormLabel>
+                    <FormLabel className="text-gray-400">Contraseña</FormLabel>
                     <div className="relative">
                         <FormControl>
-                          <Input type={showPassword ? "text" : "password"} placeholder="••••••••" {...field} />
+                          <Input 
+                            type={showPassword ? "text" : "password"} 
+                            placeholder="••••••••" 
+                            className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
+                            {...field}
+                          />
                         </FormControl>
-                        <Button type="button" variant="ghost" size="icon" className="absolute top-1/2 right-2 -translate-y-1/2 h-7 w-7" onClick={() => setShowPassword(!showPassword)}>
+                        <Button type="button" variant="ghost" size="icon" className="absolute top-1/2 right-2 -translate-y-1/2 h-7 w-7 text-gray-400 hover:text-[#0ef]" onClick={() => setShowPassword(!showPassword)}>
                             {showPassword ? <EyeOff className="h-4 w-4"/> : <Eye className="h-4 w-4"/>}
                         </Button>
                     </div>
-                    <FormMessage />
+                    <FormMessage className="text-red-400 text-xs"/>
                   </FormItem>
                 )}
               />
@@ -157,35 +167,35 @@ export default function SignupForm({ onSignupSuccess }: SignupFormProps) {
                 name="confirmPassword"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Confirmar Contraseña</FormLabel>
+                    <FormLabel className="text-gray-400">Confirmar Contraseña</FormLabel>
                      <div className="relative">
                         <FormControl>
-                          <Input type={showConfirmPassword ? "text" : "password"} placeholder="••••••••" {...field} />
+                          <Input 
+                            type={showConfirmPassword ? "text" : "password"} 
+                            placeholder="••••••••" 
+                            className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
+                            {...field}
+                          />
                         </FormControl>
-                         <Button type="button" variant="ghost" size="icon" className="absolute top-1/2 right-2 -translate-y-1/2 h-7 w-7" onClick={() => setShowConfirmPassword(!showConfirmPassword)}>
+                         <Button type="button" variant="ghost" size="icon" className="absolute top-1/2 right-2 -translate-y-1/2 h-7 w-7 text-gray-400 hover:text-[#0ef]" onClick={() => setShowConfirmPassword(!showConfirmPassword)}>
                             {showConfirmPassword ? <EyeOff className="h-4 w-4"/> : <Eye className="h-4 w-4"/>}
                         </Button>
                     </div>
-                    <FormMessage />
+                    <FormMessage className="text-red-400 text-xs"/>
                   </FormItem>
                 )}
               />
-              <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? "Registrando..." : "Registrarse"}
+               <Button type="submit" className="w-full p-3 bg-[#0ef] text-black font-bold rounded-md cursor-pointer transition-colors hover:bg-[#00c0cc]" disabled={isLoading}>
+                 {isLoading ? "Registrando..." : (
+                    <>
+                        <LogIn className="mr-2 h-4 w-4"/>
+                        Registrarse
+                    </>
+                 )}
               </Button>
             </form>
           </Form>
         </CardContent>
-        {!onSignupSuccess && (
-            <CardFooter className="flex flex-col items-center space-y-2">
-                <p className="text-sm text-muted-foreground">
-                    ¿Ya tienes una cuenta?{' '}
-                    <Link href="/login" className="font-medium text-primary hover:underline">
-                    Inicia sesión aquí
-                    </Link>
-                </p>
-            </CardFooter>
-        )}
       </Card>
   );
 }
