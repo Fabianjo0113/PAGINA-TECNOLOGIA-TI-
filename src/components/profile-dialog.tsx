@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -33,7 +34,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { dependenciaOptions } from '@/lib/options';
 import { getPlantaPersonal } from '@/lib/actions';
-import type { PlantaPersonalData } from '@/lib/schema';
+import type { PlantaPersonalData, UserProfileData } from '@/lib/schema';
 
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
@@ -56,7 +57,7 @@ const regionOptions = regions
 const cargoOptions = nomenclatureData.map(item => ({ value: item.cargo, label: item.cargo }));
 
 
-export function ProfileDialog({ user, isOpen, onClose }: { user: any; isOpen?: boolean; onClose: () => void }) {
+export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClose: () => void }) {
     const [isEditing, setIsEditing] = useState(false);
     const [loading, setLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
@@ -146,7 +147,7 @@ export function ProfileDialog({ user, isOpen, onClose }: { user: any; isOpen?: b
                 await updateProfile(auth.currentUser, { displayName: newDisplayName, photoURL });
             }
             
-            const userDocRef = doc(db, "users", user.id);
+            const userDocRef = doc(db, "users", user.id!);
             const dataToSave = {
                 firstName, lastName, displayName: newDisplayName, photoURL: photoURL || '', phoneNumber, location,
                 cargo, regional, documentoIdentidad, dependencia, nombreSuperior, cargoSuperior

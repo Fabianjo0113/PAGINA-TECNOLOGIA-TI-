@@ -43,6 +43,9 @@ import { FloatingChat } from './floating-chat'
 import { useState, useCallback, useMemo, useEffect } from 'react'
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar"
 import { ThemeToggle } from "./theme-toggle"
+import { ProfileDialog } from './profile-dialog';
+import { Dialog, DialogTrigger } from './ui/dialog'
+
 
 const checkActive = (item: any, path: string): boolean => {
   if (item.href) {
@@ -174,6 +177,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [openMenus, setOpenMenus] = useState<string[]>([]);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
   const userRole = userProfile?.role || 'usuario';
 
 
@@ -258,29 +262,36 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <Bell className="h-5 w-5" />
                     <span className="sr-only">Notificaciones</span>
                 </Button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                     <Button variant="ghost" className="relative h-9 w-9 rounded-full">
-                        <Avatar className="h-8 w-8">
-                            <AvatarImage src={user?.photoURL || undefined} />
-                            <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
-                        </Avatar>
-                     </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-56 mt-2">
-                    <DropdownMenuLabel>
-                        <div className="flex flex-col space-y-1">
-                            <p className="text-sm font-medium leading-none">{user?.displayName}</p>
-                            <p className="text-xs leading-none text-muted-foreground">{user?.email}</p>
-                        </div>
-                    </DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem asChild><Link href="/perfil"><User className="mr-2 h-4 w-4"/>Perfil</Link></DropdownMenuItem>
-                    <DropdownMenuItem asChild><Link href="#"><Settings className="mr-2 h-4 w-4"/>Configuración</Link></DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={logout} className="text-destructive focus:text-destructive"><LogOut className="mr-2 h-4 w-4"/>Cerrar Sesión</DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                       <Button variant="ghost" className="relative h-9 w-9 rounded-full">
+                          <Avatar className="h-8 w-8">
+                              <AvatarImage src={user?.photoURL || undefined} />
+                              <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
+                          </Avatar>
+                       </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-56 mt-2">
+                      <DropdownMenuLabel>
+                          <div className="flex flex-col space-y-1">
+                              <p className="text-sm font-medium leading-none">{user?.displayName}</p>
+                              <p className="text-xs leading-none text-muted-foreground">{user?.email}</p>
+                          </div>
+                      </DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                        <DialogTrigger asChild>
+                          <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                            <User className="mr-2 h-4 w-4"/>Perfil
+                          </DropdownMenuItem>
+                        </DialogTrigger>
+                      <DropdownMenuItem asChild><Link href="#"><Settings className="mr-2 h-4 w-4"/>Configuración</Link></DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={logout} className="text-destructive focus:text-destructive"><LogOut className="mr-2 h-4 w-4"/>Cerrar Sesión</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                  {userProfile && <ProfileDialog user={userProfile} onClose={() => setIsProfileOpen(false)} />}
+                </Dialog>
             </div>
           </header>
           <main className="flex-1 p-4 sm:p-6">
