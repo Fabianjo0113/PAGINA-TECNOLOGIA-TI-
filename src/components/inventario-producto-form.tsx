@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { useForm, useFieldArray } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { InventarioProductoFormSchema, type InventarioProductoFormValues } from '@/lib/schema';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -18,15 +18,6 @@ interface InventarioProductoFormProps {
     isLoading?: boolean;
     className?: string;
 }
-
-const categories = [
-    "Componentes Internos",
-    "Periféricos",
-    "Dispositivos de Red",
-    "Partes de Carcasa",
-    "Cables y Adaptadores",
-    "Otro"
-];
 
 export function InventarioProductoForm({ onSubmit, isLoading = false, className }: InventarioProductoFormProps) {
     const form = useForm<InventarioProductoFormValues>({
@@ -182,7 +173,7 @@ export function InventarioProductoForm({ onSubmit, isLoading = false, className 
                             <FormItem>
                                 <div className="flex items-center gap-2">
                                 <FormControl>
-                                    <Input placeholder="https://ejemplo.com/imagen.png" {...field} />
+                                     <Input placeholder="https://ejemplo.com/imagen.png" {...field} value={field.value || ''} />
                                 </FormControl>
                                 <Button type="button" variant="destructive" size="icon" onClick={() => remove(index)}>
                                     <Trash2 className="h-4 w-4" />
@@ -198,14 +189,14 @@ export function InventarioProductoForm({ onSubmit, isLoading = false, className 
                             variant="outline"
                             size="sm"
                             className="mt-2"
-                            onClick={() => append("")}
+                            onClick={() => append({value: ""})}
                         >
                             <PlusCircle className="mr-2 h-4 w-4" />
                             Agregar URL de Imagen
                         </Button>
                     </div>
                 </div>
-
+                
                  <div className="flex justify-end pt-4">
                     <Button type="submit" disabled={isLoading}>
                         {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}

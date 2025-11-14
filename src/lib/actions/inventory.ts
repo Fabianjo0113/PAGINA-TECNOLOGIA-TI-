@@ -1,4 +1,3 @@
-
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -34,7 +33,7 @@ export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { 
   }
 }
 
-export async function saveInventarioEquipo(data: InventarioEquipoData): Promise<{ success: boolean; id?: string; error?: string; issues?: ZodIssue[], message?: string }> {
+export async function saveInventarioEquipo(data: Omit<InventarioEquipoData, 'id'>): Promise<{ success: boolean; id?: string; error?: string; issues?: ZodIssue[], message?: string }> {
   const validation = InventarioEquipoSchema.safeParse(data);
   if (!validation.success) {
     return { success: false, error: "Validation failed", issues: validation.error.issues };
