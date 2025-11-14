@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { InventarioProductoFormSchema, type InventarioProductoFormValues } from '@/lib/schema';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -189,7 +189,7 @@ export function InventarioProductoForm({ onSubmit, isLoading = false, className 
                             variant="outline"
                             size="sm"
                             className="mt-2"
-                            onClick={() => append({value: ""})}
+                            onClick={() => append("")}
                         >
                             <PlusCircle className="mr-2 h-4 w-4" />
                             Agregar URL de Imagen
