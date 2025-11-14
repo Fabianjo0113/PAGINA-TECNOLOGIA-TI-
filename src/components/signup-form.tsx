@@ -16,6 +16,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useToast } from "@/hooks/use-toast";
 import { UserPlus, Eye, EyeOff } from 'lucide-react';
 import { findPersonalByEmail } from '@/lib/actions';
+import Image from 'next/image';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
@@ -110,7 +111,8 @@ export default function SignupForm({ onSignupSuccess }: SignupFormProps) {
 
   return (
       <Card className="w-full max-w-md shadow-xl border-none">
-        <CardHeader className="text-center">
+        <CardHeader className="text-center items-center">
+          <Image src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" alt="Logo Gerencia de TI" width={80} height={80} className="mb-4" />
           <CardTitle className="text-2xl font-bold flex items-center justify-center">
             <UserPlus className="mr-2 h-6 w-6" /> Crear Cuenta
           </CardTitle>
