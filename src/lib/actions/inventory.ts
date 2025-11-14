@@ -1,7 +1,7 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { InventarioEquipoSchema, type InventarioEquipoData, type StockMovementData } from '@/lib/schema';
+import { InventarioEquipoSchema, InventarioProductoFormSchema, type InventarioEquipoData, type StockMovementData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, updateDoc, deleteDoc, writeBatch, where, limit, getDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
@@ -34,7 +34,8 @@ export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { 
 }
 
 export async function saveInventarioEquipo(data: Omit<InventarioEquipoData, 'id'>): Promise<{ success: boolean; id?: string; error?: string; issues?: ZodIssue[], message?: string }> {
-  const validation = InventarioEquipoSchema.safeParse(data);
+  // Use the simpler form schema for initial validation as it's less strict
+  const validation = InventarioProductoFormSchema.safeParse(data);
   if (!validation.success) {
     return { success: false, error: "Validation failed", issues: validation.error.issues };
   }
@@ -42,8 +43,10 @@ export async function saveInventarioEquipo(data: Omit<InventarioEquipoData, 'id'
   try {
     const payload = {
       ...validation.data,
-      fechaCompra: validation.data.fechaCompra ? Timestamp.fromDate(new Date(validation.data.fechaCompra)) : null,
-      fechaGarantia: validation.data.fechaGarantia ? Timestamp.fromDate(new Date(validation.data.fechaGarantia)) : null,
+      fechaCompra: (data.fechaCompra && !isNaN(new Date(data.fechaCompra).getTime())) ? Timestamp.fromDate(new Date(data.fechaCompra)) : null,
+      fechaGarantia: (data.fechaGarantia && !isNaN(new Date(data.fechaGarantia).getTime())) ? Timestamp.fromDate(new Date(data.fechaGarantia)) : null,
+      origen: data.origen || 'Compra', // Set a default if not provided
+      precioCompra: data.precioCompra || 0,
     };
     
     const serial = payload.serial?.trim().toLowerCase();
@@ -54,41 +57,26 @@ export async function saveInventarioEquipo(data: Omit<InventarioEquipoData, 'id'
         
         if (!existingDocs.empty) {
             const existingDoc = existingDocs.docs[0];
-            const existingData = existingDoc.data() as InventarioEquipoData;
-            
-            // Merge `dispositivosAdicionales`
-            const existingPeripherals = new Map((existingData.dispositivosAdicionales || []).map(p => [p.serial, p]));
-            let updated = false;
-
-            for (const newPeripheral of payload.dispositivosAdicionales || []) {
-                if (newPeripheral.serial && !existingPeripherals.has(newPeripheral.serial)) {
-                    existingPeripherals.set(newPeripheral.serial, newPeripheral);
-                    updated = true;
-                }
-            }
-            
-            if (updated) {
-                 const mergedPeripherals = Array.from(existingPeripherals.values());
-                 await updateDoc(existingDoc.ref, { ...payload, dispositivosAdicionales: mergedPeripherals });
-                 revalidatePath('/inventario');
-                 return { success: true, id: existingDoc.id, message: `Equipo con serial ${serial} ya existía. Se actualizaron sus periféricos.` };
-            } else {
-                 return { success: true, id: existingDoc.id, message: `Equipo con serial ${serial} ya existe. No se encontraron nuevos periféricos para agregar.` };
-            }
+            await updateDoc(existingDoc.ref, { ...payload, updatedAt: Timestamp.now() } as any);
+            revalidatePath('/inventario');
+            revalidatePath('/inventario-admin/salidas');
+            return { success: true, id: existingDoc.id, message: `Equipo con serial ${serial} ya existía. Se actualizaron sus datos.` };
         }
     }
 
     // If no serial or serial doesn't exist, create a new document
     const docRef = await addDoc(collection(db, 'inventario'), { ...payload, createdAt: Timestamp.now() });
 
-    const maintenanceDate = payload.fechaCompra ? (payload.fechaCompra as Timestamp).toDate() : new Date();
-    await scheduleNextMaintenance(
-        payload.cargo || 'N/A',
-        maintenanceDate,
-        payload.ubicacion || 'No especificado'
-    );
+    if (payload.fechaCompra) {
+        await scheduleNextMaintenance(
+            payload.cargo || 'N/A',
+            (payload.fechaCompra as Timestamp).toDate(),
+            payload.ubicacion || 'No especificado'
+        );
+    }
     
     revalidatePath('/inventario');
+    revalidatePath('/inventario-admin/salidas');
     return { success: true, id: docRef.id };
 
   } catch (error: any) {
@@ -328,5 +316,3 @@ export async function importStockMovements(movements: Omit<StockMovementData, 'i
         return { success: false, error: error.message };
     }
 }
-
-    

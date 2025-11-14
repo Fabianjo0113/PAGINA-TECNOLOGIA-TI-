@@ -651,9 +651,9 @@ export type InventarioProductoFormValues = z.infer<typeof InventarioProductoForm
 
 export const InventarioProductoSchema = InventarioProductoFormSchema.extend({
     id: z.string().optional(),
-    precioCompra: z.coerce.number().nonnegative("El precio no puede ser negativo.").optional().default(0),
     createdAt: z.union([z.date(), z.string()]).optional(),
     origen: z.enum(['Compra', 'Laboratorio', 'Otro']).optional().default('Compra'),
+    precioCompra: z.coerce.number().nonnegative("El precio no puede ser negativo.").optional().default(0),
 });
 export type InventarioProductoData = z.infer<typeof InventarioProductoSchema>;
 
@@ -670,9 +670,10 @@ export const SupplierSchema = z.object({
 export type SupplierData = z.infer<typeof SupplierSchema>;
 
 export const TutorialStepSchema = z.object({
-  content: z.string().min(1, "El contenido del paso es requerido."),
+  title: z.string().min(1, "El título del paso es requerido."),
+  description: z.string().min(1, "La descripción del paso es requerida."),
+  imageSrc: z.string().url("Debe ser una URL de imagen válida.").optional().or(z.literal('')),
 });
-export type TutorialStepData = z.infer<typeof TutorialStepSchema>;
 
 export const TutorialSchema = z.object({
   id: z.string().optional(),
