@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useInventory, InventoryProvider } from "@/contexts/inventory-context";
@@ -5,8 +6,8 @@ import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Boxes, Package, ArrowUpCircle, ArrowDownCircle, Loader2, AlertTriangle, DollarSign } from "lucide-react";
-import { BarChartReport } from "@/components/charts/bar-chart";
-import { PieChartReport } from "@/components/charts/pie-chart";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { PieChart, Pie, Cell } from 'recharts';
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
@@ -14,6 +15,20 @@ import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/page-header";
 
 const LOW_STOCK_THRESHOLD = 5;
+
+const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#AF19FF"];
+
+const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent }: any) => {
+    const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
+    const x = cx + radius * Math.cos(-midAngle * (Math.PI / 180));
+    const y = cy + radius * Math.sin(-midAngle * (Math.PI / 180));
+    if (percent < 0.05) return null;
+    return (
+        <text x={x} y={y} fill="white" textAnchor={x > cx ? 'start' : 'end'} dominantBaseline="central" className="text-xs font-bold">
+            {`${(percent * 100).toFixed(0)}%`}
+        </text>
+    );
+};
 
 function InventoryReportsComponent() {
   const { products, movements, loading } = useInventory();
@@ -45,7 +60,7 @@ function InventoryReportsComponent() {
   }, [products]);
 
   const lowStockProducts = useMemo(() => {
-    return products.filter(p => (p.stock || 0) <= LOW_STOCK_THRESHOLD && p.stock > 0);
+    return products.filter(p => (p.stock || 0) <= LOW_STOCK_THRESHOLD && (p.stock || 0) > 0);
   }, [products]);
   
   const recentMovements = useMemo(() => {
@@ -54,7 +69,7 @@ function InventoryReportsComponent() {
         .slice(0, 10)
         .map(mov => ({
             ...mov,
-            productName: products.find(p => p.id === mov.productId)?.name || 'Desconocido'
+            productName: products.find(p => p.id === mov.productId)?.nombre || 'Desconocido'
         }));
   }, [movements, products]);
 
@@ -85,13 +100,39 @@ function InventoryReportsComponent() {
             <Card className="lg:col-span-1">
                 <CardHeader><CardTitle className="text-base">Stock por Categoría</CardTitle></CardHeader>
                 <CardContent>
-                    {stockByCategory.length > 0 ? <PieChartReport data={stockByCategory} /> : <p className="text-center text-muted-foreground py-10">No hay datos de categorías.</p>}
+                    {stockByCategory.length > 0 ? (
+                        <ResponsiveContainer width="100%" height={300}>
+                            <PieChart>
+                                <Pie data={stockByCategory} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} labelLine={false} label={renderCustomizedLabel}>
+                                    {stockByCategory.map((entry, index) => (
+                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                    ))}
+                                </Pie>
+                                <Tooltip />
+                                <Legend />
+                            </PieChart>
+                        </ResponsiveContainer>
+                    ) : <p className="text-center text-muted-foreground py-10">No hay datos de categorías.</p>}
                 </CardContent>
             </Card>
             <Card className="lg:col-span-2">
                 <CardHeader><CardTitle className="text-base">Top 5 Productos con más Stock</CardTitle></CardHeader>
                 <CardContent>
-                    {topStockProducts.length > 0 ? <BarChartReport data={topStockProducts} yDataKey="name" xDataKey="value" /> : <p className="text-center text-muted-foreground py-10">No hay productos en stock.</p>}
+                    {topStockProducts.length > 0 ? (
+                         <ResponsiveContainer width="100%" height={300}>
+                            <BarChart data={topStockProducts} layout="vertical" margin={{ top: 5, right: 10, left: 10, bottom: 5 }}>
+                                <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                                <XAxis type="number" fontSize={11}/>
+                                <YAxis dataKey="name" type="category" fontSize={11} width={80} tick={{ textAnchor: 'end' }}/>
+                                <Tooltip />
+                                <Bar dataKey="value" name="Unidades" barSize={25}>
+                                     {topStockProducts.map((entry, index) => (
+                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                    ))}
+                                </Bar>
+                            </BarChart>
+                        </ResponsiveContainer>
+                    ) : <p className="text-center text-muted-foreground py-10">No hay productos en stock.</p>}
                 </CardContent>
             </Card>
         </div>
@@ -158,3 +199,5 @@ export default function InformesPage() {
         </InventoryProvider>
     );
 }
+
+    
