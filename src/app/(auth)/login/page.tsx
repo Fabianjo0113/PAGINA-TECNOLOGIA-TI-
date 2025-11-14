@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -19,6 +18,9 @@ import { AnimatedParticles } from '@/components/ui/animated-particles';
 import { AnimatedBackground } from '@/components/ui/animated-background';
 import { cn } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardFooter, CardTitle, CardDescription } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
+import SignupForm from '@/components/signup-form';
+
 
 const loginSchema = z.object({
   email: z.string().min(1, { message: "El usuario es requerido." }),
@@ -42,6 +44,7 @@ export default function LoginPage() {
   const { user, loading, auth } = useAuth();
   const [authError, setAuthError] = useState<string | null>(null);
   const [isRedirecting, setIsRedirecting] = useState(false);
+  const [isSignupOpen, setIsSignupOpen] = useState(false);
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -165,12 +168,19 @@ export default function LoginPage() {
                 </Button>
               </CardContent>
               <CardFooter className="p-0 mt-4">
-                <p className="text-xs text-gray-400 w-full text-center">
+                <Dialog open={isSignupOpen} onOpenChange={setIsSignupOpen}>
+                   <p className="text-xs text-gray-400 w-full text-center">
                     ¿No tienes cuenta?{' '}
-                    <Link href="/signup" className="font-medium text-[#0ef] hover:underline">
-                      Regístrate aquí
-                    </Link>
+                     <DialogTrigger asChild>
+                        <Button variant="link" className="p-0 h-auto text-xs font-medium text-[#0ef] hover:underline">
+                            Regístrate aquí
+                        </Button>
+                     </DialogTrigger>
                   </p>
+                  <DialogContent className="sm:max-w-md">
+                     <SignupForm onSignupSuccess={() => setIsSignupOpen(false)} />
+                  </DialogContent>
+                </Dialog>
               </CardFooter>
             </Card>
           </div>
