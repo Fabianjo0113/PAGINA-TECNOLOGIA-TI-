@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger, DialogClose } from '@/components/ui/dialog';
 import { PlusCircle, Building, Edit, Trash2, Loader2, Info } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
+import { useToast } from "@/hooks/use-toast";
 import { getSuppliers, saveSupplier, deleteSupplier } from '@/lib/actions/suppliers';
 import type { SupplierData } from '@/lib/schema';
 import { SupplierForm, type SupplierFormValues } from '@/components/supplier-form';
@@ -109,9 +109,7 @@ export default function ProveedoresPage() {
                             </DialogDescription>
                         </DialogHeader>
                         <DialogFooter>
-                            <DialogClose asChild>
-                                <Button type="button">Cerrar</Button>
-                            </DialogClose>
+                            <DialogClose asChild><Button type="button">Cerrar</Button></DialogClose>
                         </DialogFooter>
                     </DialogContent>
                 </Dialog>

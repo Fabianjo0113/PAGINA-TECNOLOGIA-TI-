@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useInventory } from "@/contexts/inventory-context";
@@ -7,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { PlusCircle, Search, ArrowLeftCircle, Loader2, X, Info, Building } from "lucide-react";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { cn } from "@/lib/utils";
@@ -16,7 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose, DialogTrigger } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Label } from "@/components/ui/label";
-import type { ProductData, RemisionData } from "@/lib/schema";
+import type { InventarioProductoData, RemisionData } from "@/lib/schema";
 import { getSuppliers, saveSupplier } from '@/lib/actions/suppliers';
 import { getUserProfile } from "@/lib/actions/users";
 import { Combobox } from "@/components/ui/combobox";
@@ -32,7 +33,7 @@ interface ReturnItem {
     quantity: number;
 }
 
-interface ProductWithQuantity extends ProductData {
+interface ProductWithQuantity extends InventarioProductoData {
   id: string;
   quantity: number;
 }
@@ -81,7 +82,7 @@ function NewSupplierDialog({ onSupplierCreated }: { onSupplierCreated: (newSuppl
     );
 }
 
-export default function ReturnsComponent() {
+export default function DevolucionesComponent() {
     const { products, addStockMovement, movements } = useInventory();
     const { toast } = useToast();
     const router = useRouter();
@@ -141,7 +142,7 @@ export default function ReturnsComponent() {
             } else {
                 return [...prev, {
                     productId: product.id,
-                    productName: product.name || 'Producto sin nombre',
+                    productName: product.nombre || 'Producto sin nombre',
                     productCode: product.codigo,
                     quantity: 1,
                 }];
@@ -215,7 +216,7 @@ export default function ReturnsComponent() {
     const filteredProductsForSearch = useMemo(() => {
         if (!productSearchTerm) return products;
         return products.filter(product =>
-            (product.name || '').toLowerCase().includes(productSearchTerm.toLowerCase()) ||
+            (product.nombre || '').toLowerCase().includes(productSearchTerm.toLowerCase()) ||
             (product.codigo || '').toLowerCase().includes(productSearchTerm.toLowerCase())
         );
     }, [products, productSearchTerm]);
@@ -291,7 +292,7 @@ export default function ReturnsComponent() {
                                         {filteredProductsForSearch.length > 0 ? (
                                             filteredProductsForSearch.map(p => (
                                                 <div key={p.id} className={cn("flex items-center justify-between p-2 hover:bg-muted/50 text-sm border-b cursor-pointer")} onClick={() => handleAddProductToReturn(p as ProductWithQuantity)}>
-                                                    <div><p className="font-semibold">{p.name}</p><p className="text-xs text-muted-foreground">{p.codigo}</p></div>
+                                                    <div><p className="font-semibold">{p.nombre}</p><p className="text-xs text-muted-foreground">{p.codigo}</p></div>
                                                     <Badge variant={(p.stock || 0) > 0 ? "secondary" : "destructive"}>{p.stock} en stock</Badge>
                                                 </div>
                                             ))
@@ -327,7 +328,7 @@ export default function ReturnsComponent() {
                         </div>
                         <DialogFooter className="pt-4">
                           <Button variant="outline" onClick={() => setIsModalOpen(false)}>Cerrar</Button>
-                          <Button onClick={handleFinalizeReturn}>Confirmar y Generar Remisión</Button>
+                          <Button onClick={handleFinalizeReturn}>Confirmar Devolución y Generar Remisión</Button>
                         </DialogFooter>
                     </DialogContent>
                 </Dialog>

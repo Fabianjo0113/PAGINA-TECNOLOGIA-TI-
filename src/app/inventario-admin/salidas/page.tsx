@@ -17,7 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Label } from "@/components/ui/label";
-import type { StockMovementData, InventarioEquipoData, InventarioProductoFormValues } from "@/lib/schema";
+import type { StockMovementData, InventarioEquipoData, InventarioProductoFormValues, InventarioProductoData } from "@/lib/schema";
 import { InventarioProductoForm } from "@/components/inventario-producto-form";
 import { saveInventarioEquipo, importStockMovements, getInventarioEquipos } from '@/lib/actions';
 import Papa from 'papaparse';
@@ -32,7 +32,7 @@ interface SalvagedItem {
     observaciones: string;
 }
 
-interface ProductWithQuantity extends InventarioEquipoData {
+interface ProductWithQuantity extends InventarioProductoData {
   id: string;
   quantity: number;
 }
@@ -167,7 +167,7 @@ function SalvageStockComponent() {
             skipEmptyLines: true,
             complete: async (results) => {
                 const inventory = await getInventarioEquipos();
-                const inventoryByCode = new Map(inventory.map(p => [p.codigo, p.id]));
+                const inventoryByCode = new Map(inventory.map(p => [p.codigo?.trim().toLowerCase(), p.id]));
                 
                 const movementsToCreate: Omit<StockMovementData, 'id'>[] = [];
                 const productsToCreate: InventarioEquipoData[] = [];
@@ -443,5 +443,3 @@ export default function SalvageStockPage() {
         </InventoryProvider>
     );
 }
-
-    
