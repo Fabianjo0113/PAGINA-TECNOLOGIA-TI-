@@ -100,8 +100,6 @@ export default function StockInComponent() {
     const [isSavingNewProduct, setIsSavingNewProduct] = useState(false);
 
     const [suppliers, setSuppliers] = useState<{ label: string, value: string }[]>([]);
-    const [isNewSupplierModalOpen, setIsNewSupplierModalOpen] = useState(false);
-    const [isSavingSupplier, setIsSavingSupplier] = useState(false);
     
     const fetchSuppliers = async () => {
         const supplierData = await getSuppliers();
@@ -237,27 +235,12 @@ export default function StockInComponent() {
                                     placeholder="Seleccionar o buscar proveedor..."
                                 />
                             </div>
-                            <Dialog open={isNewSupplierModalOpen} onOpenChange={setIsNewSupplierModalOpen}>
-                                <DialogTrigger asChild>
-                                    <Button type="button" variant="outline" className="bg-gray-700 border-gray-600 hover:bg-gray-600 w-full sm:w-auto">
-                                        <Building className="mr-2 h-4 w-4" /> Crear
-                                    </Button>
-                                </DialogTrigger>
-                                <DialogContent className="sm:max-w-[600px] bg-[#1c1c1c] border-gray-700 text-white">
-                                    <DialogHeader>
-                                        <DialogTitle className="text-white">Crear Nuevo Proveedor</DialogTitle>
-                                        <DialogDescription className="text-gray-400">Añade un nuevo proveedor a tu lista.</DialogDescription>
-                                    </DialogHeader>
-                                    <SupplierForm onSubmit={handleSaveSupplier} isLoading={isSavingSupplier} className="py-4"/>
-                                    <DialogFooter>
-                                        <Button type="button" variant="secondary" onClick={() => setIsNewSupplierModalOpen(false)}>Cancelar</Button>
-                                        <Button type="submit" form="supplier-form-id" disabled={isSavingSupplier} className="bg-[#00aaaa] hover:bg-[#008888] text-black">
-                                            {isSavingSupplier && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                            Guardar
-                                        </Button>
-                                    </DialogFooter>
-                                </DialogContent>
-                            </Dialog>
+                            <NewSupplierDialog
+                                onSupplierCreated={async (newSupplierId) => {
+                                    await fetchSuppliers();
+                                    setPurchaseInfo(p => ({ ...p, supplier: newSupplierId }));
+                                }}
+                            />
                         </div>
                         <div className="flex-1 space-y-1">
                             <Label className="text-gray-300">Nº Factura</Label>
