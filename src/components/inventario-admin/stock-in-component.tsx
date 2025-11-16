@@ -16,7 +16,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
-import { ProductData, InventarioProductoData } from '@/lib/schema';
+import { type InventarioProductoData } from '@/lib/schema';
 import { saveProduct } from '@/lib/actions';
 import { getSuppliers, saveSupplier } from '@/lib/actions/suppliers';
 import { formatCurrency } from "@/lib/utils";
@@ -41,6 +41,49 @@ interface ProductWithQuantity extends InventarioProductoData {
   quantity: number;
 }
 
+function NewSupplierDialog({ onSupplierCreated }: { onSupplierCreated: (newSupplierId: string) => void }) {
+    const [open, setOpen] = useState(false);
+    const [isSavingSupplier, setIsSavingSupplier] = useState(false);
+    const { toast } = useToast();
+
+    const handleSaveSupplier = async (data: SupplierFormValues) => {
+        setIsSavingSupplier(true);
+        const result = await saveSupplier(data);
+        setIsSavingSupplier(false);
+
+        if (result.success && result.id) {
+            toast({ title: "Proveedor Creado", description: `El proveedor "${data.nombre}" ha sido añadido.` });
+            onSupplierCreated(result.id);
+            setOpen(false);
+        } else {
+            toast({ title: "Error al crear proveedor", description: result.error || "No se pudo guardar el proveedor.", variant: "destructive" });
+        }
+    };
+
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+                <Button type="button" variant="outline" className="bg-gray-700 border-gray-600 hover:bg-gray-600">
+                    <Building className="mr-2 h-4 w-4" /> Crear
+                </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[600px] bg-[#1c1c1c] border-gray-700 text-white">
+                <DialogHeader>
+                    <DialogTitle className="text-white">Crear Nuevo Proveedor</DialogTitle>
+                    <DialogDescription className="text-gray-400">Añade un nuevo proveedor a tu lista.</DialogDescription>
+                </DialogHeader>
+                <SupplierForm onSubmit={handleSaveSupplier} isLoading={isSavingSupplier} className="py-4"/>
+                <DialogFooter>
+                    <Button type="button" variant="secondary" onClick={() => setOpen(false)}>Cancelar</Button>
+                    <Button type="submit" form="supplier-form-id" disabled={isSavingSupplier} className="bg-[#00aaaa] hover:bg-[#008888] text-black">
+                        {isSavingSupplier && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        Guardar
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
 
 export default function StockInComponent() {
     const { products, addStockMovement, movements, refreshProducts } = useInventory();
@@ -81,21 +124,6 @@ export default function StockInComponent() {
             toast({ title: "Error", description: result.error || "No se pudo registrar el producto", variant: "destructive" });
         }
         setIsSavingNewProduct(false);
-    };
-
-    const handleSaveSupplier = async (data: SupplierFormValues) => {
-        setIsSavingSupplier(true);
-        const result = await saveSupplier(data);
-        setIsSavingSupplier(false);
-
-        if (result.success && result.id) {
-            await fetchSuppliers();
-            setPurchaseInfo(p => ({ ...p, supplier: result.id! }));
-            setIsNewSupplierModalOpen(false);
-            toast({ title: "Proveedor Creado", description: `El proveedor "${data.nombre}" ha sido añadido.` });
-        } else {
-            toast({ title: "Error al crear proveedor", description: result.error || "No se pudo guardar el proveedor.", variant: "destructive" });
-        }
     };
 
     const stockInMovements = useMemo(() => 
@@ -192,15 +220,15 @@ export default function StockInComponent() {
                 <DialogTrigger asChild>
                      <Button size="lg"><PlusCircle className="mr-2 h-5 w-5"/> Registrar Nueva Compra</Button>
                 </DialogTrigger>
-                <DialogContent className="max-w-6xl h-[90vh] flex flex-col bg-[#1c1c1c] border-gray-700 text-white">
+                <DialogContent className="w-[95vw] max-w-4xl h-auto md:h-[90vh] flex flex-col bg-[#1c1c1c] border-gray-700 text-white">
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2 text-white"><ShoppingCart className="h-6 w-6 text-[#00cccc]"/>Registrar Compra de Repuestos</DialogTitle>
                         <DialogDescription className="text-gray-400">Añade nuevas unidades de productos comprados al inventario.</DialogDescription>
                     </DialogHeader>
                     
-                    <div className="grid md:grid-cols-3 gap-4 pt-4">
-                        <div className="md:col-span-2 flex gap-2 items-end">
-                            <div className="flex-1 space-y-1">
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 pt-4">
+                        <div className="lg:col-span-2 flex flex-col sm:flex-row gap-2 items-end">
+                            <div className="flex-1 space-y-1 w-full">
                                 <Label className="text-gray-300">Proveedor</Label>
                                 <Combobox
                                     options={suppliers}
@@ -211,7 +239,7 @@ export default function StockInComponent() {
                             </div>
                             <Dialog open={isNewSupplierModalOpen} onOpenChange={setIsNewSupplierModalOpen}>
                                 <DialogTrigger asChild>
-                                    <Button type="button" variant="outline" className="bg-gray-700 border-gray-600 hover:bg-gray-600">
+                                    <Button type="button" variant="outline" className="bg-gray-700 border-gray-600 hover:bg-gray-600 w-full sm:w-auto">
                                         <Building className="mr-2 h-4 w-4" /> Crear
                                     </Button>
                                 </DialogTrigger>
@@ -244,9 +272,8 @@ export default function StockInComponent() {
                         </div>
                     </div>
                     
-                    <div className="flex-grow grid md:grid-cols-2 gap-6 overflow-hidden">
-                         {/* Product Search & Add Column */}
-                        <div className="flex flex-col gap-4">
+                    <div className="flex-grow grid lg:grid-cols-2 gap-6 overflow-hidden pt-4">
+                        <div className="flex flex-col gap-4 overflow-hidden">
                             <div className="flex justify-between items-center">
                               <h4 className="font-semibold text-[#00cccc]">1. Buscar y Añadir Productos</h4>
                               <Dialog open={isNewProductModalOpen} onOpenChange={setIsNewProductModalOpen}>
@@ -301,8 +328,7 @@ export default function StockInComponent() {
                                 </Card>
                             )}
                         </div>
-                        {/* Purchase List Column */}
-                        <div className="flex flex-col">
+                        <div className="flex flex-col mt-6 lg:mt-0">
                             <div className="flex justify-between items-center mb-2">
                                 <h4 className="font-semibold text-[#00cccc]">2. Productos en esta Compra</h4>
                                 <Badge variant="secondary" className="bg-gray-700 text-gray-300">{purchaseItems.length} ítem(s)</Badge>
