@@ -17,6 +17,7 @@ import { useToast } from "@/hooks/use-toast";
 import Link from 'next/link';
 import { ArrowLeft, Save, Loader2 } from 'lucide-react';
 import { PageHeader } from '@/components/page-header';
+import { z } from 'zod';
 
 const roles = ['admin', 'lider_proceso', 'financiero', 'tienda_admin', 'tecnico', 'gestor_inventario', 'usuario'];
 

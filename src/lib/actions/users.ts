@@ -2,10 +2,11 @@
 'use server';
 
 import { db, auth } from '@/lib/firebase';
-import { type UserProfileData, type PlantaPersonalData } from '@/lib/schema';
+import { type UserProfileData, type PlantaPersonalData, UserProfileSchema } from '@/lib/schema';
 import { collection, getDocs, doc, getDoc, Timestamp, orderBy, query, setDoc, updateDoc, where, limit, deleteDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import { sendPasswordResetEmail } from 'firebase/auth';
+import { z } from 'zod';
 
 /**
  * Retrieves a list of all user profiles from Firestore.
@@ -63,9 +64,16 @@ export async function getUserProfile(uid: string): Promise<UserProfileData | nul
  */
 export async function updateUserProfileByAdmin(uid: string, data: Partial<UserProfileData>): Promise<{ success: boolean; error?: string }> {
     if (!uid) return { success: false, error: 'User ID is required.' };
+    
+    // Use a partial schema for validation on the server
+    const validation = UserProfileSchema.partial().safeParse(data);
+    if (!validation.success) {
+      return { success: false, error: "Validation failed" };
+    }
+
     const userDocRef = doc(db, 'users', uid);
     try {
-        await updateDoc(userDocRef, data);
+        await updateDoc(userDocRef, validation.data);
         revalidatePath(`/admin/users/${uid}`);
         revalidatePath(`/admin/users/${uid}/edit`);
         revalidatePath('/admin/users');
@@ -144,12 +152,13 @@ export async function sendPasswordResetLink(email: string): Promise<{ success: b
     return { success: true, message: 'Si existe una cuenta con este correo, se ha enviado un enlace para restablecer la contraseña.' };
   } catch (error: any) {
     console.error("Password reset error:", error);
+    // Always return a generic success message to prevent user enumeration
     return { success: true, message: 'Si existe una cuenta con este correo, se ha enviado un enlace para restablecer la contraseña.' };
   }
 }
 
 /**
- * Deletes a user profile from Firestore.
+ * Deletes a user profile from Firestore. Note: This does NOT delete the Firebase Auth user.
  * @param {string} uid - The UID of the user to delete.
  * @returns {Promise<{ success: boolean; error?: string }>} An object indicating success or failure.
  */
@@ -161,46 +170,5 @@ export async function deleteUserProfile(uid: string): Promise<{ success: boolean
         return { success: true };
     } catch (error: any) {
         return { success: false, error: error.message };
-    }
-}
-
-export async function findPersonalByEmail(email: string): Promise<(PlantaPersonalData & { id: string }) | null> {
-    if (!email) return null;
-    try {
-        const q = query(collection(db, 'planta-personal'), where('correo', '==', email.toLowerCase()), limit(1));
-        const querySnapshot = await getDocs(q);
-        if (querySnapshot.empty) return null;
-        const docSnap = querySnapshot.docs[0];
-        const data = docSnap.data();
-        return {
-            id: docSnap.id,
-            ...data,
-            fechaContrato: (data.fechaContrato as Timestamp)?.toDate(),
-            fechaVencimiento: (data.fechaVencimiento as Timestamp)?.toDate(),
-        } as PlantaPersonalData & { id: string };
-    } catch (error) {
-        console.error("Error finding personal by email:", error);
-        return null;
-    }
-}
-
-export async function getPlantaPersonal(): Promise<(PlantaPersonalData & { id: string })[]> {
-    try {
-        const collectionRef = collection(db, 'planta-personal');
-        const q = query(collectionRef, orderBy('nombres', 'asc'));
-        const querySnapshot = await getDocs(q);
-        return querySnapshot.docs.map(doc => {
-            const data = doc.data();
-            return {
-                id: doc.id,
-                ...data,
-                fechaContrato: (data.fechaContrato as Timestamp)?.toDate(),
-                fechaVencimiento: (data.fechaVencimiento as Timestamp)?.toDate(),
-                createdAt: (data.createdAt as Timestamp)?.toDate(),
-            } as PlantaPersonalData & { id: string };
-        });
-    } catch (error) {
-        console.error("Error fetching personal list: ", error);
-        return [];
     }
 }

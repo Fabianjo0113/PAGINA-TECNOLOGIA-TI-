@@ -1,10 +1,25 @@
 
+"use client";
+
+import React, { useEffect, useState } from 'react';
 import { getUsers, type UserProfileData } from '@/lib/actions';
 import { PageHeader } from '@/components/page-header';
 import { UsersTable } from '@/components/admin/users-table';
+import { Skeleton } from '@/components/ui/skeleton';
 
-export default async function AdminUsersPage() {
-    const users = await getUsers();
+export default function AdminUsersPage() {
+    const [users, setUsers] = useState<UserProfileData[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        async function fetchUsers() {
+            setLoading(true);
+            const userList = await getUsers();
+            setUsers(userList);
+            setLoading(false);
+        }
+        fetchUsers();
+    }, []);
 
     return (
         <div className="w-full space-y-6">
@@ -12,7 +27,38 @@ export default async function AdminUsersPage() {
                 title="Gestión de Usuarios"
                 description="Visualiza y administra los usuarios registrados en el portal."
             />
-            <UsersTable users={users} />
+            {loading ? <UsersTableLoading /> : <UsersTable users={users} />}
+        </div>
+    );
+}
+
+function UsersTableLoading() {
+    return (
+        <div className="space-y-4">
+            <div className="border rounded-lg">
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead><Skeleton className="h-5 w-24" /></TableHead>
+                            <TableHead><Skeleton className="h-5 w-40" /></TableHead>
+                            <TableHead><Skeleton className="h-5 w-32" /></TableHead>
+                            <TableHead><Skeleton className="h-5 w-20" /></TableHead>
+                            <TableHead className="w-20"><Skeleton className="h-5 w-16" /></TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {[...Array(5)].map((_, i) => (
+                            <TableRow key={i}>
+                                <TableCell><div className="flex items-center gap-3"><Skeleton className="h-10 w-10 rounded-full" /><Skeleton className="h-5 w-24" /></div></TableCell>
+                                <TableCell><Skeleton className="h-5 w-full" /></TableCell>
+                                <TableCell><Skeleton className="h-5 w-full" /></TableCell>
+                                <TableCell><Skeleton className="h-6 w-20 rounded-full" /></TableCell>
+                                <TableCell className="text-right"><Skeleton className="h-8 w-8 rounded-md" /></TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </div>
         </div>
     );
 }
