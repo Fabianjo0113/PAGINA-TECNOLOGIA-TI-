@@ -6,6 +6,8 @@ import { getUsers, type UserProfileData } from '@/lib/actions';
 import { PageHeader } from '@/components/page-header';
 import { UsersTable } from '@/components/admin/users-table';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+
 
 export default function AdminUsersPage() {
     const [users, setUsers] = useState<UserProfileData[]>([]);
