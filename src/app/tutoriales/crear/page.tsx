@@ -20,7 +20,7 @@ import { QuillEditor } from '@/components/quill-editor';
 const TutorialStepSchema = z.object({
   title: z.string().min(1, "El título del paso es requerido."),
   content: z.string().min(1, "El contenido del paso es requerido."),
-  imageSrc: z.string().url("Debe ser una URL válida.").or(z.literal('')),
+  imageSrc: z.string().url("Debe ser una URL válida.").or(z.literal('')).optional(),
 });
 
 const TutorialSchema = z.object({
@@ -86,13 +86,15 @@ export default function CreateTutorialPage() {
     
     const quillModules = useMemo(() => ({
         toolbar: [
-            [{ 'header': [1, 2, 3, 4, false] }],
-            ['bold', 'italic', 'underline', 'strike', 'blockquote', 'code-block'],
-            [{'list': 'ordered'}, {'list': 'bullet'}, {'indent': '-1'}, {'indent': '+1'}],
-            ['link', 'image', 'video'],
-            [{ 'color': [] }, { 'background': [] }],
-            [{ 'align': [] }],
-            ['clean']
+          [{ 'header': '1'}, {'header': '2'}, { 'font': [] }],
+          [{size: []}],
+          ['bold', 'italic', 'underline', 'strike', 'blockquote'],
+          [{'list': 'ordered'}, {'list': 'bullet'}, 
+           {'indent': '-1'}, {'indent': '+1'}],
+          ['link', 'image', 'video'],
+          [{ 'align': [] }],
+          [{ 'color': [] }, { 'background': [] }],
+          ['clean']
         ],
     }), []);
 
