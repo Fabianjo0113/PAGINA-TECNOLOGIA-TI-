@@ -1,4 +1,3 @@
-
 "use client";
 
 import 'react-quill/dist/quill.snow.css';
@@ -21,7 +20,7 @@ import { QuillEditor } from '@/components/quill-editor';
 const TutorialStepSchema = z.object({
   title: z.string().min(1, "El título del paso es requerido."),
   content: z.string().min(1, "El contenido del paso es requerido."),
-  imageSrc: z.string().url("Debe ser una URL válida.").optional().or(z.literal('')),
+  imageSrc: z.string().url("Debe ser una URL válida.").or(z.literal('')),
 });
 
 const TutorialSchema = z.object({
@@ -106,7 +105,7 @@ export default function CreateTutorialPage() {
                     <div className="lg:col-span-2 space-y-6">
                         <PageHeader
                             title="Editor del Tutorial"
-                            description="Construye tu guía paso a paso."
+                            description="Construye tu guía paso a paso con bloques de contenido."
                             className="p-0 m-0 border-none bg-transparent"
                         />
                         <div className="space-y-4">
@@ -116,7 +115,7 @@ export default function CreateTutorialPage() {
                                         <div className="flex justify-between items-center">
                                             <FormField control={form.control} name={`steps.${index}.title`} render={({ field }) => (
                                                 <FormItem className="flex-grow">
-                                                    <FormControl><Input placeholder={`Título del Paso ${index + 1}`} {...field} className="text-lg font-semibold border-0 border-b-2 rounded-none px-0 focus-visible:ring-0 focus:border-primary" /></FormControl>
+                                                    <FormControl><Input placeholder={`Paso ${index + 1}: Título de Ejemplo`} {...field} className="text-lg font-semibold border-0 border-b-2 rounded-none px-0 focus-visible:ring-0 focus:border-primary" /></FormControl>
                                                     <FormMessage />
                                                 </FormItem>
                                             )}/>
