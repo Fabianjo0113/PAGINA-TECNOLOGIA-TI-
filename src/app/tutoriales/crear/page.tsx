@@ -74,7 +74,7 @@ export default function CreateTutorialPage() {
                 title: "Tutorial Guardado",
                 description: "El nuevo tutorial ha sido creado exitosamente.",
             });
-            router.push(`/tutoriales/${data.slug}`);
+            router.push(`/tutoriales/${result.slug}`);
         } else {
             toast({
                 title: "Error al Guardar",
@@ -86,45 +86,43 @@ export default function CreateTutorialPage() {
     
     const quillModules = useMemo(() => ({
         toolbar: [
-          [{ 'header': '1'}, {'header': '2'}, { 'font': [] }],
-          [{size: []}],
-          ['bold', 'italic', 'underline', 'strike', 'blockquote'],
-          [{'list': 'ordered'}, {'list': 'bullet'}, 
-           {'indent': '-1'}, {'indent': '+1'}],
-          ['link', 'image', 'video'],
-          [{ 'align': [] }],
-          [{ 'color': [] }, { 'background': [] }],
-          ['clean']
+            [{ 'header': [1, 2, 3, 4, false] }],
+            ['bold', 'italic', 'underline', 'strike', 'blockquote', 'code-block'],
+            [{'list': 'ordered'}, {'list': 'bullet'}, {'indent': '-1'}, {'indent': '+1'}],
+            ['link', 'image', 'video'],
+            [{ 'color': [] }, { 'background': [] }],
+            [{ 'align': [] }],
+            ['clean']
         ],
     }), []);
 
     return (
         <div className="w-full">
             <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+                <form onSubmit={form.handleSubmit(onSubmit)} className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
                     
                     {/* Main Content Area */}
                     <div className="lg:col-span-2 space-y-6">
                         <PageHeader
                             title="Editor del Tutorial"
-                            description="Construye tu guía paso a paso con bloques de contenido."
-                            className="p-0 m-0 border-none bg-transparent"
+                            description="Construye tu guía paso a paso con contenido enriquecido."
+                            className="bg-transparent text-foreground p-0 border-none"
                         />
                         <div className="space-y-4">
                             {fields.map((field, index) => (
                                 <Card key={field.id}>
-                                    <CardHeader>
+                                     <CardHeader>
                                         <div className="flex justify-between items-center">
                                             <FormField control={form.control} name={`steps.${index}.title`} render={({ field }) => (
                                                 <FormItem className="flex-grow">
-                                                    <FormControl><Input placeholder={`Paso ${index + 1}: Título de Ejemplo`} {...field} className="text-lg font-semibold border-0 border-b-2 rounded-none px-0 focus-visible:ring-0 focus:border-primary" /></FormControl>
+                                                    <FormControl><Input placeholder={`Paso ${index + 1}: Título`} {...field} className="text-lg font-semibold border-0 border-b-2 rounded-none px-0 focus-visible:ring-0 focus:border-primary" /></FormControl>
                                                     <FormMessage />
                                                 </FormItem>
                                             )}/>
                                             <Button type="button" variant="ghost" size="icon" className="text-destructive h-8 w-8 ml-4" onClick={() => remove(index)}><Trash2 className="h-4 w-4"/></Button>
                                         </div>
-                                    </CardHeader>
-                                    <CardContent className="space-y-4">
+                                     </CardHeader>
+                                     <CardContent className="space-y-4">
                                         <FormField
                                             control={form.control}
                                             name={`steps.${index}.imageSrc`}
@@ -156,7 +154,7 @@ export default function CreateTutorialPage() {
                                                 </FormItem>
                                             )}
                                         />
-                                    </CardContent>
+                                     </CardContent>
                                 </Card>
                             ))}
                             <Button type="button" variant="outline" onClick={() => append({ title: `Paso ${fields.length + 1}`, content: '<p>Contenido...</p>', imageSrc: '' })}>
@@ -166,12 +164,12 @@ export default function CreateTutorialPage() {
                     </div>
 
                     {/* Sidebar */}
-                    <div className="lg:col-span-1 space-y-6 sticky top-20">
+                    <div className="lg:col-span-1 space-y-6 lg:sticky top-20">
                          <Card>
                             <CardHeader>
                                 <CardTitle>Publicar</CardTitle>
                             </CardHeader>
-                            <CardFooter className="flex flex-col gap-2">
+                            <CardContent className="flex flex-col gap-2">
                                 <Button type="submit" disabled={isLoading} className="w-full">
                                     {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                                     Publicar Tutorial
@@ -180,7 +178,7 @@ export default function CreateTutorialPage() {
                                     <X className="mr-2 h-4 w-4" />
                                     Cerrar sin guardar
                                 </Button>
-                            </CardFooter>
+                            </CardContent>
                         </Card>
                         <Card>
                             <CardHeader>
