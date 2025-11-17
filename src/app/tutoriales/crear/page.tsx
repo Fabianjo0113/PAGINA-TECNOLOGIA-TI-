@@ -1,3 +1,4 @@
+
 "use client";
 
 import 'react-quill/dist/quill.snow.css';
@@ -28,6 +29,7 @@ const TutorialSchema = z.object({
   slug: z.string().min(1, "La URL (slug) es requerida.").regex(/^[a-z0-9-]+$/, "La URL solo puede contener letras minúsculas, números y guiones."),
   description: z.string().min(1, "La descripción es requerida."),
   steps: z.array(TutorialStepSchema).min(1, "Debe haber al menos una sección."),
+  notes: z.string().optional().default(''),
 });
 
 type TutorialData = z.infer<typeof TutorialSchema>;
@@ -43,6 +45,7 @@ export default function CreateTutorialPage() {
             title: '',
             slug: '',
             description: '',
+            notes: '',
             steps: [{ 
                 title: "Paso 1: Título de Ejemplo", 
                 content: "<p>Escribe aquí la descripción detallada. Puedes añadir <strong>texto en negrita</strong>, <em>cursiva</em>, listas y más.</p>",
@@ -212,6 +215,30 @@ export default function CreateTutorialPage() {
                                 <FormField control={form.control} name="description" render={({ field }) => (
                                 <FormItem><FormLabel>Descripción Corta</FormLabel><FormControl><Textarea placeholder="Una breve introducción al contenido." {...field} /></FormControl><FormMessage /></FormItem>
                                 )} />
+                            </CardContent>
+                        </Card>
+                         <Card>
+                            <CardHeader>
+                                <CardTitle>Notas Internas</CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <FormField
+                                    control={form.control}
+                                    name="notes"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Comentarios</FormLabel>
+                                            <FormControl>
+                                                <Textarea
+                                                    placeholder="Añade notas o recordatorios aquí. No serán visibles en la página pública del tutorial."
+                                                    className="resize-none"
+                                                    {...field}
+                                                />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
                             </CardContent>
                         </Card>
                     </div>

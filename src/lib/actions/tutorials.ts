@@ -10,9 +10,9 @@ import type { ZodIssue } from 'zod';
 /**
  * Saves a new tutorial to Firestore.
  * @param {TutorialData} data - The tutorial data to save.
- * @returns {Promise<{ success: boolean; id?: string; error?: string; issues?: ZodIssue[] }>} An object indicating success or failure.
+ * @returns {Promise<{ success: boolean; id?: string; slug?: string; error?: string; issues?: ZodIssue[] }>} An object indicating success or failure.
  */
-export async function saveTutorial(data: TutorialData): Promise<{ success: boolean; id?: string; error?: string; issues?: ZodIssue[] }> {
+export async function saveTutorial(data: TutorialData): Promise<{ success: boolean; id?: string; slug?: string; error?: string; issues?: ZodIssue[] }> {
     const validation = TutorialSchema.safeParse(data);
     if (!validation.success) {
         return { success: false, error: "Validation failed", issues: validation.error.issues };
@@ -23,7 +23,7 @@ export async function saveTutorial(data: TutorialData): Promise<{ success: boole
         const docRef = await addDoc(collection(db, 'tutorials'), payload);
         revalidatePath('/tutoriales');
         revalidatePath(`/tutoriales/${data.slug}`);
-        return { success: true, id: docRef.id };
+        return { success: true, id: docRef.id, slug: data.slug };
     } catch (error: any) {
         return { success: false, error: `Failed to save tutorial. Details: ${error.message}` };
     }

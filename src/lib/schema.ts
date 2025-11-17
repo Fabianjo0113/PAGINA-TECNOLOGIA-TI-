@@ -1,3 +1,4 @@
+
 import { z } from 'zod';
 
 // Schema para Planta de Personal
@@ -680,6 +681,7 @@ export const TutorialSchema = z.object({
   slug: z.string().min(1, "La URL (slug) es requerida.").regex(/^[a-z0-9-]+$/, "La URL solo puede contener letras minúsculas, números y guiones."),
   description: z.string().min(1, "La descripción es requerida."),
   steps: z.array(TutorialStepSchema).min(1, "El tutorial debe tener al menos un paso."),
+  notes: z.string().optional().default(''),
   createdAt: z.union([z.date(), z.string()]).optional(),
 });
 export type TutorialData = z.infer<typeof TutorialSchema>;
