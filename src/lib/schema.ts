@@ -1,4 +1,3 @@
-
 import { z } from 'zod';
 
 // Schema para Planta de Personal
@@ -669,8 +668,10 @@ export const SupplierSchema = z.object({
 });
 export type SupplierData = z.infer<typeof SupplierSchema>;
 
-const TutorialStepSchema = z.object({
+export const TutorialStepSchema = z.object({
+  title: z.string().min(1, "El título del paso es requerido."),
   content: z.string().min(1, "El contenido del paso es requerido."),
+  imageSrc: z.string().url("Debe ser una URL válida.").or(z.literal('')).optional(),
 });
 
 export const TutorialSchema = z.object({

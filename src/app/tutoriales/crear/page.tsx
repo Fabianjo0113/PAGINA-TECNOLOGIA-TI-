@@ -1,4 +1,3 @@
-
 "use client";
 
 import 'react-quill/dist/quill.snow.css';
@@ -19,7 +18,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { QuillEditor } from '@/components/quill-editor';
 
 const TutorialStepSchema = z.object({
+  title: z.string().min(1, "El título del paso es requerido."),
   content: z.string().min(1, "El contenido del paso es requerido."),
+  imageSrc: z.string().url("Debe ser una URL válida.").optional().or(z.literal('')),
 });
 
 const TutorialSchema = z.object({
@@ -42,8 +43,10 @@ export default function CreateTutorialPage() {
             title: '',
             slug: '',
             description: '',
-            steps: [{
-                content: "<h2>Paso 1: Título de Ejemplo</h2><p>Escribe aquí la descripción detallada. Puedes añadir <strong>texto en negrita</strong>, <em>cursiva</em>, listas y más. Para agregar una imagen, haz clic en el ícono de imagen en la barra de herramientas del editor.</p>",
+            steps: [{ 
+                title: "Paso 1: Título de Ejemplo", 
+                content: "<p>Escribe aquí la descripción detallada. Puedes añadir <strong>texto en negrita</strong>, <em>cursiva</em>, listas y más.</p>",
+                imageSrc: ""
             }]
         },
     });
@@ -80,7 +83,7 @@ export default function CreateTutorialPage() {
             });
         }
     };
-
+    
     const quillModules = useMemo(() => ({
         toolbar: [
             [{ 'header': [1, 2, 3, 4, false] }],
@@ -97,14 +100,13 @@ export default function CreateTutorialPage() {
         <div className="w-full space-y-6">
             <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                        <PageHeader
-                            title="Nuevo Tutorial Interactivo"
-                            description="Crea guías dinámicas combinando texto e imágenes en cada paso."
-                            className="p-0 m-0 border-none bg-transparent text-foreground"
-                        />
+                     <PageHeader
+                        title="Nuevo Tutorial Interactivo"
+                        description="Crea guías dinámicas combinando texto e imágenes en cada paso."
+                        className="p-0 m-0 border-none bg-transparent"
+                     >
                         <div className="flex items-center gap-2 w-full sm:w-auto">
-                            <Button type="submit" disabled={isLoading} className="w-full">
+                           <Button type="submit" disabled={isLoading} className="w-full">
                                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                                 Publicar
                             </Button>
@@ -113,7 +115,7 @@ export default function CreateTutorialPage() {
                                 Cerrar
                             </Button>
                         </div>
-                    </div>
+                    </PageHeader>
                     
                     <Card>
                         <CardHeader>
@@ -164,19 +166,42 @@ export default function CreateTutorialPage() {
                                  <CardContent className="space-y-4">
                                     <FormField
                                         control={form.control}
+                                        name={`steps.${index}.title`}
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Título del Paso</FormLabel>
+                                                <FormControl><Input {...field} placeholder="Ej: Instalar el Cliente VPN" /></FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <FormField
+                                        control={form.control}
                                         name={`steps.${index}.content`}
                                         render={({ field }) => (
                                             <FormItem>
+                                                <FormLabel>Contenido del Paso</FormLabel>
                                                 <FormControl>
                                                     <QuillEditor
                                                         theme="snow"
                                                         value={field.value}
                                                         onChange={field.onChange}
                                                         modules={quillModules}
-                                                        className="bg-background min-h-[250px]"
-                                                        placeholder="Escribe aquí... puedes añadir títulos, texto, listas e imágenes."
+                                                        className="bg-background min-h-[200px]"
+                                                        placeholder="Describe las acciones a realizar..."
                                                     />
                                                 </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                     <FormField
+                                        control={form.control}
+                                        name={`steps.${index}.imageSrc`}
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>URL de la Imagen (Opcional)</FormLabel>
+                                                <FormControl><Input {...field} placeholder="https://ejemplo.com/imagen.png" /></FormControl>
                                                 <FormMessage />
                                             </FormItem>
                                         )}
@@ -184,7 +209,7 @@ export default function CreateTutorialPage() {
                                  </CardContent>
                             </Card>
                         ))}
-                         <Button type="button" variant="outline" onClick={() => append({ content: `<h2>Paso ${fields.length + 1}</h2><p>Nuevo contenido...</p>` })}>
+                         <Button type="button" variant="outline" onClick={() => append({ title: `Paso ${fields.length + 1}`, content: '<p>Contenido...</p>', imageSrc: '' })}>
                             <PlusCircle className="mr-2 h-4 w-4" /> Añadir Paso
                         </Button>
                     </div>
@@ -193,5 +218,3 @@ export default function CreateTutorialPage() {
         </div>
     );
 }
-
-    

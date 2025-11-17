@@ -18,8 +18,11 @@ import { PageHeader } from '@/components/page-header';
 import Link from 'next/link';
 import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/hooks/use-auth';
+import { QuillEditor } from '@/components/quill-editor';
 import { Label } from '@/components/ui/label';
 import Image from 'next/image';
+import { Card, CardContent } from '@/components/ui/card';
+
 
 export default function TutorialPage() {
     const { toast } = useToast();
@@ -82,28 +85,32 @@ export default function TutorialPage() {
 
             <div className="space-y-8">
                 {tutorial.steps.map((step, index) => (
-                    <div key={index} className="flex flex-col md:flex-row items-start gap-6 p-4 border rounded-lg bg-card">
-                         <div className="flex-shrink-0 bg-primary text-primary-foreground rounded-full h-8 w-8 flex items-center justify-center font-bold">
-                            {index + 1}
+                    <Card key={index} className="overflow-hidden">
+                      <CardContent className="p-0">
+                        <div className="flex flex-col md:flex-row items-stretch">
+                            <div className="w-full md:w-2/5 relative aspect-video md:aspect-auto">
+                                <Image
+                                    src={step.imageSrc || 'https://placehold.co/800x500.png'}
+                                    alt={step.title}
+                                    fill
+                                    className="object-cover"
+                                />
+                            </div>
+                            <div className="flex-1 p-6 space-y-3">
+                                <div className="flex items-center gap-4">
+                                     <div className="flex-shrink-0 bg-primary text-primary-foreground rounded-full h-8 w-8 flex items-center justify-center font-bold">
+                                        {index + 1}
+                                    </div>
+                                    <h3 className="text-xl font-semibold">{step.title}</h3>
+                                </div>
+                                <div className="prose prose-sm dark:prose-invert max-w-none text-muted-foreground" dangerouslySetInnerHTML={{ __html: step.content }} />
+                            </div>
                         </div>
-                        <div className="flex-1 space-y-2">
-                            <h3 className="text-xl font-semibold">{step.title}</h3>
-                            <p className="text-muted-foreground whitespace-pre-wrap">{step.description}</p>
-                        </div>
-                        <div className="flex-shrink-0 w-full md:w-2/5 mt-4 md:mt-0 self-center">
-                             <Image
-                                src={step.imageSrc || 'https://placehold.co/800x500.png'}
-                                alt={step.title}
-                                width={800}
-                                height={500}
-                                className="rounded-lg shadow-md border object-cover w-full"
-                             />
-                        </div>
-                    </div>
+                      </CardContent>
+                    </Card>
                 ))}
             </div>
         </div>
     );
 }
 
-    
