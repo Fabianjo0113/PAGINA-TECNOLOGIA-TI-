@@ -86,12 +86,12 @@ export default function CreateTutorialPage() {
     
     const quillModules = useMemo(() => ({
         toolbar: [
-            [{ 'header': [1, 2, 3, 4, false] }],
+            [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
             ['bold', 'italic', 'underline', 'strike', 'blockquote', 'code-block'],
             [{'list': 'ordered'}, {'list': 'bullet'}, {'indent': '-1'}, {'indent': '+1'}],
+            [{ 'align': [] }],
             ['link', 'image', 'video'],
             [{ 'color': [] }, { 'background': [] }],
-            [{ 'align': [] }],
             ['clean']
         ],
     }), []);
@@ -175,6 +175,17 @@ export default function CreateTutorialPage() {
                                             </FormItem>
                                         )}
                                     />
+                                     <FormField
+                                        control={form.control}
+                                        name={`steps.${index}.imageSrc`}
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>URL de la Imagen (Opcional)</FormLabel>
+                                                <FormControl><Input {...field} placeholder="https://ejemplo.com/imagen.png" /></FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
                                     <FormField
                                         control={form.control}
                                         name={`steps.${index}.content`}
@@ -187,21 +198,10 @@ export default function CreateTutorialPage() {
                                                         value={field.value}
                                                         onChange={field.onChange}
                                                         modules={quillModules}
-                                                        className="bg-background min-h-[200px]"
-                                                        placeholder="Describe las acciones a realizar..."
+                                                        className="bg-background min-h-[250px]"
+                                                        placeholder="Escribe aquí... puedes añadir títulos, texto, listas e imágenes."
                                                     />
                                                 </FormControl>
-                                                <FormMessage />
-                                            </FormItem>
-                                        )}
-                                    />
-                                     <FormField
-                                        control={form.control}
-                                        name={`steps.${index}.imageSrc`}
-                                        render={({ field }) => (
-                                            <FormItem>
-                                                <FormLabel>URL de la Imagen (Opcional)</FormLabel>
-                                                <FormControl><Input {...field} placeholder="https://ejemplo.com/imagen.png" /></FormControl>
                                                 <FormMessage />
                                             </FormItem>
                                         )}
