@@ -37,7 +37,7 @@ interface ProductWithQuantity extends InventarioEquipoData {
   quantity: number;
 }
 
-function SalvageStockComponent() {
+export default function SalvageStockComponent() {
     const { products, addStockMovement, movements, refreshProducts, refreshMovements } = useInventory();
     const { toast } = useToast();
     
@@ -435,13 +435,3 @@ function SalvageStockComponent() {
         </div>
     );
 }
-
-export default function SalvageStockPage() {
-    return (
-        <InventoryProvider>
-            <SalvageStockComponent />
-        </InventoryProvider>
-    );
-}
-
-    

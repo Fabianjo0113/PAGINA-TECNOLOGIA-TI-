@@ -77,8 +77,8 @@ export const navConfig = [
                     { href: '/inventario-admin/entradas', label: 'Entrada por Compra', icon: ShoppingCart },
                     { href: '/inventario-admin/salidas', label: 'Salida de Repuestos', icon: ArrowLeft },
                     { href: '/inventario-admin/devoluciones', label: 'Devolución a Proveedor', icon: ArrowRight },
-                    { href: '/inventario-admin/salidas', label: 'Repuestos Recuperados', icon: Recycle },
-                    { href: '/inventario-admin/stock', label: 'Transferencia entre Bodegas', icon: ArrowLeftRight },
+                    { href: '/inventario-admin/recuperados', label: 'Repuestos Recuperados', icon: Recycle },
+                    { href: '/inventario-admin/transferencias', label: 'Transferencia entre Bodegas', icon: ArrowLeftRight },
                 ]
             },
             {
