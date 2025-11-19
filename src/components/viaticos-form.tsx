@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -298,68 +297,86 @@ function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnl
     };
     
     const handleCalculateTotals = useCallback(() => {
-        const currentItems = getValues('items');
-        const ciudadOrigenGeneral = getValues('ciudadMunicipio');
-        if (!currentItems || currentItems.length === 0) return;
-    
-        const updatedItems = currentItems.map(item => {
-            let newItem = { ...item };
-            let nights = 0;
-            let days = 1;
-    
-            const startDate = item.fechaSalida ? new Date(item.fechaSalida) : null;
-            const endDate = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
-    
-            if (startDate && endDate && isValid(startDate) && isValid(endDate) && endDate >= startDate) {
-                nights = differenceInCalendarDays(endDate, startDate);
-                days = nights + 1;
+    const currentItems = getValues('items');
+    const ciudadOrigenGeneral = getValues('ciudadMunicipio');
+    if (!currentItems || currentItems.length === 0) return;
+
+    const updatedItems = currentItems.map((item, index) => {
+        let newItem = { ...item };
+        let nights = 0;
+        let days = 1;
+
+        const startDate = item.fechaSalida ? new Date(item.fechaSalida) : null;
+        const endDate = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
+
+        if (startDate && endDate && isValid(startDate) && isValid(endDate) && endDate >= startDate) {
+            nights = differenceInCalendarDays(endDate, startDate);
+            days = nights + 1;
+        }
+
+        const isReturnTrip = item.destino?.toUpperCase() === ciudadOrigenGeneral?.toUpperCase();
+
+        let transportRate = 0;
+        let pernoctadoRate = 0;
+
+        if (item.origen && item.destino) {
+            const rates = getViaticoRates(item.origen, item.destino);
+            if (rates) {
+                transportRate = rates[2] || 0;
+                pernoctadoRate = rates[0] || 0;
             }
-            
-            const isReturnTrip = item.destino?.toUpperCase() === ciudadOrigenGeneral?.toUpperCase();
-    
-            let transportRate = 0;
-            let pernoctadoRate = 0;
-            
-            if (item.origen && item.destino) {
-                const rates = getViaticoRates(item.origen, item.destino);
-                if (rates) {
-                    transportRate = rates[2] || 0;
-                    pernoctadoRate = rates[0] || 0;
-                    // sinPernotarRate is now fixed
-                }
-            }
-            
-            const urbanRateData = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === item.destino?.toUpperCase());
-            const urbanRate = urbanRateData?.valorDiario || 10000;
-            
-            const foodRateData = alimentacionData.find(d => ciudadesPrincipales.includes(item.destino?.toUpperCase() || '')) || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS');
-            const foodRate = foodRateData?.valorDiario || 30000;
-    
-            // Apply rules
-            newItem.transporteIntermunicipal = transportRate;
-            newItem.viaticoPernoctado = (nights > 0 && aplicaHotel) ? pernoctadoRate * nights : 0;
-            
-            if (isReturnTrip) {
-                newItem.viaticosSinPernotar = 0; // No per diem on return trip
-                newItem.alimentacion = 0; // No food on return trip
-                newItem.transporteUrbano = 0; // No urban transport on return trip
-            } else {
-                newItem.viaticosSinPernotar = (!aplicaHotel && days > 1) ? 110000 * (days - 1) : 0;
-                newItem.alimentacion = aplicaAlimentacion ? foodRate * days : 0;
-                newItem.transporteUrbano = nights > 0 ? urbanRate * nights : 0;
-            }
-    
-            return newItem;
-        });
-    
-        setValue('items', updatedItems, { shouldDirty: true });
-        toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
-    }, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion]);
+        }
+
+        const urbanRateData = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === item.destino?.toUpperCase());
+        const urbanRate = urbanRateData?.valorDiario || 10000;
+
+        const foodRateData = alimentacionData.find(d => ciudadesPrincipales.includes(item.destino?.toUpperCase() || '')) || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS');
+        const foodRate = foodRateData?.valorDiario || 30000;
+
+        // Apply rules
+        newItem.transporteIntermunicipal = transportRate;
+        
+        // El pernoctado no aplica en el primer tramo si es solo de ida. Aplica en los intermedios y en el regreso si hay noche.
+        if (index > 0 || (index === 0 && nights > 0)) {
+            newItem.viaticoPernoctado = (aplicaHotel && nights > 0) ? pernoctadoRate * nights : 0;
+        } else {
+            newItem.viaticoPernoctado = 0;
+        }
+
+        if (isReturnTrip) {
+            newItem.viaticosSinPernotar = 0;
+            newItem.alimentacion = 0;
+            newItem.transporteUrbano = 0;
+        } else {
+            newItem.viaticosSinPernotar = (!aplicaHotel && nights >= 1) ? 110000 * nights : 0;
+            newItem.alimentacion = aplicaAlimentacion ? foodRate * days : 0;
+            newItem.transporteUrbano = nights > 0 ? urbanRate * nights : 0;
+        }
+
+        return newItem;
+    });
+
+    setValue('items', updatedItems, { shouldDirty: true });
+    toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
+}, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion]);
 
     const handleAddTramo = () => {
-        const lastItem = fields.length > 0 ? fields[fields.length - 1] : null;
+        const lastItem = fields.length > 0 ? getValues(`items.${fields.length - 1}`) : null;
+        const newStartDate = lastItem?.fechaRetorno ? new Date(lastItem.fechaRetorno) : new Date();
+        const newEndDate = addDays(newStartDate, 1);
         const newOrigen = lastItem?.destino || '';
-        append({ fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1), origen: newOrigen, destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernotar: 0, alimentacion: 0 });
+
+        append({ 
+            fechaSalida: newStartDate, 
+            fechaRetorno: newEndDate, 
+            origen: newOrigen, 
+            destino: '', 
+            transporteIntermunicipal: 0, 
+            transporteUrbano: 0, 
+            viaticoPernoctado: 0, 
+            viaticosSinPernotar: 0, 
+            alimentacion: 0 
+        });
     };
 
     useEffect(() => {
