@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -76,7 +77,7 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
 
     const handleSalidaChange = (date: Date | undefined) => {
         setValue(`items.${index}.fechaSalida`, date);
-        if (date) {
+        if (date && (!itemData.fechaRetorno || new Date(itemData.fechaRetorno) <= date)) {
             setValue(`items.${index}.fechaRetorno`, addDays(date, 1));
         }
     };
@@ -318,14 +319,13 @@ function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnl
     
             let transportRate = 0;
             let pernoctadoRate = 0;
-            let sinPernotarRate = 0;
             
             if (item.origen && item.destino) {
                 const rates = getViaticoRates(item.origen, item.destino);
                 if (rates) {
                     transportRate = rates[2] || 0;
                     pernoctadoRate = rates[0] || 0;
-                    sinPernotarRate = rates[1] || 0;
+                    // sinPernotarRate is now fixed
                 }
             }
             
@@ -339,13 +339,12 @@ function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnl
             newItem.transporteIntermunicipal = transportRate;
             newItem.viaticoPernoctado = (nights > 0 && aplicaHotel) ? pernoctadoRate * nights : 0;
             
-            // Viatico sin pernoctar aplica si no hay hotel y el viaje no es el mismo día O si es un viaje de regreso
             if (isReturnTrip) {
-                newItem.viaticosSinPernotar = sinPernotarRate;
+                newItem.viaticosSinPernotar = 0; // No per diem on return trip
                 newItem.alimentacion = 0; // No food on return trip
                 newItem.transporteUrbano = 0; // No urban transport on return trip
             } else {
-                newItem.viaticosSinPernotar = (!aplicaHotel && days > 1) ? sinPernotarRate * (days - 1) : 0;
+                newItem.viaticosSinPernotar = (!aplicaHotel && days > 1) ? 110000 * (days - 1) : 0;
                 newItem.alimentacion = aplicaAlimentacion ? foodRate * days : 0;
                 newItem.transporteUrbano = nights > 0 ? urbanRate * nights : 0;
             }
@@ -525,4 +524,3 @@ export function ViaticosForm(props: Partial<ViaticosFormProps>) {
     </React.Suspense>
   );
 }
-

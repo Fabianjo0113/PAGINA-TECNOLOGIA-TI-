@@ -1,4 +1,5 @@
 
+
 "use client"
 
 import * as React from "react"
@@ -48,6 +49,7 @@ export function DatePicker({ date, setDate, disabled }: DatePickerProps) {
             setIsOpen(false);
           }}
           initialFocus
+          defaultMonth={date} // This line is changed
           locale={es}
           disabled={disabled}
         />
