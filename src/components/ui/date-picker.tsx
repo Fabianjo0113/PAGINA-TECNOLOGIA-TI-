@@ -49,7 +49,7 @@ export function DatePicker({ date, setDate, disabled }: DatePickerProps) {
             setIsOpen(false);
           }}
           initialFocus
-          defaultMonth={date} // This line is changed
+          defaultMonth={date}
           locale={es}
           disabled={disabled}
         />

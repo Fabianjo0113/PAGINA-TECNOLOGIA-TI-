@@ -303,13 +303,23 @@ export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, 
 
         const isReturnTrip = item.destino?.toUpperCase() === ciudadOrigenGeneral?.toUpperCase();
 
+        // Reset non-applicable values first
+        newItem.viaticosSinPernotar = 0;
+        if (index > 0 || !isReturnTrip) { // Not the first leg or not a return trip
+            newItem.viaticoPernoctado = 0;
+        }
+
         if (ambito === 'interregional') {
             const rates = getViaticoRates(item.origen || '', item.destino || '');
             const transportRate = rates ? rates[2] || 0 : 0;
             const pernoctadoRate = rates && nights > 0 ? rates[0] || 0 : 0;
             
             newItem.transporteIntermunicipal = transportRate;
-            newItem.viaticoPernoctado = aplicaHotel ? pernoctadoRate * nights : 0;
+            
+            // Only calculate pernoctado on non-return legs
+            if (!isReturnTrip) {
+                newItem.viaticoPernoctado = aplicaHotel ? pernoctadoRate * nights : 0;
+            }
             
             const foodRateData = alimentacionData.find(d => ciudadesPrincipales.includes(item.destino?.toUpperCase() || '')) || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS');
             const foodRate = foodRateData?.valorDiario || 30000;
@@ -319,25 +329,28 @@ export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, 
             const urbanRate = urbanRateData?.valorDiario || 10000;
             newItem.transporteUrbano = !isReturnTrip && nights > 0 ? urbanRate * nights : 0;
             
-            newItem.viaticosSinPernotar = !aplicaHotel && nights > 0 ? 110000 * nights : 0;
-
         } else { // regional
              const rates = getViaticoRates(item.origen || '', item.destino || '');
              newItem.transporteIntermunicipal = rates && rates[2] ? rates[2] : 0;
              newItem.viaticoPernoctado = 0; // Not applicable for regional
              newItem.alimentacion = 0; // Not applicable for regional
              newItem.transporteUrbano = 0; // Not applicable for regional
-             newItem.viaticosSinPernotar = !aplicaHotel && nights > 0 ? 110000 * nights : 0;
         }
 
-        // Final adjustments for return trip
+        // Apply viaticosSinPernotar ONLY on the return trip to Cartagena
+        if (isReturnTrip && ciudadOrigenGeneral?.toUpperCase() === 'CARTAGENA' && !aplicaHotel && nights >= 0) {
+            newItem.viaticosSinPernotar = 110000;
+        } else {
+            newItem.viaticosSinPernotar = 0;
+        }
+
+        // Final cleanup for return trip
         if (isReturnTrip) {
             newItem.viaticoPernoctado = 0;
             newItem.alimentacion = 0;
             newItem.transporteUrbano = 0;
-            newItem.viaticosSinPernotar = 0;
         }
-
+        
         return newItem;
     });
 
