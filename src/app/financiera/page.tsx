@@ -30,7 +30,7 @@ export default function ViaticosSetupPage() {
     const handleProceed = () => {
         const params = new URLSearchParams();
         params.append('ambito', ambito);
-        params.append('transporteUrbano', municipio);
+        params.append('municipioOrigen', municipio);
         params.append('aplicaHotel', String(incluyeHospedaje));
         params.append('aplicaAlimentacion', String(incluyeAlimentacion));
         

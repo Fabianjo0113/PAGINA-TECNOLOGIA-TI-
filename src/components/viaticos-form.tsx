@@ -219,17 +219,18 @@ interface ViaticosFormProps {
     onSubmit?: (data: ViaticosData) => Promise<void>;
     isLoading?: boolean;
     ambito?: 'regional' | 'interregional';
-    transporteUrbanoConfig?: { municipio: string } | null;
+    municipioOrigen?: string | null;
     aplicaHotel?: boolean;
     aplicaAlimentacion?: boolean;
 }
 
 
-function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnly }: ViaticosFormProps) {
+export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnly = false, ambito: propAmbito, municipioOrigen, aplicaHotel: propAplicaHotel, aplicaAlimentacion: propAplicaAlimentacion }: ViaticosFormProps) {
     const searchParams = useSearchParams();
     
-    const [aplicaHotel, setAplicaHotel] = useState(searchParams.get('aplicaHotel') === 'true');
-    const [aplicaAlimentacion, setAplicaAlimentacion] = useState(searchParams.get('aplicaAlimentacion') === 'true');
+    const [ambito, setAmbito] = useState(propAmbito || 'regional');
+    const [aplicaHotel, setAplicaHotel] = useState(propAplicaHotel || false);
+    const [aplicaAlimentacion, setAplicaAlimentacion] = useState(propAplicaAlimentacion || false);
 
     
     const form = useForm<ViaticosData>({
@@ -297,68 +298,68 @@ function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnl
     };
     
     const handleCalculateTotals = useCallback(() => {
-    const currentItems = getValues('items');
-    const ciudadOrigenGeneral = getValues('ciudadMunicipio');
-    if (!currentItems || currentItems.length === 0) return;
+        const currentItems = getValues('items');
+        const ciudadOrigenGeneral = getValues('ciudadMunicipio');
+        if (!currentItems || currentItems.length === 0) return;
 
-    const updatedItems = currentItems.map((item, index) => {
-        let newItem = { ...item };
-        let nights = 0;
-        let days = 1;
+        const updatedItems = currentItems.map((item, index) => {
+            let newItem = { ...item };
+            let nights = 0;
+            let days = 1;
 
-        const startDate = item.fechaSalida ? new Date(item.fechaSalida) : null;
-        const endDate = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
+            const startDate = item.fechaSalida ? new Date(item.fechaSalida) : null;
+            const endDate = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
 
-        if (startDate && endDate && isValid(startDate) && isValid(endDate) && endDate >= startDate) {
-            nights = differenceInCalendarDays(endDate, startDate);
-            days = nights + 1;
-        }
-
-        const isReturnTrip = item.destino?.toUpperCase() === ciudadOrigenGeneral?.toUpperCase();
-
-        let transportRate = 0;
-        let pernoctadoRate = 0;
-
-        if (item.origen && item.destino) {
-            const rates = getViaticoRates(item.origen, item.destino);
-            if (rates) {
-                transportRate = rates[2] || 0;
-                pernoctadoRate = rates[0] || 0;
+            if (startDate && endDate && isValid(startDate) && isValid(endDate) && endDate >= startDate) {
+                nights = differenceInCalendarDays(endDate, startDate);
+                days = nights + 1;
             }
-        }
 
-        const urbanRateData = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === item.destino?.toUpperCase());
-        const urbanRate = urbanRateData?.valorDiario || 10000;
+            const isReturnTrip = item.destino?.toUpperCase() === ciudadOrigenGeneral?.toUpperCase();
 
-        const foodRateData = alimentacionData.find(d => ciudadesPrincipales.includes(item.destino?.toUpperCase() || '')) || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS');
-        const foodRate = foodRateData?.valorDiario || 30000;
+            let transportRate = 0;
+            let pernoctadoRate = 0;
 
-        // Apply rules
-        newItem.transporteIntermunicipal = transportRate;
-        
-        // El pernoctado no aplica en el primer tramo si es solo de ida. Aplica en los intermedios y en el regreso si hay noche.
-        if (index > 0 || (index === 0 && nights > 0)) {
-            newItem.viaticoPernoctado = (aplicaHotel && nights > 0) ? pernoctadoRate * nights : 0;
-        } else {
-            newItem.viaticoPernoctado = 0;
-        }
+            if (item.origen && item.destino) {
+                const rates = getViaticoRates(item.origen, item.destino);
+                if (rates) {
+                    transportRate = rates[2] || 0;
+                    pernoctadoRate = rates[0] || 0;
+                }
+            }
 
-        if (isReturnTrip) {
-            newItem.viaticosSinPernotar = 0;
-            newItem.alimentacion = 0;
-            newItem.transporteUrbano = 0;
-        } else {
-            newItem.viaticosSinPernotar = (!aplicaHotel && nights >= 1) ? 110000 * nights : 0;
-            newItem.alimentacion = aplicaAlimentacion ? foodRate * days : 0;
-            newItem.transporteUrbano = nights > 0 ? urbanRate * nights : 0;
-        }
+            const urbanRateData = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === item.destino?.toUpperCase());
+            const urbanRate = urbanRateData?.valorDiario || 10000;
 
-        return newItem;
-    });
+            const foodRateData = alimentacionData.find(d => ciudadesPrincipales.includes(item.destino?.toUpperCase() || '')) || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS');
+            const foodRate = foodRateData?.valorDiario || 30000;
 
-    setValue('items', updatedItems, { shouldDirty: true });
-    toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
-}, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion]);
+            // Apply rules
+            newItem.transporteIntermunicipal = transportRate;
+            
+            // Pernoctado only applies on intermediate and return legs if applicable
+            if (index > 0 || (index === 0 && nights > 0)) {
+                newItem.viaticoPernoctado = (aplicaHotel && nights > 0) ? pernoctadoRate * nights : 0;
+            } else {
+                newItem.viaticoPernoctado = 0;
+            }
+
+            if (isReturnTrip) {
+                newItem.viaticosSinPernotar = 0;
+                newItem.alimentacion = 0;
+                newItem.transporteUrbano = 0;
+            } else {
+                newItem.viaticosSinPernotar = !aplicaHotel ? 110000 * nights : 0;
+                newItem.alimentacion = aplicaAlimentacion ? foodRate * days : 0;
+                newItem.transporteUrbano = nights > 0 ? urbanRate * nights : 0;
+            }
+
+            return newItem;
+        });
+
+        setValue('items', updatedItems, { shouldDirty: true });
+        toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
+    }, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion]);
 
     const handleAddTramo = () => {
         const lastItem = fields.length > 0 ? getValues(`items.${fields.length - 1}`) : null;
@@ -381,6 +382,10 @@ function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnl
 
     useEffect(() => {
         if (!initialData) {
+          if (municipioOrigen) {
+            setValue('items.0.origen', municipioOrigen);
+            setValue('ciudadMunicipio', municipioOrigen);
+          }
           const unsubscribe = onAuthStateChanged(auth, async (user) => {
             if (user) {
               const profile = await getUserProfile(user.uid);
@@ -390,11 +395,13 @@ function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnl
                 setValue('cargo', profile.cargo || '');
                 setValue('dependencia', profile.dependencia || '');
                 setValue('regional', profile.regional || '');
-                setValue('ciudadMunicipio', profile.location || '');
-                setValue('firmaSolicitanteNombre', profile.displayName || '');
-                if (form.getValues('items').length > 0) {
-                    setValue('items.0.origen', profile.location || '');
+                if (!municipioOrigen) {
+                  setValue('ciudadMunicipio', profile.location || '');
+                  if (form.getValues('items').length > 0) {
+                      setValue('items.0.origen', profile.location || '');
+                  }
                 }
+                setValue('firmaSolicitanteNombre', profile.displayName || '');
                  if (profile.cargo === 'AUXILIAR DE SERVICIO TI') {
                     setValue('nombreSuperior', 'DIANA CAROLINA GIRALDO ROSERO');
                 }
@@ -403,7 +410,7 @@ function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnl
           });
           return () => unsubscribe();
         }
-    }, [initialData, setValue, form]);
+    }, [initialData, setValue, form, municipioOrigen]);
 
     const handleFinalSubmit = (data: ViaticosData) => {
         if (onSubmit) {
