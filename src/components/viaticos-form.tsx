@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -10,12 +9,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Save, PlusCircle, Trash2, CalendarIcon, Loader2, Search, X, Calculator } from 'lucide-react';
-import { cn, numberToWords } from '@/lib/utils';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
+import { Calendar } from "@/components/ui/calendar";
+import { CalendarIcon, PlusCircle, Save, Trash2, Loader2, Search, X, Calculator } from 'lucide-react';
 import { format, differenceInCalendarDays, addDays, isValid, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { cn, numberToWords } from '@/lib/utils';
 import { getViaticoRates, lideresDeProceso, transporteUrbanoData, alimentacionData, viaticosData as allViaticosData, viaticoDescriptionOptions } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
 import { getUserProfile, findUserByCedula } from '@/lib/actions';
@@ -62,7 +61,7 @@ const defaultFormValues: ViaticosData = {
 };
 
 const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index: number; remove: (index: number) => void; readOnly: boolean; allLocationsOptions: { label: string, value: string }[] }) => {
-    const { control } = useFormContext<ViaticosData>();
+    const { control, setValue } = useFormContext<ViaticosData>();
     
     const itemData = useWatch({
         control,
@@ -74,6 +73,13 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
                      (Number(itemData?.viaticoPernoctado) || 0) + 
                      (Number(itemData?.viaticosSinPernotar) || 0) + 
                      (Number(itemData?.alimentacion) || 0);
+
+    const handleSalidaChange = (date: Date | undefined) => {
+        setValue(`items.${index}.fechaSalida`, date);
+        if (date) {
+            setValue(`items.${index}.fechaRetorno`, addDays(date, 1));
+        }
+    };
 
     return (
       <div className="border rounded-lg p-4 space-y-4 relative">
@@ -91,7 +97,7 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
                     render={({ field }) => (
                          <FormItem className="w-full">
                             <FormLabel>Fecha de Salida</FormLabel>
-                            <DatePicker date={field.value ? new Date(field.value) : undefined} setDate={field.onChange} disabled={readOnly} />
+                            <DatePicker date={field.value ? new Date(field.value) : undefined} setDate={handleSalidaChange} disabled={readOnly} />
                             <FormMessage />
                         </FormItem>
                     )}
@@ -519,3 +525,4 @@ export function ViaticosForm(props: Partial<ViaticosFormProps>) {
     </React.Suspense>
   );
 }
+
