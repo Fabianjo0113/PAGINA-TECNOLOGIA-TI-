@@ -1,6 +1,6 @@
 
 import {
-    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Recycle
+    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Recycle, ArrowLeftRight
 } from 'lucide-react';
 
 export const navConfig = [
@@ -56,19 +56,12 @@ export const navConfig = [
         ]
     },
     {
-        label: 'Activos e Inventario',
+        label: 'Inventario y Ventas',
         icon: Archive,
         subItems: [
             {
-                label: 'Inventario TI',
-                icon: Briefcase,
-                subItems: [
-                    { href: '/inventario', label: 'Inventario General', icon: List },
-                ]
-            },
-            {
-                label: 'Tienda e-lab',
-                icon: ShoppingCart,
+                label: 'Portal de Ventas (e-lab)',
+                icon: Store,
                 allowedRoles: ['admin', 'tecnico', 'gestor_inventario'],
                 subItems: [
                     { href: '/elab', label: 'Catálogo de Productos', icon: Store },
@@ -76,18 +69,29 @@ export const navConfig = [
                 ]
             },
              {
-                label: 'Admin. de Inventario',
-                icon: PackageCheck,
+                label: 'Gestión de Inventario',
+                icon: Briefcase,
                 allowedRoles: ['admin', 'gestor_inventario'],
                 subItems: [
-                    { href: '/admin/elab/products', label: 'Gestión de Productos', icon: Wrench },
-                    { href: '/inventario-admin/entradas', label: 'Registrar Compras', icon: ShoppingCart },
-                    { href: '/inventario-admin/salidas', label: 'Repuestos Recuperados', icon: Recycle },
+                    { href: '/inventario-admin/stock', label: 'Stock Final', icon: FileStack },
+                    { href: '/inventario-admin/entradas', label: 'Entrada por Compra', icon: ShoppingCart },
+                    { href: '/inventario-admin/salidas', label: 'Salida de Repuestos', icon: ArrowLeft },
                     { href: '/inventario-admin/devoluciones', label: 'Devolución a Proveedor', icon: ArrowRight },
-                    { href: '/inventario-admin/stock', label: 'Dashboard de Stock', icon: FileStack },
-                    { href: '/inventario-admin/proveedores', label: 'Proveedores', icon: LandPlot },
+                    { href: '/inventario-admin/salidas', label: 'Repuestos Recuperados', icon: Recycle },
+                    { href: '/inventario-admin/stock', label: 'Transferencia entre Bodegas', icon: ArrowLeftRight },
                 ]
             },
+            {
+                label: 'Administración de Tienda',
+                icon: Settings,
+                allowedRoles: ['admin', 'gestor_inventario'],
+                subItems: [
+                     { href: '/inventario-admin/productos', label: 'Gestión de Productos', icon: Wrench },
+                     { href: '/inventario-admin/proveedores', label: 'Proveedores', icon: LandPlot },
+                     { href: '/admin/elab/reports', label: 'Informe de Ventas e-lab', icon: BarChart },
+                     { href: '/inventario-admin/informes', label: 'Informes de Inventario', icon: FileBarChart },
+                ]
+            }
         ]
     },
      {
@@ -136,5 +140,3 @@ export const navConfig = [
         ]
     }
 ];
-
-    
