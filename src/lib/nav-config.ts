@@ -1,6 +1,6 @@
 
 import {
-    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Recycle, ArrowLeftRight
+    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Recycle, ArrowLeftRight, History, Boxes
 } from 'lucide-react';
 
 export const navConfig = [
@@ -56,40 +56,43 @@ export const navConfig = [
         ]
     },
     {
-        label: 'Inventario y Ventas',
+        label: 'Activos y Adquisiciones',
         icon: Archive,
         subItems: [
-            {
-                label: 'Portal de Ventas (e-lab)',
-                icon: Store,
-                allowedRoles: ['admin', 'tecnico', 'gestor_inventario'],
-                subItems: [
-                    { href: '/elab', label: 'Catálogo de Productos', icon: Store },
-                    { href: '/admin/elab/orders', label: 'Mis Pedidos', icon: List },
-                ]
-            },
              {
-                label: 'Gestión de Inventario',
+                href: '/inventario',
+                label: 'Inventario General TI',
                 icon: Briefcase,
-                allowedRoles: ['admin', 'gestor_inventario'],
-                subItems: [
-                    { href: '/inventario-admin/stock', label: 'Stock Final', icon: FileStack },
-                    { href: '/inventario-admin/entradas', label: 'Entrada por Compra', icon: ShoppingCart },
-                    { href: '/inventario-admin/salidas', label: 'Salida de Repuestos', icon: ArrowLeft },
-                    { href: '/inventario-admin/devoluciones', label: 'Devolución a Proveedor', icon: ArrowRight },
-                    { href: '/inventario-admin/recuperados', label: 'Repuestos Recuperados', icon: Recycle },
-                    { href: '/inventario-admin/transferencias', label: 'Transferencia entre Bodegas', icon: ArrowLeftRight },
-                ]
             },
             {
-                label: 'Administración de Tienda',
-                icon: Settings,
-                allowedRoles: ['admin', 'gestor_inventario'],
+                label: 'e-lab y Repuestos',
+                icon: ShoppingCart,
                 subItems: [
-                     { href: '/inventario-admin/productos', label: 'Gestión de Productos', icon: Wrench },
-                     { href: '/inventario-admin/proveedores', label: 'Proveedores', icon: LandPlot },
-                     { href: '/admin/elab/reports', label: 'Informe de Ventas e-lab', icon: BarChart },
-                     { href: '/inventario-admin/informes', label: 'Informes de Inventario', icon: FileBarChart },
+                    { href: '/elab', label: 'Catálogo de Productos (e-lab)', icon: Store },
+                    { href: '/admin/elab/orders', label: 'Historial de Pedidos', icon: History },
+                    {
+                        label: 'Movimientos de Stock',
+                        icon: Boxes,
+                        allowedRoles: ['admin', 'gestor_inventario'],
+                        subItems: [
+                            { href: '/inventario-admin/entradas', label: 'Entrada por Compra', icon: ShoppingCart },
+                            { href: '/inventario-admin/salidas', label: 'Salida de Repuestos', icon: ArrowLeft },
+                            { href: '/inventario-admin/devoluciones', label: 'Devolución a Proveedor', icon: ArrowRight },
+                            { href: '/inventario-admin/recuperados', label: 'Repuestos Recuperados', icon: Recycle },
+                            { href: '/inventario-admin/transferencias', label: 'Transferencia entre Bodegas', icon: ArrowLeftRight },
+                        ]
+                    },
+                    {
+                        label: 'Administración de Tienda',
+                        icon: Settings,
+                        allowedRoles: ['admin', 'gestor_inventario'],
+                        subItems: [
+                             { href: '/inventario-admin/productos', label: 'Gestión de Productos', icon: Wrench },
+                             { href: '/inventario-admin/proveedores', label: 'Proveedores', icon: LandPlot },
+                             { href: '/admin/elab/reports', label: 'Informe de Ventas e-lab', icon: BarChart },
+                             { href: '/inventario-admin/informes', label: 'Informes de Inventario', icon: FileBarChart },
+                        ]
+                    }
                 ]
             }
         ]
@@ -140,3 +143,4 @@ export const navConfig = [
         ]
     }
 ];
+
