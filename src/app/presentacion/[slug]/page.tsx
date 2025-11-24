@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Save, PlusCircle, Trash2, ArrowLeft, Edit } from 'lucide-react';
-import { useRouter, useParams, notFound } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import { getPresentationBySlug, savePresentation, getUserProfile } from '@/lib/actions';
 import { PageHeader } from '@/components/page-header';
 import Link from 'next/link';
@@ -70,7 +70,12 @@ export default function PresentationPage() {
             setIsDataLoading(true);
             const data = await getPresentationBySlug(params.slug as string);
             if (!data) {
-                notFound();
+                toast({
+                    title: "Presentación no encontrada",
+                    description: "No se pudo encontrar la presentación que buscas.",
+                    variant: "destructive",
+                });
+                router.push('/presentacion');
                 return;
             }
             reset(data);
@@ -78,7 +83,7 @@ export default function PresentationPage() {
             setIsDataLoading(false);
         }
         fetchPresentation();
-    }, [params.slug, reset]);
+    }, [params.slug, reset, router, toast]);
 
     const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const title = e.target.value;

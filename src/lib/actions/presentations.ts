@@ -4,6 +4,7 @@ import { db } from '@/lib/firebase';
 import { z } from 'zod';
 import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, where, limit, deleteDoc, updateDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
+import { defaultPresentations } from '@/lib/default-presentations';
 
 const PresentationSectionSchema = z.object({
   title: z.string().min(1, "El título de la sección es requerido."),
@@ -69,15 +70,23 @@ export async function getPresentationBySlug(slug: string): Promise<(Presentation
     try {
         const q = query(collection(db, 'presentations'), where('slug', '==', slug), limit(1));
         const querySnapshot = await getDocs(q);
-        if (querySnapshot.empty) return null;
+        if (!querySnapshot.empty) {
+            const docSnap = querySnapshot.docs[0];
+            const data = docSnap.data();
+            return {
+                id: docSnap.id,
+                ...data,
+                createdAt: (data.createdAt as Timestamp)?.toDate(),
+            } as PresentationData & { id: string };
+        }
         
-        const docSnap = querySnapshot.docs[0];
-        const data = docSnap.data();
-        return {
-            id: docSnap.id,
-            ...data,
-            createdAt: (data.createdAt as Timestamp)?.toDate(),
-        } as PresentationData & { id: string };
+        // Fallback to default presentations if not found in DB
+        const defaultPresentation = defaultPresentations.find(p => p.slug === slug);
+        if (defaultPresentation) {
+            return { ...defaultPresentation, createdAt: new Date() };
+        }
+        
+        return null;
     } catch (error) {
         console.error("Error fetching presentation by slug:", error);
         return null;
