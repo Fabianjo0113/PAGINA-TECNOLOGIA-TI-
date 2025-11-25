@@ -1,6 +1,6 @@
 
 import {
-    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Recycle, ArrowLeftRight, History, Boxes
+    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Recycle, ArrowLeftRight, History, Boxes, Network
 } from 'lucide-react';
 
 export const navConfig = [
@@ -91,6 +91,7 @@ export const navConfig = [
                              { href: '/inventario-admin/proveedores', label: 'Proveedores', icon: LandPlot },
                              { href: '/admin/elab/reports', label: 'Informe de Ventas e-lab', icon: BarChart },
                              { href: '/inventario-admin/informes', label: 'Informes de Inventario', icon: FileBarChart },
+                             { href: '/inventario-admin/telecomunicaciones', label: 'Inventario Telecomunicaciones', icon: Network },
                         ]
                     }
                 ]
@@ -144,3 +145,4 @@ export const navConfig = [
     }
 ];
 
+    

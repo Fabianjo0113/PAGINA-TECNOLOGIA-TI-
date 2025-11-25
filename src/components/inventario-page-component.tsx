@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -43,6 +44,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { getColombianHolidays } from '@/lib/holidays';
 import { useInventory } from '@/contexts/inventory-context';
 import { Checkbox } from '@/components/ui/checkbox';
+import { PageHeader } from './page-header';
 
 const statusColors: Record<string, string> = {
   'Activo': 'bg-green-100 text-green-800',
@@ -278,8 +280,13 @@ function CronogramaComponent() {
 }
 
 
+interface InventarioPageComponentProps {
+    categoryFilter?: string;
+    pageTitle?: string;
+    pageDescription?: string;
+}
 
-export function InventarioPageComponent() {
+export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription }: InventarioPageComponentProps) {
   const { products: inventario, loading, refreshProducts } = useInventory();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedRegional, setSelectedRegional] = useState('Todos');
@@ -327,6 +334,7 @@ export function InventarioPageComponent() {
 
   const filteredInventario = useMemo(() => {
     return inventario.filter(item => {
+        const categoryMatch = !categoryFilter || item.category === categoryFilter;
         const searchTermMatch = !searchTerm.trim() ||
             item.usuarioAsignado?.toLowerCase().includes(searchTerm.toLowerCase()) ||
             item.serial?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -336,9 +344,9 @@ export function InventarioPageComponent() {
         const areaMatch = selectedArea === 'Todos' || item.area === selectedArea;
         const ubicacionMatch = selectedUbicacion === 'Todos' || item.ubicacion === selectedUbicacion;
 
-        return searchTermMatch && regionalMatch && areaMatch && ubicacionMatch;
+        return categoryMatch && searchTermMatch && regionalMatch && areaMatch && ubicacionMatch;
     });
-  }, [inventario, searchTerm, selectedRegional, selectedArea, selectedUbicacion]);
+  }, [inventario, searchTerm, selectedRegional, selectedArea, selectedUbicacion, categoryFilter]);
 
   const handleDelete = async () => {
     if (!itemToDelete) return;
@@ -603,11 +611,10 @@ export function InventarioPageComponent() {
     <>
       <div className="flex flex-col h-full">
         <header className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm pt-4 pb-2 space-y-4">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div className="space-y-1">
-                    <h1 className="text-2xl font-bold tracking-tight">Inventario General de TI</h1>
-                    <p className="text-muted-foreground">Gestiona todos los activos tecnológicos de la organización.</p>
-                </div>
+            <PageHeader 
+                title={pageTitle || "Inventario General de TI"}
+                description={pageDescription || "Gestiona todos los activos tecnológicos de la organización."}
+            >
                 <div className="flex items-center gap-2">
                     {selectedRows.size > 0 && (
                         <Button variant="destructive" onClick={() => setItemToDelete({ id: 'multiple', nombreEquipo: `${selectedRows.size} equipos` } as any)}>
@@ -626,7 +633,7 @@ export function InventarioPageComponent() {
                     <FileDown className="mr-2 h-4 w-4" /> Exportar
                     </Button>
                 </div>
-            </div>
+            </PageHeader>
         </header>
 
         <div className="flex-grow overflow-auto">
@@ -860,3 +867,5 @@ export function InventarioPageComponent() {
     </>
   );
 }
+
+    
