@@ -51,8 +51,12 @@ export default function AppContent({ children }: { children: ReactNode }) {
     
     // If we're here, the user is authenticated and on a private path.
     return (
-        <AppShell>
-            {children}
-        </AppShell>
+        <div data-layout="grid">
+            <AppShell>
+                <main data-area="content">
+                    {children}
+                </main>
+            </AppShell>
+        </div>
     );
 }

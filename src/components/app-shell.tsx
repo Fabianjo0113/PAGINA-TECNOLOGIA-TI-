@@ -35,9 +35,9 @@ const CollapsibleTrigger = CollapsiblePrimitive.CollapsibleTrigger
 const CollapsibleContent = CollapsiblePrimitive.CollapsibleContent
 
 const getInitials = (name?: string | null): string => {
-    if (!name) return 'U';
-    return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
-  };
+  if (!name) return 'U';
+  return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+};
 
 const NotificationItem = ({ href, icon: Icon, text, count }: { href: string, icon: React.ElementType, text: string, count: number }) => {
   if (count === 0) return null;
@@ -245,7 +245,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
       <TooltipProvider>
-          <div data-layout="grid">
             <header data-area="topbar">
               <div className="flex items-center gap-1 sm:gap-3">
                   <Sheet>
@@ -305,10 +304,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <aside data-area="sidebar" data-state={isSidebarCollapsed ? 'collapsed' : 'expanded'} className="hidden lg:flex">
               {sidebarContent}
             </aside>
-            <main data-area="content" className="p-4 sm:p-6 lg:p-8">
-                {children}
-            </main>
-        </div>
+            {children}
         <DialogContent className="max-w-4xl p-0">
             {userProfile && <ProfileDialog user={userProfile} onClose={() => setIsProfileOpen(false)} />}
         </DialogContent>
