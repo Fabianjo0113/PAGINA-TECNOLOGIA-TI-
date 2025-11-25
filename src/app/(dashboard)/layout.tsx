@@ -1,18 +1,16 @@
 "use client";
 
+import { AppShell } from '@/components/app-shell';
 import { useAuth } from '@/hooks/use-auth';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
-import { AppShell } from '@/components/app-shell';
-import { useToast } from '@/hooks/use-toast';
 
 const publicPaths = ['/login', '/signup', '/forgot-password'];
 
-export default function AppContent({ children }: { children: ReactNode }) {
-    const { user, loading, logout } = useAuth();
+export default function DashboardLayout({ children }: { children: ReactNode }) {
+    const { user, loading } = useAuth();
     const pathname = usePathname();
     const router = useRouter();
-    const { toast } = useToast();
 
     useEffect(() => {
         if (loading) return;
@@ -28,7 +26,7 @@ export default function AppContent({ children }: { children: ReactNode }) {
         }
     }, [user, loading, pathname, router]);
     
-    if (loading) {
+    if (loading || !user) {
         return (
             <div className="flex h-screen items-center justify-center bg-background">
                 <p>Cargando...</p>
@@ -36,21 +34,6 @@ export default function AppContent({ children }: { children: ReactNode }) {
         );
     }
     
-    const isPublic = publicPaths.some(path => pathname.startsWith(path));
-
-    if ((!user && !isPublic) || (user && isPublic)) {
-        // Render loading state while redirecting
-        return (
-             <div className="flex h-screen items-center justify-center bg-background">
-                <p>Redirigiendo...</p>
-            </div>
-        );
-    }
-
-    if (isPublic) {
-        return <>{children}</>;
-    }
-
     return (
         <AppShell>
             {children}

@@ -5,7 +5,6 @@ import { AuthProvider } from '@/hooks/use-auth';
 import { Toaster } from '@/components/ui/toaster';
 import { FirebaseProvider } from '@/firebase/provider';
 import { CartProvider } from '@/context/cart-context';
-import AppContent from './app-content';
 import { ThemeProvider } from '@/components/theme-provider';
 
 const inter = Inter({ subsets: ['latin'] });
@@ -32,9 +31,7 @@ export default function RootLayout({
           <FirebaseProvider>
             <AuthProvider>
               <CartProvider>
-                <AppContent>
-                  {children}
-                </AppContent>
+                {children}
                 <Toaster />
               </CartProvider>
             </AuthProvider>
