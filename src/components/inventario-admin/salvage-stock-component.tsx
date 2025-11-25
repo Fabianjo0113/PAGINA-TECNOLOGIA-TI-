@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useInventory, InventoryProvider } from "@/contexts/inventory-context";
@@ -340,7 +339,7 @@ export default function SalvageStockComponent() {
                                         </div>
                                     </ScrollArea>
                                 </div>
-                                <div className="flex flex-col gap-4 overflow-hidden">
+                                <div className="flex flex-col gap-2 overflow-hidden">
                                     <div className="flex justify-between items-center">
                                         <h4 className="font-semibold text-primary">2. Productos a Registrar</h4>
                                         <Badge variant="secondary">{salvageItems.length} ítem(s)</Badge>
@@ -391,23 +390,16 @@ export default function SalvageStockComponent() {
             <Card>
                  <CardHeader>
                     <CardTitle>Historial de Repuestos Recuperados</CardTitle>
-                    <CardDescription>Lista de todos los movimientos de entrada por recuperación.</CardDescription>
+                    <CardDescription>Lista de todos los movimientos de entrada de stock por recuperación de laboratorio.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Fecha</TableHead>
-                                <TableHead>Producto</TableHead>
-                                <TableHead>Observaciones</TableHead>
-                                <TableHead className="text-right">Cantidad Recuperada</TableHead>
-                            </TableRow>
-                        </TableHeader>
+                        <TableHeader><TableRow><TableHead>Fecha</TableHead><TableHead>Producto</TableHead><TableHead>Observaciones</TableHead><TableHead className="text-right">Cantidad Recuperada</TableHead></TableRow></TableHeader>
                         <TableBody>
                             {stockInMovements.length > 0 ? (
                                 stockInMovements.map(mov => (
                                 <TableRow key={mov.id}>
-                                    <TableCell>{format(new Date(mov.date), "dd/MM/yyyy")}</TableCell>
+                                    <TableCell>{format(new Date(mov.date), "dd/MM/yyyy HH:mm")}</TableCell>
                                     <TableCell className="font-medium">{mov.productName}</TableCell>
                                     <TableCell className="text-xs text-muted-foreground">{mov.observaciones}</TableCell>
                                     <TableCell className="text-right"><Badge variant="secondary" className="text-emerald-600 bg-emerald-100">+{mov.quantity}</Badge></TableCell>
