@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -35,7 +36,7 @@ import {
 import { Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, SidebarProvider } from "@/components/ui/sidebar"
 import { SidebarMenuButton } from "@/components/ui/sidebar"
 
-import { navItems } from "@/lib/nav-config"
+import { navConfig } from "@/lib/nav-config"
 import Image from "next/image"
 import { useAuth } from "@/hooks/use-auth"
 import { usePathname, useRouter } from 'next/navigation';
@@ -51,7 +52,6 @@ import { cn } from "@/lib/utils"
 const checkActive = (item: any, path: string): boolean => {
   if (item.href) {
     if (path === item.href) return true;
-    // Make sure parent paths are not considered active if a more specific child is active
     if (item.href !== '/dashboard' && item.href !== '/' && path.startsWith(item.href)) return true;
   }
   if (item.subItems) {
@@ -166,7 +166,7 @@ const NavLink = ({
 };
 
 
-export function AppShell() {
+export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, userProfile, logout } = useAuth();
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -188,7 +188,7 @@ export function AppShell() {
             }
         });
     };
-    findActive(navItems, pathname);
+    findActive(navConfig, pathname);
     return [...new Set(activeState)];
   });
 
@@ -221,12 +221,12 @@ export function AppShell() {
           </div>
         </SidebarHeader>
         <SidebarMenu>
-          {navItems.map((item, index) => (
+          {navConfig.map((item, index) => (
             <NavLink key={index} item={item} pathname={pathname} searchTerm={searchTerm} openMenus={openMenus} setOpenMenus={setOpenMenus} isCollapsed={isSidebarCollapsed} userRole={userRole} />
           ))}
         </SidebarMenu>
          <div className="p-4 mt-auto border-t border-sidebar-border/50">
-            <Image src="https://i.ibb.co/G4j2bVB5/logo-mutualser-lineal.png" alt="Mutual Ser Logo" width={isSidebarCollapsed ? 40 : 150} height={isSidebarCollapsed ? 40 : 40} className="mx-auto" data-ai-hint="logo company" />
+            <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual Ser Logo" width={isSidebarCollapsed ? 40 : 150} height={isSidebarCollapsed ? 40 : 40} className="mx-auto" data-ai-hint="logo company" />
         </div>
     </>
   );
@@ -256,9 +256,9 @@ export function AppShell() {
               </SheetContent>
             </Sheet>
 
-            <Link href="/dashboard" className="hidden sm:block">
+            <Link href="/" className="hidden sm:block">
                 <Image
-                    src="https://i.ibb.co/4wfyS71N/Recurso-6.png"
+                    src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png"
                     width={120}
                     height={32}
                     alt="Mutual SER"
@@ -309,9 +309,6 @@ export function AppShell() {
             {children}
           </main>
         </div>
-        <Button className="fixed bottom-6 right-6 h-12 w-12 rounded-full shadow-lg" onClick={() => setIsChatOpen(true)}>
-            <Bot className="h-6 w-6"/>
-        </Button>
         <FloatingChat isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} />
       </div>
     </SidebarProvider>
