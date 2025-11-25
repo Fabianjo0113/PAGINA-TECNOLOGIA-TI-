@@ -1,13 +1,13 @@
-
 'use server';
 
-import { db } from '@/lib/firebase';
 import { SupplierSchema, type SupplierData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, setDoc, updateDoc, deleteDoc, orderBy, query } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
+import { getClientFirestore } from './common';
 
 export async function saveSupplier(data: Omit<SupplierData, 'id'>, id?: string): Promise<{ success: boolean; id?: string; error?: string; issues?: ZodIssue[] }> {
+    const db = await getClientFirestore();
     const validation = SupplierSchema.omit({ id: true }).safeParse(data);
     if (!validation.success) {
         return { success: false, error: "Validation failed", issues: validation.error.issues };
@@ -34,6 +34,7 @@ export async function saveSupplier(data: Omit<SupplierData, 'id'>, id?: string):
 }
 
 export async function getSuppliers(): Promise<(SupplierData & { id: string })[]> {
+    const db = await getClientFirestore();
     try {
         const suppliersCollection = collection(db, 'suppliers');
         const q = query(suppliersCollection, orderBy('nombre', 'asc'));
@@ -49,16 +50,18 @@ export async function getSuppliers(): Promise<(SupplierData & { id: string })[]>
 }
 
 export async function deleteSupplier(id: string): Promise<{ success: boolean; error?: string }> {
+    const db = await getClientFirestore();
     if (!id) {
         return { success: false, error: "Supplier ID is required." };
     }
+    const docRef = doc(db, 'suppliers', id);
     try {
-        await deleteDoc(doc(db, 'suppliers', id));
+        await deleteDoc(docRef);
         revalidatePath('/inventario-admin/proveedores');
         revalidatePath('/inventario-admin/entradas');
         return { success: true };
     } catch (error: any) {
         console.error("Error deleting supplier:", error);
-        return { success: false, error: error.message };
+        return { success: false, error: `Failed to delete supplier. Details: ${error.message}` };
     }
 }
