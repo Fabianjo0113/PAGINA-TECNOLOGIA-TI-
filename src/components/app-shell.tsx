@@ -9,17 +9,10 @@ import {
   User,
   Bot,
   Bell,
-  Search as SearchIcon
+  Search as SearchIcon,
+  ChevronDown,
 } from "lucide-react"
 
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -30,12 +23,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 
 import { Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, SidebarProvider } from "@/components/ui/sidebar"
 import { SidebarMenuButton } from "@/components/ui/sidebar"
 
-import { navConfig } from "@/lib/nav-config"
+import { navItems } from "@/lib/nav-config"
 import Image from "next/image"
 import { useAuth } from "@/hooks/use-auth"
 import { usePathname, useRouter } from 'next/navigation';
@@ -45,18 +45,21 @@ import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar"
 import { ThemeToggle } from "./theme-toggle"
 import { ProfileDialog } from './profile-dialog';
 import { Dialog, DialogTrigger } from './ui/dialog'
+import { cn } from "@/lib/utils"
 
 
 const checkActive = (item: any, path: string): boolean => {
   if (item.href) {
     if (path === item.href) return true;
-    if (item.href !== '/' && path.startsWith(item.href)) return true;
+    // Make sure parent paths are not considered active if a more specific child is active
+    if (item.href !== '/dashboard' && item.href !== '/' && path.startsWith(item.href)) return true;
   }
   if (item.subItems) {
       return item.subItems.some((sub: any) => checkActive(sub, path));
   }
   return false;
 };
+
 
 const doesItemMatchSearch = (currentItem: any, term: string): boolean => {
   const lowerCaseTerm = term.toLowerCase();
@@ -71,62 +74,37 @@ const doesItemMatchSearch = (currentItem: any, term: string): boolean => {
 
 const NavLink = ({
   item,
-  siblings,
+  pathname,
   searchTerm,
   openMenus,
   setOpenMenus,
-  parentIsActive,
+  isCollapsed,
   userRole,
 }: {
   item: any;
-  siblings: any[];
+  pathname: string;
   searchTerm: string;
   openMenus: string[];
   setOpenMenus: React.Dispatch<React.SetStateAction<string[]>>;
-  parentIsActive: boolean;
+  isCollapsed: boolean;
   userRole: string | null;
 }) => {
-  const pathname = usePathname();
-  const isActive = useMemo(() => checkActive(item, pathname), [item, pathname]);
   const hasSubItems = item.subItems && item.subItems.length > 0;
+  const isActive = useMemo(() => checkActive(item, pathname), [item, pathname]);
   const isSearchActive = searchTerm.trim() !== '';
 
-  const hasPermission = !item.allowedRoles || (userRole && item.allowedRoles.includes(userRole));
+  const hasPermission = !item.roles || (userRole && item.roles.includes(userRole));
 
-  const isOpen = openMenus.includes(item.label);
-
-  useEffect(() => {
-    if (isActive && !isSearchActive) {
-      if (!openMenus.includes(item.label)) {
-        setOpenMenus(prev => [...prev, item.label]);
-      }
-    }
-  }, [isActive, item.label, isSearchActive, setOpenMenus, openMenus]);
-
-  useEffect(() => {
-    if (isSearchActive) {
-      const shouldOpen = doesItemMatchSearch(item, searchTerm);
-      if (shouldOpen && !isOpen) {
-        setOpenMenus(prev => [...prev, item.label]);
-      }
-    }
-  }, [searchTerm, item, isSearchActive, setOpenMenus, isOpen]);
-
+  const isOpen = openMenus.includes(item.label) || (isSearchActive && doesItemMatchSearch(item, searchTerm));
 
   const handleToggle = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-
     setOpenMenus(prev => {
-        const isCurrentlyOpen = prev.includes(item.label);
-        
-        const newOpenMenus = prev.filter(menuLabel => !siblings.some(s => s.label === menuLabel));
-        
-        if (!isCurrentlyOpen) {
-            newOpenMenus.push(item.label);
+        if (prev.includes(item.label)) {
+            return prev.filter(label => label !== item.label);
         }
-        
-        return newOpenMenus;
+        return [...prev, item.label];
     });
   };
 
@@ -134,23 +112,35 @@ const NavLink = ({
     return null;
   }
   
+  const content = (
+    <>
+      {item.icon && <item.icon className={cn("h-5 w-5 shrink-0", isCollapsed && "mx-auto")} />}
+      <span className={cn("whitespace-nowrap truncate", isCollapsed && "hidden")}>{item.label}</span>
+      {hasSubItems && !isCollapsed && <ChevronDown className={cn("ml-auto h-4 w-4 shrink-0 transition-transform", isOpen && "rotate-180")} />}
+    </>
+  );
+
   if (hasSubItems) {
     return (
-      <SidebarMenuSub open={isOpen}>
-        <SidebarMenuSubButton isActive={isActive && parentIsActive} className="text-xs font-medium" onClick={handleToggle}>
-          <item.icon className="h-4 w-4" />
-          {item.label}
-        </SidebarMenuSubButton>
-        <SidebarMenuSubItem>
+      <SidebarMenuSub open={!isCollapsed && isOpen}>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <SidebarMenuSubButton isActive={isActive} className="text-xs font-medium" onClick={handleToggle}>
+              {content}
+            </SidebarMenuSubButton>
+          </TooltipTrigger>
+           {isCollapsed && <TooltipContent side="right"><p>{item.label}</p></TooltipContent>}
+        </Tooltip>
+        <SidebarMenuSubItem className="pl-4">
           {item.subItems.map((subItem: any, subIndex: number) => (
             <NavLink 
               key={subIndex} 
               item={subItem}
-              siblings={item.subItems} 
+              pathname={pathname}
               searchTerm={searchTerm}
               openMenus={openMenus}
               setOpenMenus={setOpenMenus}
-              parentIsActive={isActive}
+              isCollapsed={isCollapsed}
               userRole={userRole}
             />
           ))}
@@ -161,25 +151,46 @@ const NavLink = ({
 
   return (
     <SidebarMenuItem asChild>
-      <Link href={item.href || "#"} className="text-xs">
-        <SidebarMenuButton isActive={isActive} className="justify-start">
-            {item.icon && <item.icon className="h-4 w-4" />}
-            {item.label}
-        </SidebarMenuButton>
-      </Link>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Link href={item.href || "#"} className="text-xs">
+            <SidebarMenuButton isActive={isActive} className="justify-start gap-3">
+               {content}
+            </SidebarMenuButton>
+          </Link>
+        </TooltipTrigger>
+         {isCollapsed && <TooltipContent side="right"><p>{item.label}</p></TooltipContent>}
+      </Tooltip>
     </SidebarMenuItem>
   );
 };
 
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell() {
   const { user, userProfile, logout } = useAuth();
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [openMenus, setOpenMenus] = useState<string[]>([]);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const userRole = userProfile?.role || 'usuario';
+  const pathname = usePathname();
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
+  const [openMenus, setOpenMenus] = useState<string[]>(() => {
+    const activeState: string[] = [];
+    const findActive = (items: any[], path: string, parentPath: string[] = []) => {
+        items.forEach(item => {
+            const currentPath = [...parentPath, item.label];
+            if (checkActive(item, path)) {
+                activeState.push(...currentPath);
+                if (item.subItems) {
+                    findActive(item.subItems, path, currentPath);
+                }
+            }
+        });
+    };
+    findActive(navItems, pathname);
+    return [...new Set(activeState)];
+  });
 
   const getInitials = (name?: string | null): string => {
     if (!name) return 'U';
@@ -190,16 +201,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <>
        <SidebarHeader className="p-4 border-b border-sidebar-border/50">
            <div className="flex items-center gap-3">
-              <Avatar className="h-10 w-10 border-2 border-primary">
+              <Avatar className={cn("h-10 w-10 border-2 border-primary transition-all", isSidebarCollapsed && "h-8 w-8")}>
                 <AvatarImage src={user?.photoURL || undefined} />
                 <AvatarFallback className="text-base bg-primary/20 text-primary-foreground">{getInitials(user?.displayName)}</AvatarFallback>
               </Avatar>
-              <div>
+              <div className={cn("transition-opacity", isSidebarCollapsed && "opacity-0 hidden")}>
                 <h2 className="font-semibold text-sm">{user?.displayName || 'Usuario'}</h2>
                 <p className="text-xs text-muted-foreground capitalize">{userRole.replace(/_/g, ' ')}</p>
               </div>
           </div>
-           <div className="relative pt-2">
+           <div className={cn("relative pt-2", isSidebarCollapsed && "hidden")}>
             <SearchIcon className="absolute left-2 top-[1.1rem] h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Buscar en el menú..."
@@ -210,12 +221,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </SidebarHeader>
         <SidebarMenu>
-          {navConfig.map((item, index) => (
-            <NavLink key={index} item={item} siblings={navConfig} searchTerm={searchTerm} openMenus={openMenus} setOpenMenus={setOpenMenus} parentIsActive={true} userRole={userRole} />
+          {navItems.map((item, index) => (
+            <NavLink key={index} item={item} pathname={pathname} searchTerm={searchTerm} openMenus={openMenus} setOpenMenus={setOpenMenus} isCollapsed={isSidebarCollapsed} userRole={userRole} />
           ))}
         </SidebarMenu>
          <div className="p-4 mt-auto border-t border-sidebar-border/50">
-            <Image src="https://i.ibb.co/G4j2bVB5/logo-mutualser-lineal.png" alt="Mutual Ser Logo" width={150} height={40} className="mx-auto" data-ai-hint="logo company" />
+            <Image src="https://i.ibb.co/G4j2bVB5/logo-mutualser-lineal.png" alt="Mutual Ser Logo" width={isSidebarCollapsed ? 40 : 150} height={isSidebarCollapsed ? 40 : 40} className="mx-auto" data-ai-hint="logo company" />
         </div>
     </>
   );
@@ -223,13 +234,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider>
       <div className="flex min-h-screen w-full flex-col">
-        <Sidebar>
+        <Sidebar collapsed={isSidebarCollapsed}>
           <SidebarContent>
             <SidebarNavContent />
           </SidebarContent>
         </Sidebar>
 
-        <div className="flex flex-col sm:pl-[var(--sidebar-width)]">
+        <div className={cn("flex flex-col", isSidebarCollapsed ? "sm:pl-[var(--sidebar-width-icon)]" : "sm:pl-[var(--sidebar-width)]")}>
            <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-sidebar border-sidebar-border text-sidebar-foreground px-4 sm:px-6">
             <Sheet>
               <SheetTrigger asChild>
@@ -245,7 +256,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </SheetContent>
             </Sheet>
 
-            <Link href="/" className="hidden sm:block">
+            <Link href="/dashboard" className="hidden sm:block">
                 <Image
                     src="https://i.ibb.co/4wfyS71N/Recurso-6.png"
                     width={120}
