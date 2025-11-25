@@ -15,7 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { getPendingOrdersCount, getUpcomingMaintenanceCount, getPendingRemisionesCount, getUserProfile } from '@/lib/actions';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from './ui/input';
-import { useFirebaseAuth } from '@/lib/firebase';
+import { auth } from '@/lib/firebase';
 import { navConfig } from '@/lib/nav-config';
 import { Sun, Moon, Search, PanelLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -165,9 +165,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [user, userProfile]);
 
   const welcomeMessage = useMemo(() => {
-    if (!userProfile?.firstName) return 'Hola,';
-    return "Hola,";
-  }, [userProfile]);
+    return 'Hola,';
+  }, []);
 
   const handleLogout = async () => {
     if (!auth) return;
@@ -341,7 +340,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <aside data-area="sidebar" data-state={isSidebarCollapsed ? 'collapsed' : 'expanded'} className="hidden lg:flex">
             {sidebarContent}
           </aside>
-           <main data-area="content">
+           <main data-area="content" className="p-4 sm:p-6 lg:p-8">
                 {children}
             </main>
       </div>
