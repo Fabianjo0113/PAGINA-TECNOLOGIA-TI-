@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useInventory } from "@/contexts/inventory-context";
@@ -19,6 +18,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Label } from "@/components/ui/label";
 import type { InventarioProductoData, RemisionData } from "@/lib/schema";
 import { getSuppliers, saveSupplier } from '@/lib/actions/suppliers';
+import { saveRemision } from '@/lib/actions/remisiones';
 import { getUserProfile } from "@/lib/actions/users";
 import { Combobox } from "@/components/ui/combobox";
 import { SupplierForm, type SupplierFormValues } from "@/components/supplier-form";

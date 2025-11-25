@@ -1,5 +1,4 @@
-
-"use-client";
+"use client";
 
 import DevolucionesComponent from "@/components/inventario-admin/devoluciones-component";
 import { InventoryProvider } from "@/contexts/inventory-context";
