@@ -21,13 +21,17 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { PageHeader } from './page-header';
 
 export default function CartPageComponent() {
   const { cartItems, removeFromCart, updateQuantity, clearCart, totalPrice } = useCart();
 
   return (
-    <div className="w-full">
-      <h1 className="text-3xl font-bold mb-6">Tu Carrito de Compras</h1>
+    <div className="space-y-6">
+      <PageHeader 
+            title="Mis Pedidos"
+            description="Revisa los productos en tu carrito de compras y finaliza tu pedido."
+        />
       
       {cartItems.length === 0 ? (
         <Card className="text-center py-20">
