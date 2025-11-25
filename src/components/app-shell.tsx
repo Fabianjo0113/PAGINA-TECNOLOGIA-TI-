@@ -132,7 +132,7 @@ const NavLink = ({ item, pathname, isCollapsed }: { item: any; pathname: string;
 };
 
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell() {
   const pathname = usePathname();
   const router = useRouter();
   const { toast } = useToast();
@@ -192,7 +192,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     </div>
                 </div>
                 <div className={cn("transition-opacity", isSidebarCollapsed && "opacity-0 hidden")}>
-                    <p className="text-xs text-sidebar-foreground/80">Bienvenido,</p>
+                    <p className="text-xs text-sidebar-foreground/80">Hola,</p>
                     <p className="text-sm font-semibold truncate text-white">{userProfile?.displayName}</p>
                 </div>
             </div>
@@ -304,10 +304,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             <aside data-area="sidebar" data-state={isSidebarCollapsed ? 'collapsed' : 'expanded'} className="hidden lg:flex">
               {sidebarContent}
             </aside>
-            {children}
-        <DialogContent className="max-w-4xl p-0">
-            {userProfile && <ProfileDialog user={userProfile} onClose={() => setIsProfileOpen(false)} />}
-        </DialogContent>
+            <DialogContent className="max-w-4xl p-0">
+              {userProfile && <ProfileDialog user={userProfile} onClose={() => setIsProfileOpen(false)} />}
+            </DialogContent>
       </TooltipProvider>
     </Dialog>
   );

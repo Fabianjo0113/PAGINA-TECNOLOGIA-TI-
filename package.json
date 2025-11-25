@@ -57,7 +57,8 @@
     "@tanstack/react-table": "^8.17.3",
     "next-themes": "^0.3.0",
     "docx": "^8.5.0",
-    "axios": "^1.7.2"
+    "axios": "^1.7.2",
+    "framer-motion": "^11.2.12"
   },
   "devDependencies": {
     "typescript": "5.5.4",
