@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useEffect, type ReactNode } from 'react';
@@ -29,10 +28,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     }
     
     return (
-        <InventoryProvider>
-             <AppShell>
+        <AppShell>
+            <InventoryProvider>
                 {children}
-             </AppShell>
-        </InventoryProvider>
+            </InventoryProvider>
+        </AppShell>
     );
 }

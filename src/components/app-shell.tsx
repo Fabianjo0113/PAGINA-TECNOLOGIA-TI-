@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
@@ -27,7 +26,6 @@ import { ProfileDialog } from '@/components/profile-dialog';
 import { ScrollArea } from './ui/scroll-area';
 import * as CollapsiblePrimitive from "@radix-ui/react-collapsible"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
-import { useInventory } from '@/contexts/inventory-context';
 import { UserProfileData } from '@/lib/schema';
 import { useAuth } from '@/hooks/use-auth';
 import { ThemeToggle } from './theme-toggle';
@@ -144,7 +142,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { toast } = useToast();
   const { user, userProfile, logout } = useAuth();
   const { cartCount } = useCart();
-  const { refreshProducts, refreshMovements } = useInventory();
   
   const [notificationCounts, setNotificationCounts] = useState({ pendingOrders: 0, upcomingMaintenance: 0, pendingRemisiones: 0 });
   const [isNotifLoading, setIsNotifLoading] = useState(true);
@@ -153,10 +150,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   
-  useEffect(() => {
-      refreshProducts();
-      refreshMovements();
-  }, [refreshProducts, refreshMovements]);
 
   const userRole = useMemo(() => {
     if (!user) return null;
