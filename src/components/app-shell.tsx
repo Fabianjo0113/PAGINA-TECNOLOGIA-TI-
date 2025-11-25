@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { signOut } from 'firebase/auth';
 import { useToast } from "@/hooks/use-toast";
 import { 
-    LogOut, Loader2, Package, Truck, User as UserIcon, Users, Settings, Bell, Wrench, BookOpen, BarChart, ChevronDown, MessageSquare, ShoppingBag, ShoppingCart, KeyRound, FileBarChart, LandPlot, Building, DollarSign, ClipboardList, Recycle, Shield, ArrowLeftRight, PackagePlus, PackageMinus, BookCopy } from 'lucide-react';
+    LogOut, Loader2, Package, Truck, User as UserIcon, Users, Settings, Bell, Wrench, BookOpen, BarChart, ChevronDown, MessageSquare, ShoppingBag, ShoppingCart, KeyRound, FileBarChart, LandPlot, Building, DollarSign, ClipboardList, Recycle, Shield, ArrowLeftRight, PackagePlus, PackageMinus, BookCopy, Home } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { useCart } from '@/context/cart-context';
@@ -14,14 +14,12 @@ import { Badge } from '@/components/ui/badge';
 import { getPendingOrdersCount, getUpcomingMaintenanceCount, getPendingRemisionesCount, getUserProfile } from '@/lib/actions';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from './ui/input';
+import { useFirebaseAuth } from '@/lib/firebase';
 import { navConfig } from '@/lib/nav-config';
-import { Sun, Moon, Search, PanelLeft } from 'lucide-react';
+import { Search, PanelLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetTrigger } from './ui/sheet';
-import { useConfirmationDialog } from '@/hooks/use-confirmation-dialog';
-import { ThemeProvider } from './theme-provider';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
-import { ProfileDialog } from '@/components/profile-dialog';
 import { ScrollArea } from './ui/scroll-area';
 import * as CollapsiblePrimitive from "@radix-ui/react-collapsible"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
@@ -57,7 +55,7 @@ const NotificationItem = ({ href, icon: Icon, text, count }: { href: string, ico
 
 const checkActive = (item: any, path: string): boolean => {
   if (item.href) {
-    if (path === item.href) return true;
+    if (path === '/' && item.href === '/') return true;
     if (item.href !== '/' && path.startsWith(item.href)) return true;
   }
   if (item.subItems) {
@@ -66,19 +64,17 @@ const checkActive = (item: any, path: string): boolean => {
   return false;
 };
 
-const NavLink = ({
-  item,
-  pathname,
-  isCollapsed,
-}: {
-  item: any;
-  pathname: string;
-  isCollapsed: boolean;
-}) => {
+const NavLink = ({ item, pathname, isCollapsed }: { item: any; pathname: string; isCollapsed: boolean; }) => {
   const hasSubItems = item.subItems && item.subItems.length > 0;
   const isActive = useMemo(() => checkActive(item, pathname), [item, pathname]);
   const [isOpen, setIsOpen] = React.useState(isActive);
   
+  useEffect(() => {
+    if (isActive) {
+        setIsOpen(true);
+    }
+  }, [isActive]);
+
   const content = (
     <>
       {item.icon && <item.icon className={cn("h-5 w-5 shrink-0", isCollapsed && "mx-auto")} />}
@@ -94,7 +90,7 @@ const NavLink = ({
             <Tooltip>
                 <TooltipTrigger asChild>
                     <CollapsibleTrigger asChild>
-                        <button className={cn("flex items-center gap-3 p-2 rounded-lg w-full", isActive && "bg-black/20", isCollapsed && "justify-center")}>
+                        <button className={cn("flex items-center gap-3 p-2 rounded-lg w-full", isActive && "bg-sidebar-accent text-sidebar-accent-foreground", isCollapsed && "justify-center")}>
                            {content}
                         </button>
                     </CollapsibleTrigger>
@@ -102,7 +98,7 @@ const NavLink = ({
                 {isCollapsed && <TooltipContent side="right"><p>{item.label}</p></TooltipContent>}
             </Tooltip>
             <CollapsibleContent>
-                <ul className="pl-8 pt-1 border-l border-white/20">
+                <ul className="pl-6 pt-1 space-y-1">
                   {item.subItems.map((subItem: any, subIndex: number) => (
                     <NavLink 
                       key={subIndex} 
@@ -123,7 +119,7 @@ const NavLink = ({
         <Tooltip>
             <TooltipTrigger asChild>
                 <Link href={item.href || '#'} passHref target={item.newTab ? '_blank' : '_self'}>
-                    <span className={cn("flex items-center gap-3 p-2 rounded-lg w-full", isActive && "bg-black/20", isCollapsed && "justify-center")}>
+                    <span className={cn("flex items-center gap-3 p-2 rounded-lg w-full", isActive && "bg-sidebar-accent text-sidebar-accent-foreground", isCollapsed && "justify-center")}>
                        {content}
                     </span>
                 </Link>
@@ -145,11 +141,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [notificationCounts, setNotificationCounts] = useState({ pendingOrders: 0, upcomingMaintenance: 0, pendingRemisiones: 0 });
   const [isNotifLoading, setIsNotifLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   
-
   const userRole = useMemo(() => {
     if (!user) return null;
     if (user.email?.trim().toLowerCase() === ADMIN_EMAIL) return 'admin';
@@ -157,15 +151,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [user, userProfile]);
 
   const welcomeMessage = 'Hola,';
-
-  const handleLogout = async () => {
-    if (!auth) return;
-    setIsLoggingOut(true);
-    await signOut(auth);
-    toast({ title: "Sesión Cerrada" });
-    router.push('/');
-  };
-
+  
   const getFilteredItems = (items: typeof navConfig, term: string) => {
     const lowerCaseTerm = term.toLowerCase();
     
@@ -190,25 +176,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             return acc;
         }, []);
     };
-    
     return filter(items);
   };
   
   const itemsToRender = searchTerm ? getFilteredItems(navConfig, searchTerm) : navConfig;
   
   const sidebarContent = (
-      <div className="flex flex-col h-full bg-sidebar text-sidebar-foreground">
+      <div className="flex flex-col h-full bg-sidebar-background text-sidebar-foreground">
            <div className={cn("p-4 flex items-center gap-4", isSidebarCollapsed && "justify-center p-2")}>
-                <DialogTrigger asChild>
-                     <div className={cn("relative p-1 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-500 cursor-pointer transform transition-transform hover:scale-105 active:scale-110", isSidebarCollapsed ? "h-10 w-10" : "h-16 w-16")}>
-                        <div className="p-0.5 bg-sidebar rounded-full h-full w-full">
-                           <Avatar className={cn("h-full w-full")}>
-                                <AvatarImage src={userProfile?.photoURL || user?.photoURL || undefined} />
-                                <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
-                            </Avatar>
-                        </div>
+                <button onClick={() => setIsProfileOpen(true)} className={cn("relative p-1 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-500 cursor-pointer transform transition-transform hover:scale-105 active:scale-110", isSidebarCollapsed ? "h-10 w-10" : "h-16 w-16")}>
+                    <div className="p-0.5 bg-sidebar rounded-full h-full w-full">
+                       <Avatar className={cn("h-full w-full")}>
+                            <AvatarImage src={userProfile?.photoURL || user?.photoURL || undefined} />
+                            <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
+                        </Avatar>
                     </div>
-                </DialogTrigger>
+                </button>
                 <div className={cn("transition-opacity", isSidebarCollapsed && "opacity-0 hidden")}>
                     <p className="text-xs text-white/80">{welcomeMessage}</p>
                     <p className="text-sm font-semibold truncate text-white">{userProfile?.displayName}</p>
@@ -272,7 +255,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                               <span className="sr-only">Toggle Menu</span>
                           </Button>
                       </SheetTrigger>
-                      <SheetContent side="left" className="bg-primary text-primary-foreground p-0 w-[280px]">
+                      <SheetContent side="left" className="bg-sidebar p-0 w-[280px]">
                         {sidebarContent}
                       </SheetContent>
                   </Sheet>
@@ -320,8 +303,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       <DropdownMenuContent align="end">
                           <DropdownMenuLabel>{userProfile?.displayName}</DropdownMenuLabel>
                           <DropdownMenuSeparator />
-                          <DialogTrigger asChild><DropdownMenuItem onSelect={e => e.preventDefault()}>Mi Perfil</DropdownMenuItem></DialogTrigger>
-                          <DropdownMenuItem onClick={handleLogout}>Cerrar Sesión</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => setIsProfileOpen(true)}>Mi Perfil</DropdownMenuItem>
+                          <DropdownMenuItem onClick={logout}>Cerrar Sesión</DropdownMenuItem>
                       </DropdownMenuContent>
                   </DropdownMenu>
               </div>
@@ -337,7 +320,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         
         <DialogContent className="max-w-4xl p-0">
             {userProfile && <ProfileDialog user={userProfile} onClose={() => setIsProfileOpen(false)} />}
-          </DialogContent>
+        </DialogContent>
       </TooltipProvider>
     </Dialog>
   );
