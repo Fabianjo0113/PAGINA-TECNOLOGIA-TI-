@@ -1,3 +1,4 @@
+
 import {
     LayoutDashboard,
     Package,
@@ -47,7 +48,7 @@ import {
     Network,
 } from 'lucide-react';
 
-export const navItems = [
+export const navConfig = [
     {
         href: '/',
         label: 'Inicio',
