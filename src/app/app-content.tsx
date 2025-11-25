@@ -16,17 +16,17 @@ export default function AppContent({ children }: { children: ReactNode }) {
     const router = useRouter();
     const { toast } = useToast();
 
-    const handleIdle = () => {
-        if (user) {
-            logout();
-            toast({
-                title: "Sesión Cerrada por Inactividad",
-                description: "Por favor, inicia sesión de nuevo para continuar.",
-            });
-        }
-    };
+    // const handleIdle = () => {
+    //     if (user) {
+    //         logout();
+    //         toast({
+    //             title: "Sesión Cerrada por Inactividad",
+    //             description: "Por favor, inicia sesión de nuevo para continuar.",
+    //         });
+    //     }
+    // };
 
-    useIdleTimer({ onIdle: handleIdle, timeout: IDLE_TIMEOUT });
+    // useIdleTimer({ onIdle: handleIdle, timeout: IDLE_TIMEOUT });
 
     useEffect(() => {
         if (loading) return;
