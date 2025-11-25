@@ -21,12 +21,12 @@ function ElabStorePageContent() {
   const searchParams = useSearchParams();
   const initialSearchTerm = searchParams.get('search') || '';
   const [searchTerm, setSearchTerm] = useState(initialSearchTerm);
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>('Todos');
 
   useEffect(() => {
     async function fetchData() {
       const fetchedProducts = await getProducts();
-      setProducts(fetchedProducts);
+      setProducts(fetchedProducts || []);
       setLoading(false);
     }
     fetchData();
@@ -37,19 +37,21 @@ function ElabStorePageContent() {
   }, [initialSearchTerm]);
 
   const categories = useMemo(() => {
-    const allCategories = new Set(products.map(p => p.category || 'General'));
+    const allCategories = new Set((products || []).map(p => p.category || 'General'));
     return ['Todos', ...Array.from(allCategories)];
   }, [products]);
 
   const filteredProducts = useMemo(() => {
+    if (!products) return [];
     return products.filter(product => {
       const matchesCategory = !selectedCategory || selectedCategory === 'Todos' || (product.category || 'General') === selectedCategory;
-      const matchesSearch = !searchTerm || product.name.toLowerCase().includes(searchTerm.toLowerCase()) || product.description.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesSearch = !searchTerm || product.name.toLowerCase().includes(searchTerm.toLowerCase()) || (product.description || '').toLowerCase().includes(searchTerm.toLowerCase());
       return matchesCategory && matchesSearch;
     });
   }, [products, searchTerm, selectedCategory]);
 
   const recommendedProducts = useMemo(() => {
+    if (!products) return [];
     return products.slice(0, 10);
   }, [products]);
 
