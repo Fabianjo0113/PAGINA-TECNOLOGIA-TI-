@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useInventory } from "@/contexts/inventory-context";
@@ -56,7 +55,7 @@ export default function StockOutComponent() {
     const stockOutMovements = useMemo(() => 
         (movements || [])
             .filter(m => m.type === 'out' && m.observaciones?.startsWith('Salida para técnico'))
-            .map(m => ({ ...m, productName: products.find(p => p.id === m.productId)?.name || 'Producto no encontrado' }))
+            .map(m => ({ ...m, productName: products.find(p => p.id === m.productId)?.nombre || 'Producto no encontrado' }))
             .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),
         [movements, products]
     );
@@ -157,7 +156,7 @@ export default function StockOutComponent() {
                             <Input id="dispatch-reason" placeholder="Ej: Reparación equipo XYZ" value={dispatchReason} onChange={e => setDispatchReason(e.target.value)} />
                         </div>
                     </div>
-                    <div className="flex-grow grid md:grid-cols-2 gap-6 overflow-hidden pt-4">
+                     <div className="flex-grow grid md:grid-cols-2 gap-6 overflow-hidden pt-4">
                          <div className="flex flex-col gap-4 overflow-hidden">
                             <h4 className="font-semibold">Buscar y Añadir Productos</h4>
                             <div className="relative">
@@ -198,7 +197,7 @@ export default function StockOutComponent() {
                                 </Table>
                             </ScrollArea>
                         </div>
-                    </div>
+                     </div>
                     <DialogFooter className="pt-4">
                         <Button variant="outline" onClick={() => setIsModalOpen(false)}>Cancelar</Button>
                         <Button onClick={handleFinalizeDispatch}>Confirmar Salida</Button>
