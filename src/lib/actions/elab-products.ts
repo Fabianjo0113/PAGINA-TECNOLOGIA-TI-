@@ -3,35 +3,73 @@
 
 import { db } from '@/lib/firebase';
 import { ProductSchema, type ProductData } from '@/lib/schema';
-import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, updateDoc, deleteDoc, where, writeBatch, limit } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, updateDoc, deleteDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
+import apiClient from '@/lib/api-client';
+
+const sampleProducts: Omit<ProductData, 'id'>[] = [
+  { name: 'Disco Duro SSD 1TB', description: 'Unidad de estado sólido para un rendimiento ultrarrápido.', price: 250000, stock: 15, category: 'Almacenamiento', condition: 'Nuevo', imageUrls: ['https://picsum.photos/seed/ssd/400/400'], codigo: 'SSD-1TB-01' },
+  { name: 'Memoria RAM 16GB DDR4', description: 'Módulo de memoria para mejorar el rendimiento de tu PC.', price: 180000, stock: 30, category: 'Componentes', condition: 'Nuevo', imageUrls: ['https://picsum.photos/seed/ram/400/400'], codigo: 'RAM-16GB-DDR4' },
+  { name: 'Monitor LED 24" Full HD', description: 'Monitor con resolución 1080p y panel IPS.', price: 650000, stock: 10, category: 'Periféricos', condition: 'Nuevo', imageUrls: ['https://picsum.photos/seed/monitor/400/400'], codigo: 'MON-24-FHD-01' },
+  { name: 'Teclado Mecánico RGB', description: 'Teclado para gaming con retroiluminación RGB.', price: 320000, stock: 20, category: 'Periféricos', condition: 'Nuevo', imageUrls: ['https://picsum.photos/seed/keyboard/400/400'], codigo: 'KEY-MEC-RGB-01' },
+  { name: 'Mouse Inalámbrico Ergonómico', description: 'Mouse para mayor comodidad durante largas jornadas.', price: 95000, stock: 50, category: 'Periféricos', condition: 'Nuevo', imageUrls: ['https://picsum.photos/seed/mouse/400/400'], codigo: 'MOU-ERG-W-01' },
+  { name: 'Adaptador USB-C a HDMI', description: 'Conecta tu portátil a una pantalla externa fácilmente.', price: 60000, stock: 40, category: 'Accesorios', condition: 'Nuevo', imageUrls: ['https://picsum.photos/seed/adapter/400/400'], codigo: 'ADP-USBC-HDMI' },
+  { name: 'Diadema con Micrófono', description: 'Auriculares con cancelación de ruido para llamadas claras.', price: 150000, stock: 25, category: 'Accesorios', condition: 'Nuevo', imageUrls: ['https://picsum.photos/seed/headset/400/400'], codigo: 'HST-NOISE-C' },
+  { name: 'Cargador para Portátil Universal', description: 'Compatible con la mayoría de marcas y modelos.', price: 85000, stock: 30, category: 'Accesorios', condition: 'Reacondicionado', imageUrls: ['https://picsum.photos/seed/charger/400/400'], codigo: 'CHR-UNIV-01' },
+];
+
+
+const toISOStringOrNull = (date: any): string | null => {
+    if (!date) return null;
+    if (date instanceof Timestamp) return date.toDate().toISOString();
+    if (date instanceof Date) return date.toISOString();
+    if (typeof date === 'string' || typeof date === 'number') {
+        const d = new Date(date);
+        if (!isNaN(d.getTime())) return d.toISOString();
+    }
+    return null;
+};
 
 export async function getProducts(): Promise<(ProductData & { id: string })[]> {
+  // Si la URL de la API no está configurada, seguimos usando Firebase como respaldo.
+  if (!process.env.NEXT_PUBLIC_DATABASE_API_URL) {
+    console.warn("process.env.NEXT_PUBLIC_DATABASE_API_URL no está configurada. Usando Firestore como fallback.");
+    try {
+      const productsCollection = collection(db, 'products');
+      const q = query(productsCollection, orderBy('createdAt', 'desc'));
+      let querySnapshot = await getDocs(q);
+
+      if (querySnapshot.empty) {
+          for (const productData of sampleProducts) {
+              const productPayload = {
+                  ...productData,
+                  createdAt: Timestamp.now(),
+              };
+              await addDoc(productsCollection, productPayload);
+          }
+          querySnapshot = await getDocs(q);
+          revalidatePath('/admin/elab/products');
+      }
+
+      return querySnapshot.docs.map(doc => {
+        const data = doc.data();
+        return { id: doc.id, ...data } as ProductData & { id: string };
+      });
+    } catch (error) {
+      console.error("Error fetching products from Firestore: ", error);
+      return [];
+    }
+  }
+
+  // Lógica para obtener datos de tu servidor externo usando el nuevo apiClient
   try {
-    const productsCollection = collection(db, 'products');
-    const q = query(productsCollection, orderBy('createdAt', 'desc'));
-    const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => {
-      const data = doc.data();
-      return {
-        id: doc.id,
-        name: data.name || '',
-        description: data.description || '',
-        price: data.price || 0,
-        stock: data.stock || 0,
-        category: data.category || '',
-        condition: data.condition || 'Nuevo',
-        imageUrls: data.imageUrls || [],
-        createdAt: (data.createdAt as Timestamp)?.toDate(),
-        codigo: data.codigo || '',
-        servitag: data.servitag || '',
-        numeroActivo: data.numeroActivo || '',
-        origen: data.origen || 'Compra',
-      } as ProductData & { id: string };
-    });
+    const response = await apiClient.get('/products');
+    // Asegúrate de que tu API devuelva un array de productos con la misma estructura.
+    return response.data?.products || [];
   } catch (error) {
-    console.error("Error fetching products: ", error);
+    console.error("Error fetching products from external API: ", error);
+    // En caso de error con tu API, podrías devolver una lista vacía o manejarlo como prefieras.
     return [];
   }
 }
@@ -45,8 +83,8 @@ export async function getProduct(id: string): Promise<(ProductData & { id: strin
       return {
         id: docSnap.id,
         ...data,
-        createdAt: (data.createdAt as Timestamp)?.toDate(),
-      } as ProductData & { id: string };
+        createdAt: toISOStringOrNull(data.createdAt),
+      } as unknown as ProductData & { id: string };
     }
     return null;
   } catch (error) {
@@ -55,10 +93,10 @@ export async function getProduct(id: string): Promise<(ProductData & { id: strin
   }
 }
 
-export async function saveProduct(data: ProductData): Promise<{ id?: string; error?: string; issues?: ZodIssue[] }> {
+export async function saveProduct(data: ProductData): Promise<{ success: boolean; id?: string; error?: string; issues?: ZodIssue[] }> {
   const validation = ProductSchema.safeParse(data);
   if (!validation.success) {
-    return { error: "Validation failed", issues: validation.error.issues };
+    return { success: false, error: "Validation failed", issues: validation.error.issues };
   }
 
   try {
@@ -68,19 +106,19 @@ export async function saveProduct(data: ProductData): Promise<{ id?: string; err
       createdAt: Timestamp.now(),
     };
     const docRef = await addDoc(productsCollection, productPayload);
+
     revalidatePath('/admin/elab/products');
     revalidatePath('/elab');
     revalidatePath('/inventario-admin/salidas');
     revalidatePath('/inventario-admin/entradas');
-    return { id: docRef.id };
+    return { success: true, id: docRef.id };
   } catch (error: any) {
     console.error("Error saving product: ", error);
-    return { error: `Failed to save product. Details: ${error.message}` };
+    return { success: false, error: `Failed to save product. Details: ${error.message}` };
   }
 }
 
 export async function updateProduct(id: string, data: Partial<ProductData>): Promise<{ success?: boolean; error?: string; issues?: ZodIssue[] }> {
-  // Use partial validation for updates
   const validation = ProductSchema.partial().safeParse(data);
   if (!validation.success) {
     return { error: "Validation failed", issues: validation.error.issues };
@@ -106,8 +144,8 @@ export async function deleteProduct(id: string): Promise<{ success?: boolean; er
   if (!id) {
     return { error: "Product ID is required." };
   }
+  const docRef = doc(db, 'products', id);
   try {
-    const docRef = doc(db, 'products', id);
     await deleteDoc(docRef);
     revalidatePath('/admin/elab/products');
     revalidatePath('/elab');
@@ -116,64 +154,4 @@ export async function deleteProduct(id: string): Promise<{ success?: boolean; er
     console.error("Error deleting product: ", error);
     return { error: `Failed to delete product. Details: ${error.message}` };
   }
-}
-
-export async function importProducts(data: ProductData[]): Promise<{ success: boolean; error?: string; createdCount?: number; updatedCount?: number; }> {
-    let createdCount = 0;
-    let updatedCount = 0;
-    const BATCH_SIZE = 499;
-
-    try {
-        const productsCollection = collection(db, 'products');
-        const allDocsSnapshot = await getDocs(productsCollection);
-        const existingCodes = new Map<string, string>();
-        allDocsSnapshot.forEach(doc => {
-            const docData = doc.data() as ProductData;
-            const code = docData.codigo;
-            if (code) {
-                existingCodes.set(code.trim().toLowerCase(), doc.id);
-            }
-        });
-
-        for (let i = 0; i < data.length; i += BATCH_SIZE) {
-            const batch = writeBatch(db);
-            const chunk = data.slice(i, i + BATCH_SIZE);
-
-            for (const record of chunk) {
-                const validation = ProductSchema.safeParse(record);
-                if (!validation.success) {
-                    console.warn("Skipping invalid record for import:", validation.error);
-                    continue;
-                }
-
-                const payload = { ...validation.data };
-                const code = payload.codigo?.trim().toLowerCase();
-
-                if (!code) {
-                    console.warn("Skipping record without 'codigo':", payload);
-                    continue;
-                }
-                
-                const existingDocId = existingCodes.get(code);
-                if (existingDocId) {
-                    const docRef = doc(productsCollection, existingDocId);
-                    batch.update(docRef, { ...payload, updatedAt: Timestamp.now() });
-                    updatedCount++;
-                } else {
-                    const newDocRef = doc(productsCollection);
-                    batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
-                    createdCount++;
-                }
-            }
-            await batch.commit();
-        }
-
-        revalidatePath('/admin/elab/products');
-        revalidatePath('/elab');
-        return { success: true, createdCount, updatedCount };
-
-    } catch (error: any) {
-        console.error("Error importing products data:", error);
-        return { success: false, error: error.message };
-    }
 }
