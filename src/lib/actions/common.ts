@@ -1,8 +1,19 @@
-
 'use server';
 
+import { db } from '@/lib/firebase';
 import { storage } from '@/lib/firebase';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
+import type { Firestore } from 'firebase/firestore';
+
+/**
+ * Returns the initialized Firestore instance.
+ * This acts as a centralized point for accessing the database,
+ * allowing for easier testing, mocking, or switching to a different DB client in the future.
+ */
+export function getClientFirestore(): Firestore {
+    return db;
+}
+
 
 /**
  * Uploads a PDF file (as a Base64 data URI) to Firebase Storage and returns its public download URL.
@@ -10,7 +21,7 @@ import { ref, uploadString, getDownloadURL } from 'firebase/storage';
  * @param {string} fileName - The desired file name for the uploaded PDF in storage.
  * @returns {Promise<{ url?: string; error?: string }>} An object containing the download URL or an error message.
  */
-export async function uploadPdfAndGetUrl(pdfDataUri: string, fileName: string): Promise<{ url?: string; error?: string }> {
+export async function uploadPdfAndGetUrl(pdfDataUri: string, fileName:string): Promise<{ url?: string; error?: string }> {
   if (!pdfDataUri.startsWith('data:application/pdf;base64,')) {
     return { error: 'Invalid PDF data URI format.' };
   }
