@@ -1,4 +1,3 @@
-
 'use server';
 
 import { db, auth } from '@/lib/firebase';
@@ -52,6 +51,25 @@ export async function getUserProfile(uid: string): Promise<UserProfileData | nul
         return null;
     } catch (error) {
         console.error("Error fetching user profile:", error);
+        return null;
+    }
+}
+
+export async function findUserByEmail(email: string): Promise<UserProfileData | null> {
+    if (!email) return null;
+    try {
+        const q = query(collection(db, 'users'), where('email', '==', email.toLowerCase()), limit(1));
+        const querySnapshot = await getDocs(q);
+        if (querySnapshot.empty) return null;
+        const docSnap = querySnapshot.docs[0];
+        const data = docSnap.data();
+        return {
+            id: docSnap.id,
+            ...data,
+            createdAt: (data.createdAt as Timestamp)?.toDate(),
+        } as UserProfileData;
+    } catch (error) {
+        console.error("Error finding user by email:", error);
         return null;
     }
 }

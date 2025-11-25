@@ -3,177 +3,257 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { LogIn, Shield, AlertCircle } from 'lucide-react';
+import { LogIn, Shield, AlertCircle, Eye, EyeOff, ArrowLeft, Loader2 } from 'lucide-react';
 import { initiateEmailSignIn, onAuthUIError } from '@/firebase/non-blocking-login';
 import { useAuth } from '@/hooks/use-auth';
-import Image from 'next/image';
-import { AnimatedParticles } from '@/components/ui/animated-particles';
-import { AnimatedBackground } from '@/components/ui/animated-background';
 import { cn } from '@/lib/utils';
-import { Card, CardContent, CardHeader, CardFooter, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { motion, AnimatePresence } from 'framer-motion';
+import { findUserByEmail, type UserProfileData } from '@/lib/actions';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Skeleton } from '@/components/ui/skeleton';
 
-const loginSchema = z.object({
-  email: z.string().min(1, { message: "El usuario es requerido." }),
-  password: z.string().min(1, { message: "La contraseña es requerida." }),
+const emailSchema = z.object({
+  email: z.string().email("Por favor, introduce un correo válido."),
 });
 
-type LoginFormValues = z.infer<typeof loginSchema>;
+const passwordSchema = z.object({
+  password: z.string().min(1, "La contraseña es requerida."),
+});
 
-const MicrosoftLogo = () => (
-    <svg width="21" height="21" viewBox="0 0 21 21" className="mr-2">
-        <path fill="#f25022" d="M1 1h9v9H1z"></path>
-        <path fill="#00a4ef" d="M1 11h9v9H1z"></path>
-        <path fill="#7fba00" d="M11 1h9v9h-9z"></path>
-        <path fill="#ffb900" d="M11 11h9v9h-9z"></path>
-    </svg>
-);
+type EmailFormValues = z.infer<typeof emailSchema>;
+type PasswordFormValues = z.infer<typeof passwordSchema>;
+
+const ADMIN_EMAIL = 'fcarbal@mutualser.org';
+
+const StepEmail = ({ onEmailSubmit, isLoading }: { onEmailSubmit: (data: EmailFormValues) => void, isLoading: boolean }) => {
+  const form = useForm<EmailFormValues>({
+    resolver: zodResolver(emailSchema),
+    defaultValues: { email: '' },
+  });
+
+  return (
+    <motion.div initial={{ opacity: 0, x: -50 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 50 }}>
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onEmailSubmit)} className="space-y-6">
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem>
+                <FormControl>
+                  <Input 
+                    type="email" 
+                    placeholder="Correo electrónico"
+                    autoComplete="email"
+                    className="h-12 text-base"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <Button type="submit" className="w-full h-12 text-base" disabled={isLoading}>
+            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Siguiente'}
+          </Button>
+        </form>
+      </Form>
+    </motion.div>
+  );
+};
+
+const StepPassword = ({ userProfile, onPasswordSubmit, onBack, isLoading }: { userProfile: UserProfileData, onPasswordSubmit: (data: PasswordFormValues) => void, onBack: () => void, isLoading: boolean }) => {
+  const form = useForm<PasswordFormValues>({
+    resolver: zodResolver(passwordSchema),
+    defaultValues: { password: '' },
+  });
+  const [showPassword, setShowPassword] = useState(false);
+
+  return (
+    <motion.div initial={{ opacity: 0, x: 50 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -50 }}>
+       <motion.div 
+         className="flex flex-col items-center gap-2 mb-6"
+         initial={{ opacity: 0, y: -10 }}
+         animate={{ opacity: 1, y: 0 }}
+         transition={{ delay: 0.2 }}
+       >
+            <Avatar className="h-16 w-16">
+                <AvatarImage src={userProfile.photoURL || undefined} alt={userProfile.displayName || ''} />
+                <AvatarFallback>{(userProfile.displayName || 'U').substring(0, 2)}</AvatarFallback>
+            </Avatar>
+            <div className="text-center">
+                <p className="font-semibold text-lg">{userProfile.displayName}</p>
+                <p className="text-sm text-muted-foreground">{userProfile.email}</p>
+            </div>
+       </motion.div>
+
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onPasswordSubmit)} className="space-y-4">
+          <FormField
+            control={form.control}
+            name="password"
+            render={({ field }) => (
+              <FormItem>
+                <div className="relative">
+                  <FormControl>
+                    <Input
+                      type={showPassword ? "text" : "password"}
+                      placeholder="Contraseña"
+                      autoComplete="current-password"
+                      className="h-12 text-base pr-10"
+                      {...field}
+                    />
+                  </FormControl>
+                  <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute inset-y-0 right-0 px-3 flex items-center text-muted-foreground">
+                    {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                  </button>
+                </div>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+           <div className="text-right">
+              <Link href="/forgot-password" tabIndex={-1} className="text-xs text-muted-foreground hover:text-primary hover:underline">
+                ¿Olvidaste tu contraseña?
+              </Link>
+            </div>
+          <Button type="submit" className="w-full h-12 text-base" disabled={isLoading}>
+            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Ingresar'}
+          </Button>
+           <Button type="button" variant="link" onClick={onBack} className="w-full text-muted-foreground">
+              <ArrowLeft className="mr-2 h-4 w-4" /> Cambiar de usuario
+          </Button>
+        </form>
+      </Form>
+    </motion.div>
+  );
+};
 
 
 export default function LoginPage() {
   const router = useRouter();
   const { user, loading, auth } = useAuth();
-  const [authError, setAuthError] = useState<string | null>(null);
-  const [isRedirecting, setIsRedirecting] = useState(false);
 
-  const form = useForm<LoginFormValues>({
-    resolver: zodResolver(loginSchema),
-    defaultValues: { email: '', password: '' },
-  });
+  const [step, setStep] = useState<'email' | 'password'>('email');
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [userProfile, setUserProfile] = useState<UserProfileData | null>(null);
+  const [email, setEmail] = useState('');
 
   useEffect(() => {
-    if (!loading && user && !isRedirecting) {
-      setIsRedirecting(true);
-      setTimeout(() => {
-        router.push('/');
-      }, 500); // Wait for animation to complete
+    if (!loading && user) {
+      router.push('/');
     }
-  }, [user, loading, router, isRedirecting]);
-  
+  }, [user, loading, router]);
+
   useEffect(() => {
     const unsubscribe = onAuthUIError(error => {
       setAuthError(error);
-      form.reset(); 
+      setIsLoading(false);
+      // Keep user on password screen to allow re-entry
     });
     return () => unsubscribe();
-  }, [form]);
+  }, []);
 
-  const onSubmit = (data: LoginFormValues) => {
+  const handleEmailSubmit = async (data: EmailFormValues) => {
+    setIsLoading(true);
     setAuthError(null);
-    if(auth) {
-        initiateEmailSignIn(auth, data.email, data.password);
+
+    const submittedEmail = data.email.trim().toLowerCase();
+
+    // Special admin bypass
+    if (submittedEmail === ADMIN_EMAIL) {
+        setUserProfile({ 
+            id: 'admin_user',
+            email: ADMIN_EMAIL, 
+            displayName: 'Fabian Carbal G',
+            photoURL: 'https://i.ibb.co/27TyjTwb/Whats-App-Image-2025-10-03-at-4-59-47-PMED.jpg',
+            role: 'admin' 
+        } as UserProfileData);
+        setEmail(submittedEmail);
+        setStep('password');
+        setIsLoading(false);
+        return;
+    }
+
+    const profile = await findUserByEmail(submittedEmail);
+    setIsLoading(false);
+
+    if (profile) {
+      setUserProfile(profile);
+      setEmail(submittedEmail);
+      setStep('password');
+    } else {
+      setAuthError("No se encontró ninguna cuenta con este correo electrónico.");
     }
   };
 
+  const handlePasswordSubmit = (data: PasswordFormValues) => {
+    setIsLoading(true);
+    setAuthError(null);
+    if(auth) {
+      initiateEmailSignIn(auth, email, data.password);
+    }
+  };
+
+  const handleBack = () => {
+    setAuthError(null);
+    setUserProfile(null);
+    setStep('email');
+  };
+
   return (
-    <div className="min-h-screen flex items-center justify-center font-sans p-4">
-        <div className={cn(
-          "w-full max-w-3xl bg-transparent border-2 border-[#0ef] shadow-[0_0_25px_#0ef] transition-all duration-500 ease-in-out z-10 rounded-lg flex",
-           isRedirecting && "opacity-0 scale-95"
-        )}>
-          <div className="relative w-1/2 p-8 flex-col justify-center items-center text-center text-white hidden md:flex overflow-hidden rounded-l-lg">
-            <AnimatedBackground />
-            <AnimatedParticles />
-             <Image 
-                src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" 
-                alt="Logo" 
-                width={150} 
-                height={150} 
-                className="animate-float z-10"
-            />
-            <h2 className="text-3xl font-bold text-[#0ef] mt-4 z-10">Bienvenido</h2>
-            <p className="text-gray-300 mt-2 z-10">al centro de soporte técnico de Mutualser.</p>
-          </div>
-          <div className="w-full md:w-1/2 p-6 md:p-8 bg-gray-900/20 rounded-r-lg">
-            <Card className="bg-transparent border-none shadow-none">
-              <CardHeader className="items-center text-center p-0 mb-4">
-                <CardTitle className="text-[#0ef] text-2xl font-bold flex items-center gap-2">
-                  <Shield /> Iniciar Sesión
+    <div 
+        className="min-h-screen flex items-center justify-center p-4 bg-cover bg-center bg-no-repeat"
+        style={{backgroundImage: "url('https://images.unsplash.com/photo-1520607162513-77705c0f0d4a?q=80&w=2069&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D')"}}
+    >
+       <div className="absolute inset-0 bg-blue-900/50 backdrop-blur-sm" />
+        <Card className="w-full max-w-md bg-card/80 backdrop-blur-xl border-white/20 shadow-2xl rounded-2xl z-10 animate-subtle-breathing">
+           <CardHeader className="text-center p-6">
+                <motion.div layoutId="logo">
+                     <img 
+                        src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png"
+                        alt="Logo Mutual SER" 
+                        width={120} 
+                        height={120} 
+                        className="mx-auto mb-4"
+                    />
+                </motion.div>
+                <CardTitle className="text-2xl font-bold">
+                    {step === 'email' ? 'Bienvenido al Portal' : 'Hola de nuevo'}
                 </CardTitle>
-                <CardDescription className="text-gray-400 text-sm pt-2">
-                    Ingresa tus credenciales para acceder.
+                <CardDescription>
+                    {step === 'email' ? 'Ingresa tu correo para continuar.' : 'Ingresa tu contraseña para acceder.'}
                 </CardDescription>
-              </CardHeader>
-              <CardContent className="p-0">
-                {authError && (
-                  <Alert variant="destructive" className="mb-4 bg-transparent border-red-500/50 text-red-500">
-                    <AlertCircle className="h-4 w-4" />
-                    <AlertDescription>{authError}</AlertDescription>
-                  </Alert>
+           </CardHeader>
+           <CardContent className="p-6 pt-0">
+             {authError && (
+              <Alert variant="destructive" className="mb-4 text-xs">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>{authError}</AlertDescription>
+              </Alert>
+            )}
+            <AnimatePresence mode="wait">
+                {step === 'email' && (
+                    <StepEmail key="email" onEmailSubmit={handleEmailSubmit} isLoading={isLoading} />
                 )}
-                <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="w-full space-y-4">
-                    <FormField
-                      control={form.control}
-                      name="email"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <Input 
-                              type="email" 
-                              placeholder="Correo electrónico" 
-                              className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage className="text-red-400 text-xs" />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="password"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <Input 
-                              type="password" 
-                              placeholder="Contraseña"
-                              className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage className="text-red-400 text-xs" />
-                        </FormItem>
-                      )}
-                    />
-                    <div className="text-right">
-                      <Link href="/forgot-password" className="text-xs text-gray-400 hover:text-[#0ef]">
-                        ¿Olvidaste tu contraseña?
-                      </Link>
-                    </div>
-                    <Button type="submit" className="w-full p-3 bg-[#0ef] text-black font-bold rounded-md cursor-pointer transition-colors hover:bg-[#00c0cc]">
-                      <LogIn className="mr-2 h-4 w-4"/> Ingresar
-                    </Button>
-                  </form>
-                </Form>
-                <div className="flex items-center w-full my-4">
-                    <div className="flex-grow border-t border-gray-600"></div>
-                    <span className="px-2 text-gray-400 text-xs">O</span>
-                    <div className="flex-grow border-t border-gray-600"></div>
-                </div>
-                <Button variant="outline" className="w-full bg-transparent border-gray-600 text-white hover:bg-gray-800 hover:text-white">
-                    <MicrosoftLogo />
-                    Ingresar con Microsoft
-                </Button>
-              </CardContent>
-              <CardFooter className="p-0 mt-4">
-                 <p className="text-xs text-gray-400 w-full text-center">
-                    ¿No tienes cuenta?{' '}
-                    <Link href="/signup" className="font-medium text-[#0ef] hover:underline">
-                        Regístrate aquí
-                    </Link>
-                  </p>
-              </CardFooter>
-            </Card>
-          </div>
-        </div>
+                {step === 'password' && userProfile && (
+                    <StepPassword key="password" userProfile={userProfile} onPasswordSubmit={handlePasswordSubmit} onBack={handleBack} isLoading={isLoading} />
+                )}
+            </AnimatePresence>
+           </CardContent>
+        </Card>
+        <footer className="fixed bottom-0 left-0 w-full p-4 text-center text-xs text-white/50">
+            © 2025 Mutualser EPS. Todos los Derechos Reservados. Desarrollado por Fabian Carbal & Jose Dominguez.
+        </footer>
     </div>
   );
 }

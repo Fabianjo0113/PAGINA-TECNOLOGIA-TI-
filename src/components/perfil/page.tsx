@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -22,8 +20,7 @@ import { nomenclatureData } from '@/lib/nomenclatura-data';
 import { regions } from '@/lib/regional-data';
 import { dependenciaOptions } from '@/lib/options';
 import { findPersonalByEmail, getPlantaPersonal } from '@/lib/actions';
-import type { PlantaPersonalData } from '@/lib/schema';
-
+import type { PlantaPersonalData, UserProfileData } from '@/lib/schema';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
@@ -39,10 +36,10 @@ const cargoOptions = nomenclatureData.map(item => ({ value: item.cargo, label: i
 
 export default function PerfilFormComponent() {
   const [user, setUser] = useState<User | null>(null);
+  const [userProfile, setUserProfile] = useState<UserProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
   const [plantaPersonal, setPlantaPersonal] = useState<(PlantaPersonalData & { id: string })[]>([]);
 
   // Form state
@@ -58,7 +55,7 @@ export default function PerfilFormComponent() {
   const [cargoSuperior, setCargoSuperior] = useState('');
   
   // State to hold initial data for cancellation
-  const [initialData, setInitialData] = useState({
+  const [initialData, setInitialData] = useState<Partial<UserProfileData>>({
     firstName: '',
     lastName: '',
     cargo: '',
@@ -70,6 +67,7 @@ export default function PerfilFormComponent() {
     dependencia: '',
     nombreSuperior: '',
     cargoSuperior: '',
+    role: 'usuario',
   });
 
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -78,6 +76,8 @@ export default function PerfilFormComponent() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const { toast } = useToast();
+  const isAdmin = userProfile?.role === 'admin';
+
 
   useEffect(() => {
     async function fetchPlantaData() {
@@ -93,58 +93,43 @@ export default function PerfilFormComponent() {
       if (currentUser) {
         setUser(currentUser);
         
-        const currentUserIsAdmin = currentUser.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
-        setIsAdmin(currentUserIsAdmin);
-
-        const personalData = await findPersonalByEmail(currentUser.email!);
+        const userDocRef = doc(db, 'users', currentUser.uid);
+        const userDocSnap = await getDoc(userDocRef);
         
-        let profileData = {
-            phoneNumber: personalData?.correo || currentUser.phoneNumber || '',
-            cargo: personalData?.cargo || '',
-            regional: '', // This will be set from user profile doc if exists
-            location: '', // This will be set from user profile doc if exists
-            firstName: personalData?.nombres || '',
-            lastName: personalData?.apellidos || '',
-            documentoIdentidad: personalData?.identificacion || '',
-            dependencia: '', // This will be set from superior
-            nombreSuperior: '',
-            cargoSuperior: '',
-        };
-        
-        setImagePreview(currentUser.photoURL);
-        
-        try {
-            const userDocRef = doc(db, 'users', currentUser.uid);
-            const userDocSnap = await getDoc(userDocRef);
+        let profileData: Partial<UserProfileData> = { email: currentUser.email! };
 
-            if (userDocSnap.exists()) {
-                const userData = userDocSnap.data();
-                profileData = { ...profileData, ...userData };
-            }
-
-            if (!currentUserIsAdmin && !profileData.cargo) {
-                profileData.cargo = 'AUXILIAR DE SERVICIO TI';
-            }
-            
-            setFirstName(profileData.firstName);
-            setLastName(profileData.lastName);
-            setPhoneNumber(profileData.phoneNumber);
-            setCargo(profileData.cargo);
-            setRegional(profileData.regional);
-            setLocation(profileData.location);
-            setDocumentoIdentidad(profileData.documentoIdentidad);
-            setDependencia(profileData.dependencia);
-            setNombreSuperior(profileData.nombreSuperior);
-            setCargoSuperior(profileData.cargoSuperior);
-
-            setInitialData({
+        if (userDocSnap.exists()) {
+            profileData = { ...profileData, ...userDocSnap.data() };
+        } else {
+            const personalData = await findPersonalByEmail(currentUser.email!);
+            profileData = {
                 ...profileData,
-                photoURL: currentUser.photoURL,
-            });
-
-        } catch (error) {
-            console.error("Error fetching user profile data:", error);
+                firstName: personalData?.nombres || '',
+                lastName: personalData?.apellidos || '',
+                documentoIdentidad: personalData?.identificacion || '',
+                cargo: personalData?.cargo || "AUXILIAR DE SERVICIO TI",
+            };
         }
+
+        setUserProfile(profileData as UserProfileData);
+        
+        setFirstName(profileData.firstName || '');
+        setLastName(profileData.lastName || '');
+        setPhoneNumber(profileData.phoneNumber || '');
+        setCargo(profileData.cargo || '');
+        setRegional(profileData.regional || '');
+        setLocation(profileData.location || '');
+        setDocumentoIdentidad(profileData.documentoIdentidad || '');
+        setDependencia(profileData.dependencia || '');
+        setNombreSuperior(profileData.nombreSuperior || '');
+        setCargoSuperior(profileData.cargoSuperior || '');
+        setImagePreview(currentUser.photoURL);
+
+        setInitialData({
+            ...profileData,
+            photoURL: currentUser.photoURL,
+        });
+
       } else {
         router.push('/login');
       }
@@ -155,7 +140,7 @@ export default function PerfilFormComponent() {
   
   useEffect(() => {
     if (nombreSuperior) {
-        const superior = plantaPersonal.find(p => `${p.nombres} ${p.apellidos}` === nombreSuperior);
+        const superior = plantaPersonal.find(p => `${p.nombres} ${p.apellidos}`.trim() === nombreSuperior.trim());
         if (superior) {
           setCargoSuperior(superior.cargo || '');
         }
@@ -195,19 +180,20 @@ export default function PerfilFormComponent() {
       });
 
       const userDocRef = doc(db, "users", user.uid);
-      const dataToSave = {
+      const dataToSave: Partial<UserProfileData> = {
         firstName,
         lastName,
         displayName: newDisplayName,
         photoURL: photoURL || '',
         phoneNumber,
         location,
-        cargo: isAdmin ? cargo : (initialData.cargo || 'AUXILIAR DE SERVICIO TI'),
+        cargo,
         regional,
         documentoIdentidad,
         dependencia,
         nombreSuperior,
-        cargoSuperior
+        cargoSuperior,
+        role: initialData.role, // Preserve existing role
       };
 
       await setDoc(userDocRef, dataToSave, { merge: true });
@@ -217,9 +203,7 @@ export default function PerfilFormComponent() {
         description: "Tus datos han sido actualizados correctamente.",
       });
       setUser(auth.currentUser); 
-      setInitialData({
-        ...dataToSave,
-      });
+      setInitialData({ ...initialData, ...dataToSave });
       setIsEditing(false);
       setImageFile(null);
 
@@ -236,17 +220,17 @@ export default function PerfilFormComponent() {
   };
   
   const handleCancel = () => {
-    setFirstName(initialData.firstName);
-    setLastName(initialData.lastName);
-    setCargo(initialData.cargo);
-    setRegional(initialData.regional);
-    setPhoneNumber(initialData.phoneNumber);
-    setLocation(initialData.location);
-    setImagePreview(initialData.photoURL);
-    setDocumentoIdentidad(initialData.documentoIdentidad);
-    setDependencia(initialData.dependencia);
-    setNombreSuperior(initialData.nombreSuperior);
-    setCargoSuperior(initialData.cargoSuperior);
+    setFirstName(initialData.firstName || '');
+    setLastName(initialData.lastName || '');
+    setCargo(initialData.cargo || '');
+    setRegional(initialData.regional || '');
+    setPhoneNumber(initialData.phoneNumber || '');
+    setLocation(initialData.location || '');
+    setImagePreview(initialData.photoURL || null);
+    setDocumentoIdentidad(initialData.documentoIdentidad || '');
+    setDependencia(initialData.dependencia || '');
+    setNombreSuperior(initialData.nombreSuperior || '');
+    setCargoSuperior(initialData.cargoSuperior || '');
     setImageFile(null);
     setIsEditing(false);
   };
@@ -271,13 +255,12 @@ export default function PerfilFormComponent() {
     label: `${p.nombres || ''} ${p.apellidos || ''}`.trim(),
   }));
 
-
   return (
     <div className="flex justify-center items-start pt-8">
       <Card className="w-full max-w-4xl">
         <form onSubmit={handleSaveChanges}>
           <CardHeader>
-            <CardTitle>Mi Perfil</CardTitle>
+            <CardTitle className="text-xl">Mi Perfil</CardTitle>
             <CardDescription>Gestiona tu información personal y de seguridad.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -310,33 +293,35 @@ export default function PerfilFormComponent() {
                 )}
               </div>
               <div>
-                <h2 className="text-xl font-bold">{getDisplayName() || 'Usuario'}</h2>
-                <p className="text-sm text-muted-foreground">{user.email}</p>
+                <h2 className="text-lg font-bold">{getDisplayName() || 'Usuario'}</h2>
+                <p className="text-xs text-muted-foreground">{user.email}</p>
               </div>
             </div>
             
             <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                        <Label htmlFor="documentoIdentidad">Documento de Identidad</Label>
+                        <Label htmlFor="documentoIdentidad" className="text-xs">Documento de Identidad</Label>
                         <Input id="documentoIdentidad" value={documentoIdentidad} onChange={(e) => setDocumentoIdentidad(e.target.value)} placeholder="Tu documento" disabled={!isEditing}/>
                     </div>
                     <div className="space-y-2">
-                        <Label htmlFor="email">Correo Electrónico</Label>
+                        <Label htmlFor="email" className="text-xs">Correo Electrónico</Label>
                         <Input id="email" type="email" value={user.email || ''} disabled />
                     </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="firstName">Nombres</Label>
+                      <Label htmlFor="firstName" className="text-xs">Nombres</Label>
                       <Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} disabled={!isEditing} />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="lastName">Apellidos</Label>
+                      <Label htmlFor="lastName" className="text-xs">Apellidos</Label>
                       <Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} disabled={!isEditing} />
                     </div>
                 </div>
-                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="cargo">Cargo</Label>
+                      <Label htmlFor="cargo" className="text-xs">Cargo</Label>
                       {isAdmin ? (
                         <Select value={cargo} onValueChange={setCargo} disabled={!isEditing}>
                             <SelectTrigger id="cargo">
@@ -349,11 +334,13 @@ export default function PerfilFormComponent() {
                        ) : ( <Input id="cargo" value={cargo} readOnly disabled className="bg-muted"/> )}
                     </div>
                     <div className="space-y-2">
-                       <Label htmlFor="dependencia">Gerencia / Dependencia</Label>
+                       <Label htmlFor="dependencia" className="text-xs">Gerencia / Dependencia</Label>
                        <Input id="dependencia" value={dependencia} readOnly disabled className="bg-muted" />
                     </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                      <div className="space-y-2">
-                        <Label htmlFor="nombreSuperior">Nombre Superior</Label>
+                        <Label htmlFor="nombreSuperior" className="text-xs">Nombre Superior</Label>
                          <Select value={nombreSuperior} onValueChange={setNombreSuperior} disabled={!isEditing}>
                             <SelectTrigger id="nombreSuperior">
                                 <SelectValue placeholder="Seleccionar..." />
@@ -365,19 +352,20 @@ export default function PerfilFormComponent() {
                             </SelectContent>
                         </Select>
                     </div>
-                     <div className="space-y-2"><Label htmlFor="cargoSuperior">Cargo Superior</Label><Input id="cargoSuperior" value={cargoSuperior} readOnly className="bg-muted" /></div>
+                     <div className="space-y-2"><Label htmlFor="cargoSuperior" className="text-xs">Cargo Superior</Label><Input id="cargoSuperior" value={cargoSuperior} readOnly className="bg-muted" /></div>
                 </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="telefono">Teléfono</Label>
+                  <Label htmlFor="telefono" className="text-xs">Teléfono</Label>
                   <Input id="telefono" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="Añade tu número de teléfono" disabled={!isEditing}/>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="ubicacion">Localización (Ciudad/Municipio)</Label>
+                  <Label htmlFor="ubicacion" className="text-xs">Localización (Ciudad/Municipio)</Label>
                   <Input id="ubicacion" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Tu dirección" disabled={!isEditing}/>
                 </div>
-                <div className="space-y-2 lg:col-span-2">
-                    <Label htmlFor="regional">Regional</Label>
+              </div>
+               <div className="space-y-2">
+                    <Label htmlFor="regional" className="text-xs">Regional</Label>
                     <Select value={regional} onValueChange={setRegional} disabled={!isEditing}>
                         <SelectTrigger id="regional">
                             <SelectValue placeholder="Seleccionar regional..." />
@@ -389,7 +377,6 @@ export default function PerfilFormComponent() {
                         </SelectContent>
                     </Select>
                 </div>
-              </div>
             </div>
           </CardContent>
           <CardFooter className="flex justify-end pt-4 gap-2">
