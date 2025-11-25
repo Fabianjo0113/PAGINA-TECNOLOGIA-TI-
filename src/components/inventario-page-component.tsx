@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -42,7 +41,7 @@ import { MantenimientoProgramadoSchema } from '@/lib/schema';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from '@/components/ui/textarea';
 import { getColombianHolidays } from '@/lib/holidays';
-import { useInventory, InventoryProvider } from '@/contexts/inventory-context';
+import { useInventory } from '@/contexts/inventory-context';
 import { Checkbox } from '@/components/ui/checkbox';
 import { PageHeader } from './page-header';
 
@@ -52,233 +51,6 @@ const statusColors: Record<string, string> = {
   'En bodega': 'bg-blue-100 text-blue-800',
   'Baja': 'bg-red-100 text-red-800',
 };
-
-const meses = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
-const mantStatusOptions: MantenimientoProgramadoData['status'][] = ["Pendiente", "Realizado", "Cancelado", "Reprogramado"];
-const mantStatusColors: Record<MantenimientoProgramadoData['status'], string> = {
-  Pendiente: 'bg-yellow-100 text-yellow-800',
-  Realizado: 'bg-green-100 text-green-800',
-  Cancelado: 'bg-red-100 text-red-800',
-  Reprogramado: 'bg-blue-100 text-blue-800',
-};
-
-function CronogramaComponent() {
-  const [allMunicipios, setAllMunicipios] = useState<string[]>([]);
-  const [allScheduledTasks, setAllScheduledTasks] = useState<(MantenimientoProgramadoData & { id: string })[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingTask, setEditingTask] = useState<(MantenimientoProgramadoData & { id: string }) | null>(null);
-
-  const [selectedRegional, setSelectedRegional] = useState<string>('');
-  const [selectedMunicipio, setSelectedMunicipio] = useState<string>('');
-  const [startDate, setStartDate] = useState<Date | undefined>(new Date());
-  const [endDate, setEndDate] = useState<Date | undefined>(new Date());
-  const [activeMonth, setActiveMonth] = useState(meses[new Date().getMonth()]);
-  
-  const { toast } = useToast();
-  
-  const form = useForm<MantenimientoProgramadoData>({
-    resolver: zodResolver(MantenimientoProgramadoSchema),
-  });
-
-  const { reset } = form;
-
-  const currentMonthName = useMemo(() => meses[new Date().getMonth()], []);
-
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    const scheduled = await getMantenimientosProgramados();
-    const uniqueMunicipios = [...new Set(scheduled.map(item => item.municipio).filter(Boolean) as string[])];
-    setAllMunicipios(uniqueMunicipios.sort());
-    setAllScheduledTasks(scheduled);
-    setLoading(false);
-  }, []);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-  
-  const handleOpenEditModal = (task: MantenimientoProgramadoData & { id: string }) => {
-    setEditingTask(task);
-    reset({ ...task, date: new Date(task.date) });
-    setIsModalOpen(true);
-  };
-
-  const handleUpdateTask = async (data: MantenimientoProgramadoData) => {
-    if (!editingTask) return;
-    setIsSaving(true);
-    const result = await updateMantenimientoProgramado(editingTask.id, data);
-    setIsSaving(false);
-    
-    if (result.success) {
-      toast({ title: "Tarea Actualizada", description: "El mantenimiento ha sido actualizado." });
-      setIsModalOpen(false);
-      setEditingTask(null);
-      await fetchData();
-    } else {
-      toast({ title: "Error", description: result.error || "No se pudo actualizar la tarea.", variant: "destructive" });
-    }
-  };
-
-  const handleAddTask = async () => {
-    if (!selectedMunicipio || !startDate) {
-        toast({ title: "Datos incompletos", description: "Por favor, selecciona una regional, un municipio y una fecha de inicio.", variant: "destructive" });
-        return;
-    }
-    
-    const finalEndDate = endDate || startDate;
-
-    if (finalEndDate < startDate) {
-      toast({ title: "Rango de fechas inválido", description: "La fecha final no puede ser anterior a la fecha de inicio.", variant: "destructive" });
-      return;
-    }
-
-    const dateRange = eachDayOfInterval({ start: startDate, end: finalEndDate });
-
-    const newTasks = dateRange.map(date => ({
-        title: `Mantenimiento en ${selectedMunicipio}`, date, municipio: selectedMunicipio, status: 'Pendiente' as const, observaciones: '',
-    }));
-    
-    setIsSaving(true);
-    const result = await saveMantenimientosBatch(newTasks);
-    setIsSaving(false);
-
-    if (result.success) {
-        toast({ title: "Tareas Guardadas", description: `${result.count} tarea(s) para ${selectedMunicipio} han sido guardadas exitosamente.` });
-        await fetchData();
-    } else {
-        toast({ title: "Error al Guardar", description: result.error || "No se pudo guardar el cronograma.", variant: "destructive" });
-    }
-  };
-  
-  const tasksForActiveMonth = useMemo(() => {
-    return allScheduledTasks
-      .filter(task => format(new Date(task.date), 'MMMM', { locale: es }).toUpperCase() === activeMonth)
-      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-  }, [allScheduledTasks, activeMonth]);
-  
-  const availableMunicipiosForRegional = useMemo(() => {
-    if (!selectedRegional) return [];
-    const tasksInActiveMonth = new Set(tasksForActiveMonth.map(t => t.municipio));
-
-    return allMunicipios.filter(municipio => {
-      const regionalInfo = getRegionalInfoByMunicipio(municipio);
-      const regionMatch = regionalInfo.name.toUpperCase().includes(selectedRegional.toUpperCase());
-      if (selectedRegional.toUpperCase() === 'BOLÍVAR' && regionalInfo.name.toUpperCase().startsWith('BOLÍVAR')) {
-          return !tasksInActiveMonth.has(municipio);
-      }
-      return regionMatch && !tasksInActiveMonth.has(municipio);
-    });
-  }, [selectedRegional, allMunicipios, activeMonth, tasksForActiveMonth]);
-  
-  useEffect(() => { setSelectedMunicipio(''); }, [selectedRegional]);
-  
-    const holidays = useMemo(() => {
-        const year = new Date().getFullYear();
-        return getColombianHolidays(year);
-    }, []);
-
-  if (loading) {
-    return (
-        <div className="space-y-4">
-            <div className="h-48 w-full bg-muted animate-pulse rounded-md" />
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="h-96 md:col-span-2 bg-muted animate-pulse rounded-md" />
-                <div className="h-64 bg-muted animate-pulse rounded-md" />
-            </div>
-        </div>
-    );
-  }
-
-  return (
-    <>
-    <div className="w-full space-y-4">
-        <Card>
-            <CardHeader><CardTitle>Programar Mantenimientos</CardTitle><CardDescription>Selecciona regional, municipio y fechas para agregar tareas.</CardDescription></CardHeader>
-            <CardContent className="flex flex-col sm:flex-row flex-wrap items-end gap-4">
-                 <div className="grid w-full sm:w-auto flex-1 gap-1.5">
-                    <label className="text-sm font-medium">Regional</label>
-                    <Select value={selectedRegional} onValueChange={setSelectedRegional} disabled={loading}>
-                        <SelectTrigger><SelectValue placeholder={loading ? "Cargando..." : "Seleccionar regional"} /></SelectTrigger>
-                        <SelectContent>{regions.filter(r => r.slug !== 'general').map(region => (<SelectItem key={region.slug} value={region.name}>{region.name}</SelectItem>))}</SelectContent>
-                    </Select>
-                 </div>
-                 <div className="grid w-full sm:w-auto flex-1 gap-1.5">
-                    <label className="text-sm font-medium">Municipio</label>
-                    <Select value={selectedMunicipio} onValueChange={setSelectedMunicipio} disabled={!selectedRegional || availableMunicipiosForRegional.length === 0}>
-                        <SelectTrigger><SelectValue placeholder={!selectedRegional ? "Seleccione regional primero" : "Seleccionar municipio"} /></SelectTrigger>
-                        <SelectContent>{availableMunicipiosForRegional.map(municipio => (<SelectItem key={municipio} value={municipio}>{municipio}</SelectItem>))}</SelectContent>
-                    </Select>
-                 </div>
-                 <div className="grid w-full sm:w-auto flex-1 gap-1.5"><label className="text-sm font-medium">Fecha de Inicio</label><DatePicker date={startDate} setDate={setStartDate} isOpen={false} setIsOpen={() => {}} /></div>
-                 <div className="grid w-full sm:w-auto flex-1 gap-1.5"><label className="text-sm font-medium">Fecha de Salida</label><DatePicker date={endDate} setDate={setEndDate} isOpen={false} setIsOpen={() => {}} /></div>
-                <Button onClick={handleAddTask} className="w-full sm:w-auto" disabled={isSaving}>{isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <PlusCircle className="mr-2 h-4 w-4" />}{isSaving ? 'Agregando...' : 'Agregar Tarea'}</Button>
-            </CardContent>
-        </Card>
-        
-        <div className="grid grid-cols-1 gap-6">
-            <Card>
-                <CardHeader><CardTitle>Vista de Cronograma Mensual</CardTitle><CardDescription>Visualización de los mantenimientos programados para cada mes.</CardDescription></CardHeader>
-                <CardContent>
-                    <Tabs defaultValue={currentMonthName} onValueChange={setActiveMonth} className="w-full">
-                        <TabsList className="grid w-full grid-cols-6 lg:grid-cols-12">{meses.map(mes => (<TabsTrigger key={mes} value={mes} className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">{mes.substring(0,3)}</TabsTrigger>))}</TabsList>
-                        <TabsContent value={activeMonth} className="mt-4">
-                            <div className="space-y-3">
-                                {tasksForActiveMonth.length > 0 ? tasksForActiveMonth.map(task => {
-                                    const regionalInfo = getRegionalInfoByMunicipio(task.municipio);
-                                    const taskDate = new Date(task.date);
-                                    const isWeekend = taskDate.getDay() === 0 || taskDate.getDay() === 6;
-                                    const isHoliday = holidays.some(h => isSameDay(h.date, taskDate));
-                                    
-                                    return (
-                                    <div key={task.id} className="flex flex-col sm:flex-row items-start gap-4 p-3 border rounded-lg hover:bg-muted/50 cursor-pointer" onClick={() => handleOpenEditModal(task)}>
-                                        <div className={cn("p-2 rounded-md text-white", regionalInfo.color)}>
-                                            <p className="text-lg font-bold">{format(taskDate, 'dd')}</p>
-                                            <p className="text-xs uppercase">{format(taskDate, 'MMM', {locale: es})}</p>
-                                        </div>
-                                        <div className="flex-1">
-                                            <p className="font-semibold">{task.title}</p>
-                                            <p className="text-sm text-muted-foreground">{task.municipio} - {regionalInfo.name}</p>
-                                            {(isWeekend || isHoliday) && <p className="text-xs text-red-500 font-semibold mt-1">
-                                                ¡Atención! Fecha en día no hábil ({isHoliday ? 'Festivo' : 'Fin de semana'}).
-                                            </p>}
-                                            {task.observaciones && <p className="text-xs italic mt-1">"{task.observaciones}"</p>}
-                                        </div>
-                                        <Badge variant="outline" className={cn(mantStatusColors[task.status])}>{task.status}</Badge>
-                                    </div>
-                                    )
-                                }) : (<div className="text-center text-muted-foreground p-8 border-2 border-dashed rounded-lg">No hay mantenimientos programados para {activeMonth}.</div>)}
-                            </div>
-                        </TabsContent>
-                    </Tabs>
-                </CardContent>
-            </Card>
-        </div>
-    </div>
-    <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent>
-            <DialogHeader><DialogTitle>Editar Mantenimiento Programado</DialogTitle><DialogDescription>Realiza cambios en la tarea seleccionada.</DialogDescription></DialogHeader>
-            <Form {...form}>
-                <form onSubmit={form.handleSubmit(handleUpdateTask)} className="space-y-4 py-4">
-                    <FormField control={form.control} name="title" render={({ field }) => (<FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                     <FormField control={form.control} name="municipio" render={({ field }) => (<FormItem><FormLabel>Municipio</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                     <FormField control={form.control} name="date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Fecha</FormLabel><DatePicker date={new Date(field.value)} setDate={field.onChange} isOpen={false} setIsOpen={() => {}} /><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="status" render={({ field }) => (
-                       <FormItem><FormLabel>Estado</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl><SelectContent>{mantStatusOptions.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select>
-                       <FormMessage /></FormItem>
-                    )} />
-                    <FormField control={form.control} name="observaciones" render={({ field }) => (<FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <DialogFooter><Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>Cancelar</Button><Button type="submit" disabled={isSaving}>{isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Guardar Cambios</Button></DialogFooter>
-                </form>
-            </Form>
-        </DialogContent>
-    </Dialog>
-    </>
-  );
-}
-
 
 interface InventarioPageComponentProps {
     categoryFilter?: string;
@@ -637,141 +409,130 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         </header>
 
         <div className="flex-grow overflow-auto">
-            <Tabs defaultValue="inventario">
-                <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger value="inventario">Inventario de Equipos</TabsTrigger>
-                    <TabsTrigger value="cronograma">Cronograma de Mantenimiento</TabsTrigger>
-                </TabsList>
-                <TabsContent value="inventario" className="mt-0">
-                    <Card className="border-t-0 rounded-t-none">
-                        <CardHeader>
-                            <CardTitle>Listado de Equipos ({filteredInventario.length})</CardTitle>
-                            <div className="flex flex-col md:flex-row gap-2 justify-between md:items-end pt-2">
-                                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 w-full">
-                                    <div className="relative">
-                                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                        <Input placeholder="Buscar..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-8" />
-                                    </div>
-                                    <Select value={selectedRegional} onValueChange={setSelectedRegional}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Todos">Todas las Regionales</SelectItem>{regionOptions.map(region => (<SelectItem key={region.value} value={region.value}>{region.label}</SelectItem>))}</SelectContent></Select>
-                                    <Select value={selectedArea} onValueChange={setSelectedArea}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Todos">Todas las Áreas</SelectItem>{uniqueAreas.slice(1).map(area => (<SelectItem key={area} value={area}>{area}</SelectItem>))}</SelectContent></Select>
-                                    <Select value={selectedUbicacion} onValueChange={setSelectedUbicacion}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Todos">Todas las Ubicaciones</SelectItem>{uniqueUbicaciones.slice(1).map(ubicacion => (<SelectItem key={ubicacion} value={ubicacion}>{ubicacion}</SelectItem>))}</SelectContent></Select>
-                                </div>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Listado de Equipos ({filteredInventario.length})</CardTitle>
+                    <div className="flex flex-col md:flex-row gap-2 justify-between md:items-end pt-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 w-full">
+                            <div className="relative">
+                                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                <Input placeholder="Buscar..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-8" />
                             </div>
-                        </CardHeader>
-                        <CardContent className="p-0">
-                            <div className="overflow-auto flex-grow">
-                                <Table>
-                                    <TableHeader className="sticky top-0 bg-background z-10">
-                                    <TableRow>
-                                    <TableHead className="w-12 px-4">
-                                        <Checkbox 
-                                        checked={isAllVisibleSelected} 
-                                        onCheckedChange={handleSelectAll}
-                                        aria-label="Seleccionar todo"
-                                        />
-                                    </TableHead>
-                                    <TableHead className="w-8"></TableHead>
-                                    <TableHead>Usuario Asignado</TableHead>
-                                    <TableHead>Nombre del Equipo</TableHead>
-                                    <TableHead>Tipo</TableHead>
-                                    <TableHead>Serial</TableHead>
-                                    <TableHead>Estado</TableHead>
-                                    <TableHead>Regional</TableHead>
-                                    <TableHead className="text-right sticky right-0 bg-card p-4">Acciones</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {loading ? (
-                                    Array.from({ length: 5 }).map((_, i) => (
-                                        <TableRow key={i}><TableCell colSpan={9}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell></TableRow>
-                                    ))
-                                    ) : filteredInventario.length > 0 ? (
-                                    filteredInventario.map((item) => (
-                                    <React.Fragment key={item.id}>
-                                        <TableRow data-state={selectedRows.has(item.id!) && "selected"}>
-                                        <TableCell className="px-4">
-                                        <Checkbox
-                                            checked={selectedRows.has(item.id!)}
-                                            onCheckedChange={(checked) => handleRowSelect(item.id!, !!checked)}
-                                            aria-label={`Seleccionar fila ${item.nombreEquipo}`}
-                                        />
-                                        </TableCell>
-                                        <TableCell>
-                                            {(item.dispositivosAdicionales?.length || 0) > 0 && (
-                                            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => toggleRow(item.id!)}>
-                                                <ChevronRight className={cn("h-4 w-4 transition-transform", expandedRows.has(item.id!) && "rotate-90")} />
-                                            </Button>
-                                            )}
-                                        </TableCell>
-                                        <TableCell className="font-medium">{item.usuarioAsignado}</TableCell>
-                                        <TableCell>
-                                            <button onClick={() => handleOpenModal(item, 'view')} className="hover:underline text-primary">
-                                                {item.nombreEquipo}
-                                            </button>
-                                        </TableCell>
-                                        <TableCell>{item.tipo}</TableCell>
-                                        <TableCell className="font-mono text-xs">{item.serial}</TableCell>
-                                        <TableCell><Badge variant="outline" className={cn(statusColors[item.estado || ''] || 'bg-gray-100')}>{item.estado}</Badge></TableCell>
-                                        <TableCell>{item.regional}</TableCell>
-                                        <TableCell className="text-right sticky right-0 bg-card p-2">
-                                            <DropdownMenu>
-                                            <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end">
-                                                <DropdownMenuItem onClick={() => handleOpenModal(item, 'edit')}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
-                                                <DropdownMenuItem asChild>
-                                                    <Link href={`/crear-acta?inventarioId=${item.id}`}>
-                                                        <Wrench className="mr-2 h-4 w-4"/> Crear Acta de Mant.
-                                                    </Link>
-                                                </DropdownMenuItem>
-                                                <DropdownMenuItem onClick={() => setItemToDelete(item)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
-                                            </DropdownMenuContent>
-                                            </DropdownMenu>
-                                        </TableCell>
-                                        </TableRow>
-                                        {expandedRows.has(item.id!) && (
-                                            <TableRow className="bg-muted/50 hover:bg-muted/50">
-                                                <TableCell colSpan={9} className="p-0">
-                                                    <div className="p-4 pl-14">
-                                                        <h4 className="font-semibold text-sm mb-2">Dispositivos Adicionales</h4>
-                                                        <Table>
-                                                            <TableHeader>
-                                                                <TableRow>
-                                                                    <TableHead>Tipo</TableHead>
-                                                                    <TableHead>Marca</TableHead>
-                                                                    <TableHead>Modelo</TableHead>
-                                                                    <TableHead>Serial</TableHead>
-                                                                </TableRow>
-                                                            </TableHeader>
-                                                            <TableBody>
-                                                                {item.dispositivosAdicionales?.map((p, i) => (
-                                                                    <TableRow key={i}>
-                                                                        <TableCell>{p.tipo}</TableCell>
-                                                                        <TableCell>{p.marca}</TableCell>
-                                                                        <TableCell>{p.modelo}</TableCell>
-                                                                        <TableCell className="font-mono text-xs">{p.serial}</TableCell>
-                                                                    </TableRow>
-                                                                ))}
-                                                            </TableBody>
-                                                        </Table>
-                                                    </div>
-                                                </TableCell>
-                                            </TableRow>
-                                        )}
-                                    </React.Fragment>
-                                    ))
-                                    ) : (
-                                    <TableRow><TableCell colSpan={8} className="text-center h-24 text-muted-foreground">No hay equipos que coincidan con los filtros.</TableCell></TableRow>
+                            <Select value={selectedRegional} onValueChange={setSelectedRegional}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Todos">Todas las Regionales</SelectItem>{regionOptions.map(region => (<SelectItem key={region.value} value={region.value}>{region.label}</SelectItem>))}</SelectContent></Select>
+                            <Select value={selectedArea} onValueChange={setSelectedArea}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Todos">Todas las Áreas</SelectItem>{uniqueAreas.slice(1).map(area => (<SelectItem key={area} value={area}>{area}</SelectItem>))}</SelectContent></Select>
+                            <Select value={selectedUbicacion} onValueChange={setSelectedUbicacion}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Todos">Todas las Ubicaciones</SelectItem>{uniqueUbicaciones.slice(1).map(ubicacion => (<SelectItem key={ubicacion} value={ubicacion}>{ubicacion}</SelectItem>))}</SelectContent></Select>
+                        </div>
+                    </div>
+                </CardHeader>
+                <CardContent className="p-0">
+                    <div className="overflow-auto flex-grow">
+                        <Table>
+                            <TableHeader className="sticky top-0 bg-background z-10">
+                            <TableRow>
+                            <TableHead className="w-12 px-4">
+                                <Checkbox 
+                                checked={isAllVisibleSelected} 
+                                onCheckedChange={handleSelectAll}
+                                aria-label="Seleccionar todo"
+                                />
+                            </TableHead>
+                            <TableHead className="w-8"></TableHead>
+                            <TableHead>Usuario Asignado</TableHead>
+                            <TableHead>Nombre del Equipo</TableHead>
+                            <TableHead>Tipo</TableHead>
+                            <TableHead>Serial</TableHead>
+                            <TableHead>Estado</TableHead>
+                            <TableHead>Regional</TableHead>
+                            <TableHead className="text-right sticky right-0 bg-card p-4">Acciones</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {loading ? (
+                            Array.from({ length: 5 }).map((_, i) => (
+                                <TableRow key={i}><TableCell colSpan={9}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell></TableRow>
+                            ))
+                            ) : filteredInventario.length > 0 ? (
+                            filteredInventario.map((item) => (
+                            <React.Fragment key={item.id}>
+                                <TableRow data-state={selectedRows.has(item.id!) && "selected"}>
+                                <TableCell className="px-4">
+                                <Checkbox
+                                    checked={selectedRows.has(item.id!)}
+                                    onCheckedChange={(checked) => handleRowSelect(item.id!, !!checked)}
+                                    aria-label={`Seleccionar fila ${item.nombreEquipo}`}
+                                />
+                                </TableCell>
+                                <TableCell>
+                                    {(item.dispositivosAdicionales?.length || 0) > 0 && (
+                                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => toggleRow(item.id!)}>
+                                        <ChevronRight className={cn("h-4 w-4 transition-transform", expandedRows.has(item.id!) && "rotate-90")} />
+                                    </Button>
                                     )}
-                                </TableBody>
-                                </Table>
-                            </div>
-                        </CardContent>
-                    </Card>
-                </TabsContent>
-                <TabsContent value="cronograma" className="mt-0">
-                    <CronogramaComponent />
-                </TabsContent>
-            </Tabs>
+                                </TableCell>
+                                <TableCell className="font-medium">{item.usuarioAsignado}</TableCell>
+                                <TableCell>
+                                    <button onClick={() => handleOpenModal(item, 'view')} className="hover:underline text-primary">
+                                        {item.nombreEquipo}
+                                    </button>
+                                </TableCell>
+                                <TableCell>{item.tipo}</TableCell>
+                                <TableCell className="font-mono text-xs">{item.serial}</TableCell>
+                                <TableCell><Badge variant="outline" className={cn(statusColors[item.estado || ''] || 'bg-gray-100')}>{item.estado}</Badge></TableCell>
+                                <TableCell>{item.regional}</TableCell>
+                                <TableCell className="text-right sticky right-0 bg-card p-2">
+                                    <DropdownMenu>
+                                    <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                        <DropdownMenuItem onClick={() => handleOpenModal(item, 'edit')}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
+                                        <DropdownMenuItem asChild>
+                                            <Link href={`/crear-acta?inventarioId=${item.id}`}>
+                                                <Wrench className="mr-2 h-4 w-4"/> Crear Acta de Mant.
+                                            </Link>
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem onClick={() => setItemToDelete(item)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                    </DropdownMenu>
+                                </TableCell>
+                                </TableRow>
+                                {expandedRows.has(item.id!) && (
+                                    <TableRow className="bg-muted/50 hover:bg-muted/50">
+                                        <TableCell colSpan={9} className="p-0">
+                                            <div className="p-4 pl-14">
+                                                <h4 className="font-semibold text-sm mb-2">Dispositivos Adicionales</h4>
+                                                <Table>
+                                                    <TableHeader>
+                                                        <TableRow>
+                                                            <TableHead>Tipo</TableHead>
+                                                            <TableHead>Marca</TableHead>
+                                                            <TableHead>Modelo</TableHead>
+                                                            <TableHead>Serial</TableHead>
+                                                        </TableRow>
+                                                    </TableHeader>
+                                                    <TableBody>
+                                                        {item.dispositivosAdicionales?.map((p, i) => (
+                                                            <TableRow key={i}>
+                                                                <TableCell>{p.tipo}</TableCell>
+                                                                <TableCell>{p.marca}</TableCell>
+                                                                <TableCell>{p.modelo}</TableCell>
+                                                                <TableCell className="font-mono text-xs">{p.serial}</TableCell>
+                                                            </TableRow>
+                                                        ))}
+                                                    </TableBody>
+                                                </Table>
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                            </React.Fragment>
+                            ))
+                            ) : (
+                            <TableRow><TableCell colSpan={8} className="text-center h-24 text-muted-foreground">No hay equipos que coincidan con los filtros.</TableCell></TableRow>
+                            )}
+                        </TableBody>
+                        </Table>
+                    </div>
+                </CardContent>
+            </Card>
       </div>
 
       <AlertDialog open={!!itemToDelete} onOpenChange={(open) => !open && setItemToDelete(null)}>
