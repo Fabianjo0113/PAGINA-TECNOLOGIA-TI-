@@ -3,7 +3,7 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
+import { useFirebase } from '@/firebase/provider';
 import { useRouter } from 'next/navigation';
 import { getUserProfile } from '@/lib/actions';
 import type { UserProfileData } from '@/lib/schema';
@@ -13,12 +13,13 @@ interface AuthContextType {
     userProfile: UserProfileData | null;
     loading: boolean;
     logout: () => void;
-    auth: typeof auth | null;
+    auth: ReturnType<typeof useFirebase>['auth'];
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+    const { auth } = useFirebase();
     const [user, setUser] = useState<User | null>(null);
     const [userProfile, setUserProfile] = useState<UserProfileData | null>(null);
     const [loading, setLoading] = useState(true);
@@ -30,6 +31,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }, []);
 
     useEffect(() => {
+        if (!auth) return;
+        
         const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
             setLoading(true);
             setUser(currentUser);
@@ -42,10 +45,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
 
         return () => unsubscribe();
-    }, [fetchUserProfile]);
+    }, [auth, fetchUserProfile]);
 
 
     const logout = async () => {
+        if (!auth) return;
         try {
             await signOut(auth);
             router.push('/login');

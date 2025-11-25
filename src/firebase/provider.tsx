@@ -15,13 +15,7 @@ interface FirebaseContextType {
 const FirebaseContext = createContext<FirebaseContextType | undefined>(undefined);
 
 export function FirebaseProvider({ children }: { children: React.ReactNode }) {
-    const [firebaseInstances, setFirebaseInstances] = useState<FirebaseContextType>({
-        app: null,
-        auth: null,
-        firestore: null,
-    });
-
-    useEffect(() => {
+    const firebaseInstances = useMemo(() => {
         let app: FirebaseApp;
         if (!getApps().length) {
             app = initializeApp(firebaseConfig);
@@ -32,7 +26,7 @@ export function FirebaseProvider({ children }: { children: React.ReactNode }) {
         const auth = getAuth(app);
         const firestore = getFirestore(app);
 
-        setFirebaseInstances({ app, auth, firestore });
+        return { app, auth, firestore };
     }, []);
 
     return (

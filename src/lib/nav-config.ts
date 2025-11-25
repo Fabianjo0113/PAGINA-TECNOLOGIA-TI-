@@ -117,13 +117,13 @@ export const navConfig = [
                 roles: ['admin', 'tienda_admin', 'COORDINADOR DE SOPORTE', 'AUXILIAR DE SERVICIO TI'],
                 subItems: [
                     { href: '/elab', label: 'Catálogo de Productos', icon: BookCopy },
-                    { href: '/elab/cart', label: 'Mis Pedidos', icon: ShoppingCart },
+                    { href: '/cart', label: 'Mis Pedidos', icon: ShoppingCart },
                 ]
             },
             {
                 label: 'Telecomunicaciones',
                 href: '/inventario/telecom',
-                icon: Network,
+                icon: Network, // Nuevo ícono para telecomunicaciones
                 roles: ['admin', 'telecom_admin'],
             },
             {
