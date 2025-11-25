@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { signOut } from 'firebase/auth';
 import { useToast } from "@/hooks/use-toast";
 import { 
-    LogOut, Loader2, Package, Truck, User as UserIcon, Users, Settings, Bell, Wrench, BookOpen, BarChart, ChevronDown, MessageSquare, ShoppingBag, ShoppingCart, KeyRound, FileBarChart, LandPlot, Building, DollarSign, ClipboardCheck, Recycle, Shield, ArrowLeftRight, PackagePlus, PackageMinus, BookCopy, Home, Search, PanelLeft } from 'lucide-react';
+    LogOut, Loader2, Package, Truck, User as UserIcon, Users, Settings, Bell, Wrench, BookOpen, BarChart, ChevronDown, MessageSquare, ShoppingBag, ShoppingCart, KeyRound, FileBarChart, LandPlot, Building, DollarSign, ClipboardList, Recycle, Shield, ArrowLeftRight, PackagePlus, PackageMinus, BookCopy, Home, Search, PanelLeft, Network } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { useCart } from '@/context/cart-context';
@@ -258,7 +258,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside data-area="sidebar" data-state={isSidebarCollapsed ? 'collapsed' : 'expanded'} className="hidden lg:flex">
         {sidebarContent}
       </aside>
-      <div data-area="content-wrapper">
         <header data-area="topbar">
           <div className="flex items-center gap-1 sm:gap-3">
               <Sheet>
@@ -316,10 +315,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main data-area="content">
             {children}
         </main>
-      </div>
-      <div open={isProfileOpen} onOpenChange={setIsProfileOpen}>
-        {isProfileOpen && userProfile && <ProfileDialog user={userProfile} onClose={() => setIsProfileOpen(false)} />}
-      </div>
+      <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
+        <DialogContent className="max-w-4xl">
+            {userProfile && <ProfileDialog user={userProfile} onClose={() => setIsProfileOpen(false)} />}
+        </DialogContent>
+      </Dialog>
     </TooltipProvider>
   );
 }

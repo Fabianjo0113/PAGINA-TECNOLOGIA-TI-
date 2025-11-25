@@ -4,29 +4,38 @@
 
 @layer base {
   :root {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 217.2 91.2% 59.8%;
+    --background: 220 20% 97%; /* Light gray */
+    --foreground: 224 71% 4%; /* Dark Blue */
+
+    --card: 255 100% 100%;
+    --card-foreground: 224 71% 4%;
+
+    --popover: 255 100% 100%;
+    --popover-foreground: 224 71% 4%;
+
+    --primary: 217 91% 60%; /* Vibrant Blue */
     --primary-foreground: 210 40% 98%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 217.2 91.2% 59.8%;
-    --radius: 0.5rem;
-    
+
+    --secondary: 215 28% 95%;
+    --secondary-foreground: 224 71% 12%;
+
+    --muted: 220 20% 97%; /* Same as background for a flat look */
+    --muted-foreground: 224 71% 25%;
+
+    --accent: 215 28% 90%;
+    --accent-foreground: 224 71% 12%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 220 13% 91%;
+    --input: 220 13% 86%;
+    --ring: 217 91% 60%;
+
+    --radius: 0.75rem;
+
     /* Custom Variables */
-    --sidebar-background: 224 71% 15%;
+    --sidebar-background: 224 71% 15%; /* Dark Blue for sidebar */
     --sidebar-foreground: 210 20% 88%;
     --sidebar-accent: 217.2 91.2% 59.8%;
     --sidebar-accent-foreground: 255 100% 100%;
@@ -37,29 +46,37 @@
     --chart-5: 270 90% 65%;
   }
 
-  .light {
-    --background: 220 20% 97%;
-    --foreground: 224 71% 4%;
-    --card: 255 100% 100%;
-    --card-foreground: 224 71% 4%;
-    --popover: 255 100% 100%;
-    --popover-foreground: 224 71% 4%;
-    --primary: 221 83% 53%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 215 28% 95%;
-    --secondary-foreground: 224 71% 12%;
-    --muted: 220 20% 95%;
-    --muted-foreground: 224 71% 25%;
-    --accent: 215 28% 90%;
-    --accent-foreground: 224 71% 12%;
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 220 13% 91%;
-    --input: 220 13% 86%;
-    --ring: 221 83% 53%;
-    
-    /* Custom Variables Light */
-    --sidebar-background: 224 71% 15%;
+  .dark {
+    --background: 222.2 84% 4.9%; /* Almost black */
+    --foreground: 210 40% 98%; /* Light gray */
+
+    --card: 224 71% 4%; /* Darker Blue */
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 217.2 91.2% 59.8%; /* Vibrant Blue */
+    --primary-foreground: 210 40% 98%;
+
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 224 71% 4%; /* Darker Blue for muted background */
+    --muted-foreground: 215 20.2% 65.1%;
+
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 217.2 91.2% 59.8%;
+
+    /* Custom Variables Dark */
+    --sidebar-background: 224 71% 4%;
     --sidebar-foreground: 210 20% 88%;
     --sidebar-accent: 217.2 91.2% 59.8%;
     --sidebar-accent-foreground: 255 100% 100%;

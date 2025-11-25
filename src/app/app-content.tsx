@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
+import './(dashboard)/layout.css';
 
 const publicPaths = ['/login', '/signup', '/forgot-password'];
 
@@ -36,8 +37,6 @@ export default function AppContent({ children }: { children: ReactNode }) {
     }
     
     if (!user && !isPublicPath) {
-        // This state is usually very brief before the redirect kicks in.
-        // A full-screen loader prevents a flash of unstyled content.
         return (
             <div className="flex h-screen items-center justify-center bg-background">
                 <Loader2 className="h-8 w-8 animate-spin" />
@@ -49,13 +48,10 @@ export default function AppContent({ children }: { children: ReactNode }) {
         return <>{children}</>;
     }
     
-    // If we're here, the user is authenticated and on a private path.
     return (
         <div data-layout="grid">
             <AppShell>
-                <main data-area="content">
-                    {children}
-                </main>
+                {children}
             </AppShell>
         </div>
     );
