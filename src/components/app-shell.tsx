@@ -14,7 +14,6 @@ import { Badge } from '@/components/ui/badge';
 import { getPendingOrdersCount, getUpcomingMaintenanceCount, getPendingRemisionesCount, getUserProfile } from '@/lib/actions';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from './ui/input';
-import { auth } from '@/lib/firebase';
 import { navConfig } from '@/lib/nav-config';
 import { Sun, Moon, Search, PanelLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -59,7 +58,7 @@ const NotificationItem = ({ href, icon: Icon, text, count }: { href: string, ico
 const checkActive = (item: any, path: string): boolean => {
   if (item.href) {
     if (path === item.href) return true;
-    if (item.href !== '/dashboard' && item.href !== '/' && path.startsWith(item.href)) return true;
+    if (item.href !== '/' && path.startsWith(item.href)) return true;
   }
   if (item.subItems) {
       return item.subItems.some((sub: any) => checkActive(sub, path));
@@ -157,9 +156,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return userProfile?.role || 'usuario';
   }, [user, userProfile]);
 
-  const welcomeMessage = useMemo(() => {
-    return 'Hola,';
-  }, []);
+  const welcomeMessage = 'Hola,';
 
   const handleLogout = async () => {
     if (!auth) return;
@@ -264,84 +261,84 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
-    <TooltipProvider>
-      <div data-layout="grid">
-          <header data-area="topbar">
-            <div className="flex items-center gap-1 sm:gap-3">
-                 <Sheet>
-                    <SheetTrigger asChild>
-                         <Button size="icon" variant="ghost" className="lg:hidden text-white">
-                            <PanelLeft className="h-5 w-5" />
-                            <span className="sr-only">Toggle Menu</span>
-                        </Button>
-                    </SheetTrigger>
-                    <SheetContent side="left" className="bg-primary text-primary-foreground p-0 w-[280px]">
-                       {sidebarContent}
-                    </SheetContent>
-                </Sheet>
-                <button className="toggle-btn hidden lg:block text-white" onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}>☰</button>
-            </div>
-            <img src="https://i.ibb.co/wFn3Lmb8/logo-mutualser-lineal.png" alt="Mutual SER Logo" className="h-10 sm:h-12 w-auto" />
-            <div className="flex items-center gap-1 text-white">
-                <ThemeToggle />
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="relative h-10 w-10">
-                      <Bell className="h-6 w-6" />
-                      {isNotifLoading ? <Loader2 className="absolute top-1 right-1 h-4 w-4 animate-spin" /> :
-                        (Object.values(notificationCounts).reduce((a, b) => a + b, 0)) > 0 &&
-                        <Badge variant="destructive" className="absolute top-1 right-1 h-4 w-4 justify-center p-0 text-[10px]">
-                          {Object.values(notificationCounts).reduce((a, b) => a + b, 0)}
-                        </Badge>
-                      }
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-80">
-                    <DropdownMenuLabel>Notificaciones</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} />
-                    <NotificationItem href="/inventario" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
-                    <NotificationItem href="/remisiones/gestion" icon={Truck} text="Remisiones Pendientes" count={notificationCounts.pendingRemisiones} />
-                  </DropdownMenuContent>
-                </DropdownMenu>
-                 <Button asChild variant="ghost" size="icon" className="relative h-10 w-10">
-                  <Link href="/cart">
-                    <ShoppingCart className="h-6 w-6" />
-                    {cartCount > 0 && (
-                      <Badge variant="destructive" className="absolute -top-1 -right-1 h-5 w-5 justify-center p-0 text-xs">
-                        {cartCount}
-                      </Badge>
-                    )}
-                  </Link>
-                </Button>
-                <DropdownMenu>
+      <TooltipProvider>
+        <div data-layout="grid">
+            <header data-area="topbar">
+              <div className="flex items-center gap-1 sm:gap-3">
+                  <Sheet>
+                      <SheetTrigger asChild>
+                          <Button size="icon" variant="ghost" className="lg:hidden text-white">
+                              <PanelLeft className="h-5 w-5" />
+                              <span className="sr-only">Toggle Menu</span>
+                          </Button>
+                      </SheetTrigger>
+                      <SheetContent side="left" className="bg-primary text-primary-foreground p-0 w-[280px]">
+                        {sidebarContent}
+                      </SheetContent>
+                  </Sheet>
+                  <button className="toggle-btn hidden lg:block text-white" onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}>☰</button>
+              </div>
+              <img src="https://i.ibb.co/wFn3Lmb8/logo-mutualser-lineal.png" alt="Mutual SER Logo" className="h-10 sm:h-12 w-auto" />
+              <div className="flex items-center gap-1 text-white">
+                  <ThemeToggle />
+                  <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                         <Button variant="ghost" size="icon" className="h-10 w-10">
-                           <Settings className="h-6 w-6" />
-                        </Button>
+                      <Button variant="ghost" size="icon" className="relative h-10 w-10">
+                        <Bell className="h-6 w-6" />
+                        {isNotifLoading ? <Loader2 className="absolute top-1 right-1 h-4 w-4 animate-spin" /> :
+                          (Object.values(notificationCounts).reduce((a, b) => a + b, 0)) > 0 &&
+                          <Badge variant="destructive" className="absolute top-1 right-1 h-4 w-4 justify-center p-0 text-[10px]">
+                            {Object.values(notificationCounts).reduce((a, b) => a + b, 0)}
+                          </Badge>
+                        }
+                      </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>{userProfile?.displayName}</DropdownMenuLabel>
-                        <DropdownMenuSeparator />
-                        <DialogTrigger asChild><DropdownMenuItem onSelect={e => e.preventDefault()}>Mi Perfil</DropdownMenuItem></DialogTrigger>
-                        <DropdownMenuItem onClick={handleLogout}>Cerrar Sesión</DropdownMenuItem>
+                    <DropdownMenuContent align="end" className="w-80">
+                      <DropdownMenuLabel>Notificaciones</DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} />
+                      <NotificationItem href="/inventario" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
+                      <NotificationItem href="/remisiones/gestion" icon={Truck} text="Remisiones Pendientes" count={notificationCounts.pendingRemisiones} />
                     </DropdownMenuContent>
-                </DropdownMenu>
-            </div>
-          </header>
-    
-          <aside data-area="sidebar" data-state={isSidebarCollapsed ? 'collapsed' : 'expanded'} className="hidden lg:flex">
-            {sidebarContent}
-          </aside>
-           <main data-area="content" className="p-4 sm:p-6 lg:p-8">
-                {children}
-            </main>
-      </div>
+                  </DropdownMenu>
+                  <Button asChild variant="ghost" size="icon" className="relative h-10 w-10">
+                    <Link href="/cart">
+                      <ShoppingCart className="h-6 w-6" />
+                      {cartCount > 0 && (
+                        <Badge variant="destructive" className="absolute -top-1 -right-1 h-5 w-5 justify-center p-0 text-xs">
+                          {cartCount}
+                        </Badge>
+                      )}
+                    </Link>
+                  </Button>
+                  <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-10 w-10">
+                            <Settings className="h-6 w-6" />
+                          </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                          <DropdownMenuLabel>{userProfile?.displayName}</DropdownMenuLabel>
+                          <DropdownMenuSeparator />
+                          <DialogTrigger asChild><DropdownMenuItem onSelect={e => e.preventDefault()}>Mi Perfil</DropdownMenuItem></DialogTrigger>
+                          <DropdownMenuItem onClick={handleLogout}>Cerrar Sesión</DropdownMenuItem>
+                      </DropdownMenuContent>
+                  </DropdownMenu>
+              </div>
+            </header>
       
-       <DialogContent className="max-w-4xl p-0">
-          {userProfile && <ProfileDialog user={userProfile} onClose={() => setIsProfileOpen(false)} />}
-        </DialogContent>
-    </TooltipProvider>
+            <aside data-area="sidebar" data-state={isSidebarCollapsed ? 'collapsed' : 'expanded'} className="hidden lg:flex">
+              {sidebarContent}
+            </aside>
+            <main data-area="content" className="p-4 sm:p-6 lg:p-8">
+                  {children}
+            </main>
+        </div>
+        
+        <DialogContent className="max-w-4xl p-0">
+            {userProfile && <ProfileDialog user={userProfile} onClose={() => setIsProfileOpen(false)} />}
+          </DialogContent>
+      </TooltipProvider>
     </Dialog>
   );
 }

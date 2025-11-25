@@ -28,10 +28,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     }
     
     return (
-        <AppShell>
-            <InventoryProvider>
+        <InventoryProvider>
+            <AppShell>
                 {children}
-            </InventoryProvider>
-        </AppShell>
+            </AppShell>
+        </InventoryProvider>
     );
 }
