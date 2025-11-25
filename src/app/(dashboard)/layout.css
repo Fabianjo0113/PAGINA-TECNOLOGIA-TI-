@@ -1,84 +1,73 @@
 body {
     margin: 0;
-    font-family: Arial, sans-serif;
-    /* Removed background color to allow grid to control it */
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 }
 
-/* Default mobile styles */
 [data-layout="grid"] {
-    display: flex;
-    flex-direction: column;
-    min-height: 100vh;
-    background: hsl(var(--muted)); /* Added a subtle background */
-}
-
-[data-area="topbar"] {
-    position: sticky;
-    top: 0;
-    z-index: 40;
-    background-color: hsl(var(--primary));
-    color: hsl(var(--primary-foreground));
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0 1rem;
-    height: 60px; /* Standard height for mobile topbar */
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: 1fr;
+    height: 100vh;
+    background-color: hsl(var(--muted));
 }
 
 [data-area="sidebar"] {
-    display: none; /* Hidden by default on mobile */
+    grid-area: sidebar;
+    background-color: hsl(var(--sidebar-background));
+    color: hsl(var(--sidebar-foreground));
+    width: 280px;
+    transition: width 0.3s ease-in-out;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+[data-area="sidebar"][data-state="collapsed"] {
+    width: 80px;
+}
+
+[data-area="content-wrapper"] {
+    grid-area: content;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 1.5rem;
+    gap: 1.5rem;
+}
+
+[data-area="topbar"] {
+    background-color: hsl(var(--card));
+    color: hsl(var(--foreground));
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.5rem;
+    border-radius: 0.75rem;
+    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
 }
 
 [data-area="content"] {
-    padding: 1rem;
     flex-grow: 1;
+    background-color: hsl(var(--card));
+    border-radius: 0.75rem;
+    padding: 1.5rem;
+    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
 }
 
-/* Desktop styles using a media query */
-@media (min-width: 1024px) {
+/* Mobile adjustments */
+@media (max-width: 1024px) {
     [data-layout="grid"] {
-        display: grid;
-        grid-template-columns: auto 1fr;
-        grid-template-rows: 80px 1fr;
-        grid-template-areas:
-            "sidebar topbar"
-            "sidebar content";
-        height: 100vh;
-        overflow: hidden; /* CRITICAL: Prevent the main grid from ever scrolling */
-        padding: 15px;
-        gap: 15px;
-    }
-
-    [data-area="topbar"] {
-        grid-area: topbar;
-        border-radius: 12px;
-        height: auto;
+        grid-template-columns: 1fr;
     }
 
     [data-area="sidebar"] {
-        grid-area: sidebar;
-        background-color: hsl(var(--primary));
-        color: hsl(var(--primary-foreground));
-        display: flex;
-        flex-direction: column;
-        padding: 10px;
-        border-radius: 12px;
-        width: 250px;
-        transition: width 0.3s ease;
-        overflow: hidden;
+        display: none;
     }
-
-    [data-area="sidebar"][data-state="collapsed"] {
-        width: 80px;
+    [data-area="content-wrapper"] {
+        padding: 1rem;
+        gap: 1rem;
     }
-
-    [data-area="content"] {
-        grid-area: content;
-        padding: 20px;
-        background: hsl(var(--card));
-        border-radius: 12px;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.1);
-        overflow-y: auto; /* CRITICAL: Allow only the content area to scroll */
-        flex-grow: 0;
+    [data-area="topbar"], [data-area="content"] {
+        padding: 1rem;
     }
 }

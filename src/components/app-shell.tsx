@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useEffect, useState, useMemo, useCallback, type ReactNode } from 'react';
@@ -7,24 +6,21 @@ import { usePathname, useRouter } from 'next/navigation';
 import { signOut } from 'firebase/auth';
 import { useToast } from "@/hooks/use-toast";
 import { 
-    LogOut, Loader2, Package, Truck, User as UserIcon, Users, Settings, Bell, Wrench, BookOpen, BarChart, ChevronDown, MessageSquare, ShoppingBag, ShoppingCart, KeyRound, FileBarChart, LandPlot, Building, DollarSign, ClipboardList, Recycle, Shield, ArrowLeftRight, PackagePlus, PackageMinus, BookCopy } from 'lucide-react';
+    LogOut, Loader2, Package, Truck, User as UserIcon, Users, Settings, Bell, Wrench, BookOpen, BarChart, ChevronDown, MessageSquare, ShoppingBag, ShoppingCart, KeyRound, FileBarChart, LandPlot, Building, DollarSign, ClipboardCheck, Recycle, Shield, ArrowLeftRight, PackagePlus, PackageMinus, BookCopy, Home, Search, PanelLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { useCart } from '@/context/cart-context';
 import { Badge } from '@/components/ui/badge';
-import { getPendingOrdersCount, getUpcomingMaintenanceCount, getPendingRemisionesCount, getUserProfile } from '@/lib/actions';
+import { getPendingOrdersCount, getUpcomingMaintenanceCount, getPendingRemisionesCount } from '@/lib/actions';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from './ui/input';
 import { navConfig } from '@/lib/nav-config';
-import { Sun, Moon, Search, PanelLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetTrigger } from './ui/sheet';
-import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { ProfileDialog } from '@/components/profile-dialog';
 import { ScrollArea } from './ui/scroll-area';
 import * as CollapsiblePrimitive from "@radix-ui/react-collapsible"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
-import type { UserProfileData } from '@/lib/schema';
 import { useAuth } from '@/hooks/use-auth';
 import { ThemeToggle } from './theme-toggle';
 
@@ -150,13 +146,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (user.email?.trim().toLowerCase() === ADMIN_EMAIL) return 'admin';
     return userProfile?.role || 'usuario';
   }, [user, userProfile]);
+
+  useEffect(() => {
+    const fetchNotifications = async () => {
+      setIsNotifLoading(true);
+      const [orders, maintenance, remisiones] = await Promise.all([
+        getPendingOrdersCount(),
+        getUpcomingMaintenanceCount(),
+        getPendingRemisionesCount(),
+      ]);
+      setNotificationCounts({ pendingOrders: orders, upcomingMaintenance: maintenance, pendingRemisiones: remisiones });
+      setIsNotifLoading(false);
+    };
+    fetchNotifications();
+    const interval = setInterval(fetchNotifications, 60000); // Refresh every minute
+    return () => clearInterval(interval);
+  }, []);
   
-  const getFilteredItems = (items: typeof navConfig, term: string) => {
-    const lowerCaseTerm = term.toLowerCase();
+  const itemsToRender = useMemo(() => {
+    const lowerCaseTerm = searchTerm.toLowerCase();
     
     const filter = (items: any[]): any[] => {
         return items.reduce((acc: any[], item) => {
-            const hasAccess = !item.roles || (userRole && item.roles.includes(userRole));
+            const hasAccess = !item.roles || (userRole && item.roles.includes(userRole as string));
             if (!hasAccess) return acc;
 
             const labelMatches = item.label.toLowerCase().includes(lowerCaseTerm);
@@ -175,15 +187,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             return acc;
         }, []);
     };
-    return filter(items);
-  };
-  
-  const itemsToRender = searchTerm ? getFilteredItems(navConfig, searchTerm) : navConfig;
+    return searchTerm ? filter(navConfig) : navConfig;
+  }, [searchTerm, userRole]);
   
   const sidebarContent = (
       <div className="flex flex-col h-full bg-sidebar-background text-sidebar-foreground">
            <div className={cn("p-4 flex items-center gap-4", isSidebarCollapsed && "justify-center p-2")}>
-                <div className={cn("relative p-1 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-500 cursor-pointer transform transition-transform hover:scale-105 active:scale-110", isSidebarCollapsed ? "h-10 w-10" : "h-16 w-16")}>
+                <div className={cn("relative p-1 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-500 cursor-pointer transform transition-transform hover:scale-105 active:scale-110", isSidebarCollapsed ? "h-12 w-12" : "h-20 w-20")}>
                     <div className="p-0.5 bg-sidebar-background rounded-full h-full w-full">
                        <Avatar className={cn("h-full w-full cursor-pointer")} onClick={() => setIsProfileOpen(true)}>
                             <AvatarImage src={userProfile?.photoURL || user?.photoURL || undefined} />
@@ -192,16 +202,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     </div>
                 </div>
                 <div className={cn("transition-opacity", isSidebarCollapsed && "opacity-0 hidden")}>
-                    <p className="text-xs text-sidebar-foreground/80">Hola,</p>
-                    <p className="text-sm font-semibold truncate text-white">{userProfile?.displayName}</p>
+                    <p className="text-sm text-sidebar-foreground/80">Bienvenido,</p>
+                    <p className="text-lg font-semibold truncate text-white">{userProfile?.displayName}</p>
                 </div>
             </div>
-            <div className={cn("p-2", isSidebarCollapsed && "hidden")}>
+            <div className={cn("p-4", isSidebarCollapsed && "hidden")}>
                 <div className="relative">
-                    <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input 
                         placeholder="Buscar en el menú..." 
-                        className="bg-card/80 h-8 pl-8 text-foreground"
+                        className="bg-card/80 h-9 pl-9 text-foreground rounded-full"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
@@ -237,78 +247,79 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                  <div className={cn("text-[10px] text-white/60 mt-2", isSidebarCollapsed && "hidden")}>
                     <p>© 2025 Mutualser EPS.</p>
                     <p>Todos los Derechos Reservados.</p>
+                    <p className="font-semibold">Desarrollado por Fabian Carbal & Jose Dominguez</p>
                  </div>
              </div>
         </div>
   );
 
   return (
-    <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
-      <TooltipProvider>
-            <header data-area="topbar">
-              <div className="flex items-center gap-1 sm:gap-3">
-                  <Sheet>
-                      <SheetTrigger asChild>
-                          <Button size="icon" variant="ghost" className="lg:hidden">
-                              <PanelLeft className="h-5 w-5" />
-                              <span className="sr-only">Toggle Menu</span>
-                          </Button>
-                      </SheetTrigger>
-                      <SheetContent side="left" className="p-0 w-[280px]">
-                        {sidebarContent}
-                      </SheetContent>
-                  </Sheet>
-                  <button className="toggle-btn hidden lg:block" onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}>
-                    <PanelLeft className="h-5 w-5" />
-                  </button>
-              </div>
-              <img src="https://i.ibb.co/9v9b2v8/logo-mutualser-lineal.png" alt="Mutual SER Logo" className="h-8 sm:h-10 w-auto" />
-              <div className="flex items-center gap-1">
-                  <ThemeToggle />
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="relative h-10 w-10">
-                        <Bell className="h-5 w-5" />
-                        {isNotifLoading ? <Loader2 className="absolute top-1 right-1 h-4 w-4 animate-spin" /> :
-                          (Object.values(notificationCounts).reduce((a, b) => a + b, 0)) > 0 &&
-                          <Badge variant="destructive" className="absolute top-1 right-1 h-4 w-4 justify-center p-0 text-[10px]">
-                            {Object.values(notificationCounts).reduce((a, b) => a + b, 0)}
-                          </Badge>
-                        }
+    <TooltipProvider>
+      <aside data-area="sidebar" data-state={isSidebarCollapsed ? 'collapsed' : 'expanded'} className="hidden lg:flex">
+        {sidebarContent}
+      </aside>
+      <div data-area="content-wrapper">
+        <header data-area="topbar">
+          <div className="flex items-center gap-1 sm:gap-3">
+              <Sheet>
+                  <SheetTrigger asChild>
+                      <Button size="icon" variant="ghost" className="lg:hidden">
+                          <PanelLeft className="h-5 w-5" />
+                          <span className="sr-only">Toggle Menu</span>
                       </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-80">
-                      <DropdownMenuLabel>Notificaciones</DropdownMenuLabel>
+                  </SheetTrigger>
+                  <SheetContent side="left" className="p-0 w-[280px]">
+                    {sidebarContent}
+                  </SheetContent>
+              </Sheet>
+              <button className="toggle-btn hidden lg:block text-muted-foreground" onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}>
+                  <PanelLeft className="h-5 w-5" />
+              </button>
+          </div>
+          <img src="https://i.ibb.co/wFn3Lmb8/logo-mutualser-lineal.png" alt="Mutual SER Logo" className="h-8 sm:h-10 w-auto" />
+          <div className="flex items-center gap-1">
+              <ThemeToggle />
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="relative h-10 w-10">
+                    <Bell className="h-5 w-5" />
+                    {!isNotifLoading && Object.values(notificationCounts).reduce((a, b) => a + b, 0) > 0 &&
+                      <Badge variant="destructive" className="absolute top-1 right-1 h-5 w-5 justify-center p-0 text-[10px]">
+                        {Object.values(notificationCounts).reduce((a, b) => a + b, 0)}
+                      </Badge>
+                    }
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-80">
+                  <DropdownMenuLabel>Notificaciones</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} />
+                  <NotificationItem href="/inventario" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
+                  <NotificationItem href="/remisiones/gestion" icon={Truck} text="Remisiones Pendientes" count={notificationCounts.pendingRemisiones} />
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-10 w-10">
+                        <Settings className="h-5 w-5" />
+                      </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                      <DropdownMenuLabel>{userProfile?.displayName}</DropdownMenuLabel>
                       <DropdownMenuSeparator />
-                      <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} />
-                      <NotificationItem href="/inventario" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
-                      <NotificationItem href="/remisiones/gestion" icon={Truck} text="Remisiones Pendientes" count={notificationCounts.pendingRemisiones} />
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                  <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-10 w-10">
-                            <Settings className="h-5 w-5" />
-                          </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>{userProfile?.displayName}</DropdownMenuLabel>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem onClick={() => setIsProfileOpen(true)}>Mi Perfil</DropdownMenuItem>
-                          <DropdownMenuItem onClick={logout}>Cerrar Sesión</DropdownMenuItem>
-                      </DropdownMenuContent>
-                  </DropdownMenu>
-              </div>
-            </header>
-      
-            <aside data-area="sidebar" data-state={isSidebarCollapsed ? 'collapsed' : 'expanded'} className="hidden lg:flex">
-              {sidebarContent}
-            </aside>
+                      <DropdownMenuItem onClick={() => setIsProfileOpen(true)}>Mi Perfil</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => logout()}>Cerrar Sesión</DropdownMenuItem>
+                  </DropdownMenuContent>
+              </DropdownMenu>
+          </div>
+        </header>
+        <main data-area="content">
             {children}
-        <DialogContent className="max-w-4xl p-0">
-            {userProfile && <ProfileDialog user={userProfile} onClose={() => setIsProfileOpen(false)} />}
-        </DialogContent>
-      </TooltipProvider>
-    </Dialog>
+        </main>
+      </div>
+      <div open={isProfileOpen} onOpenChange={setIsProfileOpen}>
+        {isProfileOpen && userProfile && <ProfileDialog user={userProfile} onClose={() => setIsProfileOpen(false)} />}
+      </div>
+    </TooltipProvider>
   );
 }
