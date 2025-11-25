@@ -1,42 +1,63 @@
 "use client";
 
-import { AppShell } from '@/components/app-shell';
+import React, { useEffect, type ReactNode } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, type ReactNode } from 'react';
+import { AppShell } from '@/components/app-shell';
+// import { useIdleTimer } from '@/hooks/use-idle-timer';
+import { useToast } from '@/hooks/use-toast';
+import { Loader2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { InventoryProvider } from '@/contexts/inventory-context';
+import './layout.css';
 
-const publicPaths = ['/login', '/signup', '/forgot-password'];
 
-export default function DashboardLayout({ children }: { children: ReactNode }) {
-    const { user, loading } = useAuth();
+const publicPaths = ['/login', '/signup', '/forgot-password', '/survey/take', '/'];
+// const IDLE_TIMEOUT = 15 * 60 * 1000; // 15 minutes
+
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+    const { user, userProfile, loading, logout } = useAuth();
     const pathname = usePathname();
     const router = useRouter();
+    const { toast } = useToast();
+
+    // const handleIdle = () => {
+    //     if (user) {
+    //         logout();
+    //         toast({
+    //             title: "Sesión Cerrada por Inactividad",
+    //             description: "Por favor, inicia sesión de nuevo para continuar.",
+    //         });
+    //     }
+    // };
+
+    // useIdleTimer({ onIdle: handleIdle, timeout: IDLE_TIMEOUT });
 
     useEffect(() => {
         if (loading) return;
 
-        const isPublicPath = publicPaths.some(path => pathname.startsWith(path));
-
-        if (!user && !isPublicPath) {
+        if (!user) {
             router.replace('/login');
         }
-
-        if (user && isPublicPath) {
-            router.replace('/');
-        }
-    }, [user, loading, pathname, router]);
+        
+    }, [user, loading, router, logout]);
     
     if (loading || !user) {
         return (
             <div className="flex h-screen items-center justify-center bg-background">
-                <p>Cargando...</p>
+                <Loader2 className="h-10 w-10 animate-spin text-primary" />
             </div>
         );
     }
     
     return (
-        <AppShell>
-            {children}
-        </AppShell>
+        <InventoryProvider>
+            <div data-layout="grid">
+                <AppShell />
+                <main data-area="content">
+                    {children}
+                </main>
+            </div>
+        </InventoryProvider>
     );
 }
