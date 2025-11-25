@@ -1,3 +1,4 @@
+
 'use server';
 
 import { ProductSchema, type ProductData } from '@/lib/schema';
@@ -32,15 +33,14 @@ const toISOStringOrNull = (date: any): string | null => {
 };
 
 export async function getProducts(): Promise<(ProductData & { id: string })[]> {
-  // Si la URL de la API no está configurada, seguimos usando Firebase como respaldo.
   if (!process.env.NEXT_PUBLIC_DATABASE_API_URL) {
-    console.warn("process.env.NEXT_PUBLIC_DATABASE_API_URL no está configurada. Usando Firestore como fallback.");
     const db = await getClientFirestore();
     try {
       const productsCollection = collection(db, 'products');
       const q = query(productsCollection, orderBy('createdAt', 'desc'));
       let querySnapshot = await getDocs(q);
 
+      // If the collection is empty, populate it with sample data.
       if (querySnapshot.empty) {
           for (const productData of sampleProducts) {
               const productPayload = {
@@ -49,13 +49,18 @@ export async function getProducts(): Promise<(ProductData & { id: string })[]> {
               };
               await addDoc(productsCollection, productPayload);
           }
+          // Re-fetch after populating
           querySnapshot = await getDocs(q);
-          revalidatePath('/(dashboard)/elab');
+          revalidatePath('/elab');
       }
 
       return querySnapshot.docs.map(doc => {
         const data = doc.data();
-        return { id: doc.id, ...data } as ProductData & { id: string };
+        return {
+          id: doc.id,
+          ...data,
+          createdAt: toISOStringOrNull(data.createdAt),
+        } as unknown as ProductData & { id: string };
       });
     } catch (error) {
       console.error("Error fetching products from Firestore: ", error);
@@ -63,14 +68,11 @@ export async function getProducts(): Promise<(ProductData & { id: string })[]> {
     }
   }
 
-  // Lógica para obtener datos de tu servidor externo usando el nuevo apiClient
   try {
     const response = await apiClient.get('/products');
-    // Asegúrate de que tu API devuelva un array de productos con la misma estructura.
     return response.data?.products || [];
   } catch (error) {
     console.error("Error fetching products from external API: ", error);
-    // En caso de error con tu API, podrías devolver una lista vacía o manejarlo como prefieras.
     return [];
   }
 }
@@ -110,10 +112,10 @@ export async function saveProduct(data: ProductData): Promise<{ success: boolean
     };
     const docRef = await addDoc(productsCollection, productPayload);
 
-    revalidatePath('/(dashboard)/admin/elab/products');
-    revalidatePath('/(dashboard)/elab');
-    revalidatePath('/(dashboard)/inventario-admin/salidas');
-    revalidatePath('/(dashboard)/inventario-admin/entradas');
+    revalidatePath('/admin/elab/products');
+    revalidatePath('/elab');
+    revalidatePath('/inventario-admin/salidas');
+    revalidatePath('/inventario-admin/entradas');
     return { success: true, id: docRef.id };
   } catch (error: any) {
     console.error("Error saving product: ", error);
@@ -132,11 +134,11 @@ export async function updateProduct(id: string, data: Partial<ProductData>): Pro
   try {
     await updateDoc(docRef, validation.data);
 
-    revalidatePath('/(dashboard)/admin/elab/products');
-    revalidatePath(`/(dashboard)/admin/elab/products/${id}/edit`);
-    revalidatePath('/(dashboard)/elab');
-    revalidatePath('/(dashboard)/inventario-admin/salidas');
-    revalidatePath('/(dashboard)/inventario-admin/entradas');
+    revalidatePath('/admin/elab/products');
+    revalidatePath(`/admin/elab/products/${id}/edit`);
+    revalidatePath('/elab');
+    revalidatePath('/inventario-admin/salidas');
+    revalidatePath('/inventario-admin/entradas');
     return { success: true };
   } catch (error: any) {
     console.error("Error updating product: ", error);
@@ -152,8 +154,8 @@ export async function deleteProduct(id: string): Promise<{ success?: boolean; er
   const docRef = doc(db, 'products', id);
   try {
     await deleteDoc(docRef);
-    revalidatePath('/(dashboard)/admin/elab/products');
-    revalidatePath('/(dashboard)/elab');
+    revalidatePath('/admin/elab/products');
+    revalidatePath('/elab');
     return { success: true };
   } catch (error: any) {
     console.error("Error deleting product: ", error);
