@@ -331,7 +331,7 @@ export default function StockInComponent() {
             </Dialog>
             
             <Card>
-                 <CardHeader><CardTitle>Historial de Compras</CardTitle><CardDescription>Lista de todos los movimientos de entrada de stock por compra.</CardDescription></CardHeader>
+                 <CardHeader><CardTitle>Historial de Compras</CardTitle><CardDescription>Lista de todos los movimientos de entrada de stock por compra a proveedores.</CardDescription></CardHeader>
                 <CardContent>
                     <Table>
                         <TableHeader><TableRow><TableHead>Fecha</TableHead><TableHead>Producto</TableHead><TableHead>Proveedor</TableHead><TableHead>Factura Nº</TableHead><TableHead className="text-right">Precio Unit.</TableHead><TableHead className="text-right">Cantidad</TableHead></TableRow></TableHeader>

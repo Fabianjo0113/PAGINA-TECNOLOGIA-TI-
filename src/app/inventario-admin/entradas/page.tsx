@@ -1,4 +1,3 @@
-
 "use client";
 
 import { InventoryProvider } from '@/contexts/inventory-context';
