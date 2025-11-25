@@ -1,148 +1,209 @@
-
 import {
-    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Recycle, ArrowLeftRight, History, Boxes, Network
+    LayoutDashboard,
+    Package,
+    Calendar,
+    Archive,
+    Send,
+    BookOpen,
+    Users,
+    Settings,
+    FileText,
+    Home,
+    FilePlus,
+    List,
+    PackageOpen,
+    Wrench,
+    Search,
+    Plane,
+    ClipboardCheck,
+    Briefcase,
+    Wand2,
+    Video,
+    Presentation,
+    PackageCheck,
+    Bot,
+    FileDiff,
+    MessageSquare,
+    ListPlus,
+    Phone,
+    ArrowRight,
+    ArrowLeft,
+    FileStack,
+    FileBarChart,
+    LandPlot,
+    Store,
+    KeyRound,
+    Truck,
+    ShoppingCart,
+    Building,
+    DollarSign,
+    ClipboardList,
+    Recycle,
+    Shield,
+    ArrowLeftRight,
+    PackagePlus,
+    PackageMinus,
+    BookCopy,
+    Network, // Importar el nuevo icono
 } from 'lucide-react';
 
 export const navConfig = [
     {
-        href: '/',
+        href: '/dashboard',
         label: 'Inicio',
         icon: Home,
+    },
+    { 
+        href: '/dashboard/admin/reportes/general', 
+        label: 'Dashboard y Reportes', 
+        icon: LayoutDashboard,
+        roles: ['admin'],
     },
     {
         label: 'Gestión de Operaciones',
         icon: Wrench,
+        roles: ['admin', 'lider_proceso', 'financiero', 'tienda_admin', 'COORDINADOR DE SOPORTE', 'AUXILIAR DE SERVICIO TI'],
         subItems: [
-            {
-                label: 'Actas y Mantenimiento',
+             {
+                label: 'Actas y Remisiones',
                 icon: FileText,
+                roles: ['admin', 'lider_proceso', 'financiero', 'tienda_admin', 'COORDINADOR DE SOPORTE', 'AUXILIAR DE SERVICIO TI'],
                 subItems: [
-                    { href: '/crear-acta', label: 'Nueva Acta de Mant.', icon: FilePlus },
-                    { href: '/entrega-retiro-equipos', label: 'Acta Entrega/Retiro', icon: PackageOpen },
-                    { href: '/gestion-actas/informe-tecnico', label: 'Crear Informe Técnico', icon: FilePlus },
-                    { href: '/actas/historial', label: 'Historial de Actas', icon: List },
-                    { href: '/consultar-acta', label: 'Búsqueda Avanzada', icon: Search },
-                ]
-            },
-            {
-                label: 'Préstamo de Equipos',
-                icon: Package,
-                subItems: [
-                    { href: '/solicitud-prestamo', label: 'Nueva Solicitud', icon: FilePlus },
-                    { href: '/prestamos/calendario', label: 'Calendario de Préstamos', icon: Calendar },
-                    { href: '/prestamos/historial', label: 'Historial de Préstamos', icon: List },
-                    { href: '/prestamos/entregas', label: 'Gestión de Entregas', icon: PackageCheck },
-                ]
-            },
-            {
-                label: 'Remisiones',
-                icon: Truck,
-                subItems: [
-                    { href: '/remisiones', label: 'Crear Remisión', icon: FilePlus },
-                    { href: '/remisiones/historial', label: 'Historial de Remisiones', icon: List },
-                    { href: '/remisiones/gestion', label: 'Gestión de Remisiones', icon: Wrench },
+                    { href: '/dashboard/actas/consultar', label: 'Búsqueda General de Actas', icon: Search },
+                    { href: '/dashboard/actas/historial', label: 'Mantenimiento', icon: Wrench },
+                    { href: '/dashboard/actas/entrega-retiro/historial', label: 'Entrega/Retiro', icon: Truck },
+                    { href: '/dashboard/actas/informe-tecnico/historial', label: 'Informe Técnico', icon: FileText },
+                    { href: '/dashboard/remisiones', label: 'Remisiones', icon: Send },
                 ]
             },
             {
                 label: 'Viáticos',
                 icon: Plane,
+                roles: ['admin', 'lider_proceso', 'financiero', 'COORDINADOR DE SOPORTE', 'AUXILIAR DE SERVICIO TI'],
                 subItems: [
-                    { href: '/financiera', label: 'Solicitud de Viáticos', icon: FilePlus },
-                    { href: '/financiera/viaticos/gestion', label: 'Gestión de Viáticos', icon: Wrench },
-                    { href: '/financiera/viaticos/historial', label: 'Historial de Viáticos', icon: List },
-                    { href: '/financiera/tabla-viaticos', label: 'Maestro de Tarifas', icon: ClipboardCheck },
+                    { href: '/dashboard/financiera', label: 'Nuevo Viático', icon: FilePlus },
+                    { href: '/dashboard/financiera/viaticos/gestion', label: 'Gestión de Viáticos', icon: Wrench, roles: ['admin', 'lider_proceso', 'financiero'] },
+                    { href: '/dashboard/financiera/viaticos/historial', label: 'Historial de Viáticos', icon: List },
+                    { href: '/dashboard/financiera/tabla-viaticos', label: 'Tabla de Viáticos', icon: ClipboardCheck },
                 ]
+            },
+            {
+                label: 'Préstamo de Equipos',
+                icon: Package,
+                roles: ['admin', 'COORDINADOR DE SOPORTE', 'AUXILIAR DE SERVICIO TI'],
+                subItems: [
+                    { href: '/dashboard/lending/new', label: 'Nueva Solicitud', icon: FilePlus },
+                    { href: '/dashboard/lending/historial', label: 'Historial', icon: List },
+                    { href: '/dashboard/lending/calendar', label: 'Calendario', icon: Calendar },
+                ]
+            },
+            {
+                label: 'Inventario TI',
+                href: '/dashboard/inventory',
+                icon: Briefcase,
+                roles: ['admin', 'COORDINADOR DE SOPORTE', 'AUXILIAR DE SERVICIO TI'],
             },
         ]
     },
     {
-        label: 'Activos y Adquisiciones',
+        label: 'Inventario y Ventas',
         icon: Archive,
+        roles: ['admin', 'tienda_admin', 'COORDINADOR DE SOPORTE', 'AUXILIAR DE SERVICIO TI', 'telecom_admin', 'insumos_admin'],
         subItems: [
-             {
-                href: '/inventario',
-                label: 'Inventario General TI',
-                icon: Briefcase,
+            {
+                label: 'Portal de Ventas (e-lab)',
+                icon: Store,
+                roles: ['admin', 'tienda_admin', 'COORDINADOR DE SOPORTE', 'AUXILIAR DE SERVICIO TI'],
+                subItems: [
+                    { href: '/dashboard/elab', label: 'Catálogo de Productos', icon: BookCopy },
+                    { href: '/dashboard/elab/cart', label: 'Mis Pedidos', icon: ShoppingCart },
+                ]
             },
             {
-                label: 'e-lab y Repuestos',
-                icon: ShoppingCart,
-                subItems: [
-                    { href: '/elab', label: 'Catálogo de Productos (e-lab)', icon: Store },
-                    { href: '/admin/elab/orders', label: 'Historial de Pedidos', icon: History },
-                    {
-                        label: 'Movimientos de Stock',
-                        icon: Boxes,
-                        allowedRoles: ['admin', 'gestor_inventario'],
+                label: 'Telecomunicaciones',
+                href: '/dashboard/inventario/telecom',
+                icon: Network, // Nuevo ícono para telecomunicaciones
+                roles: ['admin', 'telecom_admin'],
+            },
+            {
+                label: 'Gestión de Inventario',
+                icon: PackageOpen,
+                roles: ['admin', 'tienda_admin', 'telecom_admin', 'insumos_admin'],
+                 subItems: [
+                    { href: '/dashboard/inventario-admin/stock', label: 'Stock Final', icon: FileStack },
+                    { href: '/dashboard/inventario-admin/entradas', label: 'Registrar Compra (Entrada)', icon: PackagePlus },
+                    { href: '/dashboard/inventario-admin/salidas', label: 'Salida de Repuestos', icon: PackageMinus },
+                    { href: '/dashboard/inventario-admin/devoluciones', label: 'Devolución a Proveedor', icon: ArrowLeft },
+                    { href: '/dashboard/inventario-admin/recuperados', label: 'Repuestos Recuperados', icon: Recycle },
+                    { href: '/dashboard/inventario-admin/transferencias', label: 'Transferencia entre Bodegas', icon: ArrowLeftRight },
+                ]
+            },
+             {
+                label: 'Administración de Tienda',
+                icon: Wrench,
+                roles: ['admin', 'tienda_admin'],
+                 subItems: [
+                    { href: '/dashboard/admin/elab/products', label: 'Gestión de Productos', icon: Wrench },
+                    { href: '/dashboard/admin/elab/orders', label: 'Gestión de Pedidos', icon: List },
+                    { href: '/dashboard/admin/proveedores', label: 'Proveedores', icon: Building },
+                    { 
+                        label: 'Informes',
+                        icon: FileBarChart,
                         subItems: [
-                            { href: '/inventario-admin/entradas', label: 'Entrada por Compra', icon: ShoppingCart },
-                            { href: '/inventario-admin/salidas', label: 'Salida de Repuestos', icon: ArrowLeft },
-                            { href: '/inventario-admin/devoluciones', label: 'Devolución a Proveedor', icon: ArrowRight },
-                            { href: '/inventario-admin/recuperados', label: 'Repuestos Recuperados', icon: Recycle },
-                            { href: '/inventario-admin/transferencias', label: 'Transferencia entre Bodegas', icon: ArrowLeftRight },
+                            { href: '/dashboard/admin/elab/reports', label: 'Informe de Ventas', icon: FileBarChart },
+                            { href: '/dashboard/inventario-admin/informes', label: 'Informe de Inventario', icon: FileBarChart },
                         ]
                     },
-                    {
-                        label: 'Administración de Tienda',
-                        icon: Settings,
-                        allowedRoles: ['admin', 'gestor_inventario'],
-                        subItems: [
-                             { href: '/inventario-admin/productos', label: 'Gestión de Productos', icon: Wrench },
-                             { href: '/inventario-admin/proveedores', label: 'Proveedores', icon: LandPlot },
-                             { href: '/admin/elab/reports', label: 'Informe de Ventas e-lab', icon: BarChart },
-                             { href: '/inventario-admin/informes', label: 'Informes de Inventario', icon: FileBarChart },
-                             { href: '/inventario-admin/telecomunicaciones', label: 'Inventario Telecomunicaciones', icon: Network },
-                        ]
-                    }
                 ]
-            }
+            },
         ]
     },
      {
         label: 'Base de Conocimiento',
         icon: BookOpen,
+        roles: ['admin', 'lider_proceso', 'financiero', 'tienda_admin', 'COORDINADOR DE SOPORTE', 'AUXILIAR DE SERVICIO TI'],
         subItems: [
-            { href: '/knowledge-base', label: 'Asistente IA', icon: Bot },
-            { href: '/tutoriales', label: 'Tutoriales y Guías', icon: Video },
-            { href: '/presentacion', label: 'Presentaciones', icon: Presentation },
-            { href: '/curso-induccion', label: 'Curso de Inducción', icon: BookOpen },
+            { href: '/dashboard/presentacion', label: 'Centro de Presentaciones', icon: Presentation },
+            { href: '/dashboard/presentacion/curso-induccion', label: 'Curso de Inducción', icon: BookOpen },
+            { href: '/dashboard/knowledge-base', label: 'Soporte con IA', icon: Bot },
         ]
     },
     {
         label: 'Administración del Portal',
         icon: Settings,
+        roles: ['admin'],
         subItems: [
-            { href: '/dashboard', label: 'Dashboard General', icon: LayoutDashboard },
+            {
+                label: 'Encuestas',
+                icon: ClipboardCheck,
+                subItems: [
+                    { href: '/dashboard/surveys', label: 'Gestión de Encuestas', icon: ClipboardList },
+                    { href: '/dashboard/admin/reportes/encuestas-satisfaccion', label: 'Resultados', icon: FileBarChart },
+                    { href: '/dashboard/satisfaccion/administracion', label: 'Preguntas', icon: Settings },
+                ]
+            },
             {
                 label: 'Gestión de Personal',
                 icon: Users,
                 subItems: [
-                    { href: '/admin/users', label: 'Usuarios del Portal', icon: Users },
-                    { href: '/admin/planta-personal', label: 'Planta de Personal', icon: Briefcase },
-                    { href: '/admin/lider-proceso', label: 'Líderes de Proceso', icon: UserIcon },
-                ]
-            },
-             {
-                label: 'Reportes y Analíticas',
-                icon: BarChart,
-                subItems: [
-                    { href: '/admin/elab/reports', label: 'Informe de Ventas e-lab', icon: BarChart },
-                    { href: '/admin/reportes/encuestas-satisfaccion', label: 'Resultados Encuestas', icon: ClipboardCheck },
-                     { href: '/inventario-admin/informes', label: 'Informes de Inventario', icon: FileBarChart },
+                    { href: '/dashboard/admin/users', label: 'Usuarios del Portal', icon: Users },
+                    { href: '/dashboard/admin/planta-personal', label: 'Planta de Personal', icon: Briefcase },
+                    { href: '/dashboard/admin/lider-proceso', label: 'Líderes de Proceso', icon: Users },
+                    { href: '/dashboard/admin/sedes', label: 'Gestión de Sedes', icon: LandPlot },
+                    { href: '/dashboard/admin/viaticos', label: 'Gestión de Viáticos', icon: DollarSign },
+                    { href: '/dashboard/admin/roles', label: 'Roles y Permisos', icon: Shield },
                 ]
             },
             {
                 label: 'Utilidades',
                 icon: Wand2,
                 subItems: [
-                    { href: '/utilidades/telepresencia', label: 'Agenda Telepresencia', icon: Video },
-                    { href: '/directorio-interno', label: 'Directorio Interno', icon: Phone },
-                    { href: '/utilidades/generador-nomenclatura', label: 'Generador Nomenclatura', icon: Wand2 },
-                    { href: '/utilidades/nomenclatura', label: 'Ver Nomenclatura', icon: BookOpen },
+                    { href: '/dashboard/utilidades/telepresencia', label: 'Agenda Telepresencia', icon: Video },
+                    { href: '/dashboard/directorio-interno', label: 'Directorio Interno', icon: Phone },
+                    { href: '/dashboard/utilidades/generador-nomenclatura', label: 'Generador Nomenclatura', icon: Wand2 },
+                    { href: '/dashboard/utilidades/nomenclatura', label: 'Ver Nomenclatura', icon: BookOpen },
                 ]
             },
         ]
     }
 ];
-
-    

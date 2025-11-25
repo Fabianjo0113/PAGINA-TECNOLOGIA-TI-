@@ -1,3 +1,4 @@
+
 "use client";
 
 import { InventoryProvider, useInventory } from "@/contexts/inventory-context";
@@ -20,6 +21,7 @@ import type { InventarioProductoData, RemisionData, SupplierData } from "@/lib/s
 import { getUserProfile } from "@/lib/actions/users";
 import { Combobox } from "@/components/ui/combobox";
 import type { SupplierFormValues } from "@/components/supplier-form";
+import { useAuth } from '@/hooks/use-auth';
 import { useRouter } from 'next/navigation';
 import { PageHeader } from '@/components/page-header';
 import { regions } from '@/lib/regional-data';
@@ -173,7 +175,7 @@ function NewTransferDialogContent({ onClose }: { onClose: () => void }) {
     const handleScan = (code: string) => {
         const product = products.find(p => p.codigo?.toLowerCase() === code.toLowerCase());
         if (product) {
-            handleAddProductToTransfer(product as InventarioProductoData & { id: string });
+            handleAddProductToTransfer(product);
             toast({title: "Producto Añadido", description: product.nombre});
         } else {
            setMainEquipmentSerial(code);
@@ -229,7 +231,15 @@ function NewTransferDialogContent({ onClose }: { onClose: () => void }) {
     );
 }
 
-export default function TransferenciasComponent() {
+export default function TransferenciasPage() {
+    return (
+        <InventoryProvider>
+            <TransferenciasComponent />
+        </InventoryProvider>
+    );
+}
+
+function TransferenciasComponent() {
     const { products, movements } = useInventory();
     const [isModalOpen, setIsModalOpen] = useState(false);
     
@@ -341,4 +351,5 @@ export default function TransferenciasComponent() {
         </div>
     );
 }
+
 ```
