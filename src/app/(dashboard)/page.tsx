@@ -128,7 +128,7 @@ export default function DashboardPage() {
         const date = subDays(startOfToday(), i);
         return {
             date: format(date, 'dd MMM', { locale: es }),
-            Mantenimiento: (maintenanceData || []).filter(a => a.fechaCreacion && isSameDay(new Date(a.fechaCreacion), date)).length,
+            Mantenimiento: (maintenanceData || []).filter(a => a.fechaCreacion && isSameDay(new Date(a.fechaCreacion as string), date)).length,
             "Entrega/Retiro": 0,
         };
     }).reverse();
@@ -136,7 +136,7 @@ export default function DashboardPage() {
     const maintenanceStatus = { ok: 0, proximo: 0, vencido: 0 };
     (maintenanceData || []).forEach(acta => {
         if (!acta.fechaCreacion) return;
-        const proximo = addMonths(new Date(acta.fechaCreacion), 6);
+        const proximo = addMonths(new Date(acta.fechaCreacion as string), 6);
         if (isPast(proximo)) maintenanceStatus.vencido++;
         else if (differenceInDays(proximo, new Date()) <= 30) maintenanceStatus.proximo++;
         else maintenanceStatus.ok++;
@@ -148,7 +148,7 @@ export default function DashboardPage() {
     }).map(monthStart => {
         const monthName = format(monthStart, 'MMM', { locale: es });
         const count = (maintenanceData || []).filter(acta => {
-            const actaDate = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : null;
+            const actaDate = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento as string) : null;
             return actaDate && getYear(actaDate) === getYear(monthStart) && getMonth(actaDate) === getMonth(monthStart);
         }).length;
         return { name: monthName, mantenimientos: count };
@@ -203,7 +203,7 @@ export default function DashboardPage() {
   }, [allPrestamosData]);
   
   const recentMaintenances = useMemo(() => {
-      return allMaintenanceData.sort((a,b) => new Date(b.fechaCreacion!).getTime() - new Date(a.fechaCreacion!).getTime()).slice(0, 5);
+      return allMaintenanceData.sort((a,b) => new Date(b.fechaCreacion as string).getTime() - new Date(a.fechaCreacion as string).getTime()).slice(0, 5);
   }, [allMaintenanceData]);
   
   if (loading) { return <DashboardLoading />; }
@@ -260,7 +260,7 @@ export default function DashboardPage() {
                                                 <span className="font-medium truncate">{m.nombreUsuario}</span>
                                             </div>
                                             <span className="text-xs text-muted-foreground">
-                                                {m.fechaCreacion ? format(new Date(m.fechaCreacion), 'dd MMM') : ''}
+                                                {m.fechaCreacion ? format(new Date(m.fechaCreacion as string), 'dd MMM') : ''}
                                             </span>
                                         </li>
                                     ))}
