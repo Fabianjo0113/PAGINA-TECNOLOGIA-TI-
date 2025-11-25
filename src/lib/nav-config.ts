@@ -1,4 +1,3 @@
-
 import {
     LayoutDashboard,
     Package,
@@ -45,10 +44,10 @@ import {
     PackagePlus,
     PackageMinus,
     BookCopy,
-    Network,
+    Network, // Importar el nuevo icono
 } from 'lucide-react';
 
-export const navItems = [
+export const navConfig = [
     {
         href: '/dashboard',
         label: 'Inicio',
