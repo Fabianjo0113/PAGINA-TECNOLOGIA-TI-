@@ -42,7 +42,7 @@ import { MantenimientoProgramadoSchema } from '@/lib/schema';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from '@/components/ui/textarea';
 import { getColombianHolidays } from '@/lib/holidays';
-import { useInventory } from '@/contexts/inventory-context';
+import { useInventory, InventoryProvider } from '@/contexts/inventory-context';
 import { Checkbox } from '@/components/ui/checkbox';
 import { PageHeader } from './page-header';
 
@@ -867,5 +867,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </>
   );
 }
-
-    

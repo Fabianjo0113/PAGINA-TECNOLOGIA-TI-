@@ -1,4 +1,3 @@
-
 'use server';
 
 import { ProductSchema, type ProductData } from '@/lib/schema';
@@ -17,6 +16,7 @@ const sampleProducts: Omit<ProductData, 'id'>[] = [
   { name: 'Adaptador USB-C a HDMI', description: 'Conecta tu portátil a una pantalla externa fácilmente.', price: 60000, purchasePrice: 45000, stock: 40, category: 'Accesorios', condition: 'Nuevo', imageUrls: ['https://picsum.photos/seed/adapter/400/400'], codigo: 'ADP-USBC-HDMI' },
   { name: 'Diadema con Micrófono', description: 'Auriculares con cancelación de ruido para llamadas claras.', price: 150000, purchasePrice: 120000, stock: 25, category: 'Accesorios', condition: 'Nuevo', imageUrls: ['https://picsum.photos/seed/headset/400/400'], codigo: 'HST-NOISE-C' },
   { name: 'Cargador para Portátil Universal', description: 'Compatible con la mayoría de marcas y modelos.', price: 85000, purchasePrice: 65000, stock: 30, category: 'Accesorios', condition: 'Reacondicionado', imageUrls: ['https://picsum.photos/seed/charger/400/400'], codigo: 'CHR-UNIV-01' },
+  { name: 'Switch de Red 8 Puertos Gigabit', description: 'Switch no gestionable para expandir tu red.', price: 120000, purchasePrice: 95000, stock: 18, category: 'Telecomunicaciones', condition: 'Nuevo', imageUrls: ['https://picsum.photos/seed/switch/400/400'], codigo: 'SW-GIGA-8P-01' },
 ];
 
 
@@ -35,7 +35,7 @@ export async function getProducts(): Promise<(ProductData & { id: string })[]> {
   // Si la URL de la API no está configurada, seguimos usando Firebase como respaldo.
   if (!process.env.NEXT_PUBLIC_DATABASE_API_URL) {
     console.warn("process.env.NEXT_PUBLIC_DATABASE_API_URL no está configurada. Usando Firestore como fallback.");
-    const db = getClientFirestore();
+    const db = await getClientFirestore();
     try {
       const productsCollection = collection(db, 'products');
       const q = query(productsCollection, orderBy('createdAt', 'desc'));
@@ -50,7 +50,7 @@ export async function getProducts(): Promise<(ProductData & { id: string })[]> {
               await addDoc(productsCollection, productPayload);
           }
           querySnapshot = await getDocs(q);
-          revalidatePath('/dashboard/elab');
+          revalidatePath('/(dashboard)/elab');
       }
 
       return querySnapshot.docs.map(doc => {
@@ -76,7 +76,7 @@ export async function getProducts(): Promise<(ProductData & { id: string })[]> {
 }
 
 export async function getProduct(id: string): Promise<(ProductData & { id: string }) | null> {
-  const db = getClientFirestore();
+  const db = await getClientFirestore();
   try {
     const docRef = doc(db, 'products', id);
     const docSnap = await getDoc(docRef);
@@ -96,7 +96,7 @@ export async function getProduct(id: string): Promise<(ProductData & { id: strin
 }
 
 export async function saveProduct(data: ProductData): Promise<{ success: boolean; id?: string; error?: string; issues?: ZodIssue[] }> {
-  const db = getClientFirestore();
+  const db = await getClientFirestore();
   const validation = ProductSchema.safeParse(data);
   if (!validation.success) {
     return { success: false, error: "Validation failed", issues: validation.error.issues };
@@ -110,10 +110,10 @@ export async function saveProduct(data: ProductData): Promise<{ success: boolean
     };
     const docRef = await addDoc(productsCollection, productPayload);
 
-    revalidatePath('/dashboard/admin/elab/products');
-    revalidatePath('/dashboard/elab');
-    revalidatePath('/dashboard/inventario-admin/salidas');
-    revalidatePath('/dashboard/inventario-admin/entradas');
+    revalidatePath('/(dashboard)/admin/elab/products');
+    revalidatePath('/(dashboard)/elab');
+    revalidatePath('/(dashboard)/inventario-admin/salidas');
+    revalidatePath('/(dashboard)/inventario-admin/entradas');
     return { success: true, id: docRef.id };
   } catch (error: any) {
     console.error("Error saving product: ", error);
@@ -122,7 +122,7 @@ export async function saveProduct(data: ProductData): Promise<{ success: boolean
 }
 
 export async function updateProduct(id: string, data: Partial<ProductData>): Promise<{ success?: boolean; error?: string; issues?: ZodIssue[] }> {
-  const db = getClientFirestore();
+  const db = await getClientFirestore();
   const validation = ProductSchema.partial().safeParse(data);
   if (!validation.success) {
     return { error: "Validation failed", issues: validation.error.issues };
@@ -130,13 +130,13 @@ export async function updateProduct(id: string, data: Partial<ProductData>): Pro
 
   const docRef = doc(db, 'products', id);
   try {
-    await updateDoc(docRef, validation.data as any);
+    await updateDoc(docRef, validation.data);
 
-    revalidatePath('/dashboard/admin/elab/products');
-    revalidatePath(`/dashboard/admin/elab/products/${id}/edit`);
-    revalidatePath('/dashboard/elab');
-    revalidatePath('/dashboard/inventario-admin/salidas');
-    revalidatePath('/dashboard/inventario-admin/entradas');
+    revalidatePath('/(dashboard)/admin/elab/products');
+    revalidatePath(`/(dashboard)/admin/elab/products/${id}/edit`);
+    revalidatePath('/(dashboard)/elab');
+    revalidatePath('/(dashboard)/inventario-admin/salidas');
+    revalidatePath('/(dashboard)/inventario-admin/entradas');
     return { success: true };
   } catch (error: any) {
     console.error("Error updating product: ", error);
@@ -145,15 +145,15 @@ export async function updateProduct(id: string, data: Partial<ProductData>): Pro
 }
 
 export async function deleteProduct(id: string): Promise<{ success?: boolean; error?: string; }> {
-  const db = getClientFirestore();
+  const db = await getClientFirestore();
   if (!id) {
     return { error: "Product ID is required." };
   }
   const docRef = doc(db, 'products', id);
   try {
     await deleteDoc(docRef);
-    revalidatePath('/dashboard/admin/elab/products');
-    revalidatePath('/dashboard/elab');
+    revalidatePath('/(dashboard)/admin/elab/products');
+    revalidatePath('/(dashboard)/elab');
     return { success: true };
   } catch (error: any) {
     console.error("Error deleting product: ", error);
