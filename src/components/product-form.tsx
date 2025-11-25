@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import { useForm, useFieldArray } from 'react-hook-form';
@@ -9,10 +7,11 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Save, PlusCircle, Trash2 } from 'lucide-react';
+import { Save, PlusCircle, Trash2, Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { DialogFooter } from './ui/dialog';
+import { DialogClose } from '@radix-ui/react-dialog';
 
 interface ProductFormProps {
   initialData?: Partial<ProductData>;
@@ -56,13 +55,8 @@ export function ProductForm({ initialData, onSubmit, isLoading, isEditing = fals
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-        <Card>
-          <CardHeader>
-            <CardTitle>{isEditing ? 'Editar Producto' : 'Crear Nuevo Producto'}</CardTitle>
-            <CardDescription>Rellena los detalles del producto para la tienda e-lab.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 p-6 max-h-[80vh] overflow-y-auto">
+        <div className="space-y-4">
             <FormField
               control={form.control}
               name="name"
@@ -80,12 +74,12 @@ export function ProductForm({ initialData, onSubmit, isLoading, isEditing = fals
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Descripción</FormLabel>
-                  <FormControl><Textarea placeholder="Describe el producto, sus características, compatibilidad, etc." {...field} rows={5} /></FormControl>
+                  <FormControl><Textarea placeholder="Describe el producto, sus características, compatibilidad, etc." {...field} rows={3} /></FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
                   name="price"
@@ -103,13 +97,13 @@ export function ProductForm({ initialData, onSubmit, isLoading, isEditing = fals
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Stock (Unidades disponibles)</FormLabel>
-                      <FormControl><Input type="number" placeholder="0" {...field} /></FormControl>
+                      <FormControl><Input type="number" placeholder="0" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10))} /></FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
             </div>
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField
                     control={form.control}
                     name="category"
@@ -209,7 +203,7 @@ export function ProductForm({ initialData, onSubmit, isLoading, isEditing = fals
                   {imageUrls.map((url, index) => (
                     isUrlValid(url) && (
                       <div key={index} className="relative aspect-square">
-                        <Image src={url.trim()} alt={`Vista previa ${index + 1}`} fill className="rounded-md object-cover border" 
+                        <Image src={url!.trim()} alt={`Vista previa ${index + 1}`} fill className="rounded-md object-cover border" 
                           onError={(e) => { e.currentTarget.style.display = 'none'; }}
                         />
                       </div>
@@ -218,15 +212,15 @@ export function ProductForm({ initialData, onSubmit, isLoading, isEditing = fals
                 </div>
               </div>
             )}
-
-          </CardContent>
-        </Card>
-        <div className="flex justify-end">
-            <Button type="submit" disabled={isLoading}>
-                <Save className="mr-2 h-4 w-4" />
-                {isLoading ? (isEditing ? 'Guardando cambios...' : 'Creando producto...') : (isEditing ? 'Guardar Cambios' : 'Crear Producto')}
-            </Button>
         </div>
+
+        <DialogFooter className="pt-4">
+            <DialogClose asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose>
+            <Button type="submit" disabled={isLoading}>
+                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                {isEditing ? 'Guardar Cambios' : 'Crear Producto'}
+            </Button>
+        </DialogFooter>
       </form>
     </Form>
   );
