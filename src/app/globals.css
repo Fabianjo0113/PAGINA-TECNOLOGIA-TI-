@@ -13,7 +13,7 @@
     --popover: 255 100% 100%;
     --popover-foreground: 224 71% 4%;
 
-    --primary: 217 91% 60%; /* Vibrant Blue */
+    --primary: 214 98% 47%; /* #0274ED */
     --primary-foreground: 210 40% 98%;
 
     --secondary: 215 28% 95%;
@@ -30,12 +30,12 @@
 
     --border: 220 13% 91%;
     --input: 220 13% 86%;
-    --ring: 217 91% 60%;
+    --ring: 214 98% 47%;
 
     --radius: 0.75rem;
 
     /* Custom Variables */
-    --sidebar-background: 224 71% 15%; /* Dark Blue for sidebar */
+    --sidebar-background: 214 98% 47%; /* #0274ED */
     --sidebar-foreground: 210 20% 88%;
     --sidebar-accent: 217.2 91.2% 59.8%;
     --sidebar-accent-foreground: 255 100% 100%;
