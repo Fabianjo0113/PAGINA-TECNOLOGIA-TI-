@@ -1,12 +1,25 @@
-
 'use server';
 
-import { db } from '@/lib/firebase';
 import { OrderSchema, type OrderData, type RemisionData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, updateDoc, where } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { saveRemision } from './remisiones';
+import { getClientFirestore } from './common';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
+
+
+const toISOStringOrNull = (date: any): string | null => {
+    if (!date) return null;
+    if (date instanceof Timestamp) return date.toDate().toISOString();
+    if (date instanceof Date) return date.toISOString();
+    if (typeof date === 'string' || typeof date === 'number') {
+        const d = new Date(date);
+        if (!isNaN(d.getTime())) return d.toISOString();
+    }
+    return null;
+};
 
 export async function saveOrder(data: OrderData): Promise<{ id?: string; orderNumber?: string; error?: string; issues?: ZodIssue[] }> {
   const validation = OrderSchema.safeParse(data);
@@ -14,7 +27,9 @@ export async function saveOrder(data: OrderData): Promise<{ id?: string; orderNu
     return { error: "Validation failed", issues: validation.error.issues };
   }
 
+  const db = await getClientFirestore();
   const counterRef = doc(db, 'counters', 'ordersConsecutivo');
+  const ordersCollectionRef = collection(db, 'orders');
   let orderNumberFormatted = 'N/A';
 
   try {
@@ -38,7 +53,7 @@ export async function saveOrder(data: OrderData): Promise<{ id?: string; orderNu
       }
 
       const orderPayload = { ...validation.data, orderNumber: orderNumberFormatted, createdAt: Timestamp.now() };
-      const newOrderRef = doc(collection(db, 'orders'));
+      const newOrderRef = doc(ordersCollectionRef);
       transaction.set(newOrderRef, orderPayload);
       
       if (counterSnap.exists()) transaction.update(counterRef, { currentValue: nextOrderValue });
@@ -54,19 +69,28 @@ export async function saveOrder(data: OrderData): Promise<{ id?: string; orderNu
       return newOrderRef.id;
     });
 
-    revalidatePath('/elab');
-    revalidatePath('/admin/elab/products');
-    revalidatePath('/admin/elab/orders');
+    revalidatePath('/dashboard/elab');
+    revalidatePath('/dashboard/admin/elab/products');
+    revalidatePath('/dashboard/admin/elab/orders');
     
     return { id: newOrderId, orderNumber: orderNumberFormatted };
 
   } catch (error: any) {
     console.error("Error saving order with transaction: ", error);
+    if (error.code === 'permission-denied') {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: 'orders',
+            operation: 'create',
+            requestResourceData: data,
+        }));
+        return { error: 'Error de permisos al guardar el pedido.' };
+    }
     return { error: `Failed to save order. Details: ${error.message}` };
   }
 }
 
 export async function getOrders(userId?: string): Promise<(OrderData & { id: string })[]> {
+  const db = await getClientFirestore();
   try {
     const ordersCollection = collection(db, 'orders');
     const q = userId 
@@ -79,7 +103,7 @@ export async function getOrders(userId?: string): Promise<(OrderData & { id: str
       return {
         id: doc.id,
         ...data,
-        createdAt: (data.createdAt as Timestamp)?.toDate(),
+        createdAt: toISOStringOrNull(data.createdAt),
       } as OrderData & { id: string };
     });
   } catch (error) {
@@ -89,6 +113,7 @@ export async function getOrders(userId?: string): Promise<(OrderData & { id: str
 }
 
 export async function getOrder(id: string): Promise<(OrderData & { id: string }) | null> {
+  const db = await getClientFirestore();
   try {
     const docRef = doc(db, 'orders', id);
     const docSnap = await getDoc(docRef);
@@ -97,7 +122,7 @@ export async function getOrder(id: string): Promise<(OrderData & { id: string })
       return {
         id: docSnap.id,
         ...data,
-        createdAt: (data.createdAt as Timestamp)?.toDate(),
+        createdAt: toISOStringOrNull(data.createdAt),
       } as OrderData & { id: string };
     }
     return null;
@@ -113,6 +138,7 @@ export async function updateOrderStatus(
   dispatcher: { name: string; cedula: string },
   reason?: string
 ): Promise<{ success?: boolean; error?: string, remisionId?: string }> {
+  const db = await getClientFirestore();
   const docRef = doc(db, 'orders', id);
   try {
       const orderSnap = await getDoc(docRef);
@@ -125,6 +151,7 @@ export async function updateOrderStatus(
       if (status === 'cancelled') {
           updatePayload.cancellationReason = reason || 'No se especificó un motivo.';
       }
+      
       await updateDoc(docRef, updatePayload as any);
 
       let newRemisionId: string | undefined = undefined;
@@ -143,6 +170,10 @@ export async function updateOrderStatus(
               entregaNombre: dispatcher.name,
               entregaCC: dispatcher.cedula,
               estado: 'Pendiente',
+              entregaFirma: '',
+              recibeNombre: '',
+              recibeCC: '',
+              recibeFirma: ''
           };
           const remisionResult = await saveRemision(remisionData);
           if (remisionResult.id) {
@@ -152,12 +183,20 @@ export async function updateOrderStatus(
           }
       }
 
-      revalidatePath('/admin/elab/orders');
-      revalidatePath(`/admin/elab/orders/${id}`);
+      revalidatePath('/dashboard/admin/elab/orders');
+      revalidatePath(`/dashboard/admin/elab/orders/${id}`);
       
       return { success: true, remisionId: newRemisionId };
   } catch (error: any) {
       console.error("Error updating order status: ", error);
+      if (error.code === 'permission-denied') {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+              path: docRef.path,
+              operation: 'update',
+              requestResourceData: { status, reason },
+          }));
+          return { error: "Error de permisos al actualizar el pedido." };
+      }
       return { error: `Failed to update order status. Details: ${error.message}` };
   }
 }

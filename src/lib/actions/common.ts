@@ -10,7 +10,7 @@ import type { Firestore } from 'firebase/firestore';
  * This acts as a centralized point for accessing the database,
  * allowing for easier testing, mocking, or switching to a different DB client in the future.
  */
-export function getClientFirestore(): Firestore {
+export async function getClientFirestore(): Promise<Firestore> {
     return db;
 }
 
