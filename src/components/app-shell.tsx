@@ -7,7 +7,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { signOut } from 'firebase/auth';
 import { useToast } from "@/hooks/use-toast";
 import { 
-    LogOut, Loader2, Package, Truck, User as UserIcon, Users, Settings, Bell, Wrench, BookOpen, BarChart, ChevronDown, MessageSquare, ShoppingBag, ShoppingCart, KeyRound, FileBarChart, LandPlot, Building, DollarSign, ClipboardList, Recycle, Shield, ArrowLeftRight, PackagePlus, PackageMinus, BookCopy, Home } from 'lucide-react';
+    LogOut, Loader2, Package, Truck, User as UserIcon, Users, Settings, Bell, Wrench, BookOpen, BarChart, ChevronDown, MessageSquare, ShoppingBag, ShoppingCart, KeyRound, FileBarChart, LandPlot, Building, DollarSign, ClipboardList, Recycle, Shield, ArrowLeftRight, PackagePlus, PackageMinus, BookCopy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { useCart } from '@/context/cart-context';
@@ -15,18 +15,18 @@ import { Badge } from '@/components/ui/badge';
 import { getPendingOrdersCount, getUpcomingMaintenanceCount, getPendingRemisionesCount, getUserProfile } from '@/lib/actions';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from './ui/input';
-import { useAuth } from '@/hooks/use-auth';
 import { navConfig } from '@/lib/nav-config';
-import { Search, PanelLeft } from 'lucide-react';
+import { Sun, Moon, Search, PanelLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetTrigger } from './ui/sheet';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { ProfileDialog } from '@/components/profile-dialog';
 import { ScrollArea } from './ui/scroll-area';
 import * as CollapsiblePrimitive from "@radix-ui/react-collapsible"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
+import type { UserProfileData } from '@/lib/schema';
+import { useAuth } from '@/hooks/use-auth';
 import { ThemeToggle } from './theme-toggle';
-
 
 const ADMIN_EMAIL = 'fcarbal@mutualser.org';
 
@@ -37,7 +37,7 @@ const CollapsibleContent = CollapsiblePrimitive.CollapsibleContent
 const getInitials = (name?: string | null): string => {
     if (!name) return 'U';
     return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
-};
+  };
 
 const NotificationItem = ({ href, icon: Icon, text, count }: { href: string, icon: React.ElementType, text: string, count: number }) => {
   if (count === 0) return null;
@@ -132,11 +132,11 @@ const NavLink = ({ item, pathname, isCollapsed }: { item: any; pathname: string;
 };
 
 
-export function AppShell() {
+export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { toast } = useToast();
-  const { user, userProfile, logout } = useAuth();
+  const { user, userProfile, logout, auth } = useAuth();
   const { cartCount } = useCart();
   
   const [notificationCounts, setNotificationCounts] = useState({ pendingOrders: 0, upcomingMaintenance: 0, pendingRemisiones: 0 });
@@ -245,6 +245,7 @@ export function AppShell() {
   return (
     <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
       <TooltipProvider>
+          <div data-layout="grid">
             <header data-area="topbar">
               <div className="flex items-center gap-1 sm:gap-3">
                   <Sheet>
@@ -304,9 +305,13 @@ export function AppShell() {
             <aside data-area="sidebar" data-state={isSidebarCollapsed ? 'collapsed' : 'expanded'} className="hidden lg:flex">
               {sidebarContent}
             </aside>
-            <DialogContent className="max-w-4xl p-0">
-              {userProfile && <ProfileDialog user={userProfile} onClose={() => setIsProfileOpen(false)} />}
-            </DialogContent>
+            <main data-area="content" className="p-4 sm:p-6 lg:p-8">
+                {children}
+            </main>
+        </div>
+        <DialogContent className="max-w-4xl p-0">
+            {userProfile && <ProfileDialog user={userProfile} onClose={() => setIsProfileOpen(false)} />}
+        </DialogContent>
       </TooltipProvider>
     </Dialog>
   );

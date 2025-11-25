@@ -7,6 +7,7 @@ import { FirebaseProvider } from '@/firebase/provider';
 import { CartProvider } from '@/context/cart-context';
 import { ThemeProvider } from '@/components/theme-provider';
 import AppContent from './app-content';
+import { InventoryProvider } from '@/contexts/inventory-context';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -31,10 +32,12 @@ export default function RootLayout({
         >
           <FirebaseProvider>
             <AuthProvider>
-              <CartProvider>
-                <AppContent>{children}</AppContent>
-                <Toaster />
-              </CartProvider>
+              <InventoryProvider>
+                <CartProvider>
+                  <AppContent>{children}</AppContent>
+                  <Toaster />
+                </CartProvider>
+              </InventoryProvider>
             </AuthProvider>
           </FirebaseProvider>
         </ThemeProvider>

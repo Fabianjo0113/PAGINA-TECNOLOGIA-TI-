@@ -3,9 +3,7 @@
 import React, { useEffect, type ReactNode } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { useRouter } from 'next/navigation';
-import { AppShell } from '@/components/app-shell';
 import { Loader2 } from 'lucide-react';
-import { InventoryProvider } from '@/contexts/inventory-context';
 import './layout.css';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -28,13 +26,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     }
     
     return (
-        <InventoryProvider>
-             <div data-layout="grid">
-                <AppShell />
-                <main data-area="content" className="p-4 sm:p-6 lg:p-8">
-                  {children}
-                </main>
-            </div>
-        </InventoryProvider>
+        <>
+            {children}
+        </>
     );
 }
