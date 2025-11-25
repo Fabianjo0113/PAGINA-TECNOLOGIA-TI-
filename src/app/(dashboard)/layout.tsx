@@ -30,7 +30,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return (
         <InventoryProvider>
             <AppShell>
-                {children}
+                <main data-area="content" className="p-4 sm:p-6 lg:p-8">
+                  {children}
+                </main>
             </AppShell>
         </InventoryProvider>
     );
