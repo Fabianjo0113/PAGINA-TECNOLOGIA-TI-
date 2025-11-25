@@ -26,6 +26,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/t
 import { UserProfileData } from '@/lib/schema';
 import { useAuth } from '@/hooks/use-auth';
 import { ThemeToggle } from './theme-toggle';
+import { ProfileDialog } from '@/components/profile-dialog';
 
 const ADMIN_EMAIL = 'fcarbal@mutualser.org';
 
