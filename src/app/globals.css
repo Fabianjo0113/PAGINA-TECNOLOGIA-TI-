@@ -76,7 +76,7 @@
     --ring: 217.2 91.2% 59.8%;
 
     /* Custom Variables Dark */
-    --sidebar-background: 224 71% 4%;
+    --sidebar-background: 214 98% 47%; /* #0274ED - Kept same as light theme */
     --sidebar-foreground: 210 20% 88%;
     --sidebar-accent: 217.2 91.2% 59.8%;
     --sidebar-accent-foreground: 255 100% 100%;
