@@ -1,6 +1,7 @@
+
 "use client";
 
-import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import React, { useEffect, useState, useMemo, useCallback, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { signOut } from 'firebase/auth';
@@ -14,19 +15,18 @@ import { Badge } from '@/components/ui/badge';
 import { getPendingOrdersCount, getUpcomingMaintenanceCount, getPendingRemisionesCount, getUserProfile } from '@/lib/actions';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from './ui/input';
-import { useFirebaseAuth } from '@/lib/firebase';
+import { useAuth } from '@/hooks/use-auth';
 import { navConfig } from '@/lib/nav-config';
 import { Search, PanelLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetTrigger } from './ui/sheet';
-import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { ProfileDialog } from '@/components/profile-dialog';
 import { ScrollArea } from './ui/scroll-area';
 import * as CollapsiblePrimitive from "@radix-ui/react-collapsible"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
-import { UserProfileData } from '@/lib/schema';
-import { useAuth } from '@/hooks/use-auth';
 import { ThemeToggle } from './theme-toggle';
-import { ProfileDialog } from '@/components/profile-dialog';
+
 
 const ADMIN_EMAIL = 'fcarbal@mutualser.org';
 
@@ -37,7 +37,7 @@ const CollapsibleContent = CollapsiblePrimitive.CollapsibleContent
 const getInitials = (name?: string | null): string => {
     if (!name) return 'U';
     return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
-  };
+};
 
 const NotificationItem = ({ href, icon: Icon, text, count }: { href: string, icon: React.ElementType, text: string, count: number }) => {
   if (count === 0) return null;
@@ -91,7 +91,7 @@ const NavLink = ({ item, pathname, isCollapsed }: { item: any; pathname: string;
             <Tooltip>
                 <TooltipTrigger asChild>
                     <CollapsibleTrigger asChild>
-                        <button className={cn("flex items-center gap-3 p-2 rounded-lg w-full", isActive && "bg-sidebar-accent text-sidebar-accent-foreground", isCollapsed && "justify-center")}>
+                        <button className={cn("flex items-center gap-3 p-2 rounded-md w-full", isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-white/10", isCollapsed && "justify-center")}>
                            {content}
                         </button>
                     </CollapsibleTrigger>
@@ -120,7 +120,7 @@ const NavLink = ({ item, pathname, isCollapsed }: { item: any; pathname: string;
         <Tooltip>
             <TooltipTrigger asChild>
                 <Link href={item.href || '#'} passHref target={item.newTab ? '_blank' : '_self'}>
-                    <span className={cn("flex items-center gap-3 p-2 rounded-lg w-full", isActive && "bg-sidebar-accent text-sidebar-accent-foreground", isCollapsed && "justify-center")}>
+                    <span className={cn("flex items-center gap-3 p-2 rounded-md w-full", isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-white/10", isCollapsed && "justify-center")}>
                        {content}
                     </span>
                 </Link>
@@ -132,7 +132,7 @@ const NavLink = ({ item, pathname, isCollapsed }: { item: any; pathname: string;
 };
 
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { toast } = useToast();
@@ -150,8 +150,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (user.email?.trim().toLowerCase() === ADMIN_EMAIL) return 'admin';
     return userProfile?.role || 'usuario';
   }, [user, userProfile]);
-
-  const welcomeMessage = 'Hola,';
   
   const getFilteredItems = (items: typeof navConfig, term: string) => {
     const lowerCaseTerm = term.toLowerCase();
@@ -185,18 +183,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const sidebarContent = (
       <div className="flex flex-col h-full bg-sidebar-background text-sidebar-foreground">
            <div className={cn("p-4 flex items-center gap-4", isSidebarCollapsed && "justify-center p-2")}>
-                <button onClick={() => setIsProfileOpen(true)} className={cn("relative p-1 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-500 cursor-pointer transform transition-transform hover:scale-105 active:scale-110", isSidebarCollapsed ? "h-10 w-10" : "h-16 w-16")}>
-                    <div className="p-0.5 bg-sidebar rounded-full h-full w-full">
-                       <Avatar className={cn("h-full w-full")}>
+                <div className={cn("relative p-1 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-500 cursor-pointer transform transition-transform hover:scale-105 active:scale-110", isSidebarCollapsed ? "h-10 w-10" : "h-16 w-16")}>
+                    <div className="p-0.5 bg-sidebar-background rounded-full h-full w-full">
+                       <Avatar className={cn("h-full w-full cursor-pointer")} onClick={() => setIsProfileOpen(true)}>
                             <AvatarImage src={userProfile?.photoURL || user?.photoURL || undefined} />
                             <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
                         </Avatar>
                     </div>
-                </button>
+                </div>
                 <div className={cn("transition-opacity", isSidebarCollapsed && "opacity-0 hidden")}>
-                    <p className="text-xs text-white/80">{welcomeMessage}</p>
+                    <p className="text-xs text-sidebar-foreground/80">Bienvenido,</p>
                     <p className="text-sm font-semibold truncate text-white">{userProfile?.displayName}</p>
-                    <p className="text-xs truncate text-white/80 font-bold">{userRole?.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}</p>
                 </div>
             </div>
             <div className={cn("p-2", isSidebarCollapsed && "hidden")}>
@@ -204,7 +201,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input 
                         placeholder="Buscar en el menú..." 
-                        className="bg-background/80 h-8 pl-8 text-black"
+                        className="bg-card/80 h-8 pl-8 text-foreground"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
@@ -230,14 +227,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     </ul>
                 </nav>
             </ScrollArea>
-             <div className={cn("sidebar-footer mt-auto p-2 flex flex-col items-center justify-center text-center", isSidebarCollapsed && "p-2")}>
+             <div className={cn("sidebar-footer mt-auto p-4 flex flex-col items-center justify-center text-center", isSidebarCollapsed && "p-2")}>
                  <img
-                    src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png"
-                    alt="Logo Mutual SER"
-                    className={cn("w-auto transition-all duration-300", isSidebarCollapsed ? "h-10" : "h-16")}
+                    src="https://i.ibb.co/vCGfnpGW/Recurso-7.png"
+                    alt="Logo Gerencia de TI"
+                    className={cn("w-auto transition-all duration-300", isSidebarCollapsed ? "h-10" : "h-20")}
+                    data-ai-hint="logo company"
                 />
                  <div className={cn("text-[10px] text-white/60 mt-2", isSidebarCollapsed && "hidden")}>
                     <p>© 2025 Mutualser EPS.</p>
+                    <p>Todos los Derechos Reservados.</p>
                  </div>
              </div>
         </div>
@@ -246,29 +245,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
       <TooltipProvider>
-        <div data-layout="grid">
             <header data-area="topbar">
               <div className="flex items-center gap-1 sm:gap-3">
                   <Sheet>
                       <SheetTrigger asChild>
-                          <Button size="icon" variant="ghost" className="lg:hidden text-white">
+                          <Button size="icon" variant="ghost" className="lg:hidden">
                               <PanelLeft className="h-5 w-5" />
                               <span className="sr-only">Toggle Menu</span>
                           </Button>
                       </SheetTrigger>
-                      <SheetContent side="left" className="bg-sidebar p-0 w-[280px]">
+                      <SheetContent side="left" className="p-0 w-[280px]">
                         {sidebarContent}
                       </SheetContent>
                   </Sheet>
-                  <button className="toggle-btn hidden lg:block text-white" onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}>☰</button>
+                  <button className="toggle-btn hidden lg:block" onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}>
+                    <PanelLeft className="h-5 w-5" />
+                  </button>
               </div>
-              <img src="https://i.ibb.co/wFn3Lmb8/logo-mutualser-lineal.png" alt="Mutual SER Logo" className="h-10 sm:h-12 w-auto" />
-              <div className="flex items-center gap-1 text-white">
+              <img src="https://i.ibb.co/9v9b2v8/logo-mutualser-lineal.png" alt="Mutual SER Logo" className="h-8 sm:h-10 w-auto" />
+              <div className="flex items-center gap-1">
                   <ThemeToggle />
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="ghost" size="icon" className="relative h-10 w-10">
-                        <Bell className="h-6 w-6" />
+                        <Bell className="h-5 w-5" />
                         {isNotifLoading ? <Loader2 className="absolute top-1 right-1 h-4 w-4 animate-spin" /> :
                           (Object.values(notificationCounts).reduce((a, b) => a + b, 0)) > 0 &&
                           <Badge variant="destructive" className="absolute top-1 right-1 h-4 w-4 justify-center p-0 text-[10px]">
@@ -285,20 +285,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       <NotificationItem href="/remisiones/gestion" icon={Truck} text="Remisiones Pendientes" count={notificationCounts.pendingRemisiones} />
                     </DropdownMenuContent>
                   </DropdownMenu>
-                  <Button asChild variant="ghost" size="icon" className="relative h-10 w-10">
-                    <Link href="/cart">
-                      <ShoppingCart className="h-6 w-6" />
-                      {cartCount > 0 && (
-                        <Badge variant="destructive" className="absolute -top-1 -right-1 h-5 w-5 justify-center p-0 text-xs">
-                          {cartCount}
-                        </Badge>
-                      )}
-                    </Link>
-                  </Button>
                   <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="icon" className="h-10 w-10">
-                            <Settings className="h-6 w-6" />
+                            <Settings className="h-5 w-5" />
                           </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
@@ -314,11 +304,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <aside data-area="sidebar" data-state={isSidebarCollapsed ? 'collapsed' : 'expanded'} className="hidden lg:flex">
               {sidebarContent}
             </aside>
-            <main data-area="content" className="p-4 sm:p-6 lg:p-8">
-                  {children}
-            </main>
-        </div>
-        
+            {children}
         <DialogContent className="max-w-4xl p-0">
             {userProfile && <ProfileDialog user={userProfile} onClose={() => setIsProfileOpen(false)} />}
         </DialogContent>

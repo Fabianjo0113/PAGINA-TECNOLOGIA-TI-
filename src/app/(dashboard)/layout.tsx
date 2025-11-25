@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, type ReactNode } from 'react';
@@ -9,7 +10,7 @@ import { InventoryProvider } from '@/contexts/inventory-context';
 import './layout.css';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-    const { user, loading, logout } = useAuth();
+    const { user, loading } = useAuth();
     const router = useRouter();
 
     useEffect(() => {
@@ -17,7 +18,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         if (!user) {
             router.replace('/login');
         }
-    }, [user, loading, router, logout]);
+    }, [user, loading, router]);
     
     if (loading || !user) {
         return (
@@ -29,9 +30,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     
     return (
         <InventoryProvider>
-            <AppShell>
-                {children}
-            </AppShell>
+             <div data-layout="grid">
+                <AppShell>
+                    <main data-area="content" className="p-4 sm:p-6 lg:p-8">
+                      {children}
+                    </main>
+                </AppShell>
+            </div>
         </InventoryProvider>
     );
 }
+
