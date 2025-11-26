@@ -6,6 +6,7 @@ import React, { useState, useMemo } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { TutorialSchema, type TutorialData } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -17,22 +18,6 @@ import { saveTutorial } from '@/lib/actions';
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { QuillEditor } from '@/components/quill-editor';
-
-const TutorialStepSchema = z.object({
-  title: z.string().min(1, "El título del paso es requerido."),
-  content: z.string().min(1, "El contenido del paso es requerido."),
-  imageSrc: z.string().url("Debe ser una URL válida.").or(z.literal('')).optional(),
-});
-
-const TutorialSchema = z.object({
-  title: z.string().min(1, "El título es requerido."),
-  slug: z.string().min(1, "La URL (slug) es requerida.").regex(/^[a-z0-9-]+$/, "La URL solo puede contener letras minúsculas, números y guiones."),
-  description: z.string().min(1, "La descripción es requerida."),
-  steps: z.array(TutorialStepSchema).min(1, "Debe haber al menos una sección."),
-  notes: z.string().optional().default(''),
-});
-
-type TutorialData = z.infer<typeof TutorialSchema>;
 
 export default function CreateTutorialPage() {
     const { toast } = useToast();
@@ -72,7 +57,7 @@ export default function CreateTutorialPage() {
         const result = await saveTutorial(data);
         setIsLoading(false);
 
-        if (result.success && result.id) {
+        if (result.success && result.id && result.slug) {
             toast({
                 title: "Tutorial Guardado",
                 description: "El nuevo tutorial ha sido creado exitosamente.",
@@ -118,7 +103,7 @@ export default function CreateTutorialPage() {
                                         <div className="flex justify-between items-center">
                                             <FormField control={form.control} name={`steps.${index}.title`} render={({ field }) => (
                                                 <FormItem className="flex-grow">
-                                                    <FormControl><Input placeholder={`Paso ${index + 1}: Título`} {...field} className="text-lg font-semibold border-0 border-b-2 rounded-none px-0 focus-visible:ring-0 focus:border-primary" /></FormControl>
+                                                    <FormControl><Input placeholder={`Paso ${index + 1}: Título`} {...field} className="text-lg font-semibold border-0 border-b-2 rounded-none px-1 focus-visible:ring-0 focus:border-primary" /></FormControl>
                                                     <FormMessage />
                                                 </FormItem>
                                             )}/>

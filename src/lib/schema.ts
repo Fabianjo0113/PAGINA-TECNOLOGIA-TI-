@@ -335,7 +335,7 @@ export const ProductSchema = z.object({
   stock: z.coerce.number().int().min(0, { message: "El stock no puede ser negativo." }),
   category: z.string().optional().default(''),
   condition: z.enum(['Nuevo', 'Reacondicionado']).default('Nuevo'),
-  imageUrls: z.array(z.string().url({ message: "Debe ser una URL de imagen válida." })).optional().default([]),
+  imageUrls: z.array(z.string().url({ message: "Debe ser una URL de imagen válida." }).or(z.literal(''))).optional().default([]),
   createdAt: z.union([z.date(), z.string()]).optional(),
   codigo: z.string().optional(),
   servitag: z.string().optional().default(''),

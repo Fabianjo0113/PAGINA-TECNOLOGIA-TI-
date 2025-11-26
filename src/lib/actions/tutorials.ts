@@ -8,22 +8,32 @@ import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 
 /**
- * Saves a new tutorial to Firestore.
+ * Saves a new or updates an existing tutorial in Firestore.
  * @param {TutorialData} data - The tutorial data to save.
+ * @param {string} [id] - The ID of the tutorial to update. If not provided, a new tutorial is created.
  * @returns {Promise<{ success: boolean; id?: string; slug?: string; error?: string; issues?: ZodIssue[] }>} An object indicating success or failure.
  */
-export async function saveTutorial(data: TutorialData): Promise<{ success: boolean; id?: string; slug?: string; error?: string; issues?: ZodIssue[] }> {
+export async function saveTutorial(data: TutorialData, id?: string): Promise<{ success: boolean; id?: string; slug?: string; error?: string; issues?: ZodIssue[] }> {
     const validation = TutorialSchema.safeParse(data);
     if (!validation.success) {
         return { success: false, error: "Validation failed", issues: validation.error.issues };
     }
 
     try {
-        const payload = { ...validation.data, createdAt: Timestamp.now() };
-        const docRef = await addDoc(collection(db, 'tutorials'), payload);
+        let docId = id;
+        const payload = { ...validation.data };
+
+        if (docId) {
+            const docRef = doc(db, 'tutorials', docId);
+            await updateDoc(docRef, { ...payload, updatedAt: Timestamp.now() });
+        } else {
+            const docRef = await addDoc(collection(db, 'tutorials'), { ...payload, createdAt: Timestamp.now() });
+            docId = docRef.id;
+        }
+
         revalidatePath('/tutoriales');
         revalidatePath(`/tutoriales/${data.slug}`);
-        return { success: true, id: docRef.id, slug: data.slug };
+        return { success: true, id: docId, slug: data.slug };
     } catch (error: any) {
         return { success: false, error: `Failed to save tutorial. Details: ${error.message}` };
     }
