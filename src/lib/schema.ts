@@ -692,4 +692,17 @@ export const UserCourseProgressSchema = z.object({
 });
 export type UserCourseProgressData = z.infer<typeof UserCourseProgressSchema>;
 
-    
+export const PresentationSectionSchema = z.object({
+  title: z.string().min(1, "El título de la sección es requerido."),
+  content: z.string().min(1, "El contenido de la sección es requerido."),
+});
+
+export const PresentationSchema = z.object({
+  id: z.string().optional(),
+  title: z.string().min(1, "El título es requerido."),
+  slug: z.string().min(1, "La URL (slug) es requerida."),
+  description: z.string().min(1, "La descripción es requerida."),
+  sections: z.array(PresentationSectionSchema).min(1, "Debe haber al menos una sección."),
+  createdAt: z.union([z.date(), z.string()]).optional(),
+});
+export type PresentationData = z.infer<typeof PresentationSchema>;

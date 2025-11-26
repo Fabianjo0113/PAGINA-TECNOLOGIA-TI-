@@ -14,7 +14,7 @@ import { Loader2, Save, PlusCircle, Trash2, ArrowLeft, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { savePresentation } from '@/lib/actions';
 import { PageHeader } from '@/components/page-header';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { QuillEditor } from '@/components/quill-editor';
 
 const PresentationSectionSchema = z.object({
