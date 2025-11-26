@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/page-header";
 
 const sections = [
     {
+        id: "introduccion",
         title: "Introducción y Visión General",
         icon: Workflow,
         content: [
@@ -17,6 +18,7 @@ const sections = [
         ]
     },
     {
+        id: "actas",
         title: "Sub-módulo de Actas: El Registro de la Verdad",
         icon: FileText,
         content: [
@@ -27,6 +29,7 @@ const sections = [
         ]
     },
     {
+        id: "remisiones",
         title: "Sub-módulo de Remisiones: Trazabilidad en Movimiento",
         icon: Truck,
         content: [
@@ -36,6 +39,7 @@ const sections = [
         ]
     },
     {
+        id: "viaticos",
         title: "Sub-módulo de Viáticos: Gestión Eficiente de Desplazamientos",
         icon: Plane,
         content: [
@@ -45,6 +49,7 @@ const sections = [
         ]
     },
     {
+        id: "prestamos",
         title: "Sub-módulo de Préstamo de Equipos: Control sobre Activos Temporales",
         icon: Package,
         content: [
@@ -54,6 +59,7 @@ const sections = [
         ]
     },
     {
+        id: "conclusion",
         title: "Conclusión: Un Ecosistema Integrado",
         content: [
             "El módulo de Gestión y Soporte no es una colección de herramientas aisladas, sino un <strong>ecosistema interconectado</strong>.",
@@ -62,6 +68,17 @@ const sections = [
         ]
     }
 ];
+
+const getIconForSection = (sectionId: string) => {
+    switch (sectionId) {
+        case 'introduccion': return <Workflow className="h-6 w-6" />;
+        case 'actas': return <FileText className="h-6 w-6" />;
+        case 'remisiones': return <Truck className="h-6 w-6" />;
+        case 'viaticos': return <Plane className="h-6 w-6" />;
+        case 'prestamos': return <Package className="h-6 w-6" />;
+        default: return <CheckCircle className="h-6 w-6" />;
+    }
+}
 
 export default function AuxiliaresPresentationPage() {
     return (
@@ -78,13 +95,12 @@ export default function AuxiliaresPresentationPage() {
             </PageHeader>
 
             {sections.map((section, index) => {
-                const Icon = section.icon;
                 return (
                     <Card key={index}>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-3 text-xl">
                                 <div className="bg-primary/10 text-primary p-2 rounded-lg">
-                                    <Icon className="h-6 w-6" />
+                                    {getIconForSection(section.id)}
                                 </div>
                                 {section.title}
                             </CardTitle>
@@ -103,3 +119,5 @@ export default function AuxiliaresPresentationPage() {
         </div>
     );
 }
+
+    
