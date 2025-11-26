@@ -1,217 +1,83 @@
+
 "use client";
 
-import 'react-quill/dist/quill.snow.css';
-import React, { useState, useEffect, useMemo } from 'react';
-import { useForm, useFieldArray } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import React from 'react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { useToast } from "@/hooks/use-toast";
-import { Loader2, Save, PlusCircle, Trash2, ArrowLeft, Edit } from 'lucide-react';
-import { useRouter, useParams } from 'next/navigation';
-import { getPresentationBySlug, savePresentation, getUserProfile } from '@/lib/actions';
+import Link from "next/link";
+import { ArrowLeft, Workflow, BookOpen, CheckCircle, Brain, AlertTriangle, Cloud, Settings, Award, Search, FileSignature, ShoppingCart, Truck, Package } from 'lucide-react';
 import { PageHeader } from '@/components/page-header';
-import Link from 'next/link';
-import { Switch } from '@/components/ui/switch';
-import { useAuth } from '@/hooks/use-auth';
-import { QuillEditor } from '@/components/quill-editor';
-import { Label } from '@/components/ui/label';
 
-const PresentationSectionSchema = z.object({
-  title: z.string().min(1, "El título de la sección es requerido."),
-  content: z.string().min(1, "El contenido de la sección es requerido."),
-});
-
-const PresentationSchema = z.object({
-  title: z.string().min(1, "El título es requerido."),
-  slug: z.string().min(1, "La URL (slug) es requerida."),
-  description: z.string().min(1, "La descripción es requerida."),
-  sections: z.array(PresentationSectionSchema).min(1, "Debe haber al menos una sección."),
-});
-
-type PresentationData = z.infer<typeof PresentationSchema>;
-
-export default function PresentationPage() {
-    const { toast } = useToast();
-    const router = useRouter();
-    const params = useParams<{ slug: string }>();
-    const [presentationId, setPresentationId] = useState<string | null>(null);
-    const [isLoading, setIsLoading] = useState(false);
-    const [isDataLoading, setIsDataLoading] = useState(true);
-    const [isEditMode, setIsEditMode] = useState(false);
-    const { user } = useAuth();
-    const [isAdmin, setIsAdmin] = useState(false);
-
-    const form = useForm<PresentationData>({
-        resolver: zodResolver(PresentationSchema),
-    });
-
-    const { control, reset, setValue } = form;
-    const { fields, append, remove } = useFieldArray({
-        control,
-        name: "sections"
-    });
-    
-     useEffect(() => {
-        const checkAdmin = async () => {
-            if (user) {
-                const profile = await getUserProfile(user.uid);
-                setIsAdmin(profile?.role === 'admin');
-            }
-        };
-        checkAdmin();
-    }, [user]);
-
-    useEffect(() => {
-        async function fetchPresentation() {
-            setIsDataLoading(true);
-            const data = await getPresentationBySlug(params.slug as string);
-            if (!data) {
-                toast({
-                    title: "Presentación no encontrada",
-                    description: "No se pudo encontrar la presentación que buscas.",
-                    variant: "destructive",
-                });
-                router.push('/presentacion');
-                return;
-            }
-            reset(data);
-            setPresentationId(data.id);
-            setIsDataLoading(false);
-        }
-        fetchPresentation();
-    }, [params.slug, reset, router, toast]);
-
-    const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const title = e.target.value;
-        setValue('title', title);
-        const slug = title.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
-        setValue('slug', slug);
-    };
-
-    const onSubmit = async (data: PresentationData) => {
-        if (!presentationId) return;
-        setIsLoading(true);
-        const result = await savePresentation(data, presentationId);
-        setIsLoading(false);
-
-        if (result.success) {
-            toast({ title: "Presentación Actualizada", description: "Los cambios han sido guardados." });
-            setIsEditMode(false);
-            if (data.slug !== params.slug) {
-                router.replace(`/presentacion/${data.slug}`);
-            }
-        } else {
-            toast({ title: "Error al Guardar", description: result.error || "No se pudo guardar la presentación.", variant: "destructive" });
-        }
-    };
-
-    const quillModules = useMemo(() => ({
-        toolbar: [
-            [{ 'header': [1, 2, 3, false] }],
-            ['bold', 'italic', 'underline', 'strike', 'blockquote'],
-            [{'list': 'ordered'}, {'list': 'bullet'}, {'indent': '-1'}, {'indent': '+1'}],
-            ['link', 'image'],
-            [{ 'color': [] }, { 'background': [] }],
-            ['clean']
-        ],
-    }), []);
-
-    if (isDataLoading) {
-        return <div className="flex justify-center items-center h-64"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+// Define sections data locally
+const sections = [
+    {
+      id: 'intro',
+      icon: BookOpen,
+      title: 'Introducción al Portal de Soporte',
+      content: '<h2>¡Bienvenido al equipo de TI!</h2><p>Este portal es tu herramienta central para gestionar todas las actividades de soporte. Desde aquí, podrás registrar mantenimientos, solicitar préstamos de equipos, gestionar viáticos y mucho más. Esta guía te orientará en el flujo de trabajo principal: la creación de <b>Actas de Mantenimiento Preventivo</b> y su impacto en el inventario.</p>'
+    },
+    {
+      id: 'workflow',
+      icon: Workflow,
+      title: 'Flujo de Trabajo General del Auxiliar de TI',
+      content: '<h3>El ciclo de vida del soporte técnico se puede resumir en los siguientes pasos:</h3><ol><li><b>Programación:</b> Consulta el cronograma de mantenimientos en la sección de <b>Inventario General TI</b> para ver las tareas asignadas por municipio y fecha.</li><li><b>Ejecución y Registro:</b> Al realizar un mantenimiento, crea una nueva <b>Acta de Mantenimiento Preventivo</b>.</li><li><b>Búsqueda de Datos:</b> Es <b>CRUCIAL</b> buscar primero el equipo por la <b>cédula del usuario</b> o el <b>serial del equipo</b>. Esto precarga la información y evita duplicar registros en el inventario.</li><li><b>Creación del Acta:</b> Completa todos los checklists, observaciones y recolecta las firmas digitales directamente en el formulario.</li><li><b>Finalización:</b> Al guardar el acta como "Finalizada", el sistema actualiza automáticamente el inventario, registrando la fecha del último mantenimiento.</li><li><b>Gestión Adicional:</b> Utiliza los módulos de <b>Préstamos</b>, <b>Remisiones</b> y <b>e-lab</b> según sea necesario para tu trabajo diario.</li></ol>'
+    },
+    {
+      id: 'step1',
+      icon: Search,
+      title: 'Paso 1: Consultar el Cronograma',
+      content: '<p>Antes de iniciar tu jornada, dirígete a <b>Activos y Adquisiciones > Inventario TI > Inventario General</b>. Dentro de esta página, encontrarás la pestaña <b>"Cronograma de Mantenimiento"</b>. Filtra por mes y regional para visualizar las tareas de mantenimiento preventivo que han sido programadas. Esto te permitirá planificar tu ruta y actividades del día.</p>'
+    },
+    {
+      id: 'step2',
+      icon: FileSignature,
+      title: 'Paso 2: Crear el Acta de Mantenimiento',
+      content: '<p>Una vez en el sitio, ve a <b>Gestión y Soporte > Actas > Nueva Acta en Blanco</b>. Aquí es donde registrarás toda la actividad.</p><h3>La Clave: Buscar Antes de Crear</h3><p>Para mantener la integridad de nuestro inventario, el primer paso dentro del formulario es siempre buscar la información existente:</p><ul><li><b>Buscar por Cédula:</b> Es la opción preferida. Ingresa la cédula del usuario y el sistema buscará en el inventario el equipo principal asignado a esa persona. Si lo encuentra, todos los datos del usuario y del equipo se cargarán automáticamente en el acta.</li><li><b>Buscar por Serial:</b> Si no encuentras al usuario por cédula, puedes buscar directamente por el número de serie del equipo principal (portátil o de escritorio). Esto también cargará la información del acta más reciente asociada a ese serial.</li></ul><p><b>¿Por qué es tan importante?</b> Al cargar los datos existentes, nos aseguramos de que el mantenimiento se asocie al activo correcto en el inventario, evitando la creación de registros duplicados.</p>'
+    },
+    {
+      id: 'step3',
+      icon: CheckCircle,
+      title: 'Paso 3: Completar y Finalizar el Acta',
+      content: '<p>Con la información precargada, procede a completar los checklists, añadir observaciones detalladas sobre el estado del equipo y cualquier novedad encontrada. Finalmente, recolecta las firmas digitales tanto tuya como del usuario.</p><p>Al presionar <b>"Guardar y Finalizar"</b>, no solo almacenas el acta, sino que también actualizas el registro del equipo en el <b>Inventario General TI</b>, actualizando campos como "último escaneo" o "último login", lo que nos da una trazabilidad completa del ciclo de vida del activo.</p>'
+    },
+    {
+      id: 'tools',
+      icon: Settings,
+      title: 'Otras Herramientas a tu Disposición',
+      content: '<h3>Tienda e-lab</h3><p>Si durante un mantenimiento detectas que necesitas un repuesto (como un disco duro, memoria RAM, etc.), puedes solicitarlo a través de la <b>Tienda e-lab</b>. Crea un pedido y regístralo con un número de caso de Zonatic para seguimiento.</p><h3>Remisiones y Préstamos</h3><p>Utiliza los módulos de <b>Remisiones</b> para documentar el traslado de equipos entre sedes y el de <b>Préstamos</b> para formalizar la entrega temporal de equipos a los usuarios.</p><p>Dominar este flujo de trabajo es esencial para garantizar la eficiencia, la precisión del inventario y la calidad del servicio que ofrecemos.</p>'
     }
+  ];
+  
 
+export default function AuxiliaresPresentationPage() {
     return (
         <div className="w-full space-y-6">
-            <PageHeader title={form.getValues('title')} description={form.getValues('description')} />
-            <div className="flex justify-between items-center">
-                <div className="flex items-center gap-4">
-                    {isAdmin && (
-                        <div className="flex items-center space-x-2">
-                            <Switch id="edit-mode" checked={isEditMode} onCheckedChange={setIsEditMode} />
-                            <Label htmlFor="edit-mode">Modo Edición</Label>
-                        </div>
-                    )}
-                </div>
-                <Button asChild variant="outline"><Link href="/presentacion"><ArrowLeft className="mr-2 h-4 w-4" /> Volver</Link></Button>
-            </div>
+            <PageHeader 
+                title="Informe Integral: Módulo de Gestión y Soporte"
+                description="Guía completa sobre los flujos de trabajo de Actas, Remisiones, Préstamos y Viáticos."
+            >
+                <Button asChild variant="outline">
+                    <Link href="/presentacion">
+                        <ArrowLeft className="mr-2 h-4 w-4" /> Volver
+                    </Link>
+                </Button>
+            </PageHeader>
             
-            <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                    {isEditMode && (
-                      <div className="p-4 border rounded-lg bg-muted/50 space-y-4">
-                        <h3 className="text-lg font-semibold">Editar Información Principal</h3>
-                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                             <FormField control={control} name="title" render={({ field }) => (
-                                <FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} onChange={handleTitleChange} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                            <FormField control={control} name="slug" render={({ field }) => (
-                                <FormItem><FormLabel>URL (Slug)</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                         </div>
-                        <FormField control={control} name="description" render={({ field }) => (
-                            <FormItem><FormLabel>Descripción</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
-                        )} />
-                      </div>
-                    )}
-
-                    <div className="space-y-4">
-                        {fields.map((field, index) => (
-                             <div key={field.id} className="border p-4 rounded-lg space-y-3 relative bg-card">
-                                {isEditMode && <Button type="button" variant="destructive" size="icon" className="absolute top-2 right-2 h-7 w-7" onClick={() => remove(index)}><Trash2 className="h-4 w-4"/></Button>}
-                                {isEditMode ? (
-                                     <FormField control={control} name={`sections.${index}.title`} render={({ field }) => (
-                                        <FormItem><FormLabel>Título de la Sección</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                                    )}/>
-                                ) : (
-                                    <h2 className="text-2xl font-bold border-b pb-2">{form.getValues(`sections.${index}.title`)}</h2>
-                                )}
-                                
-                                {isEditMode ? (
-                                     <FormField
-                                        control={form.control}
-                                        name={`sections.${index}.content`}
-                                        render={({ field }) => (
-                                            <FormItem>
-                                                <FormLabel>Contenido</FormLabel>
-                                                <FormControl>
-                                                    <QuillEditor
-                                                        theme="snow"
-                                                        value={field.value}
-                                                        onChange={field.onChange}
-                                                        modules={quillModules}
-                                                        className="bg-background"
-                                                    />
-                                                </FormControl>
-                                                <FormMessage />
-                                            </FormItem>
-                                        )}
-                                    />
-                                ) : (
-                                    <div className="prose dark:prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: form.getValues(`sections.${index}.content`) }} />
-                                )}
-                            </div>
-                        ))}
-                         {isEditMode && (
-                            <Button type="button" variant="outline" onClick={() => append({ title: `Nueva Sección ${fields.length + 1}`, content: '' })}>
-                                <PlusCircle className="mr-2 h-4 w-4" /> Añadir Sección
-                            </Button>
-                         )}
-                    </div>
-
-                    {isEditMode && (
-                        <div className="flex justify-end">
-                             <Button type="submit" disabled={isLoading} size="lg">
-                                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                                 Guardar Cambios
-                            </Button>
-                        </div>
-                    )}
-                </form>
-            </Form>
+            <div className="space-y-4">
+                {sections.map(section => (
+                    <Card key={section.id}>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-3 text-xl">
+                                <section.icon className="h-6 w-6 text-primary" />
+                                {section.title}
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="prose prose-sm dark:prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: section.content }} />
+                        </CardContent>
+                    </Card>
+                ))}
+            </div>
         </div>
     );
 }
