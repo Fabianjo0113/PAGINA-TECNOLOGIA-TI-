@@ -92,9 +92,9 @@ export const navConfig = [
             { href: '/curso-induccion', label: 'Curso de Inducción', icon: BookOpen },
             { href: '/tutoriales', label: 'Tutoriales', icon: Video },
             { href: '/knowledge-base', label: 'Soporte con IA', icon: Bot },
-            { href: '/documentacion', label: 'Documentación Técnica', icon: FileText },
             { href: '/presentacion', label: 'Presentaciones', icon: Presentation },
             { href: '/presentacion/migracion-firebase', label: 'Análisis Tecnológico', icon: FileText },
+            { href: '/presentacion/auxiliares', label: 'Guía para Auxiliares', icon: Users },
         ]
     },
     {
