@@ -4,7 +4,7 @@ export const defaultPresentations = [
         id: 'remisiones', 
         title: 'Informe: Módulo de Remisiones', 
         slug: 'remisiones', 
-        description: 'Formaliza y documenta el traslado de equipos entre sedes.',
+        description: 'Formaliza y documenta el traslado de equipos entre sedes y bodegas.',
         sections: [
             {
                 title: 'Justificación y Propósito',
@@ -102,9 +102,9 @@ export const defaultPresentations = [
     },
     { 
         id: 'auxiliares', 
-        title: 'Presentación para Auxiliares de TI', 
+        title: 'Informe Integral: Módulo de Gestión y Soporte', 
         slug: 'auxiliares', 
-        description: 'Guía sobre el flujo de trabajo de mantenimiento y gestión de actas.',
+        description: 'Guía completa sobre los flujos de trabajo de Actas, Remisiones, Préstamos y Viáticos.',
         sections: [
             {
                 title: 'Introducción al Portal de Soporte',
