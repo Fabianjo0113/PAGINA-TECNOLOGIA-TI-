@@ -4,66 +4,62 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle, Workflow, FileText, Truck, Plane, Package } from 'lucide-react';
 import { PageHeader } from "@/components/page-header";
 
 const sections = [
     {
-        title: "Introducción al Portal de Soporte",
+        title: "Introducción y Visión General",
+        icon: Workflow,
         content: [
-            "¡Bienvenido al equipo de TI! Este portal es tu herramienta central para gestionar todas las actividades de soporte.",
-            "Desde aquí, podrás registrar mantenimientos, solicitar préstamos de equipos, gestionar viáticos y mucho más.",
-            "Esta guía te orientará en el flujo de trabajo principal: la creación de <strong>Actas de Mantenimiento Preventivo</strong> y su impacto en el inventario."
+            "El módulo de <strong>Gestión y Soporte</strong> es el corazón operativo del portal, diseñado para estandarizar, digitalizar y automatizar los procesos clave del departamento de TI.",
+            "Su objetivo es proporcionar una plataforma unificada para garantizar la <strong>trazabilidad</strong> de los activos, la <strong>eficiencia</strong> en los servicios y la <strong>integridad</strong> de la información.",
+            "Este sistema integra cuatro pilares fundamentales: <strong>Actas</strong>, <strong>Remisiones</strong>, <strong>Viáticos</strong> y <strong>Préstamo de Equipos</strong>, cada uno diseñado para resolver desafíos específicos y trabajar en conjunto."
         ]
     },
     {
-        title: "Flujo de Trabajo General del Auxiliar de TI",
+        title: "Sub-módulo de Actas: El Registro de la Verdad",
+        icon: FileText,
         content: [
-            "<strong>Programación:</strong> Consulta el cronograma en <strong>Inventario General TI</strong> para ver las tareas asignadas.",
-            "<strong>Ejecución y Registro:</strong> Al realizar un mantenimiento, crea una nueva <strong>Acta de Mantenimiento Preventivo</strong>.",
-            "<strong>Búsqueda de Datos:</strong> Es <strong>CRUCIAL</strong> buscar primero el equipo por la <strong>cédula del usuario</strong> o el <strong>serial del equipo</strong>. Esto precarga la información y evita duplicar registros en el inventario.",
-            "<strong>Creación del Acta:</strong> Completa todos los checklists, observaciones y recolecta las firmas digitales directamente en el formulario.",
-            "<strong>Finalización:</strong> Al guardar el acta como \"Finalizada\", el sistema actualiza automáticamente el inventario, registrando la fecha del último mantenimiento.",
-            "<strong>Gestión Adicional:</strong> Utiliza los módulos de <strong>Préstamos</strong>, <strong>Remisiones</strong> y <strong>Tienda e-lab</strong> según sea necesario para tu trabajo diario."
+            "<strong>Propósito:</strong> Documentar formalmente toda intervención técnica sobre los activos tecnológicos, sirviendo como registro histórico y legal del estado y mantenimiento de los equipos.",
+            "<strong>Componentes Clave:</strong><ul><li><b>Acta de Mantenimiento Preventivo:</b> El flujo principal. Documenta limpiezas, verificaciones y optimizaciones programadas. Es crucial para el ciclo de vida del inventario.</li><li><b>Acta de Entrega/Retiro:</b> Formaliza la asignación o devolución de equipos a un colaborador, actualizando la responsabilidad sobre el activo.</li><li><b>Informe Técnico:</b> Utilizado para diagnósticos de fallos o daños, detallando la causa y la acción recomendada.</li></ul>",
+            "<strong>Flujo de Trabajo (Mantenimiento):</strong><ol><li><b>Consulta:</b> El técnico busca el equipo en el inventario por cédula o serial para precargar datos.</li><li><b>Registro:</b> Se completan los checklists de hardware, software y conectividad.</li><li><b>Novedades:</b> Se documenta cualquier anomalía o cambio de componente.</li><li><b>Firmas:</b> El técnico y el usuario firman digitalmente, dando conformidad al servicio.</li><li><b>Finalización:</b> Al guardar como 'Finalizada', el acta actualiza automáticamente la fecha de último mantenimiento en el inventario central.</li></ol>",
+            "<strong>Impacto en Inventario:</strong> Este es el punto de integración más importante. Un acta finalizada garantiza que el inventario refleje con precisión cuándo y cómo se atendió un equipo, facilitando la programación futura y la auditoría."
         ]
     },
     {
-        title: "Paso 1: Consultar el Cronograma",
+        title: "Sub-módulo de Remisiones: Trazabilidad en Movimiento",
+        icon: Truck,
         content: [
-            "Antes de iniciar tu jornada, dirígete a <strong>Activos y Adquisiciones > Inventario General TI</strong>.",
-            "Dentro de esta página, encontrarás la pestaña <strong>\"Cronograma de Mantenimiento\"</strong>.",
-            "Filtra por mes y regional para visualizar las tareas de mantenimiento preventivo que han sido programadas. Esto te permitirá planificar tu ruta y actividades del día."
+            "<strong>Propósito:</strong> Eliminar la informalidad en el traslado de equipos entre sedes, bodegas o para envío a proveedores. Cada movimiento queda registrado, asignando responsabilidad durante el tránsito.",
+            "<strong>Flujo de Proceso:</strong><ol><li><b>Creación:</b> El despachador (ej. administrador de inventario) crea una guía detallando origen, destino y cada elemento (serial, descripción).</li><li><b>Firma de Envío:</b> El despachador firma digitalmente, confirmando qué está enviando.</li><li><b>Tránsito:</b> La remisión queda en estado 'Pendiente'.</li><li><b>Confirmación de Recepción:</b> La persona en el destino verifica los elementos y firma digitalmente para confirmar la recepción.</li><li><b>Cierre:</b> El estado cambia a 'Recibido', cerrando el ciclo de transferencia y actualizando la ubicación o estado del activo si es necesario.</li></ol>",
+            "<strong>Integración:</strong> El módulo de devoluciones a proveedor en la sección de inventario genera automáticamente una remisión precargada para formalizar la salida de la mercancía de la bodega."
         ]
     },
     {
-        title: "Paso 2: Crear el Acta de Mantenimiento",
+        title: "Sub-módulo de Viáticos: Gestión Eficiente de Desplazamientos",
+        icon: Plane,
         content: [
-            "Una vez en el sitio, ve a <strong>Gestión y Soporte > Actas > Nueva Acta en Blanco</strong>. Aquí es donde registrarás toda la actividad.",
-            "<h3>La Clave: Buscar Antes de Crear</h3>",
-            "Para mantener la integridad de nuestro inventario, el primer paso dentro del formulario es siempre buscar la información existente:",
-            "<ul><li><strong>Buscar por Cédula:</strong> Es la opción preferida. Ingresa la cédula del usuario y el sistema buscará en el inventario el equipo principal asignado a esa persona. Si lo encuentra, todos los datos se cargarán automáticamente.</li><li><strong>Buscar por Serial:</strong> Si no encuentras al usuario por cédula, puedes buscar directamente por el número de serie del equipo principal. Esto también cargará la información del acta más reciente asociada a ese serial.</li></ul>",
-            "<b>¿Por qué es tan importante?</b> Al cargar los datos existentes, nos aseguramos de que el mantenimiento se asocie al activo correcto en el inventario, evitando la creación de registros duplicados."
+            "<strong>Propósito:</strong> Digitalizar y agilizar el proceso de solicitud, aprobación y legalización de viáticos para el personal que requiere desplazarse por motivos laborales.",
+            "<strong>Flujo de Proceso:</strong><ol><li><b>Solicitud:</b> El colaborador completa un formulario detallando el itinerario (origen, destino, fechas) y el motivo del viaje. El sistema, basado en la 'Tabla de Viáticos', calcula automáticamente los costos de transporte, alimentación y hospedaje.</li><li><b>Aprobación de Líder:</b> La solicitud pasa al superior inmediato, quien la revisa y puede aprobarla o rechazarla con observaciones.</li><li><b>Gestión Financiera:</b> Una vez aprobada por el líder, la solicitud llega al área financiera para la gestión del pago.</li><li><b>Legalización:</b> (Futura implementación) El colaborador adjuntará los soportes correspondientes para legalizar los gastos.</li></ol>",
+            "<strong>Inteligencia del Módulo:</strong> La 'Tabla de Viáticos' es el cerebro de este sistema. Es una matriz de tarifas preconfigurada que asegura cálculos estandarizados y justos, eliminando la discrecionalidad y acelerando el proceso."
         ]
     },
     {
-        title: "Paso 3: Completar y Finalizar el Acta",
+        title: "Sub-módulo de Préstamo de Equipos: Control sobre Activos Temporales",
+        icon: Package,
         content: [
-            "Con la información precargada, procede a completar los checklists, añadir observaciones detalladas sobre el estado del equipo y cualquier novedad encontrada.",
-            "Finalmente, recolecta las firmas digitales tanto tuya como del usuario.",
-            "Al presionar <strong>\"Guardar y Finalizar\"</strong>, no solo almacenas el acta, sino que también actualizas el registro del equipo en el <strong>Inventario General TI</strong>, actualizando campos como \"último escaneo\", lo que nos da una trazabilidad completa del ciclo de vida del activo."
+            "<strong>Propósito:</strong> Formalizar y rastrear el préstamo temporal de equipos (portátiles, proyectores, etc.) para eventos, viajes o como solución provisional mientras se repara un equipo principal.",
+            "<strong>Flujo de Proceso:</strong><ol><li><b>Solicitud:</b> Un colaborador solicita uno o más tipos de equipos para un período definido, justificando el motivo.</li><li><b>Aprobación:</b> Un administrador de TI revisa la solicitud y la disponibilidad de equipos.</li><li><b>Entrega:</b> Al entregar los equipos, se registran los seriales específicos y ambas partes (quien entrega y quien recibe) firman digitalmente. El estado cambia a 'Entregado'.</li><li><b>Seguimiento:</b> El sistema permite visualizar en un calendario los préstamos activos y las fechas de devolución pendientes.</li><li><b>Devolución:</b> Al retornar el equipo, un técnico verifica su estado, anota observaciones si es necesario y ambas partes firman nuevamente. El estado cambia a 'Devuelto', liberando el equipo en el inventario.</li></ol>",
+            "<strong>Beneficio Clave:</strong> Reduce el riesgo de pérdida de activos y asegura que siempre se sepa quién es responsable de un equipo en un momento dado."
         ]
     },
     {
-        title: "Herramientas Adicionales a tu Disposición",
+        title: "Conclusión: Un Ecosistema Integrado",
         content: [
-            "<h3>Tienda e-lab</h3><p>Si durante un mantenimiento detectas que necesitas un repuesto (como un disco duro, memoria RAM, etc.), puedes solicitarlo a través de la <strong>Tienda e-lab</strong>. Crea un pedido y regístralo con un número de caso de Zonatic para seguimiento.</p>",
-            "<h3>Remisiones y Préstamos</h3><p>Utiliza los módulos de <strong>Remisiones</strong> para documentar el traslado de equipos entre sedes y el de <strong>Préstamos</strong> para formalizar la entrega temporal de equipos a los usuarios.</p>"
-        ]
-    },
-    {
-        title: "Conclusión",
-        content: [
-            "Dominar este flujo de trabajo es esencial para garantizar la <strong>eficiencia</strong>, la <strong>precisión del inventario</strong> y la <strong>calidad del servicio</strong> que ofrecemos como equipo de Tecnología de la Información."
+            "El módulo de Gestión y Soporte no es una colección de herramientas aisladas, sino un <strong>ecosistema interconectado</strong>.",
+            "Un acta de mantenimiento puede generar una solicitud de repuestos en <strong>e-lab</strong>. Una devolución a proveedor en <strong>inventario</strong> crea una <strong>Remisión</strong>. Una necesidad de desplazamiento para soporte en sitio genera una solicitud de <strong>Viáticos</strong>.",
+            "Dominar este flujo de trabajo es fundamental para cualquier miembro del equipo de TI. Garantiza la <strong>calidad del servicio</strong>, la <strong>precisión de los datos</strong> para la toma de decisiones y, en última instancia, la <strong>eficiencia y profesionalismo</strong> del departamento de Tecnología."
         ]
     }
 ];
@@ -72,8 +68,8 @@ export default function AuxiliaresPresentationPage() {
     return (
         <div className="w-full space-y-6">
             <PageHeader 
-                title="Guía de Capacitación para Auxiliares de TI" 
-                description="Un recorrido por el flujo de trabajo esencial en el Portal de Soporte."
+                title="Informe Integral: Módulo de Gestión y Soporte" 
+                description="Un análisis profundo de los flujos de trabajo, integraciones y propósito de las herramientas operativas clave del portal."
             >
                  <Button asChild variant="outline">
                     <Link href="/presentacion">
@@ -85,9 +81,14 @@ export default function AuxiliaresPresentationPage() {
             {sections.map((section, index) => (
                 <Card key={index}>
                     <CardHeader>
-                        <CardTitle>{section.title}</CardTitle>
+                        <CardTitle className="flex items-center gap-3 text-xl">
+                            <div className="bg-primary/10 text-primary p-2 rounded-lg">
+                                <section.icon className="h-6 w-6" />
+                            </div>
+                            {section.title}
+                        </CardTitle>
                     </CardHeader>
-                    <CardContent className="space-y-3">
+                    <CardContent className="space-y-3 pl-12">
                         {section.content.map((point, pointIndex) => (
                              <div key={pointIndex} className="flex items-start gap-3">
                                 <CheckCircle className="h-5 w-5 text-green-500 mt-1 flex-shrink-0" />
