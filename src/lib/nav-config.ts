@@ -94,6 +94,7 @@ export const navConfig = [
             { href: '/knowledge-base', label: 'Soporte con IA', icon: Bot },
             { href: '/documentacion', label: 'Documentación Técnica', icon: FileText },
             { href: '/presentacion', label: 'Presentaciones', icon: Presentation },
+            { href: '/presentacion/migracion-firebase', label: 'Análisis Tecnológico', icon: FileText },
         ]
     },
     {
@@ -131,4 +132,3 @@ export const navConfig = [
         ]
     }
 ];
-
