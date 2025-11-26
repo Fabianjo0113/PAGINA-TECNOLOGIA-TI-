@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -78,26 +77,29 @@ export default function AuxiliaresPresentationPage() {
                 </Button>
             </PageHeader>
 
-            {sections.map((section, index) => (
-                <Card key={index}>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-3 text-xl">
-                            <div className="bg-primary/10 text-primary p-2 rounded-lg">
-                                <section.icon className="h-6 w-6" />
-                            </div>
-                            {section.title}
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-3 pl-12">
-                        {section.content.map((point, pointIndex) => (
-                             <div key={pointIndex} className="flex items-start gap-3">
-                                <CheckCircle className="h-5 w-5 text-green-500 mt-1 flex-shrink-0" />
-                                <div className="text-muted-foreground" dangerouslySetInnerHTML={{ __html: point }} />
-                            </div>
-                        ))}
-                    </CardContent>
-                </Card>
-            ))}
+            {sections.map((section, index) => {
+                const Icon = section.icon;
+                return (
+                    <Card key={index}>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-3 text-xl">
+                                <div className="bg-primary/10 text-primary p-2 rounded-lg">
+                                    <Icon className="h-6 w-6" />
+                                </div>
+                                {section.title}
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-3 pl-12">
+                            {section.content.map((point, pointIndex) => (
+                                 <div key={pointIndex} className="flex items-start gap-3">
+                                    <CheckCircle className="h-5 w-5 text-green-500 mt-1 flex-shrink-0" />
+                                    <div className="text-muted-foreground" dangerouslySetInnerHTML={{ __html: point }} />
+                                </div>
+                            ))}
+                        </CardContent>
+                    </Card>
+                )
+            })}
         </div>
     );
 }
