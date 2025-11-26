@@ -1,3 +1,4 @@
+
 "use client";
 
 import 'react-quill/dist/quill.snow.css';
@@ -171,7 +172,7 @@ export default function PresentationPage() {
                                 )}
                                 
                                 {isEditMode ? (
-                                     <FormField
+                                    <FormField
                                         control={form.control}
                                         name={`sections.${index}.content`}
                                         render={({ field }) => (
