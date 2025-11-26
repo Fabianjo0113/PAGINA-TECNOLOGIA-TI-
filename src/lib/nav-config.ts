@@ -1,10 +1,11 @@
+
 import {
     Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search
 } from 'lucide-react';
 
 export const navConfig = [
     {
-        href: '/actas/historial',
+        href: '/',
         label: 'Inicio',
         icon: Home,
     },
@@ -114,7 +115,7 @@ export const navConfig = [
                 subItems: [
                     { href: '/admin/users', label: 'Usuarios del Portal', icon: Users },
                     { href: '/admin/planta-personal', label: 'Planta de Personal', icon: Briefcase },
-                    { href: '/admin/lider-proceso', label: 'Líder de Proceso', icon: UserIcon },
+                    { href: '/admin/lider-proceso', label: 'Líderes de Proceso', icon: UserIcon },
                 ]
             },
             {
@@ -130,3 +131,4 @@ export const navConfig = [
         ]
     }
 ];
+
