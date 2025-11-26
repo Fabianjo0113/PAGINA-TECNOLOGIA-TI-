@@ -96,10 +96,12 @@ export default function TutorialPage() {
     
     const quillModules = useMemo(() => ({
         toolbar: [
-            [{ 'header': [1, 2, 3, false] }],
-            ['bold', 'italic', 'underline', 'strike', 'blockquote'],
-            [{'list': 'ordered'}, {'list': 'bullet'}],
-            ['link'],
+            [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
+            ['bold', 'italic', 'underline', 'strike'],
+            [{ 'color': [] }, { 'background': [] }],
+            [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+            [{ 'indent': '-1'}, { 'indent': '+1' }],
+            ['link', 'image', 'video'],
             ['clean']
         ],
     }), []);
@@ -196,7 +198,7 @@ export default function TutorialPage() {
                             <Button type="button" variant="outline" onClick={() => append({ title: `Nuevo Paso ${fields.length + 1}`, content: '<p>Contenido...</p>', imageSrc: '' })}>
                                 <PlusCircle className="mr-2 h-4 w-4" /> Añadir Paso
                             </Button>
-                        )}
+                         )}
                     </div>
                      {isEditMode && (
                         <div className="flex justify-end">
