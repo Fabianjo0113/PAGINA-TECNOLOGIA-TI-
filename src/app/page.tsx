@@ -1,4 +1,3 @@
-
 "use client";
 import { WelcomeCard } from "@/components/welcome-card";
 import { QuickAccessCard } from "@/components/quick-access-card";
@@ -11,11 +10,6 @@ import { PageHeader } from "@/components/page-header";
 export default function DashboardPage() {
   return (
     <div className="w-full space-y-6">
-        <PageHeader 
-            title="Portal de Gestión y Soporte TI"
-            description="Tu centro de operaciones para la gestión de activos, solicitudes y soporte técnico."
-        />
-
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2">
                 <WelcomeCard />
