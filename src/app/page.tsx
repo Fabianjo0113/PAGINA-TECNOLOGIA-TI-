@@ -7,7 +7,7 @@ export default function HomePage() {
   const router = useRouter();
 
   useEffect(() => {
-    router.replace('/admin/reportes/general');
+    router.replace('/actas/historial');
   }, [router]);
 
   return (
