@@ -1,4 +1,3 @@
-
 "use client";
 
 import 'react-quill/dist/quill.snow.css';
@@ -27,10 +26,12 @@ const PresentationSectionSchema = z.object({
 });
 
 const PresentationSchema = z.object({
+  id: z.string().optional(),
   title: z.string().min(1, "El título es requerido."),
   slug: z.string().min(1, "La URL (slug) es requerida."),
   description: z.string().min(1, "La descripción es requerida."),
   sections: z.array(PresentationSectionSchema).min(1, "Debe haber al menos una sección."),
+  createdAt: z.union([z.date(), z.string()]).optional(),
 });
 
 type PresentationData = z.infer<typeof PresentationSchema>;
