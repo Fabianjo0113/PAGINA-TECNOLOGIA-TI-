@@ -14,6 +14,41 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/page-header';
 
+async function fetchImageAsBuffer(url: string): Promise<string | null> {
+    if (!url) return null;
+    try {
+        let finalUrl = url;
+        // Use a CORS proxy for non-data URLs to avoid tainted canvas issues
+        if (!url.startsWith('data:') && !url.startsWith('blob:')) {
+            finalUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
+        }
+        
+        const response = await fetch(finalUrl);
+
+        if (!response.ok) {
+            console.error(`Failed to fetch image from ${url}: ${response.status} ${response.statusText}`);
+            return null;
+        }
+        const blob = await response.blob();
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                if(typeof reader.result === 'string') {
+                    resolve(reader.result);
+                } else {
+                    reject(new Error("Failed to read image as data URL"));
+                }
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+        });
+    } catch (error) {
+        console.error("Error fetching or converting image:", error);
+        return null;
+    }
+}
+
+
 export default function DirectorioInternoPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [extensions, setExtensions] = useState<Extension[]>([]);
@@ -28,7 +63,17 @@ export default function DirectorioInternoPage() {
       try {
         const response = await fetch('/api/extensions');
         const data = await response.json();
-        setExtensions(data);
+        
+        // Process images
+        const processedExtensions = await Promise.all(data.map(async (ext: Extension) => {
+            if (ext.imageUrl) {
+                const proxiedUrl = await fetchImageAsBuffer(ext.imageUrl);
+                return { ...ext, imageUrl: proxiedUrl || ext.imageUrl };
+            }
+            return ext;
+        }));
+        
+        setExtensions(processedExtensions);
       } catch (error) {
         console.error('Error fetching extensions:', error);
       } finally {
