@@ -65,7 +65,7 @@ export default function ViaticosSetupPage() {
                                         {ambito === 'regional' && <div className="w-2.5 h-2.5 bg-primary rounded-full" />}
                                     </div>
                                     <div>
-                                        <p className="font-medium">Desplazamiento Regional</p>
+                                        <p className="font-medium">Desplazamiento Intermunicipal</p>
                                         <p className="text-xs text-muted-foreground">Viajes entre municipios de la misma regional.</p>
                                     </div>
                                 </div>
