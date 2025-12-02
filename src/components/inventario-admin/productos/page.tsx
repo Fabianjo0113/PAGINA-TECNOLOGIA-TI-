@@ -53,7 +53,7 @@ function CategoryManager({ open, onOpenChange, categories, onSave }: { open: boo
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogTrigger asChild>
-                <Button variant="outline" size="sm" className="text-black">
+                <Button variant="outline" size="sm" className="bg-gray-800 text-white hover:bg-gray-700">
                     <Settings className="mr-2 h-4 w-4" /> Administrar Categorías
                 </Button>
             </DialogTrigger>
