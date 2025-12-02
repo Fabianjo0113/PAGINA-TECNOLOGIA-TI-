@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -8,7 +9,7 @@ import { useToast } from '@/hooks/use-toast';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 
-export default function DynamicActaPreviewLoader({ acta }: { acta: ActaData }) {
+export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: ActaData }) {
     const [isDownloading, setIsDownloading] = useState(false);
     const { toast } = useToast();
 
@@ -31,25 +32,31 @@ export default function DynamicActaPreviewLoader({ acta }: { acta: ActaData }) {
 
         try {
             const pdf = new jsPDF('p', 'mm', 'a4');
-            const pageWidth = pdf.internal.pageSize.getWidth();
-            const pageHeight = pdf.internal.pageSize.getHeight();
-            
-            // --- Process Page 1 ---
-            const canvas1 = await html2canvas(page1, { scale: 2 });
-            const imgData1 = canvas1.toDataURL('image/png');
-            const imgProps1 = pdf.getImageProperties(imgData1);
-            const pdfWidth1 = pageWidth;
-            const pdfHeight1 = (imgProps1.height * pdfWidth1) / imgProps1.width;
-            pdf.addImage(imgData1, 'PNG', 0, 0, pdfWidth1, pdfHeight1);
+            const processPage = async (pageElement: HTMLElement) => {
+                const canvas = await html2canvas(pageElement, {
+                    scale: 3, // Aumentar la escala para mayor resolución
+                    useCORS: true,
+                    logging: false,
+                });
+                const imgData = canvas.toDataURL('image/jpeg', 0.9); // Usar JPEG para mejor compresión
+                const pdfWidth = pdf.internal.pageSize.getWidth();
+                const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+                
+                // Evitar añadir una página extra si es la primera
+                if (pdf.internal.pages.length > 1) {
+                  pdf.addPage();
+                }
+                pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight);
+            };
 
-            // --- Process Page 2 ---
+            await processPage(page1);
             pdf.addPage();
-            const canvas2 = await html2canvas(page2, { scale: 2 });
-            const imgData2 = canvas2.toDataURL('image/png');
-            const imgProps2 = pdf.getImageProperties(imgData2);
-            const pdfWidth2 = pageWidth;
-            const pdfHeight2 = (imgProps2.height * pdfWidth2) / imgProps2.width;
-            pdf.addImage(imgData2, 'PNG', 0, 0, pdfWidth2, pdfHeight2);
+            await processPage(page2);
+
+            // Eliminar la página en blanco que se genera al inicio o entre secciones
+            if (pdf.internal.pages.length > 2) {
+               pdf.deletePage(2);
+            }
             
             const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : 'acta';
             pdf.save(`acta-${safeConsecutivo}.pdf`);
@@ -80,3 +87,4 @@ export default function DynamicActaPreviewLoader({ acta }: { acta: ActaData }) {
         </Button>
     );
 }
+
