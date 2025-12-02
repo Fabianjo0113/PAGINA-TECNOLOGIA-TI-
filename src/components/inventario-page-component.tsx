@@ -402,8 +402,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     <FileUp className="mr-2 h-4 w-4" /> Importar
                     </Button>
                     <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
-                    <Button variant="outline" onClick={handleExport}>
-                    <FileDown className="mr-2 h-4 w-4" /> Exportar
+                    <Button variant="outline" onClick={handleExport} className="bg-background text-foreground hover:bg-accent hover:text-accent-foreground">
+                        <FileDown className="mr-2 h-4 w-4" /> Exportar
                     </Button>
                 </div>
             </PageHeader>
@@ -629,3 +629,5 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </>
   );
 }
+
+    
