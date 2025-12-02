@@ -168,7 +168,6 @@ export default function PlantaPersonalPage() {
         { accessorKey: 'identificacion', header: ({ column }) => <DataTableColumnHeader column={column} title="Identificación" /> },
         { accessorKey: 'nombres', header: ({ column }) => <DataTableColumnHeader column={column} title="Nombres" /> },
         { accessorKey: 'apellidos', header: ({ column }) => <DataTableColumnHeader column={column} title="Apellidos" /> },
-        { accessorKey: 'cargo', header: ({ column }) => <DataTableColumnHeader column={column} title="Cargo" /> },
         { accessorKey: 'correo', header: ({ column }) => <DataTableColumnHeader column={column} title="Correo" /> },
         {
           id: 'actions',
