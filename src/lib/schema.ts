@@ -7,12 +7,8 @@ export const PlantaPersonalSchema = z.object({
   identificacion: z.string().min(1, "La identificación es requerida."),
   nombres: z.string().min(1, "El nombre es requerido."),
   apellidos: z.string().min(1, "El apellido es requerido."),
-  tipoContrato: z.string().optional().default(''),
-  fechaContrato: z.union([z.date(), z.string()]).optional(),
-  fechaVencimiento: z.union([z.date(), z.string()]).optional(),
   descripcionCargo: z.string().optional().default(''),
   cargo: z.string().optional().default(''),
-  centroCosto: z.string().optional().default(''),
   nombreCentroCosto: z.string().optional().default(''),
   correo: z.string().email({ message: "Correo inválido." }).optional().or(z.literal('')),
   createdAt: z.union([z.date(), z.string()]).optional(),
@@ -706,3 +702,5 @@ export const PresentationSchema = z.object({
   createdAt: z.union([z.date(), z.string()]).optional(),
 });
 export type PresentationData = z.infer<typeof PresentationSchema>;
+
+    

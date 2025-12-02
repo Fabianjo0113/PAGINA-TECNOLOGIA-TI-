@@ -83,12 +83,8 @@ export default function PlantaPersonalPage() {
             'identificación': p.identificacion,
             'nombres': p.nombres,
             'apellidos': p.apellidos,
-            'tipo_contrato': p.tipoContrato,
-            'fecha_contrato': p.fechaContrato ? new Date(p.fechaContrato).toISOString().split('T')[0] : '',
-            'fecha_vencimiento': p.fechaVencimiento ? new Date(p.fechaVencimiento).toISOString().split('T')[0] : '',
             'descripcion_cargo': p.descripcionCargo,
             'cargo': p.cargo,
-            'centro_costo': p.centroCosto,
             'nombre_centro_costo': p.nombreCentroCosto,
             'correo': p.correo,
         }));
@@ -127,12 +123,8 @@ export default function PlantaPersonalPage() {
                         identificacion: row['identificación'] || '',
                         nombres: row['nombres'] || '',
                         apellidos: row['apellidos'] || '',
-                        tipoContrato: row['tipo_contrato'] || '',
-                        fechaContrato: row['fecha_contrato'] ? new Date(row['fecha_contrato']) : undefined,
-                        fechaVencimiento: row['fecha_vencimiento'] ? new Date(row['fecha_vencimiento']) : undefined,
                         descripcionCargo: row['descripcion_cargo'] || '',
                         cargo: row['cargo'] || '',
-                        centroCosto: row['centro_costo'] || '',
                         nombreCentroCosto: row['nombre_centro_costo'] || '',
                         correo: row['correo'] || '',
                     }));
@@ -349,3 +341,5 @@ export default function PlantaPersonalPage() {
         </div>
     );
 }
+
+    

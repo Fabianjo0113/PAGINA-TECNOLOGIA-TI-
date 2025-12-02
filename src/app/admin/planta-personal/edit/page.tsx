@@ -81,17 +81,6 @@ export default function EditPlantaPersonalPage() {
     );
   }
 
-  if (!initialData) {
-      return (
-          <div className="flex flex-col items-center justify-center min-h-[400px]">
-              <p className="text-destructive">No se pudo cargar la información del empleado.</p>
-              <Button asChild variant="link">
-                  <Link href="/admin/planta-personal">Volver al listado</Link>
-              </Button>
-          </div>
-      );
-  }
-
   return (
     <div className="space-y-6">
       <Button asChild variant="outline" className="mb-4">
@@ -120,3 +109,5 @@ export default function EditPlantaPersonalPage() {
     </div>
   );
 }
+
+    

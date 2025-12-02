@@ -1,3 +1,4 @@
+
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -16,8 +17,6 @@ export async function getPlantaPersonal(): Promise<(PlantaPersonalData & { id: s
             return {
                 id: doc.id,
                 ...data,
-                fechaContrato: (data.fechaContrato as Timestamp)?.toDate(),
-                fechaVencimiento: (data.fechaVencimiento as Timestamp)?.toDate(),
                 createdAt: (data.createdAt as Timestamp)?.toDate(),
             } as PlantaPersonalData & { id: string };
         });
@@ -38,8 +37,6 @@ export async function findPersonalByEmail(email: string): Promise<(PlantaPersona
         return {
             id: docSnap.id,
             ...data,
-            fechaContrato: (data.fechaContrato as Timestamp)?.toDate(),
-            fechaVencimiento: (data.fechaVencimiento as Timestamp)?.toDate(),
         } as PlantaPersonalData & { id: string };
     } catch (error) {
         console.error("Error finding personal by email:", error);
@@ -57,8 +54,6 @@ export async function savePlantaPersonal(data: PlantaPersonalData): Promise<{ id
         const payload = {
             ...validation.data,
             createdAt: Timestamp.now(),
-            fechaContrato: validation.data.fechaContrato ? Timestamp.fromDate(new Date(validation.data.fechaContrato)) : null,
-            fechaVencimiento: validation.data.fechaVencimiento ? Timestamp.fromDate(new Date(validation.data.fechaVencimiento)) : null,
         };
 
         const identificacion = payload.identificacion?.trim();
@@ -112,8 +107,6 @@ export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<
 
                 const payload = {
                     ...validation.data,
-                    fechaContrato: validation.data.fechaContrato ? Timestamp.fromDate(new Date(validation.data.fechaContrato)) : null,
-                    fechaVencimiento: validation.data.fechaVencimiento ? Timestamp.fromDate(new Date(validation.data.fechaVencimiento)) : null,
                 };
                 
                 const identificacion = payload.identificacion?.trim().toLowerCase();
@@ -156,8 +149,6 @@ export async function getPlantaPersonalById(id: string): Promise<(PlantaPersonal
             return {
                 id: docSnap.id,
                 ...data,
-                fechaContrato: (data.fechaContrato as Timestamp)?.toDate(),
-                fechaVencimiento: (data.fechaVencimiento as Timestamp)?.toDate(),
             } as PlantaPersonalData & { id: string };
         }
         return null;
@@ -176,8 +167,6 @@ export async function updatePlantaPersonal(id: string, data: PlantaPersonalData)
     try {
         await updateDoc(docRef, {
             ...validation.data,
-            fechaContrato: validation.data.fechaContrato ? Timestamp.fromDate(new Date(validation.data.fechaContrato)) : null,
-            fechaVencimiento: validation.data.fechaVencimiento ? Timestamp.fromDate(new Date(validation.data.fechaVencimiento)) : null,
         } as any);
         revalidatePath('/admin/planta-personal');
         return { success: true };
@@ -196,3 +185,5 @@ export async function deletePlantaPersonal(id: string): Promise<{ success: boole
         return { success: false, error: error.message };
     }
 }
+
+    
