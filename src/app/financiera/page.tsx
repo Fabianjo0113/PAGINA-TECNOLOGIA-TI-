@@ -35,6 +35,20 @@ export default function ViaticosSetupPage() {
         router.push(`/financiera/viaticos?${params.toString()}`);
     };
 
+    const handleHospedajeChange = (checked: boolean) => {
+        setIncluyeHospedaje(checked);
+        if (ambito === 'interregional') {
+            setIncluyeAlimentacion(checked);
+        }
+    };
+    
+    const handleAlimentacionChange = (checked: boolean) => {
+        setIncluyeAlimentacion(checked);
+        if (ambito === 'interregional') {
+            setIncluyeHospedaje(checked);
+        }
+    };
+
     return (
         <div className="space-y-6">
             <PageHeader
@@ -80,8 +94,8 @@ export default function ViaticosSetupPage() {
                                         {ambito === 'interregional' && <div className="w-2.5 h-2.5 bg-primary rounded-full" />}
                                     </div>
                                     <div>
-                                        <p className="font-medium">Desplazamiento Intermunicipal</p>
-                                        <p className="text-xs text-muted-foreground">Entre diferentes ciudades o regiones.</p>
+                                        <p className="font-medium">Desplazamiento Intermunicipal / Interregional</p>
+                                        <p className="text-xs text-muted-foreground">El sistema calculará las tarifas según la ruta.</p>
                                     </div>
                                 </div>
                             </div>
@@ -89,7 +103,7 @@ export default function ViaticosSetupPage() {
                     </div>
                     
                     <div className="space-y-2">
-                        <Label className="text-base font-semibold flex items-center gap-2"><DollarSign /> Selección de Medios de Transporte y Aplicabilidad de Tarifas</Label>
+                        <Label className="text-base font-semibold flex items-center gap-2"><DollarSign /> Selección de Tarifas y Origen</Label>
                         <div className="p-4 border rounded-lg grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
                             <div className="space-y-1">
                                 <Label htmlFor="municipio">Municipio de Origen</Label>
@@ -100,13 +114,12 @@ export default function ViaticosSetupPage() {
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div className="flex items-center space-x-2 pt-5">
-                                <Switch id="hospedaje" checked={incluyeHospedaje} onCheckedChange={setIncluyeHospedaje}/>
-                                <Label htmlFor="hospedaje">¿Incluye Hospedaje?</Label>
-                            </div>
                              <div className="flex items-center space-x-2 pt-5">
-                                <Switch id="alimentacion" checked={incluyeAlimentacion} onCheckedChange={setIncluyeAlimentacion}/>
-                                <Label htmlFor="alimentacion">Alimentación</Label>
+                                <Switch id="hospedajeAlimentacion" checked={incluyeHospedaje || incluyeAlimentacion} onCheckedChange={(checked) => {
+                                  setIncluyeHospedaje(checked);
+                                  setIncluyeAlimentacion(checked);
+                                }}/>
+                                <Label htmlFor="hospedajeAlimentacion">Incluye Hospedaje y Alimentación</Label>
                             </div>
                         </div>
                     </div>
@@ -120,7 +133,7 @@ export default function ViaticosSetupPage() {
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <Bus className="h-5 w-5 text-muted-foreground"/>
-                                    <p className="font-medium">Terrestre</p>
+                                    <p className="font-medium">Transporte Terrestre</p>
                                 </div>
                             </div>
                         </div>
