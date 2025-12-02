@@ -261,7 +261,16 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
 
             toast({ title: "Datos Encontrados", description: `Se cargaron los datos completos del acta ${acta.consecutivo}.` });
         } else {
-            toast({ title: "No se encontraron datos", description: "No se encontró ningún acta anterior con ese número de serial.", variant: "default" });
+            const inventarioItem = await findInventarioBySerial(serial);
+            if (inventarioItem) {
+                form.setValue('nombreUsuario', inventarioItem.usuarioAsignado || '', { shouldValidate: true });
+                form.setValue('cedula', inventarioItem.cedula || '', { shouldValidate: true });
+                form.setValue('cargo', inventarioItem.cargo || '', { shouldValidate: true });
+                form.setValue('sede', inventarioItem.ubicacion || '', { shouldValidate: true });
+                 toast({ title: "Datos de Inventario Encontrados", description: `Se cargaron los datos del inventario para ${inventarioItem.usuarioAsignado}.` });
+            } else {
+                toast({ title: "No se encontraron datos", description: "No se encontró ningún acta o equipo en inventario con ese serial.", variant: "default" });
+            }
         }
     } catch (error) {
         console.error("Error searching by serial:", error);

@@ -57,11 +57,11 @@ export async function saveInventarioEquipo(data: Omit<InventarioEquipoData, 'id'
         const existingDocs = await getDocs(existingQuery);
         
         if (!existingDocs.empty) {
-            const existingDoc = existingDocs.docs[0];
-            await updateDoc(existingDoc.ref, { ...payload, updatedAt: Timestamp.now() } as any);
+            const docRef = existingDocs.docs[0].ref;
+            await updateDoc(docRef, { ...payload, updatedAt: Timestamp.now() } as any);
             revalidatePath('/inventario');
             revalidatePath('/inventario-admin/salidas');
-            return { success: true, id: existingDoc.id, message: `Equipo con serial ${serial} ya existía. Se actualizaron sus datos.` };
+            return { success: true, id: docRef.id, message: `Equipo con serial ${serial} ya existía. Se actualizaron sus datos.` };
         }
     }
 
@@ -272,6 +272,38 @@ export async function findInventarioById(id: string): Promise<(InventarioEquipoD
     }
 }
 
+export async function findInventarioBySerial(serial: string): Promise<(InventarioEquipoData & { id: string }) | null> {
+    if (!serial || serial.trim() === '') {
+        return null;
+    }
+    try {
+        const inventarioCollection = collection(db, 'inventario');
+        const q = query(inventarioCollection, where("serial", "==", serial.trim()));
+        const querySnapshot = await getDocs(q);
+
+        if (querySnapshot.empty) return null;
+
+        const docSnap = querySnapshot.docs[0];
+        const data = docSnap.data();
+        
+        const createdAt = data.createdAt ? (data.createdAt as unknown as Timestamp)?.toDate() : undefined;
+        const fechaCompra = data.fechaCompra ? (data.fechaCompra as unknown as Timestamp)?.toDate() : undefined;
+        const fechaGarantia = data.fechaGarantia ? (data.fechaGarantia as unknown as Timestamp)?.toDate() : undefined;
+
+        return {
+            id: docSnap.id,
+            ...data,
+            createdAt,
+            fechaCompra,
+            fechaGarantia,
+        } as InventarioEquipoData & { id: string };
+
+    } catch (error) {
+        console.error("Error fetching inventory by serial: ", error);
+        return null;
+    }
+}
+
 export async function importStockMovements(movements: Omit<StockMovementData, 'id'>[]): Promise<{ success: boolean; error?: string; count?: number; }> {
     const batch = writeBatch(db);
     let count = 0;
@@ -317,3 +349,5 @@ export async function importStockMovements(movements: Omit<StockMovementData, 'i
         return { success: false, error: error.message };
     }
 }
+
+    
