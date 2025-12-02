@@ -47,7 +47,7 @@ export default function HistorialRemisionesPage() {
         title="Historial de Remisiones"
         description="Consulta todas las guías de remisión generadas en el sistema."
       >
-        <Button asChild>
+        <Button asChild className="bg-[#2a2a2a] text-white hover:bg-gray-700">
           <Link href="/remisiones">
             <FilePlus className="mr-2 h-4 w-4" /> Nueva Remisión
           </Link>

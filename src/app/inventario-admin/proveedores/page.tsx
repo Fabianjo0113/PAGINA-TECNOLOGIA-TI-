@@ -95,7 +95,7 @@ export default function ProveedoresPage() {
                 title="Gestión de Proveedores"
                 description="Añade, edita y gestiona los proveedores para el registro de compras."
             >
-                <Button onClick={() => openDialog(null)}>
+                <Button onClick={() => openDialog(null)} className="bg-[#2a2a2a] text-white hover:bg-gray-700">
                     <PlusCircle className="mr-2 h-4 w-4" /> Nuevo Proveedor
                 </Button>
             </PageHeader>

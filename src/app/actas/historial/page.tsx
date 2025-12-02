@@ -129,7 +129,7 @@ export default function HistorialActasPage() {
               <Search className="mr-2 h-4 w-4" /> Búsqueda Avanzada
             </Link>
           </Button>
-          <Button asChild>
+          <Button asChild className="bg-[#2a2a2a] text-white hover:bg-gray-700">
             <Link href="/crear-acta">
               <FilePlus className="mr-2 h-4 w-4" /> Nueva Acta
             </Link>

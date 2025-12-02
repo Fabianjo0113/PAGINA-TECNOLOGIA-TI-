@@ -207,7 +207,7 @@ export default function AdminProductsPage() {
   return (
     <div className="w-full space-y-6">
        <PageHeader title="Gestión de Productos" description="Añade, edita y elimina productos de la tienda e-lab.">
-          <Button onClick={openNewForm}>
+          <Button onClick={openNewForm} className="bg-[#2a2a2a] text-white hover:bg-gray-700">
               <PlusCircle className="mr-2 h-4 w-4" />Agregar Producto
           </Button>
       </PageHeader>

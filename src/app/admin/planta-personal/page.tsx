@@ -110,7 +110,7 @@ export default function PlantaPersonalPage() {
         Papa.parse<any>(file, {
             header: true,
             skipEmptyLines: true,
-            transformHeader: header => header.trim().toLowerCase(),
+            transformHeader: header => header.trim().toLowerCase().replace(/ /g, '_'),
             complete: async (results) => {
                 if (results.errors.length) {
                     toast({ title: "Error de Importación", description: `Error al leer CSV: ${results.errors[0].message}`, variant: "destructive" });
@@ -226,17 +226,17 @@ export default function PlantaPersonalPage() {
                 />
                 <div className="flex gap-2">
                     <DataTableViewOptions table={table} />
-                    <Button asChild>
+                    <Button asChild className="bg-[#2a2a2a] text-white hover:bg-gray-700">
                         <Link href="/admin/planta-personal/new">
                             <UserPlus className="mr-2 h-4 w-4"/>
                             Nuevo Funcionario
                         </Link>
                     </Button>
-                    <Button variant="outline" onClick={handleImportClick}>
+                    <Button variant="outline" onClick={handleImportClick} className="bg-[#2a2a2a] text-white hover:bg-gray-700">
                         <FileUp className="mr-2 h-4 w-4"/>
                         Importar desde CSV
                     </Button>
-                     <Button variant="outline" onClick={handleExport}>
+                     <Button variant="outline" onClick={handleExport} className="bg-[#2a2a2a] text-white hover:bg-gray-700">
                         <FileDown className="mr-2 h-4 w-4" />
                         Exportar a CSV
                     </Button>

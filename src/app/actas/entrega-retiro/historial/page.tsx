@@ -41,7 +41,7 @@ export default function HistorialEntregaRetiroPage() {
         title="Historial de Actas de Entrega/Retiro"
         description="Consulta y gestiona todas las actas de entrega y retiro de equipos."
       >
-        <Button asChild>
+        <Button asChild className="bg-[#2a2a2a] text-white hover:bg-gray-700">
           <Link href="/entrega-retiro-equipos">
             <FilePlus className="mr-2 h-4 w-4" /> Nueva Acta
           </Link>

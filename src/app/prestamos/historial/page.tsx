@@ -34,7 +34,7 @@ export default async function PrestamosHistorialPage() {
         title="Historial de Préstamos"
         description="Consulta todas las solicitudes de préstamo de equipos."
       >
-        <Button asChild>
+        <Button asChild className="bg-[#2a2a2a] text-white hover:bg-gray-700">
           <Link href="/solicitud-prestamo">
             <PlusCircle className="mr-2 h-4 w-4" /> Nueva Solicitud
           </Link>

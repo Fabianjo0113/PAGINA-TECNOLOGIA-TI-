@@ -64,7 +64,7 @@ export default function HistorialViaticosPage() {
         title="Historial de Viáticos"
         description="Consulta todas las solicitudes de viáticos registradas."
       >
-        <Button asChild>
+        <Button asChild className="bg-[#2a2a2a] text-white hover:bg-gray-700">
           <Link href="/financiera">
             <PlusCircle className="mr-2 h-4 w-4" /> Nueva Solicitud
           </Link>
