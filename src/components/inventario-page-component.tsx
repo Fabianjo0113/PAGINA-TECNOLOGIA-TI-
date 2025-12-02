@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -394,7 +395,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                             Eliminar ({selectedRows.size})
                         </Button>
                     )}
-                    <Button onClick={() => handleOpenModal(null, 'add')}>
+                    <Button onClick={() => handleOpenModal(null, 'add')} className="bg-[#2a2a2a] text-white hover:bg-gray-700">
                     <PlusCircle className="mr-2 h-4 w-4" /> Agregar Equipo
                     </Button>
                     <Button variant="outline" onClick={handleImportClick}>
