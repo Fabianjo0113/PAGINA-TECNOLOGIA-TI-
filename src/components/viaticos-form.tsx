@@ -310,7 +310,7 @@ export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, 
 
         if (ambito === 'interregional') {
             const rates = getViaticoRates(item.origen || '', item.destino || '');
-            const transportRate = rates ? rates[2] || 0 : 0;
+            const transportRate = rates ? (rates[2] || 0) / 2 : 0; // Divide by 2 here
             const pernoctadoRate = rates && nights > 0 ? rates[0] || 0 : 0;
             
             newItem.transporteIntermunicipal = transportRate;
@@ -330,7 +330,7 @@ export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, 
             
         } else { // regional
              const rates = getViaticoRates(item.origen || '', item.destino || '');
-             newItem.transporteIntermunicipal = rates && rates[2] ? rates[2] : 0;
+             newItem.transporteIntermunicipal = rates && rates[2] ? (rates[2] / 2) : 0; // Divide by 2 here
              newItem.viaticoPernoctado = 0; // Not applicable for regional
              newItem.alimentacion = 0; // Not applicable for regional
              newItem.transporteUrbano = 0; // Not applicable for regional
@@ -542,3 +542,5 @@ export function ViaticosForm(props: Partial<ViaticosFormProps>) {
     </React.Suspense>
   );
 }
+
+    
