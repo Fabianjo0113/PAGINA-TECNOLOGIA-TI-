@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import React, { useState } from 'react';
@@ -16,7 +14,7 @@ import { regionalData } from '@/lib/nomenclatura-data';
 
 export default function ViaticosSetupPage() {
     const router = useRouter();
-    const [ambito, setAmbito] = useState<'regional' | 'interregional'>('regional');
+    const [ambito, setAmbito] = useState<'regional' | 'interregional'>('interregional');
     const [municipio, setMunicipio] = useState<string>('');
     const [incluyeHospedaje, setIncluyeHospedaje] = useState(false);
     const [incluyeAlimentacion, setIncluyeAlimentacion] = useState(false);
@@ -52,39 +50,14 @@ export default function ViaticosSetupPage() {
                 <CardContent className="space-y-6">
                     <div className="space-y-2">
                         <Label className="text-base font-semibold flex items-center gap-2"><Map/> Ámbito del Viaje</Label>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div 
-                                className={cn(
-                                    "p-4 border-2 rounded-lg cursor-pointer transition-all",
-                                    ambito === 'regional' ? 'border-primary bg-primary/5' : 'border-border'
-                                )}
-                                onClick={() => setAmbito('regional')}
-                            >
-                                <div className="flex items-center gap-3">
-                                    <div className="w-5 h-5 rounded-full border-2 border-primary flex items-center justify-center">
-                                        {ambito === 'regional' && <div className="w-2.5 h-2.5 bg-primary rounded-full" />}
-                                    </div>
-                                    <div>
-                                        <p className="font-medium">Desplazamiento Intermunicipal</p>
-                                        <p className="text-xs text-muted-foreground">Viajes entre municipios de la misma regional.</p>
-                                    </div>
+                        <div className="p-4 border-2 rounded-lg border-primary bg-primary/5">
+                            <div className="flex items-center gap-3">
+                                <div className="w-5 h-5 rounded-full border-2 border-primary flex items-center justify-center">
+                                    <div className="w-2.5 h-2.5 bg-primary rounded-full" />
                                 </div>
-                            </div>
-                            <div 
-                                 className={cn(
-                                    "p-4 border-2 rounded-lg cursor-pointer transition-all",
-                                    ambito === 'interregional' ? 'border-primary bg-primary/5' : 'border-border'
-                                )}
-                                onClick={() => setAmbito('interregional')}
-                            >
-                               <div className="flex items-center gap-3">
-                                    <div className="w-5 h-5 rounded-full border-2 border-primary flex items-center justify-center">
-                                        {ambito === 'interregional' && <div className="w-2.5 h-2.5 bg-primary rounded-full" />}
-                                    </div>
-                                    <div>
-                                        <p className="font-medium">Desplazamiento Interregional</p>
-                                        <p className="text-xs text-muted-foreground">Viajes que cruzan los límites de las regionales.</p>
-                                    </div>
+                                <div>
+                                    <p className="font-medium">Desplazamiento Intermunicipal / Interregional</p>
+                                    <p className="text-xs text-muted-foreground">El sistema calculará las tarifas según la ruta.</p>
                                 </div>
                             </div>
                         </div>
@@ -94,7 +67,7 @@ export default function ViaticosSetupPage() {
                         <Label className="text-base font-semibold flex items-center gap-2"><DollarSign /> Selección de Medios de Transporte y Aplicabilidad de Tarifas</Label>
                         <div className="p-4 border rounded-lg grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
                             <div className="space-y-1">
-                                <Label htmlFor="municipio">Municipio</Label>
+                                <Label htmlFor="municipio">Municipio de Origen</Label>
                                 <Select value={municipio} onValueChange={setMunicipio}>
                                     <SelectTrigger id="municipio"><SelectValue placeholder="Seleccionar municipio..." /></SelectTrigger>
                                     <SelectContent>
