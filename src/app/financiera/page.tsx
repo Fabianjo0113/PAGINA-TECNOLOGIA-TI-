@@ -50,14 +50,39 @@ export default function ViaticosSetupPage() {
                 <CardContent className="space-y-6">
                     <div className="space-y-2">
                         <Label className="text-base font-semibold flex items-center gap-2"><Map/> Ámbito del Viaje</Label>
-                        <div className="p-4 border-2 rounded-lg border-primary bg-primary/5">
-                            <div className="flex items-center gap-3">
-                                <div className="w-5 h-5 rounded-full border-2 border-primary flex items-center justify-center">
-                                    <div className="w-2.5 h-2.5 bg-primary rounded-full" />
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div
+                                className={cn(
+                                    "p-4 border-2 rounded-lg cursor-pointer transition-all",
+                                    ambito === 'regional' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'
+                                )}
+                                onClick={() => setAmbito('regional')}
+                            >
+                                <div className="flex items-center gap-3">
+                                    <div className={cn("w-5 h-5 rounded-full border-2 flex items-center justify-center", ambito === 'regional' ? 'border-primary' : 'border-muted-foreground')}>
+                                        {ambito === 'regional' && <div className="w-2.5 h-2.5 bg-primary rounded-full" />}
+                                    </div>
+                                    <div>
+                                        <p className="font-medium">Desplazamiento Regional</p>
+                                        <p className="text-xs text-muted-foreground">Dentro de la misma ciudad o municipios cercanos.</p>
+                                    </div>
                                 </div>
-                                <div>
-                                    <p className="font-medium">Desplazamiento Intermunicipal / Interregional</p>
-                                    <p className="text-xs text-muted-foreground">El sistema calculará las tarifas según la ruta.</p>
+                            </div>
+                            <div
+                                className={cn(
+                                    "p-4 border-2 rounded-lg cursor-pointer transition-all",
+                                    ambito === 'interregional' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'
+                                )}
+                                onClick={() => setAmbito('interregional')}
+                            >
+                                <div className="flex items-center gap-3">
+                                    <div className={cn("w-5 h-5 rounded-full border-2 flex items-center justify-center", ambito === 'interregional' ? 'border-primary' : 'border-muted-foreground')}>
+                                        {ambito === 'interregional' && <div className="w-2.5 h-2.5 bg-primary rounded-full" />}
+                                    </div>
+                                    <div>
+                                        <p className="font-medium">Desplazamiento Intermunicipal</p>
+                                        <p className="text-xs text-muted-foreground">Entre diferentes ciudades o regiones.</p>
+                                    </div>
                                 </div>
                             </div>
                         </div>
