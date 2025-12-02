@@ -398,11 +398,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     <Button onClick={() => handleOpenModal(null, 'add')} className="bg-[#2a2a2a] text-white hover:bg-gray-700">
                     <PlusCircle className="mr-2 h-4 w-4" /> Agregar Equipo
                     </Button>
-                    <Button variant="outline" onClick={handleImportClick}>
-                    <FileUp className="mr-2 h-4 w-4" /> Importar
+                    <Button onClick={handleImportClick} className="bg-[#2a2a2a] text-white hover:bg-gray-700">
+                        <FileUp className="mr-2 h-4 w-4" /> Importar
                     </Button>
                     <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
-                    <Button variant="outline" onClick={handleExport} className="bg-background text-foreground hover:bg-accent hover:text-accent-foreground">
+                    <Button onClick={handleExport} className="bg-[#2a2a2a] text-white hover:bg-gray-700">
                         <FileDown className="mr-2 h-4 w-4" /> Exportar
                     </Button>
                 </div>
