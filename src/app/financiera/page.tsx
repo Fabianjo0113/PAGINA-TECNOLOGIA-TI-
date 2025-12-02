@@ -48,6 +48,13 @@ export default function ViaticosSetupPage() {
             setIncluyeHospedaje(checked);
         }
     };
+    
+    const handleAmbitoChange = (nuevoAmbito: 'regional' | 'interregional') => {
+        setAmbito(nuevoAmbito);
+        // Reset options when changing scope to avoid inconsistencies
+        setIncluyeHospedaje(false);
+        setIncluyeAlimentacion(false);
+    };
 
     return (
         <div className="space-y-6">
@@ -70,7 +77,7 @@ export default function ViaticosSetupPage() {
                                     "p-4 border-2 rounded-lg cursor-pointer transition-all",
                                     ambito === 'regional' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'
                                 )}
-                                onClick={() => setAmbito('regional')}
+                                onClick={() => handleAmbitoChange('regional')}
                             >
                                 <div className="flex items-center gap-3">
                                     <div className={cn("w-5 h-5 rounded-full border-2 flex items-center justify-center", ambito === 'regional' ? 'border-primary' : 'border-muted-foreground')}>
@@ -87,7 +94,7 @@ export default function ViaticosSetupPage() {
                                     "p-4 border-2 rounded-lg cursor-pointer transition-all",
                                     ambito === 'interregional' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'
                                 )}
-                                onClick={() => setAmbito('interregional')}
+                                onClick={() => handleAmbitoChange('interregional')}
                             >
                                 <div className="flex items-center gap-3">
                                     <div className={cn("w-5 h-5 rounded-full border-2 flex items-center justify-center", ambito === 'interregional' ? 'border-primary' : 'border-muted-foreground')}>
@@ -114,13 +121,26 @@ export default function ViaticosSetupPage() {
                                     </SelectContent>
                                 </Select>
                             </div>
-                             <div className="flex items-center space-x-2 pt-5">
-                                <Switch id="hospedajeAlimentacion" checked={incluyeHospedaje || incluyeAlimentacion} onCheckedChange={(checked) => {
-                                  setIncluyeHospedaje(checked);
-                                  setIncluyeAlimentacion(checked);
-                                }}/>
-                                <Label htmlFor="hospedajeAlimentacion">Incluye Hospedaje y Alimentación</Label>
-                            </div>
+                            {ambito === 'interregional' ? (
+                                <div className="flex items-center space-x-2 pt-5 md:col-span-2">
+                                  <Switch id="hospedajeAlimentacion" checked={incluyeHospedaje || incluyeAlimentacion} onCheckedChange={(checked) => {
+                                      setIncluyeHospedaje(checked);
+                                      setIncluyeAlimentacion(checked);
+                                  }}/>
+                                  <Label htmlFor="hospedajeAlimentacion">Incluye Hospedaje y Alimentación</Label>
+                                </div>
+                            ) : (
+                                <>
+                                  <div className="flex items-center space-x-2 pt-5">
+                                      <Switch id="hospedaje" checked={incluyeHospedaje} onCheckedChange={setIncluyeHospedaje} />
+                                      <Label htmlFor="hospedaje">¿Incluye Hospedaje?</Label>
+                                  </div>
+                                  <div className="flex items-center space-x-2 pt-5">
+                                      <Switch id="alimentacion" checked={incluyeAlimentacion} onCheckedChange={setIncluyeAlimentacion} />
+                                      <Label htmlFor="alimentacion">¿Incluye Alimentación?</Label>
+                                  </div>
+                                </>
+                            )}
                         </div>
                     </div>
 
