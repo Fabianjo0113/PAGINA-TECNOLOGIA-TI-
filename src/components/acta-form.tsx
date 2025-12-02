@@ -21,7 +21,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue, SelectLabel } from "@/components/ui/select";
-import { findLatestActaBySerial, findInventarioByCedula, getInventarioEquipos } from '@/lib/actions';
+import { findLatestActaBySerial, findInventarioByCedula, getInventarioEquipos, findLatestActaByCedula } from '@/lib/actions';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SignatureField } from './signature-field';
 import { MantenimientoPreview } from './acta/mantenimiento-preview';
@@ -200,28 +200,35 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
 
     setIsSearching(true);
     try {
-        const inventarioItem = await findInventarioByCedula(cedula);
-        if (inventarioItem) {
-            form.setValue('nombreUsuario', inventarioItem.usuarioAsignado || '', { shouldValidate: true });
-            form.setValue('cedula', inventarioItem.cedula || '', { shouldValidate: true });
-            form.setValue('cargo', inventarioItem.cargo || '', { shouldValidate: true });
-            form.setValue('sede', inventarioItem.ubicacion || '', { shouldValidate: true });
-            
-            const equiposACargar = [
-              { tipo: inventarioItem.tipo?.toUpperCase(), modelo: inventarioItem.modelo, serial: inventarioItem.serial, placa: inventarioItem.placa },
-              ...(inventarioItem.dispositivosAdicionales || []).map(p => ({
-                  tipo: p.tipo?.toUpperCase(),
-                  modelo: p.modelo,
-                  serial: p.serial,
-                  placa: p.placa
-              }))
-            ].filter(e => e.tipo && EquiposEnum.includes(e.tipo as any));
-
-            replace(equiposACargar as any);
-
-            toast({ title: "Datos Encontrados", description: `Se cargaron los datos del inventario para ${inventarioItem.usuarioAsignado}.` });
+        const latestActa = await findLatestActaByCedula(cedula);
+        if (latestActa) {
+            form.reset(latestActa); // Carga todos los datos del acta anterior
+            replace(latestActa.equipos || []);
+            toast({ title: "Acta Anterior Encontrada", description: `Se cargaron los datos del acta ${latestActa.consecutivo}.` });
         } else {
-            toast({ title: "No se encontraron datos", description: "No se encontró ningún equipo principal en el inventario con esa cédula.", variant: "default" });
+            const inventarioItem = await findInventarioByCedula(cedula);
+            if (inventarioItem) {
+                form.setValue('nombreUsuario', inventarioItem.usuarioAsignado || '', { shouldValidate: true });
+                form.setValue('cedula', inventarioItem.cedula || '', { shouldValidate: true });
+                form.setValue('cargo', inventarioItem.cargo || '', { shouldValidate: true });
+                form.setValue('sede', inventarioItem.ubicacion || '', { shouldValidate: true });
+                
+                const equiposACargar = [
+                  { tipo: inventarioItem.tipo?.toUpperCase(), modelo: inventarioItem.modelo, serial: inventarioItem.serial, placa: inventarioItem.placa },
+                  ...(inventarioItem.dispositivosAdicionales || []).map(p => ({
+                      tipo: p.tipo?.toUpperCase(),
+                      modelo: p.modelo,
+                      serial: p.serial,
+                      placa: p.placa
+                  }))
+                ].filter(e => e.tipo && EquiposEnum.includes(e.tipo as any));
+
+                replace(equiposACargar as any);
+
+                toast({ title: "Datos de Inventario Encontrados", description: `Se cargaron los datos para ${inventarioItem.usuarioAsignado}.` });
+            } else {
+                toast({ title: "No se encontraron datos", description: "No se encontró ningún registro previo con esa cédula.", variant: "default" });
+            }
         }
     } catch (error) {
         console.error("Error searching by cedula:", error);
@@ -439,7 +446,9 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
                                                 {showOtherModelInput[index] && (
                                                     <div className="flex items-center gap-2 mt-2">
                                                         <Input value={otherModelValue[index] || ''} onChange={(e) => setOtherModelValue(prev => ({...prev, [index]: e.target.value}))} placeholder="Nuevo modelo" />
-                                                        <Button type="button" size="icon" variant="outline" onClick={() => handleAddNewModel(index)}><PlusCircle className="h-4 w-4" /></Button>
+                                                        <Button type="button" size="icon" variant="outline" onClick={() => handleAddNewModel(index)}>
+                                                            <PlusCircle className="h-4 w-4" />
+                                                        </Button>
                                                     </div>
                                                 )}
                                             </>

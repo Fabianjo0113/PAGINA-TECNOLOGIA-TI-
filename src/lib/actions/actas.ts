@@ -6,7 +6,7 @@ import { ActaDataSchema, type ActaData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, where, writeBatch, deleteDoc, limit, updateDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
-import { getInventarioEquipos, updateInventarioEquipo } from './inventory';
+import { getInventarioEquipos, updateInventarioEquipo, findInventarioBySerial } from './inventory';
 import { scheduleNextMaintenance } from './maintenance-schedule';
 
 // Helper to convert Firestore Timestamp or other date formats to an ISO string, or null.
@@ -290,6 +290,42 @@ export async function findLatestActaBySerial(serial: string): Promise<(ActaData 
   }
 }
 
+export async function findLatestActaByCedula(cedula: string): Promise<(ActaData & { id: string }) | null> {
+  if (!cedula || cedula.trim() === '') {
+    return null;
+  }
+  try {
+    const actasCollection = collection(db, 'actas');
+    const q = query(
+      actasCollection,
+      where('cedula', '==', cedula.trim())
+    );
+    const querySnapshot = await getDocs(q);
+
+    if (querySnapshot.empty) {
+      return null;
+    }
+
+    const actas = querySnapshot.docs
+      .map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          fechaCreacion: toISOStringOrNull(data.fechaCreacion),
+          fechaMantenimiento: toISOStringOrNull(data.fechaMantenimiento),
+        } as unknown as ActaData & { id: string };
+      })
+      .sort((a, b) => new Date(b.fechaCreacion as string).getTime() - new Date(a.fechaCreacion as string).getTime());
+    
+    return actas[0];
+
+  } catch (error) {
+    console.error("Error fetching acta by cedula: ", error);
+    return null;
+  }
+}
+
 export async function findActas(searchTerm: string): Promise<(ActaData & { id: string })[]> {
     if (!searchTerm || searchTerm.trim() === '') {
         return [];
@@ -368,5 +404,3 @@ export async function deleteAllActas(): Promise<{ success: boolean; deletedCount
     return { success: false, error: "Failed to delete all maintenance acts." };
   }
 }
-
-    
