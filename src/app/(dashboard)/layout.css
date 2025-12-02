@@ -79,6 +79,5 @@ body {
         border-radius: 12px;
         box-shadow: 0 2px 6px rgba(0,0,0,0.1);
         overflow-y: auto; /* CRITICAL: Allow only the content area to scroll */
-        flex-grow: 0;
     }
 }
