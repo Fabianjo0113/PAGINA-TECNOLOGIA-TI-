@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useRef, useState, useEffect, useCallback } from 'react';
+import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import { useForm, Controller, UseFormReturn, useFieldArray, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ActaDataSchema, type ActaData, hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, EquiposEnum, ComponentesEnum, sanitizeTaskKey } from '@/lib/schema';
@@ -25,6 +25,7 @@ import { findLatestActaBySerial, findInventarioByCedula, getInventarioEquipos, f
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SignatureField } from './signature-field';
 import { MantenimientoPreview } from './acta/mantenimiento-preview';
+import { regionalData } from '@/lib/nomenclatura-data';
 
 
 interface ActaFormProps {
@@ -145,6 +146,11 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
   const { watch, setValue, getValues } = form;
   const nombreUsuario = watch('nombreUsuario');
   const router = useRouter();
+
+  const municipioOptions = useMemo(() => {
+    const uniqueMunicipios = [...new Set(regionalData.map(item => item.municipio.trim()))];
+    return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
+  }, []);
 
   useEffect(() => {
     async function fetchModels() {
@@ -388,7 +394,24 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
                     <FormItem className="lg:col-span-1"><FormLabel>Teléfono</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
                   )} />
                    <FormField control={form.control} name="sede" render={({ field }) => (
-                    <FormItem className="lg:col-span-1"><FormLabel>Sede</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
+                    <FormItem className="lg:col-span-1">
+                      <FormLabel>Sede</FormLabel>
+                      {readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> :
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Seleccionar sede..." />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {municipioOptions.map(option => (
+                              <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      }
+                      <FormMessage />
+                    </FormItem>
                   )} />
                    <FormField control={form.control} name="piso" render={({ field }) => (
                     <FormItem className="lg:col-span-1"><FormLabel>Piso</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
@@ -576,3 +599,5 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
     </FormProvider>
   );
 }
+
+    
