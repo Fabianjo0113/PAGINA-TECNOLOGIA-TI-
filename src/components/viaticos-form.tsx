@@ -299,15 +299,14 @@ export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, 
         const startDate = item.fechaSalida ? new Date(item.fechaSalida) : null;
         const endDate = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
         const nights = (startDate && endDate && isValid(startDate) && isValid(endDate)) ? differenceInCalendarDays(endDate, startDate) : 0;
-        const days = nights + 1;
+        const days = nights >= 0 ? nights + 1 : 0;
 
         const isReturnTrip = item.destino?.toUpperCase() === ciudadOrigenGeneral?.toUpperCase();
 
         // Reset non-applicable values first
         newItem.viaticosSinPernotar = 0;
-        if (index > 0 || !isReturnTrip) { // Not the first leg or not a return trip
-            newItem.viaticoPernoctado = 0;
-        }
+        newItem.viaticoPernoctado = 0;
+        newItem.alimentacion = 0;
 
         if (ambito === 'interregional') {
             const rates = getViaticoRates(item.origen || '', item.destino || '');
@@ -317,7 +316,7 @@ export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, 
             newItem.transporteIntermunicipal = transportRate;
             
             // Only calculate pernoctado on non-return legs
-            if (!isReturnTrip) {
+            if (!isReturnTrip && nights > 0) {
                 newItem.viaticoPernoctado = aplicaHotel ? pernoctadoRate * nights : 0;
             }
             
@@ -340,8 +339,6 @@ export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, 
         // Apply viaticosSinPernotar ONLY on the return trip to Cartagena
         if (isReturnTrip && ciudadOrigenGeneral?.toUpperCase() === 'CARTAGENA' && !aplicaHotel && nights >= 0) {
             newItem.viaticosSinPernotar = 110000;
-        } else {
-            newItem.viaticosSinPernotar = 0;
         }
 
         // Final cleanup for return trip
