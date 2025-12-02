@@ -1,11 +1,63 @@
+
 'use server';
 
 import { db, auth } from '@/lib/firebase';
-import { type UserProfileData, type PlantaPersonalData, UserProfileSchema } from '@/lib/schema';
+import { type UserProfileData, type PlantaPersonalData, UserProfileSchema, type RoleData, type Permission } from '@/lib/schema';
 import { collection, getDocs, doc, getDoc, Timestamp, orderBy, query, setDoc, updateDoc, where, limit, deleteDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { z } from 'zod';
+
+// Hardcoded roles and permissions as a fallback/default
+const defaultRoles: RoleData[] = [
+    { id: 'admin', name: "Administrador", description: "Acceso total a todas las funcionalidades del sistema.", permissions: ["*"] },
+    { id: 'tecnico', name: "Técnico de Soporte", description: "Acceso a módulos de gestión de actas, inventario y solicitudes.", permissions: ["view:inventory", "edit:inventory", "view:actas", "create:actas", "view:elab", "create:orders", "view:remisiones", "create:remisiones"] },
+    { id: 'gestor_inventario', name: "Gestor de Inventario", description: "Acceso completo a la gestión de inventario y productos.", permissions: ["view:inventory", "edit:inventory", "delete:inventory", "view:products", "edit:products"] },
+    { id: 'financiero', name: "Financiero", description: "Acceso a la gestión y aprobación de viáticos.", permissions: ["view:viaticos", "approve:viaticos", "manage:viaticos_table"] },
+    { id: 'usuario', name: "Usuario Estándar", description: "Acceso limitado a solicitudes y consultas personales.", permissions: ["view:profile", "create:prestamo_solicitud"] }
+];
+
+const defaultPermissions: Permission[] = [
+    { id: "view:inventory", name: "Ver Inventario", description: "Puede ver el listado de equipos." },
+    { id: "edit:inventory", name: "Editar Inventario", description: "Puede crear y modificar registros de equipos." },
+    { id: "delete:inventory", name: "Eliminar del Inventario", description: "Puede eliminar equipos del inventario." },
+    { id: "create:actas", name: "Crear Actas", description: "Puede generar nuevas actas de mantenimiento o entrega." },
+    { id: "view:actas", name: "Ver Actas", description: "Puede consultar el historial de todas las actas." },
+    { id: "view:elab", name: "Ver Tienda e-lab", description: "Puede ver el catálogo de productos." },
+    { id: "create:orders", name: "Crear Pedidos e-lab", description: "Puede realizar pedidos en la tienda e-lab." },
+    { id: "view:remisiones", name: "Ver Remisiones", description: "Puede ver el historial de remisiones." },
+    { id: "create:remisiones", name: "Crear Remisiones", description: "Puede crear nuevas guías de remisión." },
+    { id: "view:viaticos", name: "Ver Viáticos", description: "Puede ver solicitudes de viáticos." },
+    { id: "approve:viaticos", name: "Aprobar Viáticos", description: "Puede aprobar o rechazar solicitudes de viáticos." },
+    { id: "manage:viaticos_table", name: "Gestionar Tabla Viáticos", description: "Puede editar la tabla de tarifas de viáticos." },
+    { id: "view:products", name: "Ver Productos", description: "Puede ver el catálogo de productos de e-lab." },
+    { id: "edit:products", name: "Editar Productos", description: "Puede editar los productos del catálogo de e-lab." },
+    { id: "view:profile", name: "Ver Perfil", description: "Puede ver su propio perfil." },
+    { id: "create:prestamo_solicitud", name: "Crear Solicitud Préstamo", description: "Puede solicitar el préstamo de equipos." },
+];
+
+export async function getRolesAndPermissions(): Promise<{ roles: RoleData[], permissions: Permission[] }> {
+    // In a real scenario, this would fetch from Firestore. For now, we use the hardcoded data.
+    return {
+        roles: defaultRoles,
+        permissions: defaultPermissions
+    };
+}
+
+export async function getRoleById(roleId: string): Promise<RoleData | null> {
+    const { roles } = await getRolesAndPermissions();
+    return roles.find(r => r.id === roleId) || null;
+}
+
+export async function updateRolePermissions(roleId: string, permissions: string[]): Promise<{ success: boolean, error?: string }> {
+    // This is a mock function. In a real app, you would update the role in Firestore.
+    console.log(`Updating role ${roleId} with permissions:`, permissions);
+    // Simulate a successful update
+    revalidatePath('/admin/permisos');
+    revalidatePath(`/admin/permisos/${roleId}`);
+    return { success: true };
+}
+
 
 /**
  * Retrieves a list of all user profiles from Firestore.
