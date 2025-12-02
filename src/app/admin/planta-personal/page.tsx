@@ -80,7 +80,7 @@ export default function PlantaPersonalPage() {
     
     const handleExport = () => {
         const dataToExport = personal.map(p => ({
-            'identificación': p.identificacion,
+            'identificacion': p.identificacion,
             'nombres': p.nombres,
             'apellidos': p.apellidos,
             'descripcion_cargo': p.descripcionCargo,
@@ -120,7 +120,7 @@ export default function PlantaPersonalPage() {
 
                 try {
                     const dataToImport: PlantaPersonalData[] = results.data.map(row => ({
-                        identificacion: row['identificación'] || '',
+                        identificacion: row['identificacion'] || '',
                         nombres: row['nombres'] || '',
                         apellidos: row['apellidos'] || '',
                         descripcionCargo: row['descripcion_cargo'] || '',
@@ -340,5 +340,7 @@ export default function PlantaPersonalPage() {
         </div>
     );
 }
+
+    
 
     
