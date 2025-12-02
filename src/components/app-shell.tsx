@@ -170,7 +170,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     
     const filter = (items: any[]): any[] => {
         return items.reduce((acc: any[], item) => {
-            const hasAccess = !item.roles || (userRole && item.roles.includes(userRole as string));
+            // An item is accessible if it has no roles array or if the user's role is included
+            const hasAccess = !item.roles || (userRole && item.roles.includes(userRole));
             if (!hasAccess) return acc;
 
             const labelMatches = item.label.toLowerCase().includes(lowerCaseTerm);
@@ -180,6 +181,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 if (filteredSubs.length > 0) {
                     acc.push({ ...item, subItems: filteredSubs });
                 } else if (labelMatches) {
+                    // Show parent if it matches search term, even if children don't
                     acc.push({ ...item, subItems: [] });
                 }
             } else if (labelMatches) {
@@ -189,8 +191,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             return acc;
         }, []);
     };
-    return searchTerm ? filter(navConfig) : navConfig;
-  }, [searchTerm, userRole]);
+
+    return filter(navConfig);
+  }, [searchTerm, userRole, navConfig]);
   
   const sidebarContent = (
       <div className="flex flex-col h-full bg-sidebar-background text-sidebar-foreground">
