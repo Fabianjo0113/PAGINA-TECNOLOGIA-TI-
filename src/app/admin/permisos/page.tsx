@@ -6,11 +6,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/page-header';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Check, Shield, User, Users, Edit } from 'lucide-react';
+import { Check, Shield, User, Users, Edit, Loader2 } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { getRolesAndPermissions } from '@/lib/actions';
-import type { RoleData, Permission } from '@/lib/schema';
+import { getRolesAndPermissions, getUsers, updateUserProfileByAdmin } from '@/lib/actions';
+import type { RoleData, Permission, UserProfileData } from '@/lib/schema';
 import Link from 'next/link';
+import { useToast } from '@/hooks/use-toast';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 // Component for managing survey questions
 function RolesTab() {
@@ -30,7 +34,7 @@ function RolesTab() {
     }, []);
 
     if (loading) {
-        return <p>Cargando roles y permisos...</p>;
+        return <div className="flex justify-center p-8"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
     }
 
     return (
@@ -83,16 +87,99 @@ function RolesTab() {
     );
 };
 
+const getInitials = (name: string | null | undefined) => {
+    if (!name) return 'U';
+    return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+};
+
 const UsuariosTab = () => {
-    // Aquí iría la lógica para obtener y mostrar los usuarios
+    const [users, setUsers] = useState<UserProfileData[]>([]);
+    const [roles, setRoles] = useState<RoleData[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [updatingUserId, setUpdatingUserId] = useState<string | null>(null);
+    const { toast } = useToast();
+
+    useEffect(() => {
+        const fetchData = async () => {
+            setLoading(true);
+            const [userList, rolesData] = await Promise.all([
+                getUsers(),
+                getRolesAndPermissions().then(data => data.roles)
+            ]);
+            setUsers(userList);
+            setRoles(rolesData);
+            setLoading(false);
+        }
+        fetchData();
+    }, []);
+
+    const handleRoleChange = async (userId: string, newRole: string) => {
+        setUpdatingUserId(userId);
+        const result = await updateUserProfileByAdmin(userId, { role: newRole });
+        if (result.success) {
+            setUsers(prevUsers => prevUsers.map(u => u.id === userId ? { ...u, role: newRole } : u));
+            toast({ title: "Rol Actualizado", description: "El rol del usuario ha sido actualizado." });
+        } else {
+            toast({ title: "Error", description: result.error || "No se pudo actualizar el rol.", variant: "destructive" });
+        }
+        setUpdatingUserId(null);
+    };
+
+    if (loading) {
+        return <div className="flex justify-center p-8"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
+    }
+
     return (
         <Card>
             <CardHeader>
-                <CardTitle>Asignación de Roles</CardTitle>
+                <CardTitle>Asignación de Roles por Usuario</CardTitle>
                 <CardDescription>Visualiza y modifica los roles asignados a cada usuario del sistema.</CardDescription>
             </CardHeader>
             <CardContent>
-                <p className="text-center text-muted-foreground py-8">La gestión de roles por usuario estará disponible próximamente.</p>
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Usuario</TableHead>
+                            <TableHead>Email</TableHead>
+                            <TableHead className="w-[200px]">Rol Actual</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {users.map(user => (
+                            <TableRow key={user.id}>
+                                <TableCell>
+                                    <div className="flex items-center gap-3">
+                                        <Avatar className="h-8 w-8">
+                                            <AvatarImage src={user.photoURL ?? undefined} alt={user.displayName || ''} />
+                                            <AvatarFallback>{getInitials(user.displayName)}</AvatarFallback>
+                                        </Avatar>
+                                        <Link href={`/admin/users/${user.id}`} className="font-medium hover:underline">{user.displayName}</Link>
+                                    </div>
+                                </TableCell>
+                                <TableCell className="text-muted-foreground">{user.email}</TableCell>
+                                <TableCell>
+                                    <div className="flex items-center gap-2">
+                                        <Select
+                                            value={user.role}
+                                            onValueChange={(newRole) => handleRoleChange(user.id!, newRole)}
+                                            disabled={updatingUserId === user.id}
+                                        >
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Seleccionar rol..." />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {roles.map(role => (
+                                                    <SelectItem key={role.id} value={role.id} className="capitalize">{role.name}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                        {updatingUserId === user.id && <Loader2 className="h-4 w-4 animate-spin" />}
+                                    </div>
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
             </CardContent>
         </Card>
     );
