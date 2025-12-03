@@ -95,14 +95,15 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
         setFirstName(user.firstName || '');
         setLastName(user.lastName || '');
         setPhoneNumber(user.phoneNumber || '');
-        setCargo(user.cargo || (currentUserIsAdmin ? '' : 'AUXILIAR DE SERVICIO TI'));
+        
+        const personalInfo = plantaPersonal.find(p => p.correo?.toLowerCase() === user.email?.toLowerCase());
+        
+        setCargo(personalInfo?.descripcion_cargo || user.cargo || (currentUserIsAdmin ? '' : 'AUXILIAR DE SERVICIO TI'));
+        setDependencia(personalInfo?.nombre_centro_costo || user.dependencia || '');
+        
         setRegional(user.regional || '');
         setLocation(user.location || '');
         setDocumentoIdentidad(user.documentoIdentidad || '');
-
-        const personalInfo = plantaPersonal.find(p => p.correo?.toLowerCase() === user.email?.toLowerCase());
-        setDependencia(personalInfo?.nombre_centro_costo || user.dependencia || '');
-        
         setNombreSuperior(user.nombreSuperior || '');
         setCargoSuperior(user.cargoSuperior || '');
         
@@ -118,11 +119,10 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
           setDependencia(superior.nombre_centro_costo || '');
         }
       } else {
-        // If no superior is selected, reset the fields
+        // If no superior is selected, reset cargoSuperior, but keep dependencia from the user's own record if it exists
         setCargoSuperior('');
-        // We might not want to reset dependencia if the user has their own
-        // const personalInfo = plantaPersonal.find(p => p.correo?.toLowerCase() === user.email?.toLowerCase());
-        // setDependencia(personalInfo?.nombre_centro_costo || user.dependencia || '');
+        const personalInfo = plantaPersonal.find(p => p.correo?.toLowerCase() === user.email?.toLowerCase());
+        setDependencia(personalInfo?.nombre_centro_costo || user.dependencia || '');
       }
     }, [nombreSuperior, plantaPersonal, user.email, user.dependencia]);
 
