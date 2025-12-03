@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -14,9 +15,9 @@ import { CalendarIcon, PlusCircle, Save, Trash2, Loader2, Search, X, Calculator 
 import { format, differenceInCalendarDays, addDays, isValid, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn, numberToWords } from '@/lib/utils';
-import { transporteUrbanoData, alimentacionData, viaticoDescriptionOptions } from '@/lib/viaticos-data';
+import { transporteUrbanoData, alimentacionData, viaticoDescriptionOptions, getViaticoRates } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
-import { getUserProfile, findUserByCedula, getPlantaPersonal, type PlantaPersonalData, getViaticoRates } from '@/lib/actions';
+import { getUserProfile, findUserByCedula, getPlantaPersonal, type PlantaPersonalData, getViaticosData } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -30,8 +31,7 @@ import { SignatureField } from './signature-field';
 import { Label } from './ui/label';
 import { Switch } from './ui/switch';
 import { DatePicker } from './ui/date-picker';
-import { getViaticosData } from '@/lib/actions/viaticos';
-import { Combobox } from '@/components/ui/combobox';
+import { Combobox } from './ui/combobox';
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -500,3 +500,4 @@ export function ViaticosForm(props: ViaticosFormProps) {
   );
 }
 
+    
