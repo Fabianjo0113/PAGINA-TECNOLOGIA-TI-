@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -15,7 +16,8 @@ import { format, differenceInCalendarDays, addDays, isValid, isSameDay } from 'd
 import { es } from 'date-fns/locale';
 import { cn, numberToWords } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
-import { getUserProfile, findUserByCedula, getPlantaPersonal, type PlantaPersonalData, getViaticosData as fetchViaticosRates } from '@/lib/actions';
+import { getUserProfile, findUserByCedula, getPlantaPersonal, type PlantaPersonalData } from '@/lib/actions';
+import { getViaticosData as fetchViaticosRates } from '@/lib/actions/viaticos';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -218,8 +220,8 @@ const TotalDisplay = () => {
 
 interface ViaticosFormProps {
     initialData?: Partial<ViaticosData>;
-    readOnly?: boolean;
     onSuccess?: () => void;
+    readOnly?: boolean;
     ambito?: 'regional' | 'interregional' | string | null;
     aplicaHotel?: boolean;
     aplicaAlimentacion?: boolean;
