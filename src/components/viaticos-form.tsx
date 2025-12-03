@@ -15,8 +15,6 @@ import { CalendarIcon, PlusCircle, Save, Trash2, Loader2, Search, X, Calculator 
 import { format, differenceInCalendarDays, addDays, isValid, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn, numberToWords } from '@/lib/utils';
-import { alimentacionData } from '@/lib/viaticos-data';
-import { getViaticosData } from '@/lib/actions';
 import { useToast } from "@/hooks/use-toast";
 import { getUserProfile, findUserByCedula, getPlantaPersonal, type PlantaPersonalData } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
@@ -33,8 +31,7 @@ import { Label } from './ui/label';
 import { Switch } from './ui/switch';
 import { DatePicker } from './ui/date-picker';
 import { Combobox } from './ui/combobox';
-import { viaticoDescriptionOptions } from '@/lib/viaticos-data';
-import { getViaticoRates } from '@/lib/viaticos-data';
+import { viaticoDescriptionOptions, getViaticoRates, viaticosData, alimentacionData } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 
 
@@ -217,23 +214,20 @@ interface ViaticosFormProps {
     onSuccess?: () => void;
 }
 
-
 export function ViaticosForm({ 
   initialData, 
   onSubmit: onSubmitProp, 
   readOnly = false,
-  ambito: ambitoProp,
-  aplicaHotel: aplicaHotelProp,
-  aplicaAlimentacion: aplicaAlimentacionProp,
-  municipioDestino: municipioDestinoProp,
   onSuccess
 }: ViaticosFormProps) {
     const router = useRouter();
+    const searchParams = useSearchParams();
     const { toast } = useToast();
     
-    const [aplicaHotel, setAplicaHotel] = useState(aplicaHotelProp || false);
-    const [aplicaAlimentacion, setAplicaAlimentacion] = useState(aplicaAlimentacionProp || false);
-    const [ambito, setAmbito] = useState(ambitoProp || 'interregional');
+    const [aplicaHotel, setAplicaHotel] = useState(searchParams.get('aplicaHotel') === 'true');
+    const [aplicaAlimentacion, setAplicaAlimentacion] = useState(searchParams.get('aplicaAlimentacion') === 'true');
+    const [ambito, setAmbito] = useState(searchParams.get('ambito') || 'interregional');
+    const municipioDestinoProp = searchParams.get('municipioDestino');
 
     const [plantaPersonal, setPlantaPersonal] = useState<(PlantaPersonalData & { id: string })[]>([]);
     const [allViaticosData, setAllViaticosData] = useState<any[]>([]);
@@ -287,7 +281,7 @@ export function ViaticosForm({
                 documentoIdentidad: profile.documentoIdentidad || '',
                 cargo: profile.cargo || '',
                 dependencia: profile.dependencia || '',
-                regional: profile.regional || '',
+                regional: profile.regional?.toUpperCase() || '',
                 nombreSuperior: profile.nombreSuperior || '',
                 cargoSuperior: profile.cargoSuperior || '',
                 ciudadMunicipio: profile.location?.toUpperCase() || '',
@@ -332,7 +326,7 @@ export function ViaticosForm({
             setValue("nombreTrabajador", result.displayName || '', { shouldValidate: true });
             setValue("cargo", result.cargo || '', { shouldValidate: true });
             setValue("dependencia", result.dependencia || '', { shouldValidate: true });
-            setValue("regional", result.regional || '', { shouldValidate: true });
+            setValue("regional", result.regional?.toUpperCase() || '', { shouldValidate: true });
             setValue("ciudadMunicipio", result.location || '', { shouldValidate: true });
             if (fields.length > 0) setValue(`items.0.origen`, result.location?.toUpperCase() || '');
             toast({ title: "Datos Encontrados", description: "La información del solicitante ha sido actualizada." });
@@ -516,5 +510,3 @@ export function ViaticosForm({
         </FormProvider>
     );
 }
-
-    
