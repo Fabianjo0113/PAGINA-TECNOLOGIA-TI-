@@ -15,9 +15,9 @@ import { CalendarIcon, PlusCircle, Save, Trash2, Loader2, Search, X, Calculator 
 import { format, differenceInCalendarDays, addDays, isValid, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn, numberToWords } from '@/lib/utils';
-import { getViaticoRates, lideresDeProceso, transporteUrbanoData, alimentacionData, viaticosData as allViaticosData, viaticoDescriptionOptions } from '@/lib/viaticos-data';
+import { getViaticoRates, transporteUrbanoData, alimentacionData, viaticosData as allViaticosData, viaticoDescriptionOptions } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
-import { getUserProfile, findUserByCedula } from '@/lib/actions';
+import { getUserProfile, findUserByCedula, getPlantaPersonal, type PlantaPersonalData } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -223,6 +223,7 @@ export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, 
     const [ambito, setAmbito] = useState(propAmbito || 'regional');
     const [aplicaHotel, setAplicaHotel] = useState(propAplicaHotel || false);
     const [aplicaAlimentacion, setAplicaAlimentacion] = useState(propAplicaAlimentacion || false);
+    const [plantaPersonal, setPlantaPersonal] = useState<(PlantaPersonalData & { id: string })[]>([]);
 
     
     const form = useForm<ViaticosData>({
@@ -250,18 +251,30 @@ export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, 
         []
     );
 
-    const liderOptions = useMemo(() => lideresDeProceso.map(l => ({ value: l.nombre, label: l.nombre })), []);
+    const superiorOptions = useMemo(() => plantaPersonal.map(p => ({
+        value: `${p.nombres || ''} ${p.apellidos || ''}`.trim(),
+        label: `${p.nombres || ''} ${p.apellidos || ''}`.trim(),
+    })), [plantaPersonal]);
+
     const superiorSeleccionado = watch('nombreSuperior');
 
     useEffect(() => {
+        async function fetchPlantaData() {
+            const personal = await getPlantaPersonal();
+            setPlantaPersonal(personal);
+        }
+        fetchPlantaData();
+    }, []);
+
+    useEffect(() => {
         if (superiorSeleccionado) {
-            const lider = lideresDeProceso.find(l => l.nombre === superiorSeleccionado);
+            const lider = plantaPersonal.find(l => `${l.nombres} ${l.apellidos}`.trim() === superiorSeleccionado);
             if (lider) {
-                setValue('cargoSuperior', lider.cargo);
-                setValue('dependencia', lider.area);
+                setValue('cargoSuperior', lider.descripcion_cargo || '');
+                setValue('dependencia', lider.nombre_centro_costo || '');
             }
         }
-    }, [superiorSeleccionado, setValue]);
+    }, [superiorSeleccionado, setValue, plantaPersonal]);
 
     const handleSearchByCedula = async () => {
         const cedula = getValues('documentoIdentidad');
@@ -446,7 +459,7 @@ export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, 
                                 <FormItem><FormLabel>Nombre superior inmediato</FormLabel>
                                 <Select onValueChange={field.onChange} value={field.value} disabled={readOnly}>
                                     <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar líder..." /></SelectTrigger></FormControl>
-                                    <SelectContent><ScrollArea className="h-[200px]">{liderOptions.map(option => (<SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}</ScrollArea></SelectContent>
+                                    <SelectContent><ScrollArea className="h-[200px]">{superiorOptions.map(option => (<SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}</ScrollArea></SelectContent>
                                 </Select>
                                 <FormMessage /></FormItem>
                             )} />

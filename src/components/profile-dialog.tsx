@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -20,7 +21,6 @@ import { Button } from '@/components/ui/button';
 import { Loader2, Save, Camera, Pencil, X, User as UserIcon, Mail, Phone, MapPin, Building, Briefcase, Calendar } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { lideresDeProceso } from '@/lib/viaticos-data';
 import { nomenclatureData } from '@/lib/nomenclatura-data';
 import { regions } from '@/lib/regional-data';
 import { Combobox } from '@/components/ui/combobox';
