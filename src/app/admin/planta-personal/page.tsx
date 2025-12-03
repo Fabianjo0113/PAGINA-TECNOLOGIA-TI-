@@ -1,8 +1,8 @@
 
 "use client";
 
-import React, { useEffect, useState, useMemo, useCallback } from 'react';
-import { getPlantaPersonal, deletePlantaPersonal, type PlantaPersonalData, importPlantaPersonal } from '@/lib/actions';
+import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
+import { getPlantaPersonal, deletePlantaPersonal, type PlantaPersonalData, importPlantaPersonal, savePlantaPersonal, updatePlantaPersonal } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
@@ -30,11 +30,11 @@ import { Input } from '@/components/ui/input';
 import { DataTableViewOptions } from '@/components/data-table-view-options';
 import { DataTableColumnHeader } from '@/components/data-table-column-header';
 import { PageHeader } from '@/components/page-header';
-import { useRef } from 'react';
 import Papa from 'papaparse';
 import { saveAs } from 'file-saver';
 import { Progress } from '@/components/ui/progress';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { PersonalForm } from '@/components/personal-form';
 
 export default function PlantaPersonalPage() {
     const [personal, setPersonal] = useState<(PlantaPersonalData & { id: string })[]>([]);
@@ -45,6 +45,9 @@ export default function PlantaPersonalPage() {
     const [isImporting, setIsImporting] = useState(false);
     const [importProgress, setImportProgress] = useState(0);
     const [importFileName, setImportFileName] = useState("");
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [editingItem, setEditingItem] = useState<(PlantaPersonalData & { id: string }) | null>(null);
+    const [isSaving, setIsSaving] = useState(false);
 
     const [sorting, setSorting] = useState<SortingState>([]);
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
@@ -61,6 +64,40 @@ export default function PlantaPersonalPage() {
     useEffect(() => {
         fetchPersonal();
     }, [fetchPersonal]);
+    
+    const handleOpenModal = (item: (PlantaPersonalData & { id: string }) | null) => {
+        setEditingItem(item);
+        setIsModalOpen(true);
+    };
+
+    const handleFormSuccess = () => {
+        setIsModalOpen(false);
+        setEditingItem(null);
+        fetchPersonal();
+    };
+
+    const handleFormSubmit = async (data: PlantaPersonalData) => {
+        setIsSaving(true);
+        const result = editingItem
+            ? await updatePlantaPersonal(editingItem.id!, data)
+            : await savePlantaPersonal(data);
+        setIsSaving(false);
+
+        if (result.success || result.id) {
+            toast({
+                title: `Registro ${editingItem ? 'Actualizado' : 'Creado'}`,
+                description: `Los datos se han guardado correctamente.`,
+            });
+            handleFormSuccess();
+        } else {
+            toast({
+                title: "Error al Guardar",
+                description: result.error || `No se pudo ${editingItem ? 'actualizar' : 'crear'} el registro.`,
+                variant: "destructive",
+            });
+        }
+    };
+
 
     const handleDelete = async () => {
         if (!itemToDelete || !itemToDelete.id) return;
@@ -180,10 +217,8 @@ export default function PlantaPersonalPage() {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem asChild>
-                    <Link href={`/admin/planta-personal/${row.original.id}/edit`}>
-                      <Pencil className="mr-2 h-4 w-4" /> Editar
-                    </Link>
+                  <DropdownMenuItem onClick={() => handleOpenModal(row.original)}>
+                    <Pencil className="mr-2 h-4 w-4" /> Editar
                   </DropdownMenuItem>
                   <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setItemToDelete(row.original)}>
                     <Trash2 className="mr-2 h-4 w-4" /> Eliminar
@@ -224,11 +259,9 @@ export default function PlantaPersonalPage() {
                 />
                 <div className="flex gap-2">
                     <DataTableViewOptions table={table} />
-                    <Button asChild className="bg-[#2a2a2a] text-white hover:bg-gray-700">
-                        <Link href="/admin/planta-personal/new">
-                            <UserPlus className="mr-2 h-4 w-4"/>
-                            Nuevo Funcionario
-                        </Link>
+                    <Button onClick={() => handleOpenModal(null)} className="bg-[#2a2a2a] text-white hover:bg-gray-700">
+                        <UserPlus className="mr-2 h-4 w-4"/>
+                        Nuevo Funcionario
                     </Button>
                     <Button variant="outline" onClick={handleImportClick} className="bg-[#2a2a2a] text-white hover:bg-gray-700">
                         <FileUp className="mr-2 h-4 w-4"/>
@@ -304,6 +337,22 @@ export default function PlantaPersonalPage() {
                 </CardFooter>
             </Card>
 
+            <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>{editingItem ? 'Editar Registro' : 'Añadir Nuevo Funcionario'}</DialogTitle>
+                        <DialogDescription>
+                            {editingItem ? `Modifica la información para ${editingItem.nombres}.` : 'Completa los datos para registrar un nuevo empleado.'}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <PersonalForm
+                        onSubmit={handleFormSubmit}
+                        isLoading={isSaving}
+                        initialData={editingItem || undefined}
+                    />
+                </DialogContent>
+            </Dialog>
+
             <AlertDialog open={!!itemToDelete} onOpenChange={(open) => !open && setItemToDelete(null)}>
               <AlertDialogContent>
                 <AlertDialogHeader>
@@ -338,8 +387,3 @@ export default function PlantaPersonalPage() {
         </div>
     );
 }
-
-    
-
-    
-
