@@ -16,7 +16,7 @@ import { format, differenceInCalendarDays, addDays, isValid, isSameDay } from 'd
 import { es } from 'date-fns/locale';
 import { cn, numberToWords } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
-import { getUserProfile, findUserByCedula, getPlantaPersonal, type PlantaPersonalData } from '@/lib/actions';
+import { getUserProfile, findUserByCedula, getPlantaPersonal, type PlantaPersonalData, getViaticosData } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -224,8 +224,8 @@ export function ViaticosForm({
   onSubmit: onSubmitProp, 
   readOnly = false,
   onSuccess,
-  aplicaHotel,
-  aplicaAlimentacion,
+  aplicaHotel: initialAplicaHotel,
+  aplicaAlimentacion: initialAplicaAlimentacion,
   ambito,
   municipioDestino
 }: ViaticosFormProps) {
@@ -237,6 +237,8 @@ export function ViaticosForm({
     const [isDataLoading, setIsDataLoading] = useState(true);
     const [isSearching, setIsSearching] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [aplicaHotel, setAplicaHotel] = useState(initialAplicaHotel);
+    const [aplicaAlimentacion, setAplicaAlimentacion] = useState(initialAplicaAlimentacion);
     
     const form = useForm<ViaticosData>({
         resolver: zodResolver(ViaticosDataSchema),
@@ -330,7 +332,7 @@ export function ViaticosForm({
             setValue("cargo", result.cargo || '', { shouldValidate: true });
             setValue("dependencia", result.dependencia || '', { shouldValidate: true });
             setValue("regional", result.regional?.toUpperCase() || '', { shouldValidate: true });
-            setValue("ciudadMunicipio", result.location || '', { shouldValidate: true });
+            setValue("ciudadMunicipio", result.location?.toUpperCase() || '', { shouldValidate: true });
             if (fields.length > 0) setValue(`items.0.origen`, result.location?.toUpperCase() || '');
             toast({ title: "Datos Encontrados", description: "La información del solicitante ha sido actualizada." });
         } else { toast({ title: "No Encontrado", description: "No se encontró un registro con ese documento." }); }
@@ -508,3 +510,5 @@ export function ViaticosForm({
         </FormProvider>
     );
 }
+
+    
