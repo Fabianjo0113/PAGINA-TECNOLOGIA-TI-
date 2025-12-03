@@ -16,7 +16,7 @@ import { format, differenceInCalendarDays, addDays, isValid, isSameDay } from 'd
 import { es } from 'date-fns/locale';
 import { cn, numberToWords } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
-import { getUserProfile, findUserByCedula, getPlantaPersonal, type PlantaPersonalData, getViaticosData } from '@/lib/actions';
+import { getUserProfile, findUserByCedula, getPlantaPersonal, getViaticosData } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -31,7 +31,7 @@ import { Label } from './ui/label';
 import { Switch } from './ui/switch';
 import { DatePicker } from './ui/date-picker';
 import { Combobox } from './ui/combobox';
-import { viaticoDescriptionOptions, getViaticoRates, alimentacionData } from '@/lib/viaticos-data';
+import { viaticoDescriptionOptions, getViaticoRates, alimentacionData, viaticosData } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Progress } from './ui/progress';
@@ -367,6 +367,7 @@ export function ViaticosForm({
     const handleCalculateTotals = useCallback(() => {
         const currentItems = getValues('items');
         if (!currentItems || currentItems.length === 0) return;
+
         const updatedItems = currentItems.map(item => {
             let newItem = { ...item };
             const startDate = item.fechaSalida ? new Date(item.fechaSalida) : null;
@@ -374,16 +375,14 @@ export function ViaticosForm({
             const nights = (startDate && endDate && isValid(startDate) && isValid(endDate)) ? differenceInCalendarDays(endDate, startDate) : 0;
             const days = nights >= 0 ? nights + 1 : 0;
             const rates = getViaticoRates(item.origen || '', item.destino || '');
-            
-            newItem.transporteIntermunicipal = rates ? rates[2] || 0 : 0;
-            
+
+            newItem.transporteIntermunicipal = rates ? (rates[2] || 0) / 2 : 0;
+
             if (ambito === 'interregional') {
-                newItem.viaticoPernoctado = (aplicaHotel && nights > 0) ? (rates ? (rates[0] || 0) * nights : 0) : 0;
-                
-                const foodRateData = alimentacionData.find(d => d.ciudad.toUpperCase() === (item.destino || '').toUpperCase()) || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS');
-                newItem.alimentacion = aplicaAlimentacion ? (foodRateData?.valorDiario || 30000) * days : 0;
-                
-                const urbanRateEntry = allViaticosData.find(d => d.municipio.toUpperCase() === (item.destino || '').toUpperCase());
+                newItem.viaticoPernoctado = (aplicaHotel && nights > 0) ? 100000 * nights : 0;
+                newItem.alimentacion = aplicaAlimentacion ? 30000 * days : 0;
+
+                const urbanRateEntry = viaticosData.find(d => d.municipio.toUpperCase() === (item.destino || '').toUpperCase());
                 newItem.transporteUrbano = (urbanRateEntry as any)?.barranquilla?.[2] || 10000;
                 
                 newItem.viaticosSinPernotar = 0;
@@ -398,6 +397,7 @@ export function ViaticosForm({
         setValue('items', updatedItems, { shouldDirty: true });
         toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
     }, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion, ambito, allViaticosData]);
+
 
 
     const handleAddTramo = () => {
