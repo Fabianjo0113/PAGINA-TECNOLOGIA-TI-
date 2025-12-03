@@ -270,8 +270,9 @@ export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, 
                         setValue('cargoSuperior', profile.cargoSuperior || '');
                         
                         const effectiveOrigin = profile.location?.toUpperCase() || '';
-                        setValue('ciudadMunicipio', effectiveOrigin);
-                        
+                        // Set the main "ciudadMunicipio" field to the destination, if available
+                        setValue('ciudadMunicipio', municipioDestinoParam?.toUpperCase() || effectiveOrigin);
+
                         if (getValues('items').length > 0) {
                             setValue('items.0.origen', effectiveOrigin);
                             if (municipioDestinoParam) {
@@ -489,3 +490,5 @@ export function ViaticosForm(props: ViaticosFormProps) {
     </React.Suspense>
   );
 }
+
+    
