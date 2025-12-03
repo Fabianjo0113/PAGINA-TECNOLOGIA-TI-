@@ -385,15 +385,15 @@ export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, 
                 setValue('cargo', profile.cargo || '');
                 setValue('dependencia', profile.dependencia || '');
                 setValue('regional', profile.regional || '');
+                setValue('nombreSuperior', profile.nombreSuperior || '');
+                setValue('cargoSuperior', profile.cargoSuperior || '');
+                
                 const effectiveOrigin = municipioOrigen || profile.location || '';
                 setValue('ciudadMunicipio', effectiveOrigin);
                 if (form.getValues('items').length > 0) {
                     setValue('items.0.origen', effectiveOrigin);
                 }
                 setValue('firmaSolicitanteNombre', profile.displayName || '');
-                 if (profile.cargo === 'AUXILIAR DE SERVICIO TI') {
-                    setValue('nombreSuperior', 'DIANA CAROLINA GIRALDO ROSERO');
-                }
               }
             }
           });
