@@ -389,7 +389,7 @@ export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, 
                 setValue('ciudadMunicipio', effectiveOrigin);
                 
                 if (form.getValues('items').length > 0) {
-                    setValue('items.0.origen', effectiveOrigin);
+                    setValue('items.0.origen', effectiveOrigin.toUpperCase());
                     if (municipioDestino) {
                         setValue('items.0.destino', municipioDestino.toUpperCase());
                     }
