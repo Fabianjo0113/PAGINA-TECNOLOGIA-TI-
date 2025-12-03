@@ -243,6 +243,7 @@ export function ViaticosForm({
     const [allViaticosData, setAllViaticosData] = useState<any[]>([]);
     const [isDataLoading, setIsDataLoading] = useState(true);
     const [isSearching, setIsSearching] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
     
     const form = useForm<ViaticosData>({
         resolver: zodResolver(ViaticosDataSchema),
@@ -283,7 +284,7 @@ export function ViaticosForm({
             const profile = await getUserProfile(user.uid);
             if (profile) {
               const effectiveOrigin = profile.location?.toUpperCase() || '';
-              const effectiveLocation = municipioDestinoProp?.toUpperCase() || profile.location?.toUpperCase() || '';
+              const effectiveLocation = profile.location?.toUpperCase() || '';
               
               form.reset({
                 ...defaultFormValues,
@@ -360,7 +361,7 @@ export function ViaticosForm({
                 newItem.viaticoPernoctado = (aplicaHotel && nights > 0) ? (rates ? (rates[0] || 0) * nights : 0) : 0;
                 const foodRateData = alimentacionData.find(d => d.ciudad.toUpperCase() === (item.destino || '').toUpperCase()) || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS');
                 newItem.alimentacion = aplicaAlimentacion ? (foodRateData?.valorDiario || 30000) * days : 0;
-                const urbanRateData = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === (item.destino || '').toUpperCase());
+                const urbanRateData = viaticosData.find(d => d.ciudad.toUpperCase() === (item.destino || '').toUpperCase());
                 newItem.transporteUrbano = (urbanRateData?.valorDiario || 10000) * days;
                 newItem.viaticosSinPernotar = 0;
             } else {
@@ -383,10 +384,9 @@ export function ViaticosForm({
 
     const handleFinalSubmit = async (data: ViaticosData) => { 
         if (onSubmitProp) {
+            setIsSubmitting(true);
             await onSubmitProp(data);
-        } else {
-            // Default save logic if no prop is provided
-            // ...
+            setIsSubmitting(false);
         }
         if(onSuccess) onSuccess();
     };
@@ -514,11 +514,10 @@ export function ViaticosForm({
                            <X className="mr-2 h-4 w-4"/>
                            Cancelar
                        </Button>
-                       <Button size="lg" type="submit" disabled={isLoading}>{isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}Guardar</Button>
+                       <Button size="lg" type="submit" disabled={isSubmitting}>{isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}Guardar</Button>
                    </DialogFooter>
                 )}
             </form>
         </FormProvider>
     );
 }
-
