@@ -220,9 +220,9 @@ export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, 
     const router = useRouter();
     const { toast } = useToast();
     
-    const [ambito, setAmbito] = useState(searchParams.get('ambito') || 'interregional');
-    const [aplicaHotel, setAplicaHotel] = useState(searchParams.get('aplicaHotel') === 'true');
-    const [aplicaAlimentacion, setAplicaAlimentacion] = useState(searchParams.get('aplicaAlimentacion') === 'true');
+    const ambito = searchParams.get('ambito') || 'interregional';
+    const aplicaHotel = searchParams.get('aplicaHotel') === 'true';
+    const aplicaAlimentacion = searchParams.get('aplicaAlimentacion') === 'true';
     const municipioDestinoParam = searchParams.get('municipioDestino');
 
     const [plantaPersonal, setPlantaPersonal] = useState<(PlantaPersonalData & { id: string })[]>([]);
