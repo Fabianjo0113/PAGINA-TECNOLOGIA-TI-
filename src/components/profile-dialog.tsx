@@ -111,15 +111,20 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
 
 
     useEffect(() => {
-        if (nombreSuperior) {
-            const superior = plantaPersonal.find(p => `${p.nombres} ${p.apellidos}` === nombreSuperior);
-            if (superior) {
-                setCargoSuperior(superior.cargo || '');
-            }
-        } else {
-            setCargoSuperior('');
+      if (nombreSuperior) {
+        const superior = plantaPersonal.find(p => `${p.nombres} ${p.apellidos}`.trim() === nombreSuperior.trim());
+        if (superior) {
+          setCargoSuperior(superior.descripcion_cargo || '');
+          setDependencia(superior.nombre_centro_costo || '');
         }
-    }, [nombreSuperior, plantaPersonal]);
+      } else {
+        // If no superior is selected, reset the fields
+        setCargoSuperior('');
+        // We might not want to reset dependencia if the user has their own
+        // const personalInfo = plantaPersonal.find(p => p.correo?.toLowerCase() === user.email?.toLowerCase());
+        // setDependencia(personalInfo?.nombre_centro_costo || user.dependencia || '');
+      }
+    }, [nombreSuperior, plantaPersonal, user.email, user.dependencia]);
 
 
     const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
