@@ -22,8 +22,8 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
 
         if (!page1 || !page2) {
             toast({
-                title: 'Error',
-                description: 'No se pudo encontrar el contenido del acta para generar el PDF.',
+                title: 'Error de Contenido',
+                description: 'No se pudo encontrar el contenido del acta para generar el PDF. Asegúrate de que la vista previa esté visible.',
                 variant: 'destructive',
             });
             setIsDownloading(false);
@@ -32,32 +32,47 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
 
         try {
             const pdf = new jsPDF('p', 'mm', 'a4');
-            const processPage = async (pageElement: HTMLElement) => {
-                const canvas = await html2canvas(pageElement, {
-                    scale: 3, // Aumentar la escala para mayor resolución
+            const pdfWidth = pdf.internal.pageSize.getWidth();
+            const pdfHeight = pdf.internal.pageSize.getHeight();
+
+            const processPage = async (element: HTMLElement, pageIndex: number) => {
+                const canvas = await html2canvas(element, {
+                    scale: 3,
                     useCORS: true,
                     logging: false,
+                    windowWidth: element.scrollWidth,
+                    windowHeight: element.scrollHeight,
                 });
-                const imgData = canvas.toDataURL('image/jpeg', 0.9); // Usar JPEG para mejor compresión
-                const pdfWidth = pdf.internal.pageSize.getWidth();
-                const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
                 
-                // Evitar añadir una página extra si es la primera
-                if (pdf.internal.pages.length > 1) {
-                  pdf.addPage();
+                const imgData = canvas.toDataURL('image/jpeg', 0.95);
+                const imgWidth = pdfWidth;
+                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                
+                let heightLeft = imgHeight;
+                let position = 0;
+
+                // For the first page, add image directly. For subsequent pages, add a new page first.
+                if (pageIndex > 0) {
+                    pdf.addPage();
                 }
-                pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight);
+                
+                // This logic handles content that might be taller than a single PDF page,
+                // though for this specific layout, each HTML page should fit one PDF page.
+                pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight);
+                heightLeft -= pdfHeight;
+
+                while (heightLeft > 0) {
+                    position = heightLeft - imgHeight;
+                    pdf.addPage();
+                    pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight);
+                    heightLeft -= pdfHeight;
+                }
             };
-
-            await processPage(page1);
-            pdf.addPage();
-            await processPage(page2);
-
-            // Eliminar la página en blanco que se genera al inicio o entre secciones
-            if (pdf.internal.pages.length > 2) {
-               pdf.deletePage(2);
-            }
             
+            // Process pages sequentially
+            await processPage(page1, 0);
+            await processPage(page2, 1);
+
             const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : 'acta';
             pdf.save(`acta-${safeConsecutivo}.pdf`);
             
@@ -65,7 +80,7 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
 
         } catch (error) {
             console.error("Error generating PDF:", error);
-            toast({ title: 'Error', description: 'No se pudo generar el PDF.', variant: 'destructive' });
+            toast({ title: 'Error', description: 'No se pudo generar el PDF. ' + (error instanceof Error ? error.message : ''), variant: 'destructive' });
         } finally {
             setIsDownloading(false);
         }
@@ -87,4 +102,3 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
         </Button>
     );
 }
-
