@@ -99,12 +99,16 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
         setRegional(user.regional || '');
         setLocation(user.location || '');
         setDocumentoIdentidad(user.documentoIdentidad || '');
-        setDependencia(user.dependencia || '');
+
+        const personalInfo = plantaPersonal.find(p => p.correo?.toLowerCase() === user.email?.toLowerCase());
+        setDependencia(personalInfo?.nombre_centro_costo || user.dependencia || '');
+        
         setNombreSuperior(user.nombreSuperior || '');
         setCargoSuperior(user.cargoSuperior || '');
         
         setLoading(false);
-    }, [user]);
+    }, [user, plantaPersonal]);
+
 
     useEffect(() => {
         if (nombreSuperior) {
