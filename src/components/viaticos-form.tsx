@@ -16,7 +16,8 @@ import { format, differenceInCalendarDays, addDays, isValid, isSameDay } from 'd
 import { es } from 'date-fns/locale';
 import { cn, numberToWords } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
-import { getUserProfile, findUserByCedula, getPlantaPersonal, type PlantaPersonalData, getViaticosData } from '@/lib/actions';
+import { getUserProfile, findUserByCedula, getPlantaPersonal, type PlantaPersonalData } from '@/lib/actions';
+import { getViaticosData } from '@/lib/actions/viaticos';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -224,10 +225,6 @@ export function ViaticosForm({
   onSubmit: onSubmitProp, 
   readOnly = false,
   onSuccess,
-  aplicaHotel: initialAplicaHotel,
-  aplicaAlimentacion: initialAplicaAlimentacion,
-  ambito,
-  municipioDestino
 }: ViaticosFormProps) {
     const router = useRouter();
     const { toast } = useToast();
@@ -237,8 +234,13 @@ export function ViaticosForm({
     const [isDataLoading, setIsDataLoading] = useState(true);
     const [isSearching, setIsSearching] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [aplicaHotel, setAplicaHotel] = useState(initialAplicaHotel);
-    const [aplicaAlimentacion, setAplicaAlimentacion] = useState(initialAplicaAlimentacion);
+    
+    const searchParams = useSearchParams();
+    const [ambito, setAmbito] = useState(searchParams.get('ambito') || 'interregional');
+    const [aplicaHotel, setAplicaHotel] = useState(searchParams.get('aplicaHotel') === 'true');
+    const [aplicaAlimentacion, setAplicaAlimentacion] = useState(searchParams.get('aplicaAlimentacion') === 'true');
+    const [municipioDestino, setMunicipioDestino] = useState(searchParams.get('municipioDestino'));
+
     
     const form = useForm<ViaticosData>({
         resolver: zodResolver(ViaticosDataSchema),
@@ -250,7 +252,7 @@ export function ViaticosForm({
 
     const allLocationsOptions = useMemo(() => {
         if (allViaticosData.length === 0) return [];
-        const uniqueMunicipios = [...new Set(allViaticosData.map(item => item.municipio.trim().toUpperCase()))].sort();
+        const uniqueMunicipios = [...new Set(allViaticosData.filter(item => item && item.municipio).map(item => item.municipio.trim().toUpperCase()))].sort();
         return uniqueMunicipios.map((m) => ({ label: m, value: m }));
     }, [allViaticosData]);
 
@@ -455,11 +457,11 @@ export function ViaticosForm({
                                  {!readOnly && (
                                      <div className="flex flex-wrap items-center gap-4 pt-4">
                                         <div className="flex items-center space-x-2">
-                                            <Switch id="aplica-alimentacion" checked={aplicaAlimentacion} onCheckedChange={(checked) => ambito === 'interregional' ? (setAplicaAlimentacion(checked), setAplicaHotel(checked)) : setAplicaAlimentacion(checked)} />
+                                            <Switch id="aplica-alimentacion" checked={aplicaAlimentacion} onCheckedChange={setAplicaAlimentacion} />
                                             <Label htmlFor="aplica-alimentacion">¿Aplica Alimentación?</Label>
                                         </div>
                                         <div className="flex items-center space-x-2">
-                                            <Switch id="aplica-hotel" checked={aplicaHotel} onCheckedChange={(checked) => ambito === 'interregional' ? (setAplicaAlimentacion(checked), setAplicaHotel(checked)) : setAplicaHotel(checked)} />
+                                            <Switch id="aplica-hotel" checked={aplicaHotel} onCheckedChange={setAplicaHotel} />
                                             <Label htmlFor="aplica-hotel">¿Aplica Hotel/Pernoctado?</Label>
                                         </div>
                                     </div>
@@ -511,4 +513,5 @@ export function ViaticosForm({
     );
 }
 
+    
     
