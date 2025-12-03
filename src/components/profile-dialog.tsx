@@ -231,14 +231,12 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                                 <div className="space-y-2 lg:col-span-2">
                                     <Label htmlFor="nombreSuperior">Nombre Superior</Label>
-                                    <Select value={nombreSuperior} onValueChange={setNombreSuperior}>
-                                        <SelectTrigger id="nombreSuperior"><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
-                                        <SelectContent>
-                                             {superiorOptions.map(option => (
-                                                <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
+                                     <Combobox
+                                        options={superiorOptions}
+                                        value={nombreSuperior}
+                                        onChange={setNombreSuperior}
+                                        placeholder="Seleccionar superior..."
+                                    />
                                 </div>
                                 <div className="space-y-2 lg:col-span-2"><Label htmlFor="cargoSuperior">Cargo Superior</Label><Input id="cargoSuperior" value={cargoSuperior} readOnly className="bg-muted" /></div>
                             </div>
