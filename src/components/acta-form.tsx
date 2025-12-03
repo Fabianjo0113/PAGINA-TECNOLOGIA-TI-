@@ -159,14 +159,21 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
             const equipos = await getInventarioEquipos();
             const groupedModels: Record<string, Set<string>> = {};
 
-            equipos.forEach(equipo => {
-                if (equipo.tipo && equipo.modelo) {
-                    const tipoKey = equipo.tipo.toUpperCase();
+            const processDevice = (tipo?: string, modelo?: string) => {
+                if (tipo && modelo) {
+                    const tipoKey = tipo.toUpperCase();
                     if (!groupedModels[tipoKey]) {
                         groupedModels[tipoKey] = new Set();
                     }
-                    groupedModels[tipoKey].add(equipo.modelo);
+                    groupedModels[tipoKey].add(modelo);
                 }
+            };
+
+            equipos.forEach(equipo => {
+                processDevice(equipo.tipo, equipo.modelo);
+                equipo.dispositivosAdicionales?.forEach(dispositivo => {
+                    processDevice(dispositivo.tipo, dispositivo.modelo);
+                });
             });
 
             const finalModels: Record<string, string[]> = {};
@@ -437,7 +444,7 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
                 )}
                 {fields.map((field, index) => {
                     const tipoEquipo = watch(`equipos.${index}.tipo`);
-                    const availableModels = modelsByType[tipoEquipo?.toUpperCase()] || [];
+                    const availableModels = modelsByType[tipoEquipo?.toUpperCase() as keyof typeof modelsByType] || [];
 
                     return (
                         <div key={field.id} className="border p-4 rounded-lg bg-muted/50 relative">
@@ -600,4 +607,3 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
   );
 }
 
-    
