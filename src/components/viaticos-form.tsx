@@ -17,7 +17,6 @@ import { es } from 'date-fns/locale';
 import { cn, numberToWords } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 import { getUserProfile, findUserByCedula, getPlantaPersonal, type PlantaPersonalData } from '@/lib/actions';
-import { getViaticosData as fetchViaticosRates } from '@/lib/actions/viaticos';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -313,7 +312,7 @@ export function ViaticosForm({
                 documentoIdentidad: profile.documentoIdentidad || '',
                 cargo: profile.cargo || '',
                 dependencia: profile.dependencia || '',
-                regional: profile.regional?.toUpperCase() || '',
+                regional: profile.regional || '',
                 nombreSuperior: profile.nombreSuperior || '',
                 cargoSuperior: profile.cargoSuperior || '',
                 ciudadMunicipio: profile.location?.toUpperCase() || '',
@@ -358,7 +357,7 @@ export function ViaticosForm({
             setValue("nombreTrabajador", result.displayName || '', { shouldValidate: true });
             setValue("cargo", result.cargo || '', { shouldValidate: true });
             setValue("dependencia", result.dependencia || '', { shouldValidate: true });
-            setValue("regional", result.regional?.toUpperCase() || '', { shouldValidate: true });
+            setValue("regional", result.regional || '', { shouldValidate: true });
             setValue("ciudadMunicipio", result.location?.toUpperCase() || '', { shouldValidate: true });
             if (fields.length > 0) setValue(`items.0.origen`, result.location?.toUpperCase() || '');
             toast({ title: "Datos Encontrados", description: "La información del solicitante ha sido actualizada." });
@@ -416,7 +415,7 @@ export function ViaticosForm({
     return (
         <FormProvider {...form}>
             <form onSubmit={handleSubmit(handleFinalSubmit)} className="flex flex-col h-full">
-                <DialogHeader className="bg-primary text-primary-foreground p-4 rounded-t-lg">
+                 <DialogHeader className="bg-primary text-primary-foreground p-4 rounded-t-lg">
                     <DialogTitle>Nueva Solicitud de Viáticos</DialogTitle>
                     <DialogDescription className="text-primary-foreground/80">Sigue los pasos para completar tu solicitud.</DialogDescription>
                 </DialogHeader>
@@ -480,7 +479,9 @@ export function ViaticosForm({
                         )}
                         {step === 1 && (
                             <Card>
-                                <CardHeader><CardTitle>Paso 2: Itinerario y Costos</CardTitle></CardHeader>
+                                <CardHeader>
+                                    <CardTitle>Paso 2: Itinerario y Costos</CardTitle>
+                                </CardHeader>
                                 <CardContent>
                                     <Accordion type="multiple" className="w-full space-y-4">
                                         {fields.map((field, index) => <ItineraryItem key={field.id} index={index} remove={remove} readOnly={!!readOnly} allLocationsOptions={allLocationsOptions}/>)}
