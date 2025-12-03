@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -220,9 +219,9 @@ export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, 
     const router = useRouter();
     const { toast } = useToast();
     
+    const [aplicaHotel, setAplicaHotel] = useState(searchParams.get('aplicaHotel') === 'true');
+    const [aplicaAlimentacion, setAplicaAlimentacion] = useState(searchParams.get('aplicaAlimentacion') === 'true');
     const ambito = searchParams.get('ambito') || 'interregional';
-    const aplicaHotel = searchParams.get('aplicaHotel') === 'true';
-    const aplicaAlimentacion = searchParams.get('aplicaAlimentacion') === 'true';
     const municipioDestinoParam = searchParams.get('municipioDestino');
 
     const [plantaPersonal, setPlantaPersonal] = useState<(PlantaPersonalData & { id: string })[]>([]);
@@ -279,7 +278,7 @@ export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, 
                 regional: profile.regional || '',
                 nombreSuperior: profile.nombreSuperior || '',
                 cargoSuperior: profile.cargoSuperior || '',
-                ciudadMunicipio: effectiveOrigin,
+                ciudadMunicipio: profile.location || '',
                 firmaSolicitanteNombre: profile.displayName || '',
                 items: [{
                     ...defaultFormValues.items[0],
@@ -500,3 +499,4 @@ export function ViaticosForm(props: ViaticosFormProps) {
     </React.Suspense>
   );
 }
+
