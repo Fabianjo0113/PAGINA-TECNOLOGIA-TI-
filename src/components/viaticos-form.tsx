@@ -286,7 +286,7 @@ export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, 
         }
     }, [isDataLoading, initialData, setValue, municipioDestinoParam, getValues]);
     
-    const regionOptions = useMemo(() => regions.filter(r => r.slug !== 'general').flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ value: region.name.toUpperCase(), label: sub.name })) : [{ value: region.name.toUpperCase(), label: region.name }]), []);
+    const regionOptions = useMemo(() => regions.filter(r => r.slug !== 'general').flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ value: sub.name, label: sub.name })) : [{ value: region.name, label: region.name }]), []);
     const superiorOptions = useMemo(() => plantaPersonal.map(p => ({ value: `${p.nombres || ''} ${p.apellidos || ''}`.trim(), label: `${p.nombres || ''} ${p.apellidos || ''}`.trim() })), [plantaPersonal]);
     const superiorSeleccionado = watch('nombreSuperior');
 
