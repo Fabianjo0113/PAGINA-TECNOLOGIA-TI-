@@ -16,7 +16,7 @@ import { format, differenceInCalendarDays, addDays, isValid, isSameDay } from 'd
 import { es } from 'date-fns/locale';
 import { cn, numberToWords } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
-import { getUserProfile, findUserByCedula, getPlantaPersonal, type PlantaPersonalData } from '@/lib/actions';
+import { getUserProfile, findUserByCedula, getPlantaPersonal, type PlantaPersonalData, getViaticosData } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -31,7 +31,7 @@ import { Label } from './ui/label';
 import { Switch } from './ui/switch';
 import { DatePicker } from './ui/date-picker';
 import { Combobox } from './ui/combobox';
-import { viaticoDescriptionOptions, getViaticoRates, alimentacionData, viaticosData } from '@/lib/viaticos-data';
+import { viaticoDescriptionOptions, getViaticoRates, alimentacionData } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Progress } from './ui/progress';
@@ -283,7 +283,7 @@ export function ViaticosForm({
     useEffect(() => {
         async function loadInitialData() {
             setIsDataLoading(true);
-            const [viaticosRates, personalData] = await Promise.all([fetchViaticosRates(), getPlantaPersonal()]);
+            const [viaticosRates, personalData] = await Promise.all([getViaticosData(), getPlantaPersonal()]);
             setAllViaticosData(viaticosRates);
             setPlantaPersonal(personalData);
             setIsDataLoading(false);
@@ -312,7 +312,7 @@ export function ViaticosForm({
                 documentoIdentidad: profile.documentoIdentidad || '',
                 cargo: profile.cargo || '',
                 dependencia: profile.dependencia || '',
-                regional: profile.regional || '',
+                regional: profile.regional?.toUpperCase() || '',
                 nombreSuperior: profile.nombreSuperior || '',
                 cargoSuperior: profile.cargoSuperior || '',
                 ciudadMunicipio: profile.location?.toUpperCase() || '',
@@ -333,7 +333,7 @@ export function ViaticosForm({
     
     }, [isDataLoading, initialData, form, municipioDestino]);
     
-    const regionOptions = useMemo(() => regions.filter(r => r.slug !== 'general').flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ value: sub.name, label: sub.name })) : [{ value: region.name, label: region.name }]), []);
+    const regionOptions = useMemo(() => regions.filter(r => r.slug !== 'general').flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ value: sub.name.toUpperCase(), label: sub.name })) : [{ value: region.name.toUpperCase(), label: region.name }]), []);
     const superiorOptions = useMemo(() => plantaPersonal.map(p => ({ value: `${p.nombres || ''} ${p.apellidos || ''}`.trim(), label: `${p.nombres || ''} ${p.apellidos || ''}`.trim() })), [plantaPersonal]);
     const superiorSeleccionado = watch('nombreSuperior');
 
@@ -357,7 +357,7 @@ export function ViaticosForm({
             setValue("nombreTrabajador", result.displayName || '', { shouldValidate: true });
             setValue("cargo", result.cargo || '', { shouldValidate: true });
             setValue("dependencia", result.dependencia || '', { shouldValidate: true });
-            setValue("regional", result.regional || '', { shouldValidate: true });
+            setValue("regional", result.regional?.toUpperCase() || '', { shouldValidate: true });
             setValue("ciudadMunicipio", result.location?.toUpperCase() || '', { shouldValidate: true });
             if (fields.length > 0) setValue(`items.0.origen`, result.location?.toUpperCase() || '');
             toast({ title: "Datos Encontrados", description: "La información del solicitante ha sido actualizada." });
@@ -381,8 +381,8 @@ export function ViaticosForm({
                 newItem.viaticoPernoctado = (aplicaHotel && nights > 0) ? (rates ? (rates[0] || 0) * nights : 0) : 0;
                 const foodRateData = alimentacionData.find(d => d.ciudad.toUpperCase() === (item.destino || '').toUpperCase()) || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS');
                 newItem.alimentacion = aplicaAlimentacion ? (foodRateData?.valorDiario || 30000) * days : 0;
-                const urbanRateData = viaticosData.find(d => d.ciudad.toUpperCase() === (item.destino || '').toUpperCase());
-                newItem.transporteUrbano = (urbanRateData?.valorDiario || 10000) * days;
+                const urbanRateData = viaticosData.find(d => d.municipio.toUpperCase() === (item.destino || '').toUpperCase());
+                newItem.transporteUrbano = (urbanRateData as any)?.barranquilla?.[2] || 10000; // Example fallback
                 newItem.viaticosSinPernotar = 0;
             } else {
                 newItem.transporteIntermunicipal = rates ? rates[2] || 0 : 0;
@@ -405,12 +405,28 @@ export function ViaticosForm({
     const handleFinalSubmit = async (data: ViaticosData) => { 
         if (readOnly) return;
         setIsSubmitting(true);
-        // This is where you'd call your server action, e.g. `await saveViatico(data);`
-        await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate async
+        const result = await saveViatico(data);
         setIsSubmitting(false);
-        toast({ title: "Solicitud Enviada (Simulación)", description: "La solicitud de viáticos se ha procesado con éxito." });
-        if(onSuccess) onSuccess();
+
+        if (result.id) {
+          toast({
+            title: "Solicitud de Viático Creada",
+            description: `Tu solicitud ha sido registrada con el consecutivo: ${result.consecutivoPlaceholder}.`,
+          });
+          router.push('/financiera/viaticos/historial');
+          if(onSuccess) onSuccess();
+        } else {
+          toast({
+            title: "Error al Guardar",
+            description: result.error || "No se pudo guardar la solicitud.",
+            variant: "destructive",
+          });
+        }
     };
+
+    if (isDataLoading) {
+      return <div className="flex items-center justify-center h-full"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+    }
 
     return (
         <FormProvider {...form}>
@@ -446,14 +462,14 @@ export function ViaticosForm({
                                         <FormField control={control} name="cargo" render={({ field }) => (<FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} />
                                         <FormField control={control} name="regional" render={({ field }) => (
                                             <FormItem><FormLabel>Regional</FormLabel>
-                                            <Select onValueChange={field.onChange} value={field.value} disabled={readOnly}>
+                                            <Select onValueChange={field.onChange} value={field.value?.toUpperCase()} disabled={readOnly}>
                                                 <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
                                                 <SelectContent><ScrollArea className="h-[200px]">{regionOptions.map(option => (<SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}</ScrollArea></SelectContent>
                                             </Select>
                                             <FormMessage /></FormItem>
                                         )} />
                                         <FormField control={control} name="ciudadMunicipio" render={({ field }) => (<FormItem><FormLabel>Ciudad/Municipio Base</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} />
-                                        <FormField control={control} name="dependencia" render={({ field }) => (<FormItem><FormLabel>Dependencia/área</FormLabel><FormControl><Input {...field} disabled={readOnly} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
+                                        <FormField control={control} name="dependencia" render={({ field }) => (<FormItem><FormLabel>Dependencia/área</FormLabel><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <FormField control={control} name="nombreSuperior" render={({ field }) => (
@@ -538,3 +554,4 @@ export function ViaticosForm({
         </FormProvider>
     );
 }
+
