@@ -8,7 +8,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { MoreHorizontal, Eye, Trash2, Loader2 } from 'lucide-react';
-import Link from 'next/link';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import {
@@ -29,6 +28,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { ProfileDialog } from '@/components/profile-dialog';
+
 
 const getInitials = (name: string | null | undefined) => {
     if (!name) return 'U';
@@ -42,6 +44,7 @@ interface UsersTableProps {
 export function UsersTable({ users: initialUsers }: UsersTableProps) {
     const [users, setUsers] = useState<UserProfileData[]>(initialUsers);
     const [userToDelete, setUserToDelete] = useState<UserProfileData | null>(null);
+    const [userToView, setUserToView] = useState<UserProfileData | null>(null);
     const { toast } = useToast();
 
     useEffect(() => {
@@ -83,7 +86,7 @@ export function UsersTable({ users: initialUsers }: UsersTableProps) {
                                                 <AvatarImage src={user.photoURL ?? undefined} />
                                                 <AvatarFallback>{getInitials(user.displayName)}</AvatarFallback>
                                             </Avatar>
-                                            {user.displayName || 'N/A'}
+                                            <button onClick={() => setUserToView(user)} className="hover:underline">{user.displayName || 'N/A'}</button>
                                         </div>
                                     </TableCell>
                                     <TableCell>{user.email}</TableCell>
@@ -98,10 +101,8 @@ export function UsersTable({ users: initialUsers }: UsersTableProps) {
                                                 </Button>
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent align="end">
-                                                <DropdownMenuItem asChild>
-                                                    <Link href={`/admin/users/${user.id}`}>
-                                                        <Eye className="mr-2 h-4 w-4" /> Ver Perfil
-                                                    </Link>
+                                                <DropdownMenuItem onSelect={() => setUserToView(user)}>
+                                                    <Eye className="mr-2 h-4 w-4" /> Ver Perfil
                                                 </DropdownMenuItem>
                                                 <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setUserToDelete(user)}>
                                                     <Trash2 className="mr-2 h-4 w-4" /> Eliminar
@@ -115,6 +116,12 @@ export function UsersTable({ users: initialUsers }: UsersTableProps) {
                     </Table>
                 </CardContent>
             </Card>
+
+            <Dialog open={!!userToView} onOpenChange={(isOpen) => !isOpen && setUserToView(null)}>
+                <DialogContent className="max-w-4xl">
+                    {userToView && <ProfileDialog user={userToView} onClose={() => setUserToView(null)} />}
+                </DialogContent>
+            </Dialog>
 
             <AlertDialog open={!!userToDelete} onOpenChange={(open) => !open && setUserToDelete(null)}>
               <AlertDialogContent>

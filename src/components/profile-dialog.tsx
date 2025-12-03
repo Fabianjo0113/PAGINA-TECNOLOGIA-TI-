@@ -9,14 +9,11 @@ import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { useToast } from "@/hooks/use-toast";
 
 import {
-  Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
-  DialogClose,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
@@ -190,7 +187,7 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
     }));
 
     return (
-        <DialogContent className="sm:max-w-4xl">
+        <>
              <DialogHeader>
                 <DialogTitle>{isEditing ? 'Editar Perfil' : 'Detalles del Usuario'}</DialogTitle>
                 <DialogDescription>
@@ -282,6 +279,6 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
                     </DialogFooter>
                 </>
             )}
-        </DialogContent>
+        </>
     );
 }
