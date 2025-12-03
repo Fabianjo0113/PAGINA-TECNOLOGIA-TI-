@@ -32,6 +32,7 @@ import { Label } from './ui/label';
 import { Switch } from './ui/switch';
 import { DatePicker } from './ui/date-picker';
 import { getViaticosData } from '@/lib/actions/viaticos';
+import { Combobox } from './ui/combobox';
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -372,33 +373,34 @@ export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, 
 
     useEffect(() => {
         if (!initialData) {
-            const unsubscribe = onAuthStateChanged(auth, async (user) => {
-                if (user) {
-                    const profile = await getUserProfile(user.uid);
-                    if (profile) {
-                        setValue('nombreTrabajador', profile.displayName || '');
-                        setValue('documentoIdentidad', profile.documentoIdentidad || '');
-                        setValue('cargo', profile.cargo || '');
-                        setValue('dependencia', profile.dependencia || '');
-                        setValue('regional', profile.regional || '');
-                        setValue('nombreSuperior', profile.nombreSuperior || '');
-                        setValue('cargoSuperior', profile.cargoSuperior || '');
-                        
-                        const effectiveOrigin = municipioDestino || profile.location || '';
-                        setValue('ciudadMunicipio', effectiveOrigin);
-                         if (form.getValues('items').length > 0) {
-                          setValue('items.0.origen', profile.location || '');
-                          if (municipioDestino) {
-                            setValue('items.0.destino', municipioDestino);
-                          }
-                        }
-                        setValue('firmaSolicitanteNombre', profile.displayName || '');
+          const unsubscribe = onAuthStateChanged(auth, async (user) => {
+            if (user) {
+              const profile = await getUserProfile(user.uid);
+              if (profile) {
+                setValue('nombreTrabajador', profile.displayName || '');
+                setValue('documentoIdentidad', profile.documentoIdentidad || '');
+                setValue('cargo', profile.cargo || '');
+                setValue('dependencia', profile.dependencia || '');
+                setValue('regional', profile.regional || '');
+                setValue('nombreSuperior', profile.nombreSuperior || '');
+                setValue('cargoSuperior', profile.cargoSuperior || '');
+                
+                const effectiveOrigin = profile.location || '';
+                setValue('ciudadMunicipio', effectiveOrigin);
+                
+                if (form.getValues('items').length > 0) {
+                    setValue('items.0.origen', effectiveOrigin);
+                    if (municipioDestino) {
+                        setValue('items.0.destino', municipioDestino.toUpperCase());
                     }
                 }
-            });
-            return () => unsubscribe();
+                setValue('firmaSolicitanteNombre', profile.displayName || '');
+              }
+            }
+          });
+          return () => unsubscribe();
         }
-    }, [initialData, setValue, form, municipioDestino]);
+      }, [initialData, setValue, form, municipioDestino]);
 
     const handleFinalSubmit = (data: ViaticosData) => {
         if (onSubmit) {
@@ -443,10 +445,13 @@ export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, 
                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <FormField control={control} name="nombreSuperior" render={({ field }) => (
                                 <FormItem><FormLabel>Nombre superior inmediato</FormLabel>
-                                <Select onValueChange={field.onChange} value={field.value} disabled={readOnly}>
-                                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar líder..." /></SelectTrigger></FormControl>
-                                    <SelectContent><ScrollArea className="h-[200px]">{superiorOptions.map(option => (<SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}</ScrollArea></SelectContent>
-                                </Select>
+                                <Combobox
+                                    options={superiorOptions}
+                                    value={field.value || ''}
+                                    onChange={field.onChange}
+                                    placeholder="Seleccionar líder..."
+                                    disabled={readOnly}
+                                />
                                 <FormMessage /></FormItem>
                             )} />
                             <FormField control={control} name="cargoSuperior" render={({ field }) => (<FormItem><FormLabel>Cargo del Superior</FormLabel><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
@@ -536,5 +541,3 @@ export function ViaticosForm(props: Partial<ViaticosFormProps>) {
     </React.Suspense>
   );
 }
-
-    
