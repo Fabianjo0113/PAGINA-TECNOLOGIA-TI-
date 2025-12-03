@@ -32,7 +32,7 @@ import { Label } from './ui/label';
 import { Switch } from './ui/switch';
 import { DatePicker } from './ui/date-picker';
 import { getViaticosData } from '@/lib/actions/viaticos';
-import { Combobox } from './ui/combobox';
+import { Combobox } from '@/components/ui/combobox';
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -256,7 +256,7 @@ export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, 
     
     const regionOptions = useMemo(() => 
         regions.filter(r => r.slug !== 'general').flatMap(region =>
-            region.subRegions ? region.subRegions.map(sub => ({ value: sub.name.toUpperCase(), label: sub.name })) : [{ value: region.name.toUpperCase(), label: region.name }]
+            region.subRegions ? region.subRegions.map(sub => ({ value: region.name.toUpperCase(), label: sub.name })) : [{ value: region.name.toUpperCase(), label: region.name }]
         ),
         []
     );
@@ -541,3 +541,5 @@ export function ViaticosForm(props: Partial<ViaticosFormProps>) {
     </React.Suspense>
   );
 }
+
+    
