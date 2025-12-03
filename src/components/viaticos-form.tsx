@@ -15,10 +15,10 @@ import { CalendarIcon, PlusCircle, Save, Trash2, Loader2, Search, X, Calculator 
 import { format, differenceInCalendarDays, addDays, isValid, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn, numberToWords } from '@/lib/utils';
-import { alimentacionData, viaticoDescriptionOptions } from '@/lib/viaticos-data';
-import { getViaticoRates } from '@/lib/viaticos-data';
+import { alimentacionData } from '@/lib/viaticos-data';
+import { getViaticosData } from '@/lib/actions';
 import { useToast } from "@/hooks/use-toast";
-import { getUserProfile, findUserByCedula, getPlantaPersonal, type PlantaPersonalData, getViaticosData } from '@/lib/actions';
+import { getUserProfile, findUserByCedula, getPlantaPersonal, type PlantaPersonalData } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -33,6 +33,8 @@ import { Label } from './ui/label';
 import { Switch } from './ui/switch';
 import { DatePicker } from './ui/date-picker';
 import { Combobox } from './ui/combobox';
+import { viaticoDescriptionOptions } from '@/lib/viaticos-data';
+import { getViaticoRates } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 
 
@@ -213,18 +215,12 @@ interface ViaticosFormProps {
     readOnly?: boolean;
     onSubmit?: (data: ViaticosData) => Promise<void>;
     onSuccess?: () => void;
-    isLoading?: boolean;
-    ambito?: 'regional' | 'interregional';
-    aplicaHotel?: boolean;
-    aplicaAlimentacion?: boolean;
-    municipioDestino?: string | null;
 }
 
 
 export function ViaticosForm({ 
   initialData, 
   onSubmit: onSubmitProp, 
-  isLoading: isPropLoading = false, 
   readOnly = false,
   ambito: ambitoProp,
   aplicaHotel: aplicaHotelProp,
@@ -284,7 +280,6 @@ export function ViaticosForm({
             const profile = await getUserProfile(user.uid);
             if (profile) {
               const effectiveOrigin = profile.location?.toUpperCase() || '';
-              const effectiveLocation = profile.location?.toUpperCase() || '';
               
               form.reset({
                 ...defaultFormValues,
@@ -295,7 +290,7 @@ export function ViaticosForm({
                 regional: profile.regional || '',
                 nombreSuperior: profile.nombreSuperior || '',
                 cargoSuperior: profile.cargoSuperior || '',
-                ciudadMunicipio: effectiveLocation,
+                ciudadMunicipio: profile.location?.toUpperCase() || '',
                 firmaSolicitanteNombre: profile.displayName || '',
                 items: [{
                     ...defaultFormValues.items[0],
@@ -394,9 +389,9 @@ export function ViaticosForm({
     return (
         <FormProvider {...form}>
             <form onSubmit={handleSubmit(handleFinalSubmit)} className="space-y-6">
-                <DialogHeader>
+                 <DialogHeader className="bg-primary text-primary-foreground p-4 rounded-t-lg">
                     <DialogTitle>Nueva Solicitud de Viáticos</DialogTitle>
-                    <DialogDescription>Sigue los pasos para completar tu solicitud.</DialogDescription>
+                    <DialogDescription className="text-primary-foreground/80">Sigue los pasos para completar tu solicitud.</DialogDescription>
                 </DialogHeader>
                 <div className="max-h-[70vh] overflow-y-auto px-6 py-4 space-y-6">
                     <Card>
@@ -521,3 +516,5 @@ export function ViaticosForm({
         </FormProvider>
     );
 }
+
+    
