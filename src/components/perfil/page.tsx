@@ -21,8 +21,7 @@ import { regions } from '@/lib/regional-data';
 import { dependenciaOptions } from '@/lib/options';
 import { findPersonalByEmail, getPlantaPersonal } from '@/lib/actions';
 import type { PlantaPersonalData, UserProfileData } from '@/lib/schema';
-
-const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
+import { Combobox } from '@/components/ui/combobox';
 
 const regionOptions = regions
   .filter(r => r.slug !== 'general')
@@ -76,8 +75,6 @@ export default function PerfilFormComponent() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const { toast } = useToast();
-  const isAdmin = userProfile?.role === 'admin';
-
 
   useEffect(() => {
     async function fetchPlantaData() {
@@ -254,6 +251,9 @@ export default function PerfilFormComponent() {
     value: `${p.nombres || ''} ${p.apellidos || ''}`.trim(),
     label: `${p.nombres || ''} ${p.apellidos || ''}`.trim(),
   }));
+
+  const isAdmin = userProfile?.role === 'admin';
+
 
   return (
     <div className="flex justify-center items-start pt-8">

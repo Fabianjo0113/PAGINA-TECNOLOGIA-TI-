@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -75,7 +74,7 @@ export default function AdminEditUserPage() {
         title: "Usuario Actualizado",
         description: `Los datos de ${user?.displayName} han sido actualizados.`,
       });
-      router.push(`/admin/users/${id}`);
+      router.push(`/admin/users`);
     } else {
       toast({
         title: "Error al Actualizar",
@@ -134,7 +133,7 @@ export default function AdminEditUserPage() {
               )} />
             </CardContent>
             <CardFooter className="flex justify-end gap-2">
-                <Button asChild variant="outline" type="button"><Link href={`/admin/users/${id}`}>Cancelar</Link></Button>
+                <Button asChild variant="outline" type="button"><Link href={`/admin/users`}>Cancelar</Link></Button>
                 <Button type="submit" disabled={isLoading}>
                 {isLoading ? (
                     <>

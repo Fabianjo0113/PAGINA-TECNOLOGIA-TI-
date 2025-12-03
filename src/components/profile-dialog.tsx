@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -9,10 +8,9 @@ import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { useToast } from "@/hooks/use-toast";
 
 import {
-  DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -25,7 +23,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { lideresDeProceso } from '@/lib/viaticos-data';
 import { nomenclatureData } from '@/lib/nomenclatura-data';
 import { regions } from '@/lib/regional-data';
-import { Combobox } from './ui/combobox';
+import { Combobox } from '@/components/ui/combobox';
 import { Badge } from './ui/badge';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -34,7 +32,7 @@ import { getPlantaPersonal } from '@/lib/actions';
 import type { PlantaPersonalData, UserProfileData } from '@/lib/schema';
 
 
-const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
+const ADMIN_EMAIL = 'fcarbal@mutualser.org';
 
 const getInitials = (name?: string | null): string => {
   if (!name) return 'U';
