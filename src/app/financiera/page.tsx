@@ -12,6 +12,8 @@ import { PageHeader } from '@/components/page-header';
 import { Bus, DollarSign, Globe, Map } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { regionalData } from '@/lib/nomenclatura-data';
+import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import { ViaticosForm } from '@/components/viaticos-form';
 
 export default function ViaticosSetupPage() {
     const router = useRouter();
@@ -19,22 +21,12 @@ export default function ViaticosSetupPage() {
     const [municipio, setMunicipio] = useState<string>('');
     const [incluyeHospedaje, setIncluyeHospedaje] = useState(false);
     const [incluyeAlimentacion, setIncluyeAlimentacion] = useState(false);
-    const [transporte, setTransporte] = useState('terrestre');
+    const [isFormOpen, setIsFormOpen] = useState(false);
 
     const municipiosOptions = React.useMemo(() => {
         const uniqueMunicipios = [...new Set(regionalData.map(item => item.municipio.trim()))];
         return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
     }, []);
-
-    const handleProceed = () => {
-        const params = new URLSearchParams();
-        params.append('ambito', ambito);
-        params.append('municipioDestino', municipio);
-        params.append('aplicaHotel', String(incluyeHospedaje));
-        params.append('aplicaAlimentacion', String(incluyeAlimentacion));
-        
-        router.push(`/financiera/viaticos?${params.toString()}`);
-    };
 
     const handleHospedajeChange = (checked: boolean) => {
         setIncluyeHospedaje(checked);
@@ -161,9 +153,22 @@ export default function ViaticosSetupPage() {
                     </div>
                     
                     <div className="flex justify-end pt-4">
-                        <Button onClick={handleProceed} disabled={!municipio}>
-                            Proceder con la Solicitud
-                        </Button>
+                        <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+                            <DialogTrigger asChild>
+                                <Button disabled={!municipio}>
+                                    Proceder con la Solicitud
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent className="max-w-7xl h-auto max-h-[90vh] flex flex-col p-0">
+                                <ViaticosForm
+                                    ambito={ambito}
+                                    aplicaHotel={incluyeHospedaje}
+                                    aplicaAlimentacion={incluyeAlimentacion}
+                                    municipioDestino={municipio}
+                                    onSuccess={() => setIsFormOpen(false)}
+                                />
+                            </DialogContent>
+                        </Dialog>
                     </div>
                 </CardContent>
             </Card>
