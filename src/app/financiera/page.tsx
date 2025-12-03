@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -28,7 +29,7 @@ export default function ViaticosSetupPage() {
     const handleProceed = () => {
         const params = new URLSearchParams();
         params.append('ambito', ambito);
-        params.append('municipioOrigen', municipio);
+        params.append('municipioDestino', municipio);
         params.append('aplicaHotel', String(incluyeHospedaje));
         params.append('aplicaAlimentacion', String(incluyeAlimentacion));
         
@@ -110,12 +111,12 @@ export default function ViaticosSetupPage() {
                     </div>
                     
                     <div className="space-y-2">
-                        <Label className="text-base font-semibold flex items-center gap-2"><DollarSign /> Selección de Tarifas y Origen</Label>
+                        <Label className="text-base font-semibold flex items-center gap-2"><DollarSign /> Selección de Tarifas y Destino</Label>
                         <div className="p-4 border rounded-lg grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
                             <div className="space-y-1">
-                                <Label htmlFor="municipio">Municipio de Origen</Label>
+                                <Label htmlFor="municipio">Oficina de Destino</Label>
                                 <Select value={municipio} onValueChange={setMunicipio}>
-                                    <SelectTrigger id="municipio"><SelectValue placeholder="Seleccionar municipio..." /></SelectTrigger>
+                                    <SelectTrigger id="municipio"><SelectValue placeholder="Seleccionar destino..." /></SelectTrigger>
                                     <SelectContent>
                                         {municipiosOptions.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}
                                     </SelectContent>
