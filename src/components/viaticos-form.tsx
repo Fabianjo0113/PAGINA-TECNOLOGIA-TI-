@@ -31,7 +31,7 @@ import { Label } from './ui/label';
 import { Switch } from './ui/switch';
 import { DatePicker } from './ui/date-picker';
 import { Combobox } from './ui/combobox';
-import { viaticoDescriptionOptions, getViaticoRates, alimentacionData } from '@/lib/viaticos-data';
+import { viaticoDescriptionOptions, getViaticoRates, alimentacionData, viaticosData } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Progress } from './ui/progress';
@@ -221,22 +221,15 @@ interface ViaticosFormProps {
     initialData?: Partial<ViaticosData>;
     onSuccess?: () => void;
     readOnly?: boolean;
-    ambito?: 'regional' | 'interregional' | string | null;
-    aplicaHotel?: boolean;
-    aplicaAlimentacion?: boolean;
-    municipioDestino?: string | null;
 }
 
 export function ViaticosForm({ 
   initialData, 
   onSuccess,
   readOnly = false,
-  ambito: propAmbito,
-  aplicaHotel: propAplicaHotel,
-  aplicaAlimentacion: propAplicaAlimentacion,
-  municipioDestino: propMunicipioDestino,
 }: ViaticosFormProps) {
     const router = useRouter();
+    const searchParams = useSearchParams();
     const { toast } = useToast();
 
     const [step, setStep] = useState(0);
@@ -245,6 +238,11 @@ export function ViaticosForm({
     const [isDataLoading, setIsDataLoading] = useState(true);
     const [isSearching, setIsSearching] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    
+    const propAmbito = searchParams.get('ambito');
+    const propAplicaHotel = searchParams.get('aplicaHotel') === 'true';
+    const propAplicaAlimentacion = searchParams.get('aplicaAlimentacion') === 'true';
+    const propMunicipioDestino = searchParams.get('municipioDestino');
 
     const [ambito, setAmbito] = useState(propAmbito || 'interregional');
     const [aplicaHotel, setAplicaHotel] = useState(propAplicaHotel || false);
@@ -555,4 +553,5 @@ export function ViaticosForm({
     );
 }
 
-    
+
+  
