@@ -1,3 +1,4 @@
+
 "use client";
 
 import { AppShell } from '@/components/app-shell';
@@ -23,31 +24,22 @@ export default function AppContent({ children }: { children: ReactNode }) {
             router.replace('/login');
         }
 
-        if (user && isPublicPath) {
-            router.replace('/');
-        }
     }, [user, loading, pathname, router, isPublicPath]);
-    
-    if (loading) {
-        return (
-            <div className="flex h-screen items-center justify-center bg-background">
-                <Loader2 className="h-8 w-8 animate-spin" />
-            </div>
-        );
-    }
-    
-    if (!user && !isPublicPath) {
-        return (
-            <div className="flex h-screen items-center justify-center bg-background">
-                <Loader2 className="h-8 w-8 animate-spin" />
-            </div>
-        );
-    }
 
+    if (loading || (!user && !isPublicPath)) {
+        return (
+            <div className="flex h-screen items-center justify-center bg-background">
+                <Loader2 className="h-8 w-8 animate-spin" />
+            </div>
+        );
+    }
+    
+    // Auth pages don't need the AppShell
     if (isPublicPath) {
         return <>{children}</>;
     }
     
+    // If we're authenticated and not on a public path, show the AppShell
     return (
         <div data-layout="grid">
             <AppShell>

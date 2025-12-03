@@ -1,12 +1,13 @@
+
 "use client";
 
 import React, { type ReactNode } from 'react';
-import { InventoryProvider } from '@/contexts/inventory-context';
+import AppContent from '../app-content';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
     return (
-        <InventoryProvider>
+        <AppContent>
             {children}
-        </InventoryProvider>
+        </AppContent>
     );
 }

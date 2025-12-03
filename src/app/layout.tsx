@@ -1,3 +1,4 @@
+
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
@@ -6,7 +7,6 @@ import { Toaster } from '@/components/ui/toaster';
 import { FirebaseProvider } from '@/firebase/provider';
 import { CartProvider } from '@/context/cart-context';
 import { ThemeProvider } from '@/components/theme-provider';
-import AppContent from './app-content';
 import { InventoryProvider } from '@/contexts/inventory-context';
 
 const inter = Inter({ subsets: ['latin'] });
@@ -34,7 +34,7 @@ export default function RootLayout({
             <AuthProvider>
               <InventoryProvider>
                 <CartProvider>
-                  <AppContent>{children}</AppContent>
+                  {children}
                   <Toaster />
                 </CartProvider>
               </InventoryProvider>
