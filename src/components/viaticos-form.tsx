@@ -15,9 +15,9 @@ import { CalendarIcon, PlusCircle, Save, Trash2, Loader2, Search, X, Calculator 
 import { format, differenceInCalendarDays, addDays, isValid, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn, numberToWords } from '@/lib/utils';
-import { getViaticoRates, transporteUrbanoData, alimentacionData, viaticoDescriptionOptions } from '@/lib/viaticos-data';
+import { transporteUrbanoData, alimentacionData, viaticoDescriptionOptions } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
-import { getUserProfile, findUserByCedula, getPlantaPersonal, type PlantaPersonalData } from '@/lib/actions';
+import { getUserProfile, findUserByCedula, getPlantaPersonal, type PlantaPersonalData, getViaticoRates } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -249,7 +249,8 @@ export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, 
     }, []);
 
     const allLocationsOptions = useMemo(() => {
-        const uniqueMunicipios = [...new Set(allViaticosData.map(item => item.municipio.toUpperCase()))].sort();
+        if (allViaticosData.length === 0) return [];
+        const uniqueMunicipios = [...new Set(allViaticosData.map(item => item.municipio.trim().toUpperCase()))].sort();
         return uniqueMunicipios.map((m) => ({ label: m, value: m }));
     }, [allViaticosData]);
     
@@ -284,7 +285,7 @@ export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, 
             }
         }
     }, [superiorSeleccionado, setValue, plantaPersonal]);
-
+    
     const handleSearchByCedula = async () => {
         const cedula = getValues('documentoIdentidad');
         if (!cedula?.trim()) { toast({ title: "Documento Vacío", description: "Por favor, ingrese un número de documento.", variant: "destructive" }); return; }
@@ -298,7 +299,7 @@ export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, 
             setValue("regional", result.regional || '', { shouldValidate: true });
             setValue("ciudadMunicipio", result.location || '', { shouldValidate: true });
             if (fields.length > 0) {
-                setValue(`items.0.origen`, result.location || '');
+                setValue(`items.0.origen`, result.location?.toUpperCase() || '');
             }
             toast({ title: "Datos Encontrados", description: "La información del solicitante ha sido actualizada." });
         } else { toast({ title: "No Encontrado", description: "No se encontró un registro con ese documento." }); }
@@ -313,7 +314,6 @@ export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, 
     
     const handleCalculateTotals = useCallback(() => {
         const currentItems = getValues('items');
-        const ciudadOrigenGeneral = getValues('ciudadMunicipio');
         if (!currentItems || currentItems.length === 0) return;
 
         const updatedItems = currentItems.map(item => {
@@ -372,7 +372,7 @@ export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, 
     };
 
     useEffect(() => {
-        if (!initialData) {
+        if (!initialData && allLocationsOptions.length > 0) { // Ensure options are loaded
           const unsubscribe = onAuthStateChanged(auth, async (user) => {
             if (user) {
               const profile = await getUserProfile(user.uid);
@@ -385,11 +385,11 @@ export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, 
                 setValue('nombreSuperior', profile.nombreSuperior || '');
                 setValue('cargoSuperior', profile.cargoSuperior || '');
                 
-                const effectiveOrigin = profile.location || '';
+                const effectiveOrigin = profile.location?.toUpperCase() || '';
                 setValue('ciudadMunicipio', effectiveOrigin);
                 
                 if (form.getValues('items').length > 0) {
-                    setValue('items.0.origen', effectiveOrigin.toUpperCase());
+                    setValue('items.0.origen', effectiveOrigin);
                     if (municipioDestino) {
                         setValue('items.0.destino', municipioDestino.toUpperCase());
                     }
@@ -400,7 +400,7 @@ export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, 
           });
           return () => unsubscribe();
         }
-      }, [initialData, setValue, form, municipioDestino]);
+      }, [initialData, setValue, form, municipioDestino, allLocationsOptions]); // Add allLocationsOptions dependency
 
     const handleFinalSubmit = (data: ViaticosData) => {
         if (onSubmit) {
