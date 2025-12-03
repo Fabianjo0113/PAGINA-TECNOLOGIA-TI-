@@ -212,13 +212,13 @@ interface ViaticosFormProps {
     onSubmit?: (data: ViaticosData) => Promise<void>;
     isLoading?: boolean;
     ambito?: 'regional' | 'interregional';
-    municipioOrigen?: string | null;
+    municipioDestino?: string | null;
     aplicaHotel?: boolean;
     aplicaAlimentacion?: boolean;
 }
 
 
-export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnly = false, ambito: propAmbito, municipioOrigen, aplicaHotel: propAplicaHotel, aplicaAlimentacion: propAplicaAlimentacion }: ViaticosFormProps) {
+export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, readOnly = false, ambito: propAmbito, municipioDestino, aplicaHotel: propAplicaHotel, aplicaAlimentacion: propAplicaAlimentacion }: ViaticosFormProps) {
     const searchParams = useSearchParams();
     
     const [ambito, setAmbito] = useState(propAmbito || 'regional');
@@ -372,30 +372,33 @@ export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, 
 
     useEffect(() => {
         if (!initialData) {
-          const unsubscribe = onAuthStateChanged(auth, async (user) => {
-            if (user) {
-              const profile = await getUserProfile(user.uid);
-              if (profile) {
-                setValue('nombreTrabajador', profile.displayName || '');
-                setValue('documentoIdentidad', profile.documentoIdentidad || '');
-                setValue('cargo', profile.cargo || '');
-                setValue('dependencia', profile.dependencia || '');
-                setValue('regional', profile.regional || '');
-                setValue('nombreSuperior', profile.nombreSuperior || '');
-                setValue('cargoSuperior', profile.cargoSuperior || '');
-                
-                const effectiveOrigin = municipioOrigen || profile.location || '';
-                setValue('ciudadMunicipio', effectiveOrigin);
-                 if (form.getValues('items').length > 0) {
-                  setValue('items.0.origen', effectiveOrigin);
+            const unsubscribe = onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    const profile = await getUserProfile(user.uid);
+                    if (profile) {
+                        setValue('nombreTrabajador', profile.displayName || '');
+                        setValue('documentoIdentidad', profile.documentoIdentidad || '');
+                        setValue('cargo', profile.cargo || '');
+                        setValue('dependencia', profile.dependencia || '');
+                        setValue('regional', profile.regional || '');
+                        setValue('nombreSuperior', profile.nombreSuperior || '');
+                        setValue('cargoSuperior', profile.cargoSuperior || '');
+                        
+                        const effectiveOrigin = municipioDestino || profile.location || '';
+                        setValue('ciudadMunicipio', effectiveOrigin);
+                         if (form.getValues('items').length > 0) {
+                          setValue('items.0.origen', profile.location || '');
+                          if (municipioDestino) {
+                            setValue('items.0.destino', municipioDestino);
+                          }
+                        }
+                        setValue('firmaSolicitanteNombre', profile.displayName || '');
+                    }
                 }
-                setValue('firmaSolicitanteNombre', profile.displayName || '');
-              }
-            }
-          });
-          return () => unsubscribe();
+            });
+            return () => unsubscribe();
         }
-    }, [initialData, setValue, form, municipioOrigen]);
+    }, [initialData, setValue, form, municipioDestino]);
 
     const handleFinalSubmit = (data: ViaticosData) => {
         if (onSubmit) {
@@ -533,3 +536,5 @@ export function ViaticosForm(props: Partial<ViaticosFormProps>) {
     </React.Suspense>
   );
 }
+
+    
