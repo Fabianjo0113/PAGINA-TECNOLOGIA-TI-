@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -11,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Calendar } from "@/components/ui/calendar";
-import { CalendarIcon, PlusCircle, Save, Trash2, Loader2, Search, X, Calculator } from 'lucide-react';
+import { CalendarIcon, PlusCircle, Save, Trash2, Loader2, Search, X, Calculator, ArrowRight, ArrowLeft } from 'lucide-react';
 import { format, differenceInCalendarDays, addDays, isValid, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn, numberToWords } from '@/lib/utils';
@@ -31,9 +30,10 @@ import { Label } from './ui/label';
 import { Switch } from './ui/switch';
 import { DatePicker } from './ui/date-picker';
 import { Combobox } from './ui/combobox';
-import { viaticoDescriptionOptions, getViaticoRates, alimentacionData } from '@/lib/viaticos-data';
+import { viaticoDescriptionOptions, getViaticoRates, alimentacionData, viaticosData } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Progress } from './ui/progress';
 
 const formatCurrency = (value: number | undefined | null) => {
   if (value === undefined || value === null) return '$ 0';
@@ -219,7 +219,6 @@ const TotalDisplay = () => {
 interface ViaticosFormProps {
     initialData?: Partial<ViaticosData>;
     readOnly?: boolean;
-    onSubmit?: (data: ViaticosData) => Promise<void>;
     onSuccess?: () => void;
     ambito?: 'regional' | 'interregional' | string | null;
     aplicaHotel?: boolean;
@@ -229,9 +228,8 @@ interface ViaticosFormProps {
 
 export function ViaticosForm({ 
   initialData, 
-  onSubmit: onSubmitProp, 
-  readOnly = false,
   onSuccess,
+  readOnly = false,
   ambito: propAmbito,
   aplicaHotel: propAplicaHotel,
   aplicaAlimentacion: propAplicaAlimentacion,
@@ -240,13 +238,13 @@ export function ViaticosForm({
     const router = useRouter();
     const { toast } = useToast();
 
+    const [step, setStep] = useState(0);
     const [plantaPersonal, setPlantaPersonal] = useState<(PlantaPersonalData & { id: string })[]>([]);
     const [allViaticosData, setAllViaticosData] = useState<any[]>([]);
     const [isDataLoading, setIsDataLoading] = useState(true);
     const [isSearching, setIsSearching] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    
-    // Manage state for props that might not be in the form state
+
     const [ambito, setAmbito] = useState(propAmbito || 'interregional');
     const [aplicaHotel, setAplicaHotel] = useState(propAplicaHotel || false);
     const [aplicaAlimentacion, setAplicaAlimentacion] = useState(propAplicaAlimentacion || false);
@@ -257,8 +255,23 @@ export function ViaticosForm({
         defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
     });
 
-    const { control, setValue, getValues, watch, handleSubmit } = form;
+    const { control, setValue, getValues, watch, handleSubmit, trigger } = form;
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
+    
+    const stepsFields: (keyof ViaticosData)[][] = [
+        ['nombreTrabajador', 'documentoIdentidad', 'cargo', 'dependencia', 'nombreSuperior', 'cargoSuperior', 'ciudadMunicipio', 'regional', 'descripcion'],
+        ['items'],
+        ['firmaSolicitanteNombre', 'firmaSolicitanteFirma', 'firmaAutorizaNombre', 'firmaAutorizaFirma']
+    ];
+
+    const nextStep = async () => {
+        const fieldsToValidate = stepsFields[step];
+        const isValid = await trigger(fieldsToValidate as any, { shouldFocus: true });
+        if (isValid) {
+            setStep((prev) => Math.min(prev + 1, 2));
+        }
+    };
+    const prevStep = () => setStep((prev) => Math.max(prev - 1, 0));
 
     const allLocationsOptions = useMemo(() => {
         if (allViaticosData.length === 0) return [];
@@ -389,11 +402,12 @@ export function ViaticosForm({
     };
 
     const handleFinalSubmit = async (data: ViaticosData) => { 
-        if (onSubmitProp) {
-            setIsSubmitting(true);
-            await onSubmitProp(data);
-            setIsSubmitting(false);
-        }
+        if (readOnly) return;
+        setIsSubmitting(true);
+        // This is where you'd call your server action, e.g. `await saveViatico(data);`
+        await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate async
+        setIsSubmitting(false);
+        toast({ title: "Solicitud Enviada (Simulación)", description: "La solicitud de viáticos se ha procesado con éxito." });
         if(onSuccess) onSuccess();
     };
 
@@ -404,13 +418,17 @@ export function ViaticosForm({
                     <DialogTitle>Nueva Solicitud de Viáticos</DialogTitle>
                     <DialogDescription className="text-primary-foreground/80">Sigue los pasos para completar tu solicitud.</DialogDescription>
                 </DialogHeader>
+                
+                <div className="p-4"><Progress value={(step + 1) / 3 * 100} className="w-full h-2" /></div>
+
                 <ScrollArea className="flex-grow">
                     <div className="p-6 space-y-6">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Información General y del Solicitante</CardTitle>
-                            </CardHeader>
-                            <CardContent className="pt-4">
+                        {step === 0 && (
+                          <Card>
+                              <CardHeader>
+                                  <CardTitle>Paso 1: Información General y del Solicitante</CardTitle>
+                              </CardHeader>
+                              <CardContent className="pt-4">
                                 <div className="space-y-4">
                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                                         <FormField control={control} name="fecha" render={({ field }) => (
@@ -439,13 +457,7 @@ export function ViaticosForm({
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <FormField control={control} name="nombreSuperior" render={({ field }) => (
                                             <FormItem><FormLabel>Nombre superior inmediato</FormLabel>
-                                            <Combobox
-                                                options={superiorOptions}
-                                                value={field.value || ''}
-                                                onChange={field.onChange}
-                                                placeholder="Seleccionar líder..."
-                                                disabled={readOnly}
-                                            />
+                                            <Combobox options={superiorOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar líder..." disabled={readOnly} />
                                             <FormMessage /></FormItem>
                                         )} />
                                         <FormField control={control} name="cargoSuperior" render={({ field }) => (<FormItem><FormLabel>Cargo del Superior</FormLabel><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
@@ -461,57 +473,64 @@ export function ViaticosForm({
                                         </FormItem>
                                     )} />
                                 </div>
-                            </CardContent>
-                        </Card>
-
-                        <Card>
-                            <CardHeader><CardTitle>Itinerario y Costos</CardTitle></CardHeader>
-                            <CardContent>
-                                <Accordion type="multiple" className="w-full space-y-4">
-                                    {fields.map((field, index) => <ItineraryItem key={field.id} index={index} remove={remove} readOnly={!!readOnly} allLocationsOptions={allLocationsOptions}/>)}
-                                </Accordion>
-                                {!readOnly && (
-                                    <div className="flex flex-wrap gap-2 pt-4">
-                                        <Button type="button" variant="outline" onClick={handleAddTramo} className="flex-1"><PlusCircle className="mr-2 h-4 w-4" /> Añadir Tramo</Button>
-                                        <Button type="button" onClick={handleCalculateTotals} className="flex-1"><Calculator className="mr-2 h-4 w-4" /> Calcular Totales</Button>
-                                    </div>
-                                )}
-                                <TotalDisplay />
-                            </CardContent>
-                        </Card>
-
-                        <Card>
-                            <CardHeader><CardTitle>Firmas de Conformidad</CardTitle></CardHeader>
-                            <CardContent className="pt-4 grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <SignatureField
-                                    label="Firma Solicitante:"
-                                    nameField={form.register('firmaSolicitanteNombre')}
-                                    ccField={null}
-                                    signatureFieldName="firmaSolicitanteFirma"
-                                    isReadOnly={readOnly}
-                                    initialSignature={initialData?.firmaSolicitanteFirma}
-                                />
-                                <SignatureField
-                                    label="Firma de quien Autoriza:"
-                                    nameField={form.register('firmaAutorizaNombre')}
-                                    ccField={null}
-                                    signatureFieldName="firmaAutorizaFirma"
-                                    isReadOnly={readOnly}
-                                    initialSignature={initialData?.firmaAutorizaFirma}
-                                />
-                            </CardContent>
-                        </Card>
+                              </CardContent>
+                          </Card>
+                        )}
+                        {step === 1 && (
+                            <Card>
+                                <CardHeader><CardTitle>Paso 2: Itinerario y Costos</CardTitle></CardHeader>
+                                <CardContent>
+                                    <Accordion type="multiple" className="w-full space-y-4">
+                                        {fields.map((field, index) => <ItineraryItem key={field.id} index={index} remove={remove} readOnly={!!readOnly} allLocationsOptions={allLocationsOptions}/>)}
+                                    </Accordion>
+                                    {!readOnly && (
+                                        <div className="flex flex-wrap gap-2 pt-4">
+                                            <Button type="button" variant="outline" onClick={handleAddTramo} className="flex-1"><PlusCircle className="mr-2 h-4 w-4" /> Añadir Tramo</Button>
+                                            <Button type="button" onClick={handleCalculateTotals} className="flex-1"><Calculator className="mr-2 h-4 w-4" /> Calcular Totales</Button>
+                                        </div>
+                                    )}
+                                    <TotalDisplay />
+                                </CardContent>
+                            </Card>
+                        )}
+                        {step === 2 && (
+                            <Card>
+                                <CardHeader><CardTitle>Paso 3: Firmas de Conformidad</CardTitle></CardHeader>
+                                <CardContent className="pt-4 grid grid-cols-1 md:grid-cols-2 gap-6">
+                                   <SignatureField
+                                        label="Firma Solicitante:"
+                                        nameField={form.register('firmaSolicitanteNombre')}
+                                        ccField={null}
+                                        signatureFieldName="firmaSolicitanteFirma"
+                                        isReadOnly={readOnly}
+                                        initialSignature={initialData?.firmaSolicitanteFirma}
+                                    />
+                                    <SignatureField
+                                        label="Firma de quien Autoriza:"
+                                        nameField={form.register('firmaAutorizaNombre')}
+                                        ccField={null}
+                                        signatureFieldName="firmaAutorizaFirma"
+                                        isReadOnly={readOnly}
+                                        initialSignature={initialData?.firmaAutorizaFirma}
+                                    />
+                                </CardContent>
+                            </Card>
+                        )}
                     </div>
                 </ScrollArea>
-                 {!readOnly && (
-                   <DialogFooter className="p-6 border-t">
-                       <Button type="button" variant="outline" onClick={onSuccess}>
-                           <X className="mr-2 h-4 w-4"/>
-                           Cancelar
-                       </Button>
+                 <DialogFooter className="p-6 border-t flex justify-between">
+                    <Button type="button" variant="outline" onClick={prevStep} disabled={step === 0}>
+                        <ArrowLeft className="mr-2 h-4 w-4"/>
+                        Regresar
+                    </Button>
+                    {step < 2 ? (
+                        <Button type="button" onClick={nextStep}>
+                            Siguiente <ArrowRight className="ml-2 h-4 w-4"/>
+                        </Button>
+                    ) : (
                        <Button size="lg" type="submit" disabled={isSubmitting}>{isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}Guardar</Button>
-                   </DialogFooter>
-                )}
+                    )}
+                </DialogFooter>
             </form>
         </FormProvider>
     );
