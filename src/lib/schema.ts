@@ -7,9 +7,8 @@ export const PlantaPersonalSchema = z.object({
   identificacion: z.string().min(1, "La identificación es requerida."),
   nombres: z.string().min(1, "El nombre es requerido."),
   apellidos: z.string().min(1, "El apellido es requerido."),
-  descripcionCargo: z.string().optional().default(''),
-  cargo: z.string().optional().default(''),
-  nombreCentroCosto: z.string().optional().default(''),
+  descripcion_cargo: z.string().optional().default(''),
+  nombre_centro_costo: z.string().optional().default(''),
   correo: z.string().email({ message: "Correo inválido." }).optional().or(z.literal('')),
   createdAt: z.union([z.date(), z.string()]).optional(),
 });

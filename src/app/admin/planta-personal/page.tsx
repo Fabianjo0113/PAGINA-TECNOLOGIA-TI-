@@ -83,9 +83,8 @@ export default function PlantaPersonalPage() {
             'identificacion': p.identificacion,
             'nombres': p.nombres,
             'apellidos': p.apellidos,
-            'descripcion_cargo': p.descripcionCargo,
-            'cargo': p.cargo,
-            'nombre_centro_costo': p.nombreCentroCosto,
+            'descripcion_cargo': p.descripcion_cargo,
+            'nombre_centro_costo': p.nombre_centro_costo,
             'correo': p.correo,
         }));
 
@@ -123,9 +122,8 @@ export default function PlantaPersonalPage() {
                         identificacion: row['identificacion'] || '',
                         nombres: row['nombres'] || '',
                         apellidos: row['apellidos'] || '',
-                        descripcionCargo: row['descripcion_cargo'] || '',
-                        cargo: row['cargo'] || '',
-                        nombreCentroCosto: row['nombre_centro_costo'] || '',
+                        descripcion_cargo: row['descripcion_cargo'] || '',
+                        nombre_centro_costo: row['nombre_centro_costo'] || '',
                         correo: row['correo'] || '',
                     }));
 
@@ -344,3 +342,4 @@ export default function PlantaPersonalPage() {
     
 
     
+

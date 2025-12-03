@@ -24,9 +24,8 @@ export function PersonalForm({ initialData, onSubmit, isLoading = false }: Perso
             identificacion: '',
             nombres: '',
             apellidos: '',
-            descripcionCargo: '',
-            cargo: '',
-            nombreCentroCosto: '',
+            descripcion_cargo: '',
+            nombre_centro_costo: '',
             correo: '',
             ...initialData,
         },
@@ -52,16 +51,13 @@ export function PersonalForm({ initialData, onSubmit, isLoading = false }: Perso
                     )} />
                 </div>
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                     <FormField control={form.control} name="cargo" render={({ field }) => (
-                        <FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                    )} />
-                     <FormField control={form.control} name="descripcionCargo" render={({ field }) => (
+                     <FormField control={form.control} name="descripcion_cargo" render={({ field }) => (
                         <FormItem><FormLabel>Descripción del Cargo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                     )} />
+                     <FormField control={form.control} name="nombre_centro_costo" render={({ field }) => (
+                        <FormItem><FormLabel>Nombre Centro de Costo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
                 </div>
-                 <FormField control={form.control} name="nombreCentroCosto" render={({ field }) => (
-                    <FormItem><FormLabel>Nombre Centro de Costo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                )} />
                 
                 <div className="flex justify-end pt-4">
                     <Button type="submit" disabled={isLoading}>
