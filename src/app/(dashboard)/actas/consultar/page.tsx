@@ -137,11 +137,11 @@ export default function SearchActasPage() {
                                         </Button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent align="end">
-                                        <DialogTrigger asChild>
-                                            <DropdownMenuItem onClick={() => handleViewClick(acta)}>
+                                        <DropdownMenuItem asChild>
+                                             <Link href={`/actas/${acta.id}/preview`} target="_blank">
                                                 <Eye className="mr-2 h-4 w-4" /> Ver
-                                            </DropdownMenuItem>
-                                        </DialogTrigger>
+                                            </Link>
+                                        </DropdownMenuItem>
                                         <DropdownMenuItem asChild>
                                             <Link href={`/actas/${acta.id}/edit`}>
                                                 <Pencil className="mr-2 h-4 w-4" /> Editar

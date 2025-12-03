@@ -15,7 +15,7 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
 
     const handleDownload = async () => {
         setIsDownloading(true);
-        toast({ title: 'Generando PDF...', description: 'Por favor, espera un momento. Esto puede tardar.' });
+        toast({ title: 'Generando PDF...', description: 'Por favor, espera. Esto puede tardar.' });
 
         const page1 = document.getElementById('acta-page-1');
         const page2 = document.getElementById('acta-page-2');
@@ -35,7 +35,7 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
             const pdfWidth = pdf.internal.pageSize.getWidth();
             const pdfHeight = pdf.internal.pageSize.getHeight();
 
-            const processPage = async (element: HTMLElement, pageIndex: number) => {
+            const processPage = async (element: HTMLElement) => {
                 const canvas = await html2canvas(element, {
                     scale: 3,
                     useCORS: true,
@@ -44,35 +44,27 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
                     windowHeight: element.scrollHeight,
                 });
                 
-                const imgData = canvas.toDataURL('image/jpeg', 0.95);
-                const imgWidth = pdfWidth;
-                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                const imgData = canvas.toDataURL('image/jpeg', 0.98);
+                const imgProps = pdf.getImageProperties(imgData);
+                const imgHeight = (imgProps.height * pdfWidth) / imgProps.width;
                 
-                let heightLeft = imgHeight;
-                let position = 0;
-
-                // For the first page, add image directly. For subsequent pages, add a new page first.
-                if (pageIndex > 0) {
-                    pdf.addPage();
+                // If content is larger than one page, it will be split. 
+                // For this layout, we assume each "page" div fits on one PDF page.
+                if (imgHeight > pdfHeight) {
+                    console.warn("Contenido de la página es más alto que la página del PDF. Puede ser cortado.");
                 }
-                
-                // This logic handles content that might be taller than a single PDF page,
-                // though for this specific layout, each HTML page should fit one PDF page.
-                pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight);
-                heightLeft -= pdfHeight;
 
-                while (heightLeft > 0) {
-                    position = heightLeft - imgHeight;
-                    pdf.addPage();
-                    pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight);
-                    heightLeft -= pdfHeight;
-                }
+                return imgData;
             };
             
             // Process pages sequentially
-            await processPage(page1, 0);
-            await processPage(page2, 1);
-
+            const imgData1 = await processPage(page1);
+            pdf.addImage(imgData1, 'JPEG', 0, 0, pdfWidth, pdfHeight);
+            
+            const imgData2 = await processPage(page2);
+            pdf.addPage();
+            pdf.addImage(imgData2, 'JPEG', 0, 0, pdfWidth, pdfHeight);
+            
             const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : 'acta';
             pdf.save(`acta-${safeConsecutivo}.pdf`);
             
