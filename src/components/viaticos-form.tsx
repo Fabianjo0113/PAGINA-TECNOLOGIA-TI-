@@ -33,7 +33,7 @@ import { Label } from './ui/label';
 import { Switch } from './ui/switch';
 import { DatePicker } from './ui/date-picker';
 import { Combobox } from './ui/combobox';
-import { DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
+import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -269,7 +269,7 @@ export function ViaticosForm({
         loadInitialData();
     }, []);
     
-    useEffect(() => {
+     useEffect(() => {
       if (isDataLoading) return;
     
       const setFormValuesFromProfile = async () => {
@@ -521,3 +521,4 @@ export function ViaticosForm({
         </FormProvider>
     );
 }
+
