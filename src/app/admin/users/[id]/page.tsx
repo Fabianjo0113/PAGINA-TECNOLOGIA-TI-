@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -23,8 +24,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { lideresDeProceso } from '@/lib/viaticos-data';
 import { nomenclatureData } from '@/lib/nomenclatura-data';
 import { regions } from '@/lib/regional-data';
-import { Combobox } from './ui/combobox';
-import { Badge } from './ui/badge';
+import { Combobox } from '@/components/ui/combobox';
+import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { dependenciaOptions } from '@/lib/options';
