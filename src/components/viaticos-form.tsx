@@ -31,7 +31,7 @@ import { Label } from './ui/label';
 import { Switch } from './ui/switch';
 import { DatePicker } from './ui/date-picker';
 import { Combobox } from './ui/combobox';
-import { viaticoDescriptionOptions, getViaticoRates, alimentacionData, viaticosData } from '@/lib/viaticos-data';
+import { viaticoDescriptionOptions, getViaticoRates, alimentacionData } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Progress } from './ui/progress';
@@ -374,23 +374,31 @@ export function ViaticosForm({
             const nights = (startDate && endDate && isValid(startDate) && isValid(endDate)) ? differenceInCalendarDays(endDate, startDate) : 0;
             const days = nights >= 0 ? nights + 1 : 0;
             const rates = getViaticoRates(item.origen || '', item.destino || '');
+            
+            newItem.transporteIntermunicipal = rates ? rates[2] || 0 : 0;
+            
             if (ambito === 'interregional') {
-                newItem.transporteIntermunicipal = rates ? rates[2] || 0 : 0;
                 newItem.viaticoPernoctado = (aplicaHotel && nights > 0) ? (rates ? (rates[0] || 0) * nights : 0) : 0;
+                
                 const foodRateData = alimentacionData.find(d => d.ciudad.toUpperCase() === (item.destino || '').toUpperCase()) || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS');
                 newItem.alimentacion = aplicaAlimentacion ? (foodRateData?.valorDiario || 30000) * days : 0;
-                const urbanRateData = viaticosData.find(d => d.municipio.toUpperCase() === (item.destino || '').toUpperCase());
-                newItem.transporteUrbano = (urbanRateData as any)?.barranquilla?.[2] || 10000; // Example fallback
+                
+                const urbanRateEntry = allViaticosData.find(d => d.municipio.toUpperCase() === (item.destino || '').toUpperCase());
+                newItem.transporteUrbano = (urbanRateEntry as any)?.barranquilla?.[2] || 10000;
+                
                 newItem.viaticosSinPernotar = 0;
-            } else {
-                newItem.transporteIntermunicipal = rates ? rates[2] || 0 : 0;
-                newItem.viaticoPernoctado = 0; newItem.alimentacion = 0; newItem.transporteUrbano = 0; newItem.viaticosSinPernotar = 0;
+            } else { // 'regional'
+                newItem.viaticoPernoctado = 0;
+                newItem.alimentacion = 0;
+                newItem.transporteUrbano = 0;
+                newItem.viaticosSinPernotar = rates ? rates[1] || 0 : 0;
             }
             return newItem;
         });
         setValue('items', updatedItems, { shouldDirty: true });
         toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
     }, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion, ambito, allViaticosData]);
+
 
     const handleAddTramo = () => {
         const lastItem = fields.length > 0 ? getValues(`items.${fields.length - 1}`) : null;
@@ -552,6 +560,3 @@ export function ViaticosForm({
         </FormProvider>
     );
 }
-
-
-  
