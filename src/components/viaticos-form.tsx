@@ -376,10 +376,6 @@ export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, 
 
     useEffect(() => {
         if (!initialData) {
-          if (municipioOrigen) {
-            setValue('items.0.origen', municipioOrigen);
-            setValue('ciudadMunicipio', municipioOrigen);
-          }
           const unsubscribe = onAuthStateChanged(auth, async (user) => {
             if (user) {
               const profile = await getUserProfile(user.uid);
@@ -389,11 +385,10 @@ export function ViaticosFormContent({ initialData, onSubmit, isLoading = false, 
                 setValue('cargo', profile.cargo || '');
                 setValue('dependencia', profile.dependencia || '');
                 setValue('regional', profile.regional || '');
-                if (!municipioOrigen) {
-                  setValue('ciudadMunicipio', profile.location || '');
-                  if (form.getValues('items').length > 0) {
-                      setValue('items.0.origen', profile.location || '');
-                  }
+                const effectiveOrigin = municipioOrigen || profile.location || '';
+                setValue('ciudadMunicipio', effectiveOrigin);
+                if (form.getValues('items').length > 0) {
+                    setValue('items.0.origen', effectiveOrigin);
                 }
                 setValue('firmaSolicitanteNombre', profile.displayName || '');
                  if (profile.cargo === 'AUXILIAR DE SERVICIO TI') {
@@ -542,5 +537,3 @@ export function ViaticosForm(props: Partial<ViaticosFormProps>) {
     </React.Suspense>
   );
 }
-
-    
