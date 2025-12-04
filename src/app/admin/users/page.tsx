@@ -41,7 +41,7 @@ export default function AdminUsersPage() {
                 title="Gestión de Usuarios"
                 description="Visualiza y administra los usuarios registrados en el portal."
             >
-                 <Button asChild variant="outline">
+                 <Button asChild variant="outline" className="bg-[#2a2a2a] text-white hover:bg-gray-700">
                     <Link href="/admin/permisos">
                       <Shield className="mr-2 h-4 w-4" />
                       Permisos y Roles
@@ -49,7 +49,7 @@ export default function AdminUsersPage() {
                   </Button>
                  <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
                     <DialogTrigger asChild>
-                        <Button>
+                        <Button className="bg-[#2a2a2a] text-white hover:bg-gray-700">
                             <UserPlus className="mr-2 h-4 w-4" />
                             Nuevo Usuario
                         </Button>
