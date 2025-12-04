@@ -8,82 +8,121 @@ import { PageHeader } from '@/components/page-header';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Check, Shield, User, Users, Edit, Loader2 } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { getRolesAndPermissions, getUsers, updateUserProfileByAdmin } from '@/lib/actions';
+import { getRolesAndPermissions, getUsers, updateUserProfileByAdmin, updateRolePermissions } from '@/lib/actions';
 import type { RoleData, Permission, UserProfileData } from '@/lib/schema';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { PermissionsForm } from '@/components/permissions-form';
 
 // Component for managing survey questions
 function RolesTab() {
     const [rolesData, setRolesData] = useState<RoleData[]>([]);
     const [permissionsData, setPermissionsData] = useState<Permission[]>([]);
     const [loading, setLoading] = useState(true);
+    const [editingRole, setEditingRole] = useState<RoleData | null>(null);
+    const [isSaving, setIsSaving] = useState(false);
+    const { toast } = useToast();
+
+    const fetchRolesAndPermissions = async () => {
+        setLoading(true);
+        const data = await getRolesAndPermissions();
+        setRolesData(data.roles);
+        setPermissionsData(data.permissions);
+        setLoading(false);
+    };
 
     useEffect(() => {
-        const fetchData = async () => {
-            setLoading(true);
-            const data = await getRolesAndPermissions();
-            setRolesData(data.roles);
-            setPermissionsData(data.permissions);
-            setLoading(false);
-        };
-        fetchData();
+        fetchRolesAndPermissions();
     }, []);
+
+    const handleSavePermissions = async (updatedPermissions: string[]) => {
+        if (!editingRole) return;
+        setIsSaving(true);
+        const result = await updateRolePermissions(editingRole.id, updatedPermissions);
+        setIsSaving(false);
+
+        if (result.success) {
+            toast({ title: "Permisos Actualizados", description: `Se guardaron los nuevos permisos para el rol ${editingRole.name}.` });
+            setEditingRole(null);
+            await fetchRolesAndPermissions();
+        } else {
+            toast({ title: "Error", description: result.error || "No se pudieron guardar los cambios.", variant: "destructive" });
+        }
+    };
+
 
     if (loading) {
         return <div className="flex justify-center p-8"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
     }
 
     return (
-        <Accordion type="single" collapsible className="w-full">
-            {rolesData.map(role => (
-                <AccordionItem value={role.id} key={role.id}>
-                    <AccordionTrigger className="hover:bg-muted/50 px-4 rounded-md">
-                        <div className="flex items-center gap-3">
-                            <Shield className="h-5 w-5 text-primary" />
-                            <div className="text-left">
-                                <p className="font-semibold">{role.name}</p>
-                                <p className="text-xs text-muted-foreground">{role.description}</p>
+        <>
+            <Accordion type="single" collapsible className="w-full">
+                {rolesData.map(role => (
+                    <AccordionItem value={role.id} key={role.id}>
+                        <AccordionTrigger className="hover:bg-muted/50 px-4 rounded-md">
+                            <div className="flex items-center gap-3">
+                                <Shield className="h-5 w-5 text-primary" />
+                                <div className="text-left">
+                                    <p className="font-semibold">{role.name}</p>
+                                    <p className="text-xs text-muted-foreground">{role.description}</p>
+                                </div>
                             </div>
-                        </div>
-                    </AccordionTrigger>
-                    <AccordionContent className="p-4 bg-background border rounded-b-md">
-                        <div className="flex justify-between items-start">
-                            <h4 className="font-medium mb-2">Permisos Asignados:</h4>
-                             <Button asChild variant="outline" size="sm">
-                                <Link href={`/admin/permisos/${role.id}`}>
+                        </AccordionTrigger>
+                        <AccordionContent className="p-4 bg-background border rounded-b-md">
+                            <div className="flex justify-between items-start">
+                                <h4 className="font-medium mb-2">Permisos Asignados:</h4>
+                                <Button variant="outline" size="sm" onClick={() => setEditingRole(role)}>
                                     <Edit className="mr-2 h-3 w-3" /> Editar Permisos
-                                </Link>
-                            </Button>
-                        </div>
-                        {role.permissions.includes("*") ? (
-                            <div className="flex items-center gap-2 p-2 rounded-md bg-green-50 border border-green-200 text-green-700 mt-2">
-                                <Check className="h-4 w-4"/>
-                                <p className="text-sm">Este rol tiene <strong>acceso total</strong> a todas las funcionalidades del sistema.</p>
+                                </Button>
                             </div>
-                        ) : (
-                            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
-                                {permissionsData.map(p => (
-                                    <li key={p.id} className="flex items-start gap-2 p-2 rounded-md transition-colors hover:bg-muted/50">
-                                        {role.permissions.includes(p.id) ? 
-                                            <Check className="h-4 w-4 mt-0.5 text-green-600 flex-shrink-0" /> : 
-                                            <div className="h-4 w-4 flex-shrink-0" />
-                                        }
-                                        <div>
-                                            <p className="text-sm font-medium">{p.name}</p>
-                                            <p className="text-xs text-muted-foreground">{p.description}</p>
-                                        </div>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </AccordionContent>
-                </AccordionItem>
-            ))}
-        </Accordion>
+                            {role.permissions.includes("*") ? (
+                                <div className="flex items-center gap-2 p-2 rounded-md bg-green-50 border border-green-200 text-green-700 mt-2">
+                                    <Check className="h-4 w-4"/>
+                                    <p className="text-sm">Este rol tiene <strong>acceso total</strong> a todas las funcionalidades del sistema.</p>
+                                </div>
+                            ) : (
+                                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
+                                    {permissionsData.map(p => (
+                                        <li key={p.id} className="flex items-start gap-2 p-2 rounded-md transition-colors hover:bg-muted/50">
+                                            {role.permissions.includes(p.id) ? 
+                                                <Check className="h-4 w-4 mt-0.5 text-green-600 flex-shrink-0" /> : 
+                                                <div className="h-4 w-4 flex-shrink-0" />
+                                            }
+                                            <div>
+                                                <p className="text-sm font-medium">{p.name}</p>
+                                                <p className="text-xs text-muted-foreground">{p.description}</p>
+                                            </div>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </AccordionContent>
+                    </AccordionItem>
+                ))}
+            </Accordion>
+            
+            <Dialog open={!!editingRole} onOpenChange={(isOpen) => !isOpen && setEditingRole(null)}>
+                <DialogContent className="max-w-4xl">
+                    <DialogHeader>
+                        <DialogTitle>Editar Permisos para "{editingRole?.name}"</DialogTitle>
+                        <DialogDescription>{editingRole?.description}</DialogDescription>
+                    </DialogHeader>
+                    {editingRole && (
+                        <PermissionsForm
+                            initialPermissions={editingRole.permissions}
+                            allPermissions={permissionsData}
+                            onSubmit={handleSavePermissions}
+                            isLoading={isSaving}
+                        />
+                    )}
+                </DialogContent>
+            </Dialog>
+        </>
     );
 };
 
