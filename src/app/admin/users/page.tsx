@@ -7,6 +7,9 @@ import { PageHeader } from '@/components/page-header';
 import { UsersTable } from '@/components/admin/users-table';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+import { UserPlus } from 'lucide-react';
 
 
 export default function AdminUsersPage() {
@@ -28,7 +31,14 @@ export default function AdminUsersPage() {
             <PageHeader 
                 title="Gestión de Usuarios"
                 description="Visualiza y administra los usuarios registrados en el portal."
-            />
+            >
+                <Button asChild>
+                    <Link href="/signup">
+                        <UserPlus className="mr-2 h-4 w-4" />
+                        Nuevo Usuario
+                    </Link>
+                </Button>
+            </PageHeader>
             {loading ? <UsersTableLoading /> : <UsersTable users={users} />}
         </div>
     );

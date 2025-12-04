@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { LogIn, Shield, AlertCircle, Eye, EyeOff, ArrowLeft, Loader2 } from 'lucide-react';
+import { LogIn, Shield, AlertCircle, Eye, EyeOff, ArrowLeft, Loader2, UserPlus } from 'lucide-react';
 import { initiateEmailSignIn, onAuthUIError } from '@/firebase/non-blocking-login';
 import { useAuth } from '@/hooks/use-auth';
 import { cn } from '@/lib/utils';
@@ -31,7 +31,7 @@ const passwordSchema = z.object({
 type EmailFormValues = z.infer<typeof emailSchema>;
 type PasswordFormValues = z.infer<typeof passwordSchema>;
 
-const ADMIN_EMAIL = 'fcarbal@mutualser.org';
+const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
 const StepEmail = ({ onEmailSubmit, isLoading }: { onEmailSubmit: (data: EmailFormValues) => void, isLoading: boolean }) => {
   const form = useForm<EmailFormValues>({
@@ -174,8 +174,8 @@ export default function LoginPage() {
         setUserProfile({ 
             id: 'admin_user',
             email: ADMIN_EMAIL, 
-            displayName: 'Fabian Carbal G',
-            photoURL: 'https://i.ibb.co/27TyjTwb/Whats-App-Image-2025-10-03-at-4-59-47-PMED.jpg',
+            displayName: 'Soporte TI',
+            photoURL: 'https://i.ibb.co/27TyjTw/Whats-App-Image-2024-10-03-at-4-59-47-PM.jpg',
             role: 'admin' 
         } as UserProfileData);
         setEmail(submittedEmail);
@@ -250,6 +250,14 @@ export default function LoginPage() {
                 )}
             </AnimatePresence>
            </CardContent>
+            {step === 'email' && (
+                 <div className="text-center text-sm pb-6">
+                    <span className="text-muted-foreground">¿No tienes una cuenta? </span>
+                    <Link href="/signup" className="font-semibold text-primary hover:underline">
+                        Crea una cuenta
+                    </Link>
+                </div>
+            )}
         </Card>
         <footer className="fixed bottom-0 left-0 w-full p-4 text-center text-xs text-white/50">
             © 2025 Mutualser EPS. Todos los Derechos Reservados. Desarrollado por Fabian Carbal & Jose Dominguez.
