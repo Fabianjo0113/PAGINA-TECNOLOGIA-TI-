@@ -71,12 +71,12 @@ function NewRoleDialog({ open, onOpenChange, onRoleCreated }: { open: boolean, o
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-4xl">
-                <DialogHeader>
+            <DialogContent className="max-w-4xl p-0">
+                <DialogHeader className="bg-primary text-primary-foreground p-4 rounded-t-lg">
                     <DialogTitle>Crear Nuevo Rol</DialogTitle>
-                    <DialogDescription>Define los detalles y permisos para el nuevo rol.</DialogDescription>
+                    <DialogDescription className="text-primary-foreground/80">Define los detalles y permisos para el nuevo rol.</DialogDescription>
                 </DialogHeader>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-h-[70vh] overflow-y-auto pr-4 py-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-h-[70vh] overflow-y-auto p-6">
                     <Form {...form}>
                         <form id="new-role-form" onSubmit={form.handleSubmit(handleSaveRole)} className="space-y-4">
                             <FormField control={form.control} name="id" render={({ field }) => (
@@ -100,7 +100,7 @@ function NewRoleDialog({ open, onOpenChange, onRoleCreated }: { open: boolean, o
                         />
                     </div>
                 </div>
-                 <DialogFooter>
+                 <DialogFooter className="p-6 border-t">
                     <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
                     <Button type="submit" form="new-role-form" disabled={isSaving}>
                         {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>} Guardar Rol
@@ -157,7 +157,7 @@ function RolesTab() {
     return (
         <>
             <div className="flex justify-end mb-4">
-                <Button onClick={() => setIsNewRoleDialogOpen(true)}>
+                <Button onClick={() => setIsNewRoleDialogOpen(true)} className="bg-[#2a2a2a] text-white hover:bg-gray-700">
                     <PlusCircle className="mr-2 h-4 w-4" /> Crear Nuevo Rol
                 </Button>
             </div>
@@ -207,18 +207,20 @@ function RolesTab() {
             </Accordion>
             
             <Dialog open={!!editingRole} onOpenChange={(isOpen) => !isOpen && setEditingRole(null)}>
-                <DialogContent className="max-w-4xl">
-                    <DialogHeader>
+                <DialogContent className="max-w-4xl p-0">
+                    <DialogHeader className="bg-primary text-primary-foreground p-4 rounded-t-lg">
                         <DialogTitle>Editar Permisos para "{editingRole?.name}"</DialogTitle>
-                        <DialogDescription>{editingRole?.description}</DialogDescription>
+                        <DialogDescription className="text-primary-foreground/80">{editingRole?.description}</DialogDescription>
                     </DialogHeader>
                     {editingRole && (
-                        <PermissionsForm
+                       <div className="p-6">
+                         <PermissionsForm
                             initialPermissions={editingRole.permissions}
                             allPermissions={permissionsData}
                             onSubmit={handleSavePermissions}
                             isLoading={isSaving}
                         />
+                       </div>
                     )}
                 </DialogContent>
             </Dialog>
