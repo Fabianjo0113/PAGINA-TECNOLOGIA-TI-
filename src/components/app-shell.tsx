@@ -170,30 +170,37 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => clearInterval(interval);
   }, []);
   
-  const filterNavItems = useCallback((items: any[], role: string): any[] => {
+  const filterNavItems = useCallback((items: any[], role: string | null, permissions: string[]): any[] => {
+    if (!role) return [];
+
     return items.reduce((acc: any[], item: any) => {
-      const hasAccessToChildren = item.subItems ? item.subItems.some((sub: any) => !sub.roles || sub.roles.includes(role)) : false;
-      const hasDirectAccess = !item.roles || item.roles.includes(role);
-      
-      // If the item has sub-items, filter them recursively
-      if (item.subItems) {
-        const filteredSubItems = filterNavItems(item.subItems, role);
-        // Only include the parent item if it has any visible children after filtering.
-        if (filteredSubItems.length > 0) {
-          acc.push({ ...item, subItems: filteredSubItems });
+        // An item is accessible if the role matches OR if any permission matches (for sub-items without specific roles)
+        const hasDirectAccess = item.roles ? item.roles.includes(role) : false;
+        
+        // If the item has sub-items, filter them recursively first
+        if (item.subItems) {
+            const filteredSubItems = filterNavItems(item.subItems, role, permissions);
+            
+            // Only include the parent item if it has visible children
+            if (filteredSubItems.length > 0) {
+                acc.push({ ...item, subItems: filteredSubItems });
+            }
+        } else if (hasDirectAccess) {
+            // It's a leaf node, user has direct access via role
+            acc.push(item);
         }
-      } else if (hasDirectAccess) {
-        // If it's a leaf node and the user has access, add it.
-        acc.push(item);
-      }
-      return acc;
+        
+        return acc;
     }, []);
-  }, []);
+}, []);
+
 
   const itemsToRender = useMemo(() => {
     if (!userRole) return [];
     
-    const filteredByRole = filterNavItems(navConfig, userRole);
+    // The user's permissions are now part of their profile
+    const userPermissions = userProfile?.permissions || [];
+    const filteredByRole = filterNavItems(navConfig, userRole, userPermissions);
     
     const searchFilter = (items: any[], term: string): any[] => {
       if (!term) return items;
@@ -218,7 +225,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
     
     return searchFilter(filteredByRole, searchTerm);
-  }, [searchTerm, userRole, navConfig, filterNavItems]);
+  }, [searchTerm, userRole, userProfile, navConfig, filterNavItems]);
   
    const sidebarContent = (
     <div className="flex flex-col h-full bg-sidebar-background text-sidebar-foreground">
