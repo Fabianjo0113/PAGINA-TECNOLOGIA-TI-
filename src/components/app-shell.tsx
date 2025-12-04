@@ -170,36 +170,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => clearInterval(interval);
   }, []);
   
-  const filterNavItems = useCallback((items: any[]): any[] => {
-    if (!userRole) return [];
-
+  const filterNavItems = useCallback((items: any[], role: string): any[] => {
     return items.reduce((acc: any[], item: any) => {
-        // First, check if the user has access to the parent item itself.
-        const hasAccess = !item.roles || item.roles.includes(userRole);
-
-        // If the user does not have access to the parent, skip it entirely.
-        if (!hasAccess) {
-            return acc;
+      const hasAccessToChildren = item.subItems ? item.subItems.some((sub: any) => !sub.roles || sub.roles.includes(role)) : false;
+      const hasDirectAccess = !item.roles || item.roles.includes(role);
+      
+      // If the item has sub-items, filter them recursively
+      if (item.subItems) {
+        const filteredSubItems = filterNavItems(item.subItems, role);
+        // Only include the parent item if it has any visible children after filtering.
+        if (filteredSubItems.length > 0) {
+          acc.push({ ...item, subItems: filteredSubItems });
         }
-
-        // If the user has access and there are sub-items, filter them recursively.
-        if (item.subItems) {
-            const filteredSubItems = filterNavItems(item.subItems);
-            // Only include the parent item if it has any visible children after filtering.
-            if (filteredSubItems.length > 0) {
-                acc.push({ ...item, subItems: filteredSubItems });
-            }
-        } else {
-            // If it's a leaf node and the user has access, add it.
-            acc.push(item);
-        }
-        
-        return acc;
+      } else if (hasDirectAccess) {
+        // If it's a leaf node and the user has access, add it.
+        acc.push(item);
+      }
+      return acc;
     }, []);
-  }, [userRole]);
+  }, []);
 
   const itemsToRender = useMemo(() => {
-    const filteredByRole = filterNavItems(navConfig);
+    if (!userRole) return [];
+    
+    const filteredByRole = filterNavItems(navConfig, userRole);
     
     const searchFilter = (items: any[], term: string): any[] => {
       if (!term) return items;

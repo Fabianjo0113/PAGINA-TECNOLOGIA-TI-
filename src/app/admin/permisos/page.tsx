@@ -80,7 +80,7 @@ function NewRoleDialog({ open, onOpenChange, onRoleCreated }: { open: boolean, o
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-4xl p-0">
-                <DialogHeader className="p-4">
+                <DialogHeader className="p-6 pb-0">
                     <DialogTitle>Crear Nuevo Rol</DialogTitle>
                     <DialogDescription>Define los detalles y permisos para el nuevo rol.</DialogDescription>
                 </DialogHeader>
@@ -286,7 +286,7 @@ function RolesTab() {
             
             <Dialog open={!!editingRolePermissions} onOpenChange={(isOpen) => !isOpen && setEditingRolePermissions(null)}>
                 <DialogContent className="max-w-4xl p-0">
-                    <DialogHeader className="p-4">
+                    <DialogHeader className="p-6 pb-0">
                         <DialogTitle>Editar Permisos para "{editingRolePermissions?.name}"</DialogTitle>
                         <DialogDescription>{editingRolePermissions?.description}</DialogDescription>
                     </DialogHeader>
@@ -446,4 +446,5 @@ export default function PermisosPage() {
         </div>
     );
 }
+
 
