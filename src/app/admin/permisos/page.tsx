@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -72,9 +73,9 @@ function NewRoleDialog({ open, onOpenChange, onRoleCreated }: { open: boolean, o
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-4xl p-0">
-                <DialogHeader className="bg-primary text-primary-foreground p-4 rounded-t-lg">
+                <DialogHeader className="p-4">
                     <DialogTitle>Crear Nuevo Rol</DialogTitle>
-                    <DialogDescription className="text-primary-foreground/80">Define los detalles y permisos para el nuevo rol.</DialogDescription>
+                    <DialogDescription>Define los detalles y permisos para el nuevo rol.</DialogDescription>
                 </DialogHeader>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-h-[70vh] overflow-y-auto p-6">
                     <Form {...form}>
@@ -91,7 +92,7 @@ function NewRoleDialog({ open, onOpenChange, onRoleCreated }: { open: boolean, o
                         </form>
                     </Form>
                     <div className="space-y-4">
-                        <h4 className="font-semibold text-lg">Permisos para el Nuevo Rol</h4>
+                        <h4 className="font-semibold text-lg">Asignación de Permisos</h4>
                         <PermissionsForm 
                             initialPermissions={selectedPermissions}
                             allPermissions={allPermissions}
@@ -208,9 +209,9 @@ function RolesTab() {
             
             <Dialog open={!!editingRole} onOpenChange={(isOpen) => !isOpen && setEditingRole(null)}>
                 <DialogContent className="max-w-4xl p-0">
-                    <DialogHeader className="bg-primary text-primary-foreground p-4 rounded-t-lg">
+                    <DialogHeader className="p-4">
                         <DialogTitle>Editar Permisos para "{editingRole?.name}"</DialogTitle>
-                        <DialogDescription className="text-primary-foreground/80">{editingRole?.description}</DialogDescription>
+                        <DialogDescription>{editingRole?.description}</DialogDescription>
                     </DialogHeader>
                     {editingRole && (
                        <div className="p-6">
