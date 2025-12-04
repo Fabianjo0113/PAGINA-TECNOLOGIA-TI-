@@ -7,11 +7,12 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
 import './(dashboard)/layout.css';
+import { PendingApprovalPage } from '@/components/pending-approval-page';
 
 const publicPaths = ['/login', '/signup', '/forgot-password'];
 
 export default function AppContent({ children }: { children: ReactNode }) {
-    const { user, loading } = useAuth();
+    const { user, userProfile, loading } = useAuth();
     const pathname = usePathname();
     const router = useRouter();
 
@@ -34,12 +35,20 @@ export default function AppContent({ children }: { children: ReactNode }) {
         );
     }
     
-    // Auth pages don't need the AppShell
     if (isPublicPath) {
         return <>{children}</>;
     }
+
+    if (userProfile?.role === 'usuario' && pathname !== '/') {
+        router.replace('/');
+        return (
+             <div className="flex h-screen items-center justify-center bg-background">
+                <Loader2 className="h-8 w-8 animate-spin" />
+            </div>
+        );
+    }
     
-    // If we're authenticated and not on a public path, show the AppShell
+    // For default 'usuario' role, we show the app shell but the page content will be restricted
     return (
         <div data-layout="grid">
             <AppShell>

@@ -26,7 +26,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { ThemeToggle } from './theme-toggle';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 
-const ADMIN_EMAIL = 'fcarbal@mutualser.org';
+const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
 const Collapsible = CollapsiblePrimitive.Root
 const CollapsibleTrigger = CollapsiblePrimitive.CollapsibleTrigger
@@ -53,14 +53,20 @@ const NotificationItem = ({ href, icon: Icon, text, count }: { href: string, ico
 };
 
 const checkActive = (item: any, path: string): boolean => {
-  if (item.href) {
-    if (path === '/' && item.href === '/') return true;
-    if (item.href !== '/' && path.startsWith(item.href)) return true;
-  }
-  if (item.subItems) {
-      return item.subItems.some((sub: any) => checkActive(sub, path));
-  }
-  return false;
+    // Check if the item's direct href matches the start of the path.
+    // This handles nested routes correctly. e.g., /admin/users should activate the /admin parent.
+    if (item.href && path.startsWith(item.href)) {
+        // Special case for the root path to avoid matching everything.
+        if (item.href === '/') {
+            return path === '/';
+        }
+        return true;
+    }
+    // If it has sub-items, recursively check if any of them are active.
+    if (item.subItems && Array.isArray(item.subItems)) {
+        return item.subItems.some((sub: any) => checkActive(sub, path));
+    }
+    return false;
 };
 
 const NavLink = ({ item, pathname, isCollapsed }: { item: any; pathname: string; isCollapsed: boolean; }) => {
@@ -148,7 +154,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (user.email?.trim().toLowerCase() === ADMIN_EMAIL) return 'admin';
     return userProfile?.role || 'usuario';
   }, [user, userProfile]);
-
+  
   useEffect(() => {
     const fetchNotifications = async () => {
       setIsNotifLoading(true);
@@ -165,97 +171,106 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => clearInterval(interval);
   }, []);
   
-  const itemsToRender = useMemo(() => {
-    const lowerCaseTerm = searchTerm.toLowerCase();
-    
-    const filter = (items: any[]): any[] => {
-        return items.reduce((acc: any[], item) => {
-            // An item is accessible if it has no roles array or if the user's role is included
-            const hasAccess = !item.roles || (userRole && item.roles.includes(userRole));
-            if (!hasAccess) return acc;
+ const filterAndSearch = (items: any[], term: string): any[] => {
+    if (!Array.isArray(items)) {
+        return [];
+    }
 
-            const labelMatches = item.label.toLowerCase().includes(lowerCaseTerm);
-            
-            if (item.subItems) {
-                const filteredSubs = filter(item.subItems);
-                if (filteredSubs.length > 0) {
-                    acc.push({ ...item, subItems: filteredSubs });
-                } else if (labelMatches) {
-                    // Show parent if it matches search term, even if children don't
-                    acc.push({ ...item, subItems: [] });
-                }
-            } else if (labelMatches) {
-                acc.push(item);
-            }
-            
+    return items.reduce((acc: any[], item: any) => {
+        const hasAccess = !item.roles || (userRole && item.roles.includes(userRole));
+        if (!hasAccess) {
             return acc;
-        }, []);
-    };
+        }
 
-    return filter(navConfig);
+        const searchTermLower = term.toLowerCase();
+        let matchesSearch = term === '';
+        
+        if (term !== '') {
+            matchesSearch = item.label.toLowerCase().includes(searchTermLower);
+        }
+
+        if (item.subItems && Array.isArray(item.subItems)) {
+            const filteredSubs = filterAndSearch(item.subItems, term);
+            if (filteredSubs.length > 0) {
+                acc.push({ ...item, subItems: filteredSubs });
+            } else if (matchesSearch) {
+                // Show parent if it matches, even if children don't
+                acc.push({ ...item, subItems: [] });
+            }
+        } else if (matchesSearch) {
+            acc.push(item);
+        }
+
+        return acc;
+    }, []);
+};
+
+
+  const itemsToRender = useMemo(() => {
+      return filterAndSearch(navConfig, searchTerm);
   }, [searchTerm, userRole, navConfig]);
   
-  const sidebarContent = (
-      <div className="flex flex-col h-full bg-sidebar-background text-sidebar-foreground">
-           <div className={cn("p-4 flex items-center gap-4", isSidebarCollapsed && "justify-center p-2")}>
-                <div className={cn("relative p-1 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-500 cursor-pointer transform transition-transform hover:scale-105 active:scale-110", isSidebarCollapsed ? "h-12 w-12" : "h-20 w-20")}>
-                    <div className="p-0.5 bg-sidebar-background rounded-full h-full w-full">
-                       <Avatar className={cn("h-full w-full cursor-pointer")} onClick={() => setIsProfileOpen(true)}>
-                            <AvatarImage src={userProfile?.photoURL || user?.photoURL || undefined} />
-                            <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
-                        </Avatar>
-                    </div>
-                </div>
-                <div className={cn("transition-opacity", isSidebarCollapsed && "opacity-0 hidden")}>
-                    <p className="text-sm text-sidebar-foreground/80">Bienvenido,</p>
-                    <p className="text-lg font-semibold truncate text-white">{userProfile?.displayName}</p>
-                </div>
-            </div>
-            <div className={cn("p-4", isSidebarCollapsed && "hidden")}>
-                <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input 
-                        placeholder="Buscar en el menú..." 
-                        className="bg-card/80 h-9 pl-9 text-foreground rounded-full"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                </div>
-            </div>
-            <ScrollArea className="flex-1">
-                <nav className="sidebar-menu w-full p-2">
-                     <ul className="flex flex-col gap-1">
-                        {itemsToRender.length > 0 ? (
-                           itemsToRender.map((item, index) => (
-                            <NavLink 
-                                key={index} 
-                                item={item} 
-                                pathname={pathname}
-                                isCollapsed={isSidebarCollapsed}
-                            />
-                        ))
-                        ) : (
-                            <div className="p-4 text-center text-xs text-muted-foreground">
-                                No se encontraron resultados.
-                            </div>
-                        )}
-                    </ul>
-                </nav>
-            </ScrollArea>
-             <div className={cn("sidebar-footer mt-auto p-4 flex flex-col items-center justify-center text-center", isSidebarCollapsed && "p-2")}>
-                 <img
-                    src="https://i.ibb.co/vCGfnpGW/Recurso-7.png"
-                    alt="Logo Gerencia de TI"
-                    className={cn("w-auto transition-all duration-300", isSidebarCollapsed ? "h-10" : "h-20")}
-                    data-ai-hint="logo company"
-                />
-                 <div className={cn("text-[10px] text-white/60 mt-2", isSidebarCollapsed && "hidden")}>
-                    <p>© 2025 Mutualser EPS.</p>
-                    <p>Todos los Derechos Reservados.</p>
-                    <p className="font-semibold">Desarrollado por Fabian Carbal & Jose Dominguez</p>
-                 </div>
-             </div>
-        </div>
+   const sidebarContent = (
+    <div className="flex flex-col h-full bg-sidebar-background text-sidebar-foreground">
+         <div className={cn("p-4 flex items-center gap-4", isSidebarCollapsed && "justify-center p-2")}>
+              <div className={cn("relative p-1 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-500 cursor-pointer transform transition-transform hover:scale-105 active:scale-110", isSidebarCollapsed ? "h-12 w-12" : "h-20 w-20")}>
+                  <div className="p-0.5 bg-sidebar-background rounded-full h-full w-full">
+                     <Avatar className={cn("h-full w-full cursor-pointer")} onClick={() => setIsProfileOpen(true)}>
+                          <AvatarImage src={userProfile?.photoURL || user?.photoURL || undefined} />
+                          <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
+                      </Avatar>
+                  </div>
+              </div>
+              <div className={cn("transition-opacity", isSidebarCollapsed && "opacity-0 hidden")}>
+                  <p className="text-sm text-sidebar-foreground/80">Bienvenido,</p>
+                  <p className="text-lg font-semibold truncate text-white">{userProfile?.displayName}</p>
+              </div>
+          </div>
+          <div className={cn("p-4", isSidebarCollapsed && "hidden")}>
+              <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input 
+                      placeholder="Buscar en el menú..." 
+                      className="bg-card/80 h-9 pl-9 text-foreground rounded-full"
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                  />
+              </div>
+          </div>
+          <ScrollArea className="flex-1">
+              <nav className="sidebar-menu w-full p-2">
+                   <ul className="flex flex-col gap-1">
+                      {itemsToRender.length > 0 ? (
+                         itemsToRender.map((item, index) => (
+                          <NavLink 
+                              key={index} 
+                              item={item} 
+                              pathname={pathname}
+                              isCollapsed={isSidebarCollapsed}
+                          />
+                      ))
+                      ) : (
+                          <div className="p-4 text-center text-xs text-muted-foreground">
+                              No se encontraron resultados.
+                          </div>
+                      )}
+                  </ul>
+              </nav>
+          </ScrollArea>
+           <div className={cn("sidebar-footer mt-auto p-4 flex flex-col items-center justify-center text-center", isSidebarCollapsed && "p-2")}>
+               <img
+                  src="https://i.ibb.co/vCGfnpGW/Recurso-7.png"
+                  alt="Logo Gerencia de TI"
+                  className={cn("w-auto transition-all duration-300", isSidebarCollapsed ? "h-10" : "h-20")}
+                  data-ai-hint="logo company"
+              />
+               <div className={cn("text-[10px] text-white/60 mt-2", isSidebarCollapsed && "hidden")}>
+                  <p>© 2025 Mutualser EPS.</p>
+                  <p>Todos los Derechos Reservados.</p>
+                  <p className="font-semibold">Desarrollado por Fabian Carbal & Jose Dominguez</p>
+               </div>
+           </div>
+      </div>
   );
 
   return (

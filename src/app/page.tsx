@@ -1,13 +1,23 @@
+
 "use client";
+
 import { WelcomeCard } from "@/components/welcome-card";
 import { QuickAccessCard } from "@/components/quick-access-card";
 import { TeamMembersCard } from "@/components/team-members-card";
 import { AdminCard } from "@/components/admin-card";
 import { FinancialCard } from "@/components/financial-card";
 import { PageHeader } from "@/components/page-header";
+import { useAuth } from "@/hooks/use-auth";
+import { PendingApprovalPage } from "@/components/pending-approval-page";
 
 
 export default function DashboardPage() {
+  const { userProfile } = useAuth();
+  
+  if (userProfile?.role === 'usuario') {
+    return <PendingApprovalPage />;
+  }
+
   return (
     <div className="w-full space-y-6">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
