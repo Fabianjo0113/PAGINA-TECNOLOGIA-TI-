@@ -20,9 +20,9 @@ import { PermissionsForm } from '@/components/permissions-form';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Textarea } from '../ui/textarea';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 
 const NewRoleSchema = z.object({
   id: z.string().min(3, "El ID debe tener al menos 3 caracteres.").regex(/^[a-z0-9_]+$/, "Solo letras minúsculas, números y guiones bajos."),
@@ -358,3 +358,5 @@ export default function PermisosPage() {
         </div>
     );
 }
+
+    
