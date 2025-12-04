@@ -703,9 +703,9 @@ export const PresentationSchema = z.object({
 export type PresentationData = z.infer<typeof PresentationSchema>;
 
 export const RoleSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  description: z.string(),
+  id: z.string().min(1, "ID is required"),
+  name: z.string().min(1, "Name is required"),
+  description: z.string().min(1, "Description is required"),
   permissions: z.array(z.string()),
 });
 export type RoleData = z.infer<typeof RoleSchema>;
@@ -717,4 +717,5 @@ export const PermissionSchema = z.object({
 });
 export type Permission = z.infer<typeof PermissionSchema>;
     
+
 

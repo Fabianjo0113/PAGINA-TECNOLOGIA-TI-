@@ -14,11 +14,12 @@ import { ShieldAlert } from 'lucide-react';
 interface PermissionsFormProps {
   initialPermissions: string[];
   allPermissions: Permission[];
-  onSubmit: (updatedPermissions: string[]) => Promise<void>;
+  onSubmit: (updatedPermissions: string[]) => Promise<void> | void;
   isLoading?: boolean;
+  isSubmittingForParent?: boolean; // New prop
 }
 
-export function PermissionsForm({ initialPermissions, allPermissions, onSubmit, isLoading = false }: PermissionsFormProps) {
+export function PermissionsForm({ initialPermissions, allPermissions, onSubmit, isLoading = false, isSubmittingForParent = false }: PermissionsFormProps) {
   const [selectedPermissions, setSelectedPermissions] = useState<Set<string>>(new Set(initialPermissions));
   const isSuperAdmin = initialPermissions.includes('*');
 
@@ -27,28 +28,36 @@ export function PermissionsForm({ initialPermissions, allPermissions, onSubmit, 
   }, [initialPermissions]);
 
   const handlePermissionChange = (permissionId: string, checked: boolean) => {
-    setSelectedPermissions(prev => {
-      const newSet = new Set(prev);
-      if (checked) {
-        newSet.add(permissionId);
-      } else {
-        newSet.delete(permissionId);
-      }
-      return newSet;
-    });
+    const newSet = new Set(selectedPermissions);
+    if (checked) {
+      newSet.add(permissionId);
+    } else {
+      newSet.delete(permissionId);
+    }
+    setSelectedPermissions(newSet);
+    if (isSubmittingForParent) {
+      onSubmit(Array.from(newSet));
+    }
   };
 
   const handleSelectAll = (checked: boolean) => {
+    let newSet: Set<string>;
     if (checked) {
-      setSelectedPermissions(new Set(allPermissions.map(p => p.id)));
+      newSet = new Set(allPermissions.map(p => p.id));
     } else {
-      setSelectedPermissions(new Set());
+      newSet = new Set();
+    }
+    setSelectedPermissions(newSet);
+    if (isSubmittingForParent) {
+      onSubmit(Array.from(newSet));
     }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit(Array.from(selectedPermissions));
+    if (!isSubmittingForParent) {
+        onSubmit(Array.from(selectedPermissions));
+    }
   };
 
   if (isSuperAdmin) {
@@ -106,12 +115,14 @@ export function PermissionsForm({ initialPermissions, allPermissions, onSubmit, 
             ))}
           </div>
         </CardContent>
-        <CardFooter>
-          <Button type="submit" disabled={isLoading}>
-            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-            Guardar Cambios
-          </Button>
-        </CardFooter>
+        {!isSubmittingForParent && (
+            <CardFooter>
+            <Button type="submit" disabled={isLoading}>
+                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                Guardar Cambios
+            </Button>
+            </CardFooter>
+        )}
       </Card>
     </form>
   );

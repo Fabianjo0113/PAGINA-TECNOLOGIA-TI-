@@ -2,7 +2,7 @@
 'use server';
 
 import { db, auth } from '@/lib/firebase';
-import { type UserProfileData, type PlantaPersonalData, UserProfileSchema, type RoleData, type Permission } from '@/lib/schema';
+import { type UserProfileData, type PlantaPersonalData, UserProfileSchema, type RoleData, type Permission, RoleSchema } from '@/lib/schema';
 import { collection, getDocs, doc, getDoc, Timestamp, orderBy, query, setDoc, updateDoc, where, limit, deleteDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import { sendPasswordResetEmail } from 'firebase/auth';
@@ -52,6 +52,19 @@ export async function getRolesAndPermissions(): Promise<{ roles: RoleData[], per
         permissions: defaultPermissions
     };
 }
+
+export async function saveRole(roleData: RoleData): Promise<{ success: boolean; error?: string }> {
+    // This is a mock function. In a real app, you would add a new document to a 'roles' collection in Firestore.
+    const validation = RoleSchema.safeParse(roleData);
+    if (!validation.success) {
+        return { success: false, error: "Validation failed" };
+    }
+    console.log("Mock saving new role:", validation.data);
+    // Simulate success
+    revalidatePath('/admin/permisos');
+    return { success: true };
+}
+
 
 export async function getRoleById(roleId: string): Promise<RoleData | null> {
     const { roles } = await getRolesAndPermissions();

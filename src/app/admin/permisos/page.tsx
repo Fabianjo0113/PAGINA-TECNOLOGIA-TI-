@@ -2,21 +2,115 @@
 "use client";
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/page-header';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Check, Shield, User, Users, Edit, Loader2 } from 'lucide-react';
+import { Check, Shield, User, Users, Edit, Loader2, PlusCircle } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { getRolesAndPermissions, getUsers, updateUserProfileByAdmin, updateRolePermissions } from '@/lib/actions';
+import { getRolesAndPermissions, getUsers, updateUserProfileByAdmin, updateRolePermissions, saveRole } from '@/lib/actions';
 import type { RoleData, Permission, UserProfileData } from '@/lib/schema';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from '@/components/ui/dialog';
 import { PermissionsForm } from '@/components/permissions-form';
+import { z } from 'zod';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Input } from '@/components/ui/input';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Textarea } from '../ui/textarea';
+
+const NewRoleSchema = z.object({
+  id: z.string().min(3, "El ID debe tener al menos 3 caracteres.").regex(/^[a-z0-9_]+$/, "Solo letras minúsculas, números y guiones bajos."),
+  name: z.string().min(3, "El nombre es requerido."),
+  description: z.string().min(1, "La descripción es requerida."),
+});
+type NewRoleFormValues = z.infer<typeof NewRoleSchema>;
+
+function NewRoleDialog({ open, onOpenChange, onRoleCreated }: { open: boolean, onOpenChange: (open: boolean) => void, onRoleCreated: () => void }) {
+    const [isSaving, setIsSaving] = useState(false);
+    const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
+    const [allPermissions, setAllPermissions] = useState<Permission[]>([]);
+    const { toast } = useToast();
+
+    const form = useForm<NewRoleFormValues>({
+        resolver: zodResolver(NewRoleSchema),
+        defaultValues: { id: '', name: '', description: '' },
+    });
+    
+    useEffect(() => {
+        async function fetchPermissions() {
+            if(open) {
+                const { permissions } = await getRolesAndPermissions();
+                setAllPermissions(permissions);
+            }
+        }
+        fetchPermissions();
+    }, [open]);
+
+    const handleSaveRole = async (data: NewRoleFormValues) => {
+        setIsSaving(true);
+        const newRole: RoleData = { ...data, permissions: selectedPermissions };
+        const result = await saveRole(newRole);
+        setIsSaving(false);
+
+        if (result.success) {
+            toast({ title: "Rol Creado", description: `El rol "${data.name}" ha sido creado.` });
+            onRoleCreated();
+            onOpenChange(false);
+            form.reset();
+            setSelectedPermissions([]);
+        } else {
+            toast({ title: "Error", description: result.error || "No se pudo crear el rol.", variant: "destructive" });
+        }
+    };
+
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="max-w-4xl">
+                <DialogHeader>
+                    <DialogTitle>Crear Nuevo Rol</DialogTitle>
+                    <DialogDescription>Define los detalles y permisos para el nuevo rol.</DialogDescription>
+                </DialogHeader>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-h-[70vh] overflow-y-auto pr-4 py-4">
+                    <Form {...form}>
+                        <form id="new-role-form" onSubmit={form.handleSubmit(handleSaveRole)} className="space-y-4">
+                            <FormField control={form.control} name="id" render={({ field }) => (
+                                <FormItem><FormLabel>ID del Rol (único)</FormLabel><FormControl><Input {...field} placeholder="ej: auditor_externo" /></FormControl><FormMessage /></FormItem>
+                            )}/>
+                             <FormField control={form.control} name="name" render={({ field }) => (
+                                <FormItem><FormLabel>Nombre del Rol</FormLabel><FormControl><Input {...field} placeholder="Ej: Auditor Externo" /></FormControl><FormMessage /></FormItem>
+                            )}/>
+                            <FormField control={form.control} name="description" render={({ field }) => (
+                                <FormItem><FormLabel>Descripción</FormLabel><FormControl><Textarea {...field} placeholder="Describe para qué se usará este rol." /></FormControl><FormMessage /></FormItem>
+                            )}/>
+                        </form>
+                    </Form>
+                    <div className="space-y-4">
+                        <h4 className="font-semibold text-lg">Permisos para el Nuevo Rol</h4>
+                        <PermissionsForm 
+                            initialPermissions={selectedPermissions}
+                            allPermissions={allPermissions}
+                            onSubmit={setSelectedPermissions}
+                            isSubmittingForParent={true}
+                        />
+                    </div>
+                </div>
+                 <DialogFooter>
+                    <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
+                    <Button type="submit" form="new-role-form" disabled={isSaving}>
+                        {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>} Guardar Rol
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 
 // Component for managing survey questions
 function RolesTab() {
@@ -25,6 +119,7 @@ function RolesTab() {
     const [loading, setLoading] = useState(true);
     const [editingRole, setEditingRole] = useState<RoleData | null>(null);
     const [isSaving, setIsSaving] = useState(false);
+    const [isNewRoleDialogOpen, setIsNewRoleDialogOpen] = useState(false);
     const { toast } = useToast();
 
     const fetchRolesAndPermissions = async () => {
@@ -61,6 +156,11 @@ function RolesTab() {
 
     return (
         <>
+            <div className="flex justify-end mb-4">
+                <Button onClick={() => setIsNewRoleDialogOpen(true)}>
+                    <PlusCircle className="mr-2 h-4 w-4" /> Crear Nuevo Rol
+                </Button>
+            </div>
             <Accordion type="single" collapsible className="w-full">
                 {rolesData.map(role => (
                     <AccordionItem value={role.id} key={role.id}>
@@ -81,8 +181,8 @@ function RolesTab() {
                                 </Button>
                             </div>
                             {role.permissions.includes("*") ? (
-                                <div className="flex items-center gap-2 p-2 rounded-md bg-green-50 border border-green-200 text-green-700 mt-2">
-                                    <Check className="h-4 w-4"/>
+                                <div className="flex items-center gap-2 p-2 rounded-md bg-blue-50 border border-blue-200 text-blue-700 mt-2">
+                                    <Shield className="h-4 w-4"/>
                                     <p className="text-sm">Este rol tiene <strong>acceso total</strong> a todas las funcionalidades del sistema.</p>
                                 </div>
                             ) : (
@@ -122,6 +222,11 @@ function RolesTab() {
                     )}
                 </DialogContent>
             </Dialog>
+            <NewRoleDialog 
+                open={isNewRoleDialogOpen} 
+                onOpenChange={setIsNewRoleDialogOpen}
+                onRoleCreated={fetchRolesAndPermissions}
+            />
         </>
     );
 };
