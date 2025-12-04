@@ -132,7 +132,7 @@ export function PermissionsForm({ initialPermissions, allPermissions, onSubmit, 
               Seleccionar Todos los Permisos
             </Label>
           </div>
-          <Accordion type="single" collapsible className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
+          <Accordion type="single" collapsible className="w-full grid grid-cols-1 md:grid-cols-2 gap-4">
             {groupedPermissions.map(([groupName, permissions]) => (
                 <AccordionItem value={groupName} key={groupName} className="border rounded-lg">
                     <AccordionTrigger className="px-4 py-3 hover:no-underline font-semibold">
