@@ -10,21 +10,30 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { UserPlus } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { SignupForm } from '@/app/(auth)/signup/page';
 
 
 export default function AdminUsersPage() {
     const [users, setUsers] = useState<UserProfileData[]>([]);
     const [loading, setLoading] = useState(true);
+    const [isModalOpen, setIsModalOpen] = useState(false);
+
+    const fetchUsers = async () => {
+        setLoading(true);
+        const userList = await getUsers();
+        setUsers(userList);
+        setLoading(false);
+    }
 
     useEffect(() => {
-        async function fetchUsers() {
-            setLoading(true);
-            const userList = await getUsers();
-            setUsers(userList);
-            setLoading(false);
-        }
         fetchUsers();
     }, []);
+    
+    const handleSignupSuccess = () => {
+        setIsModalOpen(false);
+        fetchUsers(); // Refresh the user list
+    };
 
     return (
         <div className="w-full space-y-6">
@@ -32,12 +41,25 @@ export default function AdminUsersPage() {
                 title="Gestión de Usuarios"
                 description="Visualiza y administra los usuarios registrados en el portal."
             >
-                <Button asChild>
-                    <Link href="/signup">
-                        <UserPlus className="mr-2 h-4 w-4" />
-                        Nuevo Usuario
-                    </Link>
-                </Button>
+                 <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+                    <DialogTrigger asChild>
+                        <Button>
+                            <UserPlus className="mr-2 h-4 w-4" />
+                            Nuevo Usuario
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-[425px]">
+                        <DialogHeader>
+                        <DialogTitle>Crear Nueva Cuenta</DialogTitle>
+                        <DialogDescription>
+                            Completa los detalles para registrar un nuevo usuario.
+                        </DialogDescription>
+                        </DialogHeader>
+                        <div className="py-4">
+                            <SignupForm onSignupSuccess={handleSignupSuccess} />
+                        </div>
+                    </DialogContent>
+                </Dialog>
             </PageHeader>
             {loading ? <UsersTableLoading /> : <UsersTable users={users} />}
         </div>
