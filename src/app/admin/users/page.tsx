@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { UserPlus } from 'lucide-react';
+import { UserPlus, Shield } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { SignupForm } from '@/app/(auth)/signup/page';
 
@@ -41,6 +41,12 @@ export default function AdminUsersPage() {
                 title="Gestión de Usuarios"
                 description="Visualiza y administra los usuarios registrados en el portal."
             >
+                 <Button asChild variant="outline">
+                    <Link href="/admin/permisos">
+                      <Shield className="mr-2 h-4 w-4" />
+                      Permisos y Roles
+                    </Link>
+                  </Button>
                  <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
                     <DialogTrigger asChild>
                         <Button>
