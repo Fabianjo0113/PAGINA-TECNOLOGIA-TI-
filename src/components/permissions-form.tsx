@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -139,7 +138,7 @@ export function PermissionsForm({ initialPermissions, allPermissions, onSubmit, 
                         {groupName}
                     </AccordionTrigger>
                     <AccordionContent className="px-4 pb-4">
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
                             {permissions.map(permission => (
                                 <div key={permission.id} className="flex items-start gap-3 p-3 border rounded-lg hover:bg-muted/50 transition-colors">
                                     <Checkbox
