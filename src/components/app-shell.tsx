@@ -172,24 +172,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   
   const filterNavItems = useCallback((items: any[]): any[] => {
     if (!userRole) return [];
+
     return items.reduce((acc: any[], item: any) => {
-      // An item is kept if it has no roles specified, or if the user's role is included.
-      const hasAccess = !item.roles || item.roles.includes(userRole);
-      
-      if (hasAccess) {
-        if (item.subItems) {
-          const filteredSubItems = filterNavItems(item.subItems);
-          // Only include parent item if it has visible children
-          if (filteredSubItems.length > 0) {
-            acc.push({ ...item, subItems: filteredSubItems });
-          }
-        } else {
-          // It's a leaf node and the user has access
-          acc.push(item);
+        // First, check if the user has access to the parent item itself.
+        const hasAccess = !item.roles || item.roles.includes(userRole);
+
+        // If the user does not have access to the parent, skip it entirely.
+        if (!hasAccess) {
+            return acc;
         }
-      }
-      
-      return acc;
+
+        // If the user has access and there are sub-items, filter them recursively.
+        if (item.subItems) {
+            const filteredSubItems = filterNavItems(item.subItems);
+            // Only include the parent item if it has any visible children after filtering.
+            if (filteredSubItems.length > 0) {
+                acc.push({ ...item, subItems: filteredSubItems });
+            }
+        } else {
+            // If it's a leaf node and the user has access, add it.
+            acc.push(item);
+        }
+        
+        return acc;
     }, []);
   }, [userRole]);
 
