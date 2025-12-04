@@ -5,12 +5,13 @@ import React, { createContext, useContext, useState, useEffect, ReactNode, useCa
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { useFirebase } from '@/firebase/provider';
 import { useRouter } from 'next/navigation';
-import { getUserProfile } from '@/lib/actions';
-import type { UserProfileData } from '@/lib/schema';
+import { getUserProfile, getRolesAndPermissions } from '@/lib/actions';
+import type { UserProfileData, RoleData } from '@/lib/schema';
 
 interface AuthContextType {
     user: User | null;
     userProfile: UserProfileData | null;
+    userPermissions: Set<string>;
     loading: boolean;
     logout: () => void;
     auth: ReturnType<typeof useFirebase>['auth'];
@@ -22,13 +23,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { auth } = useFirebase();
     const [user, setUser] = useState<User | null>(null);
     const [userProfile, setUserProfile] = useState<UserProfileData | null>(null);
+    const [userPermissions, setUserPermissions] = useState<Set<string>>(new Set());
     const [loading, setLoading] = useState(true);
     const router = useRouter();
+
+    const fetchUserPermissions = useCallback(async (profile: UserProfileData | null) => {
+        if (!profile || !profile.role) {
+            return new Set<string>();
+        }
+        try {
+            const { roles } = await getRolesAndPermissions();
+            const userRoleData = roles.find(r => r.id === profile.role);
+            return new Set(userRoleData?.permissions || []);
+        } catch (error) {
+            console.error("Error fetching role permissions:", error);
+            return new Set<string>(); // Return empty set on error
+        }
+    }, []);
 
     const fetchUserProfile = useCallback(async (currentUser: User) => {
         const profile = await getUserProfile(currentUser.uid);
         setUserProfile(profile);
-    }, []);
+        const permissions = await fetchUserPermissions(profile);
+        setUserPermissions(permissions);
+    }, [fetchUserPermissions]);
+
 
     useEffect(() => {
         if (!auth) return;
@@ -40,6 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 await fetchUserProfile(currentUser);
             } else {
                 setUserProfile(null);
+                setUserPermissions(new Set());
             }
             setLoading(false);
         });
@@ -59,7 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     return (
-        <AuthContext.Provider value={{ user, userProfile, loading, logout, auth }}>
+        <AuthContext.Provider value={{ user, userProfile, userPermissions, loading, logout, auth }}>
             {children}
         </AuthContext.Provider>
     );

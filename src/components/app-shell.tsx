@@ -141,7 +141,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { toast } = useToast();
-  const { user, userProfile, logout, auth } = useAuth();
+  const { user, userProfile, userPermissions, logout } = useAuth();
   const { cartCount } = useCart();
   
   const [notificationCounts, setNotificationCounts] = useState({ pendingOrders: 0, upcomingMaintenance: 0, pendingRemisiones: 0 });
@@ -149,26 +149,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
-  
-  const userPermissions = useMemo(() => {
-    if (!userProfile?.role) return new Set<string>();
-    const rolesData = {
-        'admin': ['*'],
-        'tecnico': ['view:inventory', 'view:actas:historial', 'view:actas:consultar', 'create:acta', 'create:acta_entrega_retiro', 'view:actas_entrega_retiro:historial', 'create:informe_tecnico', 'view:informes_tecnicos:historial', 'view:elab', 'create:order', 'view:tutorials', 'view:presentations', 'view:knowledge_base', 'view:telepresencia', 'view:directorio_interno', 'use:generador_nomenclatura', 'view:nomenclatura', 'view:profile', 'create:prestamo_solicitud'],
-        'gestor_inventario': ["view:remisiones", "create:remision", "manage:remisiones", "view:elab", "manage:products", "view:orders", "manage:reports", "manage:stock_in", "manage:stock_out", "view:stock", "view:inventory_reports"],
-        'financiero': ["create:viatico", "manage:viaticos", "view:viaticos:historial", "manage:viaticos_table"],
-        'lider_proceso': ["approve:viaticos", "approve:prestamos", "create:prestamo_solicitud", "view:prestamos:historial", "create:viatico", "view:viaticos:historial"],
-        'usuario': ['view:profile', 'create:prestamo_solicitud']
-    };
-    const roleKey = userProfile.role as keyof typeof rolesData;
-    return new Set(rolesData[roleKey] || []);
-  }, [userProfile]);
 
-  const hasPermission = (permissions: string[] | undefined): boolean => {
-    if (!permissions || permissions.length === 0) return true; // Items without specific permissions are visible
+  const hasPermission = useCallback((permissions: string[] | undefined): boolean => {
+    if (!permissions || permissions.length === 0) return true; // Items without specific permissions are visible by default
     if (userPermissions.has('*')) return true; // Admin sees everything
     return permissions.some(p => userPermissions.has(p));
-  };
+  }, [userPermissions]);
   
   useEffect(() => {
     const fetchNotifications = async () => {
@@ -188,19 +174,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   
   const filterNavItems = useCallback((items: any[]): any[] => {
     return items.reduce((acc: any[], item: any) => {
-        const itemHasAccess = hasPermission(item.permissions);
-
         if (item.subItems) {
             const accessibleSubItems = filterNavItems(item.subItems);
+            // Only show parent if it has visible children
             if (accessibleSubItems.length > 0) {
                 acc.push({ ...item, subItems: accessibleSubItems });
             }
-        } else if (itemHasAccess) {
+        } else if (hasPermission(item.permissions)) {
+            // Show item if user has direct permission
             acc.push(item);
         }
         return acc;
     }, []);
-  }, [hasPermission]);
+}, [hasPermission]);
 
 
   const itemsToRender = useMemo(() => {
