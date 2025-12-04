@@ -187,43 +187,45 @@ export default function SignupPage() {
 
     return (
         <div 
-            className="h-screen flex items-center justify-center p-4 bg-cover bg-center bg-no-repeat"
+            className="h-screen flex flex-col items-center justify-center p-4 bg-cover bg-center bg-no-repeat"
             style={{backgroundImage: "url('https://images.unsplash.com/photo-1520607162513-77705c0f0d4a?q=80&w=2069&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D')"}}
         >
             <div className="absolute inset-0 bg-blue-900/50 backdrop-blur-sm" />
-            <Card className="w-full max-w-md bg-card/80 backdrop-blur-xl border-white/20 shadow-2xl rounded-2xl z-10 animate-subtle-breathing">
-                 <CardHeader className="text-center p-6">
-                    <motion.div layoutId="logo">
-                         <img 
-                            src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png"
-                            alt="Logo Mutual SER" 
-                            width={120} 
-                            height={120} 
-                            className="mx-auto mb-4"
-                        />
-                    </motion.div>
-                    <CardTitle className="text-2xl font-bold flex items-center justify-center">
-                       <UserPlus className="mr-2 h-6 w-6" /> Crear Cuenta
-                    </CardTitle>
-                    <CardDescription>
-                       Regístrate con tu correo corporativo.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="p-6 pt-0">
-                    <SignupForm onSignupSuccess={() => router.push('/login')} />
-                </CardContent>
-                <CardFooter className="flex justify-center p-6 pt-0">
-                    <p className="text-sm text-muted-foreground">
-                        ¿Ya tienes una cuenta?{' '}
-                        <Link href="/login" className="font-semibold text-primary hover:underline">
-                            Inicia sesión aquí
-                        </Link>
-                    </p>
-                </CardFooter>
-                 <footer className="fixed bottom-0 left-0 w-full p-4 text-center text-xs text-white/50">
-                    © 2025 Mutualser EPS. Todos los Derechos Reservados. Desarrollado por Fabian Carbal & Jose Dominguez.
-                </footer>
-            </Card>
+            <div className="relative z-10 w-full max-w-md flex flex-col flex-grow justify-center">
+                <Card className="w-full bg-card/80 backdrop-blur-xl border-white/20 shadow-2xl rounded-2xl animate-subtle-breathing">
+                     <CardHeader className="text-center p-6">
+                        <motion.div layoutId="logo">
+                             <img 
+                                src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png"
+                                alt="Logo Mutual SER" 
+                                width={120} 
+                                height={120} 
+                                className="mx-auto mb-4"
+                            />
+                        </motion.div>
+                        <CardTitle className="text-2xl font-bold flex items-center justify-center">
+                           <UserPlus className="mr-2 h-6 w-6" /> Crear Cuenta
+                        </CardTitle>
+                        <CardDescription>
+                           Regístrate con tu correo corporativo.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="p-6 pt-0">
+                        <SignupForm onSignupSuccess={() => router.push('/login')} />
+                    </CardContent>
+                    <CardFooter className="flex justify-center p-6 pt-0">
+                        <p className="text-sm text-muted-foreground">
+                            ¿Ya tienes una cuenta?{' '}
+                            <Link href="/login" className="font-semibold text-primary hover:underline">
+                                Inicia sesión aquí
+                            </Link>
+                        </p>
+                    </CardFooter>
+                </Card>
+            </div>
+             <footer className="relative z-10 w-full p-4 text-center text-xs text-white/50">
+                © 2025 Mutualser EPS. Todos los Derechos Reservados. Desarrollado por Fabian Carbal & Jose Dominguez.
+            </footer>
         </div>
     )
 }
