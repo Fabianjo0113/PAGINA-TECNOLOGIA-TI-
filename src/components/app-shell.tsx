@@ -150,11 +150,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
 
-  const hasPermission = useCallback((permissions: string[] | undefined): boolean => {
-    if (!permissions || permissions.length === 0) return true; // Items without specific permissions are visible by default
+  const hasPermission = useCallback((permission: string | undefined): boolean => {
+    if (!permission) return true; // Items without specific permissions are visible by default
     if (userPermissions.has('*')) return true; // Admin sees everything
-    return permissions.some(p => userPermissions.has(p));
+    return userPermissions.has(permission);
   }, [userPermissions]);
+  
+  const filterNavItems = useCallback((items: any[]): any[] => {
+    return items.reduce((acc: any[], item: any) => {
+        // If the item has a specific permission, check it
+        if (item.permissions && !hasPermission(item.permissions)) {
+            return acc; // User does not have permission for this item
+        }
+
+        // If the item has sub-items, filter them recursively
+        if (item.subItems) {
+            const accessibleSubItems = filterNavItems(item.subItems);
+            // Only show the parent if it has visible children
+            if (accessibleSubItems.length > 0) {
+                acc.push({ ...item, subItems: accessibleSubItems });
+            }
+        } else {
+            // If it's a direct link with permission, add it
+            acc.push(item);
+        }
+        return acc;
+    }, []);
+  }, [hasPermission]);
   
   useEffect(() => {
     const fetchNotifications = async () => {
@@ -171,23 +193,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const interval = setInterval(fetchNotifications, 60000); // Refresh every minute
     return () => clearInterval(interval);
   }, []);
-  
-  const filterNavItems = useCallback((items: any[]): any[] => {
-    return items.reduce((acc: any[], item: any) => {
-        if (item.subItems) {
-            const accessibleSubItems = filterNavItems(item.subItems);
-            // Only show parent if it has visible children
-            if (accessibleSubItems.length > 0) {
-                acc.push({ ...item, subItems: accessibleSubItems });
-            }
-        } else if (hasPermission(item.permissions)) {
-            // Show item if user has direct permission
-            acc.push(item);
-        }
-        return acc;
-    }, []);
-}, [hasPermission]);
-
 
   const itemsToRender = useMemo(() => {
     if (!userProfile) return [];
@@ -230,9 +235,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       </Avatar>
                   </div>
               </div>
-              <div className={cn("transition-opacity", isSidebarCollapsed && "opacity-0 hidden")}>
+              <div className={cn("transition-opacity flex-1 overflow-hidden", isSidebarCollapsed && "opacity-0 hidden")}>
                   <p className="text-sm text-sidebar-foreground/80">Bienvenido,</p>
                   <p className="text-lg font-semibold truncate text-white">{userProfile?.displayName}</p>
+                   <p className="text-xs text-sidebar-foreground/70 font-medium uppercase truncate tracking-wider">{userProfile?.role?.replace(/_/g, ' ') || 'Rol no definido'}</p>
+                  <p className="text-xs text-sidebar-foreground/70 truncate">{userProfile?.cargo || 'Cargo no definido'}</p>
               </div>
           </div>
           <div className={cn("p-4", isSidebarCollapsed && "hidden")}>
