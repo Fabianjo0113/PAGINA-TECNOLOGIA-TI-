@@ -13,20 +13,20 @@ export const navConfig = [
     {
         label: 'Gestión y Soporte',
         icon: Wrench,
-        roles: ['admin', 'tecnico', 'lider_proceso', 'financiero'],
+        roles: ['admin', 'tecnico', 'lider_proceso', 'financiero', 'gestor_inventario'],
         subItems: [
             {
                 label: 'Actas',
                 icon: FileText,
                 roles: ['admin', 'tecnico'],
                 subItems: [
-                    { href: '/actas/historial', label: 'Historial Mant.', icon: List, roles: ['admin', 'tecnico', 'view:actas'] },
-                    { href: '/actas/consultar', label: 'Consultar Equipo/Acta', icon: Search, roles: ['admin', 'tecnico', 'view:actas'] },
-                    { href: '/crear-acta', label: 'Nueva Acta en Blanco', icon: FilePlus, roles: ['admin', 'tecnico', 'create:actas'] },
-                    { href: '/entrega-retiro-equipos', label: 'Acta Entrega/Retiro', icon: PackageOpen, roles: ['admin', 'tecnico', 'create:actas'] },
-                    { href: '/actas/entrega-retiro/historial', label: 'Historial Entregas', icon: List, roles: ['admin', 'tecnico', 'view:actas'] },
-                    { href: '/gestion-actas/informe-tecnico', label: 'Crear Informe Técnico', icon: FilePlus, roles: ['admin', 'tecnico', 'create:actas'] },
-                    { href: '/gestion-actas/informe-tecnico/historial', label: 'Historial Informes', icon: List, roles: ['admin', 'tecnico', 'view:actas'] },
+                    { href: '/actas/historial', label: 'Historial Mant.', icon: List, roles: ['admin', 'tecnico'] },
+                    { href: '/actas/consultar', label: 'Consultar Equipo/Acta', icon: Search, roles: ['admin', 'tecnico'] },
+                    { href: '/crear-acta', label: 'Nueva Acta en Blanco', icon: FilePlus, roles: ['admin', 'tecnico'] },
+                    { href: '/entrega-retiro-equipos', label: 'Acta Entrega/Retiro', icon: PackageOpen, roles: ['admin', 'tecnico'] },
+                    { href: '/actas/entrega-retiro/historial', label: 'Historial Entregas', icon: List, roles: ['admin', 'tecnico'] },
+                    { href: '/gestion-actas/informe-tecnico', label: 'Crear Informe Técnico', icon: FilePlus, roles: ['admin', 'tecnico'] },
+                    { href: '/gestion-actas/informe-tecnico/historial', label: 'Historial Informes', icon: List, roles: ['admin', 'tecnico'] },
                 ]
             },
             {
@@ -34,9 +34,9 @@ export const navConfig = [
                 icon: Truck,
                 roles: ['admin', 'gestor_inventario'],
                 subItems: [
-                    { href: '/remisiones', label: 'Crear Remisión', icon: FilePlus, roles: ['admin', 'gestor_inventario', 'create:remisiones'] },
-                    { href: '/remisiones/historial', label: 'Consultar Historial', icon: List, roles: ['admin', 'gestor_inventario', 'view:remisiones'] },
-                    { href: '/remisiones/gestion', label: 'Gestión de Remisiones', icon: Wrench, roles: ['admin', 'gestor_inventario', 'view:remisiones'] },
+                    { href: '/remisiones', label: 'Crear Remisión', icon: FilePlus, roles: ['admin', 'gestor_inventario'] },
+                    { href: '/remisiones/historial', label: 'Consultar Historial', icon: List, roles: ['admin', 'gestor_inventario'] },
+                    { href: '/remisiones/gestion', label: 'Gestión de Remisiones', icon: Wrench, roles: ['admin', 'gestor_inventario'] },
                 ]
             },
             {
@@ -44,10 +44,10 @@ export const navConfig = [
                 icon: Plane,
                 roles: ['admin', 'financiero', 'lider_proceso'],
                 subItems: [
-                    { href: '/financiera', label: 'Nuevo Viático', icon: FilePlus, roles: ['admin', 'financiero', 'lider_proceso', 'view:viaticos'] },
-                    { href: '/financiera/viaticos/gestion', label: 'Gestión de Viáticos', icon: Wrench, roles: ['admin', 'financiero', 'lider_proceso', 'approve:viaticos'] },
-                    { href: '/financiera/viaticos/historial', label: 'Historial de Viáticos', icon: List, roles: ['admin', 'financiero', 'lider_proceso', 'view:viaticos'] },
-                    { href: '/financiera/tabla-viaticos', label: 'Tabla de Viáticos', icon: ClipboardCheck, roles: ['admin', 'financiero', 'manage:viaticos_table'] },
+                    { href: '/financiera', label: 'Nuevo Viático', icon: FilePlus, roles: ['admin', 'financiero', 'lider_proceso'] },
+                    { href: '/financiera/viaticos/gestion', label: 'Gestión de Viáticos', icon: Wrench, roles: ['admin', 'financiero', 'lider_proceso'] },
+                    { href: '/financiera/viaticos/historial', label: 'Historial de Viáticos', icon: List, roles: ['admin', 'financiero', 'lider_proceso'] },
+                    { href: '/financiera/tabla-viaticos', label: 'Tabla de Viáticos', icon: ClipboardCheck, roles: ['admin', 'financiero'] },
                 ]
             },
             {
@@ -55,10 +55,10 @@ export const navConfig = [
                 icon: Package,
                 roles: ['admin', 'tecnico'],
                 subItems: [
-                    { href: '/solicitud-prestamo', label: 'Nueva Solicitud', icon: FilePlus, roles: ['admin', 'tecnico', 'create:prestamo_solicitud'] },
-                    { href: '/prestamos/calendario', label: 'Calendario de Préstamos', icon: Calendar, roles: ['admin', 'tecnico', 'approve:prestamos'] },
-                    { href: '/prestamos/historial', label: 'Historial de Préstamos', icon: List, roles: ['admin', 'tecnico', 'approve:prestamos'] },
-                    { href: '/prestamos/entregas', label: 'Gestión de Entregas', icon: PackageCheck, roles: ['admin', 'tecnico', 'approve:prestamos'] },
+                    { href: '/solicitud-prestamo', label: 'Nueva Solicitud', icon: FilePlus, roles: ['admin', 'tecnico'] },
+                    { href: '/prestamos/calendario', label: 'Calendario de Préstamos', icon: Calendar, roles: ['admin', 'tecnico'] },
+                    { href: '/prestamos/historial', label: 'Historial de Préstamos', icon: List, roles: ['admin', 'tecnico'] },
+                    { href: '/prestamos/entregas', label: 'Gestión de Entregas', icon: PackageCheck, roles: ['admin', 'tecnico'] },
                 ]
             },
         ]
@@ -71,10 +71,10 @@ export const navConfig = [
             {
                 label: 'Inventario TI',
                 icon: Briefcase,
-                roles: ['admin', 'tecnico', 'view:inventory'],
+                roles: ['admin', 'tecnico'],
                 subItems: [
-                    { href: '/inventario', label: 'Inventario General', icon: List, roles: ['admin', 'tecnico', 'view:inventory'] },
-                    { href: '/inventario', label: 'Programación Mant.', icon: Calendar, roles: ['admin', 'tecnico', 'view:inventory'] },
+                    { href: '/inventario', label: 'Inventario General', icon: List, roles: ['admin', 'tecnico'] },
+                    { href: '/inventario', label: 'Programación Mant.', icon: Calendar, roles: ['admin', 'tecnico'] },
                 ]
             },
             {
@@ -82,9 +82,9 @@ export const navConfig = [
                 icon: ShoppingCart,
                 roles: ['admin', 'tienda_admin', 'tecnico', 'gestor_inventario'],
                 subItems: [
-                    { href: '/elab', label: 'Tienda Virtual', icon: Store, roles: ['admin', 'tienda_admin', 'tecnico', 'view:elab'] },
-                    { href: '/admin/elab/products', label: 'Gestión de Productos', icon: Wrench, roles: ['admin', 'tienda_admin', 'edit:products'] },
-                    { href: '/admin/elab/orders', label: 'Historial de Pedidos', icon: List, roles: ['admin', 'tienda_admin', 'create:orders'] },
+                    { href: '/elab', label: 'Tienda Virtual', icon: Store, roles: ['admin', 'tienda_admin', 'tecnico', 'gestor_inventario'] },
+                    { href: '/admin/elab/products', label: 'Gestión de Productos', icon: Wrench, roles: ['admin', 'tienda_admin'] },
+                    { href: '/admin/elab/orders', label: 'Historial de Pedidos', icon: List, roles: ['admin', 'tienda_admin'] },
                     { href: '/admin/elab/reports', label: 'Informes de Ventas', icon: BarChart, roles: ['admin', 'tienda_admin'] },
                     { href: '/inventario-admin/entradas', label: 'Registrar Compra', icon: ShoppingCart, roles: ['admin', 'gestor_inventario'] },
                     { href: '/inventario-admin/salidas', label: 'Salida de Repuestos', icon: ArrowLeft, roles: ['admin', 'gestor_inventario'] },
@@ -127,10 +127,10 @@ export const navConfig = [
                 icon: Users,
                 roles: ['admin'],
                 subItems: [
-                    { href: '/admin/users', label: 'Usuarios del Portal', icon: Users, roles: ['admin', 'view:users'] },
+                    { href: '/admin/users', label: 'Usuarios del Portal', icon: Users, roles: ['admin'] },
                     { href: '/admin/planta-personal', label: 'Planta de Personal', icon: Briefcase, roles: ['admin'] },
                     { href: '/admin/lider-proceso', label: 'Líder de Proceso', icon: UserIcon, roles: ['admin'] },
-                    { href: '/admin/permisos', label: 'Permisos y Roles', icon: Shield, roles: ['admin', 'edit:permissions'] },
+                    { href: '/admin/permisos', label: 'Permisos y Roles', icon: Shield, roles: ['admin'] },
                 ]
             },
             {
