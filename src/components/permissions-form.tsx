@@ -10,6 +10,7 @@ import { Loader2, Save } from 'lucide-react';
 import type { Permission } from '@/lib/schema';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
 import { ShieldAlert } from 'lucide-react';
+import { Separator } from './ui/separator';
 
 interface PermissionsFormProps {
   initialPermissions: string[];
@@ -18,6 +19,28 @@ interface PermissionsFormProps {
   isLoading?: boolean;
   isSubmittingForParent?: boolean; // New prop
 }
+
+const permissionGroups: Record<string, string[]> = {
+    "Gestión General": ["view:profile"],
+    "Gestión de Actas": ["view:actas", "create:actas"],
+    "Gestión de Inventario": ["view:inventory", "edit:inventory", "delete:inventory"],
+    "Tienda e-lab": ["view:elab", "view:products", "create:orders", "edit:products"],
+    "Gestión de Remisiones": ["view:remisiones", "create:remisiones"],
+    "Gestión de Préstamos": ["create:prestamo_solicitud", "approve:prestamos"],
+    "Gestión de Viáticos": ["view:viaticos", "approve:viaticos", "manage:viaticos_table"],
+    "Capacitación y Conocimiento": ["view:tutorials", "edit:tutorials", "view:presentations", "edit:presentations", "view:knowledge_base"],
+    "Administración del Portal": ["view:users", "edit:permissions"],
+};
+
+const findGroupForPermission = (permissionId: string) => {
+    for (const group in permissionGroups) {
+        if (permissionGroups[group].includes(permissionId)) {
+            return group;
+        }
+    }
+    return "Otros";
+};
+
 
 export function PermissionsForm({ initialPermissions, allPermissions, onSubmit, isLoading = false, isSubmittingForParent = false }: PermissionsFormProps) {
   const [selectedPermissions, setSelectedPermissions] = useState<Set<string>>(new Set(initialPermissions));
@@ -59,6 +82,19 @@ export function PermissionsForm({ initialPermissions, allPermissions, onSubmit, 
         onSubmit(Array.from(selectedPermissions));
     }
   };
+  
+  const groupedPermissions = React.useMemo(() => {
+    const groups: Record<string, Permission[]> = {};
+    allPermissions.forEach(p => {
+        const groupName = findGroupForPermission(p.id);
+        if (!groups[groupName]) {
+            groups[groupName] = [];
+        }
+        groups[groupName].push(p);
+    });
+    return Object.entries(groups).sort(([a], [b]) => a.localeCompare(b));
+  }, [allPermissions]);
+
 
   if (isSuperAdmin) {
     return (
@@ -82,8 +118,8 @@ export function PermissionsForm({ initialPermissions, allPermissions, onSubmit, 
           <CardTitle>Asignación de Permisos</CardTitle>
           <CardDescription>Selecciona los permisos que este rol debe tener.</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center space-x-2 p-3 bg-muted rounded-md">
+        <CardContent className="space-y-6">
+           <div className="flex items-center space-x-2 p-3 bg-muted rounded-md">
             <Checkbox
               id="select-all"
               checked={allSelected}
@@ -94,24 +130,31 @@ export function PermissionsForm({ initialPermissions, allPermissions, onSubmit, 
               Seleccionar Todos los Permisos
             </Label>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {allPermissions.map(permission => (
-              <div key={permission.id} className="flex items-start gap-3 p-3 border rounded-lg hover:bg-muted/50 transition-colors">
-                <Checkbox
-                  id={permission.id}
-                  checked={selectedPermissions.has(permission.id)}
-                  onCheckedChange={(checked) => handlePermissionChange(permission.id, !!checked)}
-                  aria-label={permission.name}
-                />
-                <div className="grid gap-1.5 leading-none">
-                  <Label htmlFor={permission.id} className="text-sm font-medium cursor-pointer">
-                    {permission.name}
-                  </Label>
-                  <p className="text-xs text-muted-foreground">
-                    {permission.description}
-                  </p>
+          <div className="space-y-6">
+            {groupedPermissions.map(([groupName, permissions]) => (
+                <div key={groupName}>
+                    <h4 className="font-semibold text-md mb-3 pb-2 border-b">{groupName}</h4>
+                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        {permissions.map(permission => (
+                            <div key={permission.id} className="flex items-start gap-3 p-3 border rounded-lg hover:bg-muted/50 transition-colors">
+                                <Checkbox
+                                    id={permission.id}
+                                    checked={selectedPermissions.has(permission.id)}
+                                    onCheckedChange={(checked) => handlePermissionChange(permission.id, !!checked)}
+                                    aria-label={permission.name}
+                                />
+                                <div className="grid gap-1.5 leading-none">
+                                <Label htmlFor={permission.id} className="text-sm font-medium cursor-pointer">
+                                    {permission.name}
+                                </Label>
+                                <p className="text-xs text-muted-foreground">
+                                    {permission.description}
+                                </p>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
                 </div>
-              </div>
             ))}
           </div>
         </CardContent>
