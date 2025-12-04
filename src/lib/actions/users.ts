@@ -3,7 +3,7 @@
 
 import { db, auth } from '@/lib/firebase';
 import { type UserProfileData, type PlantaPersonalData, UserProfileSchema, type RoleData, type Permission, RoleSchema } from '@/lib/schema';
-import { collection, getDocs, doc, getDoc, Timestamp, orderBy, query, setDoc, updateDoc, where, limit, deleteDoc } from 'firebase/firestore';
+import { collection, getDocs, doc, getDoc, Timestamp, orderBy, query, setDoc, updateDoc, where, limit, deleteDoc, writeBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { z } from 'zod';
@@ -45,39 +45,102 @@ const defaultPermissions: Permission[] = [
     { id: "view:knowledge_base", name: "Usar IA de Soporte", description: "Puede interactuar con el asistente de IA." },
 ];
 
-export async function getRolesAndPermissions(): Promise<{ roles: RoleData[], permissions: Permission[] }> {
-    // In a real scenario, this would fetch from Firestore. For now, we use the hardcoded data.
-    return {
-        roles: defaultRoles,
-        permissions: defaultPermissions
-    };
+async function seedInitialData() {
+    const rolesCollection = collection(db, 'roles');
+    const permsCollection = collection(db, 'permissions');
+    
+    const rolesSnapshot = await getDocs(query(rolesCollection, limit(1)));
+    if (rolesSnapshot.empty) {
+        const batch = writeBatch(db);
+        defaultRoles.forEach(role => {
+            const docRef = doc(rolesCollection, role.id);
+            batch.set(docRef, role);
+        });
+        await batch.commit();
+    }
+
+    const permsSnapshot = await getDocs(query(permsCollection, limit(1)));
+    if (permsSnapshot.empty) {
+        const batch = writeBatch(db);
+        defaultPermissions.forEach(perm => {
+            const docRef = doc(permsCollection, perm.id);
+            batch.set(docRef, perm);
+        });
+        await batch.commit();
+    }
 }
 
+export async function getRolesAndPermissions(): Promise<{ roles: RoleData[], permissions: Permission[] }> {
+    await seedInitialData(); // Ensure data exists
+
+    try {
+        const rolesQuery = query(collection(db, 'roles'), orderBy('name'));
+        const permissionsQuery = query(collection(db, 'permissions'), orderBy('name'));
+
+        const [rolesSnapshot, permissionsSnapshot] = await Promise.all([
+            getDocs(rolesQuery),
+            getDocs(permissionsQuery)
+        ]);
+
+        const roles = rolesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as RoleData));
+        const permissions = permissionsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Permission));
+
+        return { roles, permissions };
+    } catch (error) {
+        console.error("Error fetching roles and permissions:", error);
+        return { roles: defaultRoles, permissions: defaultPermissions }; // Fallback
+    }
+}
+
+
 export async function saveRole(roleData: RoleData): Promise<{ success: boolean; error?: string }> {
-    // This is a mock function. In a real app, you would add a new document to a 'roles' collection in Firestore.
     const validation = RoleSchema.safeParse(roleData);
     if (!validation.success) {
         return { success: false, error: "Validation failed" };
     }
-    console.log("Mock saving new role:", validation.data);
-    // Simulate success
-    revalidatePath('/admin/permisos');
-    return { success: true };
+    
+    try {
+        const docRef = doc(db, 'roles', roleData.id);
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+            return { success: false, error: "Ya existe un rol con ese ID." };
+        }
+        await setDoc(docRef, validation.data);
+        revalidatePath('/admin/permisos');
+        return { success: true };
+    } catch (error: any) {
+        console.error("Error saving role:", error);
+        return { success: false, error: error.message };
+    }
 }
 
 
 export async function getRoleById(roleId: string): Promise<RoleData | null> {
-    const { roles } = await getRolesAndPermissions();
-    return roles.find(r => r.id === roleId) || null;
+    try {
+        const docRef = doc(db, 'roles', roleId);
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+            return { id: docSnap.id, ...docSnap.data() } as RoleData;
+        }
+        return null;
+    } catch (error) {
+        console.error("Error fetching role by id:", error);
+        return null;
+    }
 }
 
 export async function updateRolePermissions(roleId: string, permissions: string[]): Promise<{ success: boolean, error?: string }> {
-    // This is a mock function. In a real app, you would update the role in Firestore.
-    console.log(`Updating role ${roleId} with permissions:`, permissions);
-    // Simulate a successful update
-    revalidatePath('/admin/permisos');
-    revalidatePath(`/admin/permisos/${roleId}`);
-    return { success: true };
+    if (!roleId) return { success: false, error: "Role ID is required." };
+    try {
+        const docRef = doc(db, 'roles', roleId);
+        await updateDoc(docRef, { permissions });
+        revalidatePath('/admin/permisos');
+        revalidatePath(`/admin/permisos/${roleId}`);
+        return { success: true };
+    } catch (error: any) {
+        console.error("Error updating role permissions:", error);
+        return { success: false, error: error.message };
+    }
 }
 
 
