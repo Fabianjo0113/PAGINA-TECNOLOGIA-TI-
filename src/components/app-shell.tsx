@@ -170,22 +170,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => clearInterval(interval);
   }, []);
   
-  const filterNavItems = useCallback((items: any[], role: string | null): any[] => {
+ const filterNavItems = useCallback((items: any[], role: string | null): any[] => {
     if (!role) return [];
     
     return items.reduce((acc: any[], item: any) => {
-        // A user has access to an item if their role is in the item's role list.
         const hasAccess = item.roles ? item.roles.includes(role) : false;
 
-        // If the item has sub-items, we need to check them recursively.
         if (item.subItems) {
             const accessibleSubItems = filterNavItems(item.subItems, role);
-            // The parent item should only be shown if there are visible sub-items.
             if (accessibleSubItems.length > 0) {
+                // The parent menu item should be included if it has accessible children.
+                // No separate role check needed for the parent itself.
                 acc.push({ ...item, subItems: accessibleSubItems });
             }
         } else if (hasAccess) {
-            // If it's a leaf node (no sub-items), we just check its own role access.
+            // This is a leaf node, include it if the role has access.
             acc.push(item);
         }
         return acc;

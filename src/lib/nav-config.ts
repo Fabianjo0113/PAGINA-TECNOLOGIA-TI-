@@ -8,12 +8,11 @@ export const navConfig = [
         href: '/',
         label: 'Inicio',
         icon: Home,
-        roles: ['admin', 'tecnico', 'gestor_inventario', 'financiero', 'lider_proceso'],
+        roles: ['admin', 'tecnico', 'gestor_inventario', 'financiero', 'lider_proceso', 'usuario'],
     },
     {
         label: 'Gestión y Soporte',
         icon: Wrench,
-        roles: ['admin', 'tecnico', 'lider_proceso', 'financiero', 'gestor_inventario'],
         subItems: [
             {
                 label: 'Actas',
@@ -53,11 +52,10 @@ export const navConfig = [
             {
                 label: 'Préstamo de Equipos',
                 icon: Package,
-                roles: ['admin', 'tecnico'],
                 subItems: [
-                    { href: '/solicitud-prestamo', label: 'Nueva Solicitud', icon: FilePlus, roles: ['admin', 'tecnico'] },
+                    { href: '/solicitud-prestamo', label: 'Nueva Solicitud', icon: FilePlus, roles: ['admin', 'tecnico', 'lider_proceso', 'usuario'] },
                     { href: '/prestamos/calendario', label: 'Calendario de Préstamos', icon: Calendar, roles: ['admin', 'tecnico'] },
-                    { href: '/prestamos/historial', label: 'Historial de Préstamos', icon: List, roles: ['admin', 'tecnico'] },
+                    { href: '/prestamos/historial', label: 'Historial de Préstamos', icon: List, roles: ['admin', 'tecnico', 'lider_proceso', 'usuario'] },
                     { href: '/prestamos/entregas', label: 'Gestión de Entregas', icon: PackageCheck, roles: ['admin', 'tecnico'] },
                 ]
             },
@@ -66,7 +64,6 @@ export const navConfig = [
     {
         label: 'Activos y Adquisiciones',
         icon: Archive,
-        roles: ['admin', 'gestor_inventario', 'tecnico', 'tienda_admin'],
         subItems: [
             {
                 label: 'Inventario TI',
@@ -97,10 +94,9 @@ export const navConfig = [
      {
         label: 'Capacitación y Conocimiento',
         icon: BookOpen,
-        roles: ['admin', 'tecnico', 'lider_proceso'],
         subItems: [
             { href: '/curso-induccion', label: 'Curso de Inducción', icon: BookOpen, roles: ['admin', 'tecnico'] },
-            { href: '/tutoriales', label: 'Tutoriales', icon: Video, roles: ['admin', 'tecnico', 'view:tutorials'] },
+            { href: '/tutoriales', label: 'Tutoriales', icon: Video, roles: ['admin', 'tecnico', 'view:tutorials', 'lider_proceso', 'usuario'] },
             { href: '/knowledge-base', label: 'Soporte con IA', icon: Bot, roles: ['admin', 'tecnico', 'view:knowledge_base'] },
             { href: '/documentacion', label: 'Documentación Técnica', icon: FileText, roles: ['admin', 'tecnico'] },
             { href: '/presentacion', label: 'Presentaciones', icon: Presentation, roles: ['admin', 'tecnico', 'lider_proceso', 'view:presentations'] },
@@ -109,7 +105,6 @@ export const navConfig = [
     {
         label: 'Administración',
         icon: Settings,
-        roles: ['admin'],
         subItems: [
             { href: '/dashboard', label: 'Dashboard y Reportes', icon: LayoutDashboard, roles: ['admin'] },
             {
@@ -136,10 +131,10 @@ export const navConfig = [
             {
                 label: 'Utilidades',
                 icon: Wand2,
-                roles: ['admin', 'tecnico', 'lider_proceso', 'financiero'],
+                roles: ['admin', 'tecnico', 'lider_proceso', 'financiero', 'usuario'],
                 subItems: [
                     { href: '/utilidades/telepresencia', label: 'Agenda Telepresencia', icon: Video, roles: ['admin', 'tecnico'] },
-                    { href: '/directorio-interno', label: 'Directorio Interno', icon: Phone, roles: ['admin', 'tecnico', 'lider_proceso', 'financiero'] },
+                    { href: '/directorio-interno', label: 'Directorio Interno', icon: Phone, roles: ['admin', 'tecnico', 'lider_proceso', 'financiero', 'usuario'] },
                     { href: '/utilidades/generador-nomenclatura', label: 'Generador Nomenclatura', icon: Wand2, roles: ['admin', 'tecnico'] },
                     { href: '/utilidades/nomenclatura', label: 'Ver Nomenclatura', icon: BookOpen, roles: ['admin', 'tecnico'] },
                 ]
