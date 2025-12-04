@@ -1,3 +1,4 @@
+
 import {
     Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Shield
 } from 'lucide-react';
@@ -60,13 +61,6 @@ export const navConfig = [
                     { href: '/prestamos/entregas', label: 'Gestión de Entregas', icon: PackageCheck },
                 ]
             },
-        ]
-    },
-    {
-        label: 'Activos y Adquisiciones',
-        icon: Archive,
-        roles: ['admin', 'tecnico', 'gestor_inventario', 'tienda_admin'],
-        subItems: [
             {
                 label: 'Inventario TI',
                 icon: Briefcase,
@@ -75,6 +69,13 @@ export const navConfig = [
                     { href: '/inventario', label: 'Programación Mant.', icon: Calendar },
                 ]
             },
+        ]
+    },
+    {
+        label: 'Activos y Adquisiciones',
+        icon: Archive,
+        roles: ['admin', 'tecnico', 'gestor_inventario', 'tienda_admin'],
+        subItems: [
             {
                 label: 'e-lab Tienda',
                 icon: ShoppingCart,
