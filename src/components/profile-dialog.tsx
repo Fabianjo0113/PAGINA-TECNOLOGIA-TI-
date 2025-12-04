@@ -226,10 +226,13 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
                                  <div className="space-y-2">
                                   <Label htmlFor="cargo">Cargo</Label>
                                   {isAdmin ? (
-                                    <Select value={cargo} onValueChange={setCargo}>
-                                        <SelectTrigger id="cargo"><SelectValue placeholder="Seleccionar cargo..." /></SelectTrigger>
-                                        <SelectContent>{cargoOptions.map(option => (<SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}</SelectContent>
-                                    </Select>
+                                    <Combobox
+                                        options={cargoOptions}
+                                        value={cargo}
+                                        onChange={setCargo}
+                                        placeholder="Seleccionar cargo..."
+                                        disabled={!isEditing}
+                                    />
                                    ) : ( <Input id="cargo" value={cargo} readOnly className="bg-muted"/> )}
                                 </div>
                                  <div className="space-y-2">
