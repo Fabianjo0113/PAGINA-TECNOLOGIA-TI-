@@ -38,17 +38,17 @@ export default function AppContent({ children }: { children: ReactNode }) {
     if (isPublicPath) {
         return <>{children}</>;
     }
-
-    if (userProfile?.role === 'usuario' && pathname !== '/') {
-        router.replace('/');
+    
+    // For default 'usuario' role, show only the pending approval page without the AppShell
+    if (userProfile?.role === 'usuario') {
         return (
-             <div className="flex h-screen items-center justify-center bg-background">
-                <Loader2 className="h-8 w-8 animate-spin" />
+            <div className="flex h-screen w-full items-center justify-center bg-muted">
+                <PendingApprovalPage />
             </div>
         );
     }
-    
-    // For default 'usuario' role, we show the app shell but the page content will be restricted
+
+    // For all other authenticated users, show the full app shell
     return (
         <div data-layout="grid">
             <AppShell>
