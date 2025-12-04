@@ -13,6 +13,7 @@ export const navConfig = [
     {
         label: 'Gestión y Soporte',
         icon: Wrench,
+        roles: ['admin', 'tecnico', 'gestor_inventario', 'financiero', 'lider_proceso', 'usuario'],
         subItems: [
             {
                 label: 'Actas',
@@ -52,6 +53,7 @@ export const navConfig = [
             {
                 label: 'Préstamo de Equipos',
                 icon: Package,
+                roles: ['admin', 'tecnico', 'lider_proceso', 'usuario'],
                 subItems: [
                     { href: '/solicitud-prestamo', label: 'Nueva Solicitud', icon: FilePlus, roles: ['admin', 'tecnico', 'lider_proceso', 'usuario'] },
                     { href: '/prestamos/calendario', label: 'Calendario de Préstamos', icon: Calendar, roles: ['admin', 'tecnico'] },
@@ -64,6 +66,7 @@ export const navConfig = [
     {
         label: 'Activos y Adquisiciones',
         icon: Archive,
+        roles: ['admin', 'tienda_admin', 'tecnico', 'gestor_inventario'],
         subItems: [
             {
                 label: 'Inventario TI',
@@ -94,6 +97,7 @@ export const navConfig = [
      {
         label: 'Capacitación y Conocimiento',
         icon: BookOpen,
+        roles: ['admin', 'tecnico', 'lider_proceso', 'usuario', 'view:tutorials', 'view:presentations', 'view:knowledge_base'],
         subItems: [
             { href: '/curso-induccion', label: 'Curso de Inducción', icon: BookOpen, roles: ['admin', 'tecnico'] },
             { href: '/tutoriales', label: 'Tutoriales', icon: Video, roles: ['admin', 'tecnico', 'view:tutorials', 'lider_proceso', 'usuario'] },
@@ -105,6 +109,7 @@ export const navConfig = [
     {
         label: 'Administración',
         icon: Settings,
+        roles: ['admin', 'tecnico', 'lider_proceso', 'financiero', 'usuario'],
         subItems: [
             { href: '/dashboard', label: 'Dashboard y Reportes', icon: LayoutDashboard, roles: ['admin'] },
             {
