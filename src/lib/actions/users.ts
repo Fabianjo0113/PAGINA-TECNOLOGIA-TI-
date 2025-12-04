@@ -12,38 +12,78 @@ import { z } from 'zod';
 // Hardcoded roles and permissions as a fallback/default
 const defaultRoles: RoleData[] = [
     { id: 'admin', name: "Administrador", description: "Acceso total a todas las funcionalidades del sistema.", permissions: ["*"] },
-    { id: 'tecnico', name: "Técnico de Soporte", description: "Acceso a módulos de gestión de actas, inventario y solicitudes.", permissions: ["view:inventory", "edit:inventory", "view:actas", "create:actas", "view:elab", "create:orders", "view:remisiones", "create:remisiones", "view:profile", "view:tutorials", "view:presentations", "view:knowledge_base"] },
-    { id: 'gestor_inventario', name: "Gestor de Inventario", description: "Acceso completo a la gestión de inventario y productos.", permissions: ["view:inventory", "edit:inventory", "delete:inventory", "view:products", "edit:products"] },
-    { id: 'financiero', name: "Financiero", description: "Acceso a la gestión y aprobación de viáticos.", permissions: ["view:viaticos", "approve:viaticos", "manage:viaticos_table"] },
-    { id: 'lider_proceso', name: "Líder de Proceso", description: "Puede aprobar solicitudes de su equipo.", permissions: ["approve:viaticos", "approve:prestamos"] },
+    { id: 'tecnico', name: "Técnico de Soporte", description: "Acceso a módulos de gestión de actas, inventario y solicitudes.", permissions: ["view:inventory", "view:actas:historial", "view:actas:consultar", "create:acta", "create:acta_entrega_retiro", "view:actas_entrega_retiro:historial", "create:informe_tecnico", "view:informes_tecnicos:historial", "view:elab", "create:order", "view:tutorials", "view:presentations", "view:knowledge_base", "view:telepresencia", "view:directorio_interno", "use:generador_nomenclatura", "view:nomenclatura", "view:profile", "create:prestamo_solicitud"] },
+    { id: 'gestor_inventario', name: "Gestor de Inventario", description: "Acceso completo a la gestión de inventario y productos.", permissions: ["view:remisiones", "create:remision", "manage:remisiones", "view:elab", "manage:products", "view:orders", "manage:reports", "manage:stock_in", "manage:stock_out", "view:stock", "view:inventory_reports"] },
+    { id: 'financiero', name: "Financiero", description: "Acceso a la gestión y aprobación de viáticos.", permissions: ["create:viatico", "manage:viaticos", "view:viaticos:historial", "manage:viaticos_table"] },
+    { id: 'lider_proceso', name: "Líder de Proceso", description: "Puede aprobar solicitudes de su equipo.", permissions: ["approve:viaticos", "approve:prestamos", "create:prestamo_solicitud", "view:prestamos:historial", "create:viatico", "view:viaticos:historial"] },
     { id: 'usuario', name: "Usuario Estándar", description: "Acceso limitado a solicitudes y consultas personales.", permissions: ["view:profile", "create:prestamo_solicitud"] }
 ];
 
 const defaultPermissions: Permission[] = [
-    { id: "view:inventory", name: "Ver Inventario", description: "Puede ver el listado de equipos." },
-    { id: "edit:inventory", name: "Editar Inventario", description: "Puede crear y modificar registros de equipos." },
-    { id: "delete:inventory", name: "Eliminar del Inventario", description: "Puede eliminar equipos del inventario." },
-    { id: "create:actas", name: "Crear Actas", description: "Puede generar nuevas actas de mantenimiento o entrega." },
-    { id: "view:actas", name: "Ver Actas", description: "Puede consultar el historial de todas las actas." },
-    { id: "view:elab", name: "Ver Tienda e-lab", description: "Puede ver el catálogo de productos." },
-    { id: "create:orders", name: "Crear Pedidos e-lab", description: "Puede realizar pedidos en la tienda e-lab." },
-    { id: "view:remisiones", name: "Ver Remisiones", description: "Puede ver el historial de remisiones." },
-    { id: "create:remisiones", name: "Crear Remisiones", description: "Puede crear nuevas guías de remisión." },
-    { id: "view:viaticos", name: "Ver Viáticos", description: "Puede ver solicitudes de viáticos." },
-    { id: "approve:viaticos", name: "Aprobar Viáticos", description: "Puede aprobar o rechazar solicitudes de viáticos." },
-    { id: "manage:viaticos_table", name: "Gestionar Tabla Viáticos", description: "Puede editar la tabla de tarifas de viáticos." },
-    { id: "view:products", name: "Ver Productos", description: "Puede ver el catálogo de productos de e-lab." },
-    { id: "edit:products", name: "Editar Productos", description: "Puede editar los productos del catálogo de e-lab." },
-    { id: "view:profile", name: "Ver Perfil", description: "Puede ver su propio perfil." },
-    { id: "create:prestamo_solicitud", name: "Crear Solicitud Préstamo", description: "Puede solicitar el préstamo de equipos." },
-    { id: "approve:prestamos", name: "Aprobar Préstamos", description: "Puede aprobar solicitudes de préstamo de equipos." },
-    { id: "view:users", name: "Ver Usuarios", description: "Puede ver y gestionar usuarios del portal." },
-    { id: "edit:permissions", name: "Editar Permisos", description: "Puede cambiar los roles y permisos de los usuarios." },
-    { id: "view:tutorials", name: "Ver Tutoriales", description: "Puede acceder a los tutoriales de capacitación." },
-    { id: "edit:tutorials", name: "Editar Tutoriales", description: "Puede crear y modificar tutoriales." },
-    { id: "view:presentations", name: "Ver Presentaciones", description: "Puede ver las presentaciones del sistema." },
-    { id: "edit:presentations", name: "Editar Presentaciones", description: "Puede crear y modificar presentaciones." },
-    { id: "view:knowledge_base", name: "Usar IA de Soporte", description: "Puede interactuar con el asistente de IA." },
+    // General
+    { id: "view:dashboard", name: "Ver Dashboard", description: "Acceso a la página principal del dashboard y reportes generales." },
+    { id: "view:profile", name: "Ver Perfil", description: "Permite ver y editar su propio perfil de usuario." },
+
+    // Actas
+    { id: "view:actas:historial", name: "Ver Historial de Mantenimientos", description: "Acceso al historial de actas de mantenimiento." },
+    { id: "view:actas:consultar", name: "Consultar Actas/Equipos", description: "Permite usar la herramienta de búsqueda avanzada de actas y equipos." },
+    { id: "create:acta", name: "Crear Acta de Mantenimiento", description: "Permite crear nuevas actas de mantenimiento desde cero o basadas en equipos." },
+    { id: "create:acta_entrega_retiro", name: "Crear Acta Entrega/Retiro", description: "Permite generar actas para la entrega o retiro de equipos." },
+    { id: "view:actas_entrega_retiro:historial", name: "Ver Historial de Entregas", description: "Acceso al historial de actas de entrega/retiro." },
+    { id: "create:informe_tecnico", name: "Crear Informe Técnico", description: "Permite generar nuevos informes técnicos de diagnóstico." },
+    { id: "view:informes_tecnicos:historial", name: "Ver Historial de Informes", description: "Acceso al historial de informes técnicos." },
+
+    // Remisiones
+    { id: "create:remision", name: "Crear Remisión", description: "Permite generar nuevas guías de remisión para el traslado de equipos." },
+    { id: "view:remisiones:historial", name: "Ver Historial de Remisiones", description: "Acceso al historial de todas las remisiones." },
+    { id: "manage:remisiones", name: "Gestionar Remisiones", description: "Permite gestionar el estado de las remisiones pendientes." },
+
+    // Viáticos
+    { id: "create:viatico", name: "Crear Solicitud de Viático", description: "Permite iniciar una nueva solicitud de viáticos." },
+    { id: "manage:viaticos", name: "Gestionar Viáticos", description: "Permite aprobar o rechazar solicitudes de viáticos pendientes." },
+    { id: "view:viaticos:historial", name: "Ver Historial de Viáticos", description: "Acceso al historial de todas las solicitudes de viáticos." },
+    { id: "manage:viaticos_table", name: "Gestionar Tabla de Viáticos", description: "Permite editar las tarifas base para los cálculos de viáticos." },
+    
+    // Préstamos
+    { id: "create:prestamo_solicitud", name: "Crear Solicitud de Préstamo", description: "Permite solicitar el préstamo de equipos tecnológicos." },
+    { id: "view:prestamos:calendario", name: "Ver Calendario de Préstamos", description: "Acceso al calendario de disponibilidad y reservas." },
+    { id: "view:prestamos:historial", name: "Ver Historial de Préstamos", description: "Acceso al historial de todas las solicitudes de préstamo." },
+    { id: "manage:prestamos_entrega", name: "Gestionar Entregas de Préstamos", description: "Permite gestionar la entrega y devolución de equipos prestados." },
+
+    // Inventario
+    { id: "view:inventory", name: "Ver Inventario General", description: "Acceso al inventario general de equipos de TI." },
+    { id: "view:inventory:schedule", name: "Ver Cronograma de Mantenimiento", description: "Acceso a la programación de mantenimientos preventivos." },
+    
+    // Tienda e-lab
+    { id: "view:elab", name: "Ver Tienda e-lab", description: "Permite ver el catálogo de productos y realizar compras." },
+    { id: "manage:products", name: "Gestionar Productos (e-lab)", description: "Permite crear, editar y eliminar productos del catálogo de la tienda." },
+    { id: "view:orders", name: "Ver Pedidos (e-lab)", description: "Acceso al historial de todos los pedidos realizados en la tienda." },
+    { id: "manage:reports", name: "Ver Informes de Ventas (e-lab)", description: "Acceso a los informes y estadísticas de ventas de la tienda." },
+    { id: "manage:stock_in", name: "Registrar Compras (e-lab)", description: "Permite registrar la entrada de nuevo stock por compra." },
+    { id: "manage:stock_out", name: "Registrar Salidas (e-lab)", description: "Permite registrar la salida de repuestos para técnicos." },
+    { id: "view:stock", name: "Ver Stock Final (e-lab)", description: "Acceso al resumen del stock final." },
+    { id: "view:inventory_reports", name: "Ver Informes de Inventario (e-lab)", description: "Acceso a los informes de movimientos y estado del inventario." },
+
+    // Capacitación
+    { id: "view:course", name: "Ver Curso de Inducción", description: "Acceso al curso de inducción para nuevos empleados." },
+    { id: "view:tutorials", name: "Ver Tutoriales", description: "Acceso a todos los tutoriales y guías." },
+    { id: "view:knowledge_base", name: "Usar Soporte con IA", description: "Permite interactuar con el asistente de inteligencia artificial." },
+    { id: "view:documentation", name: "Ver Documentación Técnica", description: "Acceso a la documentación técnica del sistema." },
+    { id: "view:presentations", name: "Ver Presentaciones", description: "Acceso a las presentaciones de los módulos." },
+
+    // Administración
+    { id: "view:surveys:results", name: "Ver Resultados de Encuestas", description: "Permite ver y analizar los resultados de las encuestas de satisfacción." },
+    { id: "manage:surveys", name: "Administrar Encuestas", description: "Permite crear y gestionar las preguntas de las encuestas." },
+    { id: "manage:users", name: "Gestionar Usuarios", description: "Permite ver, crear, editar y eliminar usuarios del portal." },
+    { id: "manage:personnel", name: "Gestionar Planta de Personal", description: "Permite administrar la base de datos de la planta de personal." },
+    { id: "manage:process_leader", name: "Gestionar Líder de Proceso", description: "Permite configurar los líderes de proceso para aprobaciones." },
+    { id: "manage:permissions", name: "Gestionar Permisos y Roles", description: "Permite definir roles y asignarles permisos específicos." },
+    
+    // Utilidades
+    { id: "view:telepresencia", name: "Ver Agenda Telepresencia", description: "Acceso a la agenda para reserva de salas de telepresencia." },
+    { id: "view:directorio_interno", name: "Ver Directorio Interno", description: "Acceso al directorio telefónico y de contactos." },
+    { id: "use:generador_nomenclatura", name: "Usar Generador de Nomenclatura", description: "Permite utilizar la herramienta para generar nomenclaturas estandarizadas." },
+    { id: "view:nomenclatura", name: "Ver Nomenclatura", description: "Permite consultar los estándares de nomenclatura." }
 ];
 
 async function seedInitialData() {

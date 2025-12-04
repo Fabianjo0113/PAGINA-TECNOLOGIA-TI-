@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useEffect, useState, useMemo, useCallback, type ReactNode } from 'react';
@@ -149,10 +150,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   
-  const userRole = useMemo(() => {
-    if (!user) return null;
-    return userProfile?.role || 'usuario';
-  }, [user, userProfile]);
+  const userPermissions = useMemo(() => {
+    if (!userProfile?.role) return new Set<string>();
+    const rolesData = {
+        'admin': ['*'],
+        'tecnico': ['view:inventory', 'view:actas:historial', 'view:actas:consultar', 'create:acta', 'create:acta_entrega_retiro', 'view:actas_entrega_retiro:historial', 'create:informe_tecnico', 'view:informes_tecnicos:historial', 'view:elab', 'create:order', 'view:tutorials', 'view:presentations', 'view:knowledge_base', 'view:telepresencia', 'view:directorio_interno', 'use:generador_nomenclatura', 'view:nomenclatura', 'view:profile', 'create:prestamo_solicitud'],
+        'gestor_inventario': ["view:remisiones", "create:remision", "manage:remisiones", "view:elab", "manage:products", "view:orders", "manage:reports", "manage:stock_in", "manage:stock_out", "view:stock", "view:inventory_reports"],
+        'financiero': ["create:viatico", "manage:viaticos", "view:viaticos:historial", "manage:viaticos_table"],
+        'lider_proceso': ["approve:viaticos", "approve:prestamos", "create:prestamo_solicitud", "view:prestamos:historial", "create:viatico", "view:viaticos:historial"],
+        'usuario': ['view:profile', 'create:prestamo_solicitud']
+    };
+    const roleKey = userProfile.role as keyof typeof rolesData;
+    return new Set(rolesData[roleKey] || []);
+  }, [userProfile]);
+
+  const hasPermission = (permissions: string[] | undefined): boolean => {
+    if (!permissions || permissions.length === 0) return true; // Items without specific permissions are visible
+    if (userPermissions.has('*')) return true; // Admin sees everything
+    return permissions.some(p => userPermissions.has(p));
+  };
   
   useEffect(() => {
     const fetchNotifications = async () => {
@@ -170,32 +186,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => clearInterval(interval);
   }, []);
   
- const filterNavItems = useCallback((items: any[], role: string | null): any[] => {
-    if (!role) return [];
-    
+  const filterNavItems = useCallback((items: any[]): any[] => {
     return items.reduce((acc: any[], item: any) => {
-        const hasAccess = item.roles ? item.roles.includes(role) : false;
+        const itemHasAccess = hasPermission(item.permissions);
 
         if (item.subItems) {
-            const accessibleSubItems = filterNavItems(item.subItems, role);
+            const accessibleSubItems = filterNavItems(item.subItems);
             if (accessibleSubItems.length > 0) {
-                // The parent menu item should be included if it has accessible children.
-                // No separate role check needed for the parent itself.
                 acc.push({ ...item, subItems: accessibleSubItems });
             }
-        } else if (hasAccess) {
-            // This is a leaf node, include it if the role has access.
+        } else if (itemHasAccess) {
             acc.push(item);
         }
         return acc;
     }, []);
-}, []);
+  }, [hasPermission]);
 
 
   const itemsToRender = useMemo(() => {
-    if (!userRole) return [];
+    if (!userProfile) return [];
     
-    const filteredByRole = filterNavItems(navConfig, userRole);
+    const filteredByRole = filterNavItems(navConfig);
     
     const searchFilter = (items: any[], term: string): any[] => {
       if (!term) return items;
@@ -220,7 +231,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
     
     return searchFilter(filteredByRole, searchTerm);
-  }, [searchTerm, userRole, filterNavItems]);
+  }, [searchTerm, userProfile, filterNavItems]);
   
    const sidebarContent = (
     <div className="flex flex-col h-full bg-sidebar-background text-sidebar-foreground">

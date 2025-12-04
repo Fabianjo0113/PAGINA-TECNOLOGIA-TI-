@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -23,15 +24,16 @@ interface PermissionsFormProps {
 }
 
 const permissionGroups: Record<string, string[]> = {
-    "Gestión General": ["view:profile"],
-    "Gestión de Actas": ["view:actas", "create:actas"],
-    "Gestión de Inventario": ["view:inventory", "edit:inventory", "delete:inventory"],
-    "Tienda e-lab": ["view:elab", "view:products", "create:orders", "edit:products"],
-    "Gestión de Remisiones": ["view:remisiones", "create:remisiones"],
-    "Gestión de Préstamos": ["create:prestamo_solicitud", "approve:prestamos"],
-    "Gestión de Viáticos": ["view:viaticos", "approve:viaticos", "manage:viaticos_table"],
-    "Capacitación y Conocimiento": ["view:tutorials", "edit:tutorials", "view:presentations", "edit:presentations", "view:knowledge_base"],
-    "Administración del Portal": ["view:users", "edit:permissions"],
+    "General": ["view:dashboard", "view:profile"],
+    "Actas": ["view:actas:historial", "view:actas:consultar", "create:acta", "create:acta_entrega_retiro", "view:actas_entrega_retiro:historial", "create:informe_tecnico", "view:informes_tecnicos:historial"],
+    "Remisiones": ["create:remision", "view:remisiones:historial", "manage:remisiones"],
+    "Viáticos": ["create:viatico", "manage:viaticos", "view:viaticos:historial", "manage:viaticos_table"],
+    "Préstamos": ["create:prestamo_solicitud", "view:prestamos:calendario", "view:prestamos:historial", "manage:prestamos_entrega"],
+    "Inventario TI": ["view:inventory", "view:inventory:schedule"],
+    "Tienda e-lab": ["view:elab", "manage:products", "view:orders", "manage:reports", "manage:stock_in", "manage:stock_out", "view:stock", "view:inventory_reports"],
+    "Capacitación": ["view:course", "view:tutorials", "view:knowledge_base", "view:documentation", "view:presentations"],
+    "Administración": ["view:surveys:results", "manage:surveys", "manage:users", "manage:personnel", "manage:process_leader", "manage:permissions"],
+    "Utilidades": ["view:telepresencia", "view:directorio_interno", "use:generador_nomenclatura", "view:nomenclatura"]
 };
 
 const findGroupForPermission = (permissionId: string) => {
@@ -111,7 +113,6 @@ export function PermissionsForm({ initialPermissions, allPermissions, onSubmit, 
   }
 
   const allSelected = allPermissions.length > 0 && selectedPermissions.size === allPermissions.length;
-  const isIndeterminate = selectedPermissions.size > 0 && selectedPermissions.size < allPermissions.length;
 
   return (
     <form onSubmit={handleSubmit}>
