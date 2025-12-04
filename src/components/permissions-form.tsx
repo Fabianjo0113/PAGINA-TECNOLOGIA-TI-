@@ -139,28 +139,28 @@ export function PermissionsForm({ initialPermissions, allPermissions, onSubmit, 
                         {groupName}
                     </AccordionTrigger>
                     <AccordionContent className="px-4 pb-4">
-                      <ScrollArea className="h-auto max-h-48 pr-3">
-                        <div className="grid grid-cols-1 gap-4 pt-2">
-                            {permissions.map(permission => (
-                                <div key={permission.id} className="flex items-start gap-3 p-3 border rounded-lg hover:bg-muted/50 transition-colors">
-                                    <Checkbox
-                                        id={permission.id}
-                                        checked={selectedPermissions.has(permission.id)}
-                                        onCheckedChange={(checked) => handlePermissionChange(permission.id, !!checked)}
-                                        aria-label={permission.name}
-                                    />
-                                    <div className="grid gap-1.5 leading-none">
-                                    <Label htmlFor={permission.id} className="text-sm font-medium cursor-pointer">
-                                        {permission.name}
-                                    </Label>
-                                    <p className="text-xs text-muted-foreground">
-                                        {permission.description}
-                                    </p>
+                        <ScrollArea className="h-48 pr-3">
+                            <div className="grid grid-cols-1 gap-4 pt-2">
+                                {permissions.map(permission => (
+                                    <div key={permission.id} className="flex items-start gap-3 p-3 border rounded-lg hover:bg-muted/50 transition-colors">
+                                        <Checkbox
+                                            id={permission.id}
+                                            checked={selectedPermissions.has(permission.id)}
+                                            onCheckedChange={(checked) => handlePermissionChange(permission.id, !!checked)}
+                                            aria-label={permission.name}
+                                        />
+                                        <div className="grid gap-1.5 leading-none">
+                                        <Label htmlFor={permission.id} className="text-sm font-medium cursor-pointer">
+                                            {permission.name}
+                                        </Label>
+                                        <p className="text-xs text-muted-foreground">
+                                            {permission.description}
+                                        </p>
+                                        </div>
                                     </div>
-                                </div>
-                            ))}
-                        </div>
-                      </ScrollArea>
+                                ))}
+                            </div>
+                        </ScrollArea>
                     </AccordionContent>
                 </AccordionItem>
             ))}
