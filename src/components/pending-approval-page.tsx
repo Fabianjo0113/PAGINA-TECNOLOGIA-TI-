@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
@@ -12,21 +13,21 @@ export function PendingApprovalPage() {
 
     return (
         <div 
-            className="flex items-center justify-center h-screen w-full p-4 sm:p-8 md:p-12 lg:p-24 bg-cover bg-center"
+            className="flex items-center justify-start h-screen w-full p-8 sm:p-12 md:p-24 lg:p-32 bg-cover bg-center"
             style={{backgroundImage: "url('https://i.ibb.co/tM18ZMdJ/FONDO-DE-SOPORTE-TECNICO.png')"}}
         >
-            <div className="absolute inset-0 bg-blue-900/50 backdrop-blur-sm" />
+            <div className="absolute inset-0 bg-blue-900/40 backdrop-blur-sm" />
             
             <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.8, ease: "easeOut" }}
-                className="relative z-10 w-full max-w-4xl text-white"
+                className="relative z-10 w-full max-w-xl text-white"
             >
                 <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold !leading-tight text-shadow-lg">
                     ¡Bienvenido al Portal de Soporte y Operaciones TI!
                 </h1>
-                <p className="mt-4 text-lg md:text-xl text-gray-200 max-w-2xl">
+                <p className="mt-4 text-lg md:text-xl text-gray-200">
                     Has ingresado a una plataforma pensada para transformar la forma en que gestionas tus operaciones. Aquí encontrarás soluciones innovadoras para optimizar tiempos y mejorar la experiencia del servicio.
                 </p>
                 <p className="mt-6 font-semibold text-cyan-300 text-lg">
