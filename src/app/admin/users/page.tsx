@@ -12,12 +12,12 @@ import Link from 'next/link';
 import { UserPlus, Shield } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { SignupForm } from '@/app/(auth)/signup/page';
-
+import PermisosPage from '@/app/admin/permisos/page';
 
 export default function AdminUsersPage() {
     const [users, setUsers] = useState<UserProfileData[]>([]);
     const [loading, setLoading] = useState(true);
-    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isSignupModalOpen, setIsSignupModalOpen] = useState(false);
 
     const fetchUsers = async () => {
         setLoading(true);
@@ -31,7 +31,7 @@ export default function AdminUsersPage() {
     }, []);
     
     const handleSignupSuccess = () => {
-        setIsModalOpen(false);
+        setIsSignupModalOpen(false);
         fetchUsers(); // Refresh the user list
     };
 
@@ -41,13 +41,20 @@ export default function AdminUsersPage() {
                 title="Gestión de Usuarios"
                 description="Visualiza y administra los usuarios registrados en el portal."
             >
-                 <Button asChild variant="outline" className="bg-[#2a2a2a] text-white hover:bg-gray-700">
-                    <Link href="/admin/permisos">
-                      <Shield className="mr-2 h-4 w-4" />
-                      Permisos y Roles
-                    </Link>
-                  </Button>
-                 <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+                 <Dialog>
+                    <DialogTrigger asChild>
+                        <Button variant="outline" className="bg-[#2a2a2a] text-white hover:bg-gray-700">
+                          <Shield className="mr-2 h-4 w-4" />
+                          Permisos y Roles
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col">
+                        <div className="flex-grow overflow-y-auto pr-4 -mr-4">
+                           <PermisosPage />
+                        </div>
+                    </DialogContent>
+                 </Dialog>
+                 <Dialog open={isSignupModalOpen} onOpenChange={setIsSignupModalOpen}>
                     <DialogTrigger asChild>
                         <Button className="bg-[#2a2a2a] text-white hover:bg-gray-700">
                             <UserPlus className="mr-2 h-4 w-4" />
