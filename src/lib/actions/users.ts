@@ -1,3 +1,4 @@
+
 'use server';
 
 import { db, auth } from '@/lib/firebase';
@@ -10,9 +11,10 @@ import { z } from 'zod';
 // Hardcoded roles and permissions as a fallback/default
 const defaultRoles: RoleData[] = [
     { id: 'admin', name: "Administrador", description: "Acceso total a todas las funcionalidades del sistema.", permissions: ["*"] },
-    { id: 'tecnico', name: "Técnico de Soporte", description: "Acceso a módulos de gestión de actas, inventario y solicitudes.", permissions: ["view:inventory", "edit:inventory", "view:actas", "create:actas", "view:elab", "create:orders", "view:remisiones", "create:remisiones"] },
+    { id: 'tecnico', name: "Técnico de Soporte", description: "Acceso a módulos de gestión de actas, inventario y solicitudes.", permissions: ["view:inventory", "edit:inventory", "view:actas", "create:actas", "view:elab", "create:orders", "view:remisiones", "create:remisiones", "view:profile", "view:tutorials", "view:presentations", "view:knowledge_base"] },
     { id: 'gestor_inventario', name: "Gestor de Inventario", description: "Acceso completo a la gestión de inventario y productos.", permissions: ["view:inventory", "edit:inventory", "delete:inventory", "view:products", "edit:products"] },
     { id: 'financiero', name: "Financiero", description: "Acceso a la gestión y aprobación de viáticos.", permissions: ["view:viaticos", "approve:viaticos", "manage:viaticos_table"] },
+    { id: 'lider_proceso', name: "Líder de Proceso", description: "Puede aprobar solicitudes de su equipo.", permissions: ["approve:viaticos", "approve:prestamos"] },
     { id: 'usuario', name: "Usuario Estándar", description: "Acceso limitado a solicitudes y consultas personales.", permissions: ["view:profile", "create:prestamo_solicitud"] }
 ];
 
@@ -33,6 +35,14 @@ const defaultPermissions: Permission[] = [
     { id: "edit:products", name: "Editar Productos", description: "Puede editar los productos del catálogo de e-lab." },
     { id: "view:profile", name: "Ver Perfil", description: "Puede ver su propio perfil." },
     { id: "create:prestamo_solicitud", name: "Crear Solicitud Préstamo", description: "Puede solicitar el préstamo de equipos." },
+    { id: "approve:prestamos", name: "Aprobar Préstamos", description: "Puede aprobar solicitudes de préstamo de equipos." },
+    { id: "view:users", name: "Ver Usuarios", description: "Puede ver y gestionar usuarios del portal." },
+    { id: "edit:permissions", name: "Editar Permisos", description: "Puede cambiar los roles y permisos de los usuarios." },
+    { id: "view:tutorials", name: "Ver Tutoriales", description: "Puede acceder a los tutoriales de capacitación." },
+    { id: "edit:tutorials", name: "Editar Tutoriales", description: "Puede crear y modificar tutoriales." },
+    { id: "view:presentations", name: "Ver Presentaciones", description: "Puede ver las presentaciones del sistema." },
+    { id: "edit:presentations", name: "Editar Presentaciones", description: "Puede crear y modificar presentaciones." },
+    { id: "view:knowledge_base", name: "Usar IA de Soporte", description: "Puede interactuar con el asistente de IA." },
 ];
 
 export async function getRolesAndPermissions(): Promise<{ roles: RoleData[], permissions: Permission[] }> {
