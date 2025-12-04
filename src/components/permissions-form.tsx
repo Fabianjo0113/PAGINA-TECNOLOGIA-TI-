@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -25,14 +24,14 @@ interface PermissionsFormProps {
 
 const permissionGroups: Record<string, string[]> = {
     "General": ["view:dashboard", "view:profile"],
-    "Actas": ["view:actas:historial", "view:actas:consultar", "create:acta", "create:acta_entrega_retiro", "view:actas_entrega_retiro:historial", "create:informe_tecnico", "view:informes_tecnicos:historial"],
-    "Remisiones": ["create:remision", "view:remisiones:historial", "manage:remisiones"],
-    "Viáticos": ["create:viatico", "manage:viaticos", "view:viaticos:historial", "manage:viaticos_table"],
-    "Préstamos": ["create:prestamo_solicitud", "view:prestamos:calendario", "view:prestamos:historial", "manage:prestamos_entrega"],
+    "Gestión de Actas": ["view:actas:historial", "view:actas:consultar", "create:acta", "create:acta_entrega_retiro", "view:actas_entrega_retiro:historial", "create:informe_tecnico", "view:informes_tecnicos:historial"],
+    "Gestión de Remisiones": ["create:remision", "view:remisiones:historial", "manage:remisiones"],
+    "Gestión de Viáticos": ["create:viatico", "manage:viaticos", "view:viaticos:historial", "manage:viaticos_table"],
+    "Gestión de Préstamos": ["create:prestamo_solicitud", "view:prestamos:calendario", "view:prestamos:historial", "manage:prestamos_entrega"],
     "Inventario TI": ["view:inventory", "view:inventory:schedule"],
     "Tienda e-lab": ["view:elab", "manage:products", "view:orders", "manage:reports", "manage:stock_in", "manage:stock_out", "view:stock", "view:inventory_reports"],
-    "Capacitación": ["view:course", "view:tutorials", "view:knowledge_base", "view:documentation", "view:presentations"],
-    "Administración": ["view:surveys:results", "manage:surveys", "manage:users", "manage:personnel", "manage:process_leader", "manage:permissions"],
+    "Capacitación y Conocimiento": ["view:course", "view:tutorials", "view:knowledge_base", "view:documentation", "view:presentations"],
+    "Administración del Portal": ["view:surveys:results", "manage:surveys", "manage:users", "manage:personnel", "manage:process_leader", "manage:permissions"],
     "Utilidades": ["view:telepresencia", "view:directorio_interno", "use:generador_nomenclatura", "view:nomenclatura"]
 };
 
@@ -133,7 +132,7 @@ export function PermissionsForm({ initialPermissions, allPermissions, onSubmit, 
               Seleccionar Todos los Permisos
             </Label>
           </div>
-          <Accordion type="single" collapsible className="w-full grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Accordion type="single" collapsible className="w-full grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
             {groupedPermissions.map(([groupName, permissions]) => (
                 <AccordionItem value={groupName} key={groupName} className="border rounded-lg">
                     <AccordionTrigger className="px-4 py-3 hover:no-underline font-semibold">
@@ -141,7 +140,7 @@ export function PermissionsForm({ initialPermissions, allPermissions, onSubmit, 
                     </AccordionTrigger>
                     <AccordionContent className="px-4 pb-4">
                         <ScrollArea className="h-48 pr-3">
-                            <div className="grid grid-cols-1 gap-4 pt-2">
+                             <div className="grid grid-cols-1 gap-4 pt-2">
                                 {permissions.map(permission => (
                                     <div key={permission.id} className="flex items-start gap-3 p-3 border rounded-lg hover:bg-muted/50 transition-colors">
                                         <Checkbox
