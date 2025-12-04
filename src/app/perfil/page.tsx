@@ -17,12 +17,12 @@ import { Loader2, Save, Camera, Pencil, X, ArrowLeft } from 'lucide-react';
 import PerfilLoading from '../../app/perfil/loading';
 import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { lideresDeProceso } from '@/lib/viaticos-data';
 import { nomenclatureData } from '@/lib/nomenclatura-data';
 import { regions } from '@/lib/regional-data';
 import { dependenciaOptions } from '@/lib/options';
 import { findPersonalByEmail, getPlantaPersonal } from '@/lib/actions';
 import type { PlantaPersonalData, UserProfileData } from '@/lib/schema';
+import { Combobox } from '@/components/ui/combobox';
 
 const regionOptions = regions
   .filter(r => r.slug !== 'general')
@@ -105,7 +105,7 @@ export default function PerfilFormComponent() {
                 firstName: personalData?.nombres || '',
                 lastName: personalData?.apellidos || '',
                 documentoIdentidad: personalData?.identificacion || '',
-                cargo: personalData?.cargo || "AUXILIAR DE SERVICIO TI",
+                cargo: personalData?.descripcion_cargo || "AUXILIAR DE SERVICIO TI",
             };
         }
 
@@ -140,7 +140,7 @@ export default function PerfilFormComponent() {
     if (nombreSuperior) {
         const superior = plantaPersonal.find(p => `${p.nombres} ${p.apellidos}`.trim() === nombreSuperior.trim());
         if (superior) {
-          setCargoSuperior(superior.cargo || '');
+          setCargoSuperior(superior.descripcion_cargo || '');
         }
     } else {
         setCargoSuperior('');
@@ -342,16 +342,13 @@ export default function PerfilFormComponent() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                      <div className="space-y-2">
                         <Label htmlFor="nombreSuperior" className="text-xs">Nombre Superior</Label>
-                         <Select value={nombreSuperior} onValueChange={setNombreSuperior} disabled={!isEditing}>
-                            <SelectTrigger id="nombreSuperior">
-                                <SelectValue placeholder="Seleccionar..." />
-                            </SelectTrigger>
-                            <SelectContent>
-                                 {superiorOptions.map(option => (
-                                    <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                         <Combobox
+                            options={superiorOptions}
+                            value={nombreSuperior}
+                            onChange={setNombreSuperior}
+                            placeholder="Seleccionar superior..."
+                            disabled={!isEditing}
+                        />
                     </div>
                      <div className="space-y-2"><Label htmlFor="cargoSuperior" className="text-xs">Cargo Superior</Label><Input id="cargoSuperior" value={cargoSuperior} readOnly className="bg-muted" /></div>
                 </div>

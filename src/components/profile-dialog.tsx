@@ -32,7 +32,7 @@ import { getPlantaPersonal } from '@/lib/actions';
 import type { PlantaPersonalData, UserProfileData } from '@/lib/schema';
 
 
-const ADMIN_EMAIL = 'fcarbal@mutualser.org';
+const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
 const getInitials = (name?: string | null): string => {
   if (!name) return 'U';
