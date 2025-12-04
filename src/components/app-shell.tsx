@@ -151,7 +151,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   
   const userRole = useMemo(() => {
     if (!user) return null;
-    if (user.email?.trim().toLowerCase() === ADMIN_EMAIL) return 'admin';
     return userProfile?.role || 'usuario';
   }, [user, userProfile]);
   
