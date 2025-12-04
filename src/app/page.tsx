@@ -18,6 +18,9 @@ export default function DashboardPage() {
     return <PendingApprovalPage />;
   }
 
+  const isAdmin = userProfile?.role === 'admin';
+  const isFinanciero = userProfile?.role === 'financiero';
+
   return (
     <div className="w-full space-y-6">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -30,8 +33,8 @@ export default function DashboardPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <FinancialCard />
-            <AdminCard />
+            {(isAdmin || isFinanciero) && <FinancialCard />}
+            {isAdmin && <AdminCard />}
             <TeamMembersCard />
         </div>
     </div>

@@ -7,7 +7,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { signOut } from 'firebase/auth';
 import { useToast } from "@/hooks/use-toast";
 import { 
-    LogOut, Loader2, Package, Truck, User as UserIcon, Users, Settings, Bell, Wrench, BookOpen, BarChart, ChevronDown, MessageSquare, ShoppingBag, ShoppingCart, KeyRound, FileBarChart, LandPlot, Building, DollarSign, ClipboardList, Recycle, Shield, ArrowLeftRight, PackagePlus, PackageMinus, BookCopy, Home, Search, PanelLeft, Network } from 'lucide-react';
+    LogOut, Loader2, Package, Truck, User as UserIcon, Users, Settings, Bell, Wrench, BookOpen, BarChart, ChevronDown, MessageSquare, ShoppingBag, ShoppingCart, KeyRound, FileBarChart, LandPlot, Building, DollarSign, ClipboardCheck, Recycle, Shield, ArrowLeftRight, PackagePlus, PackageMinus, BookCopy, Home, Search, PanelLeft, Network } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { useCart } from '@/context/cart-context';
@@ -170,44 +170,54 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => clearInterval(interval);
   }, []);
   
- const filterAndSearch = (items: any[], term: string): any[] => {
-    if (!Array.isArray(items)) {
-        return [];
-    }
-
+  const filterNavItems = useCallback((items: any[]): any[] => {
     return items.reduce((acc: any[], item: any) => {
-        const hasAccess = !item.roles || (userRole && item.roles.includes(userRole));
-        if (!hasAccess) {
-            return acc;
-        }
-
-        const searchTermLower = term.toLowerCase();
-        let matchesSearch = term === '';
-        
-        if (term !== '') {
-            matchesSearch = item.label.toLowerCase().includes(searchTermLower);
-        }
-
-        if (item.subItems && Array.isArray(item.subItems)) {
-            const filteredSubs = filterAndSearch(item.subItems, term);
-            if (filteredSubs.length > 0) {
-                acc.push({ ...item, subItems: filteredSubs });
-            } else if (matchesSearch) {
-                // Show parent if it matches, even if children don't
-                acc.push({ ...item, subItems: [] });
-            }
-        } else if (matchesSearch) {
-            acc.push(item);
-        }
-
+      const hasAccess = !item.roles || (userRole && item.roles.includes(userRole));
+      
+      if (!hasAccess) {
         return acc;
+      }
+  
+      if (item.subItems) {
+        const filteredSubItems = filterNavItems(item.subItems);
+        if (filteredSubItems.length > 0) {
+          acc.push({ ...item, subItems: filteredSubItems });
+        }
+      } else {
+        acc.push(item);
+      }
+      
+      return acc;
     }, []);
-};
-
+  }, [userRole]);
 
   const itemsToRender = useMemo(() => {
-      return filterAndSearch(navConfig, searchTerm);
-  }, [searchTerm, userRole, navConfig]);
+    const filteredByRole = filterNavItems(navConfig);
+    
+    const searchFilter = (items: any[], term: string): any[] => {
+      if (!term) return items;
+      const lowercasedTerm = term.toLowerCase();
+      
+      return items.reduce((acc: any[], item: any) => {
+        const matchesSearch = item.label.toLowerCase().includes(lowercasedTerm);
+        
+        if (item.subItems) {
+          const filteredChildren = searchFilter(item.subItems, term);
+          if (filteredChildren.length > 0) {
+            acc.push({ ...item, subItems: filteredChildren });
+          } else if (matchesSearch) {
+            acc.push({ ...item, subItems: [] });
+          }
+        } else if (matchesSearch) {
+          acc.push(item);
+        }
+        
+        return acc;
+      }, []);
+    };
+    
+    return searchFilter(filteredByRole, searchTerm);
+  }, [searchTerm, userRole, navConfig, filterNavItems]);
   
    const sidebarContent = (
     <div className="flex flex-col h-full bg-sidebar-background text-sidebar-foreground">
