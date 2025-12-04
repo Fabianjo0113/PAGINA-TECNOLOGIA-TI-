@@ -150,31 +150,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
 
-  const hasPermission = useCallback((permission: string | undefined): boolean => {
-    if (!permission) return true; // Items without specific permissions are visible by default
-    if (userPermissions.has('*')) return true; // Admin sees everything
-    return userPermissions.has(permission);
+  const hasPermission = useCallback((permissionId: string) => {
+    if (!permissionId) return false; // Or true, depending on default behavior
+    return userPermissions.has('*') || userPermissions.has(permissionId);
   }, [userPermissions]);
-  
+
   const filterNavItems = useCallback((items: any[]): any[] => {
     return items.reduce((acc: any[], item: any) => {
-        // If the item has a specific permission, check it
-        if (item.permissions && !hasPermission(item.permissions)) {
-            return acc; // User does not have permission for this item
-        }
-
-        // If the item has sub-items, filter them recursively
-        if (item.subItems) {
-            const accessibleSubItems = filterNavItems(item.subItems);
-            // Only show the parent if it has visible children
-            if (accessibleSubItems.length > 0) {
-                acc.push({ ...item, subItems: accessibleSubItems });
-            }
-        } else {
-            // If it's a direct link with permission, add it
-            acc.push(item);
-        }
+      // If the item itself has a permission, check it.
+      // If it's a menu item with a direct link, this is the primary check.
+      if (item.permissions && !hasPermission(item.permissions)) {
         return acc;
+      }
+  
+      // If the item has sub-items, filter them recursively.
+      if (item.subItems) {
+        const accessibleSubItems = filterNavItems(item.subItems);
+        
+        // A category should only be shown if it has any visible children.
+        if (accessibleSubItems.length > 0) {
+          acc.push({ ...item, subItems: accessibleSubItems });
+        }
+      } else {
+        // This is a leaf node (a direct link). If we reached this point, permission is granted.
+        acc.push(item);
+      }
+      
+      return acc;
     }, []);
   }, [hasPermission]);
   
@@ -195,7 +197,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   const itemsToRender = useMemo(() => {
-    if (!userProfile) return [];
+    if (!userProfile || userPermissions.size === 0) return [];
     
     const filteredByRole = filterNavItems(navConfig);
     
@@ -222,7 +224,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
     
     return searchFilter(filteredByRole, searchTerm);
-  }, [searchTerm, userProfile, filterNavItems]);
+  }, [searchTerm, userProfile, userPermissions, filterNavItems]);
   
    const sidebarContent = (
     <div className="flex flex-col h-full bg-sidebar-background text-sidebar-foreground">
