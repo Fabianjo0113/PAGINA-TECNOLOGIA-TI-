@@ -11,6 +11,8 @@ import type { Permission } from '@/lib/schema';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
 import { ShieldAlert } from 'lucide-react';
 import { Separator } from './ui/separator';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+
 
 interface PermissionsFormProps {
   initialPermissions: string[];
@@ -130,33 +132,37 @@ export function PermissionsForm({ initialPermissions, allPermissions, onSubmit, 
               Seleccionar Todos los Permisos
             </Label>
           </div>
-          <div className="space-y-6">
+          <Accordion type="multiple" className="w-full space-y-4">
             {groupedPermissions.map(([groupName, permissions]) => (
-                <div key={groupName}>
-                    <h4 className="font-semibold text-md mb-3 pb-2 border-b">{groupName}</h4>
-                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                        {permissions.map(permission => (
-                            <div key={permission.id} className="flex items-start gap-3 p-3 border rounded-lg hover:bg-muted/50 transition-colors">
-                                <Checkbox
-                                    id={permission.id}
-                                    checked={selectedPermissions.has(permission.id)}
-                                    onCheckedChange={(checked) => handlePermissionChange(permission.id, !!checked)}
-                                    aria-label={permission.name}
-                                />
-                                <div className="grid gap-1.5 leading-none">
-                                <Label htmlFor={permission.id} className="text-sm font-medium cursor-pointer">
-                                    {permission.name}
-                                </Label>
-                                <p className="text-xs text-muted-foreground">
-                                    {permission.description}
-                                </p>
+                <AccordionItem value={groupName} key={groupName} className="border rounded-lg">
+                    <AccordionTrigger className="px-4 py-3 hover:no-underline font-semibold">
+                        {groupName}
+                    </AccordionTrigger>
+                    <AccordionContent className="px-4 pb-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
+                            {permissions.map(permission => (
+                                <div key={permission.id} className="flex items-start gap-3 p-3 border rounded-lg hover:bg-muted/50 transition-colors">
+                                    <Checkbox
+                                        id={permission.id}
+                                        checked={selectedPermissions.has(permission.id)}
+                                        onCheckedChange={(checked) => handlePermissionChange(permission.id, !!checked)}
+                                        aria-label={permission.name}
+                                    />
+                                    <div className="grid gap-1.5 leading-none">
+                                    <Label htmlFor={permission.id} className="text-sm font-medium cursor-pointer">
+                                        {permission.name}
+                                    </Label>
+                                    <p className="text-xs text-muted-foreground">
+                                        {permission.description}
+                                    </p>
+                                    </div>
                                 </div>
-                            </div>
-                        ))}
-                    </div>
-                </div>
+                            ))}
+                        </div>
+                    </AccordionContent>
+                </AccordionItem>
             ))}
-          </div>
+          </Accordion>
         </CardContent>
         {!isSubmittingForParent && (
             <CardFooter>
