@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -9,8 +10,8 @@ import { Loader2, Save } from 'lucide-react';
 import type { Permission } from '@/lib/schema';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
 import { ShieldAlert } from 'lucide-react';
-import { Separator } from './ui/separator';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { ScrollArea } from './ui/scroll-area';
 
 
 interface PermissionsFormProps {
@@ -131,13 +132,14 @@ export function PermissionsForm({ initialPermissions, allPermissions, onSubmit, 
               Seleccionar Todos los Permisos
             </Label>
           </div>
-          <Accordion type="multiple" className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
+          <Accordion type="single" collapsible className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
             {groupedPermissions.map(([groupName, permissions]) => (
                 <AccordionItem value={groupName} key={groupName} className="border rounded-lg">
                     <AccordionTrigger className="px-4 py-3 hover:no-underline font-semibold">
                         {groupName}
                     </AccordionTrigger>
                     <AccordionContent className="px-4 pb-4">
+                      <ScrollArea className="h-auto max-h-48 pr-3">
                         <div className="grid grid-cols-1 gap-4 pt-2">
                             {permissions.map(permission => (
                                 <div key={permission.id} className="flex items-start gap-3 p-3 border rounded-lg hover:bg-muted/50 transition-colors">
@@ -158,6 +160,7 @@ export function PermissionsForm({ initialPermissions, allPermissions, onSubmit, 
                                 </div>
                             ))}
                         </div>
+                      </ScrollArea>
                     </AccordionContent>
                 </AccordionItem>
             ))}
