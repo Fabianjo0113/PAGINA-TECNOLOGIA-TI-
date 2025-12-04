@@ -1,4 +1,3 @@
-
 'use server';
 
 import { db, auth } from '@/lib/firebase';
@@ -147,12 +146,14 @@ export async function updateUserProfileByAdmin(uid: string, data: Partial<UserPr
         revalidatePath(`/admin/users/${uid}`);
         revalidatePath(`/admin/users/${uid}/edit`);
         revalidatePath('/admin/users');
+        revalidatePath('/admin/permisos');
         return { success: true };
     } catch (error: any) {
         console.error("Error updating user profile by admin:", error);
         return { success: false, error: error.message };
     }
 }
+
 
 /**
  * Finds a user by their national ID card number (cédula).

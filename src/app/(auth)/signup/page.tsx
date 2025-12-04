@@ -1,47 +1,202 @@
 "use client";
 
-import React from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { auth, db } from '@/lib/firebase';
+import { doc, setDoc, Timestamp } from 'firebase/firestore';
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { useToast } from "@/hooks/use-toast";
+import { UserPlus, Eye, EyeOff, LogIn } from 'lucide-react';
+import { findPersonalByEmail } from '@/lib/actions';
 import Image from 'next/image';
 import Link from 'next/link';
-import { SignupForm } from '@/components/signup-form';
-import { AnimatedParticles } from '@/components/ui/animated-particles';
-import { AnimatedBackground } from '@/components/ui/animated-background';
-import { cn } from '@/lib/utils';
-import { ArrowLeft } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 
-export default function SignupPage() {
-    const router = useRouter();
+const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
-    return (
-        <div className="min-h-screen flex items-center justify-center font-sans p-4">
-            <div className={cn(
-                "w-full max-w-3xl bg-transparent border-2 border-[#0ef] shadow-[0_0_25px_#0ef] transition-all duration-500 ease-in-out z-10 rounded-lg flex"
-            )}>
-                <div className="relative w-1/2 p-8 flex-col justify-center items-center text-center text-white hidden md:flex overflow-hidden rounded-l-lg">
-                    <AnimatedBackground />
-                    <AnimatedParticles />
-                    <Image 
-                        src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" 
-                        alt="Logo" 
-                        width={150} 
-                        height={150} 
-                        className="animate-float z-10"
-                    />
-                    <h2 className="text-3xl font-bold text-[#0ef] mt-4 z-10">Crea tu Cuenta</h2>
-                    <p className="text-gray-300 mt-2 z-10">Únete a nuestro portal de soporte y gestión.</p>
-                     <Button asChild variant="link" className="mt-8 z-10 text-gray-300 hover:text-[#0ef]">
-                        <Link href="/login">
-                            <ArrowLeft className="mr-2 h-4 w-4" />
-                            Volver a Inicio de Sesión
-                        </Link>
-                    </Button>
-                </div>
-                <div className="w-full md:w-1/2 p-6 md:p-8 bg-gray-900/20 rounded-r-lg">
-                   <SignupForm onSignupSuccess={() => router.push('/login')} />
-                </div>
-            </div>
-        </div>
-    );
+const signupSchema = z.object({
+  email: z.string().email({ message: "Por favor ingrese un correo válido." }),
+  password: z.string().min(6, { message: "La contraseña debe tener al menos 6 caracteres." }),
+  confirmPassword: z.string(),
+}).refine(data => data.password === data.confirmPassword, {
+  message: "Las contraseñas no coinciden.",
+  path: ["confirmPassword"],
+});
+
+type SignupFormValues = z.infer<typeof signupSchema>;
+
+interface SignupFormProps {
+    onSignupSuccess?: () => void;
+}
+
+export function SignupForm({ onSignupSuccess }: SignupFormProps) {
+  const { toast } = useToast();
+  const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  const form = useForm<SignupFormValues>({
+    resolver: zodResolver(signupSchema),
+    defaultValues: {
+      email: '',
+      password: '',
+      confirmPassword: '',
+    },
+  });
+
+  const onSubmit = async (data: SignupFormValues) => {
+    setIsLoading(true);
+    try {
+      const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
+      const user = userCredential.user;
+
+      const personalData = await findPersonalByEmail(user.email!);
+      const displayName = personalData ? `${personalData.nombres || ''} ${personalData.apellidos || ''}`.trim() : user.email!.split('@')[0];
+      const isSuperAdmin = user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+      
+      let userRole = 'usuario';
+      if (isSuperAdmin) {
+        userRole = 'admin';
+      } else if (personalData?.descripcion_cargo?.toUpperCase().includes('AUXILIAR DE SERVICIO TI')) {
+        userRole = 'tecnico';
+      }
+
+      await updateProfile(user, { displayName });
+
+      await setDoc(doc(db, "users", user.uid), {
+        email: user.email,
+        createdAt: Timestamp.now(),
+        displayName: displayName,
+        photoURL: user.photoURL || '',
+        firstName: personalData?.nombres || '',
+        lastName: personalData?.apellidos || '',
+        cargo: isSuperAdmin ? 'Administrador del Sistema' : (personalData?.descripcion_cargo || "Sin Cargo"),
+        documentoIdentidad: personalData?.identificacion || '',
+        role: userRole,
+      });
+      
+      toast({
+        title: "Cuenta Creada Exitosamente",
+        description: "¡Bienvenido! Ahora puedes iniciar sesión.",
+      });
+
+      if (onSignupSuccess) {
+        onSignupSuccess();
+      }
+
+    } catch (error: any) {
+      let errorMessage = "Ocurrió un error al crear la cuenta.";
+      if (error.code === 'auth/email-already-in-use') {
+        errorMessage = "Este correo electrónico ya está registrado.";
+      }
+      console.error("Signup error details:", error);
+      toast({
+        title: "Error al Registrarse",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+      <Card className="w-full max-w-md shadow-xl border-none bg-transparent">
+        <CardHeader className="text-center items-center p-0 mb-4">
+           <Image src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" alt="Logo Gerencia de TI" width={80} height={80} className="mb-4 md:hidden" />
+          <CardTitle className="text-2xl font-bold flex items-center justify-center text-[#0ef]">
+            <UserPlus className="mr-2 h-6 w-6" /> Crear Cuenta
+          </CardTitle>
+          <CardDescription className="text-gray-400 text-sm pt-2">Regístrate con tu correo corporativo.</CardDescription>
+        </CardHeader>
+        <CardContent className="p-0">
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <Input 
+                        type="email" 
+                        placeholder="Correo electrónico" 
+                        className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage className="text-red-400 text-xs"/>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="password"
+                render={({ field }) => (
+                  <FormItem>
+                    <div className="relative">
+                        <FormControl>
+                          <Input 
+                            type={showPassword ? "text" : "password"} 
+                            placeholder="Contraseña" 
+                            className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
+                            {...field}
+                          />
+                        </FormControl>
+                        <Button type="button" variant="ghost" size="icon" className="absolute top-1/2 right-2 -translate-y-1/2 h-7 w-7 text-gray-400 hover:text-[#0ef]" onClick={() => setShowPassword(!showPassword)}>
+                            {showPassword ? <EyeOff className="h-4 w-4"/> : <Eye className="h-4 w-4"/>}
+                        </Button>
+                    </div>
+                    <FormMessage className="text-red-400 text-xs"/>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="confirmPassword"
+                render={({ field }) => (
+                  <FormItem>
+                     <div className="relative">
+                        <FormControl>
+                          <Input 
+                            type={showConfirmPassword ? "text" : "password"} 
+                            placeholder="Confirmar Contraseña" 
+                            className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
+                            {...field}
+                          />
+                        </FormControl>
+                         <Button type="button" variant="ghost" size="icon" className="absolute top-1/2 right-2 -translate-y-1/2 h-7 w-7 text-gray-400 hover:text-[#0ef]" onClick={() => setShowConfirmPassword(!showConfirmPassword)}>
+                            {showConfirmPassword ? <EyeOff className="h-4 w-4"/> : <Eye className="h-4 w-4"/>}
+                        </Button>
+                    </div>
+                    <FormMessage className="text-red-400 text-xs"/>
+                  </FormItem>
+                )}
+              />
+               <Button type="submit" className="w-full p-3 bg-[#0ef] text-black font-bold rounded-md cursor-pointer transition-colors hover:bg-[#00c0cc]" disabled={isLoading}>
+                 {isLoading ? "Registrando..." : (
+                    <>
+                        <LogIn className="mr-2 h-4 w-4"/>
+                        Registrarse
+                    </>
+                 )}
+              </Button>
+            </form>
+          </Form>
+        </CardContent>
+         <CardFooter className="p-0 mt-4 md:hidden">
+            <p className="text-xs text-gray-400 w-full text-center">
+              ¿Ya tienes cuenta?{' '}
+              <Link href="/login" className="font-medium text-[#0ef] hover:underline">
+                  Inicia sesión
+              </Link>
+            </p>
+        </CardFooter>
+      </Card>
+  );
 }
