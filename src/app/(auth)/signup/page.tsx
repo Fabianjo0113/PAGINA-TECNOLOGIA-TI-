@@ -12,10 +12,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
-import { UserPlus, Eye, EyeOff, LogIn } from 'lucide-react';
+import { UserPlus, Eye, EyeOff, LogIn, Loader2 } from 'lucide-react';
 import { findPersonalByEmail } from '@/lib/actions';
 import Image from 'next/image';
 import Link from 'next/link';
+import { motion } from 'framer-motion';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
@@ -106,117 +107,120 @@ export function SignupForm({ onSignupSuccess }: SignupFormProps) {
   };
 
   return (
-      <Card className="w-full max-w-md shadow-xl border-none bg-transparent">
-        <CardHeader className="text-center items-center p-0 mb-4">
-           <Image src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" alt="Logo Gerencia de TI" width={80} height={80} className="mb-4 md:hidden" />
-          <CardTitle className="text-2xl font-bold flex items-center justify-center text-[#0ef]">
-            <UserPlus className="mr-2 h-6 w-6" /> Crear Cuenta
-          </CardTitle>
-          <CardDescription className="text-gray-400 text-sm pt-2">Regístrate con tu correo corporativo.</CardDescription>
-        </CardHeader>
-        <CardContent className="p-0">
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
+    <>
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem>
+                <FormControl>
+                  <Input 
+                    type="email" 
+                    placeholder="Correo electrónico" 
+                    className="h-12 text-base"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="password"
+            render={({ field }) => (
+              <FormItem>
+                <div className="relative">
                     <FormControl>
                       <Input 
-                        type="email" 
-                        placeholder="Correo electrónico" 
-                        className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
+                        type={showPassword ? "text" : "password"} 
+                        placeholder="Contraseña" 
+                        className="h-12 text-base pr-10"
                         {...field}
                       />
                     </FormControl>
-                    <FormMessage className="text-red-400 text-xs"/>
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <div className="relative">
-                        <FormControl>
-                          <Input 
-                            type={showPassword ? "text" : "password"} 
-                            placeholder="Contraseña" 
-                            className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
-                            {...field}
-                          />
-                        </FormControl>
-                        <Button type="button" variant="ghost" size="icon" className="absolute top-1/2 right-2 -translate-y-1/2 h-7 w-7 text-gray-400 hover:text-[#0ef]" onClick={() => setShowPassword(!showPassword)}>
-                            {showPassword ? <EyeOff className="h-4 w-4"/> : <Eye className="h-4 w-4"/>}
-                        </Button>
-                    </div>
-                    <FormMessage className="text-red-400 text-xs"/>
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="confirmPassword"
-                render={({ field }) => (
-                  <FormItem>
-                     <div className="relative">
-                        <FormControl>
-                          <Input 
-                            type={showConfirmPassword ? "text" : "password"} 
-                            placeholder="Confirmar Contraseña" 
-                            className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
-                            {...field}
-                          />
-                        </FormControl>
-                         <Button type="button" variant="ghost" size="icon" className="absolute top-1/2 right-2 -translate-y-1/2 h-7 w-7 text-gray-400 hover:text-[#0ef]" onClick={() => setShowConfirmPassword(!showConfirmPassword)}>
-                            {showConfirmPassword ? <EyeOff className="h-4 w-4"/> : <Eye className="h-4 w-4"/>}
-                        </Button>
-                    </div>
-                    <FormMessage className="text-red-400 text-xs"/>
-                  </FormItem>
-                )}
-              />
-               <Button type="submit" className="w-full p-3 bg-[#0ef] text-black font-bold rounded-md cursor-pointer transition-colors hover:bg-[#00c0cc]" disabled={isLoading}>
-                 {isLoading ? "Registrando..." : (
-                    <>
-                        <LogIn className="mr-2 h-4 w-4"/>
-                        Registrarse
-                    </>
-                 )}
-              </Button>
-            </form>
-          </Form>
-        </CardContent>
-         <CardFooter className="p-0 mt-4 md:hidden">
-            <p className="text-xs text-gray-400 w-full text-center">
-              ¿Ya tienes cuenta?{' '}
-              <Link href="/login" className="font-medium text-[#0ef] hover:underline">
-                  Inicia sesión
-              </Link>
-            </p>
-        </CardFooter>
-      </Card>
+                    <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute inset-y-0 right-0 px-3 flex items-center text-muted-foreground">
+                        {showPassword ? <EyeOff className="h-5 w-5"/> : <Eye className="h-5 w-5"/>}
+                    </button>
+                </div>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="confirmPassword"
+            render={({ field }) => (
+              <FormItem>
+                 <div className="relative">
+                    <FormControl>
+                      <Input 
+                        type={showConfirmPassword ? "text" : "password"} 
+                        placeholder="Confirmar Contraseña" 
+                        className="h-12 text-base pr-10"
+                        {...field}
+                      />
+                    </FormControl>
+                     <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="absolute inset-y-0 right-0 px-3 flex items-center text-muted-foreground">
+                        {showConfirmPassword ? <EyeOff className="h-5 w-5"/> : <Eye className="h-5 w-5"/>}
+                    </button>
+                </div>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+           <Button type="submit" className="w-full h-12 text-base" disabled={isLoading}>
+             {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin"/> Registrando...</> : "Registrarse"}
+          </Button>
+        </form>
+      </Form>
+    </>
   );
 }
 
-
 export default function SignupPage() {
+    const router = useRouter();
+
     return (
         <div 
             className="h-screen flex items-center justify-center p-4 bg-cover bg-center bg-no-repeat"
             style={{backgroundImage: "url('https://images.unsplash.com/photo-1520607162513-77705c0f0d4a?q=80&w=2069&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D')"}}
         >
             <div className="absolute inset-0 bg-blue-900/50 backdrop-blur-sm" />
-            <Card className="w-full max-w-md bg-card/80 backdrop-blur-xl border-white/20 shadow-2xl rounded-2xl z-10 animate-subtle-breathing p-8">
-                <SignupForm />
-                 <div className="text-center text-sm mt-6">
-                    <span className="text-muted-foreground">¿Ya tienes una cuenta? </span>
-                    <Link href="/login" className="font-semibold text-primary hover:underline">
-                        Inicia sesión aquí
-                    </Link>
-                </div>
+            <Card className="w-full max-w-md bg-card/80 backdrop-blur-xl border-white/20 shadow-2xl rounded-2xl z-10 animate-subtle-breathing">
+                 <CardHeader className="text-center p-6">
+                    <motion.div layoutId="logo">
+                         <img 
+                            src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png"
+                            alt="Logo Mutual SER" 
+                            width={120} 
+                            height={120} 
+                            className="mx-auto mb-4"
+                        />
+                    </motion.div>
+                    <CardTitle className="text-2xl font-bold flex items-center justify-center">
+                       <UserPlus className="mr-2 h-6 w-6" /> Crear Cuenta
+                    </CardTitle>
+                    <CardDescription>
+                       Regístrate con tu correo corporativo.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="p-6 pt-0">
+                    <SignupForm onSignupSuccess={() => router.push('/login')} />
+                </CardContent>
+                <CardFooter className="flex justify-center p-6 pt-0">
+                    <p className="text-sm text-muted-foreground">
+                        ¿Ya tienes una cuenta?{' '}
+                        <Link href="/login" className="font-semibold text-primary hover:underline">
+                            Inicia sesión aquí
+                        </Link>
+                    </p>
+                </CardFooter>
+                 <footer className="fixed bottom-0 left-0 w-full p-4 text-center text-xs text-white/50">
+                    © 2025 Mutualser EPS. Todos los Derechos Reservados. Desarrollado por Fabian Carbal & Jose Dominguez.
+                </footer>
             </Card>
         </div>
     )
