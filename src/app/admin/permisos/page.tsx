@@ -9,7 +9,7 @@ import { PageHeader } from '@/components/page-header';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Check, Shield, User, Users, Edit, Loader2, PlusCircle } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { getRolesAndPermissions, getUsers, updateUserProfileByAdmin, updateRolePermissions, saveRole } from '@/lib/actions';
+import { getRolesAndPermissions, getUsers, updateUserProfileByAdmin, updateRolePermissions, saveRole, updateRoleDetails } from '@/lib/actions';
 import type { RoleData, Permission, UserProfileData } from '@/lib/schema';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
@@ -31,6 +31,13 @@ const NewRoleSchema = z.object({
   description: z.string().min(1, "La descripción es requerida."),
 });
 type NewRoleFormValues = z.infer<typeof NewRoleSchema>;
+
+const EditRoleSchema = z.object({
+  name: z.string().min(3, "El nombre es requerido."),
+  description: z.string().min(1, "La descripción es requerida."),
+});
+type EditRoleFormValues = z.infer<typeof EditRoleSchema>;
+
 
 function NewRoleDialog({ open, onOpenChange, onRoleCreated }: { open: boolean, onOpenChange: (open: boolean) => void, onRoleCreated: () => void }) {
     const [isSaving, setIsSaving] = useState(false);
@@ -112,13 +119,79 @@ function NewRoleDialog({ open, onOpenChange, onRoleCreated }: { open: boolean, o
     );
 }
 
+function EditRoleDialog({ role, open, onOpenChange, onRoleUpdated }: { role: RoleData | null, open: boolean, onOpenChange: (open: boolean) => void, onRoleUpdated: () => void }) {
+    const { toast } = useToast();
+    const [isSaving, setIsSaving] = useState(false);
+    
+    const form = useForm<EditRoleFormValues>({
+        resolver: zodResolver(EditRoleSchema),
+        defaultValues: {
+            name: role?.name || '',
+            description: role?.description || '',
+        },
+    });
+
+    useEffect(() => {
+        if (role) {
+            form.reset({
+                name: role.name,
+                description: role.description,
+            });
+        }
+    }, [role, form]);
+
+    const handleSave = async (data: EditRoleFormValues) => {
+        if (!role) return;
+        setIsSaving(true);
+        const result = await updateRoleDetails(role.id, data);
+        setIsSaving(false);
+        if (result.success) {
+            toast({ title: "Rol Actualizado", description: "Los detalles del rol han sido actualizados." });
+            onRoleUpdated();
+            onOpenChange(false);
+        } else {
+            toast({ title: "Error", description: result.error || "No se pudo actualizar el rol.", variant: "destructive" });
+        }
+    };
+
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Editar Rol: {role?.name}</DialogTitle>
+                    <DialogDescription>Modifica el nombre y la descripción del rol.</DialogDescription>
+                </DialogHeader>
+                <Form {...form}>
+                    <form onSubmit={form.handleSubmit(handleSave)} className="space-y-4 py-4">
+                        <FormField control={form.control} name="name" render={({ field }) => (
+                            <FormItem><FormLabel>Nombre del Rol</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                        )}/>
+                        <FormField control={form.control} name="description" render={({ field }) => (
+                            <FormItem><FormLabel>Descripción</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
+                        )}/>
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
+                            <Button type="submit" disabled={isSaving}>
+                                {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                Guardar Cambios
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </Form>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+
 
 // Component for managing survey questions
 function RolesTab() {
     const [rolesData, setRolesData] = useState<RoleData[]>([]);
     const [permissionsData, setPermissionsData] = useState<Permission[]>([]);
     const [loading, setLoading] = useState(true);
-    const [editingRole, setEditingRole] = useState<RoleData | null>(null);
+    const [editingRolePermissions, setEditingRolePermissions] = useState<RoleData | null>(null);
+    const [editingRoleDetails, setEditingRoleDetails] = useState<RoleData | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [isNewRoleDialogOpen, setIsNewRoleDialogOpen] = useState(false);
     const { toast } = useToast();
@@ -136,14 +209,14 @@ function RolesTab() {
     }, []);
 
     const handleSavePermissions = async (updatedPermissions: string[]) => {
-        if (!editingRole) return;
+        if (!editingRolePermissions) return;
         setIsSaving(true);
-        const result = await updateRolePermissions(editingRole.id, updatedPermissions);
+        const result = await updateRolePermissions(editingRolePermissions.id, updatedPermissions);
         setIsSaving(false);
 
         if (result.success) {
-            toast({ title: "Permisos Actualizados", description: `Se guardaron los nuevos permisos para el rol ${editingRole.name}.` });
-            setEditingRole(null);
+            toast({ title: "Permisos Actualizados", description: `Se guardaron los nuevos permisos para el rol ${editingRolePermissions.name}.` });
+            setEditingRolePermissions(null);
             await fetchRolesAndPermissions();
         } else {
             toast({ title: "Error", description: result.error || "No se pudieron guardar los cambios.", variant: "destructive" });
@@ -175,11 +248,16 @@ function RolesTab() {
                             </div>
                         </AccordionTrigger>
                         <AccordionContent className="p-4 bg-background border rounded-b-md">
-                            <div className="flex justify-between items-start">
-                                <h4 className="font-medium mb-2">Permisos Asignados:</h4>
-                                <Button variant="outline" size="sm" onClick={() => setEditingRole(role)}>
-                                    <Edit className="mr-2 h-3 w-3" /> Editar Permisos
-                                </Button>
+                             <div className="flex justify-between items-start mb-4">
+                                <h4 className="font-medium">Permisos Asignados:</h4>
+                                <div className="flex gap-2">
+                                     <Button variant="outline" size="sm" onClick={() => setEditingRoleDetails(role)}>
+                                        <Edit className="mr-2 h-3 w-3" /> Editar Rol
+                                    </Button>
+                                    <Button variant="outline" size="sm" onClick={() => setEditingRolePermissions(role)}>
+                                        <Edit className="mr-2 h-3 w-3" /> Editar Permisos
+                                    </Button>
+                                </div>
                             </div>
                             {role.permissions.includes("*") ? (
                                 <div className="flex items-center gap-2 p-2 rounded-md bg-blue-50 border border-blue-200 text-blue-700 mt-2">
@@ -188,17 +266,16 @@ function RolesTab() {
                                 </div>
                             ) : (
                                 <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
-                                    {permissionsData.map(p => (
-                                        <li key={p.id} className="flex items-start gap-2 p-2 rounded-md transition-colors hover:bg-muted/50">
-                                            {role.permissions.includes(p.id) ? 
-                                                <Check className="h-4 w-4 mt-0.5 text-green-600 flex-shrink-0" /> : 
-                                                <div className="h-4 w-4 flex-shrink-0" />
-                                            }
-                                            <div>
-                                                <p className="text-sm font-medium">{p.name}</p>
-                                                <p className="text-xs text-muted-foreground">{p.description}</p>
-                                            </div>
-                                        </li>
+                                    {permissionsData
+                                        .filter(p => role.permissions.includes(p.id))
+                                        .map(p => (
+                                            <li key={p.id} className="flex items-start gap-2 p-2 rounded-md transition-colors hover:bg-muted/50">
+                                                <Check className="h-4 w-4 mt-0.5 text-green-600 flex-shrink-0" />
+                                                <div>
+                                                    <p className="text-sm font-medium">{p.name}</p>
+                                                    <p className="text-xs text-muted-foreground">{p.description}</p>
+                                                </div>
+                                            </li>
                                     ))}
                                 </ul>
                             )}
@@ -207,16 +284,16 @@ function RolesTab() {
                 ))}
             </Accordion>
             
-            <Dialog open={!!editingRole} onOpenChange={(isOpen) => !isOpen && setEditingRole(null)}>
+            <Dialog open={!!editingRolePermissions} onOpenChange={(isOpen) => !isOpen && setEditingRolePermissions(null)}>
                 <DialogContent className="max-w-4xl p-0">
                     <DialogHeader className="p-4">
-                        <DialogTitle>Editar Permisos para "{editingRole?.name}"</DialogTitle>
-                        <DialogDescription>{editingRole?.description}</DialogDescription>
+                        <DialogTitle>Editar Permisos para "{editingRolePermissions?.name}"</DialogTitle>
+                        <DialogDescription>{editingRolePermissions?.description}</DialogDescription>
                     </DialogHeader>
-                    {editingRole && (
+                    {editingRolePermissions && (
                        <div className="p-6">
                          <PermissionsForm
-                            initialPermissions={editingRole.permissions}
+                            initialPermissions={editingRolePermissions.permissions}
                             allPermissions={permissionsData}
                             onSubmit={handleSavePermissions}
                             isLoading={isSaving}
@@ -225,6 +302,14 @@ function RolesTab() {
                     )}
                 </DialogContent>
             </Dialog>
+
+             <EditRoleDialog
+                role={editingRoleDetails}
+                open={!!editingRoleDetails}
+                onOpenChange={() => setEditingRoleDetails(null)}
+                onRoleUpdated={fetchRolesAndPermissions}
+            />
+
             <NewRoleDialog 
                 open={isNewRoleDialogOpen} 
                 onOpenChange={setIsNewRoleDialogOpen}
@@ -361,3 +446,4 @@ export default function PermisosPage() {
         </div>
     );
 }
+

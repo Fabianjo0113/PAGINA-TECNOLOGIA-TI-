@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { db, auth } from '@/lib/firebase';
@@ -139,6 +140,24 @@ export async function updateRolePermissions(roleId: string, permissions: string[
         return { success: true };
     } catch (error: any) {
         console.error("Error updating role permissions:", error);
+        return { success: false, error: error.message };
+    }
+}
+
+export async function updateRoleDetails(roleId: string, data: { name: string; description: string }): Promise<{ success: boolean, error?: string }> {
+    if (!roleId) return { success: false, error: "Role ID is required." };
+    const validation = RoleSchema.pick({ name: true, description: true }).safeParse(data);
+    if (!validation.success) {
+        return { success: false, error: "Validation failed" };
+    }
+
+    try {
+        const docRef = doc(db, 'roles', roleId);
+        await updateDoc(docRef, validation.data);
+        revalidatePath('/admin/permisos');
+        return { success: true };
+    } catch (error: any) {
+        console.error("Error updating role details:", error);
         return { success: false, error: error.message };
     }
 }
