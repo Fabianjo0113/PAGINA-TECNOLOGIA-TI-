@@ -5,7 +5,6 @@ import { AuthProvider } from '@/hooks/use-auth';
 import { FirebaseProvider } from '@/firebase/provider';
 import { CartProvider } from '@/context/cart-context';
 import { InventoryProvider } from '@/contexts/inventory-context';
-import AppContent from '@/app/app-content';
 import { type ReactNode } from 'react';
 
 export function AppProviders({ children }: { children: ReactNode }) {
@@ -14,9 +13,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
             <AuthProvider>
                 <InventoryProvider>
                     <CartProvider>
-                        <AppContent>
-                            {children}
-                        </AppContent>
+                        {children}
                     </CartProvider>
                 </InventoryProvider>
             </AuthProvider>
