@@ -45,14 +45,14 @@ interface UsersTableProps {
 }
 
 export function UsersTable({ users: initialUsers, onUserUpdate }: UsersTableProps) {
-    const [users, setUsers] = useState<UserProfileData[]>(initialUsers);
+    const [users, setUsers] = useState<UserProfileData[]>(initialUsers || []);
     const [userToDelete, setUserToDelete] = useState<UserProfileData | null>(null);
     const [userToView, setUserToView] = useState<UserProfileData | null>(null);
     const [userToEdit, setUserToEdit] = useState<UserProfileData | null>(null);
     const { toast } = useToast();
 
     useEffect(() => {
-        setUsers(initialUsers);
+        setUsers(initialUsers || []);
     }, [initialUsers]);
     
     const handleDelete = async () => {
@@ -174,3 +174,5 @@ export function UsersTable({ users: initialUsers, onUserUpdate }: UsersTableProp
         </>
     );
 }
+
+    

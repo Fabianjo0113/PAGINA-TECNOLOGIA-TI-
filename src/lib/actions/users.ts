@@ -393,3 +393,5 @@ export async function deleteUserProfile(uid: string): Promise<{ success: boolean
         return { success: false, error: error.message };
     }
 }
+
+    

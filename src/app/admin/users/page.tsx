@@ -23,7 +23,7 @@ export default function AdminUsersPage() {
     const fetchUsers = async () => {
         setLoading(true);
         const userList = await getUsers();
-        setUsers(userList);
+        setUsers(userList || []); // Ensure users is always an array
         setLoading(false);
     }
 
@@ -114,3 +114,5 @@ function UsersTableLoading() {
         </div>
     );
 }
+
+    
