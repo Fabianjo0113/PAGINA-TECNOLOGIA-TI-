@@ -1,5 +1,6 @@
 
 
+
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -65,9 +66,21 @@ export async function saveViatico(data: ViaticosData): Promise<{ id?: string; co
   }
 }
 
-export async function getViaticos(): Promise<(ViaticosData & { id: string })[]> {
+export async function getViaticos(
+    filter?: { userId: string; userRoles: string[], userName: string }
+): Promise<(ViaticosData & { id: string })[]> {
   try {
-    const q = query(collection(db, 'viaticos'), orderBy('fechaCreacion', 'desc'));
+    const collectionRef = collection(db, 'viaticos');
+    let q;
+
+    const isAdminOrFinanciero = filter?.userRoles.includes('admin') || filter?.userRoles.includes('financiero');
+
+    if (filter && !isAdminOrFinanciero) {
+      q = query(collectionRef, where('nombreTrabajador', '==', filter.userName), orderBy('fechaCreacion', 'desc'));
+    } else {
+      q = query(collectionRef, orderBy('fechaCreacion', 'desc'));
+    }
+
     const querySnapshot = await getDocs(q);
     const allViaticos = querySnapshot.docs.map(doc => {
       const data = doc.data();
@@ -280,5 +293,3 @@ export async function deleteViaticoMunicipio(id: string): Promise<{ success: boo
         return { success: false, error: error.message };
     }
 }
-
-    

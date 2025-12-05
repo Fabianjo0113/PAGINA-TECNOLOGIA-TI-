@@ -1,3 +1,4 @@
+
 "use client";
 
 import { getRemisiones } from '@/lib/actions';
@@ -6,15 +7,15 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Eye, FilePlus, MoreHorizontal, Truck } from 'lucide-react';
+import { Eye, FilePlus, MoreHorizontal, Truck, Loader2 } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import { type RemisionData } from '@/lib/schema';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { PageHeader } from '@/components/page-header';
-import RemisionesHistorialLoading from './loading';
+import { useAuth } from '@/hooks/use-auth';
 
 const statusColors: { [key in RemisionData['estado']]: string } = {
   Pendiente: 'bg-yellow-100 text-yellow-800 border-yellow-200',
@@ -25,20 +26,30 @@ const statusColors: { [key in RemisionData['estado']]: string } = {
 export default function HistorialRemisionesPage() {
   const [remisiones, setRemisiones] = useState<(RemisionData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
+  const { user, userProfile } = useAuth();
 
-  const fetchRemisiones = async () => {
+  const fetchRemisiones = useCallback(async () => {
+    if (!user) return;
     setLoading(true);
-    const data = await getRemisiones();
+    const data = await getRemisiones({
+      userId: user.uid,
+      userRoles: Array.isArray(userProfile?.role) ? userProfile!.role : [userProfile!.role || ''],
+      userName: userProfile?.displayName || ''
+    });
     setRemisiones(data);
     setLoading(false);
-  }
+  }, [user, userProfile]);
 
   useEffect(() => {
     fetchRemisiones();
-  }, []);
+  }, [fetchRemisiones]);
 
   if (loading) {
-    return <RemisionesHistorialLoading />;
+    return (
+        <div className="flex justify-center items-center h-64">
+            <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+    );
   }
 
   return (

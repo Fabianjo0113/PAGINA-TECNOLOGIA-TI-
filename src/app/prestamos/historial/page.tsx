@@ -1,10 +1,13 @@
+
+"use client";
+
 import { getPrestamosEquipos } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Eye, PlusCircle, Package, MoreHorizontal } from 'lucide-react';
+import { Eye, PlusCircle, Package, MoreHorizontal, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -16,18 +19,46 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { PageHeader } from '@/components/page-header';
+import { useAuth } from '@/hooks/use-auth';
+import { useState, useEffect, useCallback } from 'react';
 
-const statusColors: { [key in PrestamoEquipoData['status']]: string } = {
+const statusColors: { [key in NonNullable<PrestamoEquipoData['status']>]: string } = {
   Pendiente: 'bg-yellow-100 text-yellow-800 border-yellow-200',
   Aprobado: 'bg-blue-100 text-blue-800 border-blue-200',
   Rechazado: 'bg-red-100 text-red-800 border-red-200',
   Entregado: 'bg-purple-100 text-purple-800 border-purple-300',
-  Devuelto: 'bg-green-100 text-green-800 border-green-200',
+  Devuelto: 'bg-green-100 text-green-800 border-green-300',
 };
 
-export default async function PrestamosHistorialPage() {
-  const prestamos = await getPrestamosEquipos();
-  
+export default function PrestamosHistorialPage() {
+  const [prestamos, setPrestamos] = useState<(PrestamoEquipoData & { id: string })[]>([]);
+  const [loading, setLoading] = useState(true);
+  const { user, userProfile } = useAuth();
+
+  const fetchPrestamos = useCallback(async () => {
+      if (!user) return;
+      setLoading(true);
+      const data = await getPrestamosEquipos({
+          userId: user.uid,
+          userRoles: Array.isArray(userProfile?.role) ? userProfile!.role : [userProfile!.role || ''],
+          userName: userProfile?.displayName || ''
+      });
+      setPrestamos(data);
+      setLoading(false);
+  }, [user, userProfile]);
+
+  useEffect(() => {
+    fetchPrestamos();
+  }, [fetchPrestamos]);
+
+  if (loading) {
+    return (
+        <div className="flex justify-center items-center h-64">
+            <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+    );
+  }
+
   return (
     <div className="w-full space-y-6">
       <PageHeader
@@ -68,14 +99,14 @@ export default async function PrestamosHistorialPage() {
                   <TableRow key={prestamo.id} className="text-xs">
                     <TableCell className="font-medium">{prestamo.consecutivo || 'N/A'}</TableCell>
                     <TableCell>
-                      {prestamo.fechaSolicitud ? format(new Date(prestamo.fechaSolicitud), "dd 'de' MMM, yyyy", { locale: es }) : 'N/A'}
+                      {prestamo.fechaSolicitud ? format(new Date(prestamo.fechaSolicitud as string), "dd 'de' MMM, yyyy", { locale: es }) : 'N/A'}
                     </TableCell>
                     <TableCell>{prestamo.solicitanteNombre}</TableCell>
                     <TableCell>
-                      {prestamo.fechaInicio ? format(new Date(prestamo.fechaInicio), "dd/MM/yyyy", { locale: es }) : 'N/A'}
+                      {prestamo.fechaInicio ? format(new Date(prestamo.fechaInicio as string), "dd/MM/yyyy", { locale: es }) : 'N/A'}
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline" className={cn("text-xs", statusColors[prestamo.status])}>
+                      <Badge variant="outline" className={cn("text-xs", statusColors[prestamo.status!])}>
                         {prestamo.status}
                       </Badge>
                     </TableCell>

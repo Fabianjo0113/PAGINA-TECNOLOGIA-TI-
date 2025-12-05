@@ -1,3 +1,4 @@
+
 "use client";
 
 import { getViaticos } from '@/lib/actions';
@@ -6,11 +7,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Eye, PlusCircle, MoreHorizontal, Plane } from 'lucide-react';
+import { Eye, PlusCircle, MoreHorizontal, Plane, Loader2 } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import type { ViaticosData } from '@/lib/schema';
-import ViaticosHistorialLoading from './loading';
 import { Badge } from '@/components/ui/badge';
 import { cn, formatCurrency } from '@/lib/utils';
 import {
@@ -20,6 +20,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { PageHeader } from '@/components/page-header';
+import { useAuth } from '@/hooks/use-auth';
 
 const statusColors: { [key in NonNullable<ViaticosData['status']>]: string } = {
   'Pendiente': 'bg-yellow-100 text-yellow-800 border-yellow-200',
@@ -43,19 +44,30 @@ const calculateTotal = (items: ViaticosData['items']) => {
 export default function HistorialViaticosPage() {
   const [viaticos, setViaticos] = useState<(ViaticosData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
+  const { user, userProfile } = useAuth();
+
+  const fetchViaticos = useCallback(async () => {
+    if (!user) return;
+    setLoading(true);
+    const data = await getViaticos({
+        userId: user.uid,
+        userRoles: Array.isArray(userProfile?.role) ? userProfile!.role : [userProfile!.role || ''],
+        userName: userProfile?.displayName || ''
+    });
+    setViaticos(data);
+    setLoading(false);
+  }, [user, userProfile]);
 
   useEffect(() => {
-    async function fetchData() {
-        setLoading(true);
-        const data = await getViaticos();
-        setViaticos(data);
-        setLoading(false);
-    }
-    fetchData();
-  }, []);
+    fetchViaticos();
+  }, [fetchViaticos]);
 
   if (loading) {
-    return <ViaticosHistorialLoading />;
+    return (
+        <div className="flex justify-center items-center h-64">
+            <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+    );
   }
 
   return (
@@ -99,7 +111,7 @@ export default function HistorialViaticosPage() {
                   <TableRow key={viatico.id}>
                     <TableCell className="font-medium">{viatico.consecutivo || 'N/A'}</TableCell>
                     <TableCell>
-                      {viatico.fecha ? format(new Date(viatico.fecha), "dd 'de' MMM, yyyy", { locale: es }) : 'N/A'}
+                      {viatico.fecha ? format(new Date(viatico.fecha as string), "dd 'de' MMM, yyyy", { locale: es }) : 'N/A'}
                     </TableCell>
                     <TableCell>{viatico.nombreTrabajador}</TableCell>
                     <TableCell className="max-w-[200px] truncate">

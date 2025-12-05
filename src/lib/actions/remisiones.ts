@@ -3,7 +3,7 @@
 
 import { db } from '@/lib/firebase';
 import { RemisionDataSchema, type RemisionData } from '@/lib/schema';
-import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, updateDoc, deleteDoc } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, updateDoc, deleteDoc, where } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 
@@ -66,10 +66,23 @@ export async function saveRemision(data: RemisionData): Promise<{ id?: string; c
  * Retrieves all remission guides from Firestore, sorted by creation date.
  * @returns {Promise<(RemisionData & { id: string })[]>} A promise that resolves to an array of remissions.
  */
-export async function getRemisiones(): Promise<(RemisionData & { id: string })[]> {
+export async function getRemisiones(
+    filter?: { userId: string; userRoles: string[], userName: string }
+): Promise<(RemisionData & { id: string })[]> {
   try {
     const remisionesCollection = collection(db, 'remisiones');
-    const q = query(remisionesCollection, orderBy('fechaCreacion', 'desc'));
+    let q;
+
+    const isAdmin = filter?.userRoles.includes('admin');
+    
+    if (filter && !isAdmin) {
+        // Regular user sees only remissions where they are the sender
+        q = query(remisionesCollection, where('entregaNombre', '==', filter.userName), orderBy('fechaCreacion', 'desc'));
+    } else {
+        // Admin sees all
+        q = query(remisionesCollection, orderBy('fechaCreacion', 'desc'));
+    }
+
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map(doc => {
       const data = doc.data();

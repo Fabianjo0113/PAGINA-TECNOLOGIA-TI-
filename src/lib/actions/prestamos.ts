@@ -73,10 +73,24 @@ export async function savePrestamoEquipo(data: PrestamoEquipoData): Promise<{ id
 }
 
 
-export async function getPrestamosEquipos(): Promise<(PrestamoEquipoData & { id: string })[]> {
+export async function getPrestamosEquipos(
+    filter?: { userId: string; userRoles: string[], userName: string }
+): Promise<(PrestamoEquipoData & { id: string })[]> {
     try {
         const prestamosCollection = collection(db, 'prestamosEquipos');
-        const q = query(prestamosCollection, orderBy('fechaSolicitud', 'desc'));
+        let q;
+
+        const isAdmin = filter?.userRoles.includes('admin');
+        const isLider = filter?.userRoles.includes('lider_proceso');
+
+        if (filter && !isAdmin && !isLider) {
+            // Regular user sees only their own requests
+            q = query(prestamosCollection, where('solicitanteNombre', '==', filter.userName), orderBy('fechaSolicitud', 'desc'));
+        } else {
+            // Admin and Lider see all. Further client-side filtering might be needed for lider based on team.
+            q = query(prestamosCollection, orderBy('fechaSolicitud', 'desc'));
+        }
+
         const querySnapshot = await getDocs(q);
         return querySnapshot.docs.map(doc => {
             const data = doc.data();
