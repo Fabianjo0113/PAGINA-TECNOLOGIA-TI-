@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -137,7 +136,7 @@ export function RolesMatrix() {
         if (!permission) return null;
         return (
           <TableRow key={permissionId}>
-            <TableCell className="pl-8 text-muted-foreground">{permission.name}</TableCell>
+            <TableCell className="pl-12 text-muted-foreground text-xs">{permission.name}</TableCell>
             {roles.map(role => (
               <TableCell key={role.id} className="text-center">
                 <Checkbox
@@ -165,48 +164,45 @@ export function RolesMatrix() {
                 {loading ? (
                     <div className="flex justify-center p-8"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
                 ) : (
-                    <Accordion type="multiple" className="w-full">
-                        <Table className="min-w-[1200px]">
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead className="w-[350px]">Módulo / Permiso</TableHead>
-                                    {roles.map(role => (
-                                        <TableHead key={role.id} className="text-center">
-                                            <div className="flex items-center justify-center gap-2">
-                                            {role.name}
-                                            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => openRoleDialog(role)}>
-                                                <Settings className="h-4 w-4" />
-                                            </Button>
-                                            </div>
-                                        </TableHead>
-                                    ))}
-                                </TableRow>
-                            </TableHeader>
-                        </Table>
-                        {permissionHierarchy.map((group, index) => (
-                          <AccordionItem value={`item-${index}`} key={group.name}>
-                              <AccordionTrigger className="hover:no-underline bg-muted/50 px-4 py-2 text-base font-semibold">
-                                {group.name}
-                              </AccordionTrigger>
-                              <AccordionContent>
-                                  <Table>
-                                    <TableBody>
-                                        {group.subGroups && group.subGroups.map(subGroup => (
-                                          <React.Fragment key={subGroup.name}>
-                                            <TableRow className="bg-muted/20">
-                                              <TableCell className="pl-8 font-medium">{subGroup.name}</TableCell>
-                                              {roles.map(role => <TableCell key={role.id} />)}
-                                            </TableRow>
-                                            {renderGroupPermissions(subGroup.permissions)}
-                                          </React.Fragment>
-                                        ))}
-                                        {renderGroupPermissions(group.permissions)}
-                                    </TableBody>
-                                  </Table>
-                              </AccordionContent>
-                          </AccordionItem>
-                        ))}
-                    </Accordion>
+                    <Table className="min-w-[1200px]">
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead className="w-[350px]">Módulo / Permiso</TableHead>
+                                {roles.map(role => (
+                                    <TableHead key={role.id} className="text-center">
+                                        <div className="flex items-center justify-center gap-2">
+                                        {role.name}
+                                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => openRoleDialog(role)}>
+                                            <Settings className="h-4 w-4" />
+                                        </Button>
+                                        </div>
+                                    </TableHead>
+                                ))}
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {permissionHierarchy.map((group) => (
+                                <React.Fragment key={group.name}>
+                                    <TableRow className="bg-muted/50">
+                                        <TableCell colSpan={roles.length + 1} className="font-semibold text-base">{group.name}</TableCell>
+                                    </TableRow>
+                                    {group.subGroups ? (
+                                        group.subGroups.map(subGroup => (
+                                            <React.Fragment key={subGroup.name}>
+                                                <TableRow>
+                                                    <TableCell className="pl-8 font-medium">{subGroup.name}</TableCell>
+                                                    {roles.map(role => <TableCell key={role.id} />)}
+                                                </TableRow>
+                                                {renderGroupPermissions(subGroup.permissions)}
+                                            </React.Fragment>
+                                        ))
+                                    ) : (
+                                        renderGroupPermissions(group.permissions)
+                                    )}
+                                </React.Fragment>
+                            ))}
+                        </TableBody>
+                    </Table>
                 )}
             </CardContent>
 
