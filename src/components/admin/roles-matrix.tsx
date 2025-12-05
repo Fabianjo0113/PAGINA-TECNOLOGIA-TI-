@@ -20,38 +20,48 @@ import { Textarea } from '@/components/ui/textarea';
 
 const permissionHierarchy = [
     {
-        name: "Gestión de Operaciones",
+        name: "Operaciones",
         id: 'view:gestion',
         subGroups: [
-            { name: "Actas de Mantenimiento", id: 'view:actas', permissions: ["view:actas:historial", "create:acta", "view:actas:consultar"] },
-            { name: "Actas de Entrega/Retiro", id: 'view:actas_entrega_retiro', permissions: ["create:acta_entrega_retiro", "view:actas_entrega_retiro:historial"] },
-            { name: "Informes Técnicos", id: 'view:informes_tecnicos', permissions: ["create:informe_tecnico", "view:informes_tecnicos:historial"] },
-            { name: "Remisiones", id: 'view:remisiones', permissions: ["create:remision", "view:remisiones:historial", "manage:remisiones"] },
-            { name: "Viáticos", id: 'view:viaticos', permissions: ["create:viatico", "manage:viaticos", "view:viaticos:historial", "manage:viaticos_table"] },
+            { name: "Actas y Reportes", id: 'view:actas', permissions: ["create:acta", "create:acta_entrega_retiro", "create:informe_tecnico", "view:actas:historial"] },
+            { name: "Remisiones y Movimientos", id: 'view:remisiones', permissions: ["create:remision", "view:remisiones:historial", "manage:remisiones"] },
+            { name: "Gestión de Viáticos", id: 'view:viaticos', permissions: ["create:viatico", "manage:viaticos", "view:viaticos:historial"] },
             { name: "Préstamo de Equipos", id: 'view:prestamos', permissions: ["create:prestamo_solicitud", "view:prestamos:calendario", "view:prestamos:historial", "manage:prestamos_entrega"] },
         ]
     },
     {
-        name: "Activos y Adquisiciones",
+        name: "Comercial y Stock",
         id: 'view:activos',
         subGroups: [
             { name: "Inventario TI", id: 'view:inventario_ti', permissions: ["view:inventory", "view:inventory:schedule"] },
             { name: "Tienda e-lab", id: 'view:tienda_elab', permissions: ["view:elab", "manage:products", "view:orders", "manage:reports"] },
-            { name: "Gestión de Stock", id: 'view:gestion_stock', permissions: ["manage:stock_in", "manage:stock_out", "manage:stock_transfer", "manage:stock_return", "manage:stock_salvage", "view:inventory_reports"] }
+            { name: "Gestión de Inventario", id: 'view:gestion_stock', permissions: ["manage:stock_in", "manage:stock_out", "manage:stock_transfer", "manage:stock_return", "manage:stock_salvage", "view:inventory_reports"] }
         ]
     },
     {
-        name: "Capacitación y Conocimiento",
+        name: "Academia Digital",
         id: 'view:capacitacion',
-        permissions: ["view:course", "view:tutorials", "view:knowledge_base", "view:documentation", "view:presentations"]
+        permissions: ["view:course", "view:tutorials", "view:knowledge_base", "view:presentations"]
     },
     {
-        name: "Administración",
+        name: "Panel Administrativo",
         id: 'view:admin',
         subGroups: [
-            { name: "Encuestas", id: 'view:encuestas_module', permissions: ["view:surveys", "view:surveys:results", "manage:surveys"] },
-            { name: "Gestión de Personal", id: 'view:personal_module', permissions: ["manage:users", "manage:personnel", "manage:process_leader", "manage:permissions"] },
-            { name: "Utilidades", id: 'view:utilidades_module', permissions: ["view:telepresencia", "view:directorio_interno", "use:generador_nomenclatura", "view:nomenclatura", "manage:sedes"] }
+            { 
+              name: "Talento y Roles",
+              id: 'view:personal_module',
+              permissions: ["manage:users", "manage:personnel", "manage:process_leader", "manage:permissions"] 
+            },
+            {
+                name: "Control y Cumplimiento",
+                id: 'view:encuestas_module',
+                permissions: ["view:surveys", "view:surveys:results", "manage:surveys"]
+            },
+            { 
+              name: "Herramientas Corporativas",
+              id: 'view:utilidades_module',
+              permissions: ["view:telepresencia", "view:directorio_interno", "use:generador_nomenclatura", "view:nomenclatura", "manage:sedes"]
+            }
         ]
     },
     {
@@ -60,6 +70,7 @@ const permissionHierarchy = [
         permissions: ["view:dashboard", "view:profile"]
     }
 ];
+
 
 const roleFormSchema = z.object({
   id: z.string().min(3, "El ID debe tener al menos 3 caracteres.").regex(/^[a-z_]+$/, "Solo letras minúsculas y guiones bajos."),
@@ -75,10 +86,11 @@ export function RolesMatrix() {
     const [loading, setLoading] = useState(true);
     const { toast } = useToast();
     
+    const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
+    const [expandedSubGroups, setExpandedSubGroups] = useState<Set<string>>(new Set());
+
     const [isRoleFormOpen, setIsRoleFormOpen] = useState(false);
     const [editingRole, setEditingRole] = useState<RoleData | null>(null);
-    const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
-    const [expandedSubGroups, setExpandedSubGroups] = useState<Set<string>>(new Set());
 
     const form = useForm<RoleFormValues>();
 
@@ -101,12 +113,7 @@ export function RolesMatrix() {
     }, []);
 
     const toggleGroup = (groupName: string) => {
-        setExpandedGroups(prev => {
-            const newSet = new Set(prev);
-            if (newSet.has(groupName)) newSet.delete(groupName);
-            else newSet.add(groupName);
-            return newSet;
-        });
+        setExpandedGroup(prev => (prev === groupName ? null : groupName));
     };
     
     const toggleSubGroup = (subGroupName: string) => {
@@ -211,7 +218,6 @@ export function RolesMatrix() {
         );
     };
 
-
     return (
         <Card>
             <CardHeader className="flex flex-row items-center justify-between">
@@ -244,16 +250,16 @@ export function RolesMatrix() {
                         <TableBody>
                             {permissionHierarchy.map((group) => (
                                 <React.Fragment key={group.name}>
-                                    {renderGroupRow(group.name, group.subGroups?.flatMap(sg => sg.permissions) || group.permissions || [], 'pl-4 text-sm', true, () => toggleGroup(group.name), expandedGroups.has(group.name))}
+                                    {renderGroupRow(group.name, group.subGroups?.flatMap(sg => sg.permissions || []) || group.permissions || [], 'pl-4 text-sm', true, () => toggleGroup(group.name), expandedGroup === group.name)}
                                     
-                                    {expandedGroups.has(group.name) && group.subGroups?.map(subGroup => (
+                                    {expandedGroup === group.name && group.subGroups?.map(subGroup => (
                                         <React.Fragment key={subGroup.name}>
-                                            {renderGroupRow(subGroup.name, subGroup.permissions, 'pl-10 text-xs font-medium', true, () => toggleSubGroup(subGroup.name), expandedSubGroups.has(subGroup.name))}
-                                            {expandedSubGroups.has(subGroup.name) && renderPermissionRows(subGroup.permissions, 'pl-16')}
+                                            {renderGroupRow(subGroup.name, subGroup.permissions || [], 'pl-10 text-xs font-medium', true, () => toggleSubGroup(subGroup.name), expandedSubGroups.has(subGroup.name))}
+                                            {expandedSubGroups.has(subGroup.name) && renderPermissionRows(subGroup.permissions || [], 'pl-16')}
                                         </React.Fragment>
                                     ))}
                                     
-                                    {!group.subGroups && group.permissions && expandedGroups.has(group.name) && renderPermissionRows(group.permissions, 'pl-10')}
+                                    {!group.subGroups && group.permissions && expandedGroup === group.name && renderPermissionRows(group.permissions, 'pl-10')}
                                 </React.Fragment>
                             ))}
                         </TableBody>
@@ -291,3 +297,5 @@ export function RolesMatrix() {
         </Card>
     );
 }
+
+    
