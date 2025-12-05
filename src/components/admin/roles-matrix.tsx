@@ -20,10 +20,6 @@ import { Textarea } from '@/components/ui/textarea';
 
 const permissionHierarchy = [
     {
-        name: "Inicio",
-        permissions: ["view:dashboard"]
-    },
-    {
         name: "Gestión de Operaciones",
         subGroups: [
             {
@@ -85,8 +81,8 @@ const permissionHierarchy = [
         ]
     },
     {
-        name: "Utilidades",
-        permissions: ["view:telepresencia", "view:directorio_interno", "use:generador_nomenclatura", "view:nomenclatura"]
+        name: "General y Utilidades",
+        permissions: ["view:dashboard", "view:profile", "view:telepresencia", "view:directorio_interno", "use:generador_nomenclatura", "view:nomenclatura"]
     }
 ];
 
@@ -106,7 +102,7 @@ export function RolesMatrix() {
     
     const [isRoleFormOpen, setIsRoleFormOpen] = useState(false);
     const [editingRole, setEditingRole] = useState<RoleData | null>(null);
-    const [expandedGroup, setExpandedGroup] = useState<string | null>('Gestión de Operaciones');
+    const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
     const [expandedSubGroups, setExpandedSubGroups] = useState<Set<string>>(new Set());
 
     const form = useForm<RoleFormValues>();
@@ -131,6 +127,7 @@ export function RolesMatrix() {
 
     const toggleGroup = (groupName: string) => {
         setExpandedGroup(prev => prev === groupName ? null : groupName);
+        setExpandedSubGroups(new Set()); // Collapse subgroups when main group changes
     };
     
     const toggleSubGroup = (subGroupName: string) => {
