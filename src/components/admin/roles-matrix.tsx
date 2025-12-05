@@ -65,6 +65,25 @@ export function RolesMatrix() {
             });
             setRoles(sortedRoles);
             setAllPermissions(data.permissions);
+            // Initially expand all groups and subgroups
+            const initialExpandedGroups = new Set<string>();
+            const initialExpandedSubGroups = new Set<string>();
+            const setExpanded = (items: any[], level = 0) => {
+                items.forEach(item => {
+                    if (item.subItems && item.subItems.length > 0) {
+                        const groupId = `${item.label}-${level}`;
+                        if (level === 0) {
+                            initialExpandedGroups.add(groupId);
+                        } else {
+                            initialExpandedSubGroups.add(groupId);
+                        }
+                        setExpanded(item.subItems, level + 1);
+                    }
+                });
+            };
+            setExpanded(navConfig);
+            setExpandedGroups(initialExpandedGroups);
+            setExpandedSubGroups(initialExpandedSubGroups);
         } catch (error) {
             console.error("Error fetching data:", error);
             toast({ title: "Error", description: "No se pudieron cargar los roles y permisos.", variant: "destructive" });
@@ -96,39 +115,30 @@ export function RolesMatrix() {
     };
     
     const handlePermissionChange = async (roleId: string, permissionIds: string[], checked: boolean) => {
-        const originalRoles = roles;
+        const originalRoles = [...roles];
         
         // Optimistic UI update
-        setRoles(prevRoles => {
-            return prevRoles.map(role => {
-                if (role.id === roleId) {
-                    const currentPermissions = new Set(role.permissions);
-                    if (checked) {
-                        permissionIds.forEach(p => currentPermissions.add(p));
-                    } else {
-                        permissionIds.forEach(p => currentPermissions.delete(p));
-                    }
-                    return { ...role, permissions: Array.from(currentPermissions) };
+        const updatedRoles = roles.map(role => {
+            if (role.id === roleId) {
+                const currentPermissions = new Set(role.permissions);
+                if (checked) {
+                    permissionIds.forEach(p => currentPermissions.add(p));
+                } else {
+                    permissionIds.forEach(p => currentPermissions.delete(p));
                 }
-                return role;
-            });
+                return { ...role, permissions: Array.from(currentPermissions) };
+            }
+            return role;
         });
+        setRoles(updatedRoles);
 
-        const role = originalRoles.find(r => r.id === roleId);
-        if (!role) return;
-
-        let newPermissions = new Set(role.permissions);
-        if (checked) {
-            permissionIds.forEach(p => newPermissions.add(p));
-        } else {
-            permissionIds.forEach(p => newPermissions.delete(p));
-        }
+        const targetRole = updatedRoles.find(r => r.id === roleId);
+        if (!targetRole) return;
         
-        const result = await updateRolePermissions(roleId, Array.from(newPermissions));
+        const result = await updateRolePermissions(roleId, targetRole.permissions);
         
         if (!result.success) {
             toast({ title: "Error", description: "No se pudieron actualizar los permisos.", variant: "destructive" });
-            // Revert UI on failure
             setRoles(originalRoles);
         }
     };
@@ -232,7 +242,7 @@ export function RolesMatrix() {
 
             return [groupRow, ...childrenRows];
         });
-    }, [roles, expandedGroups, expandedSubGroups, getAllSubPermissions, allPermissionsById]);
+    }, [roles, expandedGroups, expandedSubGroups, getAllSubPermissions, allPermissionsById, toggleGroup, toggleSubGroup]);
 
     return (
         <Card>
