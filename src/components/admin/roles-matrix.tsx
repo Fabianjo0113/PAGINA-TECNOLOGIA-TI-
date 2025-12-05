@@ -18,6 +18,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { navConfig } from '@/lib/nav-config';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 const roleFormSchema = z.object({
   id: z.string().min(1, "El ID es requerido.").regex(/^[a-zA-Z0-9_]+$/, "Solo letras, números y guiones bajos."),
@@ -149,7 +150,11 @@ export function RolesMatrix() {
             const indentClass = `pl-${4 + level * 6}`;
             const isGroup = !!item.subItems && item.subItems.length > 0;
             const groupId = `${item.label}-${level}`;
-            const isExpanded = level === 0 ? expandedGroups.has(groupId) : expandedSubGroups.has(groupId);
+            
+            const isParentGroup = level === 0;
+            const isSubGroup = level === 1;
+
+            const isExpanded = isParentGroup ? expandedGroups.has(groupId) : expandedSubGroups.has(groupId);
 
             const allSubPermissions = isGroup ? getAllSubPermissions(item.subItems) : (item.permissions ? [item.permissions].filter(p => allPermissionsById.has(p)) : []);
             
@@ -158,7 +163,7 @@ export function RolesMatrix() {
                     <TableCell className={`${indentClass} font-medium`}>
                         <div className="flex items-center gap-2">
                              {isGroup && (
-                                <button onClick={() => level === 0 ? toggleGroup(groupId) : toggleSubGroup(groupId)}>
+                                <button onClick={() => isParentGroup ? toggleGroup(groupId) : toggleSubGroup(groupId)}>
                                     {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                                 </button>
                             )}
@@ -166,17 +171,27 @@ export function RolesMatrix() {
                         </div>
                     </TableCell>
                      {roles.map(role => {
-                        const hasAll = allSubPermissions.length > 0 && allSubPermissions.every(id => role.permissions.includes('*') || role.permissions.includes(id));
-                        const hasSome = allSubPermissions.length > 0 && allSubPermissions.some(id => role.permissions.includes('*') || role.permissions.includes(id));
-                        const isIndeterminate = hasSome && !hasAll;
+                        const hasAll = role.id === 'admin' || (allSubPermissions.length > 0 && allSubPermissions.every(id => role.permissions.includes(id)));
+                        const hasSome = allSubPermissions.length > 0 && allSubPermissions.some(id => role.permissions.includes(id));
+                        const isIndeterminate = hasSome && !hasAll && role.id !== 'admin';
+                        const isDisabled = role.id === 'admin' || allSubPermissions.length === 0;
+
                         return (
                             <TableCell key={role.id} className="text-center">
-                                <Checkbox
-                                    checked={hasAll}
-                                    onCheckedChange={(checked) => handlePermissionChange(role.id, allSubPermissions, !!checked)}
-                                    data-state={isIndeterminate ? 'indeterminate' : (hasAll ? 'checked' : 'unchecked')}
-                                    disabled={role.permissions.includes('*') || allSubPermissions.length === 0}
-                                />
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <div>
+                                             <Checkbox
+                                                checked={hasAll}
+                                                onCheckedChange={(checked) => handlePermissionChange(role.id, allSubPermissions, !!checked)}
+                                                data-state={isIndeterminate ? 'indeterminate' : (hasAll ? 'checked' : 'unchecked')}
+                                                disabled={isDisabled}
+                                                aria-label={`Permiso para ${item.label} en rol ${role.name}`}
+                                            />
+                                        </div>
+                                    </TooltipTrigger>
+                                    {isDisabled && role.id === 'admin' && <TooltipContent><p>Acceso total</p></TooltipContent>}
+                                </Tooltip>
                             </TableCell>
                         );
                     })}
