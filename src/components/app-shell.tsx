@@ -152,27 +152,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const hasPermission = useCallback((permissionId: string) => {
     if (!permissionId) return false;
-    // Super admin has all permissions
     return userPermissions.has('*') || userPermissions.has(permissionId);
   }, [userPermissions]);
 
   const filterNavItems = useCallback((items: any[]): any[] => {
-    return items.reduce((acc: any[], item: any) => {
-        // If the item has sub-items, we need to check if the user has access to any of them.
-        if (item.subItems) {
-            const accessibleSubItems = filterNavItems(item.subItems);
-            // If there are accessible sub-items, include the parent item.
-            if (accessibleSubItems.length > 0) {
-                acc.push({ ...item, subItems: accessibleSubItems });
-            }
-        } else if (item.permissions) {
-            // This is a leaf node (a direct link), check its permission.
-            if (hasPermission(item.permissions)) {
+    const filterItems = (itemList: any[]): any[] => {
+        return itemList.reduce((acc: any[], item: any) => {
+            if (item.subItems) {
+                const accessibleSubItems = filterItems(item.subItems);
+                if (accessibleSubItems.length > 0) {
+                    acc.push({ ...item, subItems: accessibleSubItems });
+                }
+            } else if (item.permissions && hasPermission(item.permissions)) {
                 acc.push(item);
             }
-        }
-        return acc;
-    }, []);
+            return acc;
+        }, []);
+    };
+    return filterItems(items);
   }, [hasPermission]);
   
   useEffect(() => {
