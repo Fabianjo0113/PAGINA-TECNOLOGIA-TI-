@@ -22,7 +22,7 @@ export const navConfig = [
                     { href: '/actas/consultar', label: 'Consultar Equipo/Acta', icon: Search, permissions: ['view:actas:consultar'] },
                     { href: '/crear-acta', label: 'Nueva Acta en Blanco', icon: FilePlus, permissions: ['create:acta'] },
                     { href: '/entrega-retiro-equipos', label: 'Acta Entrega/Retiro', icon: PackageOpen, permissions: ['create:acta_entrega_retiro'] },
-                    { href: '/actas-entrega-retiro/historial', label: 'Historial Entregas', icon: List, permissions: ['view:actas_entrega_retiro:historial'] },
+                    { href: '/actas/entrega-retiro/historial', label: 'Historial Entregas', icon: List, permissions: ['view:actas_entrega_retiro:historial'] },
                     { href: '/gestion-actas/informe-tecnico', label: 'Crear Informe Técnico', icon: FilePlus, permissions: ['create:informe_tecnico'] },
                     { href: '/gestion-actas/informe-tecnico/historial', label: 'Historial Informes', icon: List, permissions: ['view:informes_tecnicos:historial'] },
                 ]

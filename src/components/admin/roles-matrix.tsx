@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -21,32 +22,71 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 
 const permissionHierarchy = [
     {
-        name: "Gestión de Operaciones",
-        permissions: [],
+        name: "Gestión y Soporte",
         subGroups: [
-            { name: "Actas y Remisiones", permissions: ["view:actas:historial", "view:actas:consultar", "create:acta", "create:acta_entrega_retiro", "view:actas_entrega_retiro:historial", "create:informe_tecnico", "view:informes_tecnicos:historial", "create:remision", "view:remisiones:historial", "manage:remisiones"] },
-            { name: "Viáticos", permissions: ["create:viatico", "manage:viaticos", "view:viaticos:historial", "manage:viaticos_table"] },
-            { name: "Préstamo de Equipos", permissions: ["create:prestamo_solicitud", "view:prestamos:calendario", "view:prestamos:historial", "manage:prestamos_entrega"] },
+            { 
+                name: "Actas", 
+                permissions: [
+                    "view:actas:historial", "view:actas:consultar", "create:acta", 
+                    "create:acta_entrega_retiro", "view:actas_entrega_retiro:historial", 
+                    "create:informe_tecnico", "view:informes_tecnicos:historial"
+                ] 
+            },
+            { 
+                name: "Remisiones", 
+                permissions: ["create:remision", "view:remisiones:historial", "manage:remisiones"] 
+            },
+            { 
+                name: "Viáticos", 
+                permissions: ["create:viatico", "manage:viaticos", "view:viaticos:historial", "manage:viaticos_table"] 
+            },
+            { 
+                name: "Préstamo de Equipos", 
+                permissions: ["create:prestamo_solicitud", "view:prestamos:calendario", "view:prestamos:historial", "manage:prestamos_entrega"] 
+            },
         ]
     },
     {
-        name: "Inventario y Ventas",
-        permissions: [],
+        name: "Activos y Adquisiciones",
         subGroups: [
-            { name: "Inventario TI", permissions: ["view:inventory", "view:inventory:schedule"] },
-            { name: "e-lab Tienda", permissions: ["view:elab", "manage:products", "view:orders", "manage:reports", "manage:stock_in", "manage:stock_out", "view:stock", "view:inventory_reports"] }
+            { 
+                name: "Inventario TI", 
+                permissions: ["view:inventory", "view:inventory:schedule"] 
+            },
+            { 
+                name: "e-lab Tienda", 
+                permissions: [
+                    "view:elab", "manage:products", "view:orders", "manage:reports", 
+                    "manage:stock_in", "manage:stock_out", "view:stock", "view:inventory_reports"
+                ] 
+            }
         ]
     },
-    { name: "Capacitación y Conocimiento", permissions: ["view:course", "view:tutorials", "view:knowledge_base", "view:documentation", "view:presentations"] },
+    { 
+        name: "Capacitación y Conocimiento", 
+        permissions: ["view:course", "view:tutorials", "view:knowledge_base", "view:documentation", "view:presentations"] 
+    },
     {
         name: "Administración",
-        permissions: [],
         subGroups: [
-            { name: "Encuestas", permissions: ["view:surveys:results", "manage:surveys"] },
-            { name: "Gestión de Personal", permissions: ["manage:users", "manage:personnel", "manage:process_leader", "manage:permissions"] },
+            {
+                 name: "General",
+                 permissions: ["view:dashboard"]
+            },
+            { 
+                name: "Encuestas", 
+                permissions: ["view:surveys", "view:surveys:results", "manage:surveys"] 
+            },
+            { 
+                name: "Gestión de Personal", 
+                permissions: ["manage:users", "manage:personnel", "manage:process_leader", "manage:permissions"] 
+            },
+            {
+                name: "Utilidades",
+                permissions: ["view:telepresencia", "view:directorio_interno", "use:generador_nomenclatura", "view:nomenclatura", "manage:sedes"]
+            }
         ]
     },
-    { name: "Utilidades", permissions: ["view:telepresencia", "view:directorio_interno", "use:generador_nomenclatura", "view:nomenclatura"] }
 ];
 
 
@@ -196,9 +236,9 @@ export function RolesMatrix() {
                                                 {renderGroupPermissions(subGroup.permissions)}
                                             </React.Fragment>
                                         ))
-                                    ) : (
+                                    ) : group.permissions ? (
                                         renderGroupPermissions(group.permissions)
-                                    )}
+                                    ) : null}
                                 </React.Fragment>
                             ))}
                         </TableBody>
