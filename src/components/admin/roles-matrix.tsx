@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
@@ -57,31 +58,29 @@ export function RolesMatrix() {
         setLoading(true);
         try {
             const data = await getRolesAndPermissions();
-            const roleOrder = ['admin', 'lider_proceso', 'financiero', 'tienda_admin', 'coordinador_soporte', 'tecnico', 'usuario', 'telecom_admin', 'insumos_admin'];
+            const roleOrder = ['admin', 'lider_proceso', 'financiero', 'tecnico', 'usuario', 'asistente_administrativo', 'gestor_inventario', 'telecom_admin', 'insumos_admin'];
             const sortedRoles = data.roles.sort((a, b) => {
                 const indexA = roleOrder.indexOf(a.id);
                 const indexB = roleOrder.indexOf(b.id);
-                return (indexA === -1 ? Infinity : indexA) - (indexB === -1 ? Infinity : indexB);
+                if(indexA === -1) return 1;
+                if(indexB === -1) return -1;
+                return indexA - indexB;
             });
             setRoles(sortedRoles);
             setAllPermissions(data.permissions);
-            // Initially expand all groups and subgroups
+            
             const initialExpandedGroups = new Set<string>();
             const initialExpandedSubGroups = new Set<string>();
-            const setExpanded = (items: any[], level = 0) => {
-                items.forEach(item => {
-                    if (item.subItems && item.subItems.length > 0) {
-                        const groupId = `${item.label}-${level}`;
-                        if (level === 0) {
-                            initialExpandedGroups.add(groupId);
-                        } else {
-                            initialExpandedSubGroups.add(groupId);
-                        }
-                        setExpanded(item.subItems, level + 1);
-                    }
-                });
-            };
-            setExpanded(navConfig);
+            navConfig.forEach(item => {
+                if (item.subItems) {
+                    initialExpandedGroups.add(`${item.label}-0`);
+                    item.subItems.forEach(subItem => {
+                         if (subItem.subItems) {
+                            initialExpandedSubGroups.add(`${subItem.label}-1`);
+                         }
+                    })
+                }
+            });
             setExpandedGroups(initialExpandedGroups);
             setExpandedSubGroups(initialExpandedSubGroups);
         } catch (error) {
@@ -115,31 +114,39 @@ export function RolesMatrix() {
     };
     
     const handlePermissionChange = async (roleId: string, permissionIds: string[], checked: boolean) => {
-        const originalRoles = [...roles];
-        
-        // Optimistic UI update
-        const updatedRoles = roles.map(role => {
+        if (roleId === 'admin') return;
+
+        setRoles(prevRoles =>
+          prevRoles.map(role => {
             if (role.id === roleId) {
-                const currentPermissions = new Set(role.permissions);
-                if (checked) {
-                    permissionIds.forEach(p => currentPermissions.add(p));
-                } else {
-                    permissionIds.forEach(p => currentPermissions.delete(p));
-                }
-                return { ...role, permissions: Array.from(currentPermissions) };
+              const currentPermissions = new Set(role.permissions);
+              if (checked) {
+                permissionIds.forEach(p => currentPermissions.add(p));
+              } else {
+                permissionIds.forEach(p => currentPermissions.delete(p));
+              }
+              return { ...role, permissions: Array.from(currentPermissions) };
             }
             return role;
-        });
-        setRoles(updatedRoles);
-
-        const targetRole = updatedRoles.find(r => r.id === roleId);
-        if (!targetRole) return;
+          })
+        );
         
-        const result = await updateRolePermissions(roleId, targetRole.permissions);
+        const targetRole = roles.find(r => r.id === roleId);
+        if (!targetRole) return;
+
+        // The state update is queued, so we need to calculate the new permissions based on the action
+        const currentPermissions = new Set(targetRole.permissions);
+        if (checked) {
+            permissionIds.forEach(p => currentPermissions.add(p));
+        } else {
+            permissionIds.forEach(p => currentPermissions.delete(p));
+        }
+        
+        const result = await updateRolePermissions(roleId, Array.from(currentPermissions));
         
         if (!result.success) {
-            toast({ title: "Error", description: "No se pudieron actualizar los permisos.", variant: "destructive" });
-            setRoles(originalRoles);
+            toast({ title: "Error", description: "No se pudieron actualizar los permisos. Reintentando.", variant: "destructive" });
+            fetchRolesAndPermissions(); // Re-sync with the server on failure
         }
     };
 
@@ -186,7 +193,6 @@ export function RolesMatrix() {
             const groupId = `${item.label}-${level}`;
             const isSubGroup = level > 0;
             const isTopLevelGroup = level === 0;
-
             const isExpanded = isTopLevelGroup ? expandedGroups.has(groupId) : expandedSubGroups.has(groupId);
             
             const allSubPermissions = isGroup ? getAllSubPermissions(item.subItems) : (item.permissions && allPermissionsById.has(item.permissions) ? [item.permissions] : []);
@@ -200,35 +206,40 @@ export function RolesMatrix() {
                                     {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                                 </button>
                             ) : (
-                              <span className={cn(isSubGroup && 'ml-6')}></span>
+                              <span className={cn('inline-block', isSubGroup ? 'w-6' : 'w-0')}></span>
                             )}
                             <span>{item.label}</span>
                         </div>
                     </TableCell>
                      {roles.map(role => {
+                        if (role.id === 'admin') {
+                            return (
+                                <TableCell key={role.id} className="text-center">
+                                    <TooltipProvider>
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <div><Checkbox checked={true} disabled={true}/></div>
+                                            </TooltipTrigger>
+                                            <TooltipContent><p>Acceso total</p></TooltipContent>
+                                        </Tooltip>
+                                    </TooltipProvider>
+                                </TableCell>
+                            );
+                        }
+
                         const hasAll = allSubPermissions.length > 0 && allSubPermissions.every(id => role.permissions.includes(id));
                         const hasSome = allSubPermissions.length > 0 && allSubPermissions.some(id => role.permissions.includes(id));
-                        const isDisabled = role.id === 'admin';
                         const isIndeterminate = hasSome && !hasAll;
 
                         return (
                             <TableCell key={role.id} className="text-center">
-                                <TooltipProvider>
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <div>
-                                                 <Checkbox
-                                                    checked={isDisabled || hasAll}
-                                                    onCheckedChange={(checked) => handlePermissionChange(role.id, allSubPermissions, !!checked)}
-                                                    data-state={isDisabled ? 'checked' : isIndeterminate ? 'indeterminate' : hasAll ? 'checked' : 'unchecked'}
-                                                    disabled={isDisabled || !allSubPermissions.length}
-                                                    aria-label={`Permiso para ${item.label} en rol ${role.name}`}
-                                                />
-                                            </div>
-                                        </TooltipTrigger>
-                                        {isDisabled && <TooltipContent><p>Acceso total</p></TooltipContent>}
-                                    </Tooltip>
-                                </TooltipProvider>
+                                <Checkbox
+                                    checked={hasAll}
+                                    onCheckedChange={(checked) => handlePermissionChange(role.id, allSubPermissions, !!checked)}
+                                    data-state={isIndeterminate ? 'indeterminate' : hasAll ? 'checked' : 'unchecked'}
+                                    disabled={!allSubPermissions.length}
+                                    aria-label={`Permiso para ${item.label} en rol ${role.name}`}
+                                />
                             </TableCell>
                         );
                     })}
@@ -242,7 +253,7 @@ export function RolesMatrix() {
 
             return [groupRow, ...childrenRows];
         });
-    }, [roles, expandedGroups, expandedSubGroups, getAllSubPermissions, allPermissionsById, toggleGroup, toggleSubGroup]);
+    }, [roles, expandedGroups, expandedSubGroups, getAllSubPermissions, allPermissionsById, toggleGroup, toggleSubGroup, handlePermissionChange]);
 
     return (
         <Card>
@@ -262,9 +273,9 @@ export function RolesMatrix() {
                             <TableRow>
                                 <TableHead className="w-[350px]">Módulo / Permiso</TableHead>
                                 {roles.map(role => (
-                                    <TableHead key={role.id} className="text-center">
+                                    <TableHead key={role.id} className="text-center capitalize">
                                         <div className="flex items-center justify-center gap-2">
-                                            {role.name}
+                                            {role.name.replace(/_/g, ' ')}
                                             <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => openRoleDialog(role)}>
                                                 <Settings className="h-4 w-4" />
                                             </Button>
