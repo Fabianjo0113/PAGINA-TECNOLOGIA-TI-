@@ -17,4 +17,4 @@ export * from './suppliers';
 export * from './surveys';
 export * from './telepresencia';
 export * from './tutorials';
-export
+export * from './users';
