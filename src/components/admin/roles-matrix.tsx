@@ -1,4 +1,5 @@
 
+      
 "use client";
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -19,75 +20,41 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
-
 const permissionHierarchy = [
     {
-        name: "Gestión y Soporte",
+        name: "Inicio",
+        permissions: ["view:dashboard"]
+    },
+    {
+        name: "Gestión de Operaciones",
         subGroups: [
-            { 
-                name: "Actas", 
-                permissions: [
-                    "view:actas:historial", "view:actas:consultar", "create:acta", 
-                    "create:acta_entrega_retiro", "view:actas_entrega_retiro:historial", 
-                    "create:informe_tecnico", "view:informes_tecnicos:historial"
-                ] 
-            },
-            { 
-                name: "Remisiones", 
-                permissions: ["create:remision", "view:remisiones:historial", "manage:remisiones"] 
-            },
-            { 
-                name: "Viáticos", 
-                permissions: ["create:viatico", "manage:viaticos", "view:viaticos:historial", "manage:viaticos_table"] 
-            },
-            { 
-                name: "Préstamo de Equipos", 
-                permissions: ["create:prestamo_solicitud", "view:prestamos:calendario", "view:prestamos:historial", "manage:prestamos_entrega"] 
-            },
+            { name: "Actas y Remisiones", permissions: ["view:actas:historial", "create:acta", "create:acta_entrega_retiro", "view:actas_entrega_retiro:historial", "create:remision", "view:remisiones:historial", "manage:remisiones", "create:informe_tecnico", "view:informes_tecnicos:historial"] },
+            { name: "Viáticos", permissions: ["create:viatico", "manage:viaticos", "view:viaticos:historial", "manage:viaticos_table"] },
+            { name: "Préstamo de Equipos", permissions: ["create:prestamo_solicitud", "view:prestamos:calendario", "view:prestamos:historial", "manage:prestamos_entrega"] },
+            { name: "Inventario TI", permissions: ["view:inventory", "view:inventory:schedule"] }
         ]
     },
     {
-        name: "Activos y Adquisiciones",
+        name: "Inventario y Ventas",
         subGroups: [
-            { 
-                name: "Inventario TI", 
-                permissions: ["view:inventory", "view:inventory:schedule"] 
-            },
-            { 
-                name: "e-lab Tienda", 
-                permissions: [
-                    "view:elab", "manage:products", "view:orders", "manage:reports", 
-                    "manage:stock_in", "manage:stock_out", "view:stock", "view:inventory_reports"
-                ] 
-            }
+            { name: "Portal de Ventas (e-lab)", permissions: ["view:elab", "manage:products", "view:orders", "manage:reports"] },
+            { name: "Gestión de Inventario", permissions: ["manage:stock_in", "manage:stock_out", "view:stock", "view:inventory_reports"] }
         ]
-    },
-     {
-        name: "Capacitación y Conocimiento",
-        permissions: ["view:course", "view:tutorials", "view:knowledge_base", "view:documentation", "view:presentations"] 
     },
     {
         name: "Administración",
-        subGroups: [
-            {
-                 name: "General",
-                 permissions: ["view:dashboard"]
-            },
-            { 
-                name: "Encuestas", 
-                permissions: ["view:surveys", "view:surveys:results", "manage:surveys"] 
-            },
-            { 
-                name: "Gestión de Personal", 
-                permissions: ["manage:users", "manage:personnel", "manage:process_leader", "manage:permissions"] 
-            },
-            {
-                name: "Utilidades",
-                permissions: ["view:telepresencia", "view:directorio_interno", "use:generador_nomenclatura", "view:nomenclatura", "manage:sedes"]
-            }
-        ]
+        permissions: ["manage:users", "manage:personnel", "manage:process_leader", "manage:permissions", "manage:sedes"]
     },
+    {
+        name: "Capacitación y Conocimiento",
+        permissions: ["view:course", "view:tutorials", "view:knowledge_base", "view:documentation", "view:presentations"]
+    },
+    {
+        name: "Utilidades",
+        permissions: ["view:telepresencia", "view:directorio_interno", "use:generador_nomenclatura", "view:nomenclatura"]
+    }
 ];
+
 
 const roleFormSchema = z.object({
   id: z.string().min(3, "El ID debe tener al menos 3 caracteres.").regex(/^[a-z_]+$/, "Solo letras minúsculas y guiones bajos."),
@@ -105,6 +72,7 @@ export function RolesMatrix() {
     
     const [isRoleFormOpen, setIsRoleFormOpen] = useState(false);
     const [editingRole, setEditingRole] = useState<RoleData | null>(null);
+    const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set(['Gestión de Operaciones', 'Inventario y Ventas']));
 
     const form = useForm<RoleFormValues>();
 
@@ -125,6 +93,18 @@ export function RolesMatrix() {
     useEffect(() => {
         fetchRolesAndPermissions();
     }, []);
+
+    const toggleGroup = (groupName: string) => {
+        setExpandedGroups(prev => {
+            const newSet = new Set(prev);
+            if (newSet.has(groupName)) {
+                newSet.delete(groupName);
+            } else {
+                newSet.add(groupName);
+            }
+            return newSet;
+        });
+    };
 
     const handlePermissionChange = async (roleId: string, permissionId: string, checked: boolean) => {
         const role = roles.find(r => r.id === roleId);
@@ -169,40 +149,57 @@ export function RolesMatrix() {
 
     const permissionsById = useMemo(() => new Map(permissions.map(p => [p.id, p])), [permissions]);
 
-    const renderGroupPermissions = (permissionIds: string[], groupName: string) => {
-      const allInGroupSelected = permissionIds.every(id => roles.every(r => r.permissions.includes(id) || r.permissions.includes('*')));
+    const handleGroupPermissionChange = async (permissionIds: string[], checked: boolean, roleId: string) => {
+        const role = roles.find(r => r.id === roleId);
+        if (!role) return;
 
-      return (
-        <AccordionItem value={groupName}>
-            <AccordionTrigger className="font-medium hover:no-underline px-4 py-2 bg-muted/30">
-                {groupName}
-            </AccordionTrigger>
-            <AccordionContent className="p-0">
-                <Table>
-                    <TableBody>
-                        {permissionIds.map(permissionId => {
-                            const permission = permissionsById.get(permissionId);
-                            if (!permission) return null;
-                            return (
-                                <TableRow key={permissionId}>
-                                    <TableCell className="w-[350px] pl-8 text-muted-foreground text-xs">{permission.name}</TableCell>
-                                    {roles.map(role => (
-                                    <TableCell key={role.id} className="text-center">
-                                        <Checkbox
-                                        checked={role.permissions.includes(permission.id) || role.permissions.includes('*')}
-                                        disabled={role.permissions.includes('*')}
-                                        onCheckedChange={(checked) => handlePermissionChange(role.id, permission.id, !!checked)}
-                                        />
-                                    </TableCell>
-                                    ))}
-                                </TableRow>
-                            );
-                        })}
-                    </TableBody>
-                </Table>
-            </AccordionContent>
-        </AccordionItem>
-      );
+        let newPermissions = new Set(role.permissions);
+        if (checked) {
+            permissionIds.forEach(p => newPermissions.add(p));
+        } else {
+            permissionIds.forEach(p => newPermissions.delete(p));
+        }
+        
+        const result = await updateRolePermissions(roleId, Array.from(newPermissions));
+        if (result.success) {
+            toast({ title: "Permisos de grupo actualizados", duration: 2000 });
+            await fetchRolesAndPermissions();
+        } else {
+            toast({ title: "Error", description: "No se pudieron actualizar los permisos.", variant: "destructive" });
+        }
+    };
+    
+    const renderRow = (name: string, permissionIds: string[], isSubItem = false, isGroupHeader = false) => {
+        const allPermissionsInGroup = permissionIds.flatMap(id => permissionsById.get(id) ? [permissionsById.get(id)] : []);
+        
+        return (
+            <TableRow key={name}>
+                <TableCell className={isSubItem ? 'pl-10' : 'font-semibold'}>
+                    {isGroupHeader ? (
+                        <button onClick={() => toggleGroup(name)} className="flex items-center gap-1">
+                            {expandedGroups.has(name) ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                            {name}
+                        </button>
+                    ) : name}
+                </TableCell>
+                {roles.map(role => {
+                    const hasAll = permissionIds.every(id => role.permissions.includes(id) || role.permissions.includes('*'));
+                    const hasSome = permissionIds.some(id => role.permissions.includes(id) || role.permissions.includes('*'));
+                    const isIndeterminate = hasSome && !hasAll;
+
+                    return (
+                        <TableCell key={role.id} className="text-center">
+                            <Checkbox
+                                checked={hasAll}
+                                onCheckedChange={(checked) => handleGroupPermissionChange(permissionIds, !!checked, role.id)}
+                                aria-label={`Permisos para ${name} en rol ${role.name}`}
+                                data-state={isIndeterminate ? 'indeterminate' : (hasAll ? 'checked' : 'unchecked')}
+                            />
+                        </TableCell>
+                    );
+                })}
+            </TableRow>
+        );
     };
 
     return (
@@ -210,7 +207,7 @@ export function RolesMatrix() {
             <CardHeader className="flex flex-row items-center justify-between">
                 <div>
                   <CardTitle>Matriz de Permisos</CardTitle>
-                  <CardDescription>Gestiona el acceso por roles. Los cambios se guardan automáticamente.</CardDescription>
+                  <CardDescription>Gestiona el acceso por roles a los módulos de la aplicación.</CardDescription>
                 </div>
                 <Button onClick={() => openRoleDialog(null)}><PlusCircle className="mr-2 h-4 w-4"/>Crear Rol</Button>
             </CardHeader>
@@ -221,7 +218,7 @@ export function RolesMatrix() {
                     <Table className="min-w-[1200px]">
                         <TableHeader>
                             <TableRow>
-                                <TableHead className="w-[350px]">Módulo / Permiso</TableHead>
+                                <TableHead className="w-[350px]">Módulo / Aplicación</TableHead>
                                 {roles.map(role => (
                                     <TableHead key={role.id} className="text-center">
                                         <div className="flex items-center justify-center gap-2">
@@ -235,30 +232,12 @@ export function RolesMatrix() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                           <Accordion type="multiple" className="w-full">
-                                {permissionHierarchy.map((group) => (
-                                    <React.Fragment key={group.name}>
-                                        <TableRow className="bg-muted/50 hover:bg-muted/50">
-                                            <TableCell colSpan={roles.length + 1} className="font-semibold text-base">{group.name}</TableCell>
-                                        </TableRow>
-                                        {group.subGroups ? (
-                                            group.subGroups.map(subGroup => (
-                                                <TableRow key={subGroup.name} className="border-none">
-                                                    <TableCell colSpan={roles.length + 1} className="p-0">
-                                                      {renderGroupPermissions(subGroup.permissions, subGroup.name)}
-                                                    </TableCell>
-                                                </TableRow>
-                                            ))
-                                        ) : group.permissions ? (
-                                            <TableRow className="border-none">
-                                                <TableCell colSpan={roles.length + 1} className="p-0">
-                                                    {renderGroupPermissions(group.permissions, group.name)}
-                                                </TableCell>
-                                            </TableRow>
-                                        ) : null}
-                                    </React.Fragment>
-                                ))}
-                            </Accordion>
+                            {permissionHierarchy.map((group) => (
+                                <React.Fragment key={group.name}>
+                                    {renderRow(group.name, group.subGroups?.flatMap(sg => sg.permissions) || group.permissions || [], false, !!group.subGroups)}
+                                    {expandedGroups.has(group.name) && group.subGroups?.map(subGroup => renderRow(subGroup.name, subGroup.permissions, true))}
+                                </React.Fragment>
+                            ))}
                         </TableBody>
                     </Table>
                 )}
@@ -294,3 +273,6 @@ export function RolesMatrix() {
         </Card>
     );
 }
+
+
+    
