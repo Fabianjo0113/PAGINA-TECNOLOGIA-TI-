@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useEffect, useState } from 'react';
@@ -12,7 +11,7 @@ import Link from 'next/link';
 import { UserPlus, Shield } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { SignupForm } from '@/app/(auth)/signup/page';
-import PermisosPage from '@/app/admin/permisos/page';
+import RolesManagementPage from '@/app/admin/roles/page';
 
 export default function AdminUsersPage() {
     const [users, setUsers] = useState<UserProfileData[]>([]);
@@ -50,7 +49,7 @@ export default function AdminUsersPage() {
                     </DialogTrigger>
                     <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col">
                         <div className="flex-grow overflow-y-auto pr-4 -mr-4">
-                           <PermisosPage />
+                           <RolesManagementPage />
                         </div>
                     </DialogContent>
                  </Dialog>
