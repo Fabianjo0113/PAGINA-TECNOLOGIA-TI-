@@ -27,6 +27,7 @@ import { Search } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Combobox } from '@/components/ui/combobox';
+import type { UserProfileData } from '@/lib/schema';
 
 export default function PlantaPersonalPage() {
     const [personal, setPersonal] = useState<(PlantaPersonalData & { id: string })[]>([]);
