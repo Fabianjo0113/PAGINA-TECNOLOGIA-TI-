@@ -79,7 +79,7 @@ export default function AdminUsersPage() {
                     </DialogContent>
                 </Dialog>
             </PageHeader>
-            {loading ? <UsersTableLoading /> : <UsersTable users={users} />}
+            {loading ? <UsersTableLoading /> : <UsersTable users={users} onUserUpdate={fetchUsers} />}
         </div>
     );
 }

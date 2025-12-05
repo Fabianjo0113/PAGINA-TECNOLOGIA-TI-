@@ -28,9 +28,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { ProfileDialog } from '@/components/profile-dialog';
 import Link from 'next/link';
+import { UserRoleForm } from './user-role-form';
 
 
 const getInitials = (name: string | null | undefined) => {
@@ -40,12 +41,14 @@ const getInitials = (name: string | null | undefined) => {
 
 interface UsersTableProps {
     users: UserProfileData[];
+    onUserUpdate: () => void;
 }
 
-export function UsersTable({ users: initialUsers }: UsersTableProps) {
+export function UsersTable({ users: initialUsers, onUserUpdate }: UsersTableProps) {
     const [users, setUsers] = useState<UserProfileData[]>(initialUsers);
     const [userToDelete, setUserToDelete] = useState<UserProfileData | null>(null);
     const [userToView, setUserToView] = useState<UserProfileData | null>(null);
+    const [userToEdit, setUserToEdit] = useState<UserProfileData | null>(null);
     const { toast } = useToast();
 
     useEffect(() => {
@@ -57,7 +60,7 @@ export function UsersTable({ users: initialUsers }: UsersTableProps) {
         const result = await deleteUserProfile(userToDelete.id!);
         if (result.success) {
             toast({ title: "Usuario Eliminado", description: `El usuario ${userToDelete.displayName} ha sido eliminado.` });
-            setUsers(prevUsers => prevUsers.filter(u => u.id !== userToDelete.id));
+            onUserUpdate();
         } else {
             toast({ title: "Error", description: result.error || "No se pudo eliminar el usuario.", variant: "destructive" });
         }
@@ -93,7 +96,11 @@ export function UsersTable({ users: initialUsers }: UsersTableProps) {
                                     <TableCell>{user.email}</TableCell>
                                     <TableCell>{user.cargo || 'No especificado'}</TableCell>
                                     <TableCell>
-                                        <Badge variant="secondary" className="capitalize">{user.role?.replace(/_/g, ' ') || 'Sin rol'}</Badge>
+                                        <div className="flex flex-wrap gap-1">
+                                            {(Array.isArray(user.role) ? user.role : [user.role]).map(role => (
+                                                 <Badge key={role} variant="secondary" className="capitalize">{role?.replace(/_/g, ' ') || 'Sin rol'}</Badge>
+                                            ))}
+                                        </div>
                                     </TableCell>
                                     <TableCell className="text-right">
                                         <DropdownMenu>
@@ -107,11 +114,9 @@ export function UsersTable({ users: initialUsers }: UsersTableProps) {
                                                 <DropdownMenuItem onSelect={() => setUserToView(user)}>
                                                     <Eye className="mr-2 h-4 w-4" /> Ver Perfil
                                                 </DropdownMenuItem>
-                                                <DropdownMenuItem asChild>
-                                                    <Link href={`/admin/users/${user.id}/edit`}>
-                                                        <Pencil className="mr-2 h-4 w-4"/>
-                                                        Editar Permisos
-                                                    </Link>
+                                                <DropdownMenuItem onSelect={() => setUserToEdit(user)}>
+                                                    <Pencil className="mr-2 h-4 w-4"/>
+                                                    Editar Roles
                                                 </DropdownMenuItem>
                                                 <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setUserToDelete(user)}>
                                                     <Trash2 className="mr-2 h-4 w-4" /> Eliminar
@@ -128,7 +133,25 @@ export function UsersTable({ users: initialUsers }: UsersTableProps) {
 
             <Dialog open={!!userToView} onOpenChange={(isOpen) => !isOpen && setUserToView(null)}>
                 <DialogContent className="max-w-4xl">
-                    {userToView && <ProfileDialog user={userToView} onClose={() => setUserToView(null)} />}
+                    {userToView && <ProfileDialog user={userToView} onClose={() => { setUserToView(null); onUserUpdate(); }} />}
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={!!userToEdit} onOpenChange={(isOpen) => !isOpen && setUserToEdit(null)}>
+                <DialogContent>
+                     <DialogHeader>
+                        <DialogTitle>Editar Roles de: {userToEdit?.displayName}</DialogTitle>
+                        <DialogDescription>Asigna uno o más roles para definir los permisos del usuario.</DialogDescription>
+                    </DialogHeader>
+                    {userToEdit && (
+                        <UserRoleForm 
+                            user={userToEdit} 
+                            onSuccess={() => {
+                                setUserToEdit(null);
+                                onUserUpdate();
+                            }}
+                        />
+                    )}
                 </DialogContent>
             </Dialog>
 
