@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
@@ -56,17 +55,23 @@ export function RolesMatrix() {
 
     const fetchRolesAndPermissions = useCallback(async () => {
         setLoading(true);
-        const data = await getRolesAndPermissions();
-        const roleOrder = ['admin', 'lider_proceso', 'financiero', 'tienda_admin', 'coordinador_soporte', 'tecnico', 'usuario', 'telecom_admin', 'insumos_admin'];
-        const sortedRoles = data.roles.sort((a, b) => {
-            const indexA = roleOrder.indexOf(a.id);
-            const indexB = roleOrder.indexOf(b.id);
-            return (indexA === -1 ? Infinity : indexA) - (indexB === -1 ? Infinity : indexB);
-        });
-        setRoles(sortedRoles);
-        setAllPermissions(data.permissions);
-        setLoading(false);
-    }, []);
+        try {
+            const data = await getRolesAndPermissions();
+            const roleOrder = ['admin', 'lider_proceso', 'financiero', 'tienda_admin', 'coordinador_soporte', 'tecnico', 'usuario', 'telecom_admin', 'insumos_admin'];
+            const sortedRoles = data.roles.sort((a, b) => {
+                const indexA = roleOrder.indexOf(a.id);
+                const indexB = roleOrder.indexOf(b.id);
+                return (indexA === -1 ? Infinity : indexA) - (indexB === -1 ? Infinity : indexB);
+            });
+            setRoles(sortedRoles);
+            setAllPermissions(data.permissions);
+        } catch (error) {
+            console.error("Error fetching data:", error);
+            toast({ title: "Error", description: "No se pudieron cargar los roles y permisos.", variant: "destructive" });
+        } finally {
+            setLoading(false);
+        }
+    }, [toast]);
 
     useEffect(() => {
         fetchRolesAndPermissions();
@@ -125,9 +130,6 @@ export function RolesMatrix() {
             toast({ title: "Error", description: "No se pudieron actualizar los permisos.", variant: "destructive" });
             // Revert UI on failure
             setRoles(originalRoles);
-        } else {
-            // Optionally, you can add a subtle success toast, but the UI has already updated.
-            // toast({ title: "Permisos actualizados", duration: 1500 });
         }
     };
 
@@ -148,13 +150,13 @@ export function RolesMatrix() {
     
     const openRoleDialog = (role: RoleData | null) => {
         setEditingRole(role);
-        form.reset(role || { id: '', name: '', description: '' });
+        form.reset(role ? { id: role.id, name: role.name, description: role.description } : { id: '', name: '', description: '' });
         setIsRoleFormOpen(true);
     };
 
     const allPermissionsById = useMemo(() => new Map(allPermissions.map(p => [p.id, p])), [allPermissions]);
     
-    const getAllSubPermissions = (items: any[]): string[] => {
+    const getAllSubPermissions = useCallback((items: any[]): string[] => {
         let permissions: string[] = [];
         for (const item of items) {
             if (item.permissions && allPermissionsById.has(item.permissions)) {
@@ -165,9 +167,9 @@ export function RolesMatrix() {
             }
         }
         return permissions;
-    };
+    }, [allPermissionsById]);
 
-    const renderRows = (items: any[], level = 0): React.ReactNode[] => {
+    const renderRows = useCallback((items: any[], level = 0): React.ReactNode[] => {
         return items.flatMap(item => {
             const indentClass = `pl-${4 + level * 6}`;
             const isGroup = !!item.subItems && item.subItems.length > 0;
@@ -183,19 +185,21 @@ export function RolesMatrix() {
                 <TableRow key={groupId} className="hover:bg-muted/30 text-sm">
                     <TableCell className={`${indentClass} font-medium`}>
                         <div className="flex items-center gap-2">
-                             {isGroup && (
+                             {isGroup ? (
                                 <button onClick={() => isTopLevelGroup ? toggleGroup(groupId) : toggleSubGroup(groupId)}>
                                     {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                                 </button>
+                            ) : (
+                              <span className={cn(isSubGroup && 'ml-6')}></span>
                             )}
-                            <span className={cn(!isGroup && (isSubGroup ? 'ml-6' : 'ml-0'))}>{item.label}</span>
+                            <span>{item.label}</span>
                         </div>
                     </TableCell>
                      {roles.map(role => {
                         const hasAll = allSubPermissions.length > 0 && allSubPermissions.every(id => role.permissions.includes(id));
                         const hasSome = allSubPermissions.length > 0 && allSubPermissions.some(id => role.permissions.includes(id));
                         const isDisabled = role.id === 'admin';
-                        const isIndeterminate = hasSome && !hasAll && !isDisabled;
+                        const isIndeterminate = hasSome && !hasAll;
 
                         return (
                             <TableCell key={role.id} className="text-center">
@@ -206,8 +210,8 @@ export function RolesMatrix() {
                                                  <Checkbox
                                                     checked={isDisabled || hasAll}
                                                     onCheckedChange={(checked) => handlePermissionChange(role.id, allSubPermissions, !!checked)}
-                                                    data-state={isIndeterminate ? 'indeterminate' : (hasAll || isDisabled ? 'checked' : 'unchecked')}
-                                                    disabled={isDisabled}
+                                                    data-state={isDisabled ? 'checked' : isIndeterminate ? 'indeterminate' : hasAll ? 'checked' : 'unchecked'}
+                                                    disabled={isDisabled || !allSubPermissions.length}
                                                     aria-label={`Permiso para ${item.label} en rol ${role.name}`}
                                                 />
                                             </div>
@@ -228,7 +232,7 @@ export function RolesMatrix() {
 
             return [groupRow, ...childrenRows];
         });
-    };
+    }, [roles, expandedGroups, expandedSubGroups, getAllSubPermissions, allPermissionsById]);
 
     return (
         <Card>
