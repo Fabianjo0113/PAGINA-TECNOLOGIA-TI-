@@ -31,7 +31,6 @@ type RoleFormValues = z.infer<typeof roleFormSchema>;
 
 export function RolesMatrix() {
     const [roles, setRoles] = useState<RoleData[]>([]);
-    const [editedRoles, setEditedRoles] = useState<RoleData[]>([]);
     const [allPermissions, setAllPermissions] = useState<Permission[]>([]);
     const [loading, setLoading] = useState(true);
     const [isEditMode, setIsEditMode] = useState(false);
@@ -39,7 +38,6 @@ export function RolesMatrix() {
     const { toast } = useToast();
     
     const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
-
     const [isRoleFormOpen, setIsRoleFormOpen] = useState(false);
     const [editingRole, setEditingRole] = useState<RoleData | null>(null);
 
@@ -53,8 +51,10 @@ export function RolesMatrix() {
     useEffect(() => {
         if (!isRoleFormOpen) {
             form.reset({ id: '', name: '', description: '' });
+        } else if (editingRole) {
+            form.reset({ id: editingRole.id, name: editingRole.name, description: editingRole.description });
         }
-    }, [isRoleFormOpen, form]);
+    }, [isRoleFormOpen, editingRole, form]);
     
     useEffect(() => {
       if (isRoleFormOpen && !editingRole && watchedName) {
@@ -64,7 +64,6 @@ export function RolesMatrix() {
         }
       }
     }, [watchedName, editingRole, isRoleFormOpen, form]);
-
 
     const fetchRolesAndPermissions = useCallback(async () => {
         setLoading(true);
@@ -80,7 +79,6 @@ export function RolesMatrix() {
                 return indexA - indexB;
             });
             setRoles(sortedRoles);
-            setEditedRoles(JSON.parse(JSON.stringify(sortedRoles))); // Deep copy for editing
             setAllPermissions(data.permissions);
             
             const initialExpanded = new Set<string>();
@@ -95,7 +93,6 @@ export function RolesMatrix() {
             };
             expandAll(navConfig);
             setExpandedGroups(initialExpanded);
-
         } catch (error) {
             console.error("Error fetching data:", error);
             toast({ title: "Error", description: "No se pudieron cargar los roles y permisos.", variant: "destructive" });
@@ -116,41 +113,34 @@ export function RolesMatrix() {
             return newSet;
         });
     };
-    
-    const handlePermissionChange = useCallback((roleId: string, permissionIds: string[], checked: boolean) => {
-        setEditedRoles(currentRoles => 
+
+    const handlePermissionChange = (roleId: string, permissionId: string, checked: boolean) => {
+        setRoles(currentRoles => 
             currentRoles.map(role => {
                 if (role.id === roleId) {
                     const currentPermissions = new Set(role.permissions);
                     if (checked) {
-                        permissionIds.forEach(pId => currentPermissions.add(pId));
+                        currentPermissions.add(permissionId);
                     } else {
-                        permissionIds.forEach(pId => currentPermissions.delete(pId));
+                        currentPermissions.delete(permissionId);
                     }
                     return { ...role, permissions: Array.from(currentPermissions) };
                 }
                 return role;
             })
         );
-    }, []);
-
+    };
 
     const handleSaveChanges = async () => {
         setIsSaving(true);
         try {
-            const promises = editedRoles.map(role => 
+            const promises = roles.map(role => 
                 updateRolePermissions(role.id, role.permissions)
             );
-            const results = await Promise.all(promises);
-
-            const failed = results.filter(r => !r.success);
-            if (failed.length > 0) {
-                toast({ title: "Error", description: "Algunos permisos no se pudieron guardar.", variant: "destructive" });
-            } else {
-                toast({ title: "¡Éxito!", description: "Todos los permisos se han guardado correctamente." });
-            }
-            await fetchRolesAndPermissions();
+            await Promise.all(promises);
+            toast({ title: "¡Éxito!", description: "Todos los permisos se han guardado correctamente." });
             setIsEditMode(false);
+            await fetchRolesAndPermissions(); // Re-fetch to confirm server state
         } catch (e) {
              toast({ title: "Error", description: "Ocurrió un error inesperado al guardar.", variant: "destructive" });
         } finally {
@@ -159,10 +149,9 @@ export function RolesMatrix() {
     };
 
     const handleCancelEdit = () => {
-        setEditedRoles(JSON.parse(JSON.stringify(roles)));
+        fetchRolesAndPermissions(); // Re-fetch to discard local changes
         setIsEditMode(false);
     };
-
 
     const handleRoleFormSubmit = async (data: RoleFormValues) => {
         const result = editingRole
@@ -181,79 +170,46 @@ export function RolesMatrix() {
     
     const openRoleDialog = (role: RoleData | null) => {
         setEditingRole(role);
-        form.reset(role ? { id: role.id, name: role.name, description: role.description } : { id: '', name: '', description: '' });
         setIsRoleFormOpen(true);
     };
 
-    const allPermissionsById = useMemo(() => new Map(allPermissions.map(p => [p.id, p])), [allPermissions]);
-    
-    const getAllSubPermissions = useCallback((items: any[]): string[] => {
-        let permissions: string[] = [];
-        for (const item of items) {
-            if (item.permissions && allPermissionsById.has(item.permissions)) {
-                 permissions.push(item.permissions);
-            }
-            if (item.subItems) {
-                permissions = [...permissions, ...getAllSubPermissions(item.subItems)];
-            }
-        }
-        return permissions;
-    }, [allPermissionsById]);
-
-     const renderRows = useCallback((items: any[], level = 0): React.ReactNode[] => {
-        const currentRoles = isEditMode ? editedRoles : roles;
-
+    const renderRows = (items: any[], level = 0) => {
         return items.flatMap(item => {
-            const indentClass = `pl-${4 + level * 4}`;
-            const isGroup = !!item.subItems && item.subItems.length > 0;
-            const groupId = `${item.label}-${level}`;
+            const isGroup = item.subItems && item.subItems.length > 0;
+            const groupId = item.label + level;
             const isExpanded = expandedGroups.has(groupId);
             
-            const allSubPermissions = isGroup ? getAllSubPermissions(item.subItems) : (item.permissions && allPermissionsById.has(item.permissions) ? [item.permissions] : []);
-            
-            const groupRow = (
-                <TableRow key={groupId} className="hover:bg-muted/30 text-sm">
-                    <TableCell className={cn(indentClass, "font-medium")}>
-                        <div className="flex items-center gap-2">
-                             {isGroup ? (
+            const row = (
+                <TableRow key={groupId}>
+                    <TableCell style={{ paddingLeft: `${1 + level * 1.5}rem` }} className="font-medium">
+                        <div className="flex items-center gap-1">
+                            {isGroup && (
                                 <button onClick={() => toggleGroup(groupId)} className="p-1 -ml-1">
                                     {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                                 </button>
-                            ) : (
-                              <span className="inline-block w-6"></span>
                             )}
-                            <span>{item.label}</span>
+                            <span className={cn(!isGroup && 'ml-6')}>{item.label}</span>
                         </div>
                     </TableCell>
-                     {currentRoles.map(role => {
-                        const hasAll = allSubPermissions.length > 0 && allSubPermissions.every(id => role.permissions.includes(id));
-                        const hasSome = allSubPermissions.length > 0 && allSubPermissions.some(id => role.permissions.includes(id));
-                        const isIndeterminate = hasSome && !hasAll;
-                        
-                        return (
-                            <TableCell key={role.id} className="text-center">
+                    {roles.map(role => (
+                        <TableCell key={role.id} className="text-center">
+                            {item.permissions ? (
                                 <Checkbox
-                                    checked={hasAll}
-                                    onCheckedChange={(checked) => handlePermissionChange(role.id, allSubPermissions, !!checked)}
-                                    data-state={isIndeterminate ? 'indeterminate' : (hasAll ? 'checked' : 'unchecked')}
-                                    disabled={!isEditMode || allSubPermissions.length === 0}
-                                    aria-label={`Permiso para ${item.label} en rol ${role.name}`}
+                                    checked={role.permissions.includes(item.permissions)}
+                                    onCheckedChange={(checked) => handlePermissionChange(role.id, item.permissions, !!checked)}
+                                    disabled={!isEditMode}
                                 />
-                            </TableCell>
-                        );
-                    })}
+                            ) : null}
+                        </TableCell>
+                    ))}
                 </TableRow>
             );
 
-            let childrenRows: React.ReactNode[] = [];
-            if (isGroup && isExpanded) {
-                childrenRows = renderRows(item.subItems, level + 1);
-            }
+            const childrenRows = isGroup && isExpanded ? renderRows(item.subItems, level + 1) : [];
 
-            return [groupRow, ...childrenRows];
+            return [row, ...childrenRows];
         });
-    }, [isEditMode, roles, editedRoles, expandedGroups, toggleGroup, handlePermissionChange, getAllSubPermissions, allPermissionsById]);
-
+    };
 
     return (
         <Card>
@@ -347,5 +303,3 @@ export function RolesMatrix() {
         </Card>
     );
 }
-
-    
