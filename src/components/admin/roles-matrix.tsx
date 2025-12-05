@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -103,7 +102,7 @@ export function RolesMatrix() {
     
     const [isRoleFormOpen, setIsRoleFormOpen] = useState(false);
     const [editingRole, setEditingRole] = useState<RoleData | null>(null);
-    const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set(['Gestión de Operaciones', 'Inventario y Ventas', 'Administración']));
+    const [expandedGroup, setExpandedGroup] = useState<string | null>('Gestión de Operaciones');
 
     const form = useForm<RoleFormValues>();
 
@@ -126,15 +125,7 @@ export function RolesMatrix() {
     }, []);
 
     const toggleGroup = (groupName: string) => {
-        setExpandedGroups(prev => {
-            const newSet = new Set(prev);
-            if (newSet.has(groupName)) {
-                newSet.delete(groupName);
-            } else {
-                newSet.add(groupName);
-            }
-            return newSet;
-        });
+        setExpandedGroup(prev => prev === groupName ? null : groupName);
     };
 
     const handlePermissionChange = async (roleId: string, permissionId: string, checked: boolean) => {
@@ -200,12 +191,12 @@ export function RolesMatrix() {
         }
     };
     
-    const renderPermissionRow = (permissionId: string) => {
+    const renderPermissionRow = (permissionId: string, indentClass: string) => {
         const permission = permissionsById.get(permissionId);
         if (!permission) return null;
         return (
             <TableRow key={permissionId} className="hover:bg-muted/30">
-                <TableCell className="pl-16 text-sm">{permission.name}</TableCell>
+                <TableCell className={indentClass}>{permission.name}</TableCell>
                 {roles.map(role => (
                     <TableCell key={role.id} className="text-center">
                         <Checkbox
@@ -219,18 +210,15 @@ export function RolesMatrix() {
         );
     };
 
-    const renderGroupRow = (name: string, permissionIds: string[], isSubItem = false, isGroupHeader = false) => {
+    const renderGroupRow = (name: string, permissionIds: string[], indentClass: string, isExpandable: boolean) => {
+        const isExpanded = expandedGroup === name;
         return (
-            <TableRow key={name}>
-                <TableCell className={isSubItem ? 'pl-10 font-medium' : 'font-semibold'}>
-                    <div className="flex items-center gap-1">
-                        {isGroupHeader && (
-                            <button onClick={() => toggleGroup(name)} className="flex items-center gap-1 p-1 -ml-1 rounded-md hover:bg-accent">
-                                {expandedGroups.has(name) ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                            </button>
-                        )}
+            <TableRow key={name} className="bg-muted/50 font-semibold hover:bg-muted/80">
+                <TableCell className={indentClass}>
+                    <button onClick={() => isExpandable && toggleGroup(name)} className="flex items-center gap-1 w-full text-left">
+                        {isExpandable && (isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />)}
                         {name}
-                    </div>
+                    </button>
                 </TableCell>
                 {roles.map(role => {
                     const hasAll = permissionIds.every(id => role.permissions.includes(id) || role.permissions.includes('*'));
@@ -285,16 +273,15 @@ export function RolesMatrix() {
                         <TableBody>
                             {permissionHierarchy.map((group) => (
                                 <React.Fragment key={group.name}>
-                                    {renderGroupRow(group.name, group.subGroups?.flatMap(sg => sg.permissions) || group.permissions || [], false, !!group.subGroups)}
+                                    {renderGroupRow(group.name, group.subGroups?.flatMap(sg => sg.permissions) || group.permissions || [], 'pl-4', !!group.subGroups)}
                                     
-                                    {expandedGroups.has(group.name) && group.subGroups?.map(subGroup => (
+                                    {expandedGroup === group.name && group.subGroups?.map(subGroup => (
                                         <React.Fragment key={subGroup.name}>
-                                            {renderGroupRow(subGroup.name, subGroup.permissions, true)}
-                                            {subGroup.permissions.map(permissionId => renderPermissionRow(permissionId))}
+                                            {renderGroupRow(subGroup.name, subGroup.permissions, 'pl-10', false)}
                                         </React.Fragment>
                                     ))}
                                     
-                                    {!group.subGroups && group.permissions && group.permissions.map(permissionId => renderPermissionRow(permissionId))}
+                                    {!group.subGroups && group.permissions && expandedGroup === group.name && group.permissions.map(permissionId => renderPermissionRow(permissionId, 'pl-10'))}
                                 </React.Fragment>
                             ))}
                         </TableBody>
