@@ -51,6 +51,7 @@ const defaultPermissions: Permission[] = [
 
     // Inventario
     { id: "view:inventory", name: "Inventario General", description: "Acceso al inventario general de TI." },
+    { id: "view:inventory:telecom", name: "Ver Inventario de Telecom", description: "Permite visualizar el inventario de equipos de telecomunicaciones." },
     { id: "view:inventory:schedule", name: "Cronograma de Mantenimiento", description: "Acceso a la programación de mantenimientos." },
     
     // Tienda e-lab

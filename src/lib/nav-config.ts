@@ -70,7 +70,7 @@ export const navConfig = [
                 permissions: 'view:inventario_ti',
                 subItems: [
                     { href: '/inventario', label: 'Inventario General', icon: List, permissions: 'view:inventory' },
-                    { href: '/inventario-admin/telecomunicaciones', label: 'Inventario Telecom', icon: Network, permissions: 'view:inventory' },
+                    { href: '/inventario-admin/telecomunicaciones', label: 'Inventario Telecom', icon: Network, permissions: 'view:inventory:telecom' },
                     { href: '/inventario', label: 'Cronograma de Mantenimiento', icon: Calendar, permissions: 'view:inventory:schedule' },
                 ]
             },
