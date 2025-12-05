@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 
 const roleFormSchema = z.object({
   id: z.string().min(1, "El ID es requerido.").regex(/^[a-zA-Z0-9_]+$/, "Solo letras, números y guiones bajos."),
-  name: z.string().min(3, "El nombre es requerido."),
+  name: z.string().min(1, "El nombre es requerido."),
   description: z.string().optional(),
 });
 
@@ -61,6 +61,7 @@ export function RolesMatrix() {
             const sortedRoles = data.roles.sort((a, b) => {
                 const indexA = roleOrder.indexOf(a.id);
                 const indexB = roleOrder.indexOf(b.id);
+                if(indexA === -1 && indexB === -1) return a.name.localeCompare(b.name);
                 if(indexA === -1) return 1;
                 if(indexB === -1) return -1;
                 return indexA - indexB;
@@ -101,34 +102,39 @@ export function RolesMatrix() {
         });
     };
     
-    const handlePermissionChange = async (roleId: string, permissionIds: string[], checked: boolean) => {
+   const handlePermissionChange = (roleId: string, permissionIds: string[], checked: boolean) => {
         if (roleId === 'admin') return;
-        
-        // Optimistic update
-        const originalRoles = roles;
-        const newRoles = roles.map(role => {
+
+        // 1. Update the state immediately for a responsive UI
+        const updatedRoles = roles.map(role => {
             if (role.id === roleId) {
                 const currentPermissions = new Set(role.permissions);
                 if (checked) {
-                    permissionIds.forEach(p => currentPermissions.add(p));
+                    permissionIds.forEach(pId => currentPermissions.add(pId));
                 } else {
-                    permissionIds.forEach(p => currentPermissions.delete(p));
+                    permissionIds.forEach(pId => currentPermissions.delete(pId));
                 }
                 return { ...role, permissions: Array.from(currentPermissions) };
             }
             return role;
         });
-        setRoles(newRoles);
+        setRoles(updatedRoles);
 
-        const targetRole = newRoles.find(r => r.id === roleId);
-        if (!targetRole) return;
-        
-        const result = await updateRolePermissions(roleId, targetRole.permissions);
-        
-        if (!result.success) {
-            toast({ title: "Error", description: "No se pudieron actualizar los permisos. Reintentando.", variant: "destructive" });
-            // Revert on failure
-            setRoles(originalRoles);
+        // 2. Asynchronously save the changes to the backend
+        const roleToUpdate = updatedRoles.find(r => r.id === roleId);
+        if (roleToUpdate) {
+            updateRolePermissions(roleId, roleToUpdate.permissions).then(result => {
+                if (!result.success) {
+                    // 3. If saving fails, show an error and revert the state
+                    toast({
+                        title: "Error de Sincronización",
+                        description: "No se pudieron guardar los cambios. Por favor, recarga la página.",
+                        variant: "destructive",
+                    });
+                    // Revert state by re-fetching from the server
+                    fetchRolesAndPermissions();
+                }
+            });
         }
     };
 
@@ -193,11 +199,11 @@ export function RolesMatrix() {
                         </div>
                     </TableCell>
                      {roles.map(role => {
+                        const isDisabled = role.id === 'admin';
                         const hasAll = allSubPermissions.length > 0 && allSubPermissions.every(id => role.permissions.includes(id));
                         const hasSome = allSubPermissions.length > 0 && allSubPermissions.some(id => role.permissions.includes(id));
                         const isIndeterminate = hasSome && !hasAll;
-                        const isDisabled = role.id === 'admin';
-
+                        
                         return (
                             <TableCell key={role.id} className="text-center">
                                 <TooltipProvider>
@@ -208,7 +214,7 @@ export function RolesMatrix() {
                                                     checked={isDisabled || hasAll}
                                                     onCheckedChange={(checked) => handlePermissionChange(role.id, allSubPermissions, !!checked)}
                                                     data-state={isIndeterminate && !isDisabled ? 'indeterminate' : (isDisabled || hasAll) ? 'checked' : 'unchecked'}
-                                                    disabled={isDisabled || !allSubPermissions.length}
+                                                    disabled={isDisabled || allSubPermissions.length === 0}
                                                     aria-label={`Permiso para ${item.label} en rol ${role.name}`}
                                                 />
                                             </div>
@@ -229,7 +235,7 @@ export function RolesMatrix() {
 
             return [groupRow, ...childrenRows];
         });
-    }, [roles, expandedGroups, getAllSubPermissions, allPermissionsById, handlePermissionChange]);
+    }, [roles, expandedGroups, getAllSubPermissions, allPermissionsById, handlePermissionChange, toggleGroup]);
 
     return (
         <Card>
