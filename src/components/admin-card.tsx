@@ -51,12 +51,6 @@ export function AdminCard() {
                         <span>Reportes</span>
                     </Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                    <Link href="/admin/lider-proceso">
-                        <Briefcase className="mr-2 h-4 w-4" />
-                        <span>Líder de Proceso</span>
-                    </Link>
-                </DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>
     );
