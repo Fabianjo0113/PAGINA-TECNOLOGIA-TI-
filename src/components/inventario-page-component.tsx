@@ -425,7 +425,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     const selectedCount = Object.keys(rowSelection).length;
     
     return (
-        <div className="h-full flex flex-col space-y-4">
+        <div className="space-y-4">
             <PageHeader 
                 title={pageTitle || "Inventario General de Equipos"}
                 description={pageDescription || "Visualiza, gestiona y exporta todos los activos de TI de la organización."}
