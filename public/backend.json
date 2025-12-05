@@ -1,0 +1,195 @@
+
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "type": "object",
+      "description": "Represents a user's public profile.",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Email of the user.",
+          "format": "email"
+        },
+        "regional": {
+          "type": "string",
+          "description": "The regional office of the user.",
+          "enum": [
+            "Concepción",
+            "Ronda Real",
+            "Amparo",
+            "Reg. Bolivar Norte",
+            "Reg. Bolivar Centro",
+            "Reg. Bolivar Sur",
+            "Reg. Magdalena",
+            "Reg. Atlantico"
+          ]
+        },
+        "role": {
+            "type": "string",
+            "description": "The role of the user, determining their permissions.",
+            "enum": ["admin", "lider_proceso", "financiero", "tienda_admin", "usuario"]
+        }
+      },
+      "required": ["email"]
+    },
+    "Product": {
+      "title": "Product",
+      "type": "object",
+      "description": "Represents a product in the inventory.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of the product."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the product."
+        },
+        "code": {
+          "type": "string",
+          "description": "Unique code for the product."
+        },
+        "category": {
+            "type": "string",
+            "description": "Category of the product.",
+            "enum": ["oficina", "aseo"]
+        },
+        "lastUpdated": {
+            "type": "string",
+            "format": "date-time"
+        }
+      },
+      "required": ["name", "code", "category", "lastUpdated"]
+    },
+    "StockMovement": {
+      "title": "StockMovement",
+      "type": "object",
+      "description": "Represents a stock movement (in or out).",
+      "properties": {
+        "productId": {
+          "type": "string",
+          "description": "Reference to the Product."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["in", "out"]
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "date": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "supplier": {
+          "type": "string"
+        },
+        "destination": {
+          "type": "string",
+          "enum": ["pivijay", "cienaga", "el banco", "plato", "tenerife", "santa marta"]
+        },
+        "area": {
+            "type": "string",
+            "description": "The specific area within a destination, if applicable.",
+            "enum": ["atencion al usuario", "revisoria de factura", "administrativa"]
+        }
+      },
+      "required": ["productId", "type", "quantity", "date"]
+    },
+    "Presentation": {
+      "title": "Presentation",
+      "type": "object",
+      "description": "Represents a presentation with multiple sections.",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "The main title of the presentation."
+        },
+        "slug": {
+          "type": "string",
+          "description": "A URL-friendly version of the title."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the presentation."
+        },
+        "sections": {
+          "type": "array",
+          "description": "The sections that make up the presentation.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "content": {
+                "type": "string",
+                "description": "HTML content for the section."
+              }
+            }
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["title", "slug", "description", "sections"]
+    },
+    "ViaticoRate": {
+        "title": "Viatico Rate",
+        "type": "object",
+        "description": "Stores the rates for travel expenses between municipalities.",
+        "properties": {
+            "municipio": {"type": "string"},
+            "section": {"type": "string"},
+            "cartagena": {"type": "array", "items": {"type": "number"}},
+            "barranquilla": {"type": "array", "items": {"type": "number"}},
+            "santamarta": {"type": "array", "items": {"type": "number"}},
+            "monteria": {"type": "array", "items": {"type": "number"}},
+            "sincelejo": {"type": "array", "items": {"type": "number"}},
+            "elcarmen": {"type": "array", "items": {"type": "number"}},
+            "magangue": {"type": "array", "items": {"type": "number"}}
+        },
+        "required": ["municipio", "section"]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password"
+    ]
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Stores public information about a user."
+    },
+    "/users/{userId}/products/{productId}": {
+      "schema": {
+        "$ref": "#/entities/Product"
+      },
+      "description": "Stores product information for a specific user."
+    },
+    "/users/{userId}/movements/{movementId}": {
+      "schema": {
+        "$ref": "#/entities/StockMovement"
+      },
+      "description": "Stores stock movements for a specific user."
+    },
+    "/presentations/{presentationId}": {
+      "schema": {
+        "$ref": "#/entities/Presentation"
+      },
+      "description": "Stores presentation documents."
+    },
+    "/viaticosData/{viaticoId}": {
+      "schema": {
+        "$ref": "#/entities/ViaticoRate"
+      },
+      "description": "Stores travel expense rates between municipalities."
+    }
+  }
+}
