@@ -33,8 +33,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         try {
             const { roles } = await getRolesAndPermissions();
-            const userRoleData = roles.find(r => r.id === profile.role);
-            return new Set(userRoleData?.permissions || []);
+            const userRole = roles.find(r => r.id === profile.role);
+            
+            const rolePermissions = new Set(userRole?.permissions || []);
+            const individualPermissions = new Set(profile.individualPermissions || []);
+            
+            // Combine role permissions and individual permissions
+            const combinedPermissions = new Set([...rolePermissions, ...individualPermissions]);
+
+            return combinedPermissions;
         } catch (error) {
             console.error("Error fetching role permissions:", error);
             return new Set<string>(); // Return empty set on error

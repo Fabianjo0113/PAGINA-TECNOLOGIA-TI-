@@ -390,7 +390,8 @@ export const UserProfileSchema = z.object({
   dependencia: z.string().optional().default(''),
   nombreSuperior: z.string().optional().default(''),
   cargoSuperior: z.string().optional().default(''),
-  role: z.union([z.string(), z.array(z.string())]).optional().default('usuario'),
+  role: z.string().optional().default('usuario'),
+  individualPermissions: z.array(z.string()).optional(),
 });
 export type UserProfileData = z.infer<typeof UserProfileSchema>;
 

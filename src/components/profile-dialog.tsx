@@ -27,9 +27,9 @@ import { Combobox } from '@/components/ui/combobox';
 import { Badge } from './ui/badge';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { dependenciaOptions } from '@/lib/options';
-import { getPlantaPersonal } from '@/lib/actions';
-import type { PlantaPersonalData, UserProfileData } from '@/lib/schema';
+import { getPlantaPersonal, getRolesAndPermissions, updateUserProfileByAdmin } from '@/lib/actions';
+import type { PlantaPersonalData, UserProfileData, Permission, RoleData } from '@/lib/schema';
+import { PermissionsForm } from './permissions-form';
 
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
@@ -58,7 +58,8 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
     const [isSaving, setIsSaving] = useState(false);
     const [isAdmin, setIsAdmin] = useState(false);
     const [plantaPersonal, setPlantaPersonal] = useState<(PlantaPersonalData & { id: string })[]>([]);
-
+    const [allPermissions, setAllPermissions] = useState<Permission[]>([]);
+    
     // Form state
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
@@ -70,6 +71,7 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
     const [dependencia, setDependencia] = useState('');
     const [nombreSuperior, setNombreSuperior] = useState('');
     const [cargoSuperior, setCargoSuperior] = useState('');
+    const [individualPermissions, setIndividualPermissions] = useState<string[]>([]);
     
     // State for photo
     const [imageFile, setImageFile] = useState<File | null>(null);
@@ -79,11 +81,15 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
     const { toast } = useToast();
     
     useEffect(() => {
-        async function fetchPlantaData() {
-            const personal = await getPlantaPersonal();
+        async function fetchInitialData() {
+            const [personal, permsData] = await Promise.all([
+              getPlantaPersonal(),
+              getRolesAndPermissions()
+            ]);
             setPlantaPersonal(personal);
+            setAllPermissions(permsData.permissions);
         }
-        fetchPlantaData();
+        fetchInitialData();
     }, []);
 
     useEffect(() => {
@@ -106,6 +112,7 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
         setDocumentoIdentidad(user.documentoIdentidad || '');
         setNombreSuperior(user.nombreSuperior || '');
         setCargoSuperior(user.cargoSuperior || '');
+        setIndividualPermissions(user.individualPermissions || []);
         
         setLoading(false);
     }, [user, plantaPersonal]);
@@ -147,21 +154,23 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
                 photoURL = await getDownloadURL(storageRef);
             }
             const newDisplayName = `${firstName} ${lastName}`.trim();
-            if (auth.currentUser && auth.currentUser.uid === user.id) {
-                await updateProfile(auth.currentUser, { displayName: newDisplayName, photoURL });
-            }
             
-            const userDocRef = doc(db, "users", user.id!);
             const dataToSave = {
                 firstName, lastName, displayName: newDisplayName, photoURL: photoURL || '', phoneNumber, location,
-                cargo, regional, documentoIdentidad, dependencia, nombreSuperior, cargoSuperior
+                cargo, regional, documentoIdentidad, dependencia, nombreSuperior, cargoSuperior, individualPermissions
             };
-            await setDoc(userDocRef, dataToSave, { merge: true });
+
+            const result = await updateUserProfileByAdmin(user.id!, dataToSave);
+
+            if (result.success) {
+                toast({ title: "Perfil Actualizado", description: "Los datos del usuario han sido actualizados." });
+                setIsEditing(false);
+                setImageFile(null);
+                onClose();
+            } else {
+                throw new Error(result.error || "No se pudo actualizar el perfil.");
+            }
             
-            toast({ title: "Perfil Actualizado", description: "Los datos del usuario han sido actualizados." });
-            setIsEditing(false);
-            setImageFile(null);
-            onClose(); 
         } catch (error: any) {
             console.error("Error updating profile: ", error);
             toast({ title: "Error", description: `No se pudo actualizar el perfil. ${error.message}`, variant: "destructive" });
@@ -198,7 +207,7 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
              <DialogHeader>
                 <DialogTitle>{isEditing ? 'Editar Perfil' : 'Detalles del Usuario'}</DialogTitle>
                 <DialogDescription>
-                    {isEditing ? 'Modifica la información del usuario.' : `Información de ${user.email}`}
+                    {isEditing ? 'Modifica la información y los permisos individuales del usuario.' : `Información de ${user.email}`}
                 </DialogDescription>
             </DialogHeader>
 
@@ -259,6 +268,16 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
                                     <Label htmlFor="regional">Regional</Label>
                                     <Combobox options={regionOptions} value={regional} onChange={setRegional} placeholder="Seleccionar regional..." />
                                 </div>
+                            </div>
+                            <div>
+                                <Label>Permisos Individuales</Label>
+                                <p className="text-xs text-muted-foreground mb-2">Asigna permisos específicos a este usuario además de los de su rol.</p>
+                                <PermissionsForm 
+                                    initialPermissions={individualPermissions} 
+                                    allPermissions={allPermissions}
+                                    onSubmit={(updatedPermissions) => setIndividualPermissions(updatedPermissions)}
+                                    isSubmittingForParent={true}
+                                />
                             </div>
                         </div>
                     </div>
