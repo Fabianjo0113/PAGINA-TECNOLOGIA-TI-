@@ -31,14 +31,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!profile || !profile.role) {
             return new Set<string>();
         }
+
         try {
             const { roles } = await getRolesAndPermissions();
-            const userRole = roles.find(r => r.id === profile.role);
+            const userRoles = Array.isArray(profile.role) ? profile.role : [profile.role];
+
+            if (userRoles.includes('admin')) {
+                const allPermissions = (await getRolesAndPermissions()).permissions.map(p => p.id);
+                return new Set(allPermissions);
+            }
             
-            const rolePermissions = new Set(userRole?.permissions || []);
+            const rolePermissions = new Set<string>();
+            userRoles.forEach(roleId => {
+                const roleData = roles.find(r => r.id === roleId);
+                if (roleData) {
+                    roleData.permissions.forEach(p => rolePermissions.add(p));
+                }
+            });
+
             const individualPermissions = new Set(profile.individualPermissions || []);
             
-            // Combine role permissions and individual permissions
             const combinedPermissions = new Set([...rolePermissions, ...individualPermissions]);
 
             return combinedPermissions;
