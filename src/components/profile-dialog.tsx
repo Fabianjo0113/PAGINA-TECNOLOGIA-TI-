@@ -269,16 +269,18 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
                                     <Combobox options={regionOptions} value={regional} onChange={setRegional} placeholder="Seleccionar regional..." />
                                 </div>
                             </div>
-                            <div>
-                                <Label>Permisos Individuales</Label>
-                                <p className="text-xs text-muted-foreground mb-2">Asigna permisos específicos a este usuario además de los de su rol.</p>
-                                <PermissionsForm 
-                                    initialPermissions={individualPermissions} 
-                                    allPermissions={allPermissions}
-                                    onSubmit={(updatedPermissions) => setIndividualPermissions(updatedPermissions)}
-                                    isSubmittingForParent={true}
-                                />
-                            </div>
+                            {isAdmin && (
+                              <div>
+                                  <Label>Permisos Individuales</Label>
+                                  <p className="text-xs text-muted-foreground mb-2">Asigna permisos específicos a este usuario además de los de su rol.</p>
+                                  <PermissionsForm 
+                                      initialPermissions={individualPermissions} 
+                                      allPermissions={allPermissions}
+                                      onSubmit={(updatedPermissions) => setIndividualPermissions(updatedPermissions)}
+                                      isSubmittingForParent={true}
+                                  />
+                              </div>
+                            )}
                         </div>
                     </div>
                     <DialogFooter className="gap-2 pt-4">
