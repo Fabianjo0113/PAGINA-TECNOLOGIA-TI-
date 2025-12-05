@@ -1,6 +1,7 @@
+
 "use client";
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -52,7 +53,7 @@ export function RolesMatrix() {
         }
     }, [watchedName, editingRole, form]);
 
-    const fetchRolesAndPermissions = async () => {
+    const fetchRolesAndPermissions = useCallback(async () => {
         setLoading(true);
         const data = await getRolesAndPermissions();
         const roleOrder = ['admin', 'lider_proceso', 'financiero', 'tienda_admin', 'coordinador_soporte', 'tecnico', 'usuario', 'telecom_admin', 'insumos_admin'];
@@ -64,11 +65,11 @@ export function RolesMatrix() {
         setRoles(sortedRoles);
         setAllPermissions(data.permissions);
         setLoading(false);
-    };
+    }, []);
 
     useEffect(() => {
         fetchRolesAndPermissions();
-    }, []);
+    }, [fetchRolesAndPermissions]);
     
     const toggleGroup = (groupId: string) => {
         setExpandedGroups(prev => {
@@ -89,7 +90,25 @@ export function RolesMatrix() {
     };
     
     const handlePermissionChange = async (roleId: string, permissionIds: string[], checked: boolean) => {
-        const role = roles.find(r => r.id === roleId);
+        const originalRoles = roles;
+        
+        // Optimistic UI update
+        setRoles(prevRoles => {
+            return prevRoles.map(role => {
+                if (role.id === roleId) {
+                    const currentPermissions = new Set(role.permissions);
+                    if (checked) {
+                        permissionIds.forEach(p => currentPermissions.add(p));
+                    } else {
+                        permissionIds.forEach(p => currentPermissions.delete(p));
+                    }
+                    return { ...role, permissions: Array.from(currentPermissions) };
+                }
+                return role;
+            });
+        });
+
+        const role = originalRoles.find(r => r.id === roleId);
         if (!role) return;
 
         let newPermissions = new Set(role.permissions);
@@ -100,11 +119,14 @@ export function RolesMatrix() {
         }
         
         const result = await updateRolePermissions(roleId, Array.from(newPermissions));
-        if (result.success) {
-            toast({ title: "Permisos actualizados", duration: 2000 });
-            await fetchRolesAndPermissions();
-        } else {
+        
+        if (!result.success) {
             toast({ title: "Error", description: "No se pudieron actualizar los permisos.", variant: "destructive" });
+            // Revert UI on failure
+            setRoles(originalRoles);
+        } else {
+            // Optionally, you can add a subtle success toast, but the UI has already updated.
+            // toast({ title: "Permisos actualizados", duration: 1500 });
         }
     };
 
@@ -144,53 +166,54 @@ export function RolesMatrix() {
         return permissions;
     };
 
-    const renderRows = (items: any[], level = 0) => {
+    const renderRows = (items: any[], level = 0): React.ReactNode[] => {
         return items.flatMap(item => {
             const indentClass = `pl-${4 + level * 6}`;
             const isGroup = !!item.subItems && item.subItems.length > 0;
             const groupId = `${item.label}-${level}`;
+            const isSubGroup = level > 0;
+            const isTopLevelGroup = level === 0;
+
+            const isExpanded = isTopLevelGroup ? expandedGroups.has(groupId) : expandedSubGroups.has(groupId);
             
-            const isParentGroup = level === 0;
-            const isSubGroup = level === 1;
-
-            const isExpanded = isParentGroup ? expandedGroups.has(groupId) : expandedSubGroups.has(groupId);
-
-            const allSubPermissions = isGroup ? getAllSubPermissions(item.subItems) : (item.permissions ? [item.permissions].filter(p => allPermissionsById.has(p)) : []);
+            const allSubPermissions = isGroup ? getAllSubPermissions(item.subItems) : (item.permissions && allPermissionsById.has(item.permissions) ? [item.permissions] : []);
             
             const groupRow = (
                 <TableRow key={groupId} className="hover:bg-muted/30 text-sm">
                     <TableCell className={`${indentClass} font-medium`}>
                         <div className="flex items-center gap-2">
                              {isGroup && (
-                                <button onClick={() => isParentGroup ? toggleGroup(groupId) : toggleSubGroup(groupId)}>
+                                <button onClick={() => isTopLevelGroup ? toggleGroup(groupId) : toggleSubGroup(groupId)}>
                                     {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                                 </button>
                             )}
-                            <span className={!isGroup ? 'ml-6' : ''}>{item.label}</span>
+                            <span className={cn(!isGroup && (isSubGroup ? 'ml-6' : 'ml-0'))}>{item.label}</span>
                         </div>
                     </TableCell>
                      {roles.map(role => {
-                        const hasAll = role.id === 'admin' || (allSubPermissions.length > 0 && allSubPermissions.every(id => role.permissions.includes(id)));
+                        const hasAll = allSubPermissions.length > 0 && allSubPermissions.every(id => role.permissions.includes(id));
                         const hasSome = allSubPermissions.length > 0 && allSubPermissions.some(id => role.permissions.includes(id));
-                        const isIndeterminate = hasSome && !hasAll && role.id !== 'admin';
                         const isDisabled = role.id === 'admin';
+                        const isIndeterminate = hasSome && !hasAll && !isDisabled;
 
                         return (
                             <TableCell key={role.id} className="text-center">
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <div>
-                                             <Checkbox
-                                                checked={hasAll}
-                                                onCheckedChange={(checked) => handlePermissionChange(role.id, allSubPermissions, !!checked)}
-                                                data-state={isIndeterminate ? 'indeterminate' : (hasAll ? 'checked' : 'unchecked')}
-                                                disabled={isDisabled}
-                                                aria-label={`Permiso para ${item.label} en rol ${role.name}`}
-                                            />
-                                        </div>
-                                    </TooltipTrigger>
-                                    {isDisabled && <TooltipContent><p>Acceso total</p></TooltipContent>}
-                                </Tooltip>
+                                <TooltipProvider>
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <div>
+                                                 <Checkbox
+                                                    checked={isDisabled || hasAll}
+                                                    onCheckedChange={(checked) => handlePermissionChange(role.id, allSubPermissions, !!checked)}
+                                                    data-state={isIndeterminate ? 'indeterminate' : (hasAll || isDisabled ? 'checked' : 'unchecked')}
+                                                    disabled={isDisabled}
+                                                    aria-label={`Permiso para ${item.label} en rol ${role.name}`}
+                                                />
+                                            </div>
+                                        </TooltipTrigger>
+                                        {isDisabled && <TooltipContent><p>Acceso total</p></TooltipContent>}
+                                    </Tooltip>
+                                </TooltipProvider>
                             </TableCell>
                         );
                     })}
