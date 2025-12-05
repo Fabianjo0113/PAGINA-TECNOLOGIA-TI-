@@ -397,7 +397,9 @@ const UsuariosTab = () => {
                                             disabled={updatingUserId === user.id}
                                         >
                                             <SelectTrigger>
-                                                <SelectValue placeholder="Seleccionar rol..." />
+                                                <SelectValue>
+                                                     {roles.find(r => r.id === user.role)?.name || user.role}
+                                                </SelectValue>
                                             </SelectTrigger>
                                             <SelectContent>
                                                 {roles.map(role => (
@@ -446,5 +448,6 @@ export default function PermisosPage() {
         </div>
     );
 }
+
 
 
