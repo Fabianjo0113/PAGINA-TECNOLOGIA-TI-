@@ -57,18 +57,20 @@ export function RolesMatrix() {
     }, [isRoleFormOpen, form]);
     
     useEffect(() => {
-        if (form.formState.isSubmitting || !watchedName || editingRole) return;
+      if (isRoleFormOpen && !editingRole && watchedName) {
         const autoDesc = `Acceso para el rol de ${watchedName}.`;
         if (form.getValues('description') !== autoDesc) {
             form.setValue('description', autoDesc);
         }
-    }, [watchedName, editingRole, form]);
+      }
+    }, [watchedName, editingRole, isRoleFormOpen, form]);
+
 
     const fetchRolesAndPermissions = useCallback(async () => {
         setLoading(true);
         try {
             const data = await getRolesAndPermissions();
-            const roleOrder = ['admin', 'lider_proceso', 'financiero', 'tecnico', 'usuario', 'asistente_administrativo', 'gestor_inventario', 'telecom_admin', 'insumos_admin'];
+            const roleOrder = ['admin', 'lider_proceso', 'financiero', 'tecnico', 'usuario'];
             const sortedRoles = data.roles.sort((a, b) => {
                 const indexA = roleOrder.indexOf(a.id);
                 const indexB = roleOrder.indexOf(b.id);
@@ -78,21 +80,23 @@ export function RolesMatrix() {
                 return indexA - indexB;
             });
             setRoles(sortedRoles);
-            setEditedRoles(JSON.parse(JSON.stringify(sortedRoles))); // Deep copy
+            setEditedRoles(JSON.parse(JSON.stringify(sortedRoles))); // Deep copy for editing
             setAllPermissions(data.permissions);
             
-            const initialExpandedGroups = new Set<string>();
-            navConfig.forEach(item => {
-                if (item.subItems) {
-                    initialExpandedGroups.add(`${item.label}-0`);
-                    item.subItems.forEach(subItem => {
-                         if (subItem.subItems) {
-                            initialExpandedGroups.add(`${subItem.label}-1`);
-                         }
-                    })
-                }
-            });
-            setExpandedGroups(initialExpandedGroups);
+            // Expand all groups by default
+            const initialExpanded = new Set<string>();
+            const expandAll = (items: any[], prefix = '') => {
+                items.forEach(item => {
+                    if (item.subItems) {
+                        const groupId = `${prefix}${item.label}`;
+                        initialExpanded.add(groupId);
+                        expandAll(item.subItems, `${groupId}-`);
+                    }
+                });
+            };
+            expandAll(navConfig);
+            setExpandedGroups(initialExpanded);
+
         } catch (error) {
             console.error("Error fetching data:", error);
             toast({ title: "Error", description: "No se pudieron cargar los roles y permisos.", variant: "destructive" });
@@ -114,9 +118,9 @@ export function RolesMatrix() {
         });
     };
     
-   const handlePermissionChange = (roleId: string, permissionIds: string[], checked: boolean) => {
-        setEditedRoles(prevRoles =>
-            prevRoles.map(role => {
+    const handlePermissionChange = (roleId: string, permissionIds: string[], checked: boolean) => {
+        setEditedRoles(currentRoles => 
+            currentRoles.map(role => {
                 if (role.id === roleId) {
                     const currentPermissions = new Set(role.permissions);
                     if (checked) {
@@ -130,6 +134,7 @@ export function RolesMatrix() {
             })
         );
     };
+
 
     const handleSaveChanges = async () => {
         setIsSaving(true);
@@ -192,7 +197,7 @@ export function RolesMatrix() {
         return permissions;
     }, [allPermissionsById]);
 
-    const renderRows = useCallback((items: any[], level = 0): React.ReactNode[] => {
+     const renderRows = useCallback((items: any[], level = 0): React.ReactNode[] => {
         const currentRoles = isEditMode ? editedRoles : roles;
 
         return items.flatMap(item => {
@@ -208,11 +213,11 @@ export function RolesMatrix() {
                     <TableCell className={`${indentClass} font-medium`}>
                         <div className="flex items-center gap-2">
                              {isGroup ? (
-                                <button onClick={() => toggleGroup(groupId)}>
+                                <button onClick={() => toggleGroup(groupId)} className="p-1 -ml-1">
                                     {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                                 </button>
                             ) : (
-                              <span className={cn('inline-block w-4')}></span>
+                              <span className="inline-block w-6"></span>
                             )}
                             <span>{item.label}</span>
                         </div>
@@ -254,7 +259,8 @@ export function RolesMatrix() {
 
             return [groupRow, ...childrenRows];
         });
-    }, [editedRoles, roles, isEditMode, expandedGroups, getAllSubPermissions, allPermissionsById, toggleGroup]);
+    }, [isEditMode, roles, editedRoles, expandedGroups, toggleGroup, handlePermissionChange, getAllSubPermissions, allPermissionsById]);
+
 
     return (
         <Card>
@@ -296,9 +302,11 @@ export function RolesMatrix() {
                                     <TableHead key={role.id} className="text-center capitalize">
                                         <div className="flex items-center justify-center gap-2">
                                             {role.name.replace(/_/g, ' ')}
-                                            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => openRoleDialog(role)}>
-                                                <Settings className="h-4 w-4" />
-                                            </Button>
+                                            {isEditMode && (
+                                              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => openRoleDialog(role)}>
+                                                  <Settings className="h-4 w-4" />
+                                              </Button>
+                                            )}
                                         </div>
                                     </TableHead>
                                 ))}
@@ -346,6 +354,3 @@ export function RolesMatrix() {
         </Card>
     );
 }
-
-
-    
