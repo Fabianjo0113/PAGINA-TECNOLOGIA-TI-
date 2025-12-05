@@ -118,7 +118,7 @@ export function RolesMatrix() {
         });
     };
     
-    const handlePermissionChange = (roleId: string, permissionIds: string[], checked: boolean) => {
+    const handlePermissionChange = useCallback((roleId: string, permissionIds: string[], checked: boolean) => {
         setEditedRoles(currentRoles => 
             currentRoles.map(role => {
                 if (role.id === roleId) {
@@ -133,7 +133,7 @@ export function RolesMatrix() {
                 return role;
             })
         );
-    };
+    }, []);
 
 
     const handleSaveChanges = async () => {
@@ -210,7 +210,7 @@ export function RolesMatrix() {
             
             const groupRow = (
                 <TableRow key={groupId} className="hover:bg-muted/30 text-sm">
-                    <TableCell className={`${indentClass} font-medium`}>
+                    <TableCell className={cn(indentClass, "font-medium")}>
                         <div className="flex items-center gap-2">
                              {isGroup ? (
                                 <button onClick={() => toggleGroup(groupId)} className="p-1 -ml-1">
@@ -223,7 +223,7 @@ export function RolesMatrix() {
                         </div>
                     </TableCell>
                      {currentRoles.map(role => {
-                        const isDisabled = role.id === 'admin' || !isEditMode;
+                        const isDisabled = !isEditMode;
                         const hasAll = allSubPermissions.length > 0 && allSubPermissions.every(id => role.permissions.includes(id));
                         const hasSome = allSubPermissions.length > 0 && allSubPermissions.some(id => role.permissions.includes(id));
                         const isIndeterminate = hasSome && !hasAll;
@@ -235,9 +235,9 @@ export function RolesMatrix() {
                                         <TooltipTrigger asChild>
                                             <div>
                                                 <Checkbox
-                                                    checked={role.id === 'admin' || hasAll}
+                                                    checked={hasAll}
                                                     onCheckedChange={(checked) => handlePermissionChange(role.id, allSubPermissions, !!checked)}
-                                                    data-state={isIndeterminate && !isDisabled ? 'indeterminate' : (role.id === 'admin' || hasAll) ? 'checked' : 'unchecked'}
+                                                    data-state={isIndeterminate && !isDisabled ? 'indeterminate' : (hasAll) ? 'checked' : 'unchecked'}
                                                     disabled={isDisabled || allSubPermissions.length === 0}
                                                     aria-label={`Permiso para ${item.label} en rol ${role.name}`}
                                                 />
@@ -320,7 +320,7 @@ export function RolesMatrix() {
             </CardContent>
              <CardFooter>
                 <p className="text-xs text-muted-foreground pt-4">
-                    La matriz de permisos se basa en la estructura de navegación. El rol 'Administrador' siempre tiene acceso completo.
+                    La matriz de permisos se basa en la estructura de navegación.
                 </p>
             </CardFooter>
 
