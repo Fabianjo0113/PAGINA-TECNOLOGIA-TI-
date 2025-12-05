@@ -2,14 +2,14 @@
 "use client";
 
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { getRolesAndPermissions, updateRolePermissions, saveRole, updateRoleDetails } from '@/lib/actions';
 import type { RoleData, Permission } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Loader2, PlusCircle, ChevronDown, ChevronRight, Settings } from 'lucide-react';
+import { Loader2, PlusCircle, ChevronDown, ChevronRight, Settings, Edit, Save, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
@@ -31,8 +31,11 @@ type RoleFormValues = z.infer<typeof roleFormSchema>;
 
 export function RolesMatrix() {
     const [roles, setRoles] = useState<RoleData[]>([]);
+    const [editedRoles, setEditedRoles] = useState<RoleData[]>([]);
     const [allPermissions, setAllPermissions] = useState<Permission[]>([]);
     const [loading, setLoading] = useState(true);
+    const [isEditMode, setIsEditMode] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
     const { toast } = useToast();
     
     const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
@@ -48,8 +51,16 @@ export function RolesMatrix() {
     const watchedName = form.watch('name');
 
     useEffect(() => {
-        if (!editingRole && watchedName) {
-            form.setValue('description', `Acceso para el rol de ${watchedName}.`);
+        if (!isRoleFormOpen) {
+            form.reset({ id: '', name: '', description: '' });
+        }
+    }, [isRoleFormOpen, form]);
+    
+    useEffect(() => {
+        if (form.formState.isSubmitting || !watchedName || editingRole) return;
+        const autoDesc = `Acceso para el rol de ${watchedName}.`;
+        if (form.getValues('description') !== autoDesc) {
+            form.setValue('description', autoDesc);
         }
     }, [watchedName, editingRole, form]);
 
@@ -67,6 +78,7 @@ export function RolesMatrix() {
                 return indexA - indexB;
             });
             setRoles(sortedRoles);
+            setEditedRoles(JSON.parse(JSON.stringify(sortedRoles))); // Deep copy
             setAllPermissions(data.permissions);
             
             const initialExpandedGroups = new Set<string>();
@@ -103,39 +115,44 @@ export function RolesMatrix() {
     };
     
    const handlePermissionChange = (roleId: string, permissionIds: string[], checked: boolean) => {
-        if (roleId === 'admin') return;
-
-        // 1. Update the state immediately for a responsive UI
-        const updatedRoles = roles.map(role => {
-            if (role.id === roleId) {
-                const currentPermissions = new Set(role.permissions);
-                if (checked) {
-                    permissionIds.forEach(pId => currentPermissions.add(pId));
-                } else {
-                    permissionIds.forEach(pId => currentPermissions.delete(pId));
+        setEditedRoles(prevRoles =>
+            prevRoles.map(role => {
+                if (role.id === roleId) {
+                    const currentPermissions = new Set(role.permissions);
+                    if (checked) {
+                        permissionIds.forEach(pId => currentPermissions.add(pId));
+                    } else {
+                        permissionIds.forEach(pId => currentPermissions.delete(pId));
+                    }
+                    return { ...role, permissions: Array.from(currentPermissions) };
                 }
-                return { ...role, permissions: Array.from(currentPermissions) };
-            }
-            return role;
-        });
-        setRoles(updatedRoles);
+                return role;
+            })
+        );
+    };
 
-        // 2. Asynchronously save the changes to the backend
-        const roleToUpdate = updatedRoles.find(r => r.id === roleId);
-        if (roleToUpdate) {
-            updateRolePermissions(roleId, roleToUpdate.permissions).then(result => {
-                if (!result.success) {
-                    // 3. If saving fails, show an error and revert the state
-                    toast({
-                        title: "Error de Sincronización",
-                        description: "No se pudieron guardar los cambios. Por favor, recarga la página.",
-                        variant: "destructive",
-                    });
-                    // Revert state by re-fetching from the server
-                    fetchRolesAndPermissions();
-                }
-            });
+    const handleSaveChanges = async () => {
+        setIsSaving(true);
+        const promises = editedRoles.map(role => 
+            updateRolePermissions(role.id, role.permissions)
+        );
+        const results = await Promise.all(promises);
+
+        const failed = results.filter(r => !r.success);
+        if (failed.length > 0) {
+            toast({ title: "Error", description: "Algunos permisos no se pudieron guardar. Por favor, intente de nuevo.", variant: "destructive" });
+        } else {
+            toast({ title: "¡Éxito!", description: "Todos los permisos se han guardado correctamente." });
         }
+        
+        await fetchRolesAndPermissions(); // Re-fetch to confirm state
+        setIsSaving(false);
+        setIsEditMode(false);
+    };
+
+    const handleCancelEdit = () => {
+        setEditedRoles(JSON.parse(JSON.stringify(roles))); // Revert to original
+        setIsEditMode(false);
     };
 
 
@@ -176,6 +193,8 @@ export function RolesMatrix() {
     }, [allPermissionsById]);
 
     const renderRows = useCallback((items: any[], level = 0): React.ReactNode[] => {
+        const currentRoles = isEditMode ? editedRoles : roles;
+
         return items.flatMap(item => {
             const indentClass = `pl-${4 + level * 4}`;
             const isGroup = !!item.subItems && item.subItems.length > 0;
@@ -198,8 +217,8 @@ export function RolesMatrix() {
                             <span>{item.label}</span>
                         </div>
                     </TableCell>
-                     {roles.map(role => {
-                        const isDisabled = role.id === 'admin';
+                     {currentRoles.map(role => {
+                        const isDisabled = role.id === 'admin' || !isEditMode;
                         const hasAll = allSubPermissions.length > 0 && allSubPermissions.every(id => role.permissions.includes(id));
                         const hasSome = allSubPermissions.length > 0 && allSubPermissions.some(id => role.permissions.includes(id));
                         const isIndeterminate = hasSome && !hasAll;
@@ -211,15 +230,15 @@ export function RolesMatrix() {
                                         <TooltipTrigger asChild>
                                             <div>
                                                 <Checkbox
-                                                    checked={isDisabled || hasAll}
+                                                    checked={role.id === 'admin' || hasAll}
                                                     onCheckedChange={(checked) => handlePermissionChange(role.id, allSubPermissions, !!checked)}
-                                                    data-state={isIndeterminate && !isDisabled ? 'indeterminate' : (isDisabled || hasAll) ? 'checked' : 'unchecked'}
+                                                    data-state={isIndeterminate && !isDisabled ? 'indeterminate' : (role.id === 'admin' || hasAll) ? 'checked' : 'unchecked'}
                                                     disabled={isDisabled || allSubPermissions.length === 0}
                                                     aria-label={`Permiso para ${item.label} en rol ${role.name}`}
                                                 />
                                             </div>
                                         </TooltipTrigger>
-                                        {isDisabled && <TooltipContent><p>Acceso total</p></TooltipContent>}
+                                        {role.id === 'admin' && <TooltipContent><p>Acceso total</p></TooltipContent>}
                                     </Tooltip>
                                 </TooltipProvider>
                             </TableCell>
@@ -235,7 +254,7 @@ export function RolesMatrix() {
 
             return [groupRow, ...childrenRows];
         });
-    }, [roles, expandedGroups, getAllSubPermissions, allPermissionsById, handlePermissionChange, toggleGroup]);
+    }, [editedRoles, roles, isEditMode, expandedGroups, getAllSubPermissions, allPermissionsById, toggleGroup]);
 
     return (
         <Card>
@@ -244,7 +263,26 @@ export function RolesMatrix() {
                   <CardTitle>Matriz de Permisos</CardTitle>
                   <CardDescription>Gestiona el acceso por roles a los módulos de la aplicación.</CardDescription>
                 </div>
-                <Button onClick={() => openRoleDialog(null)}><PlusCircle className="mr-2 h-4 w-4"/>Crear Rol</Button>
+                <div className="flex items-center gap-2">
+                    {isEditMode ? (
+                        <>
+                             <Button variant="outline" onClick={handleCancelEdit} disabled={isSaving}>
+                                <X className="mr-2 h-4 w-4" /> Cancelar
+                            </Button>
+                            <Button onClick={handleSaveChanges} disabled={isSaving}>
+                                {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Save className="mr-2 h-4 w-4"/>}
+                                Guardar Cambios
+                            </Button>
+                        </>
+                    ) : (
+                        <>
+                            <Button variant="outline" onClick={() => openRoleDialog(null)}><PlusCircle className="mr-2 h-4 w-4"/>Crear Rol</Button>
+                            <Button onClick={() => setIsEditMode(true)}>
+                                <Edit className="mr-2 h-4 w-4" /> Editar Matriz
+                            </Button>
+                        </>
+                    )}
+                </div>
             </CardHeader>
             <CardContent className="overflow-x-auto">
                 {loading ? (
@@ -272,6 +310,11 @@ export function RolesMatrix() {
                     </Table>
                 )}
             </CardContent>
+             <CardFooter>
+                <p className="text-xs text-muted-foreground pt-4">
+                    La matriz de permisos se basa en la estructura de navegación. El rol 'Administrador' siempre tiene acceso completo.
+                </p>
+            </CardFooter>
 
              <Dialog open={isRoleFormOpen} onOpenChange={setIsRoleFormOpen}>
               <DialogContent>
@@ -303,3 +346,6 @@ export function RolesMatrix() {
         </Card>
     );
 }
+
+
+    
