@@ -78,6 +78,19 @@ export function PermissionsForm({ initialPermissions, allPermissions, onSubmit, 
       onSubmit(Array.from(newSet));
     }
   };
+  
+  const handleSelectGroup = (groupPermissions: string[], checked: boolean) => {
+    const newSet = new Set(selectedPermissions);
+    if (checked) {
+        groupPermissions.forEach(p => newSet.add(p));
+    } else {
+        groupPermissions.forEach(p => newSet.delete(p));
+    }
+    setSelectedPermissions(newSet);
+    if (isSubmittingForParent) {
+        onSubmit(Array.from(newSet));
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,14 +101,17 @@ export function PermissionsForm({ initialPermissions, allPermissions, onSubmit, 
   
   const groupedPermissions = React.useMemo(() => {
     const groups: Record<string, Permission[]> = {};
+    Object.keys(permissionGroups).forEach(groupName => {
+        groups[groupName] = [];
+    });
+    groups["Otros"] = [];
+
     allPermissions.forEach(p => {
         const groupName = findGroupForPermission(p.id);
-        if (!groups[groupName]) {
-            groups[groupName] = [];
-        }
         groups[groupName].push(p);
     });
-    return Object.entries(groups).sort(([a], [b]) => a.localeCompare(b));
+
+    return Object.entries(groups).filter(([, perms]) => perms.length > 0);
   }, [allPermissions]);
 
 
@@ -115,66 +131,72 @@ export function PermissionsForm({ initialPermissions, allPermissions, onSubmit, 
 
   return (
     <form onSubmit={handleSubmit}>
-      <Card>
-        <CardHeader>
-          <CardTitle>Asignación de Permisos</CardTitle>
-          <CardDescription>Selecciona los permisos que este rol debe tener.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-           <div className="flex items-center space-x-2 p-3 bg-muted rounded-md">
-            <Checkbox
-              id="select-all"
-              checked={allSelected}
-              onCheckedChange={handleSelectAll}
-              aria-label="Seleccionar todo"
-            />
-            <Label htmlFor="select-all" className="font-semibold">
-              Seleccionar Todos los Permisos
-            </Label>
-          </div>
-          <Accordion type="single" collapsible className="w-full grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-            {groupedPermissions.map(([groupName, permissions]) => (
-                <AccordionItem value={groupName} key={groupName} className="border rounded-lg">
-                    <AccordionTrigger className="px-4 py-3 hover:no-underline font-semibold bg-muted/50 rounded-t-lg">
-                        {groupName}
-                    </AccordionTrigger>
-                    <AccordionContent className="px-4 pb-4">
-                        <ScrollArea className="h-48 pr-3">
-                             <div className="grid grid-cols-1 gap-4 pt-2">
-                                {permissions.map(permission => (
-                                    <div key={permission.id} className="flex items-start gap-3 p-3 border rounded-lg hover:bg-muted/50 transition-colors">
-                                        <Checkbox
-                                            id={permission.id}
-                                            checked={selectedPermissions.has(permission.id)}
-                                            onCheckedChange={(checked) => handlePermissionChange(permission.id, !!checked)}
-                                            aria-label={permission.name}
-                                        />
-                                        <div className="grid gap-1.5 leading-none">
-                                        <Label htmlFor={permission.id} className="text-sm font-medium cursor-pointer">
-                                            {permission.name}
-                                        </Label>
-                                        <p className="text-xs text-muted-foreground">
-                                            {permission.description}
-                                        </p>
-                                        </div>
+        <div className="space-y-4">
+            <div className="flex items-center space-x-2 p-3 bg-muted rounded-md border">
+                <Checkbox
+                    id="select-all"
+                    checked={allSelected}
+                    onCheckedChange={handleSelectAll}
+                    aria-label="Seleccionar todo"
+                />
+                <Label htmlFor="select-all" className="font-semibold text-base">
+                    Seleccionar Todos los Permisos
+                </Label>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
+                {groupedPermissions.map(([groupName, permissions]) => {
+                    const groupPermissionIds = permissions.map(p => p.id);
+                    const areAllInGroupSelected = groupPermissionIds.every(p => selectedPermissions.has(p));
+                    
+                    return (
+                        <Card key={groupName} className="flex flex-col h-full">
+                            <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
+                                <CardTitle className="text-base">{groupName}</CardTitle>
+                                 <Checkbox
+                                    checked={areAllInGroupSelected}
+                                    onCheckedChange={(checked) => handleSelectGroup(groupPermissionIds, !!checked)}
+                                    aria-label={`Seleccionar todo en ${groupName}`}
+                                />
+                            </CardHeader>
+                            <CardContent className="flex-grow">
+                                <ScrollArea className="h-48 pr-3">
+                                    <div className="space-y-3 pt-2">
+                                        {permissions.map(permission => (
+                                            <div key={permission.id} className="flex items-start gap-3">
+                                                <Checkbox
+                                                    id={permission.id}
+                                                    checked={selectedPermissions.has(permission.id)}
+                                                    onCheckedChange={(checked) => handlePermissionChange(permission.id, !!checked)}
+                                                    aria-label={permission.name}
+                                                    className="mt-1"
+                                                />
+                                                <div className="grid gap-0.5 leading-none">
+                                                    <Label htmlFor={permission.id} className="text-sm font-medium cursor-pointer">
+                                                        {permission.name}
+                                                    </Label>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        {permission.description}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        ))}
                                     </div>
-                                ))}
-                            </div>
-                        </ScrollArea>
-                    </AccordionContent>
-                </AccordionItem>
-            ))}
-          </Accordion>
-        </CardContent>
-        {!isSubmittingForParent && (
-            <CardFooter>
-            <Button type="submit" disabled={isLoading}>
-                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                Guardar Cambios
-            </Button>
-            </CardFooter>
-        )}
-      </Card>
+                                </ScrollArea>
+                            </CardContent>
+                        </Card>
+                    )
+                })}
+            </div>
+
+            {!isSubmittingForParent && (
+                <div className="flex justify-end pt-4">
+                    <Button type="submit" disabled={isLoading}>
+                        {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                        Guardar Cambios
+                    </Button>
+                </div>
+            )}
+        </div>
     </form>
   );
 }
