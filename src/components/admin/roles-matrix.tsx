@@ -20,7 +20,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { navConfig } from '@/lib/nav-config';
 
 const roleFormSchema = z.object({
-  id: z.string().min(3, "El ID debe tener al menos 3 caracteres.").regex(/^[a-zA-Z_]+$/, "Solo letras y guiones bajos."),
+  id: z.string().min(1, "El ID es requerido.").regex(/^[a-zA-Z0-9_]+$/, "Solo letras, números y guiones bajos."),
   name: z.string().min(3, "El nombre es requerido."),
   description: z.string().optional(),
 });
@@ -39,7 +39,18 @@ export function RolesMatrix() {
     const [isRoleFormOpen, setIsRoleFormOpen] = useState(false);
     const [editingRole, setEditingRole] = useState<RoleData | null>(null);
 
-    const form = useForm<RoleFormValues>();
+    const form = useForm<RoleFormValues>({
+        resolver: zodResolver(roleFormSchema),
+        defaultValues: { id: '', name: '', description: '' },
+    });
+    
+    const watchedName = form.watch('name');
+
+    useEffect(() => {
+        if (!editingRole && watchedName) {
+            form.setValue('description', `Acceso para el rol de ${watchedName}.`);
+        }
+    }, [watchedName, editingRole, form]);
 
     const fetchRolesAndPermissions = async () => {
         setLoading(true);
@@ -123,23 +134,27 @@ export function RolesMatrix() {
     const getAllSubPermissions = (items: any[]): string[] => {
         let permissions: string[] = [];
         for (const item of items) {
-            if (item.permissions) permissions.push(item.permissions);
-            if (item.subItems) permissions = [...permissions, ...getAllSubPermissions(item.subItems)];
+            if (item.permissions && allPermissionsById.has(item.permissions)) {
+                 permissions.push(item.permissions);
+            }
+            if (item.subItems) {
+                permissions = [...permissions, ...getAllSubPermissions(item.subItems)];
+            }
         }
-        return permissions.filter(p => allPermissionsById.has(p));
+        return permissions;
     };
 
     const renderRows = (items: any[], level = 0) => {
         return items.flatMap(item => {
             const indentClass = `pl-${4 + level * 6}`;
             const isGroup = !!item.subItems && item.subItems.length > 0;
-            const groupId = item.label;
+            const groupId = `${item.label}-${level}`;
             const isExpanded = level === 0 ? expandedGroups.has(groupId) : expandedSubGroups.has(groupId);
 
-            const allSubPermissions = isGroup ? getAllSubPermissions(item.subItems) : [item.permissions].filter(Boolean);
+            const allSubPermissions = isGroup ? getAllSubPermissions(item.subItems) : (item.permissions ? [item.permissions].filter(p => allPermissionsById.has(p)) : []);
             
             const groupRow = (
-                <TableRow key={item.label} className="hover:bg-muted/30 text-sm">
+                <TableRow key={groupId} className="hover:bg-muted/30 text-sm">
                     <TableCell className={`${indentClass} font-medium`}>
                         <div className="flex items-center gap-2">
                              {isGroup && (
