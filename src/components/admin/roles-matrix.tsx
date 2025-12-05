@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -18,7 +17,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { navConfig } from '@/lib/nav-config';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 const roleFormSchema = z.object({
   id: z.string().min(1, "El ID es requerido.").regex(/^[a-zA-Z0-9_]+$/, "Solo letras, números y guiones bajos."),
@@ -174,7 +173,7 @@ export function RolesMatrix() {
                         const hasAll = role.id === 'admin' || (allSubPermissions.length > 0 && allSubPermissions.every(id => role.permissions.includes(id)));
                         const hasSome = allSubPermissions.length > 0 && allSubPermissions.some(id => role.permissions.includes(id));
                         const isIndeterminate = hasSome && !hasAll && role.id !== 'admin';
-                        const isDisabled = role.id === 'admin' || allSubPermissions.length === 0;
+                        const isDisabled = role.id === 'admin';
 
                         return (
                             <TableCell key={role.id} className="text-center">
@@ -190,7 +189,7 @@ export function RolesMatrix() {
                                             />
                                         </div>
                                     </TooltipTrigger>
-                                    {isDisabled && role.id === 'admin' && <TooltipContent><p>Acceso total</p></TooltipContent>}
+                                    {isDisabled && <TooltipContent><p>Acceso total</p></TooltipContent>}
                                 </Tooltip>
                             </TableCell>
                         );
