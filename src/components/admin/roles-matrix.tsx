@@ -83,7 +83,6 @@ export function RolesMatrix() {
             setEditedRoles(JSON.parse(JSON.stringify(sortedRoles))); // Deep copy for editing
             setAllPermissions(data.permissions);
             
-            // Expand all groups by default
             const initialExpanded = new Set<string>();
             const expandAll = (items: any[], prefix = '') => {
                 items.forEach(item => {
@@ -138,25 +137,29 @@ export function RolesMatrix() {
 
     const handleSaveChanges = async () => {
         setIsSaving(true);
-        const promises = editedRoles.map(role => 
-            updateRolePermissions(role.id, role.permissions)
-        );
-        const results = await Promise.all(promises);
+        try {
+            const promises = editedRoles.map(role => 
+                updateRolePermissions(role.id, role.permissions)
+            );
+            const results = await Promise.all(promises);
 
-        const failed = results.filter(r => !r.success);
-        if (failed.length > 0) {
-            toast({ title: "Error", description: "Algunos permisos no se pudieron guardar. Por favor, intente de nuevo.", variant: "destructive" });
-        } else {
-            toast({ title: "¡Éxito!", description: "Todos los permisos se han guardado correctamente." });
+            const failed = results.filter(r => !r.success);
+            if (failed.length > 0) {
+                toast({ title: "Error", description: "Algunos permisos no se pudieron guardar.", variant: "destructive" });
+            } else {
+                toast({ title: "¡Éxito!", description: "Todos los permisos se han guardado correctamente." });
+            }
+            await fetchRolesAndPermissions();
+            setIsEditMode(false);
+        } catch (e) {
+             toast({ title: "Error", description: "Ocurrió un error inesperado al guardar.", variant: "destructive" });
+        } finally {
+            setIsSaving(false);
         }
-        
-        await fetchRolesAndPermissions(); // Re-fetch to confirm state
-        setIsSaving(false);
-        setIsEditMode(false);
     };
 
     const handleCancelEdit = () => {
-        setEditedRoles(JSON.parse(JSON.stringify(roles))); // Revert to original
+        setEditedRoles(JSON.parse(JSON.stringify(roles)));
         setIsEditMode(false);
     };
 
@@ -223,29 +226,19 @@ export function RolesMatrix() {
                         </div>
                     </TableCell>
                      {currentRoles.map(role => {
-                        const isDisabled = !isEditMode;
                         const hasAll = allSubPermissions.length > 0 && allSubPermissions.every(id => role.permissions.includes(id));
                         const hasSome = allSubPermissions.length > 0 && allSubPermissions.some(id => role.permissions.includes(id));
                         const isIndeterminate = hasSome && !hasAll;
                         
                         return (
                             <TableCell key={role.id} className="text-center">
-                                <TooltipProvider>
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <div>
-                                                <Checkbox
-                                                    checked={hasAll}
-                                                    onCheckedChange={(checked) => handlePermissionChange(role.id, allSubPermissions, !!checked)}
-                                                    data-state={isIndeterminate && !isDisabled ? 'indeterminate' : (hasAll) ? 'checked' : 'unchecked'}
-                                                    disabled={isDisabled || allSubPermissions.length === 0}
-                                                    aria-label={`Permiso para ${item.label} en rol ${role.name}`}
-                                                />
-                                            </div>
-                                        </TooltipTrigger>
-                                        {role.id === 'admin' && <TooltipContent><p>Acceso total</p></TooltipContent>}
-                                    </Tooltip>
-                                </TooltipProvider>
+                                <Checkbox
+                                    checked={hasAll}
+                                    onCheckedChange={(checked) => handlePermissionChange(role.id, allSubPermissions, !!checked)}
+                                    data-state={isIndeterminate ? 'indeterminate' : (hasAll ? 'checked' : 'unchecked')}
+                                    disabled={!isEditMode || allSubPermissions.length === 0}
+                                    aria-label={`Permiso para ${item.label} en rol ${role.name}`}
+                                />
                             </TableCell>
                         );
                     })}
@@ -354,3 +347,5 @@ export function RolesMatrix() {
         </Card>
     );
 }
+
+    
