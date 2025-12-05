@@ -1,11 +1,9 @@
-
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { ThemeProvider } from '@/components/theme-provider';
 import { AppProviders } from '@/components/app-providers';
-import AppContent from './app-content';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -29,7 +27,7 @@ export default function RootLayout({
           disableTransitionOnChange
         >
             <AppProviders>
-              <AppContent>{children}</AppContent>
+              {children}
             </AppProviders>
             <Toaster />
         </ThemeProvider>
