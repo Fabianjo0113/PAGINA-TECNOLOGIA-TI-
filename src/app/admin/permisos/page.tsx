@@ -49,6 +49,16 @@ function NewRoleDialog({ open, onOpenChange, onRoleCreated }: { open: boolean, o
         resolver: zodResolver(NewRoleSchema),
         defaultValues: { id: '', name: '', description: '' },
     });
+
+    const watchedName = form.watch('name');
+    
+    useEffect(() => {
+        if (watchedName) {
+            form.setValue('description', `Acceso y permisos para el rol de ${watchedName}`);
+        } else {
+            form.setValue('description', '');
+        }
+    }, [watchedName, form]);
     
     useEffect(() => {
         async function fetchPermissions() {
@@ -448,6 +458,7 @@ export default function PermisosPage() {
         </div>
     );
 }
+
 
 
 
