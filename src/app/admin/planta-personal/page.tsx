@@ -20,7 +20,7 @@ import Papa from 'papaparse';
 import { saveAs } from 'file-saver';
 import { Progress } from '@/components/ui/progress';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter as DialogModalFooter, DialogClose } from '@/components/ui/dialog';
-import { PlantaPersonalForm } from '@/components/planta-personal-form';
+import { PersonalForm } from '@/components/personal-form';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Search } from 'lucide-react';
@@ -394,11 +394,10 @@ export default function PlantaPersonalPage() {
                   setIsFormOpen(isOpen);
                 }}>
                     <DialogContent className="max-w-4xl p-0">
-                         <PlantaPersonalForm 
+                         <PersonalForm 
                             onSubmit={handleFormSubmit}
                             initialData={editingPersonal || undefined}
                             isLoading={isSaving}
-                            onCancel={() => setIsFormOpen(false)}
                          />
                     </DialogContent>
                 </Dialog>
@@ -464,4 +463,3 @@ export default function PlantaPersonalPage() {
         </TooltipProvider>
     );
 }
-```
