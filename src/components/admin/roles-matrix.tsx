@@ -1,0 +1,230 @@
+
+"use client";
+
+import React, { useState, useMemo, useEffect } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { getRolesAndPermissions, updateRolePermissions, saveRole, updateRoleDetails } from '@/lib/actions';
+import type { RoleData, Permission } from '@/lib/schema';
+import { useToast } from '@/hooks/use-toast';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Loader2, PlusCircle, ChevronDown, ChevronRight, Edit, Settings } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogClose, DialogFooter } from '@/components/ui/dialog';
+import { z } from 'zod';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+
+const permissionHierarchy = [
+    {
+        name: "Gestión de Operaciones",
+        permissions: [],
+        subGroups: [
+            { name: "Actas y Remisiones", permissions: ["view:actas:historial", "view:actas:consultar", "create:acta", "create:acta_entrega_retiro", "view:actas_entrega_retiro:historial", "create:informe_tecnico", "view:informes_tecnicos:historial", "create:remision", "view:remisiones:historial", "manage:remisiones"] },
+            { name: "Viáticos", permissions: ["create:viatico", "manage:viaticos", "view:viaticos:historial", "manage:viaticos_table"] },
+            { name: "Préstamo de Equipos", permissions: ["create:prestamo_solicitud", "view:prestamos:calendario", "view:prestamos:historial", "manage:prestamos_entrega"] },
+        ]
+    },
+    {
+        name: "Inventario y Ventas",
+        permissions: [],
+        subGroups: [
+            { name: "Inventario TI", permissions: ["view:inventory", "view:inventory:schedule"] },
+            { name: "e-lab Tienda", permissions: ["view:elab", "manage:products", "view:orders", "manage:reports", "manage:stock_in", "manage:stock_out", "view:stock", "view:inventory_reports"] }
+        ]
+    },
+    { name: "Capacitación y Conocimiento", permissions: ["view:course", "view:tutorials", "view:knowledge_base", "view:documentation", "view:presentations"] },
+    {
+        name: "Administración",
+        permissions: [],
+        subGroups: [
+            { name: "Encuestas", permissions: ["view:surveys:results", "manage:surveys"] },
+            { name: "Gestión de Personal", permissions: ["manage:users", "manage:personnel", "manage:process_leader", "manage:permissions"] },
+        ]
+    },
+    { name: "Utilidades", permissions: ["view:telepresencia", "view:directorio_interno", "use:generador_nomenclatura", "view:nomenclatura"] }
+];
+
+
+const roleFormSchema = z.object({
+  id: z.string().min(3, "El ID debe tener al menos 3 caracteres.").regex(/^[a-z_]+$/, "Solo letras minúsculas y guiones bajos."),
+  name: z.string().min(3, "El nombre es requerido."),
+  description: z.string().min(1, "La descripción es requerida."),
+});
+
+type RoleFormValues = z.infer<typeof roleFormSchema>;
+
+export function RolesMatrix() {
+    const [roles, setRoles] = useState<RoleData[]>([]);
+    const [permissions, setPermissions] = useState<Permission[]>([]);
+    const [loading, setLoading] = useState(true);
+    const { toast } = useToast();
+    
+    const [isRoleFormOpen, setIsRoleFormOpen] = useState(false);
+    const [editingRole, setEditingRole] = useState<RoleData | null>(null);
+
+    const form = useForm<RoleFormValues>();
+
+    const fetchRolesAndPermissions = async () => {
+        setLoading(true);
+        const data = await getRolesAndPermissions();
+        const roleOrder = ['admin', 'lider_proceso', 'financiero', 'tienda_admin', 'coordinador_soporte', 'tecnico', 'usuario', 'telecom_admin', 'insumos_admin'];
+        const sortedRoles = data.roles.sort((a, b) => {
+            const indexA = roleOrder.indexOf(a.id);
+            const indexB = roleOrder.indexOf(b.id);
+            return (indexA === -1 ? Infinity : indexA) - (indexB === -1 ? Infinity : indexB);
+        });
+        setRoles(sortedRoles);
+        setPermissions(data.permissions);
+        setLoading(false);
+    };
+
+    useEffect(() => {
+        fetchRolesAndPermissions();
+    }, []);
+
+    const handlePermissionChange = async (roleId: string, permissionId: string, checked: boolean) => {
+        const role = roles.find(r => r.id === roleId);
+        if (!role) return;
+
+        let newPermissions = new Set(role.permissions);
+        if (checked) {
+            newPermissions.add(permissionId);
+        } else {
+            newPermissions.delete(permissionId);
+        }
+        
+        const result = await updateRolePermissions(roleId, Array.from(newPermissions));
+        if (result.success) {
+            toast({ title: "Permiso actualizado", duration: 2000 });
+            await fetchRolesAndPermissions();
+        } else {
+            toast({ title: "Error", description: "No se pudo actualizar el permiso.", variant: "destructive" });
+        }
+    };
+    
+    const handleRoleFormSubmit = async (data: RoleFormValues) => {
+        const result = editingRole
+            ? await updateRoleDetails(editingRole.id, data)
+            : await saveRole({ ...data, permissions: [] });
+
+        if (result.success) {
+            toast({ title: `Rol ${editingRole ? 'actualizado' : 'creado'}`, description: `El rol "${data.name}" ha sido guardado.` });
+            setIsRoleFormOpen(false);
+            setEditingRole(null);
+            await fetchRolesAndPermissions();
+        } else {
+            toast({ title: "Error", description: result.error || "No se pudo guardar el rol.", variant: "destructive" });
+        }
+    };
+    
+    const openRoleDialog = (role: RoleData | null) => {
+        setEditingRole(role);
+        form.reset(role || { id: '', name: '', description: '' });
+        setIsRoleFormOpen(true);
+    };
+
+    const permissionsById = useMemo(() => new Map(permissions.map(p => [p.id, p])), [permissions]);
+
+    const renderGroup = (group: any, indent: number = 0) => {
+      const allSubPermissions = [...group.permissions, ...(group.subGroups || []).flatMap((sg: any) => sg.permissions)];
+      
+      return (
+        <React.Fragment key={group.name}>
+          <TableRow className="bg-muted/30 hover:bg-muted/50">
+            <TableCell style={{ paddingLeft: `${1 + indent * 1.5}rem` }} className="font-semibold">{group.name}</TableCell>
+            {roles.map(role => <TableCell key={role.id} />)}
+          </TableRow>
+          {group.subGroups?.map((subGroup: any) => renderGroup(subGroup, indent + 1))}
+          {group.permissions.map((permissionId: string) => {
+            const permission = permissionsById.get(permissionId);
+            if (!permission) return null;
+            return (
+              <TableRow key={permissionId}>
+                <TableCell style={{ paddingLeft: `${2.5 + indent * 1.5}rem` }}>{permission.name}</TableCell>
+                {roles.map(role => (
+                  <TableCell key={role.id} className="text-center">
+                    <Checkbox
+                      checked={role.permissions.includes(permission.id) || role.permissions.includes('*')}
+                      disabled={role.permissions.includes('*')}
+                      onCheckedChange={(checked) => handlePermissionChange(role.id, permission.id, !!checked)}
+                    />
+                  </TableCell>
+                ))}
+              </TableRow>
+            );
+          })}
+        </React.Fragment>
+      );
+    };
+
+    return (
+        <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+                <div>
+                  <CardTitle>Matriz de Permisos</CardTitle>
+                  <CardDescription>Gestiona el acceso por roles. Los cambios se guardan automáticamente.</CardDescription>
+                </div>
+                <Button onClick={() => openRoleDialog(null)}><PlusCircle className="mr-2 h-4 w-4"/>Crear Rol</Button>
+            </CardHeader>
+            <CardContent className="overflow-x-auto">
+                {loading ? (
+                    <div className="flex justify-center p-8"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
+                ) : (
+                    <Table className="min-w-[1200px]">
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead className="w-[300px]">Módulo / Aplicación</TableHead>
+                                {roles.map(role => (
+                                    <TableHead key={role.id} className="text-center">
+                                        <div className="flex items-center justify-center gap-2">
+                                          {role.name}
+                                          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => openRoleDialog(role)}>
+                                            <Settings className="h-4 w-4" />
+                                          </Button>
+                                        </div>
+                                    </TableHead>
+                                ))}
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {permissionHierarchy.map(group => renderGroup(group))}
+                        </TableBody>
+                    </Table>
+                )}
+            </CardContent>
+
+             <Dialog open={isRoleFormOpen} onOpenChange={setIsRoleFormOpen}>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>{editingRole ? 'Editar Rol' : 'Crear Nuevo Rol'}</DialogTitle>
+                </DialogHeader>
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(handleRoleFormSubmit)} className="space-y-4">
+                    <FormField control={form.control} name="name" render={({ field }) => (
+                      <FormItem><FormLabel>Nombre del Rol</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="id" render={({ field }) => (
+                      <FormItem><FormLabel>ID del Rol</FormLabel><FormControl><Input {...field} disabled={!!editingRole} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="description" render={({ field }) => (
+                      <FormItem><FormLabel>Descripción</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <DialogFooter>
+                      <Button type="button" variant="ghost" onClick={() => setIsRoleFormOpen(false)}>Cancelar</Button>
+                      <Button type="submit" disabled={form.formState.isSubmitting}>
+                        {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
+                        Guardar
+                      </Button>
+                    </DialogFooter>
+                  </form>
+                </Form>
+              </DialogContent>
+            </Dialog>
+        </Card>
+    );
+}
+
