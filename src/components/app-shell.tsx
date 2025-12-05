@@ -151,25 +151,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
 
   const hasPermission = useCallback((permissionId: string) => {
-    if (!permissionId) return false;
-    return userPermissions.has('*') || userPermissions.has(permissionId);
-  }, [userPermissions]);
+    if (!permissionId) return true; // Items without a permission are public within the shell
+    if(userProfile?.role === 'admin') return true; // Admin sees everything
+    return userPermissions.has(permissionId);
+  }, [userPermissions, userProfile]);
 
   const filterNavItems = useCallback((items: any[]): any[] => {
-    const filterItems = (itemList: any[]): any[] => {
-        return itemList.reduce((acc: any[], item: any) => {
-            if (item.subItems) {
-                const accessibleSubItems = filterItems(item.subItems);
-                if (accessibleSubItems.length > 0) {
-                    acc.push({ ...item, subItems: accessibleSubItems });
-                }
-            } else if (item.permissions && hasPermission(item.permissions)) {
-                acc.push(item);
-            }
-            return acc;
-        }, []);
-    };
-    return filterItems(items);
+    return items.reduce((acc: any[], item: any) => {
+      // If the user has permission for the item itself
+      const hasDirectPermission = !item.permissions || hasPermission(item.permissions);
+
+      if (item.subItems) {
+        const accessibleSubItems = filterNavItems(item.subItems);
+        if (accessibleSubItems.length > 0) {
+          // If there are accessible sub-items, include the parent and its accessible children
+          acc.push({ ...item, subItems: accessibleSubItems });
+        } else if (hasDirectPermission && item.href) {
+            // Include parent if it has direct permission and a link, even with no accessible children
+            acc.push({ ...item, subItems: [] });
+        }
+      } else if (hasDirectPermission) {
+        // If it's a direct link with permission, include it
+        acc.push(item);
+      }
+      return acc;
+    }, []);
   }, [hasPermission]);
   
   useEffect(() => {
@@ -189,10 +195,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   const itemsToRender = useMemo(() => {
-    if (!userProfile || userPermissions.size === 0) return [];
+    if (!userProfile || (userPermissions.size === 0 && userProfile.role !== 'admin')) return [];
     
-    // Filter nav items based on roles first
-    const filteredByRole = filterNavItems(navConfig);
+    // Filter nav items based on permissions
+    const filteredByPermissions = filterNavItems(navConfig);
     
     // Then, filter by search term if there is one
     const searchFilter = (items: any[], term: string): any[] => {
@@ -218,8 +224,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       }, []);
     };
     
-    return searchFilter(filteredByRole, searchTerm);
+    return searchFilter(filteredByPermissions, searchTerm);
   }, [searchTerm, userProfile, userPermissions, filterNavItems]);
+
+  const displayRole = useMemo(() => {
+    if (!userProfile?.role) return 'Rol no definido';
+    if (Array.isArray(userProfile.role)) {
+        return userProfile.role.map(r => r.replace(/_/g, ' ')).join(', ');
+    }
+    return userProfile.role.replace(/_/g, ' ');
+  }, [userProfile?.role]);
   
    const sidebarContent = (
     <div className="flex flex-col h-full bg-sidebar-background text-sidebar-foreground">
@@ -235,7 +249,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <div className={cn("transition-opacity flex-1 overflow-hidden", isSidebarCollapsed && "opacity-0 hidden")}>
                   <p className="text-sm text-sidebar-foreground/80">Bienvenido,</p>
                   <p className="text-lg font-semibold truncate text-white">{userProfile?.displayName}</p>
-                   <p className="text-xs text-sidebar-foreground/70 font-medium uppercase truncate tracking-wider">{userProfile?.role?.replace(/_/g, ' ') || 'Rol no definido'}</p>
+                   <p className="text-xs text-sidebar-foreground/70 font-medium uppercase truncate tracking-wider">{displayRole}</p>
                   <p className="text-xs text-sidebar-foreground/70 truncate">{userProfile?.cargo || 'Cargo no definido'}</p>
               </div>
           </div>
