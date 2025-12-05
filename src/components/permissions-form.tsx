@@ -135,7 +135,7 @@ export function PermissionsForm({ initialPermissions, allPermissions, onSubmit, 
           <Accordion type="single" collapsible className="w-full grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
             {groupedPermissions.map(([groupName, permissions]) => (
                 <AccordionItem value={groupName} key={groupName} className="border rounded-lg">
-                    <AccordionTrigger className="px-4 py-3 hover:no-underline font-semibold">
+                    <AccordionTrigger className="px-4 py-3 hover:no-underline font-semibold bg-muted/50 rounded-t-lg">
                         {groupName}
                     </AccordionTrigger>
                     <AccordionContent className="px-4 pb-4">
