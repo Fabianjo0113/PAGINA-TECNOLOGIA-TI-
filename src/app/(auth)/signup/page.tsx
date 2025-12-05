@@ -62,13 +62,9 @@ export function SignupForm({ onSignupSuccess }: SignupFormProps) {
       const displayName = personalData ? `${personalData.nombres || ''} ${personalData.apellidos || ''}`.trim() : user.email!.split('@')[0];
       const isSuperAdmin = user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
       
-      let userRole = 'usuario';
-      if (isSuperAdmin) {
-        userRole = 'admin';
-      } else if (personalData?.descripcion_cargo?.toUpperCase().includes('AUXILIAR DE SERVICIO TI')) {
-        userRole = 'tecnico';
-      }
-
+      // All new users default to 'usuario' role, except for the super admin.
+      const userRole = isSuperAdmin ? 'admin' : 'usuario';
+      
       await updateProfile(user, { displayName });
 
       await setDoc(doc(db, "users", user.uid), {
