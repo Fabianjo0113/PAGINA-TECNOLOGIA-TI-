@@ -17,6 +17,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+
 
 const permissionHierarchy = [
     {
@@ -129,36 +131,25 @@ export function RolesMatrix() {
 
     const permissionsById = useMemo(() => new Map(permissions.map(p => [p.id, p])), [permissions]);
 
-    const renderGroup = (group: any, indent: number = 0) => {
-      const allSubPermissions = [...group.permissions, ...(group.subGroups || []).flatMap((sg: any) => sg.permissions)];
-      
-      return (
-        <React.Fragment key={group.name}>
-          <TableRow className="bg-muted/30 hover:bg-muted/50">
-            <TableCell style={{ paddingLeft: `${1 + indent * 1.5}rem` }} className="font-semibold">{group.name}</TableCell>
-            {roles.map(role => <TableCell key={role.id} />)}
+    const renderGroupPermissions = (permissionIds: string[]) => {
+      return permissionIds.map(permissionId => {
+        const permission = permissionsById.get(permissionId);
+        if (!permission) return null;
+        return (
+          <TableRow key={permissionId}>
+            <TableCell className="pl-8 text-muted-foreground">{permission.name}</TableCell>
+            {roles.map(role => (
+              <TableCell key={role.id} className="text-center">
+                <Checkbox
+                  checked={role.permissions.includes(permission.id) || role.permissions.includes('*')}
+                  disabled={role.permissions.includes('*')}
+                  onCheckedChange={(checked) => handlePermissionChange(role.id, permission.id, !!checked)}
+                />
+              </TableCell>
+            ))}
           </TableRow>
-          {group.subGroups?.map((subGroup: any) => renderGroup(subGroup, indent + 1))}
-          {group.permissions.map((permissionId: string) => {
-            const permission = permissionsById.get(permissionId);
-            if (!permission) return null;
-            return (
-              <TableRow key={permissionId}>
-                <TableCell style={{ paddingLeft: `${2.5 + indent * 1.5}rem` }}>{permission.name}</TableCell>
-                {roles.map(role => (
-                  <TableCell key={role.id} className="text-center">
-                    <Checkbox
-                      checked={role.permissions.includes(permission.id) || role.permissions.includes('*')}
-                      disabled={role.permissions.includes('*')}
-                      onCheckedChange={(checked) => handlePermissionChange(role.id, permission.id, !!checked)}
-                    />
-                  </TableCell>
-                ))}
-              </TableRow>
-            );
-          })}
-        </React.Fragment>
-      );
+        );
+      });
     };
 
     return (
@@ -174,26 +165,48 @@ export function RolesMatrix() {
                 {loading ? (
                     <div className="flex justify-center p-8"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
                 ) : (
-                    <Table className="min-w-[1200px]">
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead className="w-[300px]">Módulo / Aplicación</TableHead>
-                                {roles.map(role => (
-                                    <TableHead key={role.id} className="text-center">
-                                        <div className="flex items-center justify-center gap-2">
-                                          {role.name}
-                                          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => openRoleDialog(role)}>
-                                            <Settings className="h-4 w-4" />
-                                          </Button>
-                                        </div>
-                                    </TableHead>
-                                ))}
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {permissionHierarchy.map(group => renderGroup(group))}
-                        </TableBody>
-                    </Table>
+                    <Accordion type="multiple" className="w-full">
+                        <Table className="min-w-[1200px]">
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead className="w-[350px]">Módulo / Permiso</TableHead>
+                                    {roles.map(role => (
+                                        <TableHead key={role.id} className="text-center">
+                                            <div className="flex items-center justify-center gap-2">
+                                            {role.name}
+                                            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => openRoleDialog(role)}>
+                                                <Settings className="h-4 w-4" />
+                                            </Button>
+                                            </div>
+                                        </TableHead>
+                                    ))}
+                                </TableRow>
+                            </TableHeader>
+                        </Table>
+                        {permissionHierarchy.map((group, index) => (
+                          <AccordionItem value={`item-${index}`} key={group.name}>
+                              <AccordionTrigger className="hover:no-underline bg-muted/50 px-4 py-2 text-base font-semibold">
+                                {group.name}
+                              </AccordionTrigger>
+                              <AccordionContent>
+                                  <Table>
+                                    <TableBody>
+                                        {group.subGroups && group.subGroups.map(subGroup => (
+                                          <React.Fragment key={subGroup.name}>
+                                            <TableRow className="bg-muted/20">
+                                              <TableCell className="pl-8 font-medium">{subGroup.name}</TableCell>
+                                              {roles.map(role => <TableCell key={role.id} />)}
+                                            </TableRow>
+                                            {renderGroupPermissions(subGroup.permissions)}
+                                          </React.Fragment>
+                                        ))}
+                                        {renderGroupPermissions(group.permissions)}
+                                    </TableBody>
+                                  </Table>
+                              </AccordionContent>
+                          </AccordionItem>
+                        ))}
+                    </Accordion>
                 )}
             </CardContent>
 
@@ -227,4 +240,3 @@ export function RolesMatrix() {
         </Card>
     );
 }
-
