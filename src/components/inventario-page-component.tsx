@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, Map } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
 import { format, eachDayOfInterval, isSameDay } from 'date-fns';
@@ -83,6 +83,18 @@ interface InventarioPageComponentProps {
     pageTitle?: string;
     pageDescription?: string;
 }
+
+const StatCard = ({ title, value, icon: Icon, onClick, isSelected }: { title: string; value: string | number; icon: React.ElementType, onClick: () => void, isSelected: boolean }) => (
+    <Card onClick={onClick} className={cn("cursor-pointer transition-all hover:shadow-md", isSelected && "ring-2 ring-primary border-primary")}>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <CardTitle className="text-sm font-medium">{title}</CardTitle>
+        <Icon className={cn("h-4 w-4 text-muted-foreground", isSelected && "text-primary")} />
+      </CardHeader>
+      <CardContent>
+        <div className="text-2xl font-bold">{value}</div>
+      </CardContent>
+    </Card>
+);
 
 export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription }: InventarioPageComponentProps) {
   const { products: inventario, loading, refreshProducts } = useInventory();
@@ -175,14 +187,21 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     state: { sorting, columnFilters, rowSelection, columnVisibility },
   });
   
-  const stats = useMemo(() => {
-      const counts = { 'Activo': 0, 'En bodega': 0, 'En reparación': 0, 'Baja': 0 };
-      inventario.forEach(item => {
-          if (item.estado && counts.hasOwnProperty(item.estado)) {
-              counts[item.estado as keyof typeof counts]++;
-          }
-      });
-      return counts;
+  const regionalStats = useMemo(() => {
+    const allRegionalOptions = regions.flatMap(r => r.subRegions ? r.subRegions.map(sub => sub.name) : [r.name]).filter(name => name !== 'General');
+    
+    const counts = allRegionalOptions.reduce((acc, regionalName) => {
+        acc[regionalName] = 0;
+        return acc;
+    }, {} as Record<string, number>);
+
+    inventario.forEach(item => {
+        if (item.regional && counts.hasOwnProperty(item.regional)) {
+            counts[item.regional]++;
+        }
+    });
+    
+    return Object.entries(counts).map(([name, value]) => ({ name, value }));
   }, [inventario]);
 
 
@@ -446,29 +465,20 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     <TabsTrigger value="schedule">Cronograma de Mantenimiento</TabsTrigger>
                 </TabsList>
                 <TabsContent value="inventory" className="flex-grow flex flex-col pt-4">
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
-                        {Object.entries(stats).map(([status, count]) => {
-                            const Icon = statusIcons[status] || Package;
-                            return (
-                                <Card key={status}>
-                                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                        <CardTitle className="text-sm font-medium">{status}</CardTitle>
-                                        <Icon className={cn("h-4 w-4", statusColors[status]?.replace(/bg-\w+-100\s*/, ''))} />
-                                    </CardHeader>
-                                    <CardContent><div className="text-2xl font-bold">{count}</div></CardContent>
-                                </Card>
-                            )
-                        })}
+                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 mb-4">
+                        <StatCard title="Todos los Equipos" value={inventario.length} icon={Package} onClick={() => setSelectedRegional('Todos')} isSelected={selectedRegional === 'Todos'}/>
+                        {regionalStats.map(({ name, value }) => (
+                            <StatCard key={name} title={name} value={value} icon={Map} onClick={() => setSelectedRegional(name)} isSelected={selectedRegional === name}/>
+                        ))}
                     </div>
                     <Card className="flex-grow flex flex-col">
                          <CardContent className="p-0 flex-grow flex flex-col">
                             <div className="p-4 border-b">
                                 <div className="flex flex-col md:flex-row gap-2 justify-between">
-                                    <div className="relative flex-grow md:max-w-xs"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar por usuario, serial o nombre..." value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} className="pl-8" /></div>
+                                    <div className="relative flex-grow md:max-w-xs"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar por usuario, serial o nombre..." value={table.getState().globalFilter ?? ''} onChange={(event) => table.setGlobalFilter(event.target.value)} className="pl-8" /></div>
                                     <div className="grid grid-cols-2 sm:flex gap-2">
-                                        <Select value={selectedTipo} onValueChange={setSelectedTipo}><SelectTrigger><SelectValue placeholder="Tipo..."/></SelectTrigger><SelectContent><SelectItem value="Todos">Todos los Tipos</SelectItem>{uniqueTipos.slice(1).map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select>
-                                        <Select value={selectedMarca} onValueChange={setSelectedMarca}><SelectTrigger><SelectValue placeholder="Marca..."/></SelectTrigger><SelectContent><SelectItem value="Todos">Todas las Marcas</SelectItem>{uniqueMarcas.slice(1).map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select>
-                                        <Select value={selectedRegional} onValueChange={setSelectedRegional}><SelectTrigger><SelectValue placeholder="Regional..."/></SelectTrigger><SelectContent><SelectItem value="Todos">Todas las Regionales</SelectItem>{regionOptions.slice(1).map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select>
+                                        <Select value={table.getColumn('tipo')?.getFilterValue() as string ?? ''} onValueChange={(value) => table.getColumn('tipo')?.setFilterValue(value === 'Todos' ? '' : value)}><SelectTrigger><SelectValue placeholder="Tipo..."/></SelectTrigger><SelectContent><SelectItem value="Todos">Todos los Tipos</SelectItem>{uniqueTipos.slice(1).map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select>
+                                        <Select value={table.getColumn('marca')?.getFilterValue() as string ?? ''} onValueChange={(value) => table.getColumn('marca')?.setFilterValue(value === 'Todos' ? '' : value)}><SelectTrigger><SelectValue placeholder="Marca..."/></SelectTrigger><SelectContent><SelectItem value="Todos">Todas las Marcas</SelectItem>{uniqueMarcas.slice(1).map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select>
                                         <DataTableViewOptions table={table} />
                                     </div>
                                 </div>
