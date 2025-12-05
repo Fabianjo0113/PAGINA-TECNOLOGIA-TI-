@@ -1,4 +1,3 @@
-
 "use client";
 
 import { AppShell } from '@/components/app-shell';
@@ -17,14 +16,12 @@ export default function AppContent({ children }: { children: ReactNode }) {
     const router = useRouter();
 
     const isPublicPath = publicPaths.some(path => pathname.startsWith(path));
+    const isDashboardPath = !isPublicPath;
 
     useEffect(() => {
-        if (loading) return;
-
-        if (!user && !isPublicPath) {
+        if (!loading && !user && !isPublicPath) {
             router.replace('/login');
         }
-
     }, [user, loading, pathname, router, isPublicPath]);
 
     if (loading || (!user && !isPublicPath)) {
@@ -39,7 +36,7 @@ export default function AppContent({ children }: { children: ReactNode }) {
         return <>{children}</>;
     }
     
-    // For default 'usuario' role, show only the pending approval page without the AppShell
+    // At this point, user is authenticated
     if (userProfile?.role === 'usuario') {
         return (
             <div className="flex h-screen w-full items-center justify-center bg-muted">
@@ -48,12 +45,17 @@ export default function AppContent({ children }: { children: ReactNode }) {
         );
     }
 
-    // For all other authenticated users, show the full app shell
-    return (
-        <div data-layout="grid">
-            <AppShell>
-                {children}
-            </AppShell>
-        </div>
-    );
+    // For all other authenticated users, show the full app shell for dashboard paths
+    if (isDashboardPath) {
+        return (
+            <div data-layout="grid">
+                <AppShell>
+                    {children}
+                </AppShell>
+            </div>
+        );
+    }
+
+    // Fallback for any other case (though should be rare)
+    return <>{children}</>;
 }
