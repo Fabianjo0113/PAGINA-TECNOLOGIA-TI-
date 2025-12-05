@@ -152,20 +152,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const hasPermission = useCallback((permissionId: string) => {
     if (!permissionId) return false;
+    // Super admin has all permissions
     return userPermissions.has('*') || userPermissions.has(permissionId);
   }, [userPermissions]);
 
   const filterNavItems = useCallback((items: any[]): any[] => {
     return items.reduce((acc: any[], item: any) => {
-        // If an item has sub-items, filter them first
+        // If the item has sub-items, we need to check if the user has access to any of them.
         if (item.subItems) {
             const accessibleSubItems = filterNavItems(item.subItems);
-            // If there are any accessible sub-items, include the parent item
+            // If there are accessible sub-items, include the parent item.
             if (accessibleSubItems.length > 0) {
                 acc.push({ ...item, subItems: accessibleSubItems });
             }
         } else if (item.permissions) {
-            // This is a leaf node, check its permissions
+            // This is a leaf node (a direct link), check its permission.
             if (hasPermission(item.permissions)) {
                 acc.push(item);
             }
@@ -193,8 +194,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const itemsToRender = useMemo(() => {
     if (!userProfile || userPermissions.size === 0) return [];
     
+    // Filter nav items based on roles first
     const filteredByRole = filterNavItems(navConfig);
     
+    // Then, filter by search term if there is one
     const searchFilter = (items: any[], term: string): any[] => {
       if (!term) return items;
       const lowercasedTerm = term.toLowerCase();
@@ -207,6 +210,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           if (filteredChildren.length > 0) {
             acc.push({ ...item, subItems: filteredChildren });
           } else if (matchesSearch) {
+            // Keep parent if it matches, even if children don't
             acc.push({ ...item, subItems: [] });
           }
         } else if (matchesSearch) {
