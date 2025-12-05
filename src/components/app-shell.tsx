@@ -151,32 +151,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
 
   const hasPermission = useCallback((permissionId: string) => {
-    if (!permissionId) return false; // Or true, depending on default behavior
+    if (!permissionId) return false;
     return userPermissions.has('*') || userPermissions.has(permissionId);
   }, [userPermissions]);
 
   const filterNavItems = useCallback((items: any[]): any[] => {
     return items.reduce((acc: any[], item: any) => {
-      // If the item itself has a permission, check it.
-      // If it's a menu item with a direct link, this is the primary check.
-      if (item.permissions && !hasPermission(item.permissions)) {
-        return acc;
-      }
-  
-      // If the item has sub-items, filter them recursively.
-      if (item.subItems) {
-        const accessibleSubItems = filterNavItems(item.subItems);
-        
-        // A category should only be shown if it has any visible children.
-        if (accessibleSubItems.length > 0) {
-          acc.push({ ...item, subItems: accessibleSubItems });
+        // If an item has sub-items, filter them first
+        if (item.subItems) {
+            const accessibleSubItems = filterNavItems(item.subItems);
+            // If there are any accessible sub-items, include the parent item
+            if (accessibleSubItems.length > 0) {
+                acc.push({ ...item, subItems: accessibleSubItems });
+            }
+        } else if (item.permissions) {
+            // This is a leaf node, check its permissions
+            if (hasPermission(item.permissions)) {
+                acc.push(item);
+            }
         }
-      } else {
-        // This is a leaf node (a direct link). If we reached this point, permission is granted.
-        acc.push(item);
-      }
-      
-      return acc;
+        return acc;
     }, []);
   }, [hasPermission]);
   
