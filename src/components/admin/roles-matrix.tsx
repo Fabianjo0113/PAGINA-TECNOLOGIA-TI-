@@ -213,12 +213,12 @@ export function RolesMatrix() {
 
     return (
         <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
+            <CardHeader className="relative">
                 <div>
                   <CardTitle>Matriz de Permisos</CardTitle>
                   <CardDescription>Gestiona el acceso por roles a los módulos de la aplicación.</CardDescription>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="absolute top-4 right-4 flex items-center gap-2">
                     {isEditMode ? (
                         <>
                              <Button variant="outline" onClick={handleCancelEdit} disabled={isSaving}>
@@ -231,7 +231,36 @@ export function RolesMatrix() {
                         </>
                     ) : (
                         <>
-                            <Button variant="outline" onClick={() => openRoleDialog(null)}><PlusCircle className="mr-2 h-4 w-4"/>Crear Rol</Button>
+                            <Dialog open={isRoleFormOpen} onOpenChange={setIsRoleFormOpen}>
+                                <DialogTrigger asChild>
+                                    <Button variant="outline" onClick={() => openRoleDialog(null)}><PlusCircle className="mr-2 h-4 w-4"/>Crear Rol</Button>
+                                </DialogTrigger>
+                                 <DialogContent>
+                                    <DialogHeader>
+                                      <DialogTitle>{editingRole ? 'Editar Rol' : 'Crear Nuevo Rol'}</DialogTitle>
+                                    </DialogHeader>
+                                    <Form {...form}>
+                                      <form onSubmit={form.handleSubmit(handleRoleFormSubmit)} className="space-y-4">
+                                        <FormField control={form.control} name="name" render={({ field }) => (
+                                          <FormItem><FormLabel>Nombre del Rol</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                        )} />
+                                        <FormField control={form.control} name="id" render={({ field }) => (
+                                          <FormItem><FormLabel>ID del Rol</FormLabel><FormControl><Input {...field} disabled={!!editingRole} /></FormControl><FormMessage /></FormItem>
+                                        )} />
+                                        <FormField control={form.control} name="description" render={({ field }) => (
+                                          <FormItem><FormLabel>Descripción</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
+                                        )} />
+                                        <DialogFooter>
+                                          <Button type="button" variant="ghost" onClick={() => setIsRoleFormOpen(false)}>Cancelar</Button>
+                                          <Button type="submit" disabled={form.formState.isSubmitting}>
+                                            {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
+                                            Guardar
+                                          </Button>
+                                        </DialogFooter>
+                                      </form>
+                                    </Form>
+                                  </DialogContent>
+                            </Dialog>
                             <Button onClick={() => setIsEditMode(true)}>
                                 <Edit className="mr-2 h-4 w-4" /> Editar Matriz
                             </Button>
@@ -272,34 +301,6 @@ export function RolesMatrix() {
                     La matriz de permisos se basa en la estructura de navegación.
                 </p>
             </CardFooter>
-
-             <Dialog open={isRoleFormOpen} onOpenChange={setIsRoleFormOpen}>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>{editingRole ? 'Editar Rol' : 'Crear Nuevo Rol'}</DialogTitle>
-                </DialogHeader>
-                <Form {...form}>
-                  <form onSubmit={form.handleSubmit(handleRoleFormSubmit)} className="space-y-4">
-                    <FormField control={form.control} name="name" render={({ field }) => (
-                      <FormItem><FormLabel>Nombre del Rol</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                    )} />
-                    <FormField control={form.control} name="id" render={({ field }) => (
-                      <FormItem><FormLabel>ID del Rol</FormLabel><FormControl><Input {...field} disabled={!!editingRole} /></FormControl><FormMessage /></FormItem>
-                    )} />
-                    <FormField control={form.control} name="description" render={({ field }) => (
-                      <FormItem><FormLabel>Descripción</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
-                    )} />
-                    <DialogFooter>
-                      <Button type="button" variant="ghost" onClick={() => setIsRoleFormOpen(false)}>Cancelar</Button>
-                      <Button type="submit" disabled={form.formState.isSubmitting}>
-                        {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
-                        Guardar
-                      </Button>
-                    </DialogFooter>
-                  </form>
-                </Form>
-              </DialogContent>
-            </Dialog>
         </Card>
     );
 }
