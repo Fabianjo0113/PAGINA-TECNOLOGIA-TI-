@@ -2,13 +2,13 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { deleteInventarioEquipo, importInventarioEquipos, getMantenimientosProgramados, updateMantenimientoProgramado, saveMantenimientosBatch, deleteMultipleInventarioEquipos, findActas } from '@/lib/actions';
+import { deleteInventarioEquipo, importInventarioEquipos, getMantenimientosProgramados, updateMantenimientoProgramado, saveMantenimientosBatch, deleteMultipleInventarioEquipos, findActas, getInventarioEquipos } from '@/lib/actions';
 import type { InventarioEquipoData, MantenimientoProgramadoData, DispositivoAdicionalData, ActaData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
 import { format, eachDayOfInterval, isSameDay } from 'date-fns';
@@ -30,7 +30,7 @@ import Papa from 'papaparse';
 import { saveAs } from 'file-saver';
 import { InventarioForm } from '@/components/inventario-form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { regions, getRegionalInfoByMunicipio } from '@/lib/regional-data';
+import { regions } from '@/lib/regional-data';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { Search } from 'lucide-react';
@@ -45,12 +45,38 @@ import { getColombianHolidays } from '@/lib/holidays';
 import { useInventory } from '@/contexts/inventory-context';
 import { Checkbox } from '@/components/ui/checkbox';
 import { PageHeader } from './page-header';
+import {
+  ColumnDef,
+  flexRender,
+  getCoreRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  getFilteredRowModel,
+  useReactTable,
+  type SortingState,
+  type ColumnFiltersState,
+  type RowSelectionState,
+  type VisibilityState,
+} from '@tanstack/react-table';
+import { DataTableColumnHeader } from './data-table-column-header';
+import { DataTableViewOptions } from './data-table-view-options';
+import { equipoMarcas, equipoTipos } from '../lib/schema';
+import BarcodeScanner from "@/components/barcode-scanner";
+import { findInventarioBySerial } from "@/lib/actions";
+import { ScrollArea } from './ui/scroll-area';
 
 const statusColors: Record<string, string> = {
   'Activo': 'bg-green-100 text-green-800',
-  'En reparación': 'bg-yellow-100 text-yellow-800',
   'En bodega': 'bg-blue-100 text-blue-800',
+  'En reparación': 'bg-yellow-100 text-yellow-800',
   'Baja': 'bg-red-100 text-red-800',
+};
+
+const statusIcons: Record<string, React.ElementType> = {
+  'Activo': CheckCircle,
+  'En bodega': Package,
+  'En reparación': Wrench,
+  'Baja': XCircle,
 };
 
 interface InventarioPageComponentProps {
@@ -65,14 +91,15 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const [selectedRegional, setSelectedRegional] = useState('Todos');
   const [selectedArea, setSelectedArea] = useState('Todos');
   const [selectedUbicacion, setSelectedUbicacion] = useState('Todos');
+  const [selectedTipo, setSelectedTipo] = useState('Todos');
+  const [selectedMarca, setSelectedMarca] = useState('Todos');
+  
   const [itemToDelete, setItemToDelete] = useState<(InventarioEquipoData & { id: string }) | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<'view' | 'edit' | 'add'>('add');
   const [editingItem, setEditingItem] = useState<(InventarioEquipoData & { id: string; dispositivosAdicionales: any[] }) | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
-  const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
   
   const [isImporting, setIsImporting] = useState(false);
   const [importProgress, setImportProgress] = useState(0);
@@ -80,30 +107,21 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   const [maintenanceHistory, setMaintenanceHistory] = useState<ActaData[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
+  
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
+    cedula: false,
+    marca: false,
+  });
 
   const { toast } = useToast();
 
-  const uniqueAreas = useMemo(() => {
-    const areas = new Set(inventario.map(item => item.area).filter(Boolean));
-    return ['Todos', ...Array.from(areas).sort()];
-  }, [inventario]);
-
-  const uniqueUbicaciones = useMemo(() => {
-    const ubicaciones = new Set(inventario.map(item => item.ubicacion).filter(Boolean));
-    return ['Todos', ...Array.from(ubicaciones).sort()];
-  }, [inventario]);
-  
-  const toggleRow = (id: string) => {
-    setExpandedRows(prev => {
-        const newSet = new Set(prev);
-        if (newSet.has(id)) {
-            newSet.delete(id);
-        } else {
-            newSet.add(id);
-        }
-        return newSet;
-    });
-  };
+  const uniqueAreas = useMemo(() => ['Todos', ...Array.from(new Set(inventario.map(item => item.area).filter(Boolean))).sort()], [inventario]);
+  const uniqueUbicaciones = useMemo(() => ['Todos', ...Array.from(new Set(inventario.map(item => item.ubicacion).filter(Boolean))).sort()], [inventario]);
+  const uniqueTipos = useMemo(() => ['Todos', ...Array.from(new Set(inventario.map(item => item.tipo).filter(Boolean))).sort()], [inventario]);
+  const uniqueMarcas = useMemo(() => ['Todos', ...Array.from(new Set(inventario.map(item => item.marca).filter(Boolean))).sort()], [inventario]);
 
   const filteredInventario = useMemo(() => {
     return inventario.filter(item => {
@@ -116,10 +134,58 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         const regionalMatch = selectedRegional === 'Todos' || item.regional === selectedRegional;
         const areaMatch = selectedArea === 'Todos' || item.area === selectedArea;
         const ubicacionMatch = selectedUbicacion === 'Todos' || item.ubicacion === selectedUbicacion;
+        const tipoMatch = selectedTipo === 'Todos' || item.tipo === selectedTipo;
+        const marcaMatch = selectedMarca === 'Todos' || item.marca === selectedMarca;
 
-        return categoryMatch && searchTermMatch && regionalMatch && areaMatch && ubicacionMatch;
+        return categoryMatch && searchTermMatch && regionalMatch && areaMatch && ubicacionMatch && tipoMatch && marcaMatch;
     });
-  }, [inventario, searchTerm, selectedRegional, selectedArea, selectedUbicacion, categoryFilter]);
+  }, [inventario, searchTerm, selectedRegional, selectedArea, selectedUbicacion, selectedTipo, selectedMarca, categoryFilter]);
+
+  const columns: ColumnDef<InventarioEquipoData & { id: string }>[] = [
+    { id: 'select', header: ({ table }) => <Checkbox checked={table.getIsAllPageRowsSelected()} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} aria-label="Select all" />, cell: ({ row }) => <Checkbox checked={row.getIsSelected()} onCheckedChange={(value) => row.toggleSelected(!!value)} aria-label="Select row" />, enableSorting: false, enableHiding: false },
+    { accessorKey: 'usuarioAsignado', header: ({ column }) => <DataTableColumnHeader column={column} title="Usuario" /> },
+    { accessorKey: 'nombreEquipo', header: ({ column }) => <DataTableColumnHeader column={column} title="Nombre Equipo" />, cell: ({ row }) => <button onClick={() => handleOpenModal(row.original, 'view')} className="hover:underline text-primary">{row.original.nombreEquipo}</button> },
+    { accessorKey: 'tipo', header: ({ column }) => <DataTableColumnHeader column={column} title="Tipo" /> },
+    { accessorKey: 'serial', header: ({ column }) => <DataTableColumnHeader column={column} title="Serial" /> },
+    { accessorKey: 'estado', header: ({ column }) => <DataTableColumnHeader column={column} title="Estado" />, cell: ({ row }) => <Badge variant="outline" className={cn(statusColors[row.original.estado || ''] || 'bg-gray-100')}>{row.original.estado}</Badge> },
+    { accessorKey: 'regional', header: ({ column }) => <DataTableColumnHeader column={column} title="Regional" /> },
+    { id: 'actions', enableHiding: false, cell: ({ row }) => (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={() => handleOpenModal(row.original, 'edit')}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
+            <DropdownMenuItem asChild><Link href={`/crear-acta?inventarioId=${row.original.id}`}><Wrench className="mr-2 h-4 w-4"/> Crear Acta de Mant.</Link></DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setItemToDelete(row.original)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ),
+    },
+  ];
+
+  const table = useReactTable({
+    data: filteredInventario,
+    columns,
+    onSortingChange: setSorting,
+    onColumnFiltersChange: setColumnFilters,
+    getCoreRowModel: getCoreRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    onRowSelectionChange: setRowSelection,
+    onColumnVisibilityChange: setColumnVisibility,
+    state: { sorting, columnFilters, rowSelection, columnVisibility },
+  });
+  
+  const stats = useMemo(() => {
+      const counts = { 'Activo': 0, 'En bodega': 0, 'En reparación': 0, 'Baja': 0 };
+      inventario.forEach(item => {
+          if (item.estado && counts.hasOwnProperty(item.estado)) {
+              counts[item.estado as keyof typeof counts]++;
+          }
+      });
+      return counts;
+  }, [inventario]);
+
 
   const handleDelete = async () => {
     if (!itemToDelete) return;
@@ -128,7 +194,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     if (result.success) {
       toast({ title: "Éxito", description: "El equipo ha sido eliminado del inventario." });
       refreshProducts();
-      setSelectedRows(new Set());
+      setRowSelection({});
     } else {
       toast({ title: "Error", description: result.error, variant: "destructive" });
     }
@@ -138,11 +204,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   
   const handleDeleteMultiple = async () => {
       setIsDeleting(true);
-      const result = await deleteMultipleInventarioEquipos(Array.from(selectedRows));
+      const result = await deleteMultipleInventarioEquipos(Object.keys(rowSelection));
        if (result.success) {
           toast({ title: "Éxito", description: `${result.deletedCount} equipos han sido eliminados.` });
           refreshProducts();
-          setSelectedRows(new Set());
+          setRowSelection({});
       } else {
           toast({ title: "Error", description: result.error, variant: "destructive" });
       }
@@ -247,7 +313,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     fileInputRef.current?.click();
   };
 
- const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -352,282 +418,72 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     const regionOptions = useMemo(() => {
         const mainRegions = regions.filter(r => r.slug !== 'general' && !r.subRegions).map(r => ({ label: r.name, value: r.name }));
         const subRegions = regions.flatMap(r => r.subRegions ? r.subRegions.map(sub => ({ label: sub.name, value: sub.name })) : []);
-        const allRegions = [...mainRegions, ...subRegions].sort((a, b) => a.label.localeCompare(b.label));
-        return [{ label: "BOLÍVAR", value: "BOLÍVAR" }, { label: "CÓRDOBA", value: "CÓRDOBA" }, ...allRegions];
+        const allRegions = ['Todos', ...mainRegions.map(r => r.value), ...subRegions.map(sr => sr.value)].sort();
+        return [...new Set(allRegions)];
     }, []);
 
-  const handleSelectAll = (checked: boolean | 'indeterminate') => {
-    if (checked === true) {
-        const allVisibleIds = new Set(filteredInventario.map(item => item.id!));
-        setSelectedRows(allVisibleIds);
-    } else {
-        setSelectedRows(new Set());
-    }
-  };
-
-  const handleRowSelect = (id: string, checked: boolean) => {
-      setSelectedRows(prev => {
-          const newSet = new Set(prev);
-          if (checked) {
-              newSet.add(id);
-          } else {
-              newSet.delete(id);
-          }
-          return newSet;
-      });
-  };
-
-  const isAllVisibleSelected = filteredInventario.length > 0 && selectedRows.size === filteredInventario.length;
-
-
-  return (
-    <>
-      <div className="flex flex-col h-full">
-        <header className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm pt-4 pb-2 space-y-4">
-            <PageHeader 
-                title={pageTitle || "Inventario General de TI"}
-                description={pageDescription || "Gestiona todos los activos tecnológicos de la organización."}
-            >
-                <div className="flex items-center gap-2">
-                    {selectedRows.size > 0 && (
-                        <Button variant="destructive" onClick={() => setItemToDelete({ id: 'multiple', nombreEquipo: `${selectedRows.size} equipos` } as any)}>
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Eliminar ({selectedRows.size})
-                        </Button>
-                    )}
-                    <Button onClick={() => handleOpenModal(null, 'add')} className="bg-[#2a2a2a] text-white hover:bg-gray-700">
-                    <PlusCircle className="mr-2 h-4 w-4" /> Agregar Equipo
-                    </Button>
-                    <Button onClick={handleImportClick} className="bg-[#2a2a2a] text-white hover:bg-gray-700">
-                        <FileUp className="mr-2 h-4 w-4" /> Importar
-                    </Button>
-                    <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
-                    <Button onClick={handleExport} className="bg-[#2a2a2a] text-white hover:bg-gray-700">
-                        <FileDown className="mr-2 h-4 w-4" /> Exportar
-                    </Button>
-                </div>
-            </PageHeader>
-        </header>
-
-        <div className="flex-grow overflow-auto">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Listado de Equipos ({filteredInventario.length})</CardTitle>
-                    <div className="flex flex-col md:flex-row gap-2 justify-between md:items-end pt-2">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 w-full">
-                            <div className="relative">
-                                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                <Input placeholder="Buscar..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-8" />
-                            </div>
-                            <Select value={selectedRegional} onValueChange={setSelectedRegional}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Todos">Todas las Regionales</SelectItem>{regionOptions.map(region => (<SelectItem key={region.value} value={region.value}>{region.label}</SelectItem>))}</SelectContent></Select>
-                            <Select value={selectedArea} onValueChange={setSelectedArea}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Todos">Todas las Áreas</SelectItem>{uniqueAreas.slice(1).map(area => (<SelectItem key={area} value={area}>{area}</SelectItem>))}</SelectContent></Select>
-                            <Select value={selectedUbicacion} onValueChange={setSelectedUbicacion}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Todos">Todas las Ubicaciones</SelectItem>{uniqueUbicaciones.slice(1).map(ubicacion => (<SelectItem key={ubicacion} value={ubicacion}>{ubicacion}</SelectItem>))}</SelectContent></Select>
-                        </div>
-                    </div>
-                </CardHeader>
-                <CardContent className="p-0">
-                    <div className="overflow-auto flex-grow">
-                        <Table>
-                            <TableHeader className="sticky top-0 bg-background z-10">
-                            <TableRow>
-                            <TableHead className="w-12 px-4">
-                                <Checkbox 
-                                checked={isAllVisibleSelected} 
-                                onCheckedChange={handleSelectAll}
-                                aria-label="Seleccionar todo"
-                                />
-                            </TableHead>
-                            <TableHead className="w-8"></TableHead>
-                            <TableHead>Usuario Asignado</TableHead>
-                            <TableHead>Nombre del Equipo</TableHead>
-                            <TableHead>Tipo</TableHead>
-                            <TableHead>Serial</TableHead>
-                            <TableHead>Estado</TableHead>
-                            <TableHead>Regional</TableHead>
-                            <TableHead className="text-right sticky right-0 bg-card p-4">Acciones</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {loading ? (
-                            Array.from({ length: 5 }).map((_, i) => (
-                                <TableRow key={i}><TableCell colSpan={9}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell></TableRow>
-                            ))
-                            ) : filteredInventario.length > 0 ? (
-                            filteredInventario.map((item) => (
-                            <React.Fragment key={item.id}>
-                                <TableRow data-state={selectedRows.has(item.id!) && "selected"}>
-                                <TableCell className="px-4">
-                                <Checkbox
-                                    checked={selectedRows.has(item.id!)}
-                                    onCheckedChange={(checked) => handleRowSelect(item.id!, !!checked)}
-                                    aria-label={`Seleccionar fila ${item.nombreEquipo}`}
-                                />
-                                </TableCell>
-                                <TableCell>
-                                    {(item.dispositivosAdicionales?.length || 0) > 0 && (
-                                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => toggleRow(item.id!)}>
-                                        <ChevronRight className={cn("h-4 w-4 transition-transform", expandedRows.has(item.id!) && "rotate-90")} />
-                                    </Button>
-                                    )}
-                                </TableCell>
-                                <TableCell className="font-medium">{item.usuarioAsignado}</TableCell>
-                                <TableCell>
-                                    <button onClick={() => handleOpenModal(item, 'view')} className="hover:underline text-primary">
-                                        {item.nombreEquipo}
-                                    </button>
-                                </TableCell>
-                                <TableCell>{item.tipo}</TableCell>
-                                <TableCell className="font-mono text-xs">{item.serial}</TableCell>
-                                <TableCell><Badge variant="outline" className={cn(statusColors[item.estado || ''] || 'bg-gray-100')}>{item.estado}</Badge></TableCell>
-                                <TableCell>{item.regional}</TableCell>
-                                <TableCell className="text-right sticky right-0 bg-card p-2">
-                                    <DropdownMenu>
-                                    <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end">
-                                        <DropdownMenuItem onClick={() => handleOpenModal(item, 'edit')}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
-                                        <DropdownMenuItem asChild>
-                                            <Link href={`/crear-acta?inventarioId=${item.id}`}>
-                                                <Wrench className="mr-2 h-4 w-4"/> Crear Acta de Mant.
-                                            </Link>
-                                        </DropdownMenuItem>
-                                        <DropdownMenuItem onClick={() => setItemToDelete(item)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
-                                    </DropdownMenuContent>
-                                    </DropdownMenu>
-                                </TableCell>
-                                </TableRow>
-                                {expandedRows.has(item.id!) && (
-                                    <TableRow className="bg-muted/50 hover:bg-muted/50">
-                                        <TableCell colSpan={9} className="p-0">
-                                            <div className="p-4 pl-14">
-                                                <h4 className="font-semibold text-sm mb-2">Dispositivos Adicionales</h4>
-                                                <Table>
-                                                    <TableHeader>
-                                                        <TableRow>
-                                                            <TableHead>Tipo</TableHead>
-                                                            <TableHead>Marca</TableHead>
-                                                            <TableHead>Modelo</TableHead>
-                                                            <TableHead>Serial</TableHead>
-                                                        </TableRow>
-                                                    </TableHeader>
-                                                    <TableBody>
-                                                        {item.dispositivosAdicionales?.map((p, i) => (
-                                                            <TableRow key={i}>
-                                                                <TableCell>{p.tipo}</TableCell>
-                                                                <TableCell>{p.marca}</TableCell>
-                                                                <TableCell>{p.modelo}</TableCell>
-                                                                <TableCell className="font-mono text-xs">{p.serial}</TableCell>
-                                                            </TableRow>
-                                                        ))}
-                                                    </TableBody>
-                                                </Table>
-                                            </div>
-                                        </TableCell>
-                                    </TableRow>
-                                )}
-                            </React.Fragment>
-                            ))
-                            ) : (
-                            <TableRow><TableCell colSpan={8} className="text-center h-24 text-muted-foreground">No hay equipos que coincidan con los filtros.</TableCell></TableRow>
-                            )}
-                        </TableBody>
-                        </Table>
-                    </div>
-                </CardContent>
-            </Card>
-      </div>
-
-      <AlertDialog open={!!itemToDelete} onOpenChange={(open) => !open && setItemToDelete(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader><AlertDialogTitle>¿Estás seguro de eliminar?</AlertDialogTitle>
-          <AlertDialogDescription>
-            {selectedRows.size > 1 
-              ? `Esta acción no se puede deshacer. Se eliminarán permanentemente ${selectedRows.size} equipos.`
-              : `Esta acción no se puede deshacer. Se eliminará permanentemente el equipo ${itemToDelete?.nombreEquipo} (${itemToDelete?.serial}).`
-            }
-          </AlertDialogDescription></AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction 
-              onClick={selectedRows.size > 1 ? handleDeleteMultiple : handleDelete} 
-              disabled={isDeleting} 
-              className="bg-destructive hover:bg-destructive/90"
-            >
-                {isDeleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Eliminar
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="max-w-4xl">
-            <DialogHeader>
-                <DialogTitle>
-                    {modalMode === 'add' && 'Agregar Nuevo Equipo'}
-                    {modalMode === 'edit' && 'Editar Equipo'}
-                    {modalMode === 'view' && 'Detalles del Equipo'}
-                </DialogTitle>
-                <DialogDescription>
-                    {modalMode === 'add' && 'Completa la información del activo tecnológico.'}
-                    {modalMode === 'edit' && 'Modifica la información del activo tecnológico.'}
-                    {modalMode === 'view' && 'Visualiza la información del activo.'}
-                </DialogDescription>
-            </DialogHeader>
-            <div className="max-h-[80vh] overflow-y-auto p-1 pr-4">
-                <InventarioForm 
-                  initialData={editingItem || undefined} 
-                  onSuccess={handleFormSuccess} 
-                  readOnly={modalMode === 'view'}
-                />
-                 {modalMode !== 'add' && (
-                    <Card className="mt-6">
-                        <CardHeader>
-                            <CardTitle>Historial de Mantenimiento</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            {loadingHistory ? (
-                                <Loader2 className="h-6 w-6 animate-spin" />
-                            ) : maintenanceHistory.length > 0 ? (
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow>
-                                            <TableHead>Fecha</TableHead>
-                                            <TableHead>Consecutivo</TableHead>
-                                            <TableHead>Técnico</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {maintenanceHistory.map(acta => (
-                                            <TableRow key={acta.id}>
-                                                <TableCell>{acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento as string), 'dd/MM/yyyy') : 'N/A'}</TableCell>
-                                                <TableCell>{acta.consecutivo}</TableCell>
-                                                <TableCell>{acta.firmaEntregaNombre}</TableCell>
-                                            </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
-                            ) : (
-                                <p className="text-sm text-muted-foreground">No se encontraron mantenimientos para este equipo.</p>
-                            )}
-                        </CardContent>
-                    </Card>
-                )}
-            </div>
-            {modalMode === 'view' && (
-                <DialogFooter>
-                    <Button onClick={() => setModalMode('edit')}>
-                        <Pencil className="mr-2 h-4 w-4" /> Editar
-                    </Button>
-                </DialogFooter>
-            )}
-        </DialogContent>
-      </Dialog>
-      
-       <Dialog open={isImporting} onOpenChange={setIsImporting}>
-          <DialogContent onInteractOutside={(e) => e.preventDefault()} hideCloseButton={true}><DialogHeader><DialogTitle>Importando Equipos</DialogTitle><DialogDescription>Cargando <span className="font-semibold text-primary">{importFileName}</span>... por favor espere.</DialogDescription></DialogHeader><div className="space-y-2 py-4"><Progress value={importProgress} className="w-full" /><p className="text-sm text-muted-foreground text-center">{Math.round(importProgress)}%</p></div></DialogContent>
-      </Dialog>
-    </div>
-    </>
-  );
-}
-
+    const selectedCount = Object.keys(rowSelection).length;
     
+    return (
+        <div className="h-full flex flex-col space-y-4">
+             <Tabs defaultValue="inventory">
+                <div className="flex justify-between items-center flex-wrap gap-4">
+                     <TabsList>
+                        <TabsTrigger value="inventory">Inventario de Equipos</TabsTrigger>
+                        <TabsTrigger value="schedule">Cronograma de Mantenimiento</TabsTrigger>
+                     </TabsList>
+                     <div className="flex items-center gap-2">
+                         <Button onClick={() => handleOpenModal(null, 'add')}><PlusCircle className="mr-2 h-4 w-4" /> Nuevo Equipo</Button>
+                         <Button variant="outline" onClick={handleImportClick}><FileUp className="mr-2 h-4 w-4" /> Importar</Button>
+                         <Button variant="outline" onClick={handleExport}><FileDown className="mr-2 h-4 w-4" /> Exportar</Button>
+                         <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
+                     </div>
+                </div>
+                <TabsContent value="inventory" className="flex-grow flex flex-col">
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+                        {Object.entries(stats).map(([status, count]) => {
+                            const Icon = statusIcons[status] || Package;
+                            return (
+                                <Card key={status}>
+                                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                                        <CardTitle className="text-sm font-medium">{status}</CardTitle>
+                                        <Icon className={cn("h-4 w-4", statusColors[status]?.replace(/bg-\w+-100\s*/, ''))} />
+                                    </CardHeader>
+                                    <CardContent><div className="text-2xl font-bold">{count}</div></CardContent>
+                                </Card>
+                            )
+                        })}
+                    </div>
+                    <Card className="flex-grow flex flex-col">
+                        <CardHeader className="border-b p-4">
+                            <div className="flex flex-col md:flex-row gap-2 justify-between">
+                                <div className="relative flex-grow md:max-w-xs"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar..." value={table.getState().globalFilter ?? ''} onChange={(event) => table.setGlobalFilter(String(event.target.value))} className="pl-8" /></div>
+                                <div className="grid grid-cols-2 sm:flex gap-2">
+                                    <Select value={table.getColumn('tipo')?.getFilterValue() as string ?? 'Todos'} onValueChange={(value) => table.getColumn('tipo')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="Todos">Todos los Tipos</SelectItem>{uniqueTipos.slice(1).map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select>
+                                    <Select value={table.getColumn('marca')?.getFilterValue() as string ?? 'Todos'} onValueChange={(value) => table.getColumn('marca')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="Todos">Todas las Marcas</SelectItem>{uniqueMarcas.slice(1).map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select>
+                                    <Select value={table.getColumn('regional')?.getFilterValue() as string ?? 'Todos'} onValueChange={(value) => table.getColumn('regional')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="Todos">Todas las Regionales</SelectItem>{regionOptions.slice(1).map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select>
+                                    <Select value={table.getColumn('area')?.getFilterValue() as string ?? 'Todos'} onValueChange={(value) => table.getColumn('area')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="Todos">Todas las Áreas</SelectItem>{uniqueAreas.slice(1).map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select>
+                                    <Select value={table.getColumn('ubicacion')?.getFilterValue() as string ?? 'Todos'} onValueChange={(value) => table.getColumn('ubicacion')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="Todos">Todas las Ubicaciones</SelectItem>{uniqueUbicaciones.slice(1).map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select>
+                                    <DataTableViewOptions table={table} />
+                                </div>
+                            </div>
+                        </CardHeader>
+                        <CardContent className="p-0 flex-grow"><ScrollArea className="h-full"><Table><TableHeader className="sticky top-0 bg-background z-10"><TableRow>{table.getHeaderGroups().map(headerGroup => (<TableRow key={headerGroup.id}>{headerGroup.headers.map(header => (<TableHead key={header.id}>{header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}</TableHead>))}</TableRow>))}</TableRow></TableHeader><TableBody>{loading ? Array.from({ length: 10 }).map((_, i) => (<TableRow key={i}><TableCell colSpan={columns.length}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell></TableRow>)) : table.getRowModel().rows.map(row => (<TableRow key={row.id} data-state={row.getIsSelected() && "selected"}>{row.getVisibleCells().map(cell => (<TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>))}</TableRow>))}</TableBody></Table></ScrollArea></CardContent>
+                        <CardFooter className="flex items-center justify-between border-t p-2">
+                             <div className="text-xs text-muted-foreground">{table.getFilteredSelectedRowModel().rows.length} de {table.getFilteredRowModel().rows.length} fila(s) seleccionadas.</div>
+                            <div className="flex items-center space-x-2"><Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px]"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent></Select>
+                                <p className="text-xs">Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()}</p>
+                                <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>Anterior</Button>
+                                <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>Siguiente</Button>
+                            </div>
+                        </CardFooter>
+                    </Card>
+                </TabsContent>
+                <TabsContent value="schedule">
+                    {/* Placeholder for Maintenance Schedule component */}
+                    <Card><CardHeader><CardTitle>Cronograma de Mantenimiento</CardTitle></CardHeader><CardContent><p>Funcionalidad de cronograma en desarrollo.</p></CardContent></Card>
+                </TabsContent>
+            </Tabs>
+        </div>
+    );
+}
