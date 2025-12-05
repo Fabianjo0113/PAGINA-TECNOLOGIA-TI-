@@ -1,4 +1,3 @@
-
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -196,10 +195,19 @@ export async function updateActa(id: string, data: Partial<ActaData>): Promise<{
 }
 
 
-export async function getActas(): Promise<(ActaData & { id: string })[]> {
+export async function getActas(userName?: string | null): Promise<(ActaData & { id: string })[]> {
   try {
     const actasCollection = collection(db, 'actas');
-    const q = query(actasCollection, orderBy('fechaCreacion', 'desc'));
+    
+    let q;
+    if (userName) {
+      // If a user name is provided, filter by that user.
+      q = query(actasCollection, where('firmaEntregaNombre', '==', userName), orderBy('fechaCreacion', 'desc'));
+    } else {
+      // Otherwise, fetch all actas.
+      q = query(actasCollection, orderBy('fechaCreacion', 'desc'));
+    }
+
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map(doc => {
       const data = doc.data();

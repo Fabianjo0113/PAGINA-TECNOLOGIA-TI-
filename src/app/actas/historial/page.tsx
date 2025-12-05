@@ -20,6 +20,7 @@ import { PageHeader } from '@/components/page-header';
 import { ActaPreview } from '@/components/acta-preview';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import DynamicActaPreviewLoader from '@/components/dynamic-acta-preview-loader';
+import { useAuth } from '@/hooks/use-auth';
 
 import {
   Dialog,
@@ -35,6 +36,7 @@ import {
 export default function HistorialActasPage() {
   const [actas, setActas] = useState<(ActaData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
+  const { userProfile } = useAuth();
   const [selectedActa, setSelectedActa] = useState<(ActaData & { id: string }) | null>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
@@ -44,11 +46,16 @@ export default function HistorialActasPage() {
   const [globalFilter, setGlobalFilter] = useState('');
 
   const fetchActas = useCallback(async () => {
+    if (!userProfile) return;
     setLoading(true);
-    const data = await getActas();
+    
+    // Admins see all actas, other users (tecnicos) see only their own.
+    const userNameToFilter = userProfile.role === 'admin' ? null : userProfile.displayName;
+    const data = await getActas(userNameToFilter);
+    
     setActas(data);
     setLoading(false);
-  }, []);
+  }, [userProfile]);
 
   useEffect(() => {
     fetchActas();
