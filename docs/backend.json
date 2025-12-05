@@ -149,7 +149,7 @@
             "santamarta": {"type": "array", "items": {"type": "number"}},
             "monteria": {"type": "array", "items": {"type": "number"}},
             "sincelejo": {"type": "array", "items": {"type": "number"}},
-            "elcarmen": {"type": "array", "items": {"type": "number"}},
+            "elcarmendebolivar": {"type": "array", "items": {"type": "number"}},
             "magangue": {"type": "array", "items": {"type": "number"}}
         },
         "required": ["municipio", "section"]

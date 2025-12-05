@@ -1,212 +1,232 @@
-
 "use client";
 
-import React, { useEffect, useMemo, useState } from 'react';
-import { getPendingViaticos, updateViaticoStatus, getUserProfile } from '@/lib/actions';
-import type { ViaticosData } from '@/lib/schema';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { cn } from '@/lib/utils';
-import { Wrench, Package, Loader2, User, Clock, DollarSign, Plane } from 'lucide-react';
-import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
-import Link from 'next/link';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { ViaticoStatusActions } from '@/components/viatico-status-actions';
-import { ViaticosPreview } from '@/components/viaticos-preview';
-import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { Card, CardContent, CardDescription, CardFooter } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { MoreHorizontal, Edit, Trash2, PlusCircle, Search, Loader2 } from 'lucide-react';
 import { PageHeader } from '@/components/page-header';
-
-const statusColors: { [key in NonNullable<ViaticosData['status']>]: string } = {
-  'Pendiente': 'bg-yellow-100 text-yellow-800 border-yellow-300',
-  'Aprobado por Líder': 'bg-blue-100 text-blue-800 border-blue-300',
-  'Rechazado': 'bg-red-100 text-red-800 border-red-300',
-  'Pagado': 'bg-green-100 text-green-800 border-green-300',
-};
+import { getViaticosData, saveViaticoRate, deleteViaticoRate, type ViaticoRate } from '@/lib/actions';
+import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import { useToast } from '@/hooks/use-toast';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import { ViaticoRateForm } from '@/components/viatico-rate-form';
+import Link from 'next/link';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 const formatCurrency = (value: number | undefined | null) => {
-    if (value === undefined || value === null) return '$ 0';
+    if (value === undefined || value === null) return 'N/A';
     return new Intl.NumberFormat('es-CO', {
-      style: 'currency',
-      currency: 'COP',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
+        style: 'currency',
+        currency: 'COP',
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0,
     }).format(value);
 };
 
-const calculateTotal = (items: ViaticosData['items']) => {
-    if (!items) return 0;
-    return items.reduce((total, item) => {
-      return total + 
-        (Number(item.transporteIntermunicipal) || 0) +
-        (Number(item.transporteUrbano) || 0) +
-        (Number(item.viaticoPernoctado) || 0) +
-        (Number(item.viaticosSinPernotar) || 0) +
-        (Number(item.alimentacion) || 0);
-    }, 0);
-};
-
 export default function GestionViaticosPage() {
-    const [allViaticos, setAllViaticos] = useState<(ViaticosData & { id: string })[]>([]);
+    const [viaticos, setViaticos] = useState<(ViaticoRate & { id: string })[]>([]);
     const [loading, setLoading] = useState(true);
-    const [selectedViatico, setSelectedViatico] = useState<(ViaticosData & { id: string }) | null>(null);
-    const [isManagementDialogOpen, setIsManagementDialogOpen] = useState(false);
-    const [currentUser, setCurrentUser] = useState<FirebaseUser | null>(null);
-    const [userRole, setUserRole] = useState<string | null>(null);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [isFormOpen, setIsFormOpen] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
+    const [editingRate, setEditingRate] = useState<(ViaticoRate & { id: string }) | null>(null);
+    const [rateToDelete, setRateToDelete] = useState<(ViaticoRate & { id: string }) | null>(null);
+    const { toast } = useToast();
 
-    const fetchViaticosAndProfile = async (user: FirebaseUser) => {
+    const fetchRates = useCallback(async () => {
         setLoading(true);
-        const [data, profile] = await Promise.all([
-            getPendingViaticos(),
-            getUserProfile(user.uid)
-        ]);
-        setAllViaticos(data);
-        setUserRole(profile?.cargo || '');
+        const data = await getViaticosData();
+        setViaticos(data);
         setLoading(false);
-    }
-
-    useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, (user) => {
-            if (user) {
-                setCurrentUser(user);
-                fetchViaticosAndProfile(user);
-            } else {
-                setLoading(false);
-            }
-        });
-        return () => unsubscribe();
     }, []);
 
-    const viaticos = useMemo(() => {
-        if (userRole === 'COORDINADOR DE SOPORTE') {
-            return allViaticos.filter(v => v.cargo === 'AUXILIAR DE SERVICIO TI');
-        }
-        return allViaticos;
-    }, [allViaticos, userRole]);
+    useEffect(() => {
+        fetchRates();
+    }, [fetchRates]);
 
-
-    const handleOpenManagementDialog = (viatico: ViaticosData & { id: string }) => {
-        setSelectedViatico(viatico);
-        setIsManagementDialogOpen(true);
-    };
-
-    const handleActionSuccess = () => {
-        if(currentUser) {
-            fetchViaticosAndProfile(currentUser);
-        }
-        setIsManagementDialogOpen(false);
-        setSelectedViatico(null);
-    };
-    
-    const { pendientes, aprobados } = useMemo(() => {
-        return {
-            pendientes: viaticos.filter(v => v.status === 'Pendiente'),
-            aprobados: viaticos.filter(v => v.status === 'Aprobado por Líder'),
-        };
-    }, [viaticos]);
-
-    if (loading) {
-        return (
-            <div className="flex justify-center items-center h-64">
-              <Loader2 className="h-8 w-8 animate-spin" />
-          </div>
+    const filteredRates = useMemo(() => {
+        if (!searchTerm) return viaticos;
+        const lowercasedTerm = searchTerm.toLowerCase();
+        return viaticos.filter(v =>
+            v.municipio.toLowerCase().includes(lowercasedTerm) ||
+            v.section.toLowerCase().includes(lowercasedTerm)
         );
-    }
+    }, [viaticos, searchTerm]);
+
+    const handleSave = async (data: ViaticoRate) => {
+        setIsSaving(true);
+        const result = await saveViaticoRate(data, editingRate?.id);
+        setIsSaving(false);
+
+        if (result.success) {
+            toast({ title: `Tarifa ${editingRate ? 'Actualizada' : 'Creada'}`, description: `La tarifa para "${data.municipio}" ha sido guardada.` });
+            handleCloseForm();
+            fetchRates();
+        } else {
+            toast({ title: "Error", description: result.error || "No se pudo guardar la tarifa.", variant: "destructive" });
+        }
+    };
+
+    const handleDelete = async () => {
+        if (!rateToDelete) return;
+        const result = await deleteViaticoRate(rateToDelete.id);
+        if (result.success) {
+            toast({ title: "Tarifa Eliminada", description: `La tarifa para "${rateToDelete.municipio}" ha sido eliminada.` });
+            setRateToDelete(null);
+            fetchRates();
+        } else {
+            toast({ title: "Error", description: result.error || "No se pudo eliminar la tarifa.", variant: "destructive" });
+        }
+    };
+
+    const handleOpenForm = (rate: (ViaticoRate & { id: string }) | null = null) => {
+        setEditingRate(rate);
+        setIsFormOpen(true);
+    };
+
+    const handleCloseForm = () => {
+        setEditingRate(null);
+        setIsFormOpen(false);
+    };
+
+    const cities = ['cartagena', 'barranquilla', 'santamarta', 'monteria', 'sincelejo', 'elcarmendebolivar', 'magangue'];
 
     return (
-        <div className="w-full space-y-6">
-            <PageHeader 
-                title="Gestión de Viáticos"
-                description="Aprueba, rechaza o procesa las solicitudes de viáticos pendientes."
-            />
-            
-            <Section title="Pendientes de Aprobación" solicitudes={pendientes} onManageClick={handleOpenManagementDialog} />
-            <Section title="Aprobados para Pago" solicitudes={aprobados} onManageClick={handleOpenManagementDialog} />
-
-            <Dialog open={isManagementDialogOpen} onOpenChange={setIsManagementDialogOpen}>
-                <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col">
-                    <DialogHeader>
-                        <DialogTitle>Gestionar Viático #{selectedViatico?.consecutivo}</DialogTitle>
-                        <DialogDescription>
-                            Revisa la información y aprueba o rechaza la solicitud.
-                        </DialogDescription>
-                    </DialogHeader>
-                    {selectedViatico && (
-                        <div className="flex-grow overflow-y-auto pr-6 -mr-6">
-                            <div className="space-y-4">
-                                <ViaticoStatusActions viaticoId={selectedViatico.id} currentStatus={selectedViatico.status || 'Pendiente'} onActionSuccess={handleActionSuccess}/>
-                                <ViaticosPreview data={selectedViatico} />
-                            </div>
+        <TooltipProvider>
+            <div className="w-full space-y-6">
+                <div className="relative">
+                    <PageHeader
+                        title="Gestión de Tarifas de Viáticos"
+                        description="Administra todas las tarifas de transporte y viáticos por municipio."
+                    />
+                     <div className="absolute top-1/2 right-6 -translate-y-1/2 flex items-center gap-2">
+                         <div className="relative w-full max-w-sm hidden sm:block">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input
+                                placeholder="Buscar por municipio o sección..."
+                                className="pl-10 h-10"
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                            />
                         </div>
-                    )}
-                </DialogContent>
-            </Dialog>
-        </div>
-    );
-}
-
-interface SectionProps {
-    title: string;
-    solicitudes: (ViaticosData & { id: string })[];
-    onManageClick: (viatico: ViaticosData & { id: string }) => void;
-}
-
-function Section({ title, solicitudes, onManageClick }: SectionProps) {
-    return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{title}</CardTitle>
-            </CardHeader>
-            <CardContent>
-                {solicitudes.length === 0 ? (
-                    <div className="text-center py-10">
-                        <Package className="mx-auto h-12 w-12 text-muted-foreground" />
-                        <p className="mt-4 text-muted-foreground">¡Todo al día! No hay solicitudes en esta sección.</p>
-                    </div>
-                ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                        {solicitudes.map((viatico, index) => {
-                            const total = calculateTotal(viatico.items);
-                            return (
-                                <Card key={`${viatico.id}-${index}`} className="flex flex-col overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-                                    <CardContent className="p-4 flex-grow space-y-2">
-                                        <div className="flex justify-between items-start">
-                                            <p className="font-bold text-gray-800">{viatico.consecutivo}</p>
-                                            <Badge variant="outline" className={cn("text-xs", statusColors[viatico.status])}>
-                                                {viatico.status}
-                                            </Badge>
-                                        </div>
-                                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                            <User className="h-4 w-4 shrink-0" />
-                                            <span className="font-medium truncate">{viatico.nombreTrabajador || 'N/A'}</span>
-                                        </div>
-                                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                            <Clock className="h-4 w-4 shrink-0" />
-                                            <span>
-                                                {viatico.items[0]?.fechaSalida ? format(new Date(viatico.items[0].fechaSalida), 'dd MMM', { locale: es }) : 'N/A'} - {viatico.items[viatico.items.length - 1]?.fechaRetorno ? format(new Date(viatico.items[viatico.items.length - 1].fechaRetorno!), 'dd MMM', { locale: es }) : 'N/A'}
-                                            </span>
-                                        </div>
-                                        <div className="flex items-center gap-2 text-sm text-muted-foreground font-semibold">
-                                            <DollarSign className="h-4 w-4 shrink-0 text-green-600" />
-                                            <span className="text-green-700">{formatCurrency(total)}</span>
-                                        </div>
-                                    </CardContent>
-                                    <div className="p-2 bg-primary">
-                                        <Button size="sm" className="w-full bg-transparent hover:bg-primary/80 text-white shadow-none" onClick={() => onManageClick(viatico)}>
-                                            <Wrench className="mr-2 h-4 w-4" />
-                                            Gestionar
+                         <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                     <DialogTrigger asChild>
+                                        <Button asChild className="h-12 w-12 rounded-full" onClick={() => handleOpenForm()}>
+                                             <Link href="#">
+                                                <PlusCircle className="h-6 w-6" />
+                                                <span className="sr-only">Agregar Tarifa</span>
+                                            </Link>
                                         </Button>
-                                    </div>
-                                </Card>
-                            )
-                        })}
+                                    </DialogTrigger>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>Agregar Tarifa</p>
+                                </TooltipContent>
+                            </Tooltip>
+                            <DialogContent className="max-w-4xl p-0">
+                                <ViaticoRateForm
+                                    rate={editingRate}
+                                    onSave={handleSave}
+                                    onCancel={handleCloseForm}
+                                    isSaving={isSaving}
+                                />
+                            </DialogContent>
+                        </Dialog>
                     </div>
-                )}
-            </CardContent>
-        </Card>
+                </div>
+                 <div className="relative w-full sm:hidden">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                        placeholder="Buscar..."
+                        className="pl-10"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                </div>
+
+
+                <Card>
+                    <CardContent className="pt-6">
+                        {loading ? (
+                            <div className="flex justify-center items-center h-48">
+                                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                            </div>
+                        ) : (
+                           <div className="overflow-x-auto border rounded-lg">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Municipio</TableHead>
+                                            <TableHead>Sección</TableHead>
+                                            {cities.map(city => <TableHead key={city} className="capitalize text-center">{city.replace('elcarmendebolivar', 'El Carmen')}</TableHead>)}
+                                            <TableHead className="text-right">Acciones</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {filteredRates.length > 0 ? filteredRates.map(rate => (
+                                            <TableRow key={rate.id}>
+                                                <TableCell className="font-medium">{rate.municipio}</TableCell>
+                                                <TableCell>{rate.section}</TableCell>
+                                                {cities.map(city => (
+                                                    <TableCell key={`${rate.id}-${city}`} className="text-center">
+                                                        {formatCurrency((rate[city as keyof ViaticoRate] as number[] | undefined)?.[2]) || 'N/A'}
+                                                    </TableCell>
+                                                ))}
+                                                <TableCell className="text-right">
+                                                    <DropdownMenu>
+                                                        <DropdownMenuTrigger asChild>
+                                                            <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
+                                                        </DropdownMenuTrigger>
+                                                        <DropdownMenuContent>
+                                                            <DropdownMenuItem onClick={() => handleOpenForm(rate)}>
+                                                                <Edit className="mr-2 h-4 w-4" /> Editar
+                                                            </DropdownMenuItem>
+                                                            <DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10" onClick={() => setRateToDelete(rate)}>
+                                                                <Trash2 className="mr-2 h-4 w-4" /> Eliminar
+                                                            </DropdownMenuItem>
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenu>
+                                                </TableCell>
+                                            </TableRow>
+                                        )) : (
+                                            <TableRow>
+                                                <TableCell colSpan={cities.length + 3} className="text-center h-24">No se encontraron tarifas.</TableCell>
+                                            </TableRow>
+                                        )}
+                                    </TableBody>
+                                </Table>
+                           </div>
+                        )}
+                    </CardContent>
+                     <CardFooter>
+                        <div className="text-xs text-muted-foreground">
+                            Mostrando <strong>{filteredRates.length}</strong> de <strong>{viaticos.length}</strong> tarifas.
+                        </div>
+                    </CardFooter>
+                </Card>
+                
+                <AlertDialog open={!!rateToDelete} onOpenChange={(open) => !open && setRateToDelete(null)}>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                Esta acción eliminará permanentemente la tarifa para <strong>{rateToDelete?.municipio}</strong>.
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">
+                                Confirmar Eliminación
+                            </AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
+            </div>
+        </TooltipProvider>
     );
 }
-
-    
