@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useState } from 'react';
@@ -8,15 +9,16 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { UserPlus, Shield } from 'lucide-react';
+import { UserPlus, Shield, Pencil } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { SignupForm } from '@/app/(auth)/signup/page';
-import RolesManagementPage from '@/app/admin/roles/page';
+import { RolesMatrix } from '@/components/admin/roles-matrix';
 
 export default function AdminUsersPage() {
     const [users, setUsers] = useState<UserProfileData[]>([]);
     const [loading, setLoading] = useState(true);
     const [isSignupModalOpen, setIsSignupModalOpen] = useState(false);
+    const [isPermissionsModalOpen, setIsPermissionsModalOpen] = useState(false);
 
     const fetchUsers = async () => {
         setLoading(true);
@@ -40,16 +42,20 @@ export default function AdminUsersPage() {
                 title="Gestión de Usuarios"
                 description="Visualiza y administra los usuarios registrados en el portal."
             >
-                 <Dialog>
+                 <Dialog open={isPermissionsModalOpen} onOpenChange={setIsPermissionsModalOpen}>
                     <DialogTrigger asChild>
                         <Button variant="outline" className="bg-[#2a2a2a] text-white hover:bg-gray-700">
                           <Shield className="mr-2 h-4 w-4" />
                           Permisos y Roles
                         </Button>
                     </DialogTrigger>
-                    <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col">
-                        <div className="flex-grow overflow-y-auto pr-4 -mr-4">
-                           <RolesManagementPage />
+                    <DialogContent className="max-w-7xl max-h-[90vh] flex flex-col p-0">
+                       <DialogHeader className="p-6 pb-0">
+                         <DialogTitle>Gestión de Roles y Permisos</DialogTitle>
+                         <DialogDescription>Visualiza y edita qué roles tienen acceso a cada módulo del portal.</DialogDescription>
+                       </DialogHeader>
+                        <div className="flex-grow overflow-y-auto px-6">
+                           <RolesMatrix />
                         </div>
                     </DialogContent>
                  </Dialog>

@@ -1,3 +1,4 @@
+
 import { z } from 'zod';
 
 // Schema para Planta de Personal
@@ -389,7 +390,7 @@ export const UserProfileSchema = z.object({
   dependencia: z.string().optional().default(''),
   nombreSuperior: z.string().optional().default(''),
   cargoSuperior: z.string().optional().default(''),
-  role: z.string().optional().default('usuario'),
+  role: z.union([z.string(), z.array(z.string())]).optional().default('usuario'),
 });
 export type UserProfileData = z.infer<typeof UserProfileSchema>;
 

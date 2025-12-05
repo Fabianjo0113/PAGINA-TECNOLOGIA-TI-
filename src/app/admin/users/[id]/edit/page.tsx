@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -5,27 +6,24 @@ import { useParams, useRouter, notFound } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { UserProfileSchema, type UserProfileData } from '@/lib/schema';
-import { getUserProfile, updateUserProfileByAdmin } from '@/lib/actions';
+import { getUserProfile, updateUserProfileByAdmin, getRolesAndPermissions } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from '@/components/ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from "@/hooks/use-toast";
 import Link from 'next/link';
 import { ArrowLeft, Save, Loader2 } from 'lucide-react';
 import { PageHeader } from '@/components/page-header';
 import { z } from 'zod';
+import { Checkbox } from '@/components/ui/checkbox';
 
-const roles = ['admin', 'lider_proceso', 'financiero', 'tienda_admin', 'tecnico', 'gestor_inventario', 'usuario'];
-
-// We can omit fields that are not editable by the admin from the form schema
-const AdminEditUserSchema = UserProfileSchema.pick({
-  displayName: true,
-  cargo: true,
-  role: true,
-  regional: true,
+const AdminEditUserSchema = z.object({
+  role: z.array(z.string()).refine(value => value.some(item => item), {
+    message: "Tienes que seleccionar al menos un rol.",
+  }),
 });
 
 type AdminEditUserFormValues = z.infer<typeof AdminEditUserSchema>;
@@ -37,42 +35,52 @@ export default function AdminEditUserPage() {
   const id = params.id;
 
   const [user, setUser] = useState<UserProfileData | null>(null);
+  const [allRoles, setAllRoles] = useState<{ id: string, name: string }[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isPageLoading, setIsPageLoading] = useState(true);
   
   const form = useForm<AdminEditUserFormValues>({
     resolver: zodResolver(AdminEditUserSchema),
+    defaultValues: {
+      role: [],
+    }
   });
 
   useEffect(() => {
-    async function fetchUser() {
+    async function fetchData() {
       if (!id) return;
-      const userData = await getUserProfile(id);
+      
+      const [userData, rolesData] = await Promise.all([
+        getUserProfile(id),
+        getRolesAndPermissions()
+      ]);
+
       if (!userData) {
         notFound();
-      } else {
-        setUser(userData);
-        form.reset({
-            displayName: userData.displayName,
-            cargo: userData.cargo,
-            role: userData.role || 'usuario',
-            regional: userData.regional
-        });
+        return;
       }
+      
+      setUser(userData);
+      setAllRoles(rolesData.roles);
+
+      // User roles can be a string or an array for backward compatibility
+      const userRolesArray = Array.isArray(userData.role) ? userData.role : (userData.role ? [userData.role] : []);
+      form.reset({ role: userRolesArray });
+
       setIsPageLoading(false);
     }
-    fetchUser();
+    fetchData();
   }, [id, form]);
 
   const handleSave = async (data: AdminEditUserFormValues) => {
     setIsLoading(true);
-    const result = await updateUserProfileByAdmin(id, data);
+    const result = await updateUserProfileByAdmin(id, { role: data.role });
     setIsLoading(false);
 
     if (result.success) {
       toast({
         title: "Usuario Actualizado",
-        description: `Los datos de ${user?.displayName} han sido actualizados.`,
+        description: `Los roles de ${user?.displayName} han sido actualizados.`,
       });
       router.push(`/admin/users`);
     } else {
@@ -95,42 +103,63 @@ export default function AdminEditUserPage() {
   return (
     <div className="w-full max-w-2xl mx-auto space-y-6">
       <PageHeader
-        title={`Editar Usuario: ${user.displayName}`}
-        description="Modifica los roles, permisos y detalles del usuario."
+        title={`Editar Roles de: ${user.displayName}`}
+        description="Asigna uno o más roles para definir los permisos del usuario."
       />
       <Form {...form}>
         <form onSubmit={form.handleSubmit(handleSave)}>
           <Card>
             <CardHeader>
-              <CardTitle>Datos del Perfil</CardTitle>
+              <CardTitle>Asignación de Roles</CardTitle>
+              <CardDescription>
+                Un usuario tendrá la suma de todos los permisos de los roles que tenga asignados.
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-               <FormField control={form.control} name="displayName" render={({ field }) => (
-                <FormItem><FormLabel>Nombre Completo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-              )} />
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                 <FormField control={form.control} name="cargo" render={({ field }) => (
-                  <FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                )} />
-                <FormField control={form.control} name="regional" render={({ field }) => (
-                  <FormItem><FormLabel>Regional</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                )} />
-              </div>
-              <FormField control={form.control} name="role" render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Rol del Usuario</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar rol..." /></SelectTrigger></FormControl>
-                    <SelectContent>
-                      {roles.map(role => (
-                        <SelectItem key={role} value={role} className="capitalize">{role.replace(/_/g, ' ')}</SelectItem>
+              <FormField
+                control={form.control}
+                name="role"
+                render={() => (
+                  <FormItem>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {allRoles.map((role) => (
+                        <FormField
+                          key={role.id}
+                          control={form.control}
+                          name="role"
+                          render={({ field }) => {
+                            return (
+                              <FormItem
+                                key={role.id}
+                                className="flex flex-row items-center space-x-3 space-y-0 rounded-md border p-4 hover:bg-accent hover:text-accent-foreground"
+                              >
+                                <FormControl>
+                                  <Checkbox
+                                    checked={field.value?.includes(role.id)}
+                                    onCheckedChange={(checked) => {
+                                      return checked
+                                        ? field.onChange([...(field.value || []), role.id])
+                                        : field.onChange(
+                                            (field.value || []).filter(
+                                              (value) => value !== role.id
+                                            )
+                                          )
+                                    }}
+                                  />
+                                </FormControl>
+                                <FormLabel className="font-normal capitalize cursor-pointer">
+                                  {role.name}
+                                </FormLabel>
+                              </FormItem>
+                            )
+                          }}
+                        />
                       ))}
-                    </SelectContent>
-                  </Select>
-                  <FormDescription>El rol define los permisos del usuario en el portal.</FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )} />
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </CardContent>
             <CardFooter className="flex justify-end gap-2">
                 <Button asChild variant="outline" type="button"><Link href={`/admin/users`}>Cancelar</Link></Button>
