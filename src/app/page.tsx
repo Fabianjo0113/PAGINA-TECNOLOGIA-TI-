@@ -1,4 +1,3 @@
-
 "use client";
 
 import { WelcomeCard } from "@/components/welcome-card";
