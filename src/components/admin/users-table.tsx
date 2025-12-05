@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { type UserProfileData, deleteUserProfile } from '@/lib/actions';
+import { type UserProfileData, deleteUserProfile, getRolesAndPermissions, updateUserProfileByAdmin, type RoleData } from '@/lib/actions';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { ProfileDialog } from '@/components/profile-dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 
 const getInitials = (name: string | null | undefined) => {
@@ -45,12 +46,34 @@ export function UsersTable({ users: initialUsers }: UsersTableProps) {
     const [users, setUsers] = useState<UserProfileData[]>(initialUsers);
     const [userToDelete, setUserToDelete] = useState<UserProfileData | null>(null);
     const [userToView, setUserToView] = useState<UserProfileData | null>(null);
+    const [roles, setRoles] = useState<RoleData[]>([]);
+    const [updatingRoleId, setUpdatingRoleId] = useState<string | null>(null);
     const { toast } = useToast();
 
     useEffect(() => {
         setUsers(initialUsers);
     }, [initialUsers]);
     
+    useEffect(() => {
+        const fetchRoles = async () => {
+            const { roles: fetchedRoles } = await getRolesAndPermissions();
+            setRoles(fetchedRoles);
+        };
+        fetchRoles();
+    }, []);
+    
+    const handleRoleChange = async (userId: string, newRole: string) => {
+        setUpdatingRoleId(userId);
+        const result = await updateUserProfileByAdmin(userId, { role: newRole });
+        if (result.success) {
+            setUsers(prevUsers => prevUsers.map(u => u.id === userId ? { ...u, role: newRole } : u));
+            toast({ title: "Rol Actualizado", description: "El rol del usuario ha sido actualizado." });
+        } else {
+            toast({ title: "Error", description: result.error || "No se pudo actualizar el rol.", variant: "destructive" });
+        }
+        setUpdatingRoleId(null);
+    };
+
     const handleDelete = async () => {
         if (!userToDelete) return;
         const result = await deleteUserProfile(userToDelete.id!);
@@ -73,7 +96,7 @@ export function UsersTable({ users: initialUsers }: UsersTableProps) {
                                 <TableHead>Usuario</TableHead>
                                 <TableHead>Email</TableHead>
                                 <TableHead>Cargo</TableHead>
-                                <TableHead>Rol</TableHead>
+                                <TableHead className="w-[200px]">Rol</TableHead>
                                 <TableHead className="text-right">Acciones</TableHead>
                             </TableRow>
                         </TableHeader>
@@ -91,7 +114,25 @@ export function UsersTable({ users: initialUsers }: UsersTableProps) {
                                     </TableCell>
                                     <TableCell>{user.email}</TableCell>
                                     <TableCell>{user.cargo || 'No especificado'}</TableCell>
-                                    <TableCell><Badge variant="secondary" className="capitalize">{user.role || 'usuario'}</Badge></TableCell>
+                                    <TableCell>
+                                        <div className="flex items-center gap-2">
+                                            <Select
+                                                value={user.role}
+                                                onValueChange={(newRole) => handleRoleChange(user.id!, newRole)}
+                                                disabled={updatingRoleId === user.id}
+                                            >
+                                                <SelectTrigger className="capitalize">
+                                                    <SelectValue placeholder="Seleccionar rol..." />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {roles.map(role => (
+                                                        <SelectItem key={role.id} value={role.id} className="capitalize">{role.name}</SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                            {updatingRoleId === user.id && <Loader2 className="h-4 w-4 animate-spin" />}
+                                        </div>
+                                    </TableCell>
                                     <TableCell className="text-right">
                                         <DropdownMenu>
                                             <DropdownMenuTrigger asChild>
