@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 import { SignatureField } from './signature-field';
 import { Badge } from "./ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./ui/accordion";
 
 
 interface InformeTecnicoFormProps {
@@ -127,8 +128,6 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   
-  const [municipios, setMunicipios] = useState<{ label: string; value: string }[]>([]);
-
   const form = useForm<InformeTecnicoData>({
     resolver: zodResolver(InformeTecnicoDataSchema),
     defaultValues: {
@@ -158,17 +157,6 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
 
   const { control, handleSubmit: handleHookSubmit, setValue, getValues, watch } = form;
 
-  useEffect(() => {
-    async function fetchMunicipios() {
-      const inventario = await getInventarioEquipos();
-      const uniqueMunicipios = [...new Set(inventario.map(item => item.ubicacion).filter(Boolean))] as string[];
-      setMunicipios(uniqueMunicipios.sort().map(m => ({ label: m, value: m })));
-    }
-    if (!readOnly) {
-      fetchMunicipios();
-    }
-  }, [readOnly]);
-  
   useEffect(() => {
     // Autofill receiver info if creating a new form
     if (!readOnly && !initialData) {
@@ -290,183 +278,68 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
 
   return (
     <Form {...form}>
-      <form onSubmit={handleHookSubmit(handleFormSubmit)} className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Información General</CardTitle>
-            <CardDescription>Detalles básicos del informe y del trabajador.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <FormField name="fechaInforme" control={control} render={({ field }) => (
-                    <FormItem><FormLabel>Fecha del Informe</FormLabel>
-                      <DatePicker date={field.value} setDate={field.onChange} isOpen={isFechaInformeOpen} setIsOpen={setIsFechaInformeOpen} disabled={readOnly} />
-                    </FormItem>
-                )}/>
-                <FormField name="ciudad" control={control} render={({ field }) => (
-                    <FormItem><FormLabel>Ciudad</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>
-                )}/>
-                 <FormField name="documentoIdentidad" control={control} render={({ field }) => (
-                    <FormItem><FormLabel>Documento Identidad</FormLabel>
-                        <div className="flex gap-2">
-                            <FormControl><Input {...field} disabled={readOnly || isSearching} onKeyDown={handleKeyDown}/></FormControl>
-                            {!readOnly && <Button type="button" size="icon" onClick={handleSearch} disabled={isSearching}><Search className="h-4 w-4"/></Button>}
-                        </div>
-                    <FormMessage /></FormItem>
-                )}/>
-            </div>
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-               <FormField name="nombreTrabajador" control={control} render={({ field }) => (
-                    <FormItem><FormLabel>Nombre del Trabajador</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>
-                )}/>
-                <FormField name="cargoTrabajador" control={control} render={({ field }) => (
-                    <FormItem><FormLabel>Cargo del Trabajador</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>
-                )}/>
-             </div>
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <FormField name="nombreAuxiliar" control={control} render={({ field }) => (
-                    <FormItem><FormLabel>Nombre del Auxiliar TI</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>
-                )}/>
-                <FormField name="oficinaTrabajo" control={control} render={({ field }) => (
-                    <FormItem><FormLabel>Oficina de Trabajo</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>
-                )}/>
-             </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-            <CardHeader><CardTitle>Detalles del Equipo y Evento</CardTitle></CardHeader>
-            <CardContent className="space-y-4">
-                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-                    <FormField name="fechaEntregaEquipo" control={control} render={({ field }) => (
-                        <FormItem><FormLabel>Fecha de Entrega de Equipo</FormLabel>
-                            <DatePicker date={field.value} setDate={field.onChange} isOpen={isFechaEntregaOpen} setIsOpen={setIsFechaEntregaOpen} disabled={readOnly}/>
-                        </FormItem>
-                    )}/>
-                    <FormField name="tieneActa" control={control} render={({ field }) => (
-                        <FormItem><FormLabel>¿Tiene Acta de Responsabilidad?</FormLabel>
-                          <FormControl><div className="flex items-center gap-4 pt-2">
-                              <div className="flex items-center gap-2"><Input type="radio" id="acta-si" value="si" checked={field.value === 'si'} onChange={e=>field.onChange(e.target.value)} disabled={readOnly} /><Label htmlFor="acta-si">Sí</Label></div>
-                              <div className="flex items-center gap-2"><Input type="radio" id="acta-no" value="no" checked={field.value === 'no'} onChange={e=>field.onChange(e.target.value)} disabled={readOnly} /><Label htmlFor="acta-no">No</Label></div>
-                          </div></FormControl>
-                        </FormItem>
-                    )}/>
-                 </div>
-                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-                     <FormField name="fechaHoraEvento" control={control} render={({ field }) => (
-                        <FormItem><FormLabel>Fecha y Hora del Evento</FormLabel>
-                            <div className="flex gap-2">
-                                <DatePicker date={field.value} setDate={field.onChange} isOpen={isFechaEventoOpen} setIsOpen={setIsFechaEventoOpen} disabled={readOnly}/>
-                                 <div className="flex items-center gap-1">
-                                    {readOnly ? <Input value={horaEvento || ''} disabled className="h-10 text-sm" /> : (
-                                        <>
-                                            <Select value={horaEvento?.split(':')[0] || '00'} onValueChange={(h) => handleTimeChange('hour', h)}>
-                                                <SelectTrigger className="w-auto h-10 text-sm"><SelectValue /></SelectTrigger>
-                                                <SelectContent>{Array.from({ length: 24 }, (_, i) => <SelectItem key={i} value={String(i).padStart(2, '0')}>{String(i).padStart(2, '0')}</SelectItem>)}</SelectContent>
-                                            </Select>
-                                            <span className="font-bold">:</span>
-                                            <Select value={horaEvento?.split(':')[1] || '00'} onValueChange={(m) => handleTimeChange('minute', m)}>
-                                                <SelectTrigger className="w-auto h-10 text-sm"><SelectValue /></SelectTrigger>
-                                                <SelectContent>{Array.from({ length: 60 }, (_, i) => <SelectItem key={i} value={String(i).padStart(2, '0')}>{String(i).padStart(2, '0')}</SelectItem>)}</SelectContent>
-                                            </Select>
-                                        </>
-                                    )}
-                                </div>
-                            </div>
-                        </FormItem>
-                    )}/>
-                    <FormField name="lugarEvento" control={control} render={({ field }) => (
-                        <FormItem><FormLabel>Lugar del Evento</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>
-                    )}/>
-                 </div>
-            </CardContent>
-        </Card>
-
-        <Card>
-            <CardHeader><CardTitle>Causa y Descripción del Evento</CardTitle></CardHeader>
-            <CardContent className="space-y-4">
-                 <FormField name="eventos" control={control} render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Forma del evento (Seleccione una o más opciones)</FormLabel>
-                        <MultiSelectDropdown options={eventosList} selected={watch('eventos') || {}} onToggle={(option, isSelected) => setValue('eventos', { ...getValues('eventos'), [option]: isSelected })} placeholder="Seleccionar causas..." readOnly={readOnly} />
-                    </FormItem>
-                 )}/>
-                 <FormField name="otroEvento" control={control} render={({ field }) => (
-                     <FormItem><FormLabel>Otro Evento (Especifique)</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl></FormItem>
-                 )}/>
-                 <FormField name="descripcion" control={control} render={({ field }) => (
-                     <FormItem><FormLabel>Descripción detallada de cómo ocurrió el evento</FormLabel><FormControl><Textarea {...field} rows={4} disabled={readOnly} /></FormControl><FormMessage /></FormItem>
-                 )}/>
-            </CardContent>
-        </Card>
-        
-        <Card>
-          <CardHeader><CardTitle>Diagnóstico Técnico</CardTitle></CardHeader>
-          <CardContent className="space-y-4">
-            <FormField name="partesAfectadas" control={control} render={({ field }) => (
-              <FormItem>
-                <FormLabel>Partes del equipo afectadas</FormLabel>
-                 <MultiSelectDropdown options={partesAfectadasList} selected={watch('partesAfectadas') || {}} onToggle={(option, isSelected) => setValue('partesAfectadas', { ...getValues('partesAfectadas'), [option]: isSelected })} placeholder="Seleccionar partes..." readOnly={readOnly}/>
-              </FormItem>
-            )}/>
-             <FormField name="otraParteCual" control={control} render={({ field }) => (
-              <FormItem><FormLabel>Otra Parte Afectada (Especifique)</FormLabel><FormControl><Input {...field} disabled={readOnly}/></FormControl></FormItem>
-             )}/>
-             <FormField name="diagnosticoTecnico" control={control} render={({ field }) => (
-              <FormItem><FormLabel>Diagnóstico Técnico Detallado</FormLabel><FormControl><Textarea {...field} rows={4} disabled={readOnly} /></FormControl><FormMessage /></FormItem>
-             )}/>
-             <FormField name="accionRecomendada" control={control} render={({ field }) => (
-              <FormItem><FormLabel>Acción Recomendada</FormLabel><FormControl><Textarea {...field} rows={4} disabled={readOnly} /></FormControl><FormMessage /></FormItem>
-             )}/>
-          </CardContent>
-        </Card>
-        
-        <Card>
-            <CardHeader><CardTitle>Evidencias Fotográficas</CardTitle></CardHeader>
-            <CardContent>
-                {!readOnly && (
-                    <div className="mb-4">
-                        <Label htmlFor="fotos-upload" className="flex items-center gap-2 justify-center w-full border-2 border-dashed rounded-lg p-6 cursor-pointer hover:bg-muted">
-                            <Camera className="h-8 w-8 text-muted-foreground"/>
-                            <span>Adjuntar Fotos</span>
-                        </Label>
-                        <Input id="fotos-upload" type="file" multiple accept="image/*" onChange={handleImageFileChange} className="hidden" />
+      <form onSubmit={handleHookSubmit(handleFormSubmit)} className="space-y-4">
+        <Accordion type="multiple" defaultValue={['item-1', 'item-2', 'item-3', 'item-4', 'item-5']} className="w-full space-y-4">
+          <AccordionItem value="item-1">
+            <AccordionTrigger className="text-lg font-semibold bg-muted px-4 rounded-t-lg">Información General</AccordionTrigger>
+            <AccordionContent className="p-4 border border-t-0 rounded-b-lg">
+                <div className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <FormField name="fechaInforme" control={control} render={({ field }) => (<FormItem><FormLabel>Fecha del Informe</FormLabel><DatePicker date={field.value} setDate={field.onChange} isOpen={isFechaInformeOpen} setIsOpen={setIsFechaInformeOpen} disabled={readOnly} /></FormItem>)}/>
+                        <FormField name="ciudad" control={control} render={({ field }) => (<FormItem><FormLabel>Ciudad</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)}/>
+                        <FormField name="documentoIdentidad" control={control} render={({ field }) => (<FormItem><FormLabel>Documento Identidad</FormLabel><div className="flex gap-2"><FormControl><Input {...field} disabled={readOnly || isSearching} onKeyDown={handleKeyDown}/></FormControl>{!readOnly && <Button type="button" size="icon" onClick={handleSearch} disabled={isSearching}><Search className="h-4 w-4"/></Button>}</div><FormMessage /></FormItem>)}/>
                     </div>
-                )}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    {(watch('fotos') || []).map((foto, index) => (
-                        <div key={index} className="relative group aspect-square">
-                            <Image src={foto} alt={`Evidencia ${index + 1}`} fill className="object-cover rounded-md border" />
-                            {!readOnly && <Button type="button" variant="destructive" size="icon" className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100" onClick={() => { const current = getValues('fotos') || []; setValue('fotos', current.filter((_, i) => i !== index)); }}><Trash2 className="h-4 w-4"/></Button>}
-                        </div>
-                    ))}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <FormField name="nombreTrabajador" control={control} render={({ field }) => (<FormItem><FormLabel>Nombre del Trabajador</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)}/>
+                      <FormField name="cargoTrabajador" control={control} render={({ field }) => (<FormItem><FormLabel>Cargo del Trabajador</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)}/>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField name="nombreAuxiliar" control={control} render={({ field }) => (<FormItem><FormLabel>Nombre del Auxiliar TI</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)}/>
+                        <FormField name="oficinaTrabajo" control={control} render={({ field }) => (<FormItem><FormLabel>Oficina de Trabajo</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)}/>
+                    </div>
                 </div>
-            </CardContent>
-        </Card>
-        
-        <Card>
-          <CardHeader><CardTitle>Firmas</CardTitle></CardHeader>
-          <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
-             <SignatureField
-                label="Entrega:"
-                nameField={form.register('entregaNombre')}
-                ccField={form.register('entregaCargo')}
-                signatureFieldName="entregaFirma"
-                setSignatureValue={(value) => setValue('entregaFirma', value)}
-                isReadOnly={readOnly}
-                initialSignature={initialData?.entregaFirma}
-            />
-            <SignatureField
-                label="Recibe:"
-                nameField={form.register('recibeNombre')}
-                ccField={form.register('recibeCargo')}
-                signatureFieldName="recibeFirma"
-                setSignatureValue={(value) => setValue('recibeFirma', value)}
-                isReadOnly={readOnly}
-                initialSignature={initialData?.recibeFirma}
-            />
-          </CardContent>
-        </Card>
+            </AccordionContent>
+          </AccordionItem>
+          <AccordionItem value="item-2">
+            <AccordionTrigger className="text-lg font-semibold bg-muted px-4 rounded-t-lg">Detalles del Equipo y Evento</AccordionTrigger>
+            <AccordionContent className="p-4 border border-t-0 rounded-b-lg space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                   <FormField name="fechaEntregaEquipo" control={control} render={({ field }) => (<FormItem><FormLabel>Fecha de Entrega de Equipo</FormLabel><DatePicker date={field.value} setDate={field.onChange} isOpen={isFechaEntregaOpen} setIsOpen={setIsFechaEntregaOpen} disabled={readOnly}/></FormItem>)}/>
+                   <FormField name="tieneActa" control={control} render={({ field }) => (<FormItem><FormLabel>¿Tiene Acta de Responsabilidad?</FormLabel><FormControl><div className="flex items-center gap-4 pt-2"><div className="flex items-center gap-2"><Input type="radio" id="acta-si" value="si" checked={field.value === 'si'} onChange={e=>field.onChange(e.target.value)} disabled={readOnly} /><Label htmlFor="acta-si">Sí</Label></div><div className="flex items-center gap-2"><Input type="radio" id="acta-no" value="no" checked={field.value === 'no'} onChange={e=>field.onChange(e.target.value)} disabled={readOnly} /><Label htmlFor="acta-no">No</Label></div></div></FormControl></FormItem>)}/>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                    <FormField name="fechaHoraEvento" control={control} render={({ field }) => (<FormItem><FormLabel>Fecha y Hora del Evento</FormLabel><div className="flex gap-2"><DatePicker date={field.value} setDate={field.onChange} isOpen={isFechaEventoOpen} setIsOpen={setIsFechaEventoOpen} disabled={readOnly}/><div className="flex items-center gap-1">{readOnly ? <Input value={horaEvento || ''} disabled className="h-10 text-sm" /> : (<><Select value={horaEvento?.split(':')[0] || '00'} onValueChange={(h) => handleTimeChange('hour', h)}><SelectTrigger className="w-auto h-10 text-sm"><SelectValue /></SelectTrigger><SelectContent>{Array.from({ length: 24 }, (_, i) => <SelectItem key={i} value={String(i).padStart(2, '0')}>{String(i).padStart(2, '0')}</SelectItem>)}</SelectContent></Select><span className="font-bold">:</span><Select value={horaEvento?.split(':')[1] || '00'} onValueChange={(m) => handleTimeChange('minute', m)}><SelectTrigger className="w-auto h-10 text-sm"><SelectValue /></SelectTrigger><SelectContent>{Array.from({ length: 60 }, (_, i) => <SelectItem key={i} value={String(i).padStart(2, '0')}>{String(i).padStart(2, '0')}</SelectItem>)}</SelectContent></Select></>)}</div></div></FormItem>)}/>
+                   <FormField name="lugarEvento" control={control} render={({ field }) => (<FormItem><FormLabel>Lugar del Evento</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)}/>
+                </div>
+            </AccordionContent>
+          </AccordionItem>
+          <AccordionItem value="item-3">
+              <AccordionTrigger className="text-lg font-semibold bg-muted px-4 rounded-t-lg">Causa y Descripción del Evento</AccordionTrigger>
+              <AccordionContent className="p-4 border border-t-0 rounded-b-lg space-y-4">
+                  <FormField name="eventos" control={control} render={({ field }) => (<FormItem><FormLabel>Forma del evento (Seleccione una o más opciones)</FormLabel><MultiSelectDropdown options={eventosList} selected={watch('eventos') || {}} onToggle={(option, isSelected) => setValue('eventos', { ...getValues('eventos'), [option]: isSelected })} placeholder="Seleccionar causas..." readOnly={readOnly} /></FormItem>)}/>
+                  <FormField name="otroEvento" control={control} render={({ field }) => (<FormItem><FormLabel>Otro Evento (Especifique)</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl></FormItem>)}/>
+                  <FormField name="descripcion" control={control} render={({ field }) => (<FormItem><FormLabel>Descripción detallada de cómo ocurrió el evento</FormLabel><FormControl><Textarea {...field} rows={4} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)}/>
+              </AccordionContent>
+          </AccordionItem>
+          <AccordionItem value="item-4">
+              <AccordionTrigger className="text-lg font-semibold bg-muted px-4 rounded-t-lg">Diagnóstico y Evidencias</AccordionTrigger>
+              <AccordionContent className="p-4 border border-t-0 rounded-b-lg space-y-4">
+                <FormField name="partesAfectadas" control={control} render={({ field }) => (<FormItem><FormLabel>Partes del equipo afectadas</FormLabel><MultiSelectDropdown options={partesAfectadasList} selected={watch('partesAfectadas') || {}} onToggle={(option, isSelected) => setValue('partesAfectadas', { ...getValues('partesAfectadas'), [option]: isSelected })} placeholder="Seleccionar partes..." readOnly={readOnly}/></FormItem>)}/>
+                <FormField name="otraParteCual" control={control} render={({ field }) => (<FormItem><FormLabel>Otra Parte Afectada (Especifique)</FormLabel><FormControl><Input {...field} disabled={readOnly}/></FormControl></FormItem>)}/>
+                <FormField name="diagnosticoTecnico" control={control} render={({ field }) => (<FormItem><FormLabel>Diagnóstico Técnico Detallado</FormLabel><FormControl><Textarea {...field} rows={4} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)}/>
+                <FormField name="accionRecomendada" control={control} render={({ field }) => (<FormItem><FormLabel>Acción Recomendada</FormLabel><FormControl><Textarea {...field} rows={4} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)}/>
+                {!readOnly && (<div className="pt-2"><Label htmlFor="fotos-upload" className="flex items-center gap-2 justify-center w-full border-2 border-dashed rounded-lg p-6 cursor-pointer hover:bg-muted"><Camera className="h-8 w-8 text-muted-foreground"/><span>Adjuntar Fotos</span></Label><Input id="fotos-upload" type="file" multiple accept="image/*" onChange={handleImageFileChange} className="hidden" /></div>)}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">{(watch('fotos') || []).map((foto, index) => (<div key={index} className="relative group aspect-square"><Image src={foto} alt={`Evidencia ${index + 1}`} fill className="object-cover rounded-md border" />{!readOnly && <Button type="button" variant="destructive" size="icon" className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100" onClick={() => { const current = getValues('fotos') || []; setValue('fotos', current.filter((_, i) => i !== index)); }}><Trash2 className="h-4 w-4"/></Button>}</div>))}</div>
+              </AccordionContent>
+          </AccordionItem>
+          <AccordionItem value="item-5">
+              <AccordionTrigger className="text-lg font-semibold bg-muted px-4 rounded-t-lg">Firmas</AccordionTrigger>
+              <AccordionContent className="p-4 border border-t-0 rounded-b-lg grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <SignatureField label="Entrega:" nameField={form.register('entregaNombre')} ccField={form.register('entregaCargo')} signatureFieldName="entregaFirma" isReadOnly={readOnly} initialSignature={initialData?.entregaFirma} />
+                  <SignatureField label="Recibe:" nameField={form.register('recibeNombre')} ccField={form.register('recibeCargo')} signatureFieldName="recibeFirma" isReadOnly={readOnly} initialSignature={initialData?.recibeFirma} />
+              </AccordionContent>
+          </AccordionItem>
+        </Accordion>
 
         {!readOnly && (
             <div className="flex justify-end">
@@ -480,5 +353,3 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
     </Form>
   );
 }
-
-    

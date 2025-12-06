@@ -352,9 +352,9 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
   
   return (
     <FormProvider {...form}>
-      <form className="space-y-6">
-        <Accordion type="multiple" defaultValue={['item-1', 'item-2']} className="w-full space-y-4">
-          <AccordionItem value="item-1">
+      <form className="space-y-4">
+        <Accordion type="multiple" defaultValue={['info-usuario', 'info-equipos']} className="w-full space-y-4">
+          <AccordionItem value="info-usuario">
             <AccordionTrigger className="text-lg font-semibold bg-muted px-4 rounded-t-lg">Información del Usuario</AccordionTrigger>
             <AccordionContent className="p-4 border border-t-0 rounded-b-lg">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -380,7 +380,7 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
             </AccordionContent>
           </AccordionItem>
           
-          <AccordionItem value="item-2">
+          <AccordionItem value="info-equipos">
             <AccordionTrigger className="text-lg font-semibold bg-muted px-4 rounded-t-lg">Información de Equipos</AccordionTrigger>
             <AccordionContent className="p-4 border border-t-0 rounded-b-lg">
                 <div className="flex flex-wrap items-center gap-2 mb-4">
@@ -429,12 +429,55 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
                 </div>
             </AccordionContent>
           </AccordionItem>
-          {/* Other accordion items would go here */}
+          
+          <AccordionItem value="checklists">
+              <AccordionTrigger className="text-lg font-semibold bg-muted px-4 rounded-t-lg">Checklists de Tareas</AccordionTrigger>
+              <AccordionContent className="p-4 border border-t-0 rounded-b-lg">
+                  <Tabs defaultValue="hardware">
+                      <TabsList className="grid w-full grid-cols-4">
+                          <TabsTrigger value="hardware">Hardware/Software</TabsTrigger>
+                          <TabsTrigger value="conectividad">Conectividad</TabsTrigger>
+                          <TabsTrigger value="capacitacion">Capacitación</TabsTrigger>
+                          <TabsTrigger value="evidencias">Evidencias</TabsTrigger>
+                      </TabsList>
+                      <TabsContent value="hardware" className="mt-4"><TaskTableComponent tasks={hardwareSoftwareTasksList} form={form} fieldNamePrefix="hardwareSoftwareTasks" readOnly={readOnly} /></TabsContent>
+                      <TabsContent value="conectividad" className="mt-4"><TaskTableComponent tasks={conectividadTasksList} form={form} fieldNamePrefix="conectividadTasks" readOnly={readOnly} /></TabsContent>
+                      <TabsContent value="capacitacion" className="mt-4"><TaskTableComponent tasks={capacitacionTasksList} form={form} fieldNamePrefix="capacitacionTasks" readOnly={readOnly} /></TabsContent>
+                      <TabsContent value="evidencias" className="mt-4"><TaskTableComponent tasks={evidenciasTasksList} form={form} fieldNamePrefix="evidenciasTasks" readOnly={readOnly} /></TabsContent>
+                  </Tabs>
+              </AccordionContent>
+          </AccordionItem>
+
+          <AccordionItem value="observaciones">
+              <AccordionTrigger className="text-lg font-semibold bg-muted px-4 rounded-t-lg">Observaciones</AccordionTrigger>
+              <AccordionContent className="p-4 border border-t-0 rounded-b-lg">
+                  <FormField control={form.control} name="observaciones" render={({ field }) => (<FormItem><FormControl><Textarea {...field} rows={5} placeholder="Añadir observaciones..." /></FormControl><FormMessage /></FormItem>)} />
+              </AccordionContent>
+          </AccordionItem>
+
+           <AccordionItem value="firmas">
+              <AccordionTrigger className="text-lg font-semibold bg-muted px-4 rounded-t-lg">Firmas de Conformidad</AccordionTrigger>
+              <AccordionContent className="p-4 border border-t-0 rounded-b-lg grid grid-cols-1 md:grid-cols-2 gap-6">
+                <SignatureField
+                    label="Recibí a conformidad:"
+                    nameField={form.register('firmaRecibiNombre')}
+                    signatureFieldName="firmaRecibiFirma"
+                    isReadOnly={readOnly}
+                    initialSignature={initialData?.firmaRecibiFirma}
+                />
+                 <SignatureField
+                    label="Entregué a conformidad:"
+                    nameField={form.register('firmaEntregaNombre')}
+                    signatureFieldName="firmaEntregaFirma"
+                    isReadOnly={readOnly}
+                    initialSignature={initialData?.firmaEntregaFirma}
+                />
+              </AccordionContent>
+          </AccordionItem>
         </Accordion>
-        
 
         {!readOnly && (
-            <CardFooter className="flex justify-end gap-2 mt-6 print-hide">
+            <div className="flex justify-end gap-2 mt-6 print-hide">
                 <Button type="button" variant="outline" onClick={() => form.reset(defaultFormValues)}>
                     <X className="mr-2 h-4 w-4" /> Cancelar
                 </Button>
@@ -448,7 +491,7 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
                         {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Finalizando...</> : <><FileSignature className="mr-2 h-4 w-4"/>Guardar y Finalizar</>}
                     </Button>
                 )}
-            </CardFooter>
+            </div>
         )}
       </form>
     </FormProvider>
