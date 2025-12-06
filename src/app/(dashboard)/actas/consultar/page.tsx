@@ -49,7 +49,6 @@ export default function SearchActasPage() {
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [selectedActa, setSelectedActa] = useState<(ActaData & { id: string }) | null>(null);
-  const [selectedActaIds, setSelectedActaIds] = useState<Set<string>>(new Set());
   
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [openDialog, setOpenDialog] = useState<string | null>(null);
@@ -174,18 +173,6 @@ export default function SearchActasPage() {
             }] : [],
         };
     }, [combinedInfo]);
-    
-    const handleSelectActa = (actaId: string) => {
-      setSelectedActaIds(prev => {
-        const newSet = new Set(prev);
-        if (newSet.has(actaId)) {
-          newSet.delete(actaId);
-        } else {
-          newSet.add(actaId);
-        }
-        return newSet;
-      });
-    };
 
 
   const renderContent = () => {
@@ -217,11 +204,6 @@ export default function SearchActasPage() {
                                 <Table>
                                   <TableHeader>
                                     <TableRow>
-                                      <TableHead className="w-[50px]"><Checkbox onCheckedChange={(checked) => {
-                                        const newSet = new Set<string>();
-                                        if(checked) { results.forEach(r => newSet.add(r.id)); }
-                                        setSelectedActaIds(newSet);
-                                      }}/></TableHead>
                                       <TableHead>Consecutivo</TableHead>
                                       <TableHead>Fecha Creación</TableHead>
                                       <TableHead>Usuario</TableHead>
@@ -233,7 +215,6 @@ export default function SearchActasPage() {
                                   <TableBody>
                                     {results.map((acta, index) => (
                                         <TableRow key={acta.id || acta.consecutivo || index}>
-                                          <TableCell><Checkbox checked={selectedActaIds.has(acta.id)} onCheckedChange={() => handleSelectActa(acta.id)}/></TableCell>
                                           <TableCell className="font-medium">{acta.consecutivo}</TableCell>
                                           <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion as string), 'dd/MM/yyyy HH:mm', { locale: es }) : 'N/A'}</TableCell>
                                           <TableCell>{acta.nombreUsuario}</TableCell>
@@ -267,7 +248,6 @@ export default function SearchActasPage() {
                             </Dialog>
                         </div>
                     </CardContent>
-                    {selectedActaIds.size > 0 && <CardFooter><Button>Crear Acta de Entrega</Button></CardFooter>}
                 </Card>
             )}
 
