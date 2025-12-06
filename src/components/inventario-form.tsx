@@ -51,8 +51,8 @@ const getIconForDeviceType = (type?: string) => {
     return Package;
 };
 
-const InfoRow = ({ label, value, icon: Icon, fullWidth = false }: { label: string, value: React.ReactNode, icon?: React.ElementType, fullWidth?: boolean }) => (
-    <div className={cn("flex flex-col space-y-1", fullWidth && "md:col-span-full")}>
+const InfoRow = ({ label, value, icon: Icon, fullWidth = false, className }: { label: string, value: React.ReactNode, icon?: React.ElementType, fullWidth?: boolean, className?: string }) => (
+    <div className={cn("flex flex-col space-y-1", fullWidth && "md:col-span-full", className)}>
         <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
             {Icon && <Icon className="h-3.5 w-3.5" />}
             {label}
@@ -112,11 +112,11 @@ const ViewModeDisplay = ({ item, onModeChange }: { item: Partial<InventarioEquip
                  <Card>
                     <CardHeader><CardTitle className="text-base">Asignación y Ubicación</CardTitle></CardHeader>
                     <CardContent className="grid grid-cols-1 md:grid-cols-5 gap-x-6 gap-y-4 text-sm">
-                         <InfoRow label="Usuario Asignado" value={item.usuarioAsignado} icon={User} fullWidth={false} className="md:col-span-2"/>
+                         <InfoRow label="Usuario Asignado" value={item.usuarioAsignado} icon={User} />
                          <InfoRow label="Cédula" value={item.cedula} />
                          <InfoRow label="Regional" value={item.regional} icon={MapPin}/>
                          <InfoRow label="Ubicación / Sede" value={item.ubicacion} icon={Building} />
-                         <InfoRow label="Área / Dependencia" value={item.area} fullWidth={true} className="md:col-span-5"/>
+                         <InfoRow label="Área / Dependencia" value={item.area} />
                     </CardContent>
                 </Card>
                  <Card>
@@ -654,5 +654,3 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false, onMod
         </FormProvider>
     );
 }
-
-    
