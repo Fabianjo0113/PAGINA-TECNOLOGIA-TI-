@@ -185,7 +185,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     getFilteredRowModel: getFilteredRowModel(),
     onRowSelectionChange: setRowSelection,
     onColumnVisibilityChange: setColumnVisibility,
-    state: { sorting, columnFilters, rowSelection, columnVisibility },
+    state: { sorting, columnFilters, rowSelection, columnVisibility, globalFilter: searchTerm, },
+    globalFilterFn: 'includesString',
+    onGlobalFilterChange: setSearchTerm,
   });
   
   const regionalStats = useMemo(() => {
@@ -476,10 +478,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                          <CardContent className="p-0 flex-grow flex flex-col">
                             <div className="p-4 border-b">
                                 <div className="flex flex-col md:flex-row gap-2 justify-between">
-                                    <div className="relative flex-grow md:max-w-xs"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar por usuario, serial o nombre..." value={table.getState().globalFilter ?? ''} onChange={(event) => table.setGlobalFilter(event.target.value)} className="pl-8" /></div>
+                                    <div className="relative flex-grow md:max-w-xs"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar por usuario, serial o nombre..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-8" /></div>
                                     <div className="grid grid-cols-2 sm:flex gap-2">
-                                        <Select value={table.getColumn('tipo')?.getFilterValue() as string ?? ''} onValueChange={(value) => table.getColumn('tipo')?.setFilterValue(value === 'Todos' ? '' : value)}><SelectTrigger><SelectValue placeholder="Tipo..."/></SelectTrigger><SelectContent><SelectItem value="Todos">Todos los Tipos</SelectItem>{uniqueTipos.slice(1).map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select>
-                                        <Select value={table.getColumn('marca')?.getFilterValue() as string ?? ''} onValueChange={(value) => table.getColumn('marca')?.setFilterValue(value === 'Todos' ? '' : value)}><SelectTrigger><SelectValue placeholder="Marca..."/></SelectTrigger><SelectContent><SelectItem value="Todos">Todas las Marcas</SelectItem>{uniqueMarcas.slice(1).map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select>
+                                        <Select value={selectedTipo} onValueChange={setSelectedTipo}><SelectTrigger className="w-full sm:w-[150px]"><SelectValue placeholder="Tipo..."/></SelectTrigger><SelectContent><SelectItem value="Todos">Todos los Tipos</SelectItem>{uniqueTipos.slice(1).map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select>
+                                        <Select value={selectedMarca} onValueChange={setSelectedMarca}><SelectTrigger className="w-full sm:w-[150px]"><SelectValue placeholder="Marca..."/></SelectTrigger><SelectContent><SelectItem value="Todos">Todas las Marcas</SelectItem>{uniqueMarcas.slice(1).map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select>
                                         <DataTableViewOptions table={table} />
                                     </div>
                                 </div>
@@ -551,6 +553,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                       initialData={editingItem || undefined}
                       onSuccess={handleFormSuccess}
                       readOnly={modalMode === 'view'}
+                      onModeChange={setModalMode}
                   />
                    {modalMode === 'view' && (
                         <div className="mt-4">

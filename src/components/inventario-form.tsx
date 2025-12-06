@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from "@/hooks/use-toast";
 import { saveInventarioEquipo, updateInventarioEquipo, getInventarioEquipos as fetchInventarioEquipos } from '@/lib/actions/inventory';
-import { Loader2, Save, PlusCircle, Trash2, ArrowLeft, ArrowRight } from 'lucide-react';
+import { Loader2, Save, PlusCircle, Trash2, ArrowLeft, ArrowRight, Edit } from 'lucide-react';
 import { regions } from '@/lib/regional-data';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Card, CardHeader, CardTitle, CardContent } from './ui/card';
@@ -26,11 +26,12 @@ interface InventarioFormProps {
     initialData?: Partial<InventarioEquipoData> & { id?: string };
     onSuccess: () => void;
     readOnly?: boolean;
+    onModeChange?: (mode: 'view' | 'edit' | 'add') => void;
 }
 
 const Step1 = ({ form, readOnly }: { form: any, readOnly: boolean }) => (
     <Card>
-        <CardHeader><CardTitle>Paso 1: Información del Equipo Principal</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Información del Equipo Principal</CardTitle></CardHeader>
         <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <FormField control={form.control} name="nombreEquipo" render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel>Nombre del Equipo</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )} />
             <FormField control={form.control} name="placa" render={({ field }) => ( <FormItem><FormLabel>Placa</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )} />
@@ -47,7 +48,7 @@ const Step2 = ({ form, readOnly }: { form: any, readOnly: boolean }) => {
     const regionOptions = useMemo(() => regions.filter(r => r.slug !== 'general').flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ label: sub.name, value: sub.name })) : { label: region.name, value: region.name }), []);
     return(
         <Card>
-            <CardHeader><CardTitle>Paso 2: Asignación y Ubicación</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Asignación y Ubicación</CardTitle></CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 <FormField control={form.control} name="usuarioAsignado" render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel>Usuario Asignado</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )}/>
                 <FormField control={form.control} name="cedula" render={({ field }) => ( <FormItem><FormLabel>Cédula</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )}/>
@@ -62,7 +63,7 @@ const Step2 = ({ form, readOnly }: { form: any, readOnly: boolean }) => {
 const Step3 = ({ form, readOnly }: { form: any, readOnly: boolean }) => (
     <div className="space-y-4">
         <Card>
-            <CardHeader><CardTitle>Paso 3: Especificaciones y Notas</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Especificaciones y Notas</CardTitle></CardHeader>
             <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     <FormField control={form.control} name="estado" render={({ field }) => ( <FormItem><FormLabel>Estado</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{equipoEstados.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
@@ -83,7 +84,7 @@ const Step3 = ({ form, readOnly }: { form: any, readOnly: boolean }) => (
 );
 
 
-export function InventarioForm({ initialData, onSuccess, readOnly = false }: InventarioFormProps) {
+export function InventarioForm({ initialData, onSuccess, readOnly = false, onModeChange }: InventarioFormProps) {
     const { toast } = useToast();
     const [isLoading, setIsLoading] = React.useState(false);
     const [step, setStep] = useState(0);
@@ -154,16 +155,23 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
                     <Button type="button" variant="outline" onClick={prevStep} disabled={step === 0}>
                         <ArrowLeft className="mr-2 h-4 w-4" /> Anterior
                     </Button>
-                    {step < 2 && (
+                    {step < 2 ? (
                         <Button type="button" onClick={nextStep}>
                             Siguiente <ArrowRight className="mr-2 h-4 w-4" />
                         </Button>
-                    )}
-                    {step === 2 && !readOnly && (
-                        <Button type="submit" disabled={isLoading}>
-                            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                            {isEditing ? 'Guardar Cambios' : 'Registrar Equipo'}
-                        </Button>
+                    ) : (
+                        <>
+                            {readOnly ? (
+                                <Button type="button" onClick={() => onModeChange?.('edit')}>
+                                    <Edit className="mr-2 h-4 w-4" /> Editar Equipo
+                                </Button>
+                            ) : (
+                                <Button type="submit" disabled={isLoading}>
+                                    {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                                    {isEditing ? 'Guardar Cambios' : 'Registrar Equipo'}
+                                </Button>
+                            )}
+                        </>
                     )}
                 </div>
             </form>
