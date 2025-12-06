@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
@@ -309,7 +308,6 @@ const Step2 = ({ form, readOnly }: { form: UseFormReturn<ActaData>, readOnly?: b
 }
 
 const Step3 = ({ readOnly, control }: { readOnly?: boolean, control: UseFormReturn<ActaData>['control'] }) => {
-    const { getValues } = useFormContext<ActaData>();
     return (
         <div className="space-y-6">
             <Card>
@@ -327,7 +325,6 @@ const Step3 = ({ readOnly, control }: { readOnly?: boolean, control: UseFormRetu
                         ccField={null}
                         signatureFieldName="firmaRecibiFirma"
                         isReadOnly={readOnly}
-                        initialSignature={getValues().firmaRecibiFirma}
                         control={control}
                     />
                     <SignatureField
@@ -336,7 +333,6 @@ const Step3 = ({ readOnly, control }: { readOnly?: boolean, control: UseFormRetu
                         ccField={null}
                         signatureFieldName="firmaEntregaFirma"
                         isReadOnly={readOnly}
-                        initialSignature={getValues().firmaEntregaFirma}
                         control={control}
                     />
                 </CardContent>
@@ -383,13 +379,10 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
 
     const normalizeAndUnique = (arr: string[]) => {
         const cleaned = arr.map(item => {
-            if (item.toLowerCase().includes('portatil') || item.toLowerCase().includes('laptop')) return 'PORTATIL';
-            if (item.toLowerCase().includes('escritorio') || item.toLowerCase().includes('desktop')) return 'ESCRITORIO';
-            if (item.toLowerCase().includes('todo en uno')) return 'TODO EN UNO';
-            if (item.toLowerCase().includes('telefono')) return 'TELEFONO IP';
+            if (!item) return '';
             return item.toUpperCase();
         });
-        return [...new Set(cleaned)].sort();
+        return [...new Set(cleaned.filter(Boolean))].sort();
     };
     
     useEffect(() => {
@@ -480,7 +473,7 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
                       serial: p.serial,
                       placa: p.placa
                   }))
-                ].filter(e => e.tipo && initialEquipoTipos.includes(e.tipo as any));
+                ].filter(e => e.tipo && tiposDeEquipo.includes(e.tipo as any));
 
                 replace(equiposACargar as any);
 
@@ -603,4 +596,3 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
     </FormProvider>
   );
 }
-
