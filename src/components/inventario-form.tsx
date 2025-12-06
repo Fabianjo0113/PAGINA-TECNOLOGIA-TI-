@@ -271,26 +271,24 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
                     </CardContent>
                 </Card>
 
-                 <Card>
+                <Card>
                     <CardHeader><CardTitle>Asignación y Ubicación</CardTitle></CardHeader>
                     <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <FormField control={form.control} name="usuarioAsignado" render={({ field }) => ( <FormItem><FormLabel>Usuario Asignado</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )}/>
-                        <FormField control={form.control} name="cedula" render={({ field }) => ( <FormItem><FormLabel>Cédula</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )}/>
+                        <FormField control={form.control} name="usuarioAsignado" render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel>Usuario Asignado</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )}/>
+                        <FormField control={form.control} name="cedula" render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel>Cédula</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )}/>
                         <FormField control={form.control} name="ubicacion" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Ubicación (Sede/Municipio)</FormLabel>
                                 <Select onValueChange={field.onChange} value={field.value} disabled={readOnly}>
                                     <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
-                                    <SelectContent>
-                                        {municipioOptions.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}
-                                    </SelectContent>
+                                    <SelectContent><ScrollArea className="h-[200px]">{municipioOptions.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</ScrollArea></SelectContent>
                                 </Select>
                                 <FormMessage />
                             </FormItem>
                         )} />
                         <FormField control={form.control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{regionOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
                         <FormField control={form.control} name="area" render={({ field }) => (
-                            <FormItem className="lg:col-span-4">
+                            <FormItem className="lg:col-span-2">
                             <FormLabel>Área</FormLabel>
                             <Select onValueChange={field.onChange} value={field.value} disabled={readOnly}>
                                 <FormControl>
@@ -326,9 +324,7 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
                 </Card>
                 
                 <Card>
-                    <CardHeader>
-                        <CardTitle>Dispositivos Adicionales</CardTitle>
-                    </CardHeader>
+                    <CardHeader><CardTitle>Dispositivos Adicionales</CardTitle></CardHeader>
                     <CardContent className="space-y-4">
                          {fields.map((field, index) => {
                             const deviceType = form.watch(`dispositivosAdicionales.${index}.tipo`)?.toUpperCase() as keyof typeof deviceModelsByType;
@@ -381,13 +377,17 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
 
                 <Card>
                     <CardHeader><CardTitle>Información Adicional y Notas</CardTitle></CardHeader>
-                    <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                         <FormField control={form.control} name="ultimoLogin" render={({ field }) => ( <FormItem><FormLabel>Último Login</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl></FormItem> )}/>
-                         <FormField control={form.control} name="ultimoArranque" render={({ field }) => ( <FormItem><FormLabel>Último Arranque</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl></FormItem> )}/>
-                         <FormField control={form.control} name="ultimoEscaneo" render={({ field }) => ( <FormItem><FormLabel>Último Escaneo</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl></FormItem> )}/>
-                         <FormField control={form.control} name="fechaInstalacion" render={({ field }) => ( <FormItem><FormLabel>Fecha Instalación</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl></FormItem> )}/>
-                        <FormField control={form.control} name="observaciones" render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} disabled={readOnly} /></FormControl></FormItem> )}/>
-                        <FormField control={form.control} name="notas" render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel>Notas</FormLabel><FormControl><Textarea {...field} disabled={readOnly} /></FormControl></FormItem> )}/>
+                    <CardContent className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <FormField control={form.control} name="ultimoLogin" render={({ field }) => ( <FormItem><FormLabel>Último Login</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl></FormItem> )}/>
+                            <FormField control={form.control} name="ultimoArranque" render={({ field }) => ( <FormItem><FormLabel>Último Arranque</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl></FormItem> )}/>
+                            <FormField control={form.control} name="ultimoEscaneo" render={({ field }) => ( <FormItem><FormLabel>Último Escaneo</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl></FormItem> )}/>
+                            <FormField control={form.control} name="fechaInstalacion" render={({ field }) => ( <FormItem><FormLabel>Fecha Instalación</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl></FormItem> )} />
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <FormField control={form.control} name="observaciones" render={({ field }) => ( <FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} disabled={readOnly} /></FormControl></FormItem> )}/>
+                            <FormField control={form.control} name="notas" render={({ field }) => ( <FormItem><FormLabel>Notas</FormLabel><FormControl><Textarea {...field} disabled={readOnly} /></FormControl></FormItem> )}/>
+                        </div>
                     </CardContent>
                 </Card>
                 
@@ -403,3 +403,5 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
         </Form>
     );
 }
+
+    
