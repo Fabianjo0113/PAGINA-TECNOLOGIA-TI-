@@ -1,5 +1,4 @@
 
-
 import { z } from 'zod';
 
 // Schema para Planta de Personal
@@ -101,19 +100,6 @@ export type InventarioEquipoData = z.infer<typeof InventarioEquipoSchema>;
 
 
 // Schema para Acta de Mantenimiento Preventivo (existente)
-export const EquiposEnum = [
-  "ESCRITORIO",
-  "PORTATIL",
-  "MONITOR",
-  "IMPRESORA",
-  "ESCANER",
-  "TELEFONO",
-  "SWITCH",
-  "ATRIL_DIGITURNO",
-  "PANTALLA",
-] as const;
-
-
 export const EquipoItemSchema = z.object({
   tipo: z.string(), // Changed from enum to string to allow more flexibility
   modelo: z.string().trim().optional().default(''),
