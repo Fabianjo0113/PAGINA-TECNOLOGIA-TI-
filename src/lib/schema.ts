@@ -37,7 +37,7 @@ export const StockMovementSchema = z.object({
 
 export type StockMovementData = z.infer<typeof StockMovementSchema>;
 
-export const equipoTipos = ["Portátil", "Escritorio", "Todo en uno", "Impresora", "Escaner", "Teléfono IP", "Monitor", "Otro"] as const;
+export const equipoTipos = ["PORTATIL", "ESCRITORIO", "TODO EN UNO", "IMPRESORA", "ESCANER", "TELEFONO IP", "MONITOR", "OTRO"] as const;
 export const equipoMarcas = ["HP", "Lenovo", "Dell", "Asus", "Acer", "Apple", "Microsoft", "Epson", "Kyocera", "3nstar", "Otro"] as const;
 export const equipoEstados = ["Activo", "En bodega", "En reparación", "Baja"] as const;
 export const sistemaOperativoOptions = ["Windows 10 Pro", "Windows 11 Pro", "macOS", "Linux", "No aplica", "Otro"] as const;

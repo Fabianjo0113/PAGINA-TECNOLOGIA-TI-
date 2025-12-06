@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
@@ -150,7 +151,7 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
     };
     
     const handleAddNewModel = (index: number) => {
-      const model = newModelValue[index]?.trim();
+      const model = newModelValue[index]?.trim().toUpperCase();
       const deviceType = getValues(`equipos.${index}.tipo`)?.toUpperCase() || '';
       if (model && deviceType) {
         setModelsByType(prev => {
@@ -167,7 +168,7 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
     };
 
     const handleAddNewTipo = (index: number) => {
-        const nuevoTipo = newTipoValue[index]?.trim();
+        const nuevoTipo = newTipoValue[index]?.trim().toUpperCase();
         if (nuevoTipo && !tiposDeEquipo.includes(nuevoTipo)) {
             const newTipos = [...tiposDeEquipo, nuevoTipo].sort();
             setTiposDeEquipo(newTipos);
@@ -209,7 +210,7 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                 <div className="flex flex-wrap items-center gap-2 mb-4">
                      <Select onValueChange={(value) => setSelectedEquipo(value as any)} value={selectedEquipo}>
                         <SelectTrigger className="w-full sm:w-[280px]"><SelectValue placeholder="Seleccione un tipo de equipo para agregar" /></SelectTrigger>
-                        <SelectContent><SelectGroup><SelectLabel>Tipos de Equipo</SelectLabel>{tiposDeEquipo.map(equipo => (<SelectItem key={equipo} value={equipo}>{equipo.replace(/_/g, ' ')}</SelectItem>))}</SelectGroup></SelectContent>
+                        <SelectContent><SelectGroup><SelectLabel>Tipos de Equipo</SelectLabel>{tiposDeEquipo.map(equipo => (<SelectItem key={equipo} value={equipo}>{equipo}</SelectItem>))}</SelectGroup></SelectContent>
                     </Select>
                     <Button type="button" onClick={() => { if (selectedEquipo) { append({ tipo: selectedEquipo, modelo: '', serial: '', placa: '' }); } }} disabled={!selectedEquipo}><PlusCircle className="mr-2 h-4 w-4" /> Agregar</Button>
                 </div>
@@ -234,7 +235,7 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                                                  <div className="flex items-center gap-1">
                                                     <Select onValueChange={tipoField.onChange} value={tipoField.value}>
                                                         <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar tipo..." /></SelectTrigger></FormControl>
-                                                        <SelectContent>{tiposDeEquipo.map(tipo => (<SelectItem key={tipo} value={tipo}>{tipo.replace(/_/g, ' ')}</SelectItem>))}</SelectContent>
+                                                        <SelectContent>{tiposDeEquipo.map(tipo => (<SelectItem key={tipo} value={tipo}>{tipo}</SelectItem>))}</SelectContent>
                                                     </Select>
                                                     <Button type="button" size="icon" variant="outline" onClick={() => setShowNewTipoInput(prev => ({...prev, [index]: true}))}><PlusCircle className="h-4 w-4" /></Button>
                                                 </div>
@@ -385,13 +386,13 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
             const typesSet = new Set<string>(equipoTipos);
 
             const processDevice = (tipo?: string, modelo?: string) => {
-                if (tipo) typesSet.add(tipo);
+                if (tipo) typesSet.add(tipo.toUpperCase());
                 if (tipo && modelo) {
                     const tipoKey = tipo.toUpperCase();
                     if (!groupedModels[tipoKey]) {
                         groupedModels[tipoKey] = new Set();
                     }
-                    groupedModels[tipoKey].add(modelo);
+                    groupedModels[tipoKey].add(modelo.toUpperCase());
                 }
             };
 
