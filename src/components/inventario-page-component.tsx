@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -8,7 +7,7 @@ import type { InventarioEquipoData, MantenimientoProgramadoData, DispositivoAdic
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, Map, CalendarPlus, ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
@@ -31,7 +30,7 @@ import Papa from 'papaparse';
 import { saveAs } from 'file-saver';
 import { InventarioForm } from '@/components/inventario-form';
 import { ActaForm } from '@/components/acta-form';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { regions } from '@/lib/regional-data';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -59,6 +58,7 @@ import {
   type ColumnFiltersState,
   type RowSelectionState,
   type VisibilityState,
+  type Column,
 } from '@tanstack/react-table';
 import { DataTableColumnHeader } from './data-table-column-header';
 import { DataTableViewOptions } from './data-table-view-options';
@@ -345,14 +345,56 @@ const MaintenanceScheduler = () => {
     );
 };
 
+interface DataTableColumnHeaderFilterProps<TData, TValue> extends React.HTMLAttributes<HTMLDivElement> {
+  column: Column<TData, TValue>;
+  title: string;
+  options: string[];
+}
+
+function DataTableColumnHeaderFilter<TData, TValue>({ column, title, className, options }: DataTableColumnHeaderFilterProps<TData, TValue>) {
+  if (!column) {
+    return null;
+  }
+  
+  const selectedValue = column.getFilterValue() as string;
+
+  return (
+    <div className={cn("flex items-center space-x-2", className)}>
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="sm" className="-ml-3 h-8 data-[state=open]:bg-accent">
+                    <span>{title}</span>
+                    {selectedValue ? <Badge variant="secondary" className="ml-2">{selectedValue}</Badge> : <ChevronDown className="ml-2 h-4 w-4" />}
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+                <DropdownMenuLabel>Filtrar por {title}</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => column.setFilterValue(undefined)}>
+                    <XCircle className="mr-2 h-4 w-4" />
+                    Limpiar Filtro
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <ScrollArea className="h-60">
+                    {options.map(option => (
+                        <DropdownMenuCheckboxItem
+                            key={option}
+                            checked={selectedValue === option}
+                            onSelect={() => column.setFilterValue(selectedValue === option ? undefined : option)}
+                        >
+                            {option}
+                        </DropdownMenuCheckboxItem>
+                    ))}
+                </ScrollArea>
+            </DropdownMenuContent>
+        </DropdownMenu>
+    </div>
+  )
+}
+
 export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription }: InventarioPageComponentProps) {
   const { products: inventario, loading, refreshProducts } = useInventory();
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedRegional, setSelectedRegional] = useState('Todos');
-  const [selectedArea, setSelectedArea] = useState('Todos');
-  const [selectedUbicacion, setSelectedUbicacion] = useState('Todos');
-  const [selectedTipo, setSelectedTipo] = useState('Todos');
-  const [selectedMarca, setSelectedMarca] = useState('Todos');
   
   const [itemToDelete, setItemToDelete] = useState<(InventarioEquipoData & { id: string }) | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -387,24 +429,15 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const uniqueUbicaciones = useMemo(() => ['Todos', ...Array.from(new Set(inventario.map(item => item.ubicacion).filter(Boolean))).sort()], [inventario]);
   const uniqueTipos = useMemo(() => ['Todos', ...Array.from(new Set(inventario.map(item => item.tipo).filter(Boolean))).sort()], [inventario]);
   const uniqueMarcas = useMemo(() => ['Todos', ...Array.from(new Set(inventario.map(item => item.marca).filter(Boolean))).sort()], [inventario]);
+  const uniqueRegionales = useMemo(() => ['Todos', ...Array.from(new Set(inventario.map(item => item.regional).filter(Boolean))).sort()], [inventario]);
+  const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set(inventario.map(item => item.estado).filter(Boolean))).sort()], [inventario]);
 
   const filteredInventario = useMemo(() => {
     return inventario.filter(item => {
         const categoryMatch = !categoryFilter || item.category === categoryFilter;
-        const searchTermMatch = !searchTerm.trim() ||
-            item.usuarioAsignado?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            item.serial?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            item.nombreEquipo?.toLowerCase().includes(searchTerm.toLowerCase());
-        
-        const regionalMatch = selectedRegional === 'Todos' || item.regional === selectedRegional;
-        const areaMatch = selectedArea === 'Todos' || item.area === selectedArea;
-        const ubicacionMatch = selectedUbicacion === 'Todos' || item.ubicacion === selectedUbicacion;
-        const tipoMatch = selectedTipo === 'Todos' || item.tipo === selectedTipo;
-        const marcaMatch = selectedMarca === 'Todos' || item.marca === selectedMarca;
-
-        return categoryMatch && searchTermMatch && regionalMatch && areaMatch && ubicacionMatch && tipoMatch && marcaMatch;
+        return categoryMatch;
     });
-  }, [inventario, searchTerm, selectedRegional, selectedArea, selectedUbicacion, selectedTipo, selectedMarca, categoryFilter]);
+  }, [inventario, categoryFilter]);
 
   const handleOpenActaForm = (item: InventarioEquipoData & { id: string }) => {
     setActaInitialData({
@@ -442,14 +475,14 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     }
   };
   
-  const columns: ColumnDef<InventarioEquipoData & { id: string }>[] = [
+  const columns: ColumnDef<InventarioEquipoData & { id: string }>[] = useMemo(() => [
     { id: 'select', header: ({ table }) => <Checkbox checked={table.getIsAllPageRowsSelected()} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} aria-label="Select all" />, cell: ({ row }) => <Checkbox checked={row.getIsSelected()} onCheckedChange={(value) => row.toggleSelected(!!value)} aria-label="Select row" />, enableSorting: false, enableHiding: false },
     { accessorKey: 'usuarioAsignado', header: ({ column }) => <DataTableColumnHeader column={column} title="Usuario" /> },
     { accessorKey: 'nombreEquipo', header: ({ column }) => <DataTableColumnHeader column={column} title="Nombre Equipo" />, cell: ({ row }) => <button onClick={() => handleOpenModal(row.original, 'view')} className="hover:underline text-primary">{row.original.nombreEquipo}</button> },
-    { accessorKey: 'tipo', header: ({ column }) => <DataTableColumnHeader column={column} title="Tipo" /> },
+    { accessorKey: 'tipo', header: ({ column }) => <DataTableColumnHeaderFilter column={column} title="Tipo" options={uniqueTipos} /> },
     { accessorKey: 'serial', header: ({ column }) => <DataTableColumnHeader column={column} title="Serial" /> },
-    { accessorKey: 'estado', header: ({ column }) => <DataTableColumnHeader column={column} title="Estado" />, cell: ({ row }) => <Badge variant="outline" className={cn(statusColors[row.original.estado || ''] || 'bg-gray-100')}>{row.original.estado}</Badge> },
-    { accessorKey: 'regional', header: ({ column }) => <DataTableColumnHeader column={column} title="Regional" /> },
+    { accessorKey: 'estado', header: ({ column }) => <DataTableColumnHeaderFilter column={column} title="Estado" options={uniqueEstados} />, cell: ({ row }) => <Badge variant="outline" className={cn(statusColors[row.original.estado || ''] || 'bg-gray-100')}>{row.original.estado}</Badge> },
+    { accessorKey: 'regional', header: ({ column }) => <DataTableColumnHeaderFilter column={column} title="Regional" options={uniqueRegionales} /> },
     { id: 'actions', enableHiding: false, cell: ({ row }) => (
         <DropdownMenu>
           <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
@@ -461,7 +494,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         </DropdownMenu>
       ),
     },
-  ];
+  ], [uniqueTipos, uniqueEstados, uniqueRegionales]);
 
   const table = useReactTable({
     data: filteredInventario,
@@ -474,28 +507,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     getFilteredRowModel: getFilteredRowModel(),
     onRowSelectionChange: setRowSelection,
     onColumnVisibilityChange: setColumnVisibility,
-    state: { sorting, columnFilters, rowSelection, columnVisibility },
+    state: { sorting, columnFilters, rowSelection, columnVisibility, globalFilter: searchTerm },
     globalFilterFn: 'includesString',
     onGlobalFilterChange: setSearchTerm,
   });
-  
-  const regionalStats = useMemo(() => {
-    const allRegionalOptions = regions.flatMap(r => r.subRegions ? r.subRegions.map(sub => sub.name) : [r.name]).filter(name => name !== 'General');
-    
-    const counts = allRegionalOptions.reduce((acc, regionalName) => {
-        acc[regionalName] = 0;
-        return acc;
-    }, {} as Record<string, number>);
-
-    inventario.forEach(item => {
-        if (item.regional && counts.hasOwnProperty(item.regional)) {
-            counts[item.regional]++;
-        }
-    });
-    
-    return Object.entries(counts).map(([name, value]) => ({ name, value }));
-  }, [inventario]);
-
 
   const handleDelete = async () => {
     if (!itemToDelete) return;
@@ -724,15 +739,16 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
     if (event.target) event.target.value = '';
   };
-  
-    const regionOptions = useMemo(() => {
-        const mainRegions = regions.filter(r => r.slug !== 'general' && !r.subRegions).map(r => ({ label: r.name, value: r.name }));
-        const subRegions = regions.flatMap(r => r.subRegions ? r.subRegions.map(sub => ({ label: sub.name, value: sub.name })) : []);
-        const allRegions = ['Todos', ...mainRegions.map(r => r.value), ...subRegions.map(sr => sr.value)].sort();
-        return [...new Set(allRegions)];
-    }, []);
-
+    
     const selectedCount = Object.keys(rowSelection).length;
+    const regionalStats = useMemo(() => {
+        const counts = inventario.reduce((acc, item) => {
+          const regional = item.regional || 'Sin Regional';
+          acc[regional] = (acc[regional] || 0) + 1;
+          return acc;
+        }, {} as Record<string, number>);
+        return Object.entries(counts).map(([name, value]) => ({ name, value }));
+    }, [inventario]);
     
     return (
         <div className="h-full flex flex-col space-y-4">
@@ -757,20 +773,18 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     <TabsTrigger value="schedule">Cronograma de Mantenimiento</TabsTrigger>
                 </TabsList>
                 <TabsContent value="inventory" className="flex-grow flex flex-col pt-4">
-                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 mb-4">
-                        <StatCard title="Todos los Equipos" value={inventario.length} icon={Package} onClick={() => setSelectedRegional('Todos')} isSelected={selectedRegional === 'Todos'}/>
+                     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 mb-4">
+                        <StatCard title="Todos los Equipos" value={inventario.length} icon={Package} onClick={() => table.getColumn('regional')?.setFilterValue(undefined)} isSelected={!table.getColumn('regional')?.getFilterValue()}/>
                         {regionalStats.map(({ name, value }) => (
-                            <StatCard key={name} title={name} value={value} icon={Map} onClick={() => setSelectedRegional(name)} isSelected={selectedRegional === name}/>
+                            <StatCard key={name} title={name} value={value} icon={Map} onClick={() => table.getColumn('regional')?.setFilterValue(name)} isSelected={table.getColumn('regional')?.getFilterValue() === name}/>
                         ))}
                     </div>
                     <Card className="flex-grow flex flex-col">
                          <CardContent className="p-0 flex-grow flex flex-col">
                             <div className="p-4 border-b">
                                 <div className="flex flex-col md:flex-row gap-2 justify-between">
-                                    <div className="relative flex-grow md:max-w-xs"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar por usuario, serial o nombre..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-8" /></div>
+                                    <div className="relative flex-grow md:max-w-xs"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-8" /></div>
                                     <div className="grid grid-cols-2 sm:flex gap-2">
-                                        <Select value={selectedTipo} onValueChange={setSelectedTipo}><SelectTrigger className="w-full sm:w-[150px]"><SelectValue placeholder="Tipo..."/></SelectTrigger><SelectContent><SelectItem value="Todos">Todos los Tipos</SelectItem>{uniqueTipos.slice(1).map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select>
-                                        <Select value={selectedMarca} onValueChange={setSelectedMarca}><SelectTrigger className="w-full sm:w-[150px]"><SelectValue placeholder="Marca..."/></SelectTrigger><SelectContent><SelectItem value="Todos">Todas las Marcas</SelectItem>{uniqueMarcas.slice(1).map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select>
                                         <DataTableViewOptions table={table} />
                                     </div>
                                 </div>
