@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -8,10 +7,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, Map } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, Map, CalendarPlus } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
-import { format, eachDayOfInterval, isSameDay } from 'date-fns';
+import { format, eachDayOfInterval, isSameDay, getDay, getMonth, getYear, startOfMonth, endOfMonth, addDays } from 'date-fns';
 import { es } from 'date-fns/locale';
 import {
   AlertDialog,
@@ -64,6 +63,7 @@ import { equipoMarcas, equipoTipos } from '../lib/schema';
 import BarcodeScanner from "@/components/barcode-scanner";
 import { findInventarioBySerial } from "@/lib/actions";
 import { ScrollArea } from './ui/scroll-area';
+import { DateRange } from 'react-day-picker';
 
 const statusColors: Record<string, string> = {
   'Activo': 'bg-green-100 text-green-800',
@@ -96,6 +96,161 @@ const StatCard = ({ title, value, icon: Icon, onClick, isSelected }: { title: st
       </CardContent>
     </Card>
 );
+
+const MaintenanceScheduler = () => {
+    const { products, loading: inventoryLoading } = useInventory();
+    const { toast } = useToast();
+    const [scheduledMaintenances, setScheduledMaintenances] = useState<MantenimientoProgramadoData[]>([]);
+    const [loadingSchedule, setLoadingSchedule] = useState(true);
+
+    const [selectedRegional, setSelectedRegional] = useState<string>('');
+    const [selectedMunicipio, setSelectedMunicipio] = useState<string>('');
+    const [dateRange, setDateRange] = useState<DateRange | undefined>({ from: new Date(), to: new Date() });
+    const [currentYear, setCurrentYear] = useState(() => new Date().getFullYear());
+    const [selectedMonth, setSelectedMonth] = useState(() => new Date().getMonth());
+    const [holidays, setHolidays] = useState<{ date: Date, name: string }[]>([]);
+
+    useEffect(() => {
+        setHolidays(getColombianHolidays(currentYear));
+    }, [currentYear]);
+
+    const fetchScheduledMaintenances = useCallback(async () => {
+        setLoadingSchedule(true);
+        const data = await getMantenimientosProgramados();
+        setScheduledMaintenances(data);
+        setLoadingSchedule(false);
+    }, []);
+
+    useEffect(() => {
+        fetchScheduledMaintenances();
+    }, [fetchScheduledMaintenances]);
+
+    const regionalOptions = useMemo(() => ['Todos', ...Array.from(new Set(products.map(item => item.regional).filter(Boolean)))], [products]);
+    const municipioOptions = useMemo(() => {
+        if (!selectedRegional || selectedRegional === 'Todos') return ['Todos', ...Array.from(new Set(products.map(item => item.ubicacion).filter(Boolean)))];
+        return ['Todos', ...Array.from(new Set(products.filter(p => p.regional === selectedRegional).map(item => item.ubicacion).filter(Boolean)))];
+    }, [products, selectedRegional]);
+
+    const handleAddTask = async () => {
+        if (!selectedRegional || !selectedMunicipio || !dateRange?.from || !dateRange.to) {
+            toast({ title: "Datos incompletos", description: "Por favor, seleccione regional, municipio y un rango de fechas.", variant: "destructive" });
+            return;
+        }
+
+        const equipmentsToSchedule = products.filter(p => 
+            (selectedRegional === 'Todos' || p.regional === selectedRegional) && 
+            (selectedMunicipio === 'Todos' || p.ubicacion === selectedMunicipio) &&
+            p.estado === 'Activo' &&
+            ['LAPTOP', 'ESCRITORIO', 'TODO EN UNO'].includes(p.tipo?.toUpperCase() || '')
+        );
+
+        if (equipmentsToSchedule.length === 0) {
+            toast({ title: "No hay equipos", description: "No se encontraron equipos activos para programar en la selección actual.", variant: "default" });
+            return;
+        }
+
+        const intervalDays = eachDayOfInterval({ start: dateRange.from, end: dateRange.to });
+        const businessDays = intervalDays.filter(day => {
+            const dayOfWeek = getDay(day);
+            const isHoliday = holidays.some(h => isSameDay(h.date, day));
+            return dayOfWeek !== 0 && dayOfWeek !== 6 && !isHoliday;
+        });
+
+        if (businessDays.length === 0) {
+            toast({ title: "Sin días hábiles", description: "No hay días laborables en el rango de fechas seleccionado.", variant: "destructive" });
+            return;
+        }
+
+        const tasksPerDay = Math.ceil(equipmentsToSchedule.length / businessDays.length);
+        const newTasks: Omit<MantenimientoProgramadoData, 'id'>[] = [];
+        let dayIndex = 0;
+        let taskCountForDay = 0;
+
+        for (const equipment of equipmentsToSchedule) {
+            if (taskCountForDay >= tasksPerDay) {
+                dayIndex = (dayIndex + 1) % businessDays.length;
+                taskCountForDay = 0;
+            }
+            newTasks.push({
+                title: `${equipment.nombreEquipo} - ${equipment.usuarioAsignado}`,
+                date: businessDays[dayIndex],
+                municipio: equipment.ubicacion || 'N/A',
+                status: 'Pendiente',
+                observaciones: `Mantenimiento preventivo programado para serial: ${equipment.serial}`
+            });
+            taskCountForDay++;
+        }
+        
+        const result = await saveMantenimientosBatch(newTasks);
+        if(result.success) {
+            toast({ title: "Tareas Creadas", description: `${result.count} mantenimientos han sido programados.`});
+            fetchScheduledMaintenances();
+        } else {
+            toast({ title: "Error", description: result.error, variant: "destructive" });
+        }
+    };
+    
+    const monthlyTasks = useMemo(() => 
+      scheduledMaintenances.filter(task => {
+        const taskDate = new Date(task.date);
+        return getYear(taskDate) === currentYear && getMonth(taskDate) === selectedMonth;
+      })
+    , [scheduledMaintenances, currentYear, selectedMonth]);
+
+    const months = Array.from({ length: 12 }, (_, i) => ({ name: format(new Date(currentYear, i, 1), 'LLL', {locale: es}).toUpperCase(), index: i }));
+
+
+    return (
+        <div className="space-y-6">
+            <Card>
+                <CardHeader>
+                    <CardTitle>Programar Mantenimientos</CardTitle>
+                    <CardDescription>Selecciona regional, municipio y fechas para agregar tareas.</CardDescription>
+                </CardHeader>
+                <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+                    <div className="space-y-1"><Label>Regional</Label><Select value={selectedRegional} onValueChange={setSelectedRegional}><SelectTrigger><SelectValue placeholder="Seleccionar regional..."/></SelectTrigger><SelectContent>{regionalOptions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent></Select></div>
+                    <div className="space-y-1"><Label>Municipio</Label><Select value={selectedMunicipio} onValueChange={setSelectedMunicipio} disabled={!selectedRegional}><SelectTrigger><SelectValue placeholder="Seleccione regional primero..."/></SelectTrigger><SelectContent>{municipioOptions.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select></div>
+                    <div className="space-y-1"><Label>Fecha de Inicio</Label><DatePicker date={dateRange?.from} setDate={(d) => setDateRange(prev => ({...prev, from: d}))} /></div>
+                    <div className="space-y-1"><Label>Fecha de Salida</Label><DatePicker date={dateRange?.to} setDate={(d) => setDateRange(prev => ({...prev, to: d}))} /></div>
+                    <Button onClick={handleAddTask} className="w-full lg:w-auto"><CalendarPlus className="mr-2 h-4 w-4" />Agregar Tarea</Button>
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Vista de Cronograma Mensual</CardTitle>
+                    <CardDescription>Visualización de los mantenimientos programados para cada mes.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <div className="flex justify-center space-x-1 border-b pb-2 mb-4">
+                        {months.map(month => (
+                            <Button key={month.index} variant={selectedMonth === month.index ? "default" : "ghost"} size="sm" onClick={() => setSelectedMonth(month.index)}>{month.name}</Button>
+                        ))}
+                    </div>
+                     <ScrollArea className="h-64">
+                         {loadingSchedule ? <Loader2 className="animate-spin" /> : monthlyTasks.length > 0 ? (
+                           <div className="space-y-2 pr-4">
+                                {monthlyTasks.map(task => (
+                                  <div key={task.id} className="flex justify-between items-center p-2 border rounded-md">
+                                    <div>
+                                      <p className="font-semibold">{task.title}</p>
+                                      <p className="text-xs text-muted-foreground">{task.municipio} - {format(new Date(task.date), "PPP", { locale: es })}</p>
+                                    </div>
+                                    <Badge variant={task.status === 'Pendiente' ? 'default' : 'secondary'}>{task.status}</Badge>
+                                  </div>
+                                ))}
+                           </div>
+                         ) : (
+                            <div className="flex items-center justify-center h-full border-dashed border-2 rounded-md">
+                                <p className="text-muted-foreground">No hay mantenimientos programados para {format(new Date(currentYear, selectedMonth), 'MMMM', {locale: es})}.</p>
+                            </div>
+                         )}
+                     </ScrollArea>
+                </CardContent>
+            </Card>
+        </div>
+    );
+};
 
 export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription }: InventarioPageComponentProps) {
   const { products: inventario, loading, refreshProducts } = useInventory();
@@ -162,11 +317,14 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     { accessorKey: 'estado', header: ({ column }) => <DataTableColumnHeader column={column} title="Estado" />, cell: ({ row }) => <Badge variant="outline" className={cn(statusColors[row.original.estado || ''] || 'bg-gray-100')}>{row.original.estado}</Badge> },
     { accessorKey: 'regional', header: ({ column }) => <DataTableColumnHeader column={column} title="Regional" /> },
     { id: 'actions', enableHiding: false, cell: ({ row }) => (
-        <div className="text-right">
-          <Button variant="outline" size="sm" onClick={() => handleOpenModal(row.original, 'edit')}>
-              <Pencil className="mr-2 h-4 w-4" /> Editar
-          </Button>
-        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={() => handleOpenModal(row.original, 'edit')}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
+            <DropdownMenuItem asChild><Link href={`/crear-acta?inventarioId=${row.original.id}`}><Wrench className="mr-2 h-4 w-4"/> Crear Acta de Mant.</Link></DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setItemToDelete(row.original)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       ),
     },
   ];
@@ -537,7 +695,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     </Card>
                 </TabsContent>
                 <TabsContent value="schedule">
-                    <Card><CardHeader><CardTitle>Cronograma de Mantenimiento</CardTitle></CardHeader><CardContent><p>Funcionalidad de cronograma en desarrollo.</p></CardContent></Card>
+                    <MaintenanceScheduler />
                 </TabsContent>
             </Tabs>
 
