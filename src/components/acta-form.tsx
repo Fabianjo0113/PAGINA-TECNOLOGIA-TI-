@@ -28,7 +28,7 @@ import { MantenimientoPreview } from './acta/mantenimiento-preview';
 import { regionalData } from '@/lib/nomenclatura-data';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { Progress } from './ui/progress';
-import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
+import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from './ui/dialog';
 import { ScrollArea } from './ui/scroll-area';
 
 interface ActaFormProps {
@@ -129,18 +129,22 @@ const defaultFormValues: Partial<ActaData> = {
 
 type ModelsByBrandByType = Record<string, Record<string, string[]>>;
 
-const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave }: { tiposDeEquipo: string[], modelsByBrand: ModelsByBrandByType, onSave: (newTipos: string[], newModels: ModelsByBrandByType) => void }) => {
+const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { tiposDeEquipo: string[], modelsByBrand: ModelsByBrandByType, onSave: (newTipos: string[], newModels: ModelsByBrandByType) => void, onCancel: () => void }) => {
     const [localTipos, setLocalTipos] = useState(tiposDeEquipo);
     const [localModels, setLocalModels] = useState(modelsByBrand);
     const [newTipo, setNewTipo] = useState('');
     const [newMarca, setNewMarca] = useState<Record<string, string>>({});
     const [newModel, setNewModel] = useState<Record<string, Record<string, string>>>({});
     const [editingState, setEditingState] = useState<{ type: 'tipo' | 'marca' | 'modelo', id: string, value: string } | null>(null);
+    const [selectedTipo, setSelectedTipo] = useState<string | null>(tiposDeEquipo[0] || null);
 
     useEffect(() => {
         setLocalTipos(tiposDeEquipo);
         setLocalModels(modelsByBrand);
-    }, [tiposDeEquipo, modelsByBrand]);
+        if (!selectedTipo && tiposDeEquipo.length > 0) {
+            setSelectedTipo(tiposDeEquipo[0]);
+        }
+    }, [tiposDeEquipo, modelsByBrand, selectedTipo]);
 
     const handleAddTipo = () => {
         const tipoToAdd = newTipo.trim().toUpperCase();
@@ -152,7 +156,7 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave }: { tiposDeEquip
     
     const handleAddMarca = (tipo: string) => {
         const marcaToAdd = newMarca[tipo]?.trim().toUpperCase();
-        if (marcaToAdd) {
+        if (marcaToAdd && tipo) {
             setLocalModels(prev => {
                 const tipoModels = prev[tipo] || {};
                 if (!tipoModels[marcaToAdd]) {
@@ -166,7 +170,7 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave }: { tiposDeEquip
 
     const handleAddModelo = (tipo: string, marca: string) => {
         const modelToAdd = newModel[tipo]?.[marca]?.trim().toUpperCase();
-        if (modelToAdd) {
+        if (modelToAdd && tipo && marca) {
             setLocalModels(prev => {
                 const tipoModels = prev[tipo] || {};
                 const marcaModels = tipoModels[marca] || [];
@@ -186,11 +190,14 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave }: { tiposDeEquip
             delete newModels[tipoToRemove];
             return newModels;
         });
+        if (selectedTipo === tipoToRemove) {
+            setSelectedTipo(localTipos[0] || null);
+        }
     };
 
     const handleRemoveMarca = (tipo: string, marcaToRemove: string) => {
         setLocalModels(prev => {
-            const tipoModels = {...prev[tipo]};
+            const tipoModels = {...(prev[tipo] || {})};
             delete tipoModels[marcaToRemove];
             return {...prev, [tipo]: tipoModels };
         });
@@ -208,84 +215,81 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave }: { tiposDeEquip
     };
 
     return (
-        <DialogContent className="max-w-4xl">
+        <>
             <DialogHeader>
                 <DialogTitle>Gestionar Catálogo de Equipos</DialogTitle>
                 <DialogDescription>Añade, edita o elimina tipos, marcas y modelos de equipos.</DialogDescription>
             </DialogHeader>
-            <div className="py-4 max-h-[60vh] overflow-y-auto">
-                <Accordion type="single" collapsible>
-                    <AccordionItem value="tipos">
-                        <AccordionTrigger>Tipos de Equipo</AccordionTrigger>
-                        <AccordionContent>
-                             <div className="flex gap-2 mb-2">
-                                <Input value={newTipo} onChange={e => setNewTipo(e.target.value)} placeholder="Nuevo tipo de equipo"/>
-                                <Button type="button" onClick={handleAddTipo}>Agregar</Button>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 py-4 max-h-[70vh] overflow-y-auto">
+                {/* Columna de Tipos */}
+                <div className="md:col-span-1 border-r pr-4">
+                    <h3 className="font-semibold mb-2">Tipos de Equipo</h3>
+                    <div className="flex gap-2 mb-2">
+                        <Input value={newTipo} onChange={e => setNewTipo(e.target.value)} placeholder="Nuevo tipo..."/>
+                        <Button type="button" size="sm" onClick={handleAddTipo}>Añadir</Button>
+                    </div>
+                    <ScrollArea className="h-96">
+                        <div className="space-y-1">
+                            {localTipos.map((tipo) => (
+                                <div key={tipo} className={cn("flex items-center justify-between p-2 rounded-md cursor-pointer", selectedTipo === tipo ? "bg-muted" : "hover:bg-muted/50")} onClick={() => setSelectedTipo(tipo)}>
+                                    <span className="text-sm">{tipo}</span>
+                                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => {e.stopPropagation(); handleRemoveTipo(tipo)}}><Trash2 className="h-4 w-4 text-destructive"/></Button>
+                                </div>
+                            ))}
+                        </div>
+                    </ScrollArea>
+                </div>
+
+                {/* Columna de Marcas y Modelos */}
+                <div className="md:col-span-2">
+                    {selectedTipo ? (
+                        <div>
+                             <h3 className="font-semibold mb-2">Marcas y Modelos para: <span className="text-primary">{selectedTipo}</span></h3>
+                             <div className="flex gap-2 mb-4">
+                                <Input value={newMarca[selectedTipo] || ''} onChange={(e) => setNewMarca(prev => ({...prev, [selectedTipo]: e.target.value}))} placeholder="Nueva marca..."/>
+                                <Button type="button" size="sm" onClick={() => handleAddMarca(selectedTipo)}>Añadir Marca</Button>
                             </div>
-                            <ScrollArea className="h-48 border rounded-md p-2">
-                                {localTipos.map((tipo) => (
-                                    <div key={tipo} className="flex items-center justify-between p-1 hover:bg-muted/50 rounded-md">
-                                        <span>{tipo}</span>
-                                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveTipo(tipo)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
-                                    </div>
-                                ))}
-                            </ScrollArea>
-                        </AccordionContent>
-                    </AccordionItem>
-                    <AccordionItem value="marcas-modelos">
-                        <AccordionTrigger>Marcas y Modelos por Tipo</AccordionTrigger>
-                        <AccordionContent>
-                             <Accordion type="multiple" className="w-full">
-                                {localTipos.map(tipo => (
-                                    <AccordionItem key={tipo} value={tipo}>
-                                        <AccordionTrigger>{tipo}</AccordionTrigger>
-                                        <AccordionContent>
-                                            <div className="pl-4">
-                                                <div className="flex gap-2 mb-2">
-                                                    <Input value={newMarca[tipo] || ''} onChange={(e) => setNewMarca(prev => ({...prev, [tipo]: e.target.value}))} placeholder={`Nueva marca para ${tipo}`}/>
-                                                    <Button type="button" size="sm" onClick={() => handleAddMarca(tipo)}>Añadir Marca</Button>
+                            <ScrollArea className="h-96">
+                                <Accordion type="multiple" className="w-full">
+                                    {Object.keys(localModels[selectedTipo] || {}).sort().map(marca => (
+                                        <AccordionItem key={marca} value={marca}>
+                                            <AccordionTrigger>
+                                                <div className="flex justify-between items-center w-full pr-2">
+                                                    <span>{marca}</span>
+                                                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => { e.stopPropagation(); handleRemoveMarca(selectedTipo, marca); }}><Trash2 className="h-4 w-4 text-destructive"/></Button>
                                                 </div>
-                                                <Accordion type="multiple" className="w-full">
-                                                    {Object.keys(localModels[tipo] || {}).sort().map(marca => (
-                                                        <AccordionItem key={marca} value={marca}>
-                                                            <AccordionTrigger className="text-sm">
-                                                                <div className="flex justify-between items-center w-full pr-2">
-                                                                    <span>{marca}</span>
-                                                                     <Button variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => { e.stopPropagation(); handleRemoveMarca(tipo, marca); }}><Trash2 className="h-4 w-4 text-destructive"/></Button>
-                                                                </div>
-                                                            </AccordionTrigger>
-                                                            <AccordionContent>
-                                                                <div className="pl-4">
-                                                                    <div className="flex gap-2 mb-2">
-                                                                        <Input value={newModel[tipo]?.[marca] || ''} onChange={e => setNewModel(p => ({...p, [tipo]: {...p[tipo], [marca]: e.target.value}}))} placeholder="Nuevo modelo"/>
-                                                                        <Button type="button" size="sm" onClick={() => handleAddModelo(tipo, marca)}>Añadir</Button>
-                                                                    </div>
-                                                                     <div className="space-y-1">
-                                                                        {(localModels[tipo]?.[marca] || []).map((modelo) => (
-                                                                            <div key={modelo} className="flex items-center justify-between p-1 hover:bg-muted/50 rounded-md text-xs">
-                                                                                <span>{modelo}</span>
-                                                                                <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveModelo(tipo, marca, modelo)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
-                                                                            </div>
-                                                                        ))}
-                                                                    </div>
-                                                                </div>
-                                                            </AccordionContent>
-                                                        </AccordionItem>
-                                                    ))}
-                                                </Accordion>
-                                            </div>
-                                        </AccordionContent>
-                                    </AccordionItem>
-                                ))}
-                             </Accordion>
-                        </AccordionContent>
-                    </AccordionItem>
-                </Accordion>
+                                            </AccordionTrigger>
+                                            <AccordionContent>
+                                                <div className="pl-4 space-y-2">
+                                                    <div className="flex gap-2">
+                                                        <Input value={newModel[selectedTipo]?.[marca] || ''} onChange={e => setNewModel(p => ({...p, [selectedTipo]: {...p[selectedTipo], [marca]: e.target.value}}))} placeholder="Nuevo modelo..."/>
+                                                        <Button type="button" size="sm" onClick={() => handleAddModelo(selectedTipo, marca)}>Añadir</Button>
+                                                    </div>
+                                                    <div className="space-y-1">
+                                                        {(localModels[selectedTipo]?.[marca] || []).map((modelo) => (
+                                                            <div key={modelo} className="flex items-center justify-between p-1 hover:bg-muted/50 rounded-md text-sm">
+                                                                <span>{modelo}</span>
+                                                                <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveModelo(selectedTipo, marca, modelo)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            </AccordionContent>
+                                        </AccordionItem>
+                                    ))}
+                                </Accordion>
+                            </ScrollArea>
+                        </div>
+                    ) : (
+                        <div className="text-center text-muted-foreground h-full flex items-center justify-center">Selecciona un tipo de equipo a la izquierda.</div>
+                    )}
+                </div>
             </div>
             <DialogFooter>
-                <Button type="button" variant="outline" onClick={onSave}>Cerrar</Button>
+                <Button type="button" variant="outline" onClick={onCancel}>Cerrar</Button>
+                <Button type="button" onClick={handleSave}>Guardar Catálogo</Button>
             </DialogFooter>
-        </DialogContent>
+        </>
     );
 };
 
@@ -348,7 +352,12 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                             <DialogTrigger asChild>
                                 <Button type="button" variant="outline"><Settings className="mr-2 h-4 w-4"/>Gestionar Catálogo</Button>
                             </DialogTrigger>
-                            <CatalogManager tiposDeEquipo={tiposDeEquipo} modelsByBrand={modelsByBrand} onSave={handleSaveCatalog} />
+                             <CatalogManager 
+                                tiposDeEquipo={tiposDeEquipo} 
+                                modelsByBrand={modelsByBrand} 
+                                onSave={handleSaveCatalog}
+                                onCancel={() => setIsCatalogManagerOpen(false)}
+                             />
                         </Dialog>
                         <Button type="button" onClick={() => append({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })}><PlusCircle className="mr-2 h-4 w-4" /> Agregar Equipo</Button>
                     </div>
@@ -538,24 +547,24 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
                         typesSet.add(tipoKey);
 
                         if (!groupedModels[tipoKey]) groupedModels[tipoKey] = {};
-                        if (!groupedModels[tipoKey][marcaKey]) groupedModels[tipoKey][marcaKey] = new Set();
+                        if (!groupedModels[tipoKey][marcaKey]) groupedModels[tipoKey][marcaKey] = [];
                         
-                        groupedModels[tipoKey][marcaKey].add(modeloValue);
+                        if (!groupedModels[tipoKey][marcaKey].includes(modeloValue)) {
+                            groupedModels[tipoKey][marcaKey].push(modeloValue);
+                        }
                     };
 
                     processDevice(equipo.tipo, equipo.marca, equipo.modelo);
                     (equipo.dispositivosAdicionales || []).forEach(d => processDevice(d.tipo, d.marca, d.modelo));
                 });
                 
-                const finalModels: ModelsByBrandByType = {};
-                for (const tipo in groupedModels) {
-                    finalModels[tipo] = {};
+                 for (const tipo in groupedModels) {
                     for (const marca in groupedModels[tipo]) {
-                        finalModels[tipo][marca] = Array.from(groupedModels[tipo][marca]).sort();
+                        groupedModels[tipo][marca].sort();
                     }
                 }
 
-                setModelsByBrand(finalModels);
+                setModelsByBrand(groupedModels);
                 setTiposDeEquipo(Array.from(typesSet).sort());
 
             } catch (error) {
@@ -592,27 +601,24 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
             replace(latestActa.equipos || []);
             toast({ title: "Acta Anterior Encontrada", description: `Se cargaron los datos del acta ${latestActa.consecutivo}.` });
         } else {
-            const inventarioItem = await findInventarioByCedula(cedula);
-            if (inventarioItem) {
-                setValue('nombreUsuario', inventarioItem.usuarioAsignado || '', { shouldValidate: true });
-                setValue('cedula', inventarioItem.cedula || '', { shouldValidate: true });
-                setValue('cargo', inventarioItem.cargo || '', { shouldValidate: true });
-                setValue('sede', inventarioItem.ubicacion || '', { shouldValidate: true });
-                
-                const equiposACargar = [
-                  { tipo: inventarioItem.tipo?.toUpperCase(), marca: inventarioItem.marca, modelo: inventarioItem.modelo, serial: inventarioItem.serial, placa: inventarioItem.placa },
-                  ...(inventarioItem.dispositivosAdicionales || []).map(p => ({
-                      tipo: p.tipo?.toUpperCase(),
-                      marca: p.marca,
-                      modelo: p.modelo,
-                      serial: p.serial,
-                      placa: p.placa
-                  }))
-                ].filter(e => e.tipo && tiposDeEquipo.includes(e.tipo as any));
+            const inventarioItems = await getInventarioEquiposByCedula(cedula);
+            if (inventarioItems.length > 0) {
+                const mainItem = inventarioItems[0];
+                setValue('nombreUsuario', mainItem.usuarioAsignado || '', { shouldValidate: true });
+                setValue('cedula', mainItem.cedula || '', { shouldValidate: true });
+                setValue('cargo', mainItem.cargo || '', { shouldValidate: true });
+                setValue('sede', mainItem.ubicacion || '', { shouldValidate: true });
+
+                const equiposACargar = inventarioItems.map(item => ({
+                    tipo: item.tipo?.toUpperCase(),
+                    marca: item.marca,
+                    modelo: item.modelo,
+                    serial: item.serial,
+                    placa: item.placa
+                })).filter(e => e.tipo && tiposDeEquipo.includes(e.tipo as any));
 
                 replace(equiposACargar as any);
-
-                 toast({ title: "Datos de Inventario Encontrados", description: `Se cargaron los datos para ${inventarioItem.usuarioAsignado}.` });
+                toast({ title: "Datos de Inventario Encontrados", description: `Se cargaron los datos para ${mainItem.usuarioAsignado}.` });
             } else {
                 toast({ title: "No se encontraron datos", description: "No se encontró ningún registro previo con esa cédula.", variant: "default" });
             }
