@@ -310,7 +310,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Sheet>
                   <SheetTrigger asChild>
                       <Button size="icon" variant="ghost" className="lg:hidden text-sidebar-foreground hover:text-sidebar-foreground hover:bg-white/10">
-                          <PanelLeft className="h-5 w-5" />
+                          <PanelLeft className="h-6 w-6" />
                           <span className="sr-only">Toggle Menu</span>
                       </Button>
                   </SheetTrigger>
@@ -319,16 +319,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </SheetContent>
               </Sheet>
               <button className="toggle-btn hidden lg:block text-sidebar-foreground/70 hover:text-sidebar-foreground" onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}>
-                  <PanelLeft className="h-5 w-5" />
+                  <PanelLeft className="h-6 w-6" />
               </button>
           </div>
-          <img src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER Logo" className="h-8 sm:h-10 w-auto" />
+          <img src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER Logo" className="h-10 sm:h-12 w-auto" />
           <div className="flex items-center gap-1">
               <ThemeToggle />
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="relative h-10 w-10 text-sidebar-foreground hover:text-sidebar-foreground hover:bg-white/10">
-                    <Bell className="h-5 w-5" />
+                  <Button variant="ghost" size="icon" className="relative h-12 w-12 text-sidebar-foreground hover:text-sidebar-foreground hover:bg-white/10">
+                    <Bell className="h-6 w-6" />
                     {!isNotifLoading && Object.values(notificationCounts).reduce((a, b) => a + b, 0) > 0 &&
                       <Badge variant="destructive" className="absolute top-1 right-1 h-5 w-5 justify-center p-0 text-[10px]">
                         {Object.values(notificationCounts).reduce((a, b) => a + b, 0)}
@@ -346,8 +346,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </DropdownMenu>
               <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-10 w-10 text-sidebar-foreground hover:text-sidebar-foreground hover:bg-white/10">
-                        <Settings className="h-5 w-5" />
+                      <Button variant="ghost" size="icon" className="h-12 w-12 text-sidebar-foreground hover:text-sidebar-foreground hover:bg-white/10">
+                        <Settings className="h-6 w-6" />
                       </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
