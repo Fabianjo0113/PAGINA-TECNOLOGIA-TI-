@@ -28,7 +28,8 @@ import { MantenimientoPreview } from './acta/mantenimiento-preview';
 import { regionalData } from '@/lib/nomenclatura-data';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { Progress } from './ui/progress';
-import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from './ui/dialog';
+import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
+import { DialogClose } from './ui/dialog';
 import { ScrollArea } from './ui/scroll-area';
 
 interface ActaFormProps {
@@ -127,17 +128,17 @@ const defaultFormValues: Partial<ActaData> = {
   equipos: []
 };
 
-const CatalogManager = ({ tiposDeEquipo, modelsByType, onSave }: { tiposDeEquipo: string[], modelsByType: Record<string, string[]>, onSave: (newTipos: string[], newModels: Record<string, string[]>) => void }) => {
+const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave }: { tiposDeEquipo: string[], modelsByBrand: Record<string, string[]>, onSave: (newTipos: string[], newModels: Record<string, string[]>) => void }) => {
     const [localTipos, setLocalTipos] = useState(tiposDeEquipo);
-    const [localModels, setLocalModels] = useState(modelsByType);
+    const [localModels, setLocalModels] = useState(modelsByBrand);
     const [newTipo, setNewTipo] = useState('');
     const [newModel, setNewModel] = useState<Record<string, string>>({});
     const [editingState, setEditingState] = useState<{type: 'tipo' | 'modelo', id: string, value: string} | null>(null);
 
     useEffect(() => {
         setLocalTipos(tiposDeEquipo);
-        setLocalModels(modelsByType);
-    }, [tiposDeEquipo, modelsByType]);
+        setLocalModels(modelsByBrand);
+    }, [tiposDeEquipo, modelsByBrand]);
 
     const handleAddTipo = () => {
         const tipoToAdd = newTipo.trim().toUpperCase();
@@ -147,33 +148,28 @@ const CatalogManager = ({ tiposDeEquipo, modelsByType, onSave }: { tiposDeEquipo
         }
     };
     
-    const handleAddModelo = (tipo: string) => {
-        const modelToAdd = newModel[tipo]?.trim().toUpperCase();
+    const handleAddModelo = (marca: string) => {
+        const modelToAdd = newModel[marca]?.trim().toUpperCase();
         if (modelToAdd) {
             setLocalModels(prev => {
-                const currentModels = prev[tipo] || [];
+                const currentModels = prev[marca] || [];
                 if (!currentModels.includes(modelToAdd)) {
-                    return { ...prev, [tipo]: [...currentModels, modelToAdd].sort() };
+                    return { ...prev, [marca]: [...currentModels, modelToAdd].sort() };
                 }
                 return prev;
             });
-            setNewModel(prev => ({ ...prev, [tipo]: '' }));
+            setNewModel(prev => ({ ...prev, [marca]: '' }));
         }
     };
     
     const handleRemoveTipo = (tipoToRemove: string) => {
         setLocalTipos(prev => prev.filter(t => t !== tipoToRemove));
-        setLocalModels(prev => {
-            const newModels = { ...prev };
-            delete newModels[tipoToRemove];
-            return newModels;
-        });
     };
 
-    const handleRemoveModelo = (tipo: string, modelToRemove: string) => {
+    const handleRemoveModelo = (marca: string, modelToRemove: string) => {
         setLocalModels(prev => ({
             ...prev,
-            [tipo]: prev[tipo]?.filter(m => m !== modelToRemove) || []
+            [marca]: prev[marca]?.filter(m => m !== modelToRemove) || []
         }));
     };
     
@@ -184,22 +180,14 @@ const CatalogManager = ({ tiposDeEquipo, modelsByType, onSave }: { tiposDeEquipo
                 const newTipoValue = editingState.value.trim().toUpperCase();
                 if(newTipoValue && newTipoValue !== oldTipo) {
                     setLocalTipos(prev => prev.map(t => t === oldTipo ? newTipoValue : t).sort());
-                    setLocalModels(prev => {
-                        const newModels = {...prev};
-                        if(newModels[oldTipo]) {
-                            newModels[newTipoValue] = newModels[oldTipo];
-                            delete newModels[oldTipo];
-                        }
-                        return newModels;
-                    });
                 }
             } else if (editingState.type === 'modelo') {
-                const [tipo, oldModelo] = editingState.id.split('|');
+                const [marca, oldModelo] = editingState.id.split('|');
                 const newModeloValue = editingState.value.trim().toUpperCase();
                 if(newModeloValue && newModeloValue !== oldModelo) {
                     setLocalModels(prev => ({
                         ...prev,
-                        [tipo]: (prev[tipo] || []).map(m => m === oldModelo ? newModeloValue : m).sort()
+                        [marca]: (prev[marca] || []).map(m => m === oldModelo ? newModeloValue : m).sort()
                     }));
                 }
             }
@@ -238,26 +226,26 @@ const CatalogManager = ({ tiposDeEquipo, modelsByType, onSave }: { tiposDeEquipo
                     </ScrollArea>
                 </div>
                 <div className="space-y-4">
-                    <h4 className="font-semibold">Modelos por Tipo</h4>
+                    <h4 className="font-semibold">Modelos por Marca</h4>
                     <ScrollArea className="h-80">
-                        <Accordion type="single" collapsible>
-                            {localTipos.map((tipo) => (
-                                <AccordionItem key={tipo} value={tipo}>
-                                    <AccordionTrigger>{tipo}</AccordionTrigger>
+                        <Accordion type="multiple">
+                            {equipoMarcas.map((marca) => (
+                                <AccordionItem key={marca} value={marca}>
+                                    <AccordionTrigger>{marca}</AccordionTrigger>
                                     <AccordionContent>
                                         <div className="flex gap-2 mb-2">
-                                            <Input value={newModel[tipo] || ''} onChange={e => setNewModel(prev => ({ ...prev, [tipo]: e.target.value }))} placeholder="Nuevo modelo"/>
-                                            <Button type="button" size="sm" onClick={() => handleAddModelo(tipo)}>Añadir</Button>
+                                            <Input value={newModel[marca] || ''} onChange={e => setNewModel(prev => ({ ...prev, [marca]: e.target.value }))} placeholder="Nuevo modelo"/>
+                                            <Button type="button" size="sm" onClick={() => handleAddModelo(marca)}>Añadir</Button>
                                         </div>
                                         <div className="space-y-1">
-                                            {(localModels[tipo] || []).map((modelo) => (
+                                            {(localModels[marca] || []).map((modelo) => (
                                                 <div key={modelo} className="flex items-center justify-between p-1 hover:bg-muted/50 rounded-md text-sm">
-                                                    {editingState?.type === 'modelo' && editingState.id === `${tipo}|${modelo}` ? (
+                                                    {editingState?.type === 'modelo' && editingState.id === `${marca}|${modelo}` ? (
                                                          <Input value={editingState.value} onChange={(e) => setEditingState({...editingState, value: e.target.value})} onBlur={handleEditBlur} autoFocus/>
                                                     ) : (
-                                                        <span onClick={() => setEditingState({type: 'modelo', id: `${tipo}|${modelo}`, value: modelo})}>{modelo}</span>
+                                                        <span onClick={() => setEditingState({type: 'modelo', id: `${marca}|${modelo}`, value: modelo})}>{modelo}</span>
                                                     )}
-                                                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveModelo(tipo, modelo)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
+                                                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveModelo(marca, modelo)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
                                                 </div>
                                             ))}
                                         </div>
@@ -277,7 +265,7 @@ const CatalogManager = ({ tiposDeEquipo, modelsByType, onSave }: { tiposDeEquipo
 };
 
 
-const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, modelsByType, setModelsByType, tiposDeEquipo, setTiposDeEquipo }: { form: UseFormReturn<ActaData>, handleSearchByCedula: () => void, handleSearchBySerial: (index: number) => void, isSearching: boolean, modelsByType: Record<string, string[]>, setModelsByType: React.Dispatch<React.SetStateAction<Record<string, string[]>>>, tiposDeEquipo: string[], setTiposDeEquipo: React.Dispatch<React.SetStateAction<string[]>> }) => {
+const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, modelsByBrand, setModelsByBrand, tiposDeEquipo, setTiposDeEquipo }: { form: UseFormReturn<ActaData>, handleSearchByCedula: () => void, handleSearchBySerial: (index: number) => void, isSearching: boolean, modelsByBrand: Record<string, string[]>, setModelsByBrand: React.Dispatch<React.SetStateAction<Record<string, string[]>>>, tiposDeEquipo: string[], setTiposDeEquipo: React.Dispatch<React.SetStateAction<string[]>> }) => {
     const { control, watch, setValue, getValues, reset } = form;
     const { fields, append, remove } = useFieldArray({ control, name: "equipos" });
     const [isCatalogManagerOpen, setIsCatalogManagerOpen] = useState(false);
@@ -297,7 +285,7 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
     
     const handleSaveCatalog = (newTipos: string[], newModels: Record<string, string[]>) => {
         setTiposDeEquipo(newTipos);
-        setModelsByType(newModels);
+        setModelsByBrand(newModels);
         toast({ title: 'Catálogo Actualizado', description: 'Los cambios se han guardado temporalmente. Se aplicarán al guardar el acta.'});
         setIsCatalogManagerOpen(false);
     };
@@ -335,7 +323,7 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                             <DialogTrigger asChild>
                                 <Button type="button" variant="outline"><Settings className="mr-2 h-4 w-4"/>Gestionar Catálogo</Button>
                             </DialogTrigger>
-                            <CatalogManager tiposDeEquipo={tiposDeEquipo} modelsByType={modelsByType} onSave={handleSaveCatalog} />
+                            <CatalogManager tiposDeEquipo={tiposDeEquipo} modelsByBrand={modelsByBrand} onSave={handleSaveCatalog} />
                         </Dialog>
                         <Button type="button" onClick={() => append({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })}><PlusCircle className="mr-2 h-4 w-4" /> Agregar Equipo</Button>
                     </div>
@@ -343,8 +331,8 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
             </CardHeader>
             <CardContent className="space-y-4">
                 {fields.map((field, index) => {
-                    const tipoEquipo = watch(`equipos.${index}.tipo`);
-                    const availableModels = tipoEquipo ? modelsByType[tipoEquipo.toUpperCase()] || [] : [];
+                    const marcaEquipo = watch(`equipos.${index}.marca`);
+                    const availableModels = marcaEquipo ? modelsByBrand[marcaEquipo.toUpperCase()] || [] : [];
                     return (
                         <div key={field.id} className="border p-4 rounded-lg bg-muted/50 relative">
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
@@ -363,7 +351,7 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                                     <FormItem>
                                         <FormLabel>Modelo</FormLabel>
                                         <Select onValueChange={modeloField.onChange} value={modeloField.value}>
-                                            <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
+                                            <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar modelo..." /></SelectTrigger></FormControl>
                                             <SelectContent>{availableModels.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
                                         </Select>
                                         <FormMessage />
@@ -452,7 +440,7 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
   
   const [step, setStep] = useState(0);
   const [isSearching, setIsSearching] = useState(false);
-  const [modelsByType, setModelsByType] = useState<Record<string, string[]>>({});
+  const [modelsByBrand, setModelsByBrand] = useState<Record<string, string[]>>({});
   const [tiposDeEquipo, setTiposDeEquipo] = useState<string[]>([]);
   
   const { watch, setValue, getValues, trigger, reset, control } = form;
@@ -475,9 +463,12 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
   const prevStep = () => setStep((prev) => Math.max(prev - 1, 0));
 
   useEffect(() => {
-    // This effect syncs the form state with initialData when it loads.
     if (initialData) {
-        reset({ ...defaultFormValues, ...initialData });
+        const dataToReset = { ...defaultFormValues, ...initialData };
+        if (dataToReset.equipos) {
+            dataToReset.equipos = dataToReset.equipos.map(e => ({ ...e, marca: e.marca || '' }));
+        }
+        reset(dataToReset);
     }
   }, [initialData, reset]);
 
@@ -501,28 +492,26 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
                 const typesSet = new Set<string>();
 
                 equipos.forEach(equipo => {
-                    const processDevice = (tipo?: string, modelo?: string) => {
-                        if (tipo) {
-                            const normalizedTipo = tipo.trim().toUpperCase();
-                            typesSet.add(normalizedTipo);
-                            if (modelo) {
-                                if (!groupedModels[normalizedTipo]) {
-                                    groupedModels[normalizedTipo] = new Set();
-                                }
-                                groupedModels[normalizedTipo].add(modelo.trim().toUpperCase());
+                    const processDevice = (tipo?: string, marca?: string, modelo?: string) => {
+                        if (tipo) typesSet.add(tipo.trim().toUpperCase());
+                        if (marca && modelo) {
+                            const marcaKey = marca.trim().toUpperCase();
+                            if (!groupedModels[marcaKey]) {
+                                groupedModels[marcaKey] = new Set();
                             }
+                            groupedModels[marcaKey].add(modelo.trim().toUpperCase());
                         }
                     };
-                    processDevice(equipo.tipo, equipo.modelo);
-                    (equipo.dispositivosAdicionales || []).forEach(d => processDevice(d.tipo, d.modelo));
+                    processDevice(equipo.tipo, equipo.marca, equipo.modelo);
+                    (equipo.dispositivosAdicionales || []).forEach(d => processDevice(d.tipo, d.marca, d.modelo));
                 });
 
                 const finalModels: Record<string, string[]> = {};
-                for (const tipo in groupedModels) {
-                    finalModels[tipo] = Array.from(groupedModels[tipo]).sort();
+                for (const marca in groupedModels) {
+                    finalModels[marca] = Array.from(groupedModels[marca]).sort();
                 }
 
-                setModelsByType(finalModels);
+                setModelsByBrand(finalModels);
                 setTiposDeEquipo(normalizeAndUnique(Array.from(typesSet)));
 
             } catch (error) {
@@ -555,7 +544,7 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
     try {
         const latestActa = await findLatestActaByCedula(cedula);
         if (latestActa) {
-            reset(latestActa);
+            reset({ ...defaultFormValues, ...latestActa });
             replace(latestActa.equipos || []);
             toast({ title: "Acta Anterior Encontrada", description: `Se cargaron los datos del acta ${latestActa.consecutivo}.` });
         } else {
@@ -647,7 +636,7 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
         <Progress value={(step + 1) / 3 * 100} className="w-full h-2" />
 
         <div className="mt-6">
-          {step === 0 && <Step1 form={form} handleSearchByCedula={handleSearchByCedula} handleSearchBySerial={handleSearchBySerial} isSearching={isSearching} modelsByType={modelsByType} setModelsByType={setModelsByType} tiposDeEquipo={tiposDeEquipo} setTiposDeEquipo={setTiposDeEquipo} />}
+          {step === 0 && <Step1 form={form} handleSearchByCedula={handleSearchByCedula} handleSearchBySerial={handleSearchBySerial} isSearching={isSearching} modelsByBrand={modelsByBrand} setModelsByBrand={setModelsByBrand} tiposDeEquipo={tiposDeEquipo} setTiposDeEquipo={setTiposDeEquipo} />}
           {step === 1 && <Step2 form={form} readOnly={readOnly} />}
           {step === 2 && <Step3 readOnly={readOnly} control={form.control} />}
         </div>
