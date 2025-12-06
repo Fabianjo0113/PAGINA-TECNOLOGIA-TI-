@@ -92,15 +92,16 @@ interface InventarioPageComponentProps {
 
 const StatCard = ({ title, value, icon: Icon, onClick, isSelected }: { title: string; value: string | number; icon: React.ElementType, onClick: () => void, isSelected: boolean }) => (
     <Card onClick={onClick} className={cn("cursor-pointer transition-all hover:shadow-md", isSelected && "ring-2 ring-primary border-primary")}>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium">{title}</CardTitle>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 px-3 pt-3">
+        <CardTitle className="text-xs font-medium">{title}</CardTitle>
         <Icon className={cn("h-4 w-4 text-muted-foreground", isSelected && "text-primary")} />
       </CardHeader>
-      <CardContent>
-        <div className="text-2xl font-bold">{value}</div>
+      <CardContent className="px-3 pb-3">
+        <div className="text-xl font-bold">{value}</div>
       </CardContent>
     </Card>
 );
+
 
 const getTaskStatusColor = (date: Date): string => {
     const today = startOfToday();
@@ -784,7 +785,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     <TabsTrigger value="schedule">Cronograma de Mantenimiento</TabsTrigger>
                 </TabsList>
                 <TabsContent value="inventory" className="flex-grow flex flex-col pt-4">
-                     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 mb-4">
+                     <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7 2xl:grid-cols-8 gap-2 mb-4">
                         <StatCard title="Todos los Equipos" value={inventario.length} icon={Package} onClick={() => table.getColumn('regional')?.setFilterValue(undefined)} isSelected={!table.getColumn('regional')?.getFilterValue()}/>
                         {regionalStats.map(({ name, value }) => (
                             <StatCard key={name} title={name} value={value} icon={Map} onClick={() => table.getColumn('regional')?.setFilterValue(name)} isSelected={table.getColumn('regional')?.getFilterValue() === name}/>
@@ -938,3 +939,5 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         </div>
     );
 }
+
+    
