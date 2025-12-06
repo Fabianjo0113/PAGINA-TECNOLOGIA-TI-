@@ -60,7 +60,7 @@ export default function SearchActasPage() {
   };
 
 
-  const handleSearch = async (e: React.FormEvent) => {
+ const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!searchTerm.trim()) return;
 
@@ -69,31 +69,30 @@ export default function SearchActasPage() {
     setResults([]);
     setCombinedInfo(null);
 
-    // Search for existing acts
-    const actas = await findActas(searchTerm);
-    setResults(actas);
-
-    // Search for inventory and personal data to provide creation context
-    const [inventarioData, personalData] = await Promise.all([
-        findInventarioByCedula(searchTerm),
-        findPersonalByCedula(searchTerm)
+    // Search for existing acts, personal data and inventory data in parallel
+    const [actas, personalData, inventarioData] = await Promise.all([
+        findActas(searchTerm),
+        findPersonalByCedula(searchTerm),
+        findInventarioByCedula(searchTerm)
     ]);
     
-    if (inventarioData) {
-        // Prioritize inventory data as the main source of truth
-        const finalPersonalData: PlantaPersonalData & { id: string } = {
-            id: inventarioData.id || personalData?.id || 'temp-id',
-            nombres: inventarioData.usuarioAsignado || personalData?.nombres || 'N/A',
-            apellidos: personalData?.apellidos || '',
-            identificacion: inventarioData.cedula || personalData?.identificacion || searchTerm,
-            descripcion_cargo: inventarioData.cargo || personalData?.descripcion_cargo || 'No especificado',
-            correo: personalData?.correo || '',
-            nombre_centro_costo: inventarioData.area || personalData?.nombre_centro_costo || 'No especificado'
-        };
-        setCombinedInfo({ personal: finalPersonalData, equipo: inventarioData });
-    } else if (personalData) {
-        // If no inventory, fall back to personal data
-        setCombinedInfo({ personal: personalData, equipo: undefined });
+    setResults(actas);
+    
+    if (inventarioData || personalData) {
+        // Prioritize inventory data for user info, but enrich with personal data
+        const basePersonal = inventarioData 
+            ? {
+                id: inventarioData.id || personalData?.id || 'temp-id',
+                nombres: inventarioData.usuarioAsignado || personalData?.nombres || 'N/A',
+                apellidos: personalData?.apellidos || '',
+                identificacion: inventarioData.cedula || personalData?.identificacion || searchTerm,
+                descripcion_cargo: inventarioData.cargo || personalData?.descripcion_cargo || 'No especificado',
+                correo: personalData?.correo || '',
+                nombre_centro_costo: inventarioData.area || personalData?.nombre_centro_costo || 'No especificado'
+              }
+            : personalData!;
+        
+        setCombinedInfo({ personal: basePersonal, equipo: inventarioData });
     }
     
     setLoading(false);
@@ -329,3 +328,5 @@ export default function SearchActasPage() {
     </div>
   );
 }
+
+    
