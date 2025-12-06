@@ -1,7 +1,7 @@
 
 "use client";
 
-import { findActas, findPersonalByCedula, type ActaData, type PlantaPersonalData, saveActa, saveEntregaRetiroActa, saveInformeTecnico, findInventarioByCedula, findInventarioBySerial, getInventarioEquiposByCedula } from '@/lib/actions';
+import { findActas, findPersonalByCedula, type ActaData, type PlantaPersonalData, saveActa, saveEntregaRetiroActa, saveInformeTecnico, findInventarioBySerial, getInventarioEquiposByCedula } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Eye, Loader2, Search, Pencil, MoreHorizontal, User, FilePlus, FileText, Package, AlertTriangle, PlayCircle } from 'lucide-react';
@@ -348,9 +348,10 @@ export default function SearchActasPage() {
                                 {combinedInfo.equipos.map((equipo) => (
                                   <div key={equipo.id} className="flex items-center gap-3 p-2 rounded-md hover:bg-muted/50">
                                      <RadioGroupItem value={equipo.id} id={`equipo-${equipo.id}`} />
-                                    <div className="text-xs text-muted-foreground">
-                                        <p className="font-medium text-foreground"><strong>{equipo.tipo}</strong> - S/N: {equipo.serial}</p>
-                                        <p>Modelo: {equipo.modelo}</p>
+                                    <div className="text-xs">
+                                        <p className="font-medium text-foreground truncate">
+                                            <strong>{equipo.tipo}</strong> - S/N: {equipo.serial} (Modelo: {equipo.modelo})
+                                        </p>
                                     </div>
                                   </div>
                                 ))}
