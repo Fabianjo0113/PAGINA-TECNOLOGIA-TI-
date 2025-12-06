@@ -42,8 +42,8 @@ import { DataTableColumnHeader } from "@/components/data-table-column-header";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { DataTableViewOptions } from "@/components/data-table-view-options";
 import BarcodeScanner from "@/components/barcode-scanner";
-import { DatePicker } from '@/components/ui/date-picker';
 import { findInventarioBySerial } from "@/lib/actions";
+import { DatePicker } from "../ui/date-picker";
 
 
 interface TransferItem {
