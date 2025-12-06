@@ -72,7 +72,8 @@ export default function HistorialActasPage() {
     setIsPreviewOpen(true);
   };
   
-  const handleEditClick = (acta: ActaData & { id: string }) => {
+  const handleEditClick = (e: React.MouseEvent, acta: ActaData & { id: string }) => {
+    e.stopPropagation(); // Prevent the row's onClick from firing
     setEditingActa(acta);
     setIsEditModalOpen(true);
   };
@@ -112,17 +113,17 @@ export default function HistorialActasPage() {
         <div className="text-right">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-8 w-8 p-0">
+              <Button variant="ghost" className="h-8 w-8 p-0" onClick={(e) => e.stopPropagation()}>
                 <span className="sr-only">Abrir menú</span>
                 <MoreHorizontal className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
               <DropdownMenuItem onClick={() => handleRowClick(row.original)}>
                 <Eye className="mr-2 h-4 w-4" /> Ver Vista Previa
               </DropdownMenuItem>
               {row.original.status === 'Borrador' && (
-                  <DropdownMenuItem onClick={() => handleEditClick(row.original)}>
+                  <DropdownMenuItem onClick={(e) => handleEditClick(e, row.original)}>
                       <Pencil className="mr-2 h-4 w-4" /> Editar
                   </DropdownMenuItem>
               )}
