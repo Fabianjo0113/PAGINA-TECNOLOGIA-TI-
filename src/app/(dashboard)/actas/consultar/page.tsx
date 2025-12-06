@@ -1,7 +1,7 @@
 
 "use client";
 
-import { findActas, findPersonalByCedula, type ActaData, type PlantaPersonalData, saveActa, saveEntregaRetiroActa, saveInformeTecnico, findInventarioByCedula, findInventarioBySerial } from '@/lib/actions';
+import { findActas, findPersonalByCedula, type ActaData, type PlantaPersonalData, saveActa, saveEntregaRetiroActa, saveInformeTecnico, findInventarioByCedula, findInventarioBySerial, getInventarioEquiposByCedula } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Eye, Loader2, Search, Pencil, MoreHorizontal, User, FilePlus, FileText, Package, AlertTriangle, PlayCircle } from 'lucide-react';
@@ -33,7 +33,7 @@ import { cn } from '@/lib/utils';
 
 interface CombinedInfo {
     personal: PlantaPersonalData & { id: string };
-    equipo?: InventarioEquipoData;
+    equipos: (InventarioEquipoData & { id: string })[];
 }
 
 const getInitials = (name?: string | null): string => {
@@ -49,7 +49,7 @@ export default function SearchActasPage() {
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [selectedActaToView, setSelectedActaToView] = useState<(ActaData & { id: string }) | null>(null);
-  const [selectedActaForAction, setSelectedActaForAction] = useState<(ActaData & { id: string }) | null>(null);
+  const [selectedForAction, setSelectedForAction] = useState<{ type: 'acta' | 'usuario' | 'equipo', data: any } | null>(null);
   
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [openDialog, setOpenDialog] = useState<string | null>(null);
@@ -64,8 +64,7 @@ export default function SearchActasPage() {
       }
   };
 
-
- const handleSearch = async (e: React.FormEvent) => {
+  const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!searchTerm.trim()) return;
 
@@ -73,40 +72,64 @@ export default function SearchActasPage() {
     setHasSearched(true);
     setResults([]);
     setCombinedInfo(null);
-    setSelectedActaForAction(null);
+    setSelectedForAction(null);
 
-    const [actas, inventarioData, personalData] = await Promise.all([
+    const [actas, personalData, equiposPorCedula, equipoPorSerial] = await Promise.all([
       findActas(searchTerm),
-      findInventarioBySerial(searchTerm).then(inv => inv || findInventarioByCedula(searchTerm)),
-      findPersonalByCedula(searchTerm)
+      findPersonalByCedula(searchTerm),
+      getInventarioEquiposByCedula(searchTerm),
+      findInventarioBySerial(searchTerm)
     ]);
     
     setResults(actas);
     
     let info: CombinedInfo | null = null;
+    let finalPersonalData = personalData;
     
-    if (inventarioData) {
+    const allEquipos = [...equiposPorCedula];
+    if (equipoPorSerial && !allEquipos.some(e => e.id === equipoPorSerial.id)) {
+        allEquipos.push(equipoPorSerial);
+        if (!finalPersonalData) {
+            const personalFromEquipo = await findPersonalByCedula(equipoPorSerial.cedula || '');
+            if(personalFromEquipo) finalPersonalData = personalFromEquipo;
+        }
+    }
+    
+    if (allEquipos.length > 0 && !finalPersonalData) {
+        const cedulaFromEquipo = allEquipos[0].cedula;
+        if(cedulaFromEquipo) {
+           const personalFromEquipo = await findPersonalByCedula(cedulaFromEquipo);
+            if(personalFromEquipo) finalPersonalData = personalFromEquipo;
+        }
+    }
+
+    if (finalPersonalData) {
+        info = {
+            personal: finalPersonalData,
+            equipos: allEquipos
+        };
+    } else if (allEquipos.length > 0) {
+        // Fallback if personal data is not in the planta-personal collection but is in inventory
+        const mainEquipo = allEquipos[0];
         info = {
             personal: {
-                id: inventarioData.id || personalData?.id || 'temp-id',
-                nombres: inventarioData.usuarioAsignado || personalData?.nombres || 'N/A',
-                apellidos: personalData?.apellidos || '',
-                identificacion: inventarioData.cedula || personalData?.identificacion || searchTerm,
-                descripcion_cargo: inventarioData.cargo || personalData?.descripcion_cargo || 'No especificado',
-                correo: personalData?.correo || '',
-                nombre_centro_costo: inventarioData.area || personalData?.nombre_centro_costo || 'No especificado'
+                id: mainEquipo.id, // temp id
+                nombres: mainEquipo.usuarioAsignado || 'Usuario del Inventario',
+                apellidos: '',
+                identificacion: mainEquipo.cedula || searchTerm,
+                descripcion_cargo: mainEquipo.cargo || 'No especificado',
+                correo: '',
+                nombre_centro_costo: mainEquipo.area || 'No especificado'
             },
-            equipo: inventarioData
+            equipos: allEquipos
         };
-    } else if (personalData) {
-        info = { personal: personalData, equipo: undefined };
     }
 
     setCombinedInfo(info);
     
     setLoading(false);
   };
-  
+
   const handleViewClick = (acta: ActaData & { id: string }) => {
     const actaWithDates: ActaData & { id: string } = {
         ...acta,
@@ -159,34 +182,46 @@ export default function SearchActasPage() {
         }
     };
     
-    const initialDataForForm = useMemo(() => {
-        const source = selectedActaForAction || (combinedInfo ? {
-            ...combinedInfo.personal,
-            nombreUsuario: `${combinedInfo.personal.nombres || ''} ${combinedInfo.personal.apellidos || ''}`.trim(),
-            cedula: combinedInfo.personal.identificacion,
-            cargo: combinedInfo.personal.descripcion_cargo,
-            sede: combinedInfo.equipo?.ubicacion || '',
-            equipos: combinedInfo.equipo ? [{
-                tipo: combinedInfo.equipo.tipo.toUpperCase(),
-                modelo: combinedInfo.equipo.modelo,
-                serial: combinedInfo.equipo.serial,
-                placa: combinedInfo.equipo.placa
-            }] : [],
-        } : null);
+    const handleSelection = (type: 'acta' | 'usuario' | 'equipo', data: any) => {
+      setSelectedForAction({ type, data });
+    };
 
-        if (!source) return undefined;
+    const initialDataForForm = useMemo(() => {
+        if (!selectedForAction && !combinedInfo) return undefined;
+
+        let sourceData: any;
+        if (selectedForAction) {
+            sourceData = selectedForAction.data;
+            if (selectedForAction.type === 'equipo') {
+                sourceData = {
+                    ...combinedInfo?.personal, // Start with user info
+                    equipos: [sourceData] // And add the selected equipment
+                };
+            }
+        } else {
+            sourceData = { ...combinedInfo?.personal, equipos: combinedInfo?.equipos || [] };
+        }
+
+        if (!sourceData) return undefined;
         
         return {
-            nombreUsuario: source.nombreUsuario || `${(source as any).nombres || ''} ${(source as any).apellidos || ''}`.trim(),
-            cedula: source.cedula || (source as any).identificacion || '',
-            cargo: source.cargo || (source as any).descripcion_cargo || '',
-            sede: source.sede || '',
-            nombreTrabajador: source.nombreUsuario || `${(source as any).nombres || ''} ${(source as any).apellidos || ''}`.trim(),
-            documentoIdentidad: source.cedula || (source as any).identificacion || '',
-            cargoTrabajador: source.cargo || (source as any).descripcion_cargo || '',
-            equipos: source.equipos || [],
+            nombreUsuario: sourceData.nombreUsuario || `${sourceData.nombres || ''} ${sourceData.apellidos || ''}`.trim(),
+            cedula: sourceData.cedula || sourceData.identificacion || '',
+            cargo: sourceData.cargo || sourceData.descripcion_cargo || '',
+            sede: sourceData.sede || sourceData.ubicacion || '',
+            // Ensure equipos is an array of plain objects
+            equipos: (sourceData.equipos || []).map((eq: any) => ({
+                tipo: eq.tipo,
+                modelo: eq.modelo,
+                serial: eq.serial,
+                placa: eq.placa
+            })),
+            // For entrega/retiro forms
+            nombreTrabajador: sourceData.nombreUsuario || `${sourceData.nombres || ''} ${sourceData.apellidos || ''}`.trim(),
+            documentoIdentidad: sourceData.cedula || sourceData.identificacion || '',
+            cargoTrabajador: sourceData.cargo || sourceData.descripcion_cargo || '',
         };
-    }, [combinedInfo, selectedActaForAction]);
+    }, [combinedInfo, selectedForAction]);
 
 
   const renderContent = () => {
@@ -209,14 +244,15 @@ export default function SearchActasPage() {
             {results.length > 0 && (
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-xl">Resultados de la Búsqueda</CardTitle>
-                        <CardDescription>Se encontraron {results.length} acta(s) para &quot;{searchTerm}&quot;. Haz clic en una fila para seleccionarla y basar una nueva acción en ella.</CardDescription>
+                        <CardTitle className="text-xl">Actas Existentes Encontradas</CardTitle>
+                        <CardDescription>Se encontraron {results.length} acta(s) para &quot;{searchTerm}&quot;. Puedes seleccionar una para basar una nueva acción en ella.</CardDescription>
                     </CardHeader>
                     <CardContent className="overflow-x-auto">
                         <Dialog>
                             <Table>
                               <TableHeader>
                                 <TableRow>
+                                  <TableHead className="w-[40px]"></TableHead>
                                   <TableHead>Consecutivo</TableHead>
                                   <TableHead>Fecha Creación</TableHead>
                                   <TableHead>Usuario</TableHead>
@@ -227,11 +263,12 @@ export default function SearchActasPage() {
                               </TableHeader>
                               <TableBody>
                                 {results.map((acta, index) => (
-                                    <TableRow 
-                                      key={acta.id || acta.consecutivo || index}
-                                      onClick={() => setSelectedActaForAction(acta)}
-                                      className={cn("cursor-pointer", selectedActaForAction?.id === acta.id && 'bg-muted')}
-                                    >
+                                    <TableRow key={acta.id || acta.consecutivo || index} className="cursor-pointer" onClick={() => handleSelection('acta', acta)}>
+                                      <TableCell>
+                                        <RadioGroup value={selectedForAction?.type === 'acta' && selectedForAction.data.id === acta.id ? acta.id : ''}>
+                                          <RadioGroupItem value={acta.id} id={acta.id} />
+                                        </RadioGroup>
+                                      </TableCell>
                                       <TableCell className="font-medium">{acta.consecutivo}</TableCell>
                                       <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion as string), 'dd/MM/yyyy HH:mm', { locale: es }) : 'N/A'}</TableCell>
                                       <TableCell>{acta.nombreUsuario}</TableCell>
@@ -271,27 +308,35 @@ export default function SearchActasPage() {
             {combinedInfo && (
                 <Card className="animate-in fade-in-50">
                   <CardHeader>
-                    <CardTitle>Usuario Encontrado</CardTitle>
-                    <CardDescription>Se encontró información del usuario y su equipo principal asignado.</CardDescription>
+                    <CardTitle>Usuario y Equipos Encontrados</CardTitle>
+                    <CardDescription>Selecciona el usuario o un equipo específico para basar tu acción.</CardDescription>
                   </CardHeader>
                   <CardContent>
-                     <div className="flex items-start gap-6">
-                        <Avatar className="h-16 w-16">
-                          <AvatarFallback className="text-xl bg-muted">{getInitials(combinedInfo.personal.nombres)}</AvatarFallback>
-                        </Avatar>
-                        <div className="space-y-1 flex-grow">
-                          <p className="font-semibold text-lg">{`${combinedInfo.personal.nombres || ''} ${combinedInfo.personal.apellidos || ''}`.trim()}</p>
-                          <p className="text-sm text-muted-foreground">C.C: {combinedInfo.personal.identificacion}</p>
-                          <p className="text-sm text-muted-foreground">Cargo: {combinedInfo.personal.descripcion_cargo}</p>
+                     <div className="flex items-center gap-4 p-3 rounded-lg cursor-pointer hover:bg-muted/50" onClick={() => handleSelection('usuario', combinedInfo.personal)}>
+                         <RadioGroup value={selectedForAction?.type === 'usuario' ? 'usuario' : ''}>
+                           <RadioGroupItem value="usuario" id="select-user" />
+                         </RadioGroup>
+                         <Avatar className="h-12 w-12"><AvatarFallback className="text-lg bg-muted">{getInitials(combinedInfo.personal.nombres)}</AvatarFallback></Avatar>
+                        <div className="space-y-1">
+                          <p className="font-semibold text-base">{`${combinedInfo.personal.nombres || ''} ${combinedInfo.personal.apellidos || ''}`.trim()}</p>
+                          <p className="text-xs text-muted-foreground">C.C: {combinedInfo.personal.identificacion} | Cargo: {combinedInfo.personal.descripcion_cargo}</p>
                         </div>
                     </div>
-                     {combinedInfo.equipo && (
+                     {combinedInfo.equipos.length > 0 && (
                         <div className="mt-4 pt-4 border-t">
-                            <h4 className="text-sm font-semibold mb-2 flex items-center gap-2"><Package className="h-4 w-4"/> Equipo Principal Asignado</h4>
-                            <div className="text-xs text-muted-foreground space-y-1 pl-6">
-                                <p><strong>Tipo:</strong> {combinedInfo.equipo.tipo}</p>
-                                <p><strong>Modelo:</strong> {combinedInfo.equipo.modelo}</p>
-                                <p><strong>Serial:</strong> {combinedInfo.equipo.serial}</p>
+                            <h4 className="text-sm font-semibold mb-2 flex items-center gap-2"><Package className="h-4 w-4"/> Equipos Asignados</h4>
+                            <div className="space-y-2 pl-6">
+                                {combinedInfo.equipos.map((equipo) => (
+                                  <div key={equipo.id} className="flex items-center gap-3 p-2 rounded-md cursor-pointer hover:bg-muted/50" onClick={() => handleSelection('equipo', equipo)}>
+                                    <RadioGroup value={selectedForAction?.type === 'equipo' && selectedForAction.data.id === equipo.id ? equipo.id : ''}>
+                                        <RadioGroupItem value={equipo.id} id={`equipo-${equipo.id}`} />
+                                    </RadioGroup>
+                                    <div className="text-xs text-muted-foreground">
+                                        <p className="font-medium text-foreground"><strong>{equipo.tipo}</strong> - S/N: {equipo.serial}</p>
+                                        <p>Modelo: {equipo.modelo}</p>
+                                    </div>
+                                  </div>
+                                ))}
                             </div>
                         </div>
                     )}
@@ -315,7 +360,7 @@ export default function SearchActasPage() {
                 <CardHeader>
                     <CardTitle>Acciones Rápidas</CardTitle>
                     <CardDescription>
-                        Crea un nuevo documento. La información del acta seleccionada o del usuario encontrado se precargará.
+                        Crea un nuevo documento. La información del acta o equipo seleccionado se precargará.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-wrap gap-2">
@@ -383,7 +428,3 @@ export default function SearchActasPage() {
     </div>
   );
 }
-
-    
-
-    
