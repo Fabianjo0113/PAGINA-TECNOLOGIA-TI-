@@ -192,13 +192,15 @@ export default function SearchActasPage() {
         let sourceData: any;
         if (selectedForAction) {
             sourceData = selectedForAction.data;
+            // If an equipment is selected, we need to merge user info with it.
             if (selectedForAction.type === 'equipo') {
                 sourceData = {
                     ...combinedInfo?.personal, // Start with user info
                     equipos: [sourceData] // And add the selected equipment
                 };
             }
-        } else {
+        } else if (combinedInfo) {
+            // Default to combinedInfo if nothing is explicitly selected
             sourceData = { ...combinedInfo?.personal, equipos: combinedInfo?.equipos || [] };
         }
 
@@ -223,6 +225,12 @@ export default function SearchActasPage() {
         };
     }, [combinedInfo, selectedForAction]);
 
+    const getSelectedValue = () => {
+        if (!selectedForAction) return undefined;
+        if (selectedForAction.type === 'usuario') return combinedInfo?.personal.id;
+        return selectedForAction.data.id;
+    }
+
 
   const renderContent = () => {
     if (loading) {
@@ -241,6 +249,22 @@ export default function SearchActasPage() {
 
     return (
         <div className="space-y-6">
+           <RadioGroup value={getSelectedValue()} onValueChange={(value) => {
+              // This is a bit complex because we need to find the item based on its ID
+              const selectedActa = results.find(r => r.id === value);
+              if (selectedActa) {
+                handleSelection('acta', selectedActa);
+                return;
+              }
+              if (combinedInfo?.personal.id === value) {
+                handleSelection('usuario', combinedInfo.personal);
+                return;
+              }
+              const selectedEquipo = combinedInfo?.equipos.find(e => e.id === value);
+              if (selectedEquipo) {
+                handleSelection('equipo', selectedEquipo);
+              }
+           }}>
             {results.length > 0 && (
                 <Card>
                     <CardHeader>
@@ -263,11 +287,9 @@ export default function SearchActasPage() {
                               </TableHeader>
                               <TableBody>
                                 {results.map((acta, index) => (
-                                    <TableRow key={acta.id || acta.consecutivo || index} className="cursor-pointer" onClick={() => handleSelection('acta', acta)}>
+                                    <TableRow key={acta.id || acta.consecutivo || index}>
                                       <TableCell>
-                                        <RadioGroup value={selectedForAction?.type === 'acta' && selectedForAction.data.id === acta.id ? acta.id : ''}>
-                                          <RadioGroupItem value={acta.id} id={acta.id} />
-                                        </RadioGroup>
+                                        <RadioGroupItem value={acta.id} id={`acta-${acta.id}`} />
                                       </TableCell>
                                       <TableCell className="font-medium">{acta.consecutivo}</TableCell>
                                       <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion as string), 'dd/MM/yyyy HH:mm', { locale: es }) : 'N/A'}</TableCell>
@@ -280,7 +302,6 @@ export default function SearchActasPage() {
                                                 <DropdownMenuContent align="end">
                                                     <DialogTrigger asChild><DropdownMenuItem onSelect={() => handleViewClick(acta)}><Eye className="mr-2 h-4 w-4" /> Ver Vista Previa</DropdownMenuItem></DialogTrigger>
                                                     <DropdownMenuItem asChild><Link href={`/actas/${acta.id}`}><Eye className="mr-2 h-4 w-4" />Ver Detalles</Link></DropdownMenuItem>
-                                                    <DropdownMenuItem asChild><Link href={`/crear-acta?inventarioId=${acta.id}`}><Pencil className="mr-2 h-4 w-4" />Crear Nueva Basada en Ésta</Link></DropdownMenuItem>
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
                                       </TableCell>
@@ -312,10 +333,8 @@ export default function SearchActasPage() {
                     <CardDescription>Selecciona el usuario o un equipo específico para basar tu acción.</CardDescription>
                   </CardHeader>
                   <CardContent>
-                     <div className="flex items-center gap-4 p-3 rounded-lg cursor-pointer hover:bg-muted/50" onClick={() => handleSelection('usuario', combinedInfo.personal)}>
-                         <RadioGroup value={selectedForAction?.type === 'usuario' ? 'usuario' : ''}>
-                           <RadioGroupItem value="usuario" id="select-user" />
-                         </RadioGroup>
+                     <div className="flex items-center gap-4 p-3 rounded-lg hover:bg-muted/50">
+                         <RadioGroupItem value={combinedInfo.personal.id} id={`user-${combinedInfo.personal.id}`} />
                          <Avatar className="h-12 w-12"><AvatarFallback className="text-lg bg-muted">{getInitials(combinedInfo.personal.nombres)}</AvatarFallback></Avatar>
                         <div className="space-y-1">
                           <p className="font-semibold text-base">{`${combinedInfo.personal.nombres || ''} ${combinedInfo.personal.apellidos || ''}`.trim()}</p>
@@ -327,10 +346,8 @@ export default function SearchActasPage() {
                             <h4 className="text-sm font-semibold mb-2 flex items-center gap-2"><Package className="h-4 w-4"/> Equipos Asignados</h4>
                             <div className="space-y-2 pl-6">
                                 {combinedInfo.equipos.map((equipo) => (
-                                  <div key={equipo.id} className="flex items-center gap-3 p-2 rounded-md cursor-pointer hover:bg-muted/50" onClick={() => handleSelection('equipo', equipo)}>
-                                    <RadioGroup value={selectedForAction?.type === 'equipo' && selectedForAction.data.id === equipo.id ? equipo.id : ''}>
-                                        <RadioGroupItem value={equipo.id} id={`equipo-${equipo.id}`} />
-                                    </RadioGroup>
+                                  <div key={equipo.id} className="flex items-center gap-3 p-2 rounded-md hover:bg-muted/50">
+                                     <RadioGroupItem value={equipo.id} id={`equipo-${equipo.id}`} />
                                     <div className="text-xs text-muted-foreground">
                                         <p className="font-medium text-foreground"><strong>{equipo.tipo}</strong> - S/N: {equipo.serial}</p>
                                         <p>Modelo: {equipo.modelo}</p>
@@ -343,6 +360,7 @@ export default function SearchActasPage() {
                   </CardContent>
                 </Card>
             )}
+            </RadioGroup>
 
             {noResultsFound && (
                 <Card className="text-center py-12 animate-in fade-in-50">
