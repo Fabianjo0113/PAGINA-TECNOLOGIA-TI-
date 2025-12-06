@@ -29,7 +29,7 @@ import { MantenimientoPreview } from './acta/mantenimiento-preview';
 import { regionalData } from '@/lib/nomenclatura-data';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { Progress } from './ui/progress';
-import { equipoTipos } from '@/lib/schema';
+import { equipoTipos as initialEquipoTipos } from '@/lib/schema';
 
 interface ActaFormProps {
   initialData?: Partial<ActaData>;
@@ -225,19 +225,22 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                                         control={control} name={`equipos.${index}.tipo`} render={({ field: tipoField }) => (
                                         <FormItem>
                                             <FormLabel>Tipo</FormLabel>
-                                            {showNewTipoInput[index] ? (
-                                                <div className="flex items-center gap-1">
-                                                    <Input value={newTipoValue[index] || ''} onChange={(e) => setNewTipoValue(prev => ({ ...prev, [index]: e.target.value }))} placeholder="Nuevo tipo" autoFocus />
+                                            <div className="flex items-center gap-1">
+                                                <Select onValueChange={(value) => {
+                                                    setShowNewTipoInput(prev => ({...prev, [index]: value === 'otra' }));
+                                                    if(value !== 'otra') tipoField.onChange(value);
+                                                }} value={tipoField.value}>
+                                                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar tipo..." /></SelectTrigger></FormControl>
+                                                    <SelectContent>
+                                                        {tiposDeEquipo.map(tipo => (<SelectItem key={tipo} value={tipo}>{tipo}</SelectItem>))}
+                                                        <SelectItem value="otra">Otro...</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                            {showNewTipoInput[index] && (
+                                                <div className="flex items-center gap-1 mt-2">
+                                                    <Input value={newTipoValue[index] || ''} onChange={(e) => setNewTipoValue(prev => ({...prev, [index]: e.target.value}))} placeholder="Nuevo tipo" autoFocus/>
                                                     <Button type="button" size="icon" variant="ghost" onClick={() => handleAddNewTipo(index)}><Save className="h-4 w-4"/></Button>
-                                                    <Button type="button" size="icon" variant="ghost" onClick={() => setShowNewTipoInput(prev => ({...prev, [index]: false}))}><X className="h-4 w-4"/></Button>
-                                                </div>
-                                            ) : (
-                                                 <div className="flex items-center gap-1">
-                                                    <Select onValueChange={tipoField.onChange} value={tipoField.value}>
-                                                        <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar tipo..." /></SelectTrigger></FormControl>
-                                                        <SelectContent>{tiposDeEquipo.map(tipo => (<SelectItem key={tipo} value={tipo}>{tipo}</SelectItem>))}</SelectContent>
-                                                    </Select>
-                                                    <Button type="button" size="icon" variant="outline" onClick={() => setShowNewTipoInput(prev => ({...prev, [index]: true}))}><PlusCircle className="h-4 w-4" /></Button>
                                                 </div>
                                             )}
                                             <FormMessage />
@@ -247,21 +250,22 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                                     <FormField control={control} name={`equipos.${index}.modelo`} render={({ field: modeloField }) => (
                                         <FormItem>
                                             <FormLabel>Modelo</FormLabel>
-                                            {showNewModel[index] ? (
-                                                <div className="flex items-center gap-1">
-                                                    <Input value={newModelValue[index] || ''} onChange={(e) => setNewModelValue(prev => ({ ...prev, [index]: e.target.value }))} placeholder="Nuevo modelo" autoFocus />
+                                            <div className="flex items-center gap-1">
+                                                <Select onValueChange={(value) => {
+                                                    setShowNewModel(prev => ({...prev, [index]: value === 'otra'}));
+                                                    if(value !== 'otra') modeloField.onChange(value);
+                                                }} value={modeloField.value}>
+                                                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar modelo..." /></SelectTrigger></FormControl>
+                                                    <SelectContent>
+                                                        {availableModels.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                                                        <SelectItem value="otra">Otro...</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                             {showNewModel[index] && (
+                                                <div className="flex items-center gap-1 mt-2">
+                                                    <Input value={newModelValue[index] || ''} onChange={(e) => setNewModelValue(prev => ({...prev, [index]: e.target.value}))} placeholder="Nuevo modelo" autoFocus />
                                                     <Button type="button" size="icon" variant="ghost" onClick={() => handleAddNewModel(index)}><Save className="h-4 w-4"/></Button>
-                                                    <Button type="button" size="icon" variant="ghost" onClick={() => setShowNewModel(prev => ({...prev, [index]: false}))}><X className="h-4 w-4"/></Button>
-                                                </div>
-                                            ) : (
-                                                <div className="flex items-center gap-1">
-                                                    <Select onValueChange={modeloField.onChange} value={modeloField.value}>
-                                                        <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar modelo..." /></SelectTrigger></FormControl>
-                                                        <SelectContent>
-                                                            {availableModels.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
-                                                        </SelectContent>
-                                                    </Select>
-                                                    <Button type="button" size="icon" variant="outline" onClick={() => setShowNewModel(prev => ({...prev, [index]: true}))}><PlusCircle className="h-4 w-4" /></Button>
                                                 </div>
                                             )}
                                             <FormMessage />
@@ -352,7 +356,7 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
   const [step, setStep] = useState(0);
   const [isSearching, setIsSearching] = useState(false);
   const [modelsByType, setModelsByType] = useState<Record<string, string[]>>({});
-  const [tiposDeEquipo, setTiposDeEquipo] = useState<string[]>([...equipoTipos]);
+  const [tiposDeEquipo, setTiposDeEquipo] = useState<string[]>([...initialEquipoTipos]);
   
   const { watch, setValue, getValues, trigger, reset } = form;
   const { fields, append, remove, replace } = useFieldArray({
@@ -377,46 +381,60 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
   const prevStep = () => setStep((prev) => Math.max(prev - 1, 0));
 
 
-  useEffect(() => {
-    async function fetchModels() {
-        if (readOnly) return;
-        try {
-            const equipos = await getInventarioEquipos();
-            const groupedModels: Record<string, Set<string>> = {};
-            const typesSet = new Set<string>(equipoTipos);
+    const normalizeAndUnique = (arr: string[]) => {
+        const cleaned = arr.map(item => {
+            if (item.toLowerCase().includes('portatil') || item.toLowerCase().includes('laptop')) return 'PORTATIL';
+            if (item.toLowerCase().includes('escritorio') || item.toLowerCase().includes('desktop')) return 'ESCRITORIO';
+            if (item.toLowerCase().includes('todo en uno')) return 'TODO EN UNO';
+            if (item.toLowerCase().includes('telefono')) return 'TELEFONO IP';
+            return item.toUpperCase();
+        });
+        return [...new Set(cleaned)].sort();
+    };
+    
+    useEffect(() => {
+        async function fetchModelsAndTypes() {
+            if (readOnly) return;
+            try {
+                const equipos = await getInventarioEquipos();
+                const groupedModels: Record<string, Set<string>> = {};
+                const typesSet = new Set<string>(initialEquipoTipos);
 
-            const processDevice = (tipo?: string, modelo?: string) => {
-                if (tipo) typesSet.add(tipo.toUpperCase());
-                if (tipo && modelo) {
-                    const tipoKey = tipo.toUpperCase();
-                    if (!groupedModels[tipoKey]) {
-                        groupedModels[tipoKey] = new Set();
+                const processDevice = (tipo?: string, modelo?: string) => {
+                    if (tipo) {
+                        const normalizedTipo = normalizeAndUnique([tipo])[0];
+                        typesSet.add(normalizedTipo);
+                        if (modelo) {
+                            if (!groupedModels[normalizedTipo]) {
+                                groupedModels[normalizedTipo] = new Set();
+                            }
+                            groupedModels[normalizedTipo].add(modelo.toUpperCase());
+                        }
                     }
-                    groupedModels[tipoKey].add(modelo.toUpperCase());
-                }
-            };
+                };
 
-            equipos.forEach(equipo => {
-                processDevice(equipo.tipo, equipo.modelo);
-                equipo.dispositivosAdicionales?.forEach(dispositivo => {
-                    processDevice(dispositivo.tipo, dispositivo.modelo);
+                equipos.forEach(equipo => {
+                    processDevice(equipo.tipo, equipo.modelo);
+                    equipo.dispositivosAdicionales?.forEach(dispositivo => {
+                        processDevice(dispositivo.tipo, dispositivo.modelo);
+                    });
                 });
-            });
 
-            const finalModels: Record<string, string[]> = {};
-            for (const tipo in groupedModels) {
-                finalModels[tipo] = Array.from(groupedModels[tipo]).sort();
+                const finalModels: Record<string, string[]> = {};
+                for (const tipo in groupedModels) {
+                    finalModels[tipo] = Array.from(groupedModels[tipo]).sort();
+                }
+
+                setModelsByType(finalModels);
+                setTiposDeEquipo(normalizeAndUnique(Array.from(typesSet)));
+
+            } catch (error) {
+                console.error("Failed to fetch inventory data:", error);
+                toast({ title: "Error", description: "No se pudieron cargar los datos de inventario.", variant: "destructive" });
             }
-            setModelsByType(finalModels);
-            setTiposDeEquipo(Array.from(typesSet).sort());
-
-        } catch (error) {
-            console.error("Failed to fetch inventory for models:", error);
-            toast({ title: "Error", description: "No se pudieron cargar los modelos de equipos existentes.", variant: "destructive" });
         }
-    }
-    fetchModels();
-  }, [readOnly, toast]);
+        fetchModelsAndTypes();
+    }, [readOnly, toast]);
 
 
   useEffect(() => {
@@ -462,7 +480,7 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
                       serial: p.serial,
                       placa: p.placa
                   }))
-                ].filter(e => e.tipo && equipoTipos.includes(e.tipo as any));
+                ].filter(e => e.tipo && initialEquipoTipos.includes(e.tipo as any));
 
                 replace(equiposACargar as any);
 
@@ -585,3 +603,4 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
     </FormProvider>
   );
 }
+
