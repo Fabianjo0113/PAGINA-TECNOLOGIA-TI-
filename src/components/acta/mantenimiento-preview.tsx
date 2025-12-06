@@ -56,8 +56,8 @@ const TaskTable = ({ title, tasks, data }: { title: string, tasks: string[], dat
 );
 
 const Footer = () => (
-    <div className="w-full mt-auto pt-2">
-        <Image src="https://i.ibb.co/DP1q5CPw/PIE-DE-PAGINA-1.png" alt="Pie de página" width={1200} height={60} className="w-full h-auto object-contain" data-ai-hint="company footer" />
+    <div className="w-full mt-auto pt-2 text-center text-[8px] font-bold">
+        <p>FOR-TIC-02 Versión 02(03) Aprobado 2019-09-27 | Aprueba: Junta Directiva</p>
     </div>
 );
 
@@ -70,8 +70,14 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
       <>
         {/* Page 1 */}
         <div id="acta-page-1" className="bg-white p-4 font-sans text-black w-[210mm] min-h-[297mm] mx-auto flex flex-col shadow-lg border border-black">
-             <div className="w-full mb-2">
-                <Image src="https://i.ibb.co/3y0KP3t4/ECABEZADO-1.png" alt="Encabezado" width={1200} height={150} className="w-full h-auto object-contain" />
+             <div className="w-full mb-2 flex justify-between items-start">
+                <div className="flex-1">
+                    <Image src="https://i.ibb.co/LQrM2Th/image.png" alt="Icontec & IQNet" width={150} height={75} className="object-contain" data-ai-hint="company logo"/>
+                </div>
+                <div className="flex-1 text-center">
+                     <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER" width={200} height={80} className="object-contain mx-auto" data-ai-hint="company logo"/>
+                </div>
+                 <div className="flex-1"></div>
             </div>
             <div className="text-center text-[10px] font-bold my-2">
                 <p>FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS</p>
@@ -159,17 +165,23 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
             <div className="flex-grow space-y-4">
                  <TaskTable title="HARDWARE - SOFTWARE" tasks={hardwareSoftwareTasksList} data={acta.hardwareSoftwareTasks} />
                  <TaskTable title="CONECTIVIDAD - DATACENTER" tasks={conectividadTasksList} data={acta.conectividadTasks} />
-                 <TaskTable title="CAPACITACION Y ORIENTACION" tasks={capacitacionTasksList} data={acta.capacitacionTasks} />
             </div>
             <Footer />
         </div>
 
         {/* Page 2 */}
         <div id="acta-page-2" className="bg-white p-4 font-sans text-black w-[210mm] min-h-[297mm] mx-auto flex flex-col shadow-lg border border-black print-break-before">
-             <div className="w-full mb-2">
-                <Image src="https://i.ibb.co/3y0KP3t4/ECABEZADO-1.png" alt="Encabezado" width={1200} height={150} className="w-full h-auto object-contain" />
+             <div className="w-full mb-2 flex justify-between items-start">
+                <div className="flex-1">
+                    <Image src="https://i.ibb.co/LQrM2Th/image.png" alt="Icontec & IQNet" width={150} height={75} className="object-contain" data-ai-hint="company logo"/>
+                </div>
+                <div className="flex-1 text-center">
+                     <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER" width={200} height={80} className="object-contain mx-auto" data-ai-hint="company logo"/>
+                </div>
+                 <div className="flex-1"></div>
             </div>
             <div className="flex-grow">
+                 <TaskTable title="CAPACITACION Y ORIENTACION" tasks={capacitacionTasksList} data={acta.capacitacionTasks} />
                  <TaskTable title="EVIDENCIAS" tasks={evidenciasTasksList} data={acta.evidenciasTasks} />
                  <div className="mt-2 prevent-split">
                      <h3 className="bg-[#1F2937] text-white font-bold text-center text-[9px] p-1">OBSERVACIONES</h3>
