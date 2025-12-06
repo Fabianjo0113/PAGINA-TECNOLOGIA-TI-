@@ -28,7 +28,10 @@ function CreateActaPageContent() {
   useEffect(() => {
     const inventarioIdParam = searchParams.get('inventarioId');
     const editActaId = searchParams.get('editId');
-    setActaId(editActaId);
+    
+    if (editActaId) {
+      setActaId(editActaId);
+    }
 
     const unsubscribe = auth.onAuthStateChanged(async (user) => {
       setCurrentUser(user);
@@ -55,8 +58,6 @@ function CreateActaPageContent() {
                 description: `Cargando datos del acta ${actaSource.consecutivo}.`,
             });
             
-            // Set fields for a new record, but based on the old one.
-            // Reset checklists, observations, and signatures.
             dataForForm = {
                 ...dataForForm,
                 nombreUsuario: actaSource.nombreUsuario,
@@ -69,7 +70,6 @@ function CreateActaPageContent() {
                 tel: actaSource.tel,
                 equipos: actaSource.equipos,
                 componentes: actaSource.componentes,
-                // Do not copy tasks, observations, or signatures
             };
         } else {
              toast({
@@ -108,17 +108,20 @@ function CreateActaPageContent() {
 
     if (result.success || result.id) {
         const newId = result.id || actaId;
-        if (newId) setActaId(newId);
         
-        toast({
-            title: status === 'Borrador' ? "Borrador Guardado" : "Acta Finalizada",
-            description: status === 'Borrador' 
-                ? `El borrador del acta ha sido guardado. Puedes continuar editándolo.`
-                : `El acta ${result.consecutivoPlaceholder || 'N/A'} ha sido guardada y finalizada.`,
-        });
-
         if (status === 'Finalizado' && newId) {
+             toast({
+                title: "Acta Finalizada",
+                description: `El acta ${result.consecutivoPlaceholder || 'N/A'} ha sido guardada. Redirigiendo...`,
+            });
             router.push(`/actas/${newId}`);
+        } else if (newId) {
+             // If it's a new draft, set the ID and stay on the page
+             if(!actaId) setActaId(newId);
+             toast({
+                title: "Borrador Guardado",
+                description: `El borrador del acta ha sido guardado. Puedes continuar editándolo.`,
+            });
         }
     } else {
         toast({
@@ -148,6 +151,7 @@ function CreateActaPageContent() {
         isLoading={isLoading} 
         userNameForSignature={currentUser?.displayName || ''} 
         initialData={initialData || undefined}
+        actaId={actaId || undefined}
       />
     </div>
   );

@@ -36,6 +36,7 @@ interface ActaFormProps {
   onFinalize?: (data: ActaData, status: 'Finalizado') => Promise<void>;
   isLoading?: boolean;
   userNameForSignature?: string;
+  actaId?: string; // Add actaId to handle updates
 }
 
 const TaskTableComponent = ({ 
@@ -219,7 +220,8 @@ const Step2 = ({ form }: { form: UseFormReturn<ActaData> }) => (
   );
 
 const Step3 = () => {
-    const { control } = useFormContext<ActaData>();
+    const { control, getValues } = useFormContext<ActaData>();
+    
     return (
         <div className="space-y-6">
             <Card>
@@ -236,16 +238,18 @@ const Step3 = () => {
                         nameField={control.register('firmaRecibiNombre')}
                         ccField={null}
                         signatureFieldName="firmaRecibiFirma"
-                        control={control}
                         isReadOnly={false}
+                        initialSignature={getValues('firmaRecibiFirma')}
+                        control={control}
                     />
                     <SignatureField
                         label="Entregué a conformidad:"
                         nameField={control.register('firmaEntregaNombre')}
                         ccField={null}
                         signatureFieldName="firmaEntregaFirma"
-                        control={control}
                         isReadOnly={false}
+                        initialSignature={getValues('firmaEntregaFirma')}
+                        control={control}
                     />
                 </CardContent>
             </Card>
@@ -253,7 +257,7 @@ const Step3 = () => {
     );
 };
 
-export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinalize, isLoading = false, userNameForSignature }: ActaFormProps) {
+export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinalize, isLoading = false, userNameForSignature, actaId }: ActaFormProps) {
   const form = useForm<ActaData>({
     resolver: zodResolver(ActaDataSchema),
     defaultValues: defaultFormValues,

@@ -1,6 +1,6 @@
 
 "use client";
-import { getActas } from '@/lib/actions';
+import { getActas, updateActa } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -19,8 +19,10 @@ import { DataTableColumnHeader } from '@/components/data-table-column-header';
 import { PageHeader } from '@/components/page-header';
 import { ActaPreview } from '@/components/acta-preview';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import DynamicActaPreviewLoader from '@/components/dynamic-acta-preview-loader';
+import DynamicActaPreviewLoader from '@/components/dynamic-mantenimiento-preview-loader';
 import { useAuth } from '@/hooks/use-auth';
+import { useToast } from "@/hooks/use-toast";
+import { ActaForm } from '@/components/acta-form';
 
 import {
   Dialog,
@@ -39,6 +41,11 @@ export default function HistorialActasPage() {
   const { userProfile } = useAuth();
   const [selectedActa, setSelectedActa] = useState<(ActaData & { id: string }) | null>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  
+  const [editingActa, setEditingActa] = useState<(ActaData & { id: string }) | null>(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const { toast } = useToast();
 
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
@@ -49,7 +56,6 @@ export default function HistorialActasPage() {
     if (!userProfile) return;
     setLoading(true);
     
-    // Admins see all actas, other users (tecnicos) see only their own.
     const userNameToFilter = userProfile.role === 'admin' ? null : userProfile.displayName;
     const data = await getActas(userNameToFilter);
     
@@ -65,6 +71,28 @@ export default function HistorialActasPage() {
     setSelectedActa(acta);
     setIsPreviewOpen(true);
   };
+  
+  const handleEditClick = (acta: ActaData & { id: string }) => {
+    setEditingActa(acta);
+    setIsEditModalOpen(true);
+  };
+  
+  const handleUpdateActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
+      if (!editingActa) return;
+      setIsSaving(true);
+      const dataToSave = { ...data, status };
+      const result = await updateActa(editingActa.id, dataToSave);
+      setIsSaving(false);
+      
+      if(result.success) {
+          toast({ title: "Borrador Actualizado", description: "Los cambios en el acta han sido guardados."});
+          setIsEditModalOpen(false);
+          setEditingActa(null);
+          fetchActas(); // Refresh data
+      } else {
+          toast({ title: "Error", description: result.error || "No se pudo actualizar el acta.", variant: "destructive" });
+      }
+  }
 
   const columns = useMemo<ColumnDef<ActaData & { id: string }>[]>(() => [
     { accessorKey: 'consecutivo', header: ({ column }) => <DataTableColumnHeader column={column} title="Consecutivo" />, cell: ({ row }) => <div className="font-medium">{row.getValue('consecutivo') || 'N/A'}</div> },
@@ -94,10 +122,8 @@ export default function HistorialActasPage() {
                 <Eye className="mr-2 h-4 w-4" /> Ver Vista Previa
               </DropdownMenuItem>
               {row.original.status === 'Borrador' && (
-                  <DropdownMenuItem asChild>
-                    <Link href={`/crear-acta?editId=${row.original.id}`}>
+                  <DropdownMenuItem onClick={() => handleEditClick(row.original)}>
                       <Pencil className="mr-2 h-4 w-4" /> Editar
-                    </Link>
                   </DropdownMenuItem>
               )}
             </DropdownMenuContent>
@@ -132,11 +158,11 @@ export default function HistorialActasPage() {
        />
         <div className="flex justify-end gap-2">
           <Button asChild variant="outline">
-            <Link href="/consultar-acta">
+            <Link href="/actas/consultar">
               <Search className="mr-2 h-4 w-4" /> Búsqueda Avanzada
             </Link>
           </Button>
-          <Button asChild className="bg-[#2a2a2a] text-white hover:bg-gray-700">
+          <Button asChild>
             <Link href="/crear-acta">
               <FilePlus className="mr-2 h-4 w-4" /> Nueva Acta
             </Link>
@@ -245,6 +271,25 @@ export default function HistorialActasPage() {
                 <Button type="button" variant="secondary">Cerrar</Button>
              </DialogClose>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
+        <DialogContent className="max-w-5xl">
+            <DialogHeader>
+                <DialogTitle>Editando Borrador: {editingActa?.consecutivo}</DialogTitle>
+                <DialogDescription>Modifica la información y guarda los cambios.</DialogDescription>
+            </DialogHeader>
+            {editingActa && (
+                 <ActaForm 
+                    initialData={editingActa}
+                    onSaveDraft={handleUpdateActa}
+                    onFinalize={handleUpdateActa}
+                    isLoading={isSaving}
+                    userNameForSignature={userProfile?.displayName}
+                    actaId={editingActa.id}
+                 />
+            )}
         </DialogContent>
       </Dialog>
     </div>
