@@ -200,21 +200,17 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                                     <FormField control={control} name={`equipos.${index}.modelo`} render={({ field: modeloField }) => (
                                         <FormItem>
                                             <FormLabel>Modelo</FormLabel>
-                                            {availableModels.length > 0 ? (
-                                                <Select onValueChange={(value) => handleModelChange(index, value)} value={showOther ? 'otra' : modeloField.value}>
-                                                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar modelo..." /></SelectTrigger></FormControl>
-                                                    <SelectContent>
-                                                        {availableModels.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
-                                                        <SelectItem value="otra">Otro...</SelectItem>
-                                                    </SelectContent>
-                                                </Select>
-                                            ) : (
-                                                <FormControl><Input {...modeloField} placeholder="Ingresar modelo"/></FormControl>
-                                            )}
+                                            <Select onValueChange={(value) => handleModelChange(index, value)} value={showOther ? 'otra' : modeloField.value}>
+                                                <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar modelo..." /></SelectTrigger></FormControl>
+                                                <SelectContent>
+                                                    {availableModels.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                                                    <SelectItem value="otra">Otro...</SelectItem>
+                                                </SelectContent>
+                                            </Select>
                                             {showOther && (
-                                                <div className="flex items-center gap-2 pt-2">
-                                                    <Input placeholder="Especifique el nuevo modelo" onChange={(e) => setValue(`equipos.${index}.modelo`, e.target.value)} autoFocus />
-                                                </div>
+                                                <FormControl>
+                                                    <Input {...modeloField} placeholder="Especifique el nuevo modelo" autoFocus className="mt-2" />
+                                                </FormControl>
                                             )}
                                             <FormMessage />
                                         </FormItem>
@@ -234,24 +230,24 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
 };
 
 const Step2 = ({ form }: { form: UseFormReturn<ActaData> }) => (
-    <Card>
-      <CardHeader><CardTitle>Paso 2: Checklists de Tareas</CardTitle></CardHeader>
-      <CardContent>
-        <Tabs defaultValue="hardware">
-          <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 h-auto">
-              <TabsTrigger value="hardware">Hardware/Software</TabsTrigger>
-              <TabsTrigger value="conectividad">Conectividad</TabsTrigger>
-              <TabsTrigger value="capacitacion">Capacitación</TabsTrigger>
-              <TabsTrigger value="evidencias">Evidencias</TabsTrigger>
-          </TabsList>
-          <TabsContent value="hardware" className="mt-4"><TaskTableComponent tasks={hardwareSoftwareTasksList} form={form} fieldNamePrefix="hardwareSoftwareTasks" /></TabsContent>
-          <TabsContent value="conectividad" className="mt-4"><TaskTableComponent tasks={conectividadTasksList} form={form} fieldNamePrefix="conectividadTasks" /></TabsContent>
-          <TabsContent value="capacitacion" className="mt-4"><TaskTableComponent tasks={capacitacionTasksList} form={form} fieldNamePrefix="capacitacionTasks" /></TabsContent>
-          <TabsContent value="evidencias" className="mt-4"><TaskTableComponent tasks={evidenciasTasksList} form={form} fieldNamePrefix="evidenciasTasks" /></TabsContent>
-        </Tabs>
-      </CardContent>
-    </Card>
-  );
+  <Card>
+    <CardHeader><CardTitle>Paso 2: Checklists de Tareas</CardTitle></CardHeader>
+    <CardContent>
+      <Tabs defaultValue="hardware">
+        <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 h-auto">
+            <TabsTrigger value="hardware">Hardware/Software</TabsTrigger>
+            <TabsTrigger value="conectividad">Conectividad</TabsTrigger>
+            <TabsTrigger value="capacitacion">Capacitación</TabsTrigger>
+            <TabsTrigger value="evidencias">Evidencias</TabsTrigger>
+        </TabsList>
+        <TabsContent value="hardware" className="mt-4"><TaskTableComponent tasks={hardwareSoftwareTasksList} form={form} fieldNamePrefix="hardwareSoftwareTasks" /></TabsContent>
+        <TabsContent value="conectividad" className="mt-4"><TaskTableComponent tasks={conectividadTasksList} form={form} fieldNamePrefix="conectividadTasks" /></TabsContent>
+        <TabsContent value="capacitacion" className="mt-4"><TaskTableComponent tasks={capacitacionTasksList} form={form} fieldNamePrefix="capacitacionTasks" /></TabsContent>
+        <TabsContent value="evidencias" className="mt-4"><TaskTableComponent tasks={evidenciasTasksList} form={form} fieldNamePrefix="evidenciasTasks" /></TabsContent>
+      </Tabs>
+    </CardContent>
+  </Card>
+);
 
 const Step3 = () => {
     const { control, getValues } = useFormContext<ActaData>();
