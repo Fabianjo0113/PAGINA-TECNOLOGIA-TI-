@@ -242,8 +242,9 @@ export default function SearchActasPage() {
                                                 <DropdownMenu>
                                                     <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                                                     <DropdownMenuContent align="end">
-                                                        <DialogTrigger asChild><DropdownMenuItem onSelect={() => handleViewClick(acta)}><Eye className="mr-2 h-4 w-4" /> Ver</DropdownMenuItem></DialogTrigger>
-                                                        <DropdownMenuItem asChild><Link href={`/actas/${acta.id}/edit`}><Pencil className="mr-2 h-4 w-4" />Crear Nueva Basada en Ésta</Link></DropdownMenuItem>
+                                                        <DialogTrigger asChild><DropdownMenuItem onSelect={() => handleViewClick(acta)}><Eye className="mr-2 h-4 w-4" /> Ver Vista Previa</DropdownMenuItem></DialogTrigger>
+                                                        <DropdownMenuItem asChild><Link href={`/actas/${acta.id}`}><Eye className="mr-2 h-4 w-4" />Ver Detalles</Link></DropdownMenuItem>
+                                                        <DropdownMenuItem asChild><Link href={`/crear-acta?inventarioId=${acta.id}`}><Pencil className="mr-2 h-4 w-4" />Crear Nueva Basada en Ésta</Link></DropdownMenuItem>
                                                     </DropdownMenuContent>
                                                 </DropdownMenu>
                                           </TableCell>
