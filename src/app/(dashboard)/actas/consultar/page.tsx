@@ -1,7 +1,7 @@
 
 "use client";
 
-import { findActas, getActas, findPersonalByCedula, type ActaData, type PlantaPersonalData, saveActa, saveEntregaRetiroActa, saveInformeTecnico } from '@/lib/actions';
+import { findActas, getActas, findPersonalByCedula, type ActaData, type PlantaPersonalData, saveActa, saveEntregaRetiroActa, saveInformeTecnico, findInventarioByCedula } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Eye, Loader2, Search, Pencil, MoreHorizontal, User, FilePlus, FileText } from 'lucide-react';
@@ -58,30 +58,52 @@ export default function SearchActasPage() {
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!searchTerm.trim()) return;
-    
+
     setLoading(true);
     setHasSearched(true);
     setResults([]);
     setPersonalInfo(null);
 
+    // 1. Search for existing 'Actas' first
     let actas = await findActas(searchTerm);
 
     if (actas.length > 0) {
         setResults(actas);
     } else {
-        const personalData = await findPersonalByCedula(searchTerm);
-        if (personalData) {
-            setPersonalInfo(personalData);
+        // 2. If no actas, search in the IT Inventory
+        const inventarioData = await findInventarioByCedula(searchTerm);
+        if (inventarioData) {
+            // Found in inventory, treat as personal info for now.
+            // You might want a different state to show equipment details specifically.
+            const personalFromInventory: PlantaPersonalData & { id: string } = {
+                id: inventarioData.id,
+                nombres: inventarioData.usuarioAsignado || '',
+                apellidos: '', // Adjust if your inventory has split names
+                identificacion: inventarioData.cedula || '',
+                descripcion_cargo: inventarioData.cargo || '',
+                correo: '', // Adjust if available
+                nombre_centro_costo: inventarioData.area || ''
+            };
+            setPersonalInfo(personalFromInventory);
+            toast({ title: "Encontrado en Inventario", description: "Se encontró un equipo asignado a este usuario." });
         } else {
-            toast({ title: "Búsqueda Amplia", description: "No se encontraron coincidencias exactas. Realizando una búsqueda más amplia en actas..." });
-            const allActas = await getActas();
-            const lowercasedFilter = searchTerm.toLowerCase();
-            actas = allActas.filter(acta =>
-                Object.values(acta).some(value => 
-                    String(value).toLowerCase().includes(lowercasedFilter)
-                )
-            );
-            setResults(actas);
+            // 3. If not in inventory, search in the general staff list
+            const personalData = await findPersonalByCedula(searchTerm);
+            if (personalData) {
+                setPersonalInfo(personalData);
+                toast({ title: "Funcionario Encontrado", description: "Se encontró al funcionario en la planta de personal." });
+            } else {
+                // 4. If nothing is found, offer to create from scratch
+                toast({ title: "Búsqueda Amplia", description: "No se encontraron coincidencias exactas. Realizando una búsqueda más amplia en actas..." });
+                const allActas = await getActas();
+                const lowercasedFilter = searchTerm.toLowerCase();
+                actas = allActas.filter(acta =>
+                    Object.values(acta).some(value => 
+                        String(value).toLowerCase().includes(lowercasedFilter)
+                    )
+                );
+                setResults(actas);
+            }
         }
     }
     setLoading(false);
