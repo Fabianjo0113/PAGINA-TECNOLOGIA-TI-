@@ -62,7 +62,9 @@ body {
         border-radius: 0.75rem;
         height: auto;
         padding: 0 1.5rem;
-        border: 1px solid hsl(var(--border)); /* Se añade un borde sutil para el modo flotante */
+        background-color: hsl(var(--sidebar-background));
+        color: hsl(var(--sidebar-foreground));
+        border: 1px solid hsl(var(--sidebar-border, var(--border)));
         box-shadow: 0 4px 12px rgba(0,0,0,0.05);
     }
 
@@ -77,6 +79,10 @@ body {
         width: 260px; /* Ancho por defecto */
         transition: width 0.3s ease;
         overflow: hidden;
+    }
+    
+    [data-area="sidebar"] .sidebar-menu {
+        font-size: 12px;
     }
 
     [data-area="sidebar"][data-state="collapsed"] {
