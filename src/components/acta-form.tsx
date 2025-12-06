@@ -28,7 +28,7 @@ import { MantenimientoPreview } from './acta/mantenimiento-preview';
 import { regionalData } from '@/lib/nomenclatura-data';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { Progress } from './ui/progress';
-import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
+import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from './ui/dialog';
 import { ScrollArea } from './ui/scroll-area';
 
 interface ActaFormProps {
@@ -132,6 +132,7 @@ const CatalogManager = ({ tiposDeEquipo, modelsByType, onSave }: { tiposDeEquipo
     const [localModels, setLocalModels] = useState(modelsByType);
     const [newTipo, setNewTipo] = useState('');
     const [newModel, setNewModel] = useState<Record<string, string>>({});
+    const [editingState, setEditingState] = useState<{type: 'tipo' | 'modelo', id: string, value: string} | null>(null);
 
     useEffect(() => {
         setLocalTipos(tiposDeEquipo);
@@ -175,6 +176,36 @@ const CatalogManager = ({ tiposDeEquipo, modelsByType, onSave }: { tiposDeEquipo
             [tipo]: prev[tipo]?.filter(m => m !== modelToRemove) || []
         }));
     };
+    
+    const handleEditBlur = () => {
+        if(editingState) {
+            if(editingState.type === 'tipo') {
+                const oldTipo = editingState.id;
+                const newTipoValue = editingState.value.trim().toUpperCase();
+                if(newTipoValue && newTipoValue !== oldTipo) {
+                    setLocalTipos(prev => prev.map(t => t === oldTipo ? newTipoValue : t).sort());
+                    setLocalModels(prev => {
+                        const newModels = {...prev};
+                        if(newModels[oldTipo]) {
+                            newModels[newTipoValue] = newModels[oldTipo];
+                            delete newModels[oldTipo];
+                        }
+                        return newModels;
+                    });
+                }
+            } else if (editingState.type === 'modelo') {
+                const [tipo, oldModelo] = editingState.id.split('|');
+                const newModeloValue = editingState.value.trim().toUpperCase();
+                if(newModeloValue && newModeloValue !== oldModelo) {
+                    setLocalModels(prev => ({
+                        ...prev,
+                        [tipo]: (prev[tipo] || []).map(m => m === oldModelo ? newModeloValue : m).sort()
+                    }));
+                }
+            }
+        }
+        setEditingState(null);
+    };
 
     const handleSave = () => {
         onSave(localTipos, localModels);
@@ -196,7 +227,11 @@ const CatalogManager = ({ tiposDeEquipo, modelsByType, onSave }: { tiposDeEquipo
                     <ScrollArea className="h-64 border rounded-md p-2">
                         {localTipos.map((tipo) => (
                             <div key={tipo} className="flex items-center justify-between p-1 hover:bg-muted/50 rounded-md">
-                                <span>{tipo}</span>
+                                {editingState?.type === 'tipo' && editingState.id === tipo ? (
+                                    <Input value={editingState.value} onChange={(e) => setEditingState({...editingState, value: e.target.value})} onBlur={handleEditBlur} autoFocus/>
+                                ) : (
+                                    <span onClick={() => setEditingState({type: 'tipo', id: tipo, value: tipo})}>{tipo}</span>
+                                )}
                                 <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveTipo(tipo)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
                             </div>
                         ))}
@@ -217,7 +252,11 @@ const CatalogManager = ({ tiposDeEquipo, modelsByType, onSave }: { tiposDeEquipo
                                         <div className="space-y-1">
                                             {(localModels[tipo] || []).map((modelo) => (
                                                 <div key={modelo} className="flex items-center justify-between p-1 hover:bg-muted/50 rounded-md text-sm">
-                                                    <span>{modelo}</span>
+                                                    {editingState?.type === 'modelo' && editingState.id === `${tipo}|${modelo}` ? (
+                                                         <Input value={editingState.value} onChange={(e) => setEditingState({...editingState, value: e.target.value})} onBlur={handleEditBlur} autoFocus/>
+                                                    ) : (
+                                                        <span onClick={() => setEditingState({type: 'modelo', id: `${tipo}|${modelo}`, value: modelo})}>{modelo}</span>
+                                                    )}
                                                     <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveModelo(tipo, modelo)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
                                                 </div>
                                             ))}
@@ -238,20 +277,11 @@ const CatalogManager = ({ tiposDeEquipo, modelsByType, onSave }: { tiposDeEquipo
 };
 
 
-const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, modelsByType, setModelsByType, tiposDeEquipo, setTiposDeEquipo, initialData }: { form: UseFormReturn<ActaData>, handleSearchByCedula: () => void, handleSearchBySerial: (index: number) => void, isSearching: boolean, modelsByType: Record<string, string[]>, setModelsByType: React.Dispatch<React.SetStateAction<Record<string, string[]>>>, tiposDeEquipo: string[], setTiposDeEquipo: React.Dispatch<React.SetStateAction<string[]>>, initialData?: Partial<ActaData> }) => {
+const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, modelsByType, setModelsByType, tiposDeEquipo, setTiposDeEquipo }: { form: UseFormReturn<ActaData>, handleSearchByCedula: () => void, handleSearchBySerial: (index: number) => void, isSearching: boolean, modelsByType: Record<string, string[]>, setModelsByType: React.Dispatch<React.SetStateAction<Record<string, string[]>>>, tiposDeEquipo: string[], setTiposDeEquipo: React.Dispatch<React.SetStateAction<string[]>> }) => {
     const { control, watch, setValue, getValues, reset } = form;
     const { fields, append, remove } = useFieldArray({ control, name: "equipos" });
     const [isCatalogManagerOpen, setIsCatalogManagerOpen] = useState(false);
     const { toast } = useToast();
-    
-    useEffect(() => {
-      // This effect syncs the form state with initialData when it loads.
-      // We check if the form already has values to avoid overwriting on re-renders.
-      const currentEquipos = getValues('equipos');
-      if (initialData?.equipos && (!currentEquipos || currentEquipos.length === 0)) {
-          reset(initialData);
-      }
-    }, [initialData, getValues, reset]);
     
     const municipioOptions = useMemo(() => {
         const uniqueMunicipios = [...new Set(regionalData.map(item => item.municipio.trim()))];
@@ -444,17 +474,18 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
   };
   const prevStep = () => setStep((prev) => Math.max(prev - 1, 0));
 
+  useEffect(() => {
+    // This effect syncs the form state with initialData when it loads.
+    if (initialData) {
+        reset({ ...defaultFormValues, ...initialData });
+    }
+  }, [initialData, reset]);
+
     useEffect(() => {
         if (!readOnly && userNameForSignature) {
             setValue('firmaEntregaNombre', userNameForSignature, { shouldValidate: true });
         }
     }, [userNameForSignature, readOnly, setValue]);
-
-    useEffect(() => {
-        if (initialData) {
-            reset({ ...defaultFormValues, ...initialData });
-        }
-    }, [initialData, reset]);
 
     const normalizeAndUnique = (arr: (string | undefined)[]) => {
         const cleaned = arr.map(item => item ? item.trim().toUpperCase() : '');
@@ -616,7 +647,7 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
         <Progress value={(step + 1) / 3 * 100} className="w-full h-2" />
 
         <div className="mt-6">
-          {step === 0 && <Step1 form={form} handleSearchByCedula={handleSearchByCedula} handleSearchBySerial={handleSearchBySerial} isSearching={isSearching} modelsByType={modelsByType} setModelsByType={setModelsByType} tiposDeEquipo={tiposDeEquipo} setTiposDeEquipo={setTiposDeEquipo} initialData={initialData} />}
+          {step === 0 && <Step1 form={form} handleSearchByCedula={handleSearchByCedula} handleSearchBySerial={handleSearchBySerial} isSearching={isSearching} modelsByType={modelsByType} setModelsByType={setModelsByType} tiposDeEquipo={tiposDeEquipo} setTiposDeEquipo={setTiposDeEquipo} />}
           {step === 1 && <Step2 form={form} readOnly={readOnly} />}
           {step === 2 && <Step3 readOnly={readOnly} control={form.control} />}
         </div>
@@ -650,4 +681,3 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
     </FormProvider>
   );
 }
-
