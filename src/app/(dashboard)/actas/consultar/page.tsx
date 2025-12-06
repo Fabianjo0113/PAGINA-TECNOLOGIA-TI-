@@ -69,47 +69,29 @@ export default function SearchActasPage() {
     setResults([]);
     setCombinedInfo(null);
 
-    // 1. Search for existing 'Actas' first
-    let actas = await findActas(searchTerm);
+    const [actas, personalData, inventarioData] = await Promise.all([
+      findActas(searchTerm),
+      findPersonalByCedula(searchTerm),
+      findInventarioByCedula(searchTerm),
+    ]);
+    
+    setResults(actas);
 
-    if (actas.length > 0) {
-        setResults(actas);
-    } else {
-        // 2. If no actas, search in Inventory and Personal DB in parallel
-        const [inventarioData, personalData] = await Promise.all([
-            findInventarioByCedula(searchTerm),
-            findPersonalByCedula(searchTerm)
-        ]);
-        
-        if (personalData) {
-            setCombinedInfo({ personal: personalData, equipo: inventarioData || undefined });
-            toast({ title: "Funcionario Encontrado", description: "Se encontró información en la planta de personal." + (inventarioData ? " Y en el inventario." : "") });
-        } else if (inventarioData) {
-            // Fallback if only found in inventory
-             const personalFromInventory: PlantaPersonalData & { id: string } = {
-                id: inventarioData.id,
-                nombres: inventarioData.usuarioAsignado || 'N/A',
-                apellidos: '',
-                identificacion: inventarioData.cedula || searchTerm,
-                descripcion_cargo: inventarioData.cargo || 'No especificado',
-                correo: '',
-                nombre_centro_costo: inventarioData.area || 'No especificado'
-            };
-            setCombinedInfo({ personal: personalFromInventory, equipo: inventarioData });
-            toast({ title: "Encontrado solo en Inventario", description: "Se encontró un equipo asignado a esta cédula." });
-        } else {
-            // 4. If nothing is found, offer to create from scratch
-            toast({ title: "Búsqueda Amplia", description: "No se encontraron coincidencias. Realizando una búsqueda más amplia en actas..." });
-            const allActas = await getActas();
-            const lowercasedFilter = searchTerm.toLowerCase();
-            actas = allActas.filter(acta =>
-                Object.values(acta).some(value => 
-                    String(value).toLowerCase().includes(lowercasedFilter)
-                )
-            );
-            setResults(actas);
-        }
+    if (personalData) {
+      setCombinedInfo({ personal: personalData, equipo: inventarioData || undefined });
+    } else if (inventarioData) {
+       const personalFromInventory: PlantaPersonalData & { id: string } = {
+          id: inventarioData.id,
+          nombres: inventarioData.usuarioAsignado || 'N/A',
+          apellidos: '',
+          identificacion: inventarioData.cedula || searchTerm,
+          descripcion_cargo: inventarioData.cargo || 'No especificado',
+          correo: '',
+          nombre_centro_costo: inventarioData.area || 'No especificado'
+      };
+      setCombinedInfo({ personal: personalFromInventory, equipo: inventarioData });
     }
+    
     setLoading(false);
   };
   
@@ -202,108 +184,110 @@ export default function SearchActasPage() {
       return null;
     }
     
-    if (results.length > 0) {
-      return (
-         <Card>
-          <CardHeader>
-            <CardTitle className="text-xl">Resultados de la Búsqueda</CardTitle>
-            <CardDescription>Se encontraron {results.length} acta(s) para "{searchTerm}".</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="overflow-x-auto">
-                 <Dialog>
-                    <Table>
-                      <TableHeader><TableRow><TableHead>Consecutivo</TableHead><TableHead>Fecha Creación</TableHead><TableHead>Usuario</TableHead><TableHead>Cédula</TableHead><TableHead>Sede</TableHead><TableHead className="text-right sticky right-0 bg-card p-4">Acciones</TableHead></TableRow></TableHeader>
-                      <TableBody>
-                        {results.map((acta, index) => (
-                            <TableRow key={acta.id || acta.consecutivo || index}>
-                              <TableCell className="font-medium">{acta.consecutivo}</TableCell>
-                              <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion as string), 'dd/MM/yyyy HH:mm', { locale: es }) : 'N/A'}</TableCell>
-                              <TableCell>{acta.nombreUsuario}</TableCell>
-                              <TableCell>{acta.cedula}</TableCell>
-                              <TableCell>{acta.sede}</TableCell>
-                              <TableCell className="text-right space-x-2 sticky right-0 bg-card p-4">
-                                    <DropdownMenu>
-                                        <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                                        <DropdownMenuContent align="end">
-                                            <DialogTrigger asChild><DropdownMenuItem onSelect={() => handleViewClick(acta)}><Eye className="mr-2 h-4 w-4" /> Ver</DropdownMenuItem></DialogTrigger>
-                                            <DropdownMenuItem asChild><Link href={`/crear-acta?inventarioId=${acta.id}`}><Pencil className="mr-2 h-4 w-4" />Crear Nueva Basada en Ésta</Link></DropdownMenuItem>
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                      </TableBody>
-                    </Table>
-                     <DialogContent className="max-w-[90vw] md:max-w-6xl h-[90vh] flex flex-col">
-                        <DialogHeader>
-                            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-                                <div>
-                                    <DialogTitle>Vista Previa del Acta: {selectedActa?.consecutivo}</DialogTitle>
-                                    <DialogDescription>Visualización del acta de mantenimiento para imprimir o revisar.</DialogDescription>
-                                </div>
-                                {selectedActa && ( <div className="flex gap-2 print-hide flex-shrink-0"><DynamicActaPreviewLoader acta={selectedActa} /></div>)}
-                            </div>
-                        </DialogHeader>
-                        <div className="flex-grow overflow-hidden"><ScrollArea className="h-full">{selectedActa ? ( <ActaPreview acta={selectedActa} />) : (<div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground"><p>Seleccione un acta para ver la vista previa.</p></div>)}</ScrollArea></div>
-                    </DialogContent>
-                </Dialog>
-              </div>
-          </CardContent>
-        </Card>
-      );
-    }
-    
-    if (combinedInfo) {
-      return (
-        <Card className="animate-in fade-in-50">
-          <CardHeader>
-            <CardTitle>Usuario Encontrado</CardTitle>
-            <CardDescription>No se encontraron actas existentes. ¿Qué deseas hacer con la información encontrada?</CardDescription>
-          </CardHeader>
-          <CardContent>
-             <div className="flex items-start gap-6">
-                <Avatar className="h-16 w-16">
-                  <AvatarFallback className="text-xl bg-muted">{getInitials(combinedInfo.personal.nombres)}</AvatarFallback>
-                </Avatar>
-                <div className="space-y-1 flex-grow">
-                  <p className="font-semibold text-lg">{combinedInfo.personal.nombres} {combinedInfo.personal.apellidos}</p>
-                  <p className="text-sm text-muted-foreground">C.C: {combinedInfo.personal.identificacion}</p>
-                  <p className="text-sm text-muted-foreground">Cargo: {combinedInfo.personal.descripcion_cargo}</p>
-                </div>
-            </div>
-             {combinedInfo.equipo && (
-                <div className="mt-4 pt-4 border-t">
-                    <h4 className="text-sm font-semibold mb-2 flex items-center gap-2"><Package className="h-4 w-4"/> Equipo Principal Asignado</h4>
-                    <div className="text-xs text-muted-foreground space-y-1 pl-6">
-                        <p><strong>Tipo:</strong> {combinedInfo.equipo.tipo}</p>
-                        <p><strong>Modelo:</strong> {combinedInfo.equipo.modelo}</p>
-                        <p><strong>Serial:</strong> {combinedInfo.equipo.serial}</p>
-                    </div>
-                </div>
-            )}
-          </CardContent>
-          <CardFooter className="flex flex-wrap gap-2">
-             <Dialog open={openDialog === 'mantenimiento'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('mantenimiento')}><FileText className="mr-2 h-4 w-4"/>Crear Acta de Mantenimiento</Button></DialogTrigger><DialogContent className="max-w-5xl"><ActaForm onSaveDraft={handleSaveActa} onFinalize={handleSaveActa} isLoading={isSubmitting} userNameForSignature={user?.displayName} initialData={initialDataForForm} /></DialogContent></Dialog>
-             <Dialog open={openDialog === 'entrega'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('entrega')} variant="outline"><FilePlus className="mr-2 h-4 w-4"/>Crear Acta Entrega/Retiro</Button></DialogTrigger><DialogContent className="max-w-5xl"><EntregaRetiroForm onSubmit={handleSaveEntregaRetiro} isLoading={isSubmitting} initialData={initialDataForForm} /></DialogContent></Dialog>
-             <Dialog open={openDialog === 'informe'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('informe')} variant="outline"><Pencil className="mr-2 h-4 w-4"/>Crear Informe Técnico</Button></DialogTrigger><DialogContent className="max-w-5xl"><InformeTecnicoForm onSubmit={handleSaveInforme} isLoading={isSubmitting} initialData={initialDataForForm} /></DialogContent></Dialog>
-          </CardFooter>
-        </Card>
-      );
-    }
+    const noResultsFound = results.length === 0 && !combinedInfo;
 
     return (
-        <Card className="text-center py-12 animate-in fade-in-50">
-          <CardHeader>
-            <CardTitle>No se encontraron resultados</CardTitle>
-            <CardDescription>No hay actas, equipos o personal que coincidan con &quot;{searchTerm}&quot;.</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-wrap justify-center gap-2">
-            <Dialog open={openDialog === 'mantenimiento'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('mantenimiento')}><FileText className="mr-2 h-4 w-4"/>Crear Acta de Mantenimiento</Button></DialogTrigger><DialogContent className="max-w-5xl"><ActaForm onSaveDraft={handleSaveActa} onFinalize={handleSaveActa} isLoading={isSubmitting} userNameForSignature={user?.displayName} /></DialogContent></Dialog>
-            <Dialog open={openDialog === 'entrega'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('entrega')} variant="outline"><FilePlus className="mr-2 h-4 w-4"/>Crear Acta Entrega/Retiro</Button></DialogTrigger><DialogContent className="max-w-5xl"><EntregaRetiroForm onSubmit={handleSaveEntregaRetiro} isLoading={isSubmitting} /></DialogContent></Dialog>
-            <Dialog open={openDialog === 'informe'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('informe')} variant="outline"><Pencil className="mr-2 h-4 w-4"/>Crear Informe Técnico</Button></DialogTrigger><DialogContent className="max-w-5xl"><InformeTecnicoForm onSubmit={handleSaveInforme} isLoading={isSubmitting} /></DialogContent></Dialog>
-          </CardContent>
-        </Card>
+        <div className="space-y-6">
+            {results.length > 0 && (
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-xl">Actas Existentes Encontradas</CardTitle>
+                        <CardDescription>Se encontraron {results.length} acta(s) que coinciden con &quot;{searchTerm}&quot;.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="overflow-x-auto">
+                            <Dialog>
+                                <Table>
+                                  <TableHeader><TableRow><TableHead>Consecutivo</TableHead><TableHead>Fecha Creación</TableHead><TableHead>Usuario</TableHead><TableHead>Cédula</TableHead><TableHead>Sede</TableHead><TableHead className="text-right sticky right-0 bg-card p-4">Acciones</TableHead></TableRow></TableHeader>
+                                  <TableBody>
+                                    {results.map((acta, index) => (
+                                        <TableRow key={acta.id || acta.consecutivo || index}>
+                                          <TableCell className="font-medium">{acta.consecutivo}</TableCell>
+                                          <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion as string), 'dd/MM/yyyy HH:mm', { locale: es }) : 'N/A'}</TableCell>
+                                          <TableCell>{acta.nombreUsuario}</TableCell>
+                                          <TableCell>{acta.cedula}</TableCell>
+                                          <TableCell>{acta.sede}</TableCell>
+                                          <TableCell className="text-right space-x-2 sticky right-0 bg-card p-4">
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end">
+                                                        <DialogTrigger asChild><DropdownMenuItem onSelect={() => handleViewClick(acta)}><Eye className="mr-2 h-4 w-4" /> Ver</DropdownMenuItem></DialogTrigger>
+                                                        <DropdownMenuItem asChild><Link href={`/crear-acta?inventarioId=${acta.id}`}><Pencil className="mr-2 h-4 w-4" />Crear Nueva Basada en Ésta</Link></DropdownMenuItem>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                          </TableCell>
+                                        </TableRow>
+                                      ))}
+                                  </TableBody>
+                                </Table>
+                                <DialogContent className="max-w-[90vw] md:max-w-6xl h-[90vh] flex flex-col">
+                                    <DialogHeader>
+                                        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                                            <div>
+                                                <DialogTitle>Vista Previa del Acta: {selectedActa?.consecutivo}</DialogTitle>
+                                                <DialogDescription>Visualización del acta de mantenimiento para imprimir o revisar.</DialogDescription>
+                                            </div>
+                                            {selectedActa && ( <div className="flex gap-2 print-hide flex-shrink-0"><DynamicActaPreviewLoader acta={selectedActa} /></div>)}
+                                        </div>
+                                    </DialogHeader>
+                                    <div className="flex-grow overflow-hidden"><ScrollArea className="h-full">{selectedActa ? ( <ActaPreview acta={selectedActa} />) : (<div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground"><p>Seleccione un acta para ver la vista previa.</p></div>)}</ScrollArea></div>
+                                </DialogContent>
+                            </Dialog>
+                        </div>
+                    </CardContent>
+                </Card>
+            )}
+
+            {combinedInfo && (
+                <Card className="animate-in fade-in-50">
+                  <CardHeader>
+                    <CardTitle>Usuario Encontrado</CardTitle>
+                    <CardDescription>Se encontró información del usuario. ¿Qué deseas hacer?</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                     <div className="flex items-start gap-6">
+                        <Avatar className="h-16 w-16">
+                          <AvatarFallback className="text-xl bg-muted">{getInitials(combinedInfo.personal.nombres)}</AvatarFallback>
+                        </Avatar>
+                        <div className="space-y-1 flex-grow">
+                          <p className="font-semibold text-lg">{combinedInfo.personal.nombres} {combinedInfo.personal.apellidos}</p>
+                          <p className="text-sm text-muted-foreground">C.C: {combinedInfo.personal.identificacion}</p>
+                          <p className="text-sm text-muted-foreground">Cargo: {combinedInfo.personal.descripcion_cargo}</p>
+                        </div>
+                    </div>
+                     {combinedInfo.equipo && (
+                        <div className="mt-4 pt-4 border-t">
+                            <h4 className="text-sm font-semibold mb-2 flex items-center gap-2"><Package className="h-4 w-4"/> Equipo Principal Asignado</h4>
+                            <div className="text-xs text-muted-foreground space-y-1 pl-6">
+                                <p><strong>Tipo:</strong> {combinedInfo.equipo.tipo}</p>
+                                <p><strong>Modelo:</strong> {combinedInfo.equipo.modelo}</p>
+                                <p><strong>Serial:</strong> {combinedInfo.equipo.serial}</p>
+                            </div>
+                        </div>
+                    )}
+                  </CardContent>
+                  <CardFooter className="flex flex-wrap gap-2">
+                     <Dialog open={openDialog === 'mantenimiento'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('mantenimiento')}><FileText className="mr-2 h-4 w-4"/>Crear Acta de Mantenimiento</Button></DialogTrigger><DialogContent className="max-w-5xl"><ActaForm onSaveDraft={handleSaveActa} onFinalize={handleSaveActa} isLoading={isSubmitting} userNameForSignature={user?.displayName} initialData={initialDataForForm} /></DialogContent></Dialog>
+                     <Dialog open={openDialog === 'entrega'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('entrega')} variant="outline"><FilePlus className="mr-2 h-4 w-4"/>Crear Acta Entrega/Retiro</Button></DialogTrigger><DialogContent className="max-w-5xl"><EntregaRetiroForm onSubmit={handleSaveEntregaRetiro} isLoading={isSubmitting} initialData={initialDataForForm} /></DialogContent></Dialog>
+                     <Dialog open={openDialog === 'informe'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('informe')} variant="outline"><Pencil className="mr-2 h-4 w-4"/>Crear Informe Técnico</Button></DialogTrigger><DialogContent className="max-w-5xl"><InformeTecnicoForm onSubmit={handleSaveInforme} isLoading={isSubmitting} initialData={initialDataForForm} /></DialogContent></Dialog>
+                  </CardFooter>
+                </Card>
+            )}
+
+            {noResultsFound && (
+                <Card className="text-center py-12 animate-in fade-in-50">
+                  <CardHeader>
+                    <CardTitle>No se encontraron resultados</CardTitle>
+                    <CardDescription>No hay actas, equipos o personal que coincidan con &quot;{searchTerm}&quot;.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex flex-wrap justify-center gap-2">
+                    <Dialog open={openDialog === 'mantenimiento'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('mantenimiento')}><FileText className="mr-2 h-4 w-4"/>Crear Acta de Mantenimiento</Button></DialogTrigger><DialogContent className="max-w-5xl"><ActaForm onSaveDraft={handleSaveActa} onFinalize={handleSaveActa} isLoading={isSubmitting} userNameForSignature={user?.displayName} /></DialogContent></Dialog>
+                    <Dialog open={openDialog === 'entrega'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('entrega')} variant="outline"><FilePlus className="mr-2 h-4 w-4"/>Crear Acta Entrega/Retiro</Button></DialogTrigger><DialogContent className="max-w-5xl"><EntregaRetiroForm onSubmit={handleSaveEntregaRetiro} isLoading={isSubmitting} /></DialogContent></Dialog>
+                    <Dialog open={openDialog === 'informe'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('informe')} variant="outline"><Pencil className="mr-2 h-4 w-4"/>Crear Informe Técnico</Button></DialogTrigger><DialogContent className="max-w-5xl"><InformeTecnicoForm onSubmit={handleSaveInforme} isLoading={isSubmitting} /></DialogContent></Dialog>
+                  </CardContent>
+                </Card>
+            )}
+        </div>
     );
   };
 
