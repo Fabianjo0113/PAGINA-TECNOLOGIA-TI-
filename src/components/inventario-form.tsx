@@ -267,8 +267,8 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
                             </FormItem>
                          )}/>
                         <FormField control={form.control} name="serial" render={({ field }) => ( <FormItem><FormLabel>Serial</FormLabel><div className="flex items-center gap-2"><FormControl><Input {...field} disabled={readOnly} /></FormControl><Button type="button" variant="outline" size="icon" disabled={readOnly}><QrCode className="h-4 w-4"/></Button></div><FormMessage /></FormItem> )}/>
-                        <FormField control={form.control} name="nombreEquipo" render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel>Nombre del Equipo</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )} />
-                        <FormField control={form.control} name="placa" render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel>Placa</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )} />
+                        <FormField control={form.control} name="nombreEquipo" render={({ field }) => ( <FormItem className="md:col-span-2"><FormLabel>Nombre del Equipo</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )} />
+                        <FormField control={form.control} name="placa" render={({ field }) => ( <FormItem className="md:col-span-2"><FormLabel>Placa</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )} />
                     </CardContent>
                 </Card>
 
@@ -378,17 +378,9 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
 
                 <Card>
                     <CardHeader><CardTitle>Información Adicional y Notas</CardTitle></CardHeader>
-                    <CardContent className="space-y-4">
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                            <FormField control={form.control} name="ultimoLogin" render={({ field }) => ( <FormItem><FormLabel>Último Login</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl></FormItem> )}/>
-                            <FormField control={form.control} name="ultimoArranque" render={({ field }) => ( <FormItem><FormLabel>Último Arranque</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl></FormItem> )}/>
-                            <FormField control={form.control} name="ultimoEscaneo" render={({ field }) => ( <FormItem><FormLabel>Último Escaneo</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl></FormItem> )}/>
-                            <FormField control={form.control} name="fechaInstalacion" render={({ field }) => ( <FormItem><FormLabel>Fecha Instalación</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl></FormItem> )} />
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <FormField control={form.control} name="observaciones" render={({ field }) => ( <FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} disabled={readOnly} /></FormControl></FormItem> )}/>
-                            <FormField control={form.control} name="notas" render={({ field }) => ( <FormItem><FormLabel>Notas</FormLabel><FormControl><Textarea {...field} disabled={readOnly} /></FormControl></FormItem> )}/>
-                        </div>
+                    <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField control={form.control} name="observaciones" render={({ field }) => ( <FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} disabled={readOnly} /></FormControl></FormItem> )}/>
+                        <FormField control={form.control} name="notas" render={({ field }) => ( <FormItem><FormLabel>Notas</FormLabel><FormControl><Textarea {...field} disabled={readOnly} /></FormControl></FormItem> )}/>
                     </CardContent>
                 </Card>
                 
