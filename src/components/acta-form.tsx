@@ -126,9 +126,10 @@ const defaultFormValues: Partial<ActaData> = {
 };
 
 const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, modelsByType }: { form: UseFormReturn<ActaData>, handleSearchByCedula: () => void, handleSearchBySerial: (index: number) => void, isSearching: boolean, modelsByType: Record<string, string[]> }) => {
-    const { control, watch, setValue } = form;
+    const { control, watch, setValue, getValues } = form;
     const { fields, append, remove } = useFieldArray({ control, name: "equipos" });
     const [selectedEquipo, setSelectedEquipo] = useState<typeof EquiposEnum[number] | ''>('');
+    const [otherModelInputs, setOtherModelInputs] = useState<Record<number, boolean>>({});
     
     const municipioOptions = useMemo(() => {
         const uniqueMunicipios = [...new Set(regionalData.map(item => item.municipio.trim()))];
@@ -139,6 +140,16 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
         if (event.key === 'Enter') {
           event.preventDefault();
           handleSearchByCedula();
+        }
+    };
+
+    const handleModelChange = (index: number, value: string) => {
+        if (value === 'otra') {
+            setOtherModelInputs(prev => ({ ...prev, [index]: true }));
+            setValue(`equipos.${index}.modelo`, '');
+        } else {
+            setOtherModelInputs(prev => ({ ...prev, [index]: false }));
+            setValue(`equipos.${index}.modelo`, value);
         }
     };
   
@@ -180,11 +191,34 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                     {fields.map((field, index) => {
                         const tipoEquipo = watch(`equipos.${index}.tipo`);
                         const availableModels = modelsByType[tipoEquipo?.toUpperCase() as keyof typeof modelsByType] || [];
+                        const showOther = otherModelInputs[index];
+
                         return (
                             <div key={field.id} className="border p-4 rounded-lg bg-muted/50 relative">
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                                     <FormField control={control} name={`equipos.${index}.tipo`} render={({ field }) => ( <FormItem><FormLabel>Tipo</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar tipo..." /></SelectTrigger></FormControl><SelectContent>{EquiposEnum.map(tipo => (<SelectItem key={tipo} value={tipo}>{tipo.replace(/_/g, ' ')}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem> )}/>
-                                    <FormField control={control} name={`equipos.${index}.modelo`} render={({ field }) => ( <FormItem><FormLabel>Modelo</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )}/>
+                                    <FormField control={control} name={`equipos.${index}.modelo`} render={({ field: modeloField }) => (
+                                        <FormItem>
+                                            <FormLabel>Modelo</FormLabel>
+                                            {availableModels.length > 0 ? (
+                                                <Select onValueChange={(value) => handleModelChange(index, value)} value={showOther ? 'otra' : modeloField.value}>
+                                                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar modelo..." /></SelectTrigger></FormControl>
+                                                    <SelectContent>
+                                                        {availableModels.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                                                        <SelectItem value="otra">Otro...</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            ) : (
+                                                <FormControl><Input {...modeloField} placeholder="Ingresar modelo"/></FormControl>
+                                            )}
+                                            {showOther && (
+                                                <div className="flex items-center gap-2 pt-2">
+                                                    <Input placeholder="Especifique el nuevo modelo" onChange={(e) => setValue(`equipos.${index}.modelo`, e.target.value)} autoFocus />
+                                                </div>
+                                            )}
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}/>
                                     <FormField control={control} name={`equipos.${index}.serial`} render={({ field: formField }) => ( <FormItem><FormLabel>Serial</FormLabel><div className="flex items-center gap-2"><FormControl><Input {...formField} value={formField.value || ''} disabled={isSearching} onKeyDown={e => e.key === 'Enter' && handleSearchBySerial(index)}/></FormControl><Button type="button" variant="outline" size="icon" onClick={() => handleSearchBySerial(index)} disabled={isSearching}>{isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button></div></FormItem> )}/>
                                     <FormField control={control} name={`equipos.${index}.placa`} render={({ field }) => (<FormItem><FormLabel>Placa</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem>)}/>
                                 </div>
