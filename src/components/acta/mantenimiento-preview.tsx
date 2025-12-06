@@ -166,6 +166,7 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
             <div className="flex-grow space-y-4">
                  <TaskTable title="HARDWARE - SOFTWARE" tasks={hardwareSoftwareTasksList} data={acta.hardwareSoftwareTasks} />
                  <TaskTable title="CONECTIVIDAD - DATACENTER" tasks={conectividadTasksList} data={acta.conectividadTasks} />
+                 <TaskTable title="CAPACITACION Y ORIENTACION" tasks={capacitacionTasksList} data={acta.capacitacionTasks} />
             </div>
             <Footer />
         </div>
@@ -176,7 +177,6 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
                  <Image src="https://i.ibb.co/JWCVcrS8/ECABEZADO.png" alt="Encabezado" width={800} height={100} className="w-full h-auto" data-ai-hint="company header"/>
             </div>
             <div className="flex-grow">
-                 <TaskTable title="CAPACITACION Y ORIENTACION" tasks={capacitacionTasksList} data={acta.capacitacionTasks} />
                  <TaskTable title="EVIDENCIAS" tasks={evidenciasTasksList} data={acta.evidenciasTasks} />
                  <div className="mt-2 prevent-split">
                      <h3 className="bg-[#1F2937] text-white font-bold text-center text-[9px] p-1">OBSERVACIONES</h3>

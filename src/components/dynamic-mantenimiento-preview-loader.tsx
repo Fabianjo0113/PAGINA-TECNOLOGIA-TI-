@@ -76,31 +76,39 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
                 fetchImageAsBase64(acta.firmaEntregaFirma || ''),
             ]);
             
-            const addHeaderAndFooter = () => {
+             const addHeaderAndFooter = (docInstance: jsPDF) => {
                  if (headerImgBase64) {
-                    const imgProps = doc.getImageProperties(headerImgBase64);
+                    const imgProps = docInstance.getImageProperties(headerImgBase64);
                     const imgWidth = pageWidth;
                     const imgHeight = (imgProps.height * imgWidth) / imgProps.width;
-                    doc.addImage(headerImgBase64, 'PNG', 0, 0, imgWidth, imgHeight);
-                    return imgHeight; // Return header height
+                    docInstance.addImage(headerImgBase64, 'PNG', 0, 0, imgWidth, imgHeight);
+                    return imgHeight;
                 }
-                return 20; // Default header height
+                return 20;
             };
-            
-            const drawFooter = () => {
+
+            const drawFooter = (docInstance: jsPDF) => {
                 if (footerImgBase64) {
-                    const footerProps = doc.getImageProperties(footerImgBase64);
+                    const footerProps = docInstance.getImageProperties(footerImgBase64);
                     const footerWidth = pageWidth;
                     const footerHeight = (footerProps.height * footerWidth) / footerProps.width;
-                    doc.addImage(footerImgBase64, 'PNG', 0, doc.internal.pageSize.getHeight() - footerHeight, footerWidth, footerHeight);
-                } else {
-                     doc.setFontSize(8);
-                    doc.text('FOR-TIC-02 Versión 02(03) Aprobado 2019-09-27 | Aprueba: Junta Directiva', pageWidth / 2, doc.internal.pageSize.getHeight() - 5, { align: 'center' });
+                    docInstance.addImage(footerImgBase64, 'PNG', 0, docInstance.internal.pageSize.getHeight() - footerHeight, footerWidth, footerHeight);
                 }
+            };
+            
+            const checkAndAddPageStuff = (docInstance: jsPDFWithAutoTable, currentY: number) => {
+              const pageHeight = docInstance.internal.pageSize.getHeight();
+              if (currentY > pageHeight - 30) {
+                drawFooter(docInstance);
+                docInstance.addPage();
+                const newHeaderHeight = addHeaderAndFooter(docInstance);
+                return newHeaderHeight + 2;
+              }
+              return currentY;
             };
 
             // ---- PAGE 1 ----
-            let headerHeight = addHeaderAndFooter();
+            let headerHeight = addHeaderAndFooter(doc);
             yPos = headerHeight + 2; 
 
             doc.setFontSize(10);
@@ -137,14 +145,15 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
                 theme: 'grid', styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
             });
 
-            yPos = (doc as any).lastAutoTable.finalY + 5;
+            yPos = (doc as any).lastAutoTable.finalY + 3;
             
             // Equipment Data Table
-            const equiposBody: any[][] = [];
+            const equiposMap = new Map((acta.equipos || []).map(e => [e.tipo?.toUpperCase(), e]));
             const requiredEquipmentTypes = ['ESCRITORIO', 'MONITOR', 'IMPRESORA'];
+            const equiposBody: any[][] = [];
 
             requiredEquipmentTypes.forEach(tipo => {
-                const equipo = (acta.equipos || []).find(e => e.tipo?.toUpperCase() === tipo);
+                const equipo = equiposMap.get(tipo);
                 equiposBody.push([
                     { content: `${tipo}:`, styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } },
                     `Modelo: ${equipo?.modelo || ''}`,
@@ -197,20 +206,29 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
                     columnStyles: { 1: { cellWidth: 20, halign: 'center' }, 2: { cellWidth: 20, halign: 'center' } },
                     margin: { left: margin, right: margin },
                     pageBreak: 'auto',
+                    didDrawPage: (data) => {
+                        // Redraw header and footer on new pages
+                        if (data.pageNumber > 1) {
+                            addHeaderAndFooter(doc);
+                        }
+                        drawFooter(doc);
+                    }
                 });
                 yPos = (doc as any).lastAutoTable.finalY;
             };
 
             generateTaskTable('HARDWARE - SOFTWARE', hardwareSoftwareTasksList, acta.hardwareSoftwareTasks);
+            yPos = checkAndAddPageStuff(doc, yPos);
             generateTaskTable('CONECTIVIDAD - DATACENTER', conectividadTasksList, acta.conectividadTasks);
-            drawFooter();
-            
+            yPos = checkAndAddPageStuff(doc, yPos);
+            generateTaskTable('CAPACITACION Y ORIENTACION', capacitacionTasksList, acta.capacitacionTasks);
+            drawFooter(doc);
+
             // ---- PAGE 2 ----
             doc.addPage();
-            headerHeight = addHeaderAndFooter();
+            headerHeight = addHeaderAndFooter(doc);
             yPos = headerHeight + 2;
 
-            generateTaskTable('CAPACITACION Y ORIENTACION', capacitacionTasksList, acta.capacitacionTasks);
             generateTaskTable('EVIDENCIAS', evidenciasTasksList, acta.evidenciasTasks);
 
             // Observations
@@ -251,7 +269,7 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
                     }
                 },
             });
-            drawFooter();
+            drawFooter(doc);
             
             // --- SAVE ---
             const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : 'acta';
