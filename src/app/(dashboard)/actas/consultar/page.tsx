@@ -4,8 +4,8 @@
 import { findActas, findPersonalByCedula, type ActaData, type PlantaPersonalData, saveActa, saveEntregaRetiroActa, saveInformeTecnico, findInventarioByCedula } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
-import { Eye, Loader2, Search, Pencil, MoreHorizontal, User, FilePlus, FileText, Package } from 'lucide-react';
-import { useState, useMemo } from 'react';
+import { Eye, Loader2, Search, Pencil, MoreHorizontal, User, FilePlus, FileText, Package, AlertTriangle } from 'lucide-react';
+import { useState, useMemo, useEffect } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { format } from 'date-fns';
@@ -26,6 +26,10 @@ import { EntregaRetiroForm } from '@/components/entrega-retiro-form';
 import { InformeTecnicoForm } from '@/components/informe-tecnico-form';
 import type { EntregaRetiroActaData, InformeTecnicoData, InventarioEquipoData } from '@/lib/schema';
 import { useAuth } from '@/hooks/use-auth';
+import { Checkbox } from '@/components/ui/checkbox';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Label } from '@/components/ui/label';
+
 
 interface CombinedInfo {
     personal: PlantaPersonalData & { id: string };
@@ -45,6 +49,7 @@ export default function SearchActasPage() {
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [selectedActa, setSelectedActa] = useState<(ActaData & { id: string }) | null>(null);
+  const [selectedActaIds, setSelectedActaIds] = useState<Set<string>>(new Set());
   
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [openDialog, setOpenDialog] = useState<string | null>(null);
@@ -69,7 +74,6 @@ export default function SearchActasPage() {
     setResults([]);
     setCombinedInfo(null);
 
-    // Search for existing acts, personal data and inventory data in parallel
     const [actas, personalData, inventarioData] = await Promise.all([
         findActas(searchTerm),
         findPersonalByCedula(searchTerm),
@@ -78,10 +82,9 @@ export default function SearchActasPage() {
     
     setResults(actas);
     
-    if (inventarioData || personalData) {
-        // Prioritize inventory data for user info, but enrich with personal data
-        const basePersonal = inventarioData 
-            ? {
+    if (inventarioData) {
+        setCombinedInfo({
+            personal: {
                 id: inventarioData.id || personalData?.id || 'temp-id',
                 nombres: inventarioData.usuarioAsignado || personalData?.nombres || 'N/A',
                 apellidos: personalData?.apellidos || '',
@@ -89,10 +92,11 @@ export default function SearchActasPage() {
                 descripcion_cargo: inventarioData.cargo || personalData?.descripcion_cargo || 'No especificado',
                 correo: personalData?.correo || '',
                 nombre_centro_costo: inventarioData.area || personalData?.nombre_centro_costo || 'No especificado'
-              }
-            : personalData!;
-        
-        setCombinedInfo({ personal: basePersonal, equipo: inventarioData });
+            },
+            equipo: inventarioData
+        });
+    } else if (personalData) {
+        setCombinedInfo({ personal: personalData, equipo: undefined });
     }
     
     setLoading(false);
@@ -155,16 +159,13 @@ export default function SearchActasPage() {
         const { personal, equipo } = combinedInfo;
         
         return {
-            // Shared info for all forms
             nombreUsuario: `${personal.nombres || ''} ${personal.apellidos || ''}`.trim(),
             cedula: personal.identificacion || '',
             cargo: personal.descripcion_cargo || '',
             sede: equipo?.ubicacion || '',
-            // InformeTecnicoData specific (mapping from personal)
             nombreTrabajador: `${personal.nombres || ''} ${personal.apellidos || ''}`.trim(),
             documentoIdentidad: personal.identificacion || '',
             cargoTrabajador: personal.descripcion_cargo || '',
-            // Pre-load equipment if found in inventory
             equipos: equipo ? [{
                 tipo: equipo.tipo.toUpperCase(),
                 modelo: equipo.modelo,
@@ -173,6 +174,18 @@ export default function SearchActasPage() {
             }] : [],
         };
     }, [combinedInfo]);
+    
+    const handleSelectActa = (actaId: string) => {
+      setSelectedActaIds(prev => {
+        const newSet = new Set(prev);
+        if (newSet.has(actaId)) {
+          newSet.delete(actaId);
+        } else {
+          newSet.add(actaId);
+        }
+        return newSet;
+      });
+    };
 
 
   const renderContent = () => {
@@ -202,10 +215,25 @@ export default function SearchActasPage() {
                         <div className="overflow-x-auto">
                             <Dialog>
                                 <Table>
-                                  <TableHeader><TableRow><TableHead>Consecutivo</TableHead><TableHead>Fecha Creación</TableHead><TableHead>Usuario</TableHead><TableHead>Cédula</TableHead><TableHead>Sede</TableHead><TableHead className="text-right sticky right-0 bg-card p-4">Acciones</TableHead></TableRow></TableHeader>
+                                  <TableHeader>
+                                    <TableRow>
+                                      <TableHead className="w-[50px]"><Checkbox onCheckedChange={(checked) => {
+                                        const newSet = new Set<string>();
+                                        if(checked) { results.forEach(r => newSet.add(r.id)); }
+                                        setSelectedActaIds(newSet);
+                                      }}/></TableHead>
+                                      <TableHead>Consecutivo</TableHead>
+                                      <TableHead>Fecha Creación</TableHead>
+                                      <TableHead>Usuario</TableHead>
+                                      <TableHead>Cédula</TableHead>
+                                      <TableHead>Sede</TableHead>
+                                      <TableHead className="text-right sticky right-0 bg-card p-4">Acciones</TableHead>
+                                    </TableRow>
+                                  </TableHeader>
                                   <TableBody>
                                     {results.map((acta, index) => (
                                         <TableRow key={acta.id || acta.consecutivo || index}>
+                                          <TableCell><Checkbox checked={selectedActaIds.has(acta.id)} onCheckedChange={() => handleSelectActa(acta.id)}/></TableCell>
                                           <TableCell className="font-medium">{acta.consecutivo}</TableCell>
                                           <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion as string), 'dd/MM/yyyy HH:mm', { locale: es }) : 'N/A'}</TableCell>
                                           <TableCell>{acta.nombreUsuario}</TableCell>
@@ -239,6 +267,7 @@ export default function SearchActasPage() {
                             </Dialog>
                         </div>
                     </CardContent>
+                    {selectedActaIds.size > 0 && <CardFooter><Button>Crear Acta de Entrega</Button></CardFooter>}
                 </Card>
             )}
 
@@ -280,15 +309,18 @@ export default function SearchActasPage() {
 
             {noResultsFound && (
                 <Card className="text-center py-12 animate-in fade-in-50">
-                  <CardHeader>
-                    <CardTitle>No se encontraron resultados</CardTitle>
-                    <CardDescription>No hay actas, equipos o personal que coincidan con &quot;{searchTerm}&quot;.</CardDescription>
-                  </CardHeader>
-                  <CardContent className="flex flex-wrap justify-center gap-2">
-                    <Dialog open={openDialog === 'mantenimiento'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('mantenimiento')}><FileText className="mr-2 h-4 w-4"/>Crear Acta de Mantenimiento</Button></DialogTrigger><DialogContent className="max-w-5xl"><ActaForm onSaveDraft={handleSaveActa} onFinalize={handleSaveActa} isLoading={isSubmitting} userNameForSignature={user?.displayName} /></DialogContent></Dialog>
-                    <Dialog open={openDialog === 'entrega'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('entrega')} variant="outline"><FilePlus className="mr-2 h-4 w-4"/>Crear Acta Entrega/Retiro</Button></DialogTrigger><DialogContent className="max-w-5xl"><EntregaRetiroForm onSubmit={handleSaveEntregaRetiro} isLoading={isSubmitting} /></DialogContent></Dialog>
-                    <Dialog open={openDialog === 'informe'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('informe')} variant="outline"><Pencil className="mr-2 h-4 w-4"/>Crear Informe Técnico</Button></DialogTrigger><DialogContent className="max-w-5xl"><InformeTecnicoForm onSubmit={handleSaveInforme} isLoading={isSubmitting} /></DialogContent></Dialog>
-                  </CardContent>
+                    <CardHeader>
+                        <div className="mx-auto bg-yellow-100 rounded-full p-3 w-fit text-yellow-600">
+                          <AlertTriangle className="h-8 w-8" />
+                        </div>
+                        <CardTitle className="mt-4">No se encontraron resultados</CardTitle>
+                        <CardDescription>No hay actas, equipos o personal que coincidan con &quot;{searchTerm}&quot;.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex flex-wrap justify-center gap-2">
+                      <Dialog open={openDialog === 'mantenimiento'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('mantenimiento')}><FileText className="mr-2 h-4 w-4"/>Crear Acta de Mantenimiento</Button></DialogTrigger><DialogContent className="max-w-5xl"><ActaForm onSaveDraft={handleSaveActa} onFinalize={handleSaveActa} isLoading={isSubmitting} userNameForSignature={user?.displayName} /></DialogContent></Dialog>
+                      <Dialog open={openDialog === 'entrega'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('entrega')} variant="outline"><FilePlus className="mr-2 h-4 w-4"/>Crear Acta Entrega/Retiro</Button></DialogTrigger><DialogContent className="max-w-5xl"><EntregaRetiroForm onSubmit={handleSaveEntregaRetiro} isLoading={isSubmitting} /></DialogContent></Dialog>
+                      <Dialog open={openDialog === 'informe'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('informe')} variant="outline"><Pencil className="mr-2 h-4 w-4"/>Crear Informe Técnico</Button></DialogTrigger><DialogContent className="max-w-5xl"><InformeTecnicoForm onSubmit={handleSaveInforme} isLoading={isSubmitting} /></DialogContent></Dialog>
+                    </CardContent>
                 </Card>
             )}
         </div>
@@ -328,5 +360,3 @@ export default function SearchActasPage() {
     </div>
   );
 }
-
-    
