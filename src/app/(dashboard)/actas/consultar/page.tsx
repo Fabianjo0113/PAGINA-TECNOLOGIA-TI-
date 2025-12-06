@@ -28,6 +28,7 @@ import type { EntregaRetiroActaData, InformeTecnicoData, InventarioEquipoData } 
 import { useAuth } from '@/hooks/use-auth';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
 
 
 interface CombinedInfo {
@@ -209,16 +210,14 @@ export default function SearchActasPage() {
                 <Card>
                     <CardHeader>
                         <CardTitle className="text-xl">Resultados de la Búsqueda</CardTitle>
-                        <CardDescription>Se encontraron {results.length} acta(s) para &quot;{searchTerm}&quot;. Puedes seleccionar una para basar una nueva acción en ella.</CardDescription>
+                        <CardDescription>Se encontraron {results.length} acta(s) para &quot;{searchTerm}&quot;. Haz clic en una fila para seleccionarla y basar una nueva acción en ella.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <div className="overflow-x-auto">
                             <Dialog>
-                               <RadioGroup onValueChange={(value) => setSelectedActaForAction(results.find(r => r.id === value) || null)}>
                                 <Table>
                                   <TableHeader>
                                     <TableRow>
-                                      <TableHead className="w-[50px]"></TableHead>
                                       <TableHead>Consecutivo</TableHead>
                                       <TableHead>Fecha Creación</TableHead>
                                       <TableHead>Usuario</TableHead>
@@ -229,9 +228,12 @@ export default function SearchActasPage() {
                                   </TableHeader>
                                   <TableBody>
                                     {results.map((acta, index) => (
-                                        <TableRow key={acta.id || acta.consecutivo || index}>
-                                          <TableCell><RadioGroupItem value={acta.id} id={acta.id}/></TableCell>
-                                          <TableCell><Label htmlFor={acta.id} className="font-medium cursor-pointer">{acta.consecutivo}</Label></TableCell>
+                                        <TableRow 
+                                          key={acta.id || acta.consecutivo || index}
+                                          onClick={() => setSelectedActaForAction(acta)}
+                                          className={cn("cursor-pointer", selectedActaForAction?.id === acta.id && 'bg-muted')}
+                                        >
+                                          <TableCell className="font-medium">{acta.consecutivo}</TableCell>
                                           <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion as string), 'dd/MM/yyyy HH:mm', { locale: es }) : 'N/A'}</TableCell>
                                           <TableCell>{acta.nombreUsuario}</TableCell>
                                           <TableCell>{acta.cedula}</TableCell>
@@ -249,7 +251,6 @@ export default function SearchActasPage() {
                                       ))}
                                   </TableBody>
                                 </Table>
-                                </RadioGroup>
                                 <DialogContent className="max-w-[90vw] md:max-w-6xl h-[90vh] flex flex-col">
                                     <DialogHeader>
                                         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
@@ -357,3 +358,5 @@ export default function SearchActasPage() {
     </div>
   );
 }
+
+    
