@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Eye, Save, Trash2, CalendarIcon, PlusCircle, Loader2, Search, Check, X, Pencil, FileSignature } from 'lucide-react';
+import { Eye, Save, Trash2, CalendarIcon, PlusCircle, Loader2, Search, Check, X, Pencil, FileSignature, ArrowRight, ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from "@/hooks/use-toast";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -27,6 +27,7 @@ import { SignatureField } from './signature-field';
 import { MantenimientoPreview } from './acta/mantenimiento-preview';
 import { regionalData } from '@/lib/nomenclatura-data';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
+import { Progress } from './ui/progress';
 
 interface ActaFormProps {
   initialData?: Partial<ActaData>;
@@ -127,30 +128,36 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
   const form = useForm<ActaData>({
     resolver: zodResolver(ActaDataSchema),
     defaultValues: defaultFormValues,
+    mode: 'onChange',
   });
   const { toast } = useToast();
   
+  const [step, setStep] = useState(0);
+  const [isSearching, setIsSearching] = useState(false);
+  const [modelsByType, setModelsByType] = useState<Record<string, string[]>>({});
+  
+  const { watch, setValue, getValues, trigger } = form;
   const { fields, append, remove, replace } = useFieldArray({
     control: form.control,
     name: "equipos",
   });
-  const [selectedEquipo, setSelectedEquipo] = useState<typeof EquiposEnum[number] | ''>('');
-  const [isSearching, setIsSearching] = useState(false);
-
-  // States for dynamic models
-  const [modelsByType, setModelsByType] = useState<Record<string, string[]>>({});
-  const [showOtherModelInput, setShowOtherModelInput] = useState<Record<number, boolean>>({});
-  const [otherModelValue, setOtherModelValue] = useState<Record<number, string>>({});
-
-
-  const { watch, setValue, getValues } = form;
   const nombreUsuario = watch('nombreUsuario');
-  const router = useRouter();
+  
+  const stepsFields: (keyof ActaData)[][] = [
+      ['nombreUsuario', 'cedula', 'cargo', 'sede', 'equipos'],
+      ['hardwareSoftwareTasks', 'conectividadTasks', 'capacitacionTasks', 'evidenciasTasks'],
+      ['observaciones', 'firmaRecibiNombre', 'firmaEntregaNombre', 'firmaRecibiFirma', 'firmaEntregaFirma']
+  ];
 
-  const municipioOptions = useMemo(() => {
-    const uniqueMunicipios = [...new Set(regionalData.map(item => item.municipio.trim()))];
-    return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
-  }, []);
+  const nextStep = async () => {
+      const fieldsToValidate = stepsFields[step];
+      const isValid = await trigger(fieldsToValidate as any, { shouldFocus: true });
+      if (isValid) {
+          setStep((prev) => Math.min(prev + 1, 2));
+      }
+  };
+  const prevStep = () => setStep((prev) => Math.max(prev - 1, 0));
+
 
   useEffect(() => {
     async function fetchModels() {
@@ -302,198 +309,173 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
   
   useEffect(() => {
     const mergedData = { ...defaultFormValues, ...initialData };
-    
-    const equiposToSet = Array.isArray(initialData?.equipos) && initialData.equipos.length > 0 
-      ? initialData.equipos 
-      : [];
-    
+    const equiposToSet = Array.isArray(initialData?.equipos) && initialData.equipos.length > 0 ? initialData.equipos : [];
     mergedData.equipos = equiposToSet;
     form.reset(mergedData);
-
     if (!readOnly && userNameForSignature) {
       form.setValue('firmaEntregaNombre', userNameForSignature, { shouldValidate: true });
     }
   }, [initialData, form, readOnly, userNameForSignature]);
   
-  const handleModelChange = (index: number, value: string) => {
-    setShowOtherModelInput(prev => ({ ...prev, [index]: value === 'otra' }));
-    if (value !== 'otra') {
-      form.setValue(`equipos.${index}.modelo`, value);
-    } else {
-      form.setValue(`equipos.${index}.modelo`, '');
-    }
-  };
-  
-  const handleAddNewModel = (index: number) => {
-    const newModel = otherModelValue[index]?.trim();
-    const deviceType = form.watch(`equipos.${index}.tipo`);
-    if (newModel && deviceType) {
-        setModelsByType(prev => {
-            const currentModels = prev[deviceType] || [];
-            if (!currentModels.includes(newModel)) {
-                return { ...prev, [deviceType]: [...currentModels, newModel].sort() };
-            }
-            return prev;
-        });
-        form.setValue(`equipos.${index}.modelo`, newModel, { shouldValidate: true });
-        setShowOtherModelInput(prev => ({ ...prev, [index]: false }));
-        setOtherModelValue(prev => ({ ...prev, [index]: '' }));
-    }
-  };
 
   if (readOnly) {
     const currentActaData = form.getValues() as ActaData;
-    const previewData = {
-        ...currentActaData,
-        fechaMantenimiento: currentActaData.fechaMantenimiento ? new Date(currentActaData.fechaMantenimiento).toISOString() : null,
-    };
+    const previewData = { ...currentActaData, fechaMantenimiento: currentActaData.fechaMantenimiento ? new Date(currentActaData.fechaMantenimiento).toISOString() : null, };
     return <MantenimientoPreview acta={previewData as ActaData} />;
   }
   
   return (
     <FormProvider {...form}>
       <form className="space-y-4">
-        <Accordion type="multiple" defaultValue={['info-usuario', 'info-equipos']} className="w-full space-y-4">
-          <AccordionItem value="info-usuario">
-            <AccordionTrigger className="text-lg font-semibold bg-muted px-4 rounded-t-lg">Información del Usuario</AccordionTrigger>
-            <AccordionContent className="p-4 border border-t-0 rounded-b-lg">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <FormField control={form.control} name="fechaMantenimiento" render={({ field }) => ( <FormItem><FormLabel>Fecha Mant.</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal",!field.value && "text-muted-foreground")}>{field.value ? format(new Date(field.value), "PPP", { locale: es }) : <span>Seleccionar</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus locale={es}/></PopoverContent></Popover><FormMessage /></FormItem> )} />
-                    <FormField control={form.control} name="semestre" render={({ field }) => ( <FormItem><FormLabel>Semestre</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem> )} />
-                    <FormField control={form.control} name="nombreUsuario" render={({ field }) => ( <FormItem><FormLabel>Nombre del Usuario</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem> )} />
-                    <FormField control={form.control} name="cedula" render={({ field }) => ( <FormItem><FormLabel>Cédula</FormLabel><div className="flex items-center gap-2"><FormControl><Input {...field} value={field.value || ''} onKeyDown={e => e.key === 'Enter' && handleSearchByCedula()} /></FormControl><Button type="button" variant="outline" size="icon" onClick={handleSearchByCedula} disabled={isSearching}>{isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button></div><FormMessage /></FormItem> )} />
-                    <FormField control={form.control} name="cargo" render={({ field }) => ( <FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem> )} />
-                    <FormField control={form.control} name="nivel" render={({ field }) => ( <FormItem><FormLabel>Nivel</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem> )} />
-                    <FormField control={form.control} name="tel" render={({ field }) => ( <FormItem><FormLabel>Teléfono</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem> )} />
-                    <FormField control={form.control} name="sede" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Sede</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value}>
-                                <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar sede..." /></SelectTrigger></FormControl>
-                                <SelectContent>{municipioOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
-                            </Select>
-                            <FormMessage />
-                        </FormItem>
-                    )} />
-                    <FormField control={form.control} name="piso" render={({ field }) => ( <FormItem className="lg:col-span-4"><FormLabel>Piso</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem> )} />
-                </div>
-            </AccordionContent>
-          </AccordionItem>
-          
-          <AccordionItem value="info-equipos">
-            <AccordionTrigger className="text-lg font-semibold bg-muted px-4 rounded-t-lg">Información de Equipos</AccordionTrigger>
-            <AccordionContent className="p-4 border border-t-0 rounded-b-lg">
-                <div className="flex flex-wrap items-center gap-2 mb-4">
-                    <Select onValueChange={(value: typeof EquiposEnum[number]) => setSelectedEquipo(value)} value={selectedEquipo}>
-                        <SelectTrigger className="w-full sm:w-[280px]"><SelectValue placeholder="Seleccione un tipo de equipo para agregar" /></SelectTrigger>
-                        <SelectContent><SelectGroup><SelectLabel>Tipos de Equipo</SelectLabel>{EquiposEnum.map(equipo => (<SelectItem key={equipo} value={equipo}>{equipo.replace(/_/g, ' ')}</SelectItem>))}</SelectGroup></SelectContent>
-                    </Select>
-                    <Button type="button" onClick={() => { if (selectedEquipo) { append({ tipo: selectedEquipo, modelo: '', serial: '', placa: '' }); } }} disabled={!selectedEquipo}><PlusCircle className="mr-2 h-4 w-4" /> Agregar</Button>
-                </div>
-                <div className="space-y-4">
-                    {fields.map((field, index) => {
-                        const tipoEquipo = watch(`equipos.${index}.tipo`);
-                        const availableModels = modelsByType[tipoEquipo?.toUpperCase() as keyof typeof modelsByType] || [];
+        <Progress value={(step + 1) / 3 * 100} className="w-full h-2" />
 
-                        return (
-                            <div key={field.id} className="border p-4 rounded-lg bg-muted/50 relative">
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                                    <FormField control={form.control} name={`equipos.${index}.tipo`} render={({ field }) => ( <FormItem><FormLabel>Tipo</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar tipo..." /></SelectTrigger></FormControl><SelectContent>{EquiposEnum.map(tipo => (<SelectItem key={tipo} value={tipo}>{tipo.replace(/_/g, ' ')}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem> )}/>
-                                    <FormField control={form.control} name={`equipos.${index}.modelo`} render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Modelo</FormLabel>
-                                            <>
-                                                <Select onValueChange={(value) => handleModelChange(index, value)} value={field.value} disabled={showOtherModelInput[index]}>
-                                                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar modelo..." /></SelectTrigger></FormControl>
-                                                    <SelectContent>
-                                                        {availableModels.map(model => <SelectItem key={model} value={model}>{model}</SelectItem>)}
-                                                        <SelectItem value="otra">Otro...</SelectItem>
-                                                    </SelectContent>
-                                                </Select>
-                                                {showOtherModelInput[index] && !readOnly && (
-                                                    <div className="flex items-center gap-2 mt-2">
-                                                        <Input value={otherModelValue[index] || ''} onChange={(e) => setOtherModelValue(prev => ({...prev, [index]: e.target.value}))} placeholder="Nuevo modelo" />
-                                                        <Button type="button" size="icon" variant="outline" onClick={() => handleAddNewModel(index)}><PlusCircle className="h-4 w-4" /></Button>
-                                                    </div>
-                                                )}
-                                            </>
-                                        </FormItem>
-                                    )}/>
-                                    <FormField control={form.control} name={`equipos.${index}.serial`} render={({ field: formField }) => ( <FormItem><FormLabel>Serial</FormLabel><div className="flex items-center gap-2"><FormControl><Input {...formField} value={formField.value || ''} disabled={isSearching} onKeyDown={e => e.key === 'Enter' && handleSearchBySerial(index)}/></FormControl><Button type="button" variant="outline" size="icon" onClick={() => handleSearchBySerial(index)} disabled={isSearching}>{isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button></div></FormItem> )}/>
-                                    <FormField control={form.control} name={`equipos.${index}.placa`} render={({ field }) => (<FormItem><FormLabel>Placa</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem>)}/>
-                                </div>
-                                <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7 text-destructive" onClick={() => remove(index)}><Trash2 className="h-4 w-4" /></Button>
-                            </div>
-                        );
-                    })}
-                </div>
-            </AccordionContent>
-          </AccordionItem>
-          
-          <AccordionItem value="checklists">
-              <AccordionTrigger className="text-lg font-semibold bg-muted px-4 rounded-t-lg">Checklists de Tareas</AccordionTrigger>
-              <AccordionContent className="p-4 border border-t-0 rounded-b-lg">
-                  <Tabs defaultValue="hardware">
-                      <TabsList className="grid w-full grid-cols-4">
-                          <TabsTrigger value="hardware">Hardware/Software</TabsTrigger>
-                          <TabsTrigger value="conectividad">Conectividad</TabsTrigger>
-                          <TabsTrigger value="capacitacion">Capacitación</TabsTrigger>
-                          <TabsTrigger value="evidencias">Evidencias</TabsTrigger>
-                      </TabsList>
-                      <TabsContent value="hardware" className="mt-4"><TaskTableComponent tasks={hardwareSoftwareTasksList} form={form} fieldNamePrefix="hardwareSoftwareTasks" readOnly={readOnly} /></TabsContent>
-                      <TabsContent value="conectividad" className="mt-4"><TaskTableComponent tasks={conectividadTasksList} form={form} fieldNamePrefix="conectividadTasks" readOnly={readOnly} /></TabsContent>
-                      <TabsContent value="capacitacion" className="mt-4"><TaskTableComponent tasks={capacitacionTasksList} form={form} fieldNamePrefix="capacitacionTasks" readOnly={readOnly} /></TabsContent>
-                      <TabsContent value="evidencias" className="mt-4"><TaskTableComponent tasks={evidenciasTasksList} form={form} fieldNamePrefix="evidenciasTasks" readOnly={readOnly} /></TabsContent>
-                  </Tabs>
-              </AccordionContent>
-          </AccordionItem>
-
-          <AccordionItem value="observaciones">
-              <AccordionTrigger className="text-lg font-semibold bg-muted px-4 rounded-t-lg">Observaciones</AccordionTrigger>
-              <AccordionContent className="p-4 border border-t-0 rounded-b-lg">
-                  <FormField control={form.control} name="observaciones" render={({ field }) => (<FormItem><FormControl><Textarea {...field} rows={5} placeholder="Añadir observaciones..." /></FormControl><FormMessage /></FormItem>)} />
-              </AccordionContent>
-          </AccordionItem>
-
-           <AccordionItem value="firmas">
-              <AccordionTrigger className="text-lg font-semibold bg-muted px-4 rounded-t-lg">Firmas de Conformidad</AccordionTrigger>
-              <AccordionContent className="p-4 border border-t-0 rounded-b-lg grid grid-cols-1 md:grid-cols-2 gap-6">
-                <SignatureField
-                    label="Recibí a conformidad:"
-                    nameField={form.register('firmaRecibiNombre')}
-                    signatureFieldName="firmaRecibiFirma"
-                    isReadOnly={readOnly}
-                    initialSignature={initialData?.firmaRecibiFirma}
-                />
-                 <SignatureField
-                    label="Entregué a conformidad:"
-                    nameField={form.register('firmaEntregaNombre')}
-                    signatureFieldName="firmaEntregaFirma"
-                    isReadOnly={readOnly}
-                    initialSignature={initialData?.firmaEntregaFirma}
-                />
-              </AccordionContent>
-          </AccordionItem>
-        </Accordion>
-
-        {!readOnly && (
-            <div className="flex justify-end gap-2 mt-6 print-hide">
-                <Button type="button" variant="outline" onClick={() => form.reset(defaultFormValues)}>
-                    <X className="mr-2 h-4 w-4" /> Cancelar
+        <div className="mt-6">
+          {step === 0 && <Step1 form={form} handleSearchByCedula={handleSearchByCedula} handleSearchBySerial={handleSearchBySerial} isSearching={isSearching} modelsByType={modelsByType} />}
+          {step === 1 && <Step2 form={form} />}
+          {step === 2 && <Step3 />}
+        </div>
+        
+        <div className="flex justify-between mt-8">
+            <Button type="button" variant="outline" onClick={prevStep} disabled={step === 0}>
+                <ArrowLeft className="mr-2 h-4 w-4"/>
+                Anterior
+            </Button>
+            {step < 2 && (
+                <Button type="button" onClick={nextStep}>
+                    Siguiente <ArrowRight className="ml-2 h-4 w-4"/>
                 </Button>
-                {onSaveDraft && (
-                    <Button type="button" variant="secondary" onClick={form.handleSubmit(data => onSaveDraft(data, 'Borrador'))} disabled={isLoading}>
-                        {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Guardando...</> : <><Save className="mr-2 h-4 w-4"/>Guardar Borrador</>}
-                    </Button>
-                )}
-                {onFinalize && (
+            )}
+            {step === 2 && !readOnly && (
+                <div className="flex justify-end gap-2">
+                    {onSaveDraft && (
+                        <Button type="button" variant="secondary" onClick={form.handleSubmit(data => onSaveDraft(data, 'Borrador'))} disabled={isLoading}>
+                            {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Guardando...</> : <><Save className="mr-2 h-4 w-4"/>Guardar Borrador</>}
+                        </Button>
+                    )}
+                    {onFinalize && (
                         <Button type="button" onClick={form.handleSubmit(data => onFinalize(data, 'Finalizado'))} disabled={isLoading}>
-                        {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Finalizando...</> : <><FileSignature className="mr-2 h-4 w-4"/>Guardar y Finalizar</>}
-                    </Button>
-                )}
-            </div>
-        )}
+                            {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Finalizando...</> : <><FileSignature className="mr-2 h-4 w-4"/>Guardar y Finalizar</>}
+                        </Button>
+                    )}
+                </div>
+            )}
+        </div>
       </form>
     </FormProvider>
   );
 }
+
+const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, modelsByType }: { form: UseFormReturn<ActaData>, handleSearchByCedula: () => void, handleSearchBySerial: (index: number) => void, isSearching: boolean, modelsByType: Record<string, string[]> }) => {
+  const { control, watch } = form;
+  const { fields, append, remove } = useFieldArray({ control, name: "equipos" });
+  const [selectedEquipo, setSelectedEquipo] = useState<typeof EquiposEnum[number] | ''>('');
+  
+  const municipioOptions = useMemo(() => {
+    const uniqueMunicipios = [...new Set(regionalData.map(item => item.municipio.trim()))];
+    return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
+  }, []);
+
+  return (
+    <div className="space-y-6">
+      <Card>
+          <CardHeader><CardTitle>Información del Usuario</CardTitle></CardHeader>
+          <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <FormField control={control} name="fechaMantenimiento" render={({ field }) => ( <FormItem><FormLabel>Fecha Mant.</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal",!field.value && "text-muted-foreground")}>{field.value ? format(new Date(field.value), "PPP", { locale: es }) : <span>Seleccionar</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus locale={es}/></PopoverContent></Popover><FormMessage /></FormItem> )} />
+              <FormField control={control} name="semestre" render={({ field }) => ( <FormItem><FormLabel>Semestre</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem> )} />
+              <FormField control={control} name="nombreUsuario" render={({ field }) => ( <FormItem><FormLabel>Nombre del Usuario</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem> )} />
+              <FormField control={control} name="cedula" render={({ field }) => ( <FormItem><FormLabel>Cédula</FormLabel><div className="flex items-center gap-2"><FormControl><Input {...field} value={field.value || ''} onKeyDown={e => e.key === 'Enter' && handleSearchByCedula()} /></FormControl><Button type="button" variant="outline" size="icon" onClick={handleSearchByCedula} disabled={isSearching}>{isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button></div><FormMessage /></FormItem> )} />
+              <FormField control={control} name="cargo" render={({ field }) => ( <FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem> )} />
+              <FormField control={control} name="nivel" render={({ field }) => ( <FormItem><FormLabel>Nivel</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem> )} />
+              <FormField control={control} name="tel" render={({ field }) => ( <FormItem><FormLabel>Teléfono</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem> )} />
+              <FormField control={control} name="sede" render={({ field }) => (
+                  <FormItem><FormLabel>Sede</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar sede..." /></SelectTrigger></FormControl>
+                          <SelectContent>{municipioOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
+                      </Select>
+                      <FormMessage />
+                  </FormItem>
+              )} />
+              <FormField control={control} name="piso" render={({ field }) => ( <FormItem className="lg:col-span-4"><FormLabel>Piso</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem> )} />
+          </CardContent>
+      </Card>
+      <Card>
+          <CardHeader><CardTitle>Información de Equipos</CardTitle></CardHeader>
+          <CardContent>
+              <div className="flex flex-wrap items-center gap-2 mb-4">
+                  <Select onValueChange={(value: typeof EquiposEnum[number]) => setSelectedEquipo(value)} value={selectedEquipo}>
+                      <SelectTrigger className="w-full sm:w-[280px]"><SelectValue placeholder="Seleccione un tipo de equipo para agregar" /></SelectTrigger>
+                      <SelectContent><SelectGroup><SelectLabel>Tipos de Equipo</SelectLabel>{EquiposEnum.map(equipo => (<SelectItem key={equipo} value={equipo}>{equipo.replace(/_/g, ' ')}</SelectItem>))}</SelectGroup></SelectContent>
+                  </Select>
+                  <Button type="button" onClick={() => { if (selectedEquipo) { append({ tipo: selectedEquipo, modelo: '', serial: '', placa: '' }); } }} disabled={!selectedEquipo}><PlusCircle className="mr-2 h-4 w-4" /> Agregar</Button>
+              </div>
+              <div className="space-y-4">
+                  {fields.map((field, index) => {
+                      const tipoEquipo = watch(`equipos.${index}.tipo`);
+                      const availableModels = modelsByType[tipoEquipo?.toUpperCase() as keyof typeof modelsByType] || [];
+                      return (
+                          <div key={field.id} className="border p-4 rounded-lg bg-muted/50 relative">
+                              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                  <FormField control={control} name={`equipos.${index}.tipo`} render={({ field }) => ( <FormItem><FormLabel>Tipo</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar tipo..." /></SelectTrigger></FormControl><SelectContent>{EquiposEnum.map(tipo => (<SelectItem key={tipo} value={tipo}>{tipo.replace(/_/g, ' ')}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem> )}/>
+                                  <FormField control={control} name={`equipos.${index}.modelo`} render={({ field }) => ( <FormItem><FormLabel>Modelo</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )}/>
+                                  <FormField control={control} name={`equipos.${index}.serial`} render={({ field: formField }) => ( <FormItem><FormLabel>Serial</FormLabel><div className="flex items-center gap-2"><FormControl><Input {...formField} value={formField.value || ''} disabled={isSearching} onKeyDown={e => e.key === 'Enter' && handleSearchBySerial(index)}/></FormControl><Button type="button" variant="outline" size="icon" onClick={() => handleSearchBySerial(index)} disabled={isSearching}>{isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button></div></FormItem> )}/>
+                                  <FormField control={control} name={`equipos.${index}.placa`} render={({ field }) => (<FormItem><FormLabel>Placa</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem>)}/>
+                              </div>
+                              <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7 text-destructive" onClick={() => remove(index)}><Trash2 className="h-4 w-4" /></Button>
+                          </div>
+                      );
+                  })}
+              </div>
+          </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+const Step2 = ({ form }: { form: UseFormReturn<ActaData> }) => (
+  <Card>
+    <CardHeader><CardTitle>Paso 2: Checklists de Tareas</CardTitle></CardHeader>
+    <CardContent>
+      <Tabs defaultValue="hardware">
+        <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 h-auto">
+            <TabsTrigger value="hardware">Hardware/Software</TabsTrigger>
+            <TabsTrigger value="conectividad">Conectividad</TabsTrigger>
+            <TabsTrigger value="capacitacion">Capacitación</TabsTrigger>
+            <TabsTrigger value="evidencias">Evidencias</TabsTrigger>
+        </TabsList>
+        <TabsContent value="hardware" className="mt-4"><TaskTableComponent tasks={hardwareSoftwareTasksList} form={form} fieldNamePrefix="hardwareSoftwareTasks" /></TabsContent>
+        <TabsContent value="conectividad" className="mt-4"><TaskTableComponent tasks={conectividadTasksList} form={form} fieldNamePrefix="conectividadTasks" /></TabsContent>
+        <TabsContent value="capacitacion" className="mt-4"><TaskTableComponent tasks={capacitacionTasksList} form={form} fieldNamePrefix="capacitacionTasks" /></TabsContent>
+        <TabsContent value="evidencias" className="mt-4"><TaskTableComponent tasks={evidenciasTasksList} form={form} fieldNamePrefix="evidenciasTasks" /></TabsContent>
+      </Tabs>
+    </CardContent>
+  </Card>
+);
+
+const Step3 = () => {
+    const { control } = useFormContext<ActaData>();
+    return (
+        <div className="space-y-6">
+            <Card>
+                <CardHeader><CardTitle>Paso 3: Observaciones y Firmas</CardTitle></CardHeader>
+                <CardContent>
+                    <FormField control={control} name="observaciones" render={({ field }) => (<FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} rows={5} placeholder="Añadir observaciones..." /></FormControl><FormMessage /></FormItem>)} />
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader><CardTitle>Firmas de Conformidad</CardTitle></CardHeader>
+                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <SignatureField
+                        label="Recibí a conformidad:"
+                        nameField={control.register('firmaRecibiNombre')}
+                        signatureFieldName="firmaRecibiFirma"
+                    />
+                    <SignatureField
+                        label="Entregué a conformidad:"
+                        nameField={control.register('firmaEntregaNombre')}
+                        signatureFieldName="firmaEntregaFirma"
+                    />
+                </CardContent>
+            </Card>
+        </div>
+    );

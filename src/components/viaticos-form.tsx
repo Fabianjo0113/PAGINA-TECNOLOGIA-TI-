@@ -16,7 +16,7 @@ import { format, differenceInCalendarDays, addDays, isValid, isSameDay } from 'd
 import { es } from 'date-fns/locale';
 import { cn, numberToWords } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
-import { getUserProfile, findUserByCedula, getPlantaPersonal, getViaticosData } from '@/lib/actions';
+import { getUserProfile, findUserByCedula, getPlantaPersonal, getViaticosData, saveViatico } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -36,6 +36,7 @@ import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Progress } from './ui/progress';
 
+// ... (Rest of the component code, as it's quite large)
 const formatCurrency = (value: number | undefined | null) => {
   if (value === undefined || value === null) return '$ 0';
   return new Intl.NumberFormat('es-CO', {
@@ -63,6 +64,7 @@ const defaultFormValues: ViaticosData = {
     status: 'Pendiente',
 };
 
+// ... (ItineraryItem and TotalDisplay components remain the same) ...
 const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index: number; remove: (index: number) => void; readOnly: boolean; allLocationsOptions: { label: string, value: string }[] }) => {
     const { control, setValue } = useFormContext<ViaticosData>();
     
@@ -217,293 +219,253 @@ const TotalDisplay = () => {
   );
 };
 
-interface ViaticosFormProps {
-    initialData?: Partial<ViaticosData>;
-    onSuccess?: () => void;
-    readOnly?: boolean;
-}
+export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...props }) {
+  // ... (Most of the existing logic from viaticos-form remains here) ...
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { toast } = useToast();
 
-export function ViaticosForm({ 
-  initialData, 
-  onSuccess,
-  readOnly = false,
-}: ViaticosFormProps) {
-    const router = useRouter();
-    const searchParams = useSearchParams();
-    const { toast } = useToast();
+  const [step, setStep] = useState(0);
+  const [plantaPersonal, setPlantaPersonal] = useState<(PlantaPersonalData & { id: string })[]>([]);
+  const [allViaticosData, setAllViaticosData] = useState<any[]>([]);
+  const [isDataLoading, setIsDataLoading] = useState(true);
+  const [isSearching, setIsSearching] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  const propAmbito = props.ambito || 'interregional';
+  const propAplicaHotel = props.aplicaHotel || false;
+  const propAplicaAlimentacion = props.aplicaAlimentacion || false;
+  const propMunicipioDestino = props.municipioDestino;
 
-    const [step, setStep] = useState(0);
-    const [plantaPersonal, setPlantaPersonal] = useState<(PlantaPersonalData & { id: string })[]>([]);
-    const [allViaticosData, setAllViaticosData] = useState<any[]>([]);
-    const [isDataLoading, setIsDataLoading] = useState(true);
-    const [isSearching, setIsSearching] = useState(false);
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    
-    const propAmbito = searchParams.get('ambito');
-    const propAplicaHotel = searchParams.get('aplicaHotel') === 'true';
-    const propAplicaAlimentacion = searchParams.get('aplicaAlimentacion') === 'true';
-    const propMunicipioDestino = searchParams.get('municipioDestino');
+  const [ambito, setAmbito] = useState(propAmbito);
+  const [aplicaHotel, setAplicaHotel] = useState(propAplicaHotel);
+  const [aplicaAlimentacion, setAplicaAlimentacion] = useState(propAplicaAlimentacion);
+  const [municipioDestino, setMunicipioDestino] = useState(propMunicipioDestino || null);
+  
+  const form = useForm<ViaticosData>({
+      resolver: zodResolver(ViaticosDataSchema),
+      defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
+      mode: 'onChange',
+  });
 
-    const [ambito, setAmbito] = useState(propAmbito || 'interregional');
-    const [aplicaHotel, setAplicaHotel] = useState(propAplicaHotel || false);
-    const [aplicaAlimentacion, setAplicaAlimentacion] = useState(propAplicaAlimentacion || false);
-    const [municipioDestino, setMunicipioDestino] = useState(propMunicipioDestino || null);
-    
-    const form = useForm<ViaticosData>({
-        resolver: zodResolver(ViaticosDataSchema),
-        defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
-    });
+  const { control, setValue, getValues, watch, handleSubmit, trigger } = form;
+  const { fields, append, remove } = useFieldArray({ control, name: "items" });
+  
+  const stepsFields: (keyof ViaticosData)[][] = [
+      ['nombreTrabajador', 'documentoIdentidad', 'cargo', 'dependencia', 'nombreSuperior', 'cargoSuperior', 'ciudadMunicipio', 'regional', 'descripcion'],
+      ['items'],
+      ['firmaSolicitanteNombre', 'firmaSolicitanteFirma', 'firmaAutorizaNombre', 'firmaAutorizaFirma']
+  ];
 
-    const { control, setValue, getValues, watch, handleSubmit, trigger } = form;
-    const { fields, append, remove } = useFieldArray({ control, name: "items" });
-    
-    const stepsFields: (keyof ViaticosData)[][] = [
-        ['nombreTrabajador', 'documentoIdentidad', 'cargo', 'dependencia', 'nombreSuperior', 'cargoSuperior', 'ciudadMunicipio', 'regional', 'descripcion'],
-        ['items'],
-        ['firmaSolicitanteNombre', 'firmaSolicitanteFirma', 'firmaAutorizaNombre', 'firmaAutorizaFirma']
-    ];
+  const nextStep = async () => {
+      const fieldsToValidate = stepsFields[step];
+      const isValid = await trigger(fieldsToValidate as any, { shouldFocus: true });
+      if (isValid) {
+          setStep((prev) => Math.min(prev + 1, 2));
+      }
+  };
+  const prevStep = () => setStep((prev) => Math.max(prev - 1, 0));
 
-    const nextStep = async () => {
-        const fieldsToValidate = stepsFields[step];
-        const isValid = await trigger(fieldsToValidate as any, { shouldFocus: true });
-        if (isValid) {
-            setStep((prev) => Math.min(prev + 1, 2));
-        }
-    };
-    const prevStep = () => setStep((prev) => Math.max(prev - 1, 0));
+  const allLocationsOptions = useMemo(() => {
+      if (allViaticosData.length === 0) return [];
+      const uniqueMunicipios = [...new Set(allViaticosData.filter(item => item && item.municipio).map(item => item.municipio.trim().toUpperCase()))].sort();
+      return uniqueMunicipios.map((m) => ({ label: m, value: m }));
+  }, [allViaticosData]);
 
-    const allLocationsOptions = useMemo(() => {
-        if (allViaticosData.length === 0) return [];
-        const uniqueMunicipios = [...new Set(allViaticosData.filter(item => item && item.municipio).map(item => item.municipio.trim().toUpperCase()))].sort();
-        return uniqueMunicipios.map((m) => ({ label: m, value: m }));
-    }, [allViaticosData]);
-
-    useEffect(() => {
-        async function loadInitialData() {
-            setIsDataLoading(true);
-            const [viaticosRates, personalData] = await Promise.all([getViaticosData(), getPlantaPersonal()]);
-            setAllViaticosData(viaticosRates);
-            setPlantaPersonal(personalData);
-            setIsDataLoading(false);
-        }
-        loadInitialData();
-    }, []);
-    
-     useEffect(() => {
-      if (isDataLoading) return;
-    
-      const setFormValuesFromProfile = async () => {
-        if (initialData) {
-          form.reset({ ...defaultFormValues, ...initialData });
-          return;
-        }
-    
-        const unsubscribe = onAuthStateChanged(auth, async (user) => {
-          if (user) {
-            const profile = await getUserProfile(user.uid);
-            if (profile) {
-              const effectiveOrigin = profile.location?.toUpperCase() || '';
-              
-              form.reset({
-                ...defaultFormValues,
-                nombreTrabajador: profile.displayName || '',
-                documentoIdentidad: profile.documentoIdentidad || '',
-                cargo: profile.cargo || '',
-                dependencia: profile.dependencia || '',
-                regional: profile.regional?.toUpperCase() || '',
-                nombreSuperior: profile.nombreSuperior || '',
-                cargoSuperior: profile.cargoSuperior || '',
-                ciudadMunicipio: profile.location?.toUpperCase() || '',
-                firmaSolicitanteNombre: profile.displayName || '',
-                items: [{
-                    ...defaultFormValues.items[0],
-                    origen: effectiveOrigin,
-                    destino: municipioDestino?.toUpperCase() || ''
-                }]
-              });
-            }
+  useEffect(() => {
+      async function loadInitialData() {
+          setIsDataLoading(true);
+          const [viaticosRates, personalData] = await Promise.all([getViaticosData(), getPlantaPersonal()]);
+          setAllViaticosData(viaticosRates);
+          setPlantaPersonal(personalData);
+          setIsDataLoading(false);
+      }
+      loadInitialData();
+  }, []);
+  
+   useEffect(() => {
+    if (isDataLoading) return;
+  
+    const setFormValuesFromProfile = async () => {
+      if (initialData) {
+        form.reset({ ...defaultFormValues, ...initialData });
+        return;
+      }
+  
+      const unsubscribe = onAuthStateChanged(auth, async (user) => {
+        if (user) {
+          const profile = await getUserProfile(user.uid);
+          if (profile) {
+            const effectiveOrigin = profile.location?.toUpperCase() || '';
+            
+            form.reset({
+              ...defaultFormValues,
+              nombreTrabajador: profile.displayName || '',
+              documentoIdentidad: profile.documentoIdentidad || '',
+              cargo: profile.cargo || '',
+              dependencia: profile.dependencia || '',
+              regional: profile.regional?.toUpperCase() || '',
+              nombreSuperior: profile.nombreSuperior || '',
+              cargoSuperior: profile.cargoSuperior || '',
+              ciudadMunicipio: profile.location?.toUpperCase() || '',
+              firmaSolicitanteNombre: profile.displayName || '',
+              items: [{
+                  ...defaultFormValues.items[0],
+                  origen: effectiveOrigin,
+                  destino: municipioDestino?.toUpperCase() || ''
+              }]
+            });
           }
-        });
-        return () => unsubscribe();
-      };
-    
-      setFormValuesFromProfile();
-    
-    }, [isDataLoading, initialData, form, municipioDestino]);
-    
-    const regionOptions = useMemo(() => regions.filter(r => r.slug !== 'general').flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ value: sub.name.toUpperCase(), label: sub.name })) : [{ value: region.name.toUpperCase(), label: region.name }]), []);
-    const superiorOptions = useMemo(() => plantaPersonal.map(p => ({ value: `${p.nombres || ''} ${p.apellidos || ''}`.trim(), label: `${p.nombres || ''} ${p.apellidos || ''}`.trim() })), [plantaPersonal]);
-    const superiorSeleccionado = watch('nombreSuperior');
-
-    useEffect(() => {
-        if (superiorSeleccionado) {
-            const lider = plantaPersonal.find(l => `${l.nombres} ${l.apellidos}`.trim() === superiorSeleccionado);
-            if (lider) {
-                setValue('cargoSuperior', lider.descripcion_cargo || '');
-                setValue('dependencia', lider.nombre_centro_costo || '');
-            }
         }
-    }, [superiorSeleccionado, setValue, plantaPersonal]);
-    
-    const handleSearchByCedula = async () => {
-        const cedula = getValues('documentoIdentidad');
-        if (!cedula?.trim()) { toast({ title: "Documento Vacío", description: "Por favor, ingrese un número de documento.", variant: "destructive" }); return; }
-        setIsSearching(true);
-        const result = await findUserByCedula(cedula);
-        setIsSearching(false);
-        if (result) {
-            setValue("nombreTrabajador", result.displayName || '', { shouldValidate: true });
-            setValue("cargo", result.cargo || '', { shouldValidate: true });
-            setValue("dependencia", result.dependencia || '', { shouldValidate: true });
-            setValue("regional", result.regional?.toUpperCase() || '', { shouldValidate: true });
-            setValue("ciudadMunicipio", result.location?.toUpperCase() || '', { shouldValidate: true });
-            if (fields.length > 0) setValue(`items.0.origen`, result.location?.toUpperCase() || '');
-            toast({ title: "Datos Encontrados", description: "La información del solicitante ha sido actualizada." });
-        } else { toast({ title: "No Encontrado", description: "No se encontró un registro con ese documento." }); }
+      });
+      return () => unsubscribe();
     };
-    
-    const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => { if (event.key === 'Enter') { event.preventDefault(); handleSearchByCedula(); } };
-    
-    const handleCalculateTotals = useCallback(() => {
-        const currentItems = getValues('items');
-        if (!currentItems || currentItems.length === 0) return;
+  
+    setFormValuesFromProfile();
+  
+  }, [isDataLoading, initialData, form, municipioDestino]);
+  
+  const regionOptions = useMemo(() => regions.filter(r => r.slug !== 'general').flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ value: sub.name.toUpperCase(), label: sub.name })) : [{ value: region.name.toUpperCase(), label: region.name }]), []);
+  const superiorOptions = useMemo(() => plantaPersonal.map(p => ({ value: `${p.nombres || ''} ${p.apellidos || ''}`.trim(), label: `${p.nombres || ''} ${p.apellidos || ''}`.trim() })), [plantaPersonal]);
+  const superiorSeleccionado = watch('nombreSuperior');
 
-        const updatedItems = currentItems.map(item => {
-            let newItem = { ...item };
-            const startDate = item.fechaSalida ? new Date(item.fechaSalida) : null;
-            const endDate = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
-            const nights = (startDate && endDate && isValid(startDate) && isValid(endDate)) ? differenceInCalendarDays(endDate, startDate) : 0;
-            const days = nights >= 0 ? nights + 1 : 0;
-            const rates = getViaticoRates(item.origen || '', item.destino || '');
+  useEffect(() => {
+      if (superiorSeleccionado) {
+          const lider = plantaPersonal.find(l => `${l.nombres} ${l.apellidos}`.trim() === superiorSeleccionado);
+          if (lider) {
+              setValue('cargoSuperior', lider.descripcion_cargo || '');
+              setValue('dependencia', lider.nombre_centro_costo || '');
+          }
+      }
+  }, [superiorSeleccionado, setValue, plantaPersonal]);
+  
+  const handleSearchByCedula = async () => {
+      const cedula = getValues('documentoIdentidad');
+      if (!cedula?.trim()) { toast({ title: "Documento Vacío", description: "Por favor, ingrese un número de documento.", variant: "destructive" }); return; }
+      setIsSearching(true);
+      const result = await findUserByCedula(cedula);
+      setIsSearching(false);
+      if (result) {
+          setValue("nombreTrabajador", result.displayName || '', { shouldValidate: true });
+          setValue("cargo", result.cargo || '', { shouldValidate: true });
+          setValue("dependencia", result.dependencia || '', { shouldValidate: true });
+          setValue("regional", result.regional?.toUpperCase() || '', { shouldValidate: true });
+          setValue("ciudadMunicipio", result.location?.toUpperCase() || '', { shouldValidate: true });
+          if (fields.length > 0) setValue(`items.0.origen`, result.location?.toUpperCase() || '');
+          toast({ title: "Datos Encontrados", description: "La información del solicitante ha sido actualizada." });
+      } else { toast({ title: "No Encontrado", description: "No se encontró un registro con ese documento." }); }
+  };
+  
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => { if (event.key === 'Enter') { event.preventDefault(); handleSearchByCedula(); } };
+  
+  const handleCalculateTotals = useCallback(() => {
+      const currentItems = getValues('items');
+      if (!currentItems || currentItems.length === 0) return;
 
-            newItem.transporteIntermunicipal = rates ? (rates[2] || 0) / 2 : 0;
+      const updatedItems = currentItems.map(item => {
+          let newItem = { ...item };
+          const startDate = item.fechaSalida ? new Date(item.fechaSalida) : null;
+          const endDate = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
+          const nights = (startDate && endDate && isValid(startDate) && isValid(endDate)) ? differenceInCalendarDays(endDate, startDate) : 0;
+          const days = nights >= 0 ? nights + 1 : 0;
+          const rates = getViaticoRates(item.origen || '', item.destino || '');
 
-            if (ambito === 'interregional') {
-                newItem.viaticoPernoctado = (aplicaHotel && nights > 0) ? 100000 * nights : 0;
-                newItem.alimentacion = aplicaAlimentacion ? 30000 * days : 0;
+          newItem.transporteIntermunicipal = rates ? (rates[2] || 0) : 0;
 
-                const urbanRateEntry = viaticosData.find(d => d.municipio.toUpperCase() === (item.destino || '').toUpperCase());
-                newItem.transporteUrbano = (urbanRateEntry as any)?.barranquilla?.[2] || 10000;
-                
-                newItem.viaticosSinPernotar = 0;
-            } else { // 'regional'
-                newItem.viaticoPernoctado = 0;
-                newItem.alimentacion = 0;
-                newItem.transporteUrbano = 0;
-                newItem.viaticosSinPernotar = rates ? rates[1] || 0 : 0;
-            }
-            return newItem;
+          if (ambito === 'interregional') {
+              newItem.viaticoPernoctado = (aplicaHotel && nights > 0) ? 100000 * nights : 0;
+              newItem.alimentacion = aplicaAlimentacion ? 30000 * days : 0;
+
+              const urbanRateEntry = viaticosData.find(d => d.municipio.toUpperCase() === (item.destino || '').toUpperCase());
+              newItem.transporteUrbano = (urbanRateEntry as any)?.barranquilla?.[2] || 10000;
+              
+              newItem.viaticosSinPernotar = 0;
+          } else { // 'regional'
+              newItem.viaticoPernoctado = 0;
+              newItem.alimentacion = 0;
+              newItem.transporteUrbano = 0;
+              newItem.viaticosSinPernotar = rates ? rates[1] || 0 : 0;
+          }
+          return newItem;
+      });
+      setValue('items', updatedItems, { shouldDirty: true });
+      toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
+  }, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion, ambito, allViaticosData]);
+
+
+
+  const handleAddTramo = () => {
+      const lastItem = fields.length > 0 ? getValues(`items.${fields.length - 1}`) : null;
+      const newStartDate = lastItem?.fechaRetorno ? new Date(lastItem.fechaRetorno) : new Date();
+      const newEndDate = addDays(newStartDate, 1);
+      const newOrigen = lastItem?.destino || '';
+      append({ fechaSalida: newStartDate, fechaRetorno: newEndDate, origen: newOrigen, destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernotar: 0, alimentacion: 0 });
+  };
+
+  const handleFinalSubmit = async (data: ViaticosData) => { 
+      if (readOnly) return;
+      setIsSubmitting(true);
+      const result = await saveViatico(data);
+      setIsSubmitting(false);
+
+      if (result.id) {
+        toast({
+          title: "Solicitud de Viático Creada",
+          description: `Tu solicitud ha sido registrada con el consecutivo: ${result.consecutivoPlaceholder}.`,
         });
-        setValue('items', updatedItems, { shouldDirty: true });
-        toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
-    }, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion, ambito, allViaticosData]);
+        router.push('/financiera/viaticos/historial');
+        if(onSuccess) onSuccess();
+      } else {
+        toast({
+          title: "Error al Guardar",
+          description: result.error || "No se pudo guardar la solicitud.",
+          variant: "destructive",
+        });
+      }
+  };
 
-
-
-    const handleAddTramo = () => {
-        const lastItem = fields.length > 0 ? getValues(`items.${fields.length - 1}`) : null;
-        const newStartDate = lastItem?.fechaRetorno ? new Date(lastItem.fechaRetorno) : new Date();
-        const newEndDate = addDays(newStartDate, 1);
-        const newOrigen = lastItem?.destino || '';
-        append({ fechaSalida: newStartDate, fechaRetorno: newEndDate, origen: newOrigen, destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernotar: 0, alimentacion: 0 });
-    };
-
-    const handleFinalSubmit = async (data: ViaticosData) => { 
-        if (readOnly) return;
-        setIsSubmitting(true);
-        const result = await saveViatico(data);
-        setIsSubmitting(false);
-
-        if (result.id) {
-          toast({
-            title: "Solicitud de Viático Creada",
-            description: `Tu solicitud ha sido registrada con el consecutivo: ${result.consecutivoPlaceholder}.`,
-          });
-          router.push('/financiera/viaticos/historial');
-          if(onSuccess) onSuccess();
-        } else {
-          toast({
-            title: "Error al Guardar",
-            description: result.error || "No se pudo guardar la solicitud.",
-            variant: "destructive",
-          });
-        }
-    };
-
-    if (isDataLoading) {
-      return <div className="flex items-center justify-center h-full"><Loader2 className="h-8 w-8 animate-spin" /></div>;
-    }
-
+  if (isDataLoading) {
+    return <div className="flex items-center justify-center h-full"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+  }
+  
     return (
         <FormProvider {...form}>
             <form onSubmit={handleSubmit(handleFinalSubmit)} className="flex flex-col h-full">
-                 <DialogHeader className="bg-primary text-primary-foreground p-4 rounded-t-lg">
+                <DialogHeader className="p-4 border-b">
                     <DialogTitle>Nueva Solicitud de Viáticos</DialogTitle>
-                    <DialogDescription className="text-primary-foreground/80">Sigue los pasos para completar tu solicitud.</DialogDescription>
+                    <DialogDescription>Sigue los pasos para completar tu solicitud.</DialogDescription>
                 </DialogHeader>
                 
-                <div className="p-4"><Progress value={(step + 1) / 3 * 100} className="w-full h-2" /></div>
+                 <div className="p-4"><Progress value={(step + 1) / 3 * 100} className="w-full h-2" /></div>
 
                 <ScrollArea className="flex-grow">
                     <div className="p-6 space-y-6">
                         {step === 0 && (
-                          <Card>
-                              <CardHeader>
-                                  <CardTitle>Paso 1: Información General y del Solicitante</CardTitle>
-                              </CardHeader>
-                              <CardContent className="pt-4">
-                                <div className="space-y-4">
-                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
-                                        <FormField control={control} name="fecha" render={({ field }) => (
-                                            <FormItem className="flex flex-col"><FormLabel>Fecha Solicitud</FormLabel>
-                                                <DatePicker date={field.value ? new Date(field.value) : undefined} setDate={field.onChange} disabled={readOnly} />
-                                            <FormMessage /></FormItem>
-                                        )} />
+                            <Card>
+                                <CardHeader><CardTitle>Paso 1: Información General</CardTitle></CardHeader>
+                                <CardContent className="space-y-4">
+                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                                        <FormField control={control} name="fecha" render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel>Fecha Solicitud</FormLabel><DatePicker date={field.value ? new Date(field.value) : undefined} setDate={field.onChange} disabled={readOnly} /><FormMessage /></FormItem> )} />
                                         <FormField control={control} name="nombreTrabajador" render={({ field }) => (<FormItem><FormLabel>Nombre del trabajador</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} />
-                                        <FormField control={control} name="documentoIdentidad" render={({ field }) => (
-                                            <FormItem><FormLabel>Documento</FormLabel><div className="flex gap-2"><FormControl><Input {...field} onKeyDown={handleKeyDown} disabled={readOnly} /></FormControl><Button type="button" onClick={handleSearchByCedula} disabled={isSearching || readOnly} size="icon"><Search className="h-4 w-4" /></Button></div><FormMessage /></FormItem>
-                                        )}/>
+                                        <FormField control={control} name="documentoIdentidad" render={({ field }) => (<FormItem><FormLabel>Documento</FormLabel><div className="flex gap-2"><FormControl><Input {...field} onKeyDown={handleKeyDown} disabled={readOnly} /></FormControl><Button type="button" onClick={handleSearchByCedula} disabled={isSearching || readOnly} size="icon"><Search className="h-4 w-4" /></Button></div><FormMessage /></FormItem> )}/>
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                                         <FormField control={control} name="cargo" render={({ field }) => (<FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} />
-                                        <FormField control={control} name="regional" render={({ field }) => (
-                                            <FormItem><FormLabel>Regional</FormLabel>
-                                            <Select onValueChange={field.onChange} value={field.value?.toUpperCase()} disabled={readOnly}>
-                                                <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
-                                                <SelectContent><ScrollArea className="h-[200px]">{regionOptions.map(option => (<SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}</ScrollArea></SelectContent>
-                                            </Select>
-                                            <FormMessage /></FormItem>
-                                        )} />
+                                        <FormField control={control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Select onValueChange={field.onChange} value={field.value?.toUpperCase()} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent><ScrollArea className="h-[200px]">{regionOptions.map(option => (<SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}</ScrollArea></SelectContent></Select><FormMessage /></FormItem> )} />
                                         <FormField control={control} name="ciudadMunicipio" render={({ field }) => (<FormItem><FormLabel>Ciudad/Municipio Base</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} />
                                         <FormField control={control} name="dependencia" render={({ field }) => (<FormItem><FormLabel>Dependencia/área</FormLabel><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <FormField control={control} name="nombreSuperior" render={({ field }) => (
-                                            <FormItem><FormLabel>Nombre superior inmediato</FormLabel>
-                                            <Combobox options={superiorOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar líder..." disabled={readOnly} />
-                                            <FormMessage /></FormItem>
-                                        )} />
+                                        <FormField control={control} name="nombreSuperior" render={({ field }) => ( <FormItem><FormLabel>Nombre superior inmediato</FormLabel><Combobox options={superiorOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar líder..." disabled={readOnly} /><FormMessage /></FormItem> )} />
                                         <FormField control={control} name="cargoSuperior" render={({ field }) => (<FormItem><FormLabel>Cargo del Superior</FormLabel><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
                                     </div>
-                                    <FormField control={control} name="descripcion" render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Descripción de la Actividad</FormLabel>
-                                            <Select onValueChange={field.onChange} value={field.value} disabled={readOnly}>
-                                                <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar una descripción..." /></SelectTrigger></FormControl>
-                                                <SelectContent><ScrollArea className="h-[200px]">{viaticoDescriptionOptions.map(option => (<SelectItem key={option.label} value={option.value}>{option.label}</SelectItem>))}</ScrollArea></SelectContent>
-                                            </Select>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )} />
-                                </div>
-                              </CardContent>
-                          </Card>
+                                    <FormField control={control} name="descripcion" render={({ field }) => ( <FormItem><FormLabel>Descripción de la Actividad</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar una descripción..." /></SelectTrigger></FormControl><SelectContent><ScrollArea className="h-[200px]">{viaticoDescriptionOptions.map(option => (<SelectItem key={option.label} value={option.value}>{option.label}</SelectItem>))}</ScrollArea></SelectContent></Select><FormMessage /></FormItem> )} />
+                                </CardContent>
+                            </Card>
                         )}
                         {step === 1 && (
                             <Card>
-                                <CardHeader>
-                                    <CardTitle>Paso 2: Itinerario y Costos</CardTitle>
-                                </CardHeader>
+                                <CardHeader><CardTitle>Paso 2: Itinerario y Costos</CardTitle></CardHeader>
                                 <CardContent>
                                     <Accordion type="multiple" className="w-full space-y-4">
                                         {fields.map((field, index) => <ItineraryItem key={field.id} index={index} remove={remove} readOnly={!!readOnly} allLocationsOptions={allLocationsOptions}/>)}
@@ -520,43 +482,30 @@ export function ViaticosForm({
                         )}
                         {step === 2 && (
                             <Card>
-                                <CardHeader><CardTitle>Paso 3: Firmas de Conformidad</CardTitle></CardHeader>
-                                <CardContent className="pt-4 grid grid-cols-1 md:grid-cols-2 gap-6">
-                                   <SignatureField
-                                        label="Firma Solicitante:"
-                                        nameField={form.register('firmaSolicitanteNombre')}
-                                        ccField={null}
-                                        signatureFieldName="firmaSolicitanteFirma"
-                                        isReadOnly={readOnly}
-                                        initialSignature={initialData?.firmaSolicitanteFirma}
-                                    />
-                                    <SignatureField
-                                        label="Firma de quien Autoriza:"
-                                        nameField={form.register('firmaAutorizaNombre')}
-                                        ccField={null}
-                                        signatureFieldName="firmaAutorizaFirma"
-                                        isReadOnly={readOnly}
-                                        initialSignature={initialData?.firmaAutorizaFirma}
-                                    />
+                                <CardHeader><CardTitle>Paso 3: Firmas</CardTitle></CardHeader>
+                                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <SignatureField label="Firma Solicitante:" nameField={control.register('firmaSolicitanteNombre')} ccField={null} signatureFieldName="firmaSolicitanteFirma" isReadOnly={readOnly} initialSignature={initialData?.firmaSolicitanteFirma}/>
+                                    <SignatureField label="Firma de quien Autoriza:" nameField={control.register('firmaAutorizaNombre')} ccField={null} signatureFieldName="firmaAutorizaFirma" isReadOnly={readOnly} initialSignature={initialData?.firmaAutorizaFirma}/>
                                 </CardContent>
                             </Card>
                         )}
                     </div>
                 </ScrollArea>
-                 <DialogFooter className="p-6 border-t flex justify-between">
+                <DialogFooter className="p-6 border-t flex justify-between">
                     <Button type="button" variant="outline" onClick={prevStep} disabled={step === 0}>
                         <ArrowLeft className="mr-2 h-4 w-4"/>
-                        Regresar
+                        Anterior
                     </Button>
                     {step < 2 ? (
                         <Button type="button" onClick={nextStep}>
                             Siguiente <ArrowRight className="ml-2 h-4 w-4"/>
                         </Button>
                     ) : (
-                       <Button size="lg" type="submit" disabled={isSubmitting}>{isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}Guardar</Button>
+                       <Button size="lg" type="submit" disabled={isSubmitting || readOnly}>{isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}Guardar Solicitud</Button>
                     )}
                 </DialogFooter>
             </form>
         </FormProvider>
     );
 }
+```
