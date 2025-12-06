@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from "@/hooks/use-toast";
 import { saveInventarioEquipo, updateInventarioEquipo, getInventarioEquipos as fetchInventarioEquipos } from '@/lib/actions/inventory';
-import { Loader2, Save, PlusCircle, Trash2, ArrowLeft, ArrowRight, Edit, Settings } from 'lucide-react';
+import { Loader2, Save, PlusCircle, Trash2, ArrowLeft, ArrowRight, Edit, Settings, Pencil } from 'lucide-react';
 import { regions } from '@/lib/regional-data';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Card, CardHeader, CardTitle, CardContent } from './ui/card';
@@ -294,14 +294,62 @@ const Step1 = ({ form, readOnly }: { form: any, readOnly: boolean }) => {
     const [tiposDeEquipo, setTiposDeEquipo] = useState<string[]>([]);
     const [isCatalogManagerOpen, setIsCatalogManagerOpen] = useState(false);
 
-    const { control, watch, setValue } = form;
+    useEffect(() => {
+        async function fetchModelsAndTypes() {
+            if (readOnly) return;
+            try {
+                const equipos = await fetchInventarioEquipos();
+                const groupedModels: ModelsByBrandByType = {};
+                const typesSet = new Set<string>();
+
+                 equipos.forEach(equipo => {
+                    const processDevice = (tipo?: string, marca?: string, modelo?: string) => {
+                        if (!tipo || !marca || !modelo) return;
+
+                        const tipoKey = tipo.trim().toUpperCase();
+                        const marcaKey = marca.trim().toUpperCase();
+                        const modeloValue = modelo.trim().toUpperCase();
+
+                        typesSet.add(tipoKey);
+
+                        if (!groupedModels[tipoKey]) groupedModels[tipoKey] = {};
+                        if (!groupedModels[tipoKey][marcaKey]) groupedModels[tipoKey][marcaKey] = [];
+                        
+                        if (!groupedModels[tipoKey][marcaKey].includes(modeloValue)) {
+                            groupedModels[tipoKey][marcaKey].push(modeloValue);
+                        }
+                    };
+
+                    processDevice(equipo.tipo, equipo.marca, equipo.modelo);
+                    (equipo.dispositivosAdicionales || []).forEach(d => processDevice(d.tipo, d.marca, d.modelo));
+                });
+                
+                 for (const tipo in groupedModels) {
+                    for (const marca in groupedModels[tipo]) {
+                        groupedModels[tipo][marca].sort();
+                    }
+                }
+
+                setModelsByBrand(groupedModels);
+                setTiposDeEquipo(Array.from(typesSet).sort());
+
+            } catch (error) {
+                console.error("Failed to fetch inventory data for catalog:", error);
+                toast({ title: "Error", description: "No se pudieron cargar los datos del catálogo de inventario.", variant: "destructive" });
+            }
+        }
+        fetchModelsAndTypes();
+    }, [readOnly, toast]);
+
 
     const handleSaveCatalog = (newTipos: string[], newModels: ModelsByBrandByType) => {
         setTiposDeEquipo(newTipos);
         setModelsByBrand(newModels);
-        toast({ title: 'Catálogo Actualizado', description: 'Los cambios se han guardado temporalmente.' });
+        toast({ title: 'Catálogo Actualizado', description: 'Los cambios se han guardado temporalmente.'});
         setIsCatalogManagerOpen(false);
     };
+
+    const { control, watch, setValue } = form;
 
     const tipoEquipo = watch(`tipo`)?.toUpperCase() || '';
     const marcaEquipo = watch(`marca`)?.toUpperCase() || '';
