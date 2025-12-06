@@ -28,7 +28,7 @@ import { MantenimientoPreview } from './acta/mantenimiento-preview';
 import { regionalData } from '@/lib/nomenclatura-data';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { Progress } from './ui/progress';
-import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
+import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from './ui/dialog';
 import { ScrollArea } from './ui/scroll-area';
 
 interface ActaFormProps {
@@ -503,7 +503,7 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
 
                 replace(equiposACargar as any);
 
-                toast({ title: "Datos de Inventario Encontrados", description: `Se cargaron los datos para ${inventarioItem.usuarioAsignado}.` });
+                 toast({ title: "Datos de Inventario Encontrados", description: `Se cargaron los datos para ${inventarioItem.usuarioAsignado}.` });
             } else {
                 toast({ title: "No se encontraron datos", description: "No se encontró ningún registro previo con esa cédula.", variant: "default" });
             }
