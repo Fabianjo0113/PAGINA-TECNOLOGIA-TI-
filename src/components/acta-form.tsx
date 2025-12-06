@@ -199,24 +199,24 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
 };
 
 const Step2 = ({ form }: { form: UseFormReturn<ActaData> }) => (
-  <Card>
-    <CardHeader><CardTitle>Paso 2: Checklists de Tareas</CardTitle></CardHeader>
-    <CardContent>
-      <Tabs defaultValue="hardware">
-        <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 h-auto">
-            <TabsTrigger value="hardware">Hardware/Software</TabsTrigger>
-            <TabsTrigger value="conectividad">Conectividad</TabsTrigger>
-            <TabsTrigger value="capacitacion">Capacitación</TabsTrigger>
-            <TabsTrigger value="evidencias">Evidencias</TabsTrigger>
-        </TabsList>
-        <TabsContent value="hardware" className="mt-4"><TaskTableComponent tasks={hardwareSoftwareTasksList} form={form} fieldNamePrefix="hardwareSoftwareTasks" /></TabsContent>
-        <TabsContent value="conectividad" className="mt-4"><TaskTableComponent tasks={conectividadTasksList} form={form} fieldNamePrefix="conectividadTasks" /></TabsContent>
-        <TabsContent value="capacitacion" className="mt-4"><TaskTableComponent tasks={capacitacionTasksList} form={form} fieldNamePrefix="capacitacionTasks" /></TabsContent>
-        <TabsContent value="evidencias" className="mt-4"><TaskTableComponent tasks={evidenciasTasksList} form={form} fieldNamePrefix="evidenciasTasks" /></TabsContent>
-      </Tabs>
-    </CardContent>
-  </Card>
-);
+    <Card>
+      <CardHeader><CardTitle>Paso 2: Checklists de Tareas</CardTitle></CardHeader>
+      <CardContent>
+        <Tabs defaultValue="hardware">
+          <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 h-auto">
+              <TabsTrigger value="hardware">Hardware/Software</TabsTrigger>
+              <TabsTrigger value="conectividad">Conectividad</TabsTrigger>
+              <TabsTrigger value="capacitacion">Capacitación</TabsTrigger>
+              <TabsTrigger value="evidencias">Evidencias</TabsTrigger>
+          </TabsList>
+          <TabsContent value="hardware" className="mt-4"><TaskTableComponent tasks={hardwareSoftwareTasksList} form={form} fieldNamePrefix="hardwareSoftwareTasks" /></TabsContent>
+          <TabsContent value="conectividad" className="mt-4"><TaskTableComponent tasks={conectividadTasksList} form={form} fieldNamePrefix="conectividadTasks" /></TabsContent>
+          <TabsContent value="capacitacion" className="mt-4"><TaskTableComponent tasks={capacitacionTasksList} form={form} fieldNamePrefix="capacitacionTasks" /></TabsContent>
+          <TabsContent value="evidencias" className="mt-4"><TaskTableComponent tasks={evidenciasTasksList} form={form} fieldNamePrefix="evidenciasTasks" /></TabsContent>
+        </Tabs>
+      </CardContent>
+    </Card>
+  );
 
 const Step3 = () => {
     const { control } = useFormContext<ActaData>();
@@ -236,16 +236,16 @@ const Step3 = () => {
                         nameField={control.register('firmaRecibiNombre')}
                         ccField={null}
                         signatureFieldName="firmaRecibiFirma"
+                        control={control}
                         isReadOnly={false}
-                        initialSignature={control.getValues('firmaRecibiFirma')}
                     />
                     <SignatureField
                         label="Entregué a conformidad:"
                         nameField={control.register('firmaEntregaNombre')}
                         ccField={null}
                         signatureFieldName="firmaEntregaFirma"
+                        control={control}
                         isReadOnly={false}
-                        initialSignature={control.getValues('firmaEntregaFirma')}
                     />
                 </CardContent>
             </Card>

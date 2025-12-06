@@ -182,8 +182,8 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
               <AccordionItem value="item-4">
                   <AccordionTrigger className="text-lg font-semibold bg-muted px-4 rounded-t-lg">Firmas de Conformidad</AccordionTrigger>
                   <AccordionContent className="p-4 border border-t-0 rounded-b-lg grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <SignatureField label="Entregado por:" nameFieldName="entregadoPorNombre" ccFieldName="entregadoPorFirma" signatureFieldName="entregadoPorFirma" isReadOnly={readOnly} initialSignature={initialData?.entregadoPorFirma} />
-                      <SignatureField label="Recibido a conformidad por:" nameFieldName="recibidoPorNombre" ccFieldName="recibidoPorFirma" signatureFieldName="recibidoPorFirma" isReadOnly={readOnly} initialSignature={initialData?.recibidoPorFirma} />
+                      <SignatureField label="Entregado por:" nameFieldName="entregadoPorNombre" ccField={null} signatureFieldName="entregadoPorFirma" isReadOnly={readOnly} initialSignature={initialData?.entregadoPorFirma} control={form.control}/>
+                      <SignatureField label="Recibido a conformidad por:" nameFieldName="recibidoPorNombre" ccField={null} signatureFieldName="recibidoPorFirma" isReadOnly={readOnly} initialSignature={initialData?.recibidoPorFirma} control={form.control}/>
                   </AccordionContent>
               </AccordionItem>
           </Accordion>

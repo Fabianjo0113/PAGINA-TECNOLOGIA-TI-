@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useRef, useState, useEffect } from 'react';
-import { useFormContext, type UseFormRegisterReturn } from 'react-hook-form';
+import { useFormContext, type UseFormRegisterReturn, type Control } from 'react-hook-form';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,6 +21,7 @@ interface SignatureFieldProps {
   isReadOnly?: boolean;
   initialSignature?: string | null;
   isRequired?: boolean;
+  control: Control<any>; // Add control prop
 }
 
 export function SignatureField({
@@ -31,9 +32,9 @@ export function SignatureField({
   isReadOnly = false,
   initialSignature = null,
   isRequired = false,
+  control, // Destructure control
 }: SignatureFieldProps) {
-  const formContext = useFormContext();
-  const { control, setValue, watch, formState: { errors } } = formContext || {};
+  const { setValue, watch, formState: { errors } } = useFormContext() || {};
 
   const signatureCanvasRef = useRef<SignatureCanvasRef>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
