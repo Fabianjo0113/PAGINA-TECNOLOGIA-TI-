@@ -201,10 +201,10 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
                 <DialogTitle>Gestionar Catálogo de Equipos</DialogTitle>
                 <DialogDescription>Añade, edita o elimina tipos, marcas y modelos de equipos.</DialogDescription>
             </DialogHeader>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 py-4 h-[60vh]">
-                {/* Tipos de Equipo Column */}
+            <div className="grid grid-cols-3 gap-4 py-4 h-[60vh]">
+                
                 <div className="flex flex-col border rounded-lg h-full">
-                    <h3 className="font-semibold text-center p-2 border-b bg-muted">Tipos de Equipo</h3>
+                    <h3 className="font-semibold text-center p-2 border-b bg-muted text-sm">Tipos de Equipo</h3>
                     <div className="p-2 border-b">
                         <div className="flex gap-1">
                             <Input value={newTipo} onChange={e => setNewTipo(e.target.value)} placeholder="Nuevo tipo..." className="h-8" />
@@ -212,25 +212,27 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
                         </div>
                     </div>
                     <ScrollArea className="flex-grow">
-                        {localTipos.map((tipo) => (
-                            <div key={tipo} className={cn("flex items-center justify-between p-2 rounded-md cursor-pointer", selectedTipo === tipo ? "bg-primary/10" : "hover:bg-muted/50")} onClick={() => { setSelectedTipo(tipo); setSelectedMarca(null);}}>
-                                {editingItem?.type === 'tipo' && editingItem.value === tipo ? (
-                                    <Input value={editText} onChange={(e) => setEditText(e.target.value)} onKeyDown={handleInputKeyDown} onBlur={handleSaveEdit} autoFocus className="h-7"/>
-                                ) : (
-                                    <span className="text-sm">{tipo}</span>
-                                )}
-                                <div className="flex items-center">
-                                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => { e.stopPropagation(); handleEditClick('tipo', tipo)}}><Pencil className="h-3 w-3"/></Button>
-                                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => {e.stopPropagation(); handleRemove('tipo', tipo)}}><Trash2 className="h-3 w-3 text-destructive"/></Button>
+                        <div className="p-1">
+                            {localTipos.map((tipo) => (
+                                <div key={tipo} className={cn("flex items-center justify-between p-2 rounded-md cursor-pointer", selectedTipo === tipo ? "bg-primary/10" : "hover:bg-muted/50")} onClick={() => { setSelectedTipo(tipo); setSelectedMarca(null);}}>
+                                    {editingItem?.type === 'tipo' && editingItem.value === tipo ? (
+                                        <Input value={editText} onChange={(e) => setEditText(e.target.value)} onKeyDown={handleInputKeyDown} onBlur={handleSaveEdit} autoFocus className="h-7"/>
+                                    ) : (
+                                        <span className="text-sm">{tipo}</span>
+                                    )}
+                                    <div className="flex items-center">
+                                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => { e.stopPropagation(); handleEditClick('tipo', tipo)}}><Pencil className="h-3 w-3"/></Button>
+                                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => {e.stopPropagation(); handleRemove('tipo', tipo)}}><Trash2 className="h-3 w-3 text-destructive"/></Button>
+                                    </div>
                                 </div>
-                            </div>
-                        ))}
+                            ))}
+                        </div>
                     </ScrollArea>
                 </div>
                 
-                {/* Marcas Column */}
+                
                 <div className="flex flex-col border rounded-lg h-full">
-                     <h3 className="font-semibold text-center p-2 border-b bg-muted">Marcas ({selectedTipo || 'N/A'})</h3>
+                     <h3 className="font-semibold text-center p-2 border-b bg-muted text-sm">Marcas ({selectedTipo || 'N/A'})</h3>
                      <div className="p-2 border-b">
                         {selectedTipo && (
                             <div className="flex gap-1">
@@ -240,25 +242,27 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
                         )}
                      </div>
                      <ScrollArea className="flex-grow">
-                        {selectedTipo && Object.keys(localModels[selectedTipo] || {}).map((marca) => (
-                             <div key={marca} className={cn("flex items-center justify-between p-2 rounded-md cursor-pointer", selectedMarca === marca ? "bg-primary/10" : "hover:bg-muted/50")} onClick={() => setSelectedMarca(marca)}>
-                                {editingItem?.type === 'marca' && editingItem.value === marca ? (
-                                    <Input value={editText} onChange={(e) => setEditText(e.target.value)} onKeyDown={handleInputKeyDown} onBlur={handleSaveEdit} autoFocus className="h-7"/>
-                                ) : (
-                                    <span className="text-sm">{marca}</span>
-                                )}
-                                <div className="flex items-center">
-                                     <Button variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => { e.stopPropagation(); handleEditClick('marca', marca)}}><Pencil className="h-3 w-3"/></Button>
-                                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => {e.stopPropagation(); handleRemove('marca', marca)}}><Trash2 className="h-3 w-3 text-destructive"/></Button>
+                        <div className="p-1">
+                            {selectedTipo && Object.keys(localModels[selectedTipo] || {}).map((marca) => (
+                                <div key={marca} className={cn("flex items-center justify-between p-2 rounded-md cursor-pointer", selectedMarca === marca ? "bg-primary/10" : "hover:bg-muted/50")} onClick={() => setSelectedMarca(marca)}>
+                                    {editingItem?.type === 'marca' && editingItem.value === marca ? (
+                                        <Input value={editText} onChange={(e) => setEditText(e.target.value)} onKeyDown={handleInputKeyDown} onBlur={handleSaveEdit} autoFocus className="h-7"/>
+                                    ) : (
+                                        <span className="text-sm">{marca}</span>
+                                    )}
+                                    <div className="flex items-center">
+                                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => { e.stopPropagation(); handleEditClick('marca', marca)}}><Pencil className="h-3 w-3"/></Button>
+                                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => {e.stopPropagation(); handleRemove('marca', marca)}}><Trash2 className="h-3 w-3 text-destructive"/></Button>
+                                    </div>
                                 </div>
-                            </div>
-                        ))}
+                            ))}
+                        </div>
                      </ScrollArea>
                 </div>
                 
-                {/* Modelos Column */}
+                
                  <div className="flex flex-col border rounded-lg h-full">
-                     <h3 className="font-semibold text-center p-2 border-b bg-muted">Modelos ({selectedMarca || 'N/A'})</h3>
+                     <h3 className="font-semibold text-center p-2 border-b bg-muted text-sm">Modelos ({selectedMarca || 'N/A'})</h3>
                      <div className="p-2 border-b">
                         {selectedTipo && selectedMarca && (
                             <div className="flex gap-1">
@@ -268,24 +272,26 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
                         )}
                      </div>
                      <ScrollArea className="flex-grow">
-                        {selectedTipo && selectedMarca && (localModels[selectedTipo]?.[selectedMarca] || []).map((modelo) => (
-                             <div key={modelo} className="flex items-center justify-between p-2 hover:bg-muted/50 rounded-md">
-                                {editingItem?.type === 'modelo' && editingItem.value === modelo ? (
-                                    <Input value={editText} onChange={(e) => setEditText(e.target.value)} onKeyDown={handleInputKeyDown} onBlur={handleSaveEdit} autoFocus className="h-7"/>
-                                ) : (
-                                    <span className="text-sm">{modelo}</span>
-                                )}
-                                <div className="flex items-center">
-                                     <Button variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => { e.stopPropagation(); handleEditClick('modelo', modelo)}}><Pencil className="h-3 w-3"/></Button>
-                                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => {e.stopPropagation(); handleRemove('modelo', modelo)}}><Trash2 className="h-3 w-3 text-destructive"/></Button>
+                        <div className="p-1">
+                            {selectedTipo && selectedMarca && (localModels[selectedTipo]?.[selectedMarca] || []).map((modelo) => (
+                                <div key={modelo} className="flex items-center justify-between p-2 hover:bg-muted/50 rounded-md">
+                                    {editingItem?.type === 'modelo' && editingItem.value === modelo ? (
+                                        <Input value={editText} onChange={(e) => setEditText(e.target.value)} onKeyDown={handleInputKeyDown} onBlur={handleSaveEdit} autoFocus className="h-7"/>
+                                    ) : (
+                                        <span className="text-sm">{modelo}</span>
+                                    )}
+                                    <div className="flex items-center">
+                                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => { e.stopPropagation(); handleEditClick('modelo', modelo)}}><Pencil className="h-3 w-3"/></Button>
+                                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => {e.stopPropagation(); handleRemove('modelo', modelo)}}><Trash2 className="h-3 w-3 text-destructive"/></Button>
+                                    </div>
                                 </div>
-                            </div>
-                        ))}
+                            ))}
+                        </div>
                      </ScrollArea>
                 </div>
             </div>
             <DialogFooter>
-                <DialogClose asChild><Button type="button" variant="outline">Cerrar</Button></DialogClose>
+                <DialogClose asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose>
                 <Button type="button" onClick={handleSave}>Guardar Catálogo</Button>
             </DialogFooter>
         </>
@@ -293,11 +299,17 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
 };
 
 
-const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, modelsByBrand, setModelsByBrand, tiposDeEquipo, setTiposDeEquipo }: { form: UseFormReturn<ActaData>, handleSearchByCedula: () => void, handleSearchBySerial: (index: number) => void, isSearching: boolean, modelsByBrand: ModelsByBrandByType, setModelsByBrand: React.Dispatch<React.SetStateAction<ModelsByBrandByType>>, tiposDeEquipo: string[], setTiposDeEquipo: React.Dispatch<React.SetStateAction<string[]>> }) => {
-    const { control, watch, setValue, getValues } = form;
+const Step1 = ({ form, initialData, handleSearchByCedula, handleSearchBySerial, isSearching, modelsByBrand, setModelsByBrand, tiposDeEquipo, setTiposDeEquipo }: { form: UseFormReturn<ActaData>, initialData: Partial<ActaData> | null, handleSearchByCedula: () => void, handleSearchBySerial: (index: number) => void, isSearching: boolean, modelsByBrand: ModelsByBrandByType, setModelsByBrand: React.Dispatch<React.SetStateAction<ModelsByBrandByType>>, tiposDeEquipo: string[], setTiposDeEquipo: React.Dispatch<React.SetStateAction<string[]>> }) => {
+    const { control, watch, setValue, getValues, reset } = form;
     const { fields, append, remove } = useFieldArray({ control, name: "equipos" });
     const [isCatalogManagerOpen, setIsCatalogManagerOpen] = useState(false);
     const { toast } = useToast();
+    
+    useEffect(() => {
+      if (initialData) {
+        reset(initialData as ActaData);
+      }
+    }, [initialData, reset]);
     
     const municipioOptions = useMemo(() => {
         const uniqueMunicipios = [...new Set(regionalData.map(item => item.municipio.trim()))];
@@ -351,12 +363,14 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                             <DialogTrigger asChild>
                                 <Button type="button" variant="outline"><Settings className="mr-2 h-4 w-4"/>Gestionar Catálogo</Button>
                             </DialogTrigger>
-                            <CatalogManager 
-                                tiposDeEquipo={tiposDeEquipo} 
-                                modelsByBrand={modelsByBrand} 
-                                onSave={handleSaveCatalog}
-                                onCancel={() => setIsCatalogManagerOpen(false)}
-                            />
+                            <DialogContent className="max-w-4xl">
+                                <CatalogManager 
+                                    tiposDeEquipo={tiposDeEquipo} 
+                                    modelsByBrand={modelsByBrand} 
+                                    onSave={handleSaveCatalog}
+                                    onCancel={() => setIsCatalogManagerOpen(false)}
+                                />
+                            </DialogContent>
                         </Dialog>
                         <Button type="button" onClick={() => append({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })}><PlusCircle className="mr-2 h-4 w-4" /> Agregar Equipo</Button>
                     </div>
@@ -769,7 +783,7 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
         <Progress value={(step + 1) / 3 * 100} className="w-full h-2" />
 
         <div className="mt-6">
-          {step === 0 && <Step1 form={form} handleSearchByCedula={handleSearchByCedula} handleSearchBySerial={handleSearchBySerial} isSearching={isSearching} modelsByBrand={modelsByBrand} setModelsByBrand={setModelsByBrand} tiposDeEquipo={tiposDeEquipo} setTiposDeEquipo={setTiposDeEquipo} />}
+          {step === 0 && <Step1 form={form} initialData={initialData} handleSearchByCedula={handleSearchByCedula} handleSearchBySerial={handleSearchBySerial} isSearching={isSearching} modelsByBrand={modelsByBrand} setModelsByBrand={setModelsByBrand} tiposDeEquipo={tiposDeEquipo} setTiposDeEquipo={setTiposDeEquipo} />}
           {step === 1 && <Step2 form={form} readOnly={readOnly} />}
           {step === 2 && <Step3 readOnly={readOnly} control={form.control} />}
         </div>
@@ -803,3 +817,5 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
     </FormProvider>
   );
 }
+
+    
