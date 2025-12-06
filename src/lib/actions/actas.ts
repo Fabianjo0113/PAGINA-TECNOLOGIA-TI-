@@ -351,9 +351,6 @@ export async function findActas(searchTerm: string): Promise<(ActaData & { id: s
         const cedulaQuery = query(actasCollection, where('cedula', '==', trimmedSearchTerm));
         const serialQuery = query(actasCollection, where('serials', 'array-contains', lowercasedSearchTerm));
         
-        // This query is broad and might be slow or inefficient on large datasets without proper indexing.
-        // Firestore does not support case-insensitive queries or partial string matches ('LIKE') natively.
-        // This approach fetches ALL documents if specific queries fail, which is not scalable.
         const nombreUsuarioQuery = query(actasCollection, where('nombreUsuario', '>=', trimmedSearchTerm), where('nombreUsuario', '<=', trimmedSearchTerm + '\uf8ff'));
 
 

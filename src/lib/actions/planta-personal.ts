@@ -44,6 +44,25 @@ export async function findPersonalByEmail(email: string): Promise<(PlantaPersona
     }
 }
 
+export async function findPersonalByCedula(cedula: string): Promise<(PlantaPersonalData & { id: string }) | null> {
+    if (!cedula || !cedula.trim()) return null;
+    try {
+        const q = query(collection(db, 'planta-personal'), where('identificacion', '==', cedula.trim()), limit(1));
+        const querySnapshot = await getDocs(q);
+        if (querySnapshot.empty) return null;
+        const docSnap = querySnapshot.docs[0];
+        const data = docSnap.data();
+        return {
+            id: docSnap.id,
+            ...data,
+        } as PlantaPersonalData & { id: string };
+    } catch (error) {
+        console.error("Error finding personal by cedula:", error);
+        return null;
+    }
+}
+
+
 export async function savePlantaPersonal(data: PlantaPersonalData): Promise<{ id?: string, error?: string, issues?: ZodIssue[] }> {
     const validation = PlantaPersonalSchema.safeParse(data);
     if (!validation.success) {
