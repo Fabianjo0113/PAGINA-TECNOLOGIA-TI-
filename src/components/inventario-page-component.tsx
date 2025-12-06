@@ -11,7 +11,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, Map, CalendarPlus, ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
-import { format, eachDayOfInterval, isSameDay, getDay, getMonth, getYear, startOfMonth, endOfMonth, addDays, startOfWeek, endOfWeek, addMonths, subMonths } from 'date-fns';
+import { format, eachDayOfInterval, isSameDay, getDay, getMonth, getYear, startOfMonth, endOfMonth, addDays, startOfWeek, endOfWeek, addMonths, subMonths, isSameMonth } from 'date-fns';
 import { es } from 'date-fns/locale';
 import {
   AlertDialog,
@@ -61,6 +61,8 @@ import {
 import { DataTableColumnHeader } from './data-table-column-header';
 import { DataTableViewOptions } from './data-table-view-options';
 import { equipoMarcas, equipoTipos } from '../lib/schema';
+import BarcodeScanner from "@/components/barcode-scanner";
+import { findInventarioBySerial } from "@/lib/actions";
 import { ScrollArea } from './ui/scroll-area';
 import { DateRange } from 'react-day-picker';
 import { Label } from './ui/label';
@@ -270,7 +272,7 @@ const MaintenanceScheduler = () => {
                     </CardHeader>
                     <CardContent className="space-y-4">
                         <div className="space-y-1"><Label>Regional</Label><Select value={selectedRegional} onValueChange={setSelectedRegional}><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger><SelectContent>{regionalOptions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent></Select></div>
-                        <div className="space-y-1"><Label>Municipio</Label><Select value={selectedMunicipio} onValueChange={setSelectedMunicipio} disabled={!selectedRegional}><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger><SelectContent>{municipioOptions.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select></div>
+                        <div className="space-y-1"><Label>Municipio</Label><Select value={selectedMunicipio} onValueChange={setSelectedMunicipio} disabled={!selectedRegional}><SelectTrigger><SelectValue placeholder="Seleccione regional primero..."/></SelectTrigger><SelectContent>{municipioOptions.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select></div>
                         <div className="space-y-1"><Label>Rango de Fechas</Label><DatePicker date={dateRange?.from} setDate={(d) => setDateRange(prev => ({...prev, from: d}))} /></div>
                         <Button onClick={handleAddTask} className="w-full"><CalendarPlus className="mr-2 h-4 w-4" />Programar</Button>
                     </CardContent>
@@ -371,16 +373,19 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     { accessorKey: 'estado', header: ({ column }) => <DataTableColumnHeader column={column} title="Estado" />, cell: ({ row }) => <Badge variant="outline" className={cn(statusColors[row.original.estado || ''] || 'bg-gray-100')}>{row.original.estado}</Badge> },
     { accessorKey: 'regional', header: ({ column }) => <DataTableColumnHeader column={column} title="Regional" /> },
     { id: 'actions', enableHiding: false, cell: ({ row }) => (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => handleOpenModal(row.original, 'edit')}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
-            <DropdownMenuItem asChild><Link href={`/crear-acta?inventarioId=${row.original.id}`}><Wrench className="mr-2 h-4 w-4"/> Crear Acta de Mant.</Link></DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setItemToDelete(row.original)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ),
-    },
+      <div className="flex items-center justify-end gap-2">
+          <Button variant="outline" size="sm" onClick={() => handleOpenModal(row.original, 'edit')}>
+              <Pencil className="mr-2 h-4 w-4" /> Editar
+          </Button>
+          <DropdownMenu>
+              <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                  <DropdownMenuItem asChild><Link href={`/crear-acta?inventarioId=${row.original.id}`}><Wrench className="mr-2 h-4 w-4"/> Crear Acta de Mant.</Link></DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setItemToDelete(row.original)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
+              </DropdownMenuContent>
+          </DropdownMenu>
+      </div>
+    )},
   ];
 
   const table = useReactTable({
