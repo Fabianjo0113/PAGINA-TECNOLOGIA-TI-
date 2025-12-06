@@ -99,7 +99,7 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
         const defaultValues = {
             tipo: '', marca: '', modelo: '', serial: '', placa: '', nombreEquipo: '',
             usuarioAsignado: '', cedula: '', regional: '', ubicacion: '', area: '',
-            estado: '', fechaCompra: undefined, fechaGarantia: undefined, memoria: '',
+            estado: 'Activo', fechaCompra: undefined, fechaGarantia: undefined, memoria: '',
             sistemaOperativo: '', processorType: '', dispositivosAdicionales: [],
             observaciones: '', ultimoLogin: '', ultimoArranque: '', ultimoEscaneo: '',
             fechaInstalacion: '', notas: '', ip: '',
@@ -107,7 +107,7 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
             fechaCompra: initialData?.fechaCompra ? new Date(initialData.fechaCompra) : undefined,
             fechaGarantia: initialData?.fechaGarantia ? new Date(initialData.fechaGarantia) : undefined,
         };
-        form.reset(defaultValues);
+        form.reset(defaultValues as any);
     }, [initialData, form]);
 
     const onSubmit = async (data: InventarioEquipoData) => {
