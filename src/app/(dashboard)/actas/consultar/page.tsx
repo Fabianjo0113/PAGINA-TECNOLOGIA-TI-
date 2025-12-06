@@ -69,31 +69,31 @@ export default function SearchActasPage() {
     setResults([]);
     setCombinedInfo(null);
 
-    // First, search for existing acts
+    // Search for existing acts
     const actas = await findActas(searchTerm);
     setResults(actas);
 
-    // Then, search for inventory and personal data to provide creation context
-    const inventarioData = await findInventarioByCedula(searchTerm);
-
+    // Search for inventory and personal data to provide creation context
+    const [inventarioData, personalData] = await Promise.all([
+        findInventarioByCedula(searchTerm),
+        findPersonalByCedula(searchTerm)
+    ]);
+    
     if (inventarioData) {
-        // Inventory data is the priority source of truth
-        const personalFromInventory: PlantaPersonalData & { id: string } = {
-            id: inventarioData.id,
-            nombres: inventarioData.usuarioAsignado || 'N/A',
-            apellidos: '', // Often not available separately in inventory
-            identificacion: inventarioData.cedula || searchTerm,
-            descripcion_cargo: inventarioData.cargo || 'No especificado',
-            correo: '', // Often not available in inventory
-            nombre_centro_costo: inventarioData.area || 'No especificado'
+        // Prioritize inventory data as the main source of truth
+        const finalPersonalData: PlantaPersonalData & { id: string } = {
+            id: inventarioData.id || personalData?.id || 'temp-id',
+            nombres: inventarioData.usuarioAsignado || personalData?.nombres || 'N/A',
+            apellidos: personalData?.apellidos || '',
+            identificacion: inventarioData.cedula || personalData?.identificacion || searchTerm,
+            descripcion_cargo: inventarioData.cargo || personalData?.descripcion_cargo || 'No especificado',
+            correo: personalData?.correo || '',
+            nombre_centro_costo: inventarioData.area || personalData?.nombre_centro_costo || 'No especificado'
         };
-        setCombinedInfo({ personal: personalFromInventory, equipo: inventarioData });
-    } else {
+        setCombinedInfo({ personal: finalPersonalData, equipo: inventarioData });
+    } else if (personalData) {
         // If no inventory, fall back to personal data
-        const personalData = await findPersonalByCedula(searchTerm);
-        if (personalData) {
-            setCombinedInfo({ personal: personalData, equipo: undefined });
-        }
+        setCombinedInfo({ personal: personalData, equipo: undefined });
     }
     
     setLoading(false);
@@ -156,12 +156,12 @@ export default function SearchActasPage() {
         const { personal, equipo } = combinedInfo;
         
         return {
-            // Acta de Mantenimiento, Entrega/Retiro & Informe Tecnico
+            // Shared info for all forms
             nombreUsuario: `${personal.nombres || ''} ${personal.apellidos || ''}`.trim(),
             cedula: personal.identificacion || '',
             cargo: personal.descripcion_cargo || '',
             sede: equipo?.ubicacion || '',
-            // InformeTecnicoData specific
+            // InformeTecnicoData specific (mapping from personal)
             nombreTrabajador: `${personal.nombres || ''} ${personal.apellidos || ''}`.trim(),
             documentoIdentidad: personal.identificacion || '',
             cargoTrabajador: personal.descripcion_cargo || '',
