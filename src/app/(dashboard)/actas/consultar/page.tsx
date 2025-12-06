@@ -1,6 +1,6 @@
 "use client";
 
-import { findActas, getActa, getActas } from '@/lib/actions';
+import { findActas, getActas } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Eye, Loader2, Search, Pencil, MoreHorizontal } from 'lucide-react';
@@ -25,8 +25,6 @@ export default function SearchActasPage() {
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [selectedActa, setSelectedActa] = useState<(ActaData & { id: string }) | null>(null);
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [loadingDialog, setLoadingDialog] = useState(false);
   const { toast } = useToast();
 
   const handleSearch = async (e: React.FormEvent) => {
@@ -59,9 +57,7 @@ export default function SearchActasPage() {
         fechaMantenimiento: acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : undefined,
     };
     setSelectedActa(actaWithDates);
-    setIsDialogOpen(true);
   };
-
 
   return (
     <div className="w-full space-y-6">
@@ -107,93 +103,85 @@ export default function SearchActasPage() {
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Consecutivo</TableHead>
-                      <TableHead>Fecha Creación</TableHead>
-                      <TableHead>Usuario</TableHead>
-                      <TableHead>Cédula</TableHead>
-                      <TableHead>Sede</TableHead>
-                      <TableHead className="text-right sticky right-0 bg-card p-4">Acciones</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {results.length > 0 ? (
-                      results.map((acta, index) => (
-                        <TableRow key={acta.id || acta.consecutivo || index}>
-                          <TableCell className="font-medium">{acta.consecutivo}</TableCell>
-                          <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion as string), 'dd/MM/yyyy HH:mm', { locale: es }) : 'N/A'}</TableCell>
-                          <TableCell>{acta.nombreUsuario}</TableCell>
-                          <TableCell>{acta.cedula}</TableCell>
-                          <TableCell>{acta.sede}</TableCell>
-                          <TableCell className="text-right space-x-2 sticky right-0 bg-card p-4">
-                             <Dialog onOpenChange={setIsDialogOpen}>
-                                <DropdownMenu>
-                                    <DropdownMenuTrigger asChild>
-                                        <Button variant="ghost" className="h-8 w-8 p-0">
-                                            <span className="sr-only">Abrir menú</span>
-                                            <MoreHorizontal className="h-4 w-4" />
-                                        </Button>
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end">
-                                        <DropdownMenuItem asChild>
-                                             <Link href={`/actas/${acta.id}/preview`} target="_blank">
-                                                <Eye className="mr-2 h-4 w-4" /> Ver
-                                            </Link>
-                                        </DropdownMenuItem>
-                                        <DropdownMenuItem asChild>
-                                            <Link href={`/actas/${acta.id}/edit`}>
-                                                <Pencil className="mr-2 h-4 w-4" /> Editar
-                                            </Link>
-                                        </DropdownMenuItem>
-                                    </DropdownMenuContent>
-                                </DropdownMenu>
-                                <DialogContent className="max-w-[90vw] md:max-w-6xl h-[90vh] flex flex-col">
-                                    <DialogHeader>
-                                        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-                                            <div>
-                                                <DialogTitle>Vista Previa del Acta: {selectedActa?.consecutivo}</DialogTitle>
-                                                <DialogDescription>Visualización del acta de mantenimiento para imprimir o revisar.</DialogDescription>
-                                            </div>
-                                            {selectedActa && (
-                                                <div className="flex gap-2 print-hide flex-shrink-0">
-                                                    <DynamicActaPreviewLoader acta={selectedActa} />
-                                                    <Button asChild variant="outline" size="sm">
-                                                        <Link href={`/actas/${selectedActa.id}/edit`}>
-                                                            <Pencil className="mr-2 h-4 w-4" />Crear Nueva Basada en Ésta
-                                                        </Link>
-                                                    </Button>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </DialogHeader>
-                                    <div className="flex-grow overflow-hidden">
-                                        <ScrollArea className="h-full">
-                                            {loadingDialog ? (
-                                                <div className="flex justify-center items-center h-full"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
-                                            ) : selectedActa ? (
-                                                <ActaPreview acta={selectedActa} />
-                                            ) : (
-                                                <div className="flex flex-col items-center justify-center h-full text-center text-destructive">
-                                                    <p className="text-lg font-semibold">No se pudo cargar el acta.</p>
-                                                    <p className="text-sm">Por favor, intente de nuevo o contacte a soporte si el problema persiste.</p>
-                                                </div>
-                                            )}
-                                        </ScrollArea>
-                                    </div>
-                                </DialogContent>
-                            </Dialog>
-                          </TableCell>
+                 <Dialog>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Consecutivo</TableHead>
+                          <TableHead>Fecha Creación</TableHead>
+                          <TableHead>Usuario</TableHead>
+                          <TableHead>Cédula</TableHead>
+                          <TableHead>Sede</TableHead>
+                          <TableHead className="text-right sticky right-0 bg-card p-4">Acciones</TableHead>
                         </TableRow>
-                      ))
-                    ) : (
-                      <TableRow>
-                        <TableCell colSpan={6} className="h-24 text-center">No se encontraron actas que coincidan con la búsqueda.</TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
+                      </TableHeader>
+                      <TableBody>
+                        {results.length > 0 ? (
+                          results.map((acta, index) => (
+                            <TableRow key={acta.id || acta.consecutivo || index}>
+                              <TableCell className="font-medium">{acta.consecutivo}</TableCell>
+                              <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion as string), 'dd/MM/yyyy HH:mm', { locale: es }) : 'N/A'}</TableCell>
+                              <TableCell>{acta.nombreUsuario}</TableCell>
+                              <TableCell>{acta.cedula}</TableCell>
+                              <TableCell>{acta.sede}</TableCell>
+                              <TableCell className="text-right space-x-2 sticky right-0 bg-card p-4">
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                            <Button variant="ghost" className="h-8 w-8 p-0">
+                                                <span className="sr-only">Abrir menú</span>
+                                                <MoreHorizontal className="h-4 w-4" />
+                                            </Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent align="end">
+                                            <DialogTrigger asChild>
+                                               <DropdownMenuItem onSelect={() => handleViewClick(acta)}>
+                                                    <Eye className="mr-2 h-4 w-4" /> Ver
+                                                </DropdownMenuItem>
+                                            </DialogTrigger>
+                                            <DropdownMenuItem asChild>
+                                                <Link href={`/crear-acta?inventarioId=${acta.id}`}>
+                                                    <Pencil className="mr-2 h-4 w-4" />Crear Nueva Basada en Ésta
+                                                </Link>
+                                            </DropdownMenuItem>
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        ) : (
+                          <TableRow>
+                            <TableCell colSpan={6} className="h-24 text-center">No se encontraron actas que coincidan con la búsqueda.</TableCell>
+                          </TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                     <DialogContent className="max-w-[90vw] md:max-w-6xl h-[90vh] flex flex-col">
+                        <DialogHeader>
+                            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                                <div>
+                                    <DialogTitle>Vista Previa del Acta: {selectedActa?.consecutivo}</DialogTitle>
+                                    <DialogDescription>Visualización del acta de mantenimiento para imprimir o revisar.</DialogDescription>
+                                </div>
+                                {selectedActa && (
+                                    <div className="flex gap-2 print-hide flex-shrink-0">
+                                        <DynamicActaPreviewLoader acta={selectedActa} />
+                                    </div>
+                                )}
+                            </div>
+                        </DialogHeader>
+                        <div className="flex-grow overflow-hidden">
+                            <ScrollArea className="h-full">
+                                {selectedActa ? (
+                                    <ActaPreview acta={selectedActa} />
+                                ) : (
+                                    <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground">
+                                        <p>Seleccione un acta para ver la vista previa.</p>
+                                    </div>
+                                )}
+                            </ScrollArea>
+                        </div>
+                    </DialogContent>
+                </Dialog>
               </div>
             )}
           </CardContent>
