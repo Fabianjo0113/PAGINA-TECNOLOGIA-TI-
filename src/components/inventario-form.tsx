@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from "@/hooks/use-toast";
 import { saveInventarioEquipo, updateInventarioEquipo, getInventarioEquipos as fetchInventarioEquipos } from '@/lib/actions/inventory';
-import { Loader2, Save, PlusCircle, Trash2, ArrowLeft, ArrowRight, Edit, Settings, Pencil, Laptop, Monitor, Printer, Scan, Cpu, Server, HardDrive, MemoryStick, MapPin, Building, User, Calendar, ShieldCheck, Info } from 'lucide-react';
+import { Loader2, Save, PlusCircle, Trash2, ArrowLeft, ArrowRight, Edit, Settings, Pencil, Laptop, Monitor, Printer, Scan, Cpu, Server, HardDrive, MemoryStick, MapPin, Building, User, Calendar, ShieldCheck, Info, Package } from 'lucide-react';
 import { regions } from '@/lib/regional-data';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from './ui/card';
@@ -52,7 +52,7 @@ const getIconForDeviceType = (type?: string) => {
 };
 
 const InfoRow = ({ label, value, icon: Icon, fullWidth = false }: { label: string, value: React.ReactNode, icon?: React.ElementType, fullWidth?: boolean }) => (
-    <div className={cn("flex flex-col space-y-1", fullWidth && "md:col-span-3")}>
+    <div className={cn("flex flex-col space-y-1", fullWidth && "md:col-span-full")}>
         <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
             {Icon && <Icon className="h-3.5 w-3.5" />}
             {label}
@@ -102,7 +102,7 @@ const ViewModeDisplay = ({ item, onModeChange }: { item: Partial<InventarioEquip
             <div className="space-y-6">
                 <Card>
                     <CardHeader><CardTitle className="text-base">Información del Equipo</CardTitle></CardHeader>
-                    <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 text-sm">
+                    <CardContent className="grid grid-cols-1 md:grid-cols-4 gap-x-6 gap-y-4 text-sm">
                         <InfoRow label="Serial" value={item.serial} />
                         <InfoRow label="Placa" value={item.placa} />
                         <InfoRow label="Marca" value={item.marca} />
@@ -111,23 +111,23 @@ const ViewModeDisplay = ({ item, onModeChange }: { item: Partial<InventarioEquip
                 </Card>
                  <Card>
                     <CardHeader><CardTitle className="text-base">Asignación y Ubicación</CardTitle></CardHeader>
-                    <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 text-sm">
-                         <InfoRow label="Usuario Asignado" value={item.usuarioAsignado} icon={User}/>
+                    <CardContent className="grid grid-cols-1 md:grid-cols-5 gap-x-6 gap-y-4 text-sm">
+                         <InfoRow label="Usuario Asignado" value={item.usuarioAsignado} icon={User} fullWidth={false} className="md:col-span-2"/>
                          <InfoRow label="Cédula" value={item.cedula} />
                          <InfoRow label="Regional" value={item.regional} icon={MapPin}/>
                          <InfoRow label="Ubicación / Sede" value={item.ubicacion} icon={Building} />
-                         <InfoRow label="Área / Dependencia" value={item.area} />
+                         <InfoRow label="Área / Dependencia" value={item.area} fullWidth={true} className="md:col-span-5"/>
                     </CardContent>
                 </Card>
                  <Card>
                     <CardHeader><CardTitle className="text-base">Especificaciones y Fechas</CardTitle></CardHeader>
-                    <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 text-sm">
+                    <CardContent className="grid grid-cols-1 md:grid-cols-4 gap-x-6 gap-y-4 text-sm">
                          <InfoRow label="Sistema Operativo" value={item.sistemaOperativo} />
                          <InfoRow label="Procesador" value={item.processorType} icon={Cpu}/>
                          <InfoRow label="Memoria RAM" value={item.memoria} icon={MemoryStick} />
+                         <InfoRow label="Dirección IP" value={item.ip} />
                          <InfoRow label="Fecha de Compra" value={formatDate(item.fechaCompra)} icon={Calendar}/>
                          <InfoRow label="Vencimiento Garantía" value={formatDate(item.fechaGarantia)} icon={ShieldCheck}/>
-                         <InfoRow label="Dirección IP" value={item.ip} />
                          <InfoRow label="Observaciones" value={item.observaciones} icon={Info} fullWidth/>
                          <InfoRow label="Notas Internas" value={item.notas} fullWidth/>
                     </CardContent>
@@ -654,3 +654,5 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false, onMod
         </FormProvider>
     );
 }
+
+    
