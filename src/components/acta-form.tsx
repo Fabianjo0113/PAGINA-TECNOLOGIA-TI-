@@ -202,8 +202,9 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
                 <DialogDescription>Añade, edita o elimina tipos, marcas y modelos de equipos.</DialogDescription>
             </DialogHeader>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 py-4 h-[60vh]">
+                {/* Tipos de Equipo Column */}
                 <div className="flex flex-col border rounded-lg h-full">
-                    <h3 className="font-semibold text-center p-2 border-b">Tipos de Equipo</h3>
+                    <h3 className="font-semibold text-center p-2 border-b bg-muted">Tipos de Equipo</h3>
                     <div className="p-2 border-b">
                         <div className="flex gap-1">
                             <Input value={newTipo} onChange={e => setNewTipo(e.target.value)} placeholder="Nuevo tipo..." className="h-8" />
@@ -212,7 +213,7 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
                     </div>
                     <ScrollArea className="flex-grow">
                         {localTipos.map((tipo) => (
-                            <div key={tipo} className={cn("flex items-center justify-between p-2 rounded-md cursor-pointer", selectedTipo === tipo ? "bg-muted" : "hover:bg-muted/50")} onClick={() => { setSelectedTipo(tipo); setSelectedMarca(null);}}>
+                            <div key={tipo} className={cn("flex items-center justify-between p-2 rounded-md cursor-pointer", selectedTipo === tipo ? "bg-primary/10" : "hover:bg-muted/50")} onClick={() => { setSelectedTipo(tipo); setSelectedMarca(null);}}>
                                 {editingItem?.type === 'tipo' && editingItem.value === tipo ? (
                                     <Input value={editText} onChange={(e) => setEditText(e.target.value)} onKeyDown={handleInputKeyDown} onBlur={handleSaveEdit} autoFocus className="h-7"/>
                                 ) : (
@@ -226,8 +227,10 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
                         ))}
                     </ScrollArea>
                 </div>
+                
+                {/* Marcas Column */}
                 <div className="flex flex-col border rounded-lg h-full">
-                     <h3 className="font-semibold text-center p-2 border-b">Marcas ({selectedTipo || 'N/A'})</h3>
+                     <h3 className="font-semibold text-center p-2 border-b bg-muted">Marcas ({selectedTipo || 'N/A'})</h3>
                      <div className="p-2 border-b">
                         {selectedTipo && (
                             <div className="flex gap-1">
@@ -238,7 +241,7 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
                      </div>
                      <ScrollArea className="flex-grow">
                         {selectedTipo && Object.keys(localModels[selectedTipo] || {}).map((marca) => (
-                             <div key={marca} className={cn("flex items-center justify-between p-2 rounded-md cursor-pointer", selectedMarca === marca ? "bg-muted" : "hover:bg-muted/50")} onClick={() => setSelectedMarca(marca)}>
+                             <div key={marca} className={cn("flex items-center justify-between p-2 rounded-md cursor-pointer", selectedMarca === marca ? "bg-primary/10" : "hover:bg-muted/50")} onClick={() => setSelectedMarca(marca)}>
                                 {editingItem?.type === 'marca' && editingItem.value === marca ? (
                                     <Input value={editText} onChange={(e) => setEditText(e.target.value)} onKeyDown={handleInputKeyDown} onBlur={handleSaveEdit} autoFocus className="h-7"/>
                                 ) : (
@@ -252,8 +255,10 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
                         ))}
                      </ScrollArea>
                 </div>
+                
+                {/* Modelos Column */}
                  <div className="flex flex-col border rounded-lg h-full">
-                     <h3 className="font-semibold text-center p-2 border-b">Modelos ({selectedMarca || 'N/A'})</h3>
+                     <h3 className="font-semibold text-center p-2 border-b bg-muted">Modelos ({selectedMarca || 'N/A'})</h3>
                      <div className="p-2 border-b">
                         {selectedTipo && selectedMarca && (
                             <div className="flex gap-1">
@@ -409,7 +414,6 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
     );
 };
 
-// ... Rest of the file remains the same ...
 const Step2 = ({ form, readOnly }: { form: UseFormReturn<ActaData>, readOnly?: boolean }) => {
     const { control } = form;
     return (
