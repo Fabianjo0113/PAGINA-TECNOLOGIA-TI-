@@ -1,3 +1,4 @@
+
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -345,16 +346,23 @@ export async function findActas(searchTerm: string): Promise<(ActaData & { id: s
     try {
         const actasCollection = collection(db, 'actas');
 
-        // Create individual queries for exact matches
+        // Create individual queries for exact matches on indexed fields
         const consecutivoQuery = query(actasCollection, where('consecutivo', '==', trimmedSearchTerm.toUpperCase()));
         const cedulaQuery = query(actasCollection, where('cedula', '==', trimmedSearchTerm));
         const serialQuery = query(actasCollection, where('serials', 'array-contains', lowercasedSearchTerm));
+        
+        // This query is broad and might be slow or inefficient on large datasets without proper indexing.
+        // Firestore does not support case-insensitive queries or partial string matches ('LIKE') natively.
+        // This approach fetches ALL documents if specific queries fail, which is not scalable.
+        const nombreUsuarioQuery = query(actasCollection, where('nombreUsuario', '>=', trimmedSearchTerm), where('nombreUsuario', '<=', trimmedSearchTerm + '\uf8ff'));
+
 
         // Fetch all queries in parallel
-        const [consecutivoSnapshot, cedulaSnapshot, serialSnapshot] = await Promise.all([
+        const [consecutivoSnapshot, cedulaSnapshot, serialSnapshot, nombreUsuarioSnapshot] = await Promise.all([
             getDocs(consecutivoQuery),
             getDocs(cedulaQuery),
             getDocs(serialQuery),
+            getDocs(nombreUsuarioQuery),
         ]);
 
         const resultsMap = new Map<string, ActaData & { id: string }>();
@@ -374,14 +382,13 @@ export async function findActas(searchTerm: string): Promise<(ActaData & { id: s
             });
         };
 
-        // Process all snapshots
         processSnapshot(consecutivoSnapshot);
         processSnapshot(cedulaSnapshot);
         processSnapshot(serialSnapshot);
+        processSnapshot(nombreUsuarioSnapshot);
         
         const allActas = Array.from(resultsMap.values());
         
-        // Sort final results by creation date
         allActas.sort((a, b) => {
             const dateA = a.fechaCreacion ? new Date(a.fechaCreacion).getTime() : 0;
             const dateB = b.fechaCreacion ? new Date(b.fechaCreacion).getTime() : 0;

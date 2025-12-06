@@ -3,14 +3,13 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import { ActaForm } from '@/components/acta-form';
-import { type ActaData, hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, ComponentesEnum, sanitizeTaskKey, EquiposEnum } from '@/lib/schema';
+import { type ActaData } from '@/lib/schema';
 import { saveActa, updateActa, getActa } from '@/lib/actions';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, useSearchParams } from 'next/navigation';
 import { auth } from '@/lib/firebase';
 import type { User } from 'firebase/auth';
 import CreateActaLoading from './loading';
-import type { InventarioEquipoData } from '@/lib/schema';
 import { PageHeader } from '@/components/page-header';
 import { findInventarioById } from '@/lib/actions';
 
@@ -34,7 +33,9 @@ function CreateActaPageContent() {
     const unsubscribe = auth.onAuthStateChanged(async (user) => {
       setCurrentUser(user);
 
-      let dataForForm: Partial<ActaData> = {};
+      let dataForForm: Partial<ActaData> = {
+          firmaEntregaNombre: user?.displayName || '',
+      };
 
       if (editActaId) {
           const actaToEdit = await getActa(editActaId);
@@ -46,60 +47,34 @@ function CreateActaPageContent() {
               router.push('/actas/historial');
           }
       } else if (inventarioIdParam) {
-        const mainInventoryItem = await findInventarioById(inventarioIdParam);
+        const actaSource = await getActa(inventarioIdParam);
         
-        if (mainInventoryItem) {
+        if (actaSource) {
             toast({
-                title: "Equipo Encontrado en Inventario",
-                description: `Cargando datos para el equipo de ${mainInventoryItem.usuarioAsignado}.`,
+                title: "Creando a partir de Acta Anterior",
+                description: `Cargando datos del acta ${actaSource.consecutivo}.`,
             });
             
-             const allEquipos = [{
-                tipo: (mainInventoryItem.tipo?.toUpperCase() || ''),
-                modelo: mainInventoryItem.modelo || '',
-                serial: mainInventoryItem.serial || '',
-                placa: mainInventoryItem.placa || '',
-            }];
-
-            if (mainInventoryItem.dispositivosAdicionales && mainInventoryItem.dispositivosAdicionales.length > 0) {
-                mainInventoryItem.dispositivosAdicionales.forEach(p => {
-                    allEquipos.push({
-                        tipo: p.tipo?.toUpperCase() || '',
-                        modelo: p.modelo || '',
-                        serial: p.serial || '',
-                        placa: p.placa || '',
-                    });
-                });
-            }
-
-            const prefilledHardwareTasks = Object.fromEntries(hardwareSoftwareTasksList.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }]));
-            const prefilledConectividadTasks = Object.fromEntries(conectividadTasksList.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }]));
-            const prefilledCapacitacionTasks = Object.fromEntries(capacitacionTasksList.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }]));
-            const prefilledEvidenciasTasks = Object.fromEntries(evidenciasTasksList.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }]));
-            const prefilledComponentes = Object.fromEntries(ComponentesEnum.map(comp => [comp, true]));
-
-
+            // Set fields for a new record, but based on the old one.
+            // Reset checklists, observations, and signatures.
             dataForForm = {
                 ...dataForForm,
-                nombreUsuario: mainInventoryItem.usuarioAsignado,
-                cedula: mainInventoryItem.cedula,
-                cargo: mainInventoryItem.cargo,
-                sede: mainInventoryItem.ubicacion,
-                regional: mainInventoryItem.regional,
-                tel: user?.phoneNumber || '',
-                equipos: allEquipos as any,
-                componentes: prefilledComponentes,
-                hardwareSoftwareTasks: prefilledHardwareTasks,
-                conectividadTasks: prefilledConectividadTasks,
-                capacitacionTasks: prefilledCapacitacionTasks,
-                evidenciasTasks: prefilledEvidenciasTasks,
-                firmaRecibiNombre: mainInventoryItem.usuarioAsignado,
-                firmaEntregaNombre: user?.displayName || '',
+                nombreUsuario: actaSource.nombreUsuario,
+                cedula: actaSource.cedula,
+                semestre: actaSource.semestre,
+                cargo: actaSource.cargo,
+                nivel: actaSource.nivel,
+                sede: actaSource.sede,
+                piso: actaSource.piso,
+                tel: actaSource.tel,
+                equipos: actaSource.equipos,
+                componentes: actaSource.componentes,
+                // Do not copy tasks, observations, or signatures
             };
         } else {
              toast({
-                title: "Equipo no encontrado",
-                description: "No se encontró un equipo con ese ID en el inventario. Cargando formulario vacío.",
+                title: "Acta no encontrada",
+                description: "No se encontró el acta de origen. Cargando formulario vacío.",
                 variant: "default"
             });
         }
