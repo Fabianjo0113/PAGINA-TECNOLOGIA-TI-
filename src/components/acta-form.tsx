@@ -302,7 +302,12 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
   
   useEffect(() => {
     const mergedData = { ...defaultFormValues, ...initialData };
-    mergedData.equipos = Array.isArray(initialData?.equipos) ? initialData.equipos : [];
+    
+    const equiposToSet = Array.isArray(initialData?.equipos) && initialData.equipos.length > 0 
+      ? initialData.equipos 
+      : [];
+    
+    mergedData.equipos = equiposToSet;
     form.reset(mergedData);
 
     if (!readOnly && userNameForSignature) {
@@ -405,7 +410,7 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
                                                         <SelectItem value="otra">Otro...</SelectItem>
                                                     </SelectContent>
                                                 </Select>
-                                                {showOtherModelInput[index] && (
+                                                {showOtherModelInput[index] && !readOnly && (
                                                     <div className="flex items-center gap-2 mt-2">
                                                         <Input value={otherModelValue[index] || ''} onChange={(e) => setOtherModelValue(prev => ({...prev, [index]: e.target.value}))} placeholder="Nuevo modelo" />
                                                         <Button type="button" size="icon" variant="outline" onClick={() => handleAddNewModel(index)}><PlusCircle className="h-4 w-4" /></Button>
