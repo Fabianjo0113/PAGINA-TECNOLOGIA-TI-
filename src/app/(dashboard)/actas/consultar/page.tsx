@@ -212,60 +212,58 @@ export default function SearchActasPage() {
                         <CardTitle className="text-xl">Resultados de la Búsqueda</CardTitle>
                         <CardDescription>Se encontraron {results.length} acta(s) para &quot;{searchTerm}&quot;. Haz clic en una fila para seleccionarla y basar una nueva acción en ella.</CardDescription>
                     </CardHeader>
-                    <CardContent>
-                        <div className="overflow-x-auto">
-                            <Dialog>
-                                <Table>
-                                  <TableHeader>
-                                    <TableRow>
-                                      <TableHead>Consecutivo</TableHead>
-                                      <TableHead>Fecha Creación</TableHead>
-                                      <TableHead>Usuario</TableHead>
-                                      <TableHead>Cédula</TableHead>
-                                      <TableHead>Sede</TableHead>
-                                      <TableHead className="text-right sticky right-0 bg-card p-4">Acciones</TableHead>
+                    <CardContent className="overflow-x-auto">
+                        <Dialog>
+                            <Table>
+                              <TableHeader>
+                                <TableRow>
+                                  <TableHead>Consecutivo</TableHead>
+                                  <TableHead>Fecha Creación</TableHead>
+                                  <TableHead>Usuario</TableHead>
+                                  <TableHead>Cédula</TableHead>
+                                  <TableHead>Sede</TableHead>
+                                  <TableHead className="text-right sticky right-0 bg-card p-4">Acciones</TableHead>
+                                </TableRow>
+                              </TableHeader>
+                              <TableBody>
+                                {results.map((acta, index) => (
+                                    <TableRow 
+                                      key={acta.id || acta.consecutivo || index}
+                                      onClick={() => setSelectedActaForAction(acta)}
+                                      className={cn("cursor-pointer", selectedActaForAction?.id === acta.id && 'bg-muted')}
+                                    >
+                                      <TableCell className="font-medium">{acta.consecutivo}</TableCell>
+                                      <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion as string), 'dd/MM/yyyy HH:mm', { locale: es }) : 'N/A'}</TableCell>
+                                      <TableCell>{acta.nombreUsuario}</TableCell>
+                                      <TableCell>{acta.cedula}</TableCell>
+                                      <TableCell>{acta.sede}</TableCell>
+                                      <TableCell className="text-right space-x-2 sticky right-0 bg-card p-4">
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end">
+                                                    <DialogTrigger asChild><DropdownMenuItem onSelect={() => handleViewClick(acta)}><Eye className="mr-2 h-4 w-4" /> Ver Vista Previa</DropdownMenuItem></DialogTrigger>
+                                                    <DropdownMenuItem asChild><Link href={`/actas/${acta.id}`}><Eye className="mr-2 h-4 w-4" />Ver Detalles</Link></DropdownMenuItem>
+                                                    <DropdownMenuItem asChild><Link href={`/crear-acta?inventarioId=${acta.id}`}><Pencil className="mr-2 h-4 w-4" />Crear Nueva Basada en Ésta</Link></DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                      </TableCell>
                                     </TableRow>
-                                  </TableHeader>
-                                  <TableBody>
-                                    {results.map((acta, index) => (
-                                        <TableRow 
-                                          key={acta.id || acta.consecutivo || index}
-                                          onClick={() => setSelectedActaForAction(acta)}
-                                          className={cn("cursor-pointer", selectedActaForAction?.id === acta.id && 'bg-muted')}
-                                        >
-                                          <TableCell className="font-medium">{acta.consecutivo}</TableCell>
-                                          <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion as string), 'dd/MM/yyyy HH:mm', { locale: es }) : 'N/A'}</TableCell>
-                                          <TableCell>{acta.nombreUsuario}</TableCell>
-                                          <TableCell>{acta.cedula}</TableCell>
-                                          <TableCell>{acta.sede}</TableCell>
-                                          <TableCell className="text-right space-x-2 sticky right-0 bg-card p-4">
-                                                <DropdownMenu>
-                                                    <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                                                    <DropdownMenuContent align="end">
-                                                        <DialogTrigger asChild><DropdownMenuItem onSelect={() => handleViewClick(acta)}><Eye className="mr-2 h-4 w-4" /> Ver Vista Previa</DropdownMenuItem></DialogTrigger>
-                                                        <DropdownMenuItem asChild><Link href={`/actas/${acta.id}`}><Eye className="mr-2 h-4 w-4" />Ver Detalles</Link></DropdownMenuItem>
-                                                        <DropdownMenuItem asChild><Link href={`/crear-acta?inventarioId=${acta.id}`}><Pencil className="mr-2 h-4 w-4" />Crear Nueva Basada en Ésta</Link></DropdownMenuItem>
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
-                                          </TableCell>
-                                        </TableRow>
-                                      ))}
-                                  </TableBody>
-                                </Table>
-                                <DialogContent className="max-w-[90vw] md:max-w-6xl h-[90vh] flex flex-col">
-                                    <DialogHeader>
-                                        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-                                            <div>
-                                                <DialogTitle>Vista Previa del Acta: {selectedActaToView?.consecutivo}</DialogTitle>
-                                                <DialogDescription>Visualización del acta de mantenimiento para imprimir o revisar.</DialogDescription>
-                                            </div>
-                                            {selectedActaToView && ( <div className="flex gap-2 print-hide flex-shrink-0"><DynamicActaPreviewLoader acta={selectedActaToView} /></div>)}
+                                  ))}
+                              </TableBody>
+                            </Table>
+                            <DialogContent className="max-w-[90vw] md:max-w-6xl h-[90vh] flex flex-col">
+                                <DialogHeader>
+                                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                                        <div>
+                                            <DialogTitle>Vista Previa del Acta: {selectedActaToView?.consecutivo}</DialogTitle>
+                                            <DialogDescription>Visualización del acta de mantenimiento para imprimir o revisar.</DialogDescription>
                                         </div>
-                                    </DialogHeader>
-                                    <div className="flex-grow overflow-hidden"><ScrollArea className="h-full">{selectedActaToView ? ( <ActaPreview acta={selectedActaToView} />) : (<div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground"><p>Seleccione un acta para ver la vista previa.</p></div>)}</ScrollArea></div>
-                                </DialogContent>
-                            </Dialog>
-                        </div>
+                                        {selectedActaToView && ( <div className="flex gap-2 print-hide flex-shrink-0"><DynamicActaPreviewLoader acta={selectedActaToView} /></div>)}
+                                    </div>
+                                </DialogHeader>
+                                <div className="flex-grow overflow-hidden"><ScrollArea className="h-full">{selectedActaToView ? ( <ActaPreview acta={selectedActaToView} />) : (<div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground"><p>Seleccione un acta para ver la vista previa.</p></div>)}</ScrollArea></div>
+                            </DialogContent>
+                        </Dialog>
                     </CardContent>
                 </Card>
             )}
@@ -313,15 +311,38 @@ export default function SearchActasPage() {
                 </Card>
             )}
 
-             <Card>
+            <Card>
                 <CardHeader>
                     <CardTitle>Acciones Rápidas</CardTitle>
-                    <CardDescription>Crea un nuevo documento. La información del usuario y equipo encontrado se precargará.</CardDescription>
+                    <CardDescription>
+                        Crea un nuevo documento. La información del acta seleccionada o del usuario encontrado se precargará.
+                    </CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-wrap gap-2">
-                    <Dialog open={openDialog === 'mantenimiento'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('mantenimiento')}><FileText className="mr-2 h-4 w-4"/>Crear Acta de Mantenimiento</Button></DialogTrigger><DialogContent className="max-w-5xl"><ActaForm onSaveDraft={handleSaveActa} onFinalize={handleSaveActa} isLoading={isSubmitting} userNameForSignature={user?.displayName} initialData={initialDataForForm} /></DialogContent></Dialog>
-                    <Dialog open={openDialog === 'entrega'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('entrega')} variant="outline"><FilePlus className="mr-2 h-4 w-4"/>Crear Acta Entrega/Retiro</Button></DialogTrigger><DialogContent className="max-w-5xl"><EntregaRetiroForm onSubmit={handleSaveEntregaRetiro} isLoading={isSubmitting} initialData={initialDataForForm} /></DialogContent></Dialog>
-                    <Dialog open={openDialog === 'informe'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('informe')} variant="outline"><Pencil className="mr-2 h-4 w-4"/>Crear Informe Técnico</Button></DialogTrigger><DialogContent className="max-w-5xl"><InformeTecnicoForm onSubmit={handleSaveInforme} isLoading={isSubmitting} initialData={initialDataForForm} /></DialogContent></Dialog>
+                    <Dialog open={openDialog === 'mantenimiento'} onOpenChange={(open) => !open && setOpenDialog(null)}>
+                        <DialogTrigger asChild>
+                            <Button onClick={() => setOpenDialog('mantenimiento')}><FileText className="mr-2 h-4 w-4"/>Crear Acta de Mantenimiento</Button>
+                        </DialogTrigger>
+                        <DialogContent className="max-w-5xl">
+                            <ActaForm onSaveDraft={handleSaveActa} onFinalize={handleSaveActa} isLoading={isSubmitting} userNameForSignature={user?.displayName} initialData={initialDataForForm} />
+                        </DialogContent>
+                    </Dialog>
+                    <Dialog open={openDialog === 'entrega'} onOpenChange={(open) => !open && setOpenDialog(null)}>
+                        <DialogTrigger asChild>
+                            <Button onClick={() => setOpenDialog('entrega')} variant="outline"><FilePlus className="mr-2 h-4 w-4"/>Crear Acta Entrega/Retiro</Button>
+                        </DialogTrigger>
+                        <DialogContent className="max-w-5xl">
+                            <EntregaRetiroForm onSubmit={handleSaveEntregaRetiro} isLoading={isSubmitting} initialData={initialDataForForm} />
+                        </DialogContent>
+                    </Dialog>
+                     <Dialog open={openDialog === 'informe'} onOpenChange={(open) => !open && setOpenDialog(null)}>
+                        <DialogTrigger asChild>
+                            <Button onClick={() => setOpenDialog('informe')} variant="outline"><Pencil className="mr-2 h-4 w-4"/>Crear Informe Técnico</Button>
+                        </DialogTrigger>
+                        <DialogContent className="max-w-5xl">
+                            <InformeTecnicoForm onSubmit={handleSaveInforme} isLoading={isSubmitting} initialData={initialDataForForm} />
+                        </DialogContent>
+                    </Dialog>
                 </CardContent>
             </Card>
 
@@ -362,5 +383,7 @@ export default function SearchActasPage() {
     </div>
   );
 }
+
+    
 
     
