@@ -12,10 +12,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from "@/hooks/use-toast";
 import { saveInventarioEquipo, updateInventarioEquipo, getInventarioEquipos as fetchInventarioEquipos } from '@/lib/actions/inventory';
-import { Loader2, Save, PlusCircle, Trash2, ArrowLeft, ArrowRight, Edit, Settings, Pencil } from 'lucide-react';
+import { Loader2, Save, PlusCircle, Trash2, ArrowLeft, ArrowRight, Edit, Settings, Pencil, Laptop, Monitor, Printer, Scan, Cpu, Server, HardDrive, MemoryStick, MapPin, Building, User, Calendar, ShieldCheck, Info } from 'lucide-react';
 import { regions } from '@/lib/regional-data';
 import { DatePicker } from '@/components/ui/date-picker';
-import { Card, CardHeader, CardTitle, CardContent } from './ui/card';
+import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from './ui/card';
 import { regionalData } from '@/lib/nomenclatura-data';
 import { dependenciaOptions } from '@/lib/options';
 import { ScrollArea } from './ui/scroll-area';
@@ -23,6 +23,12 @@ import { equipoTipos, equipoMarcas, equipoEstados, sistemaOperativoOptions, proc
 import { Progress } from './ui/progress';
 import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from './ui/dialog';
 import { cn } from '@/lib/utils';
+import { Badge } from './ui/badge';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { Separator } from './ui/separator';
+import { Avatar, AvatarFallback } from './ui/avatar';
+
 
 interface InventarioFormProps {
     initialData?: Partial<InventarioEquipoData> & { id?: string };
@@ -32,6 +38,105 @@ interface InventarioFormProps {
 }
 
 type ModelsByBrandByType = Record<string, Record<string, string[]>>;
+
+const getIconForDeviceType = (type?: string) => {
+    if (!type) return Package;
+    const lowerType = type.toLowerCase();
+    if (lowerType.includes('laptop') || lowerType.includes('portatil')) return Laptop;
+    if (lowerType.includes('escritorio') || lowerType.includes('todo en uno')) return Monitor;
+    if (lowerType.includes('impresora')) return Printer;
+    if (lowerType.includes('escaner')) return Scan;
+    if (lowerType.includes('servidor')) return Server;
+    if (lowerType.includes('cpu')) return Cpu;
+    return Package;
+};
+
+const InfoRow = ({ label, value, icon: Icon, fullWidth = false }: { label: string, value: React.ReactNode, icon?: React.ElementType, fullWidth?: boolean }) => (
+    <div className={cn("flex flex-col space-y-1", fullWidth && "md:col-span-3")}>
+        <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+            {Icon && <Icon className="h-3.5 w-3.5" />}
+            {label}
+        </span>
+        <span className="text-sm text-foreground break-words">{value || <span className="italic text-muted-foreground">No especificado</span>}</span>
+    </div>
+);
+
+
+const ViewModeDisplay = ({ item, onModeChange }: { item: Partial<InventarioEquipoData>, onModeChange?: (mode: 'edit') => void }) => {
+    const DeviceIcon = getIconForDeviceType(item.tipo);
+
+    const formatDate = (date: any) => {
+        if (!date) return null;
+        try {
+            return format(new Date(date), 'dd/MM/yyyy');
+        } catch {
+            return "Fecha inválida";
+        }
+    };
+    
+    return (
+        <div className="space-y-4">
+            <header className="flex items-start gap-4">
+                 <Avatar className="h-16 w-16 rounded-md border bg-muted">
+                    <AvatarFallback className="rounded-md bg-primary/10 text-primary">
+                        <DeviceIcon className="h-8 w-8" />
+                    </AvatarFallback>
+                </Avatar>
+                <div>
+                    <h2 className="text-2xl font-bold">{item.nombreEquipo}</h2>
+                    <div className="flex items-center gap-2">
+                        <Badge variant="outline">{item.tipo}</Badge>
+                        <Badge variant="secondary">{item.estado}</Badge>
+                    </div>
+                </div>
+                 {onModeChange && (
+                    <Button onClick={() => onModeChange('edit')} size="sm" className="ml-auto">
+                        <Pencil className="mr-2 h-4 w-4"/>
+                        Editar
+                    </Button>
+                )}
+            </header>
+
+            <Separator />
+
+            <div className="space-y-6">
+                <Card>
+                    <CardHeader><CardTitle className="text-base">Información del Equipo</CardTitle></CardHeader>
+                    <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 text-sm">
+                        <InfoRow label="Serial" value={item.serial} />
+                        <InfoRow label="Placa" value={item.placa} />
+                        <InfoRow label="Marca" value={item.marca} />
+                        <InfoRow label="Modelo" value={item.modelo} />
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader><CardTitle className="text-base">Asignación y Ubicación</CardTitle></CardHeader>
+                    <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 text-sm">
+                         <InfoRow label="Usuario Asignado" value={item.usuarioAsignado} icon={User}/>
+                         <InfoRow label="Cédula" value={item.cedula} />
+                         <InfoRow label="Regional" value={item.regional} icon={MapPin}/>
+                         <InfoRow label="Ubicación / Sede" value={item.ubicacion} icon={Building} />
+                         <InfoRow label="Área / Dependencia" value={item.area} />
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader><CardTitle className="text-base">Especificaciones y Fechas</CardTitle></CardHeader>
+                    <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 text-sm">
+                         <InfoRow label="Sistema Operativo" value={item.sistemaOperativo} />
+                         <InfoRow label="Procesador" value={item.processorType} icon={Cpu}/>
+                         <InfoRow label="Memoria RAM" value={item.memoria} icon={MemoryStick} />
+                         <InfoRow label="Fecha de Compra" value={formatDate(item.fechaCompra)} icon={Calendar}/>
+                         <InfoRow label="Vencimiento Garantía" value={formatDate(item.fechaGarantia)} icon={ShieldCheck}/>
+                         <InfoRow label="Dirección IP" value={item.ip} />
+                         <InfoRow label="Observaciones" value={item.observaciones} icon={Info} fullWidth/>
+                         <InfoRow label="Notas Internas" value={item.notas} fullWidth/>
+                    </CardContent>
+                </Card>
+            </div>
+        </div>
+    )
+}
+
 
 const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { tiposDeEquipo: string[], modelsByBrand: ModelsByBrandByType, onSave: (newTipos: string[], newModels: ModelsByBrandByType) => void, onCancel: () => void }) => {
     const [localTipos, setLocalTipos] = useState(tiposDeEquipo);
@@ -438,7 +543,7 @@ const Step2 = ({ form, readOnly }: { form: any, readOnly: boolean }) => {
 const Step3 = ({ form, readOnly }: { form: any, readOnly: boolean }) => (
     <div className="space-y-4">
         <Card>
-            <CardHeader><CardTitle>Especificaciones y Notas</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Especificaciones y Fechas</CardTitle></CardHeader>
             <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     <FormField control={form.control} name="estado" render={({ field }) => ( <FormItem><FormLabel>Estado</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{equipoEstados.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
@@ -516,6 +621,10 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false, onMod
     };
     const prevStep = () => setStep((prev) => Math.max(prev - 1, 0));
 
+    if (readOnly && initialData) {
+        return <ViewModeDisplay item={initialData} onModeChange={onModeChange} />;
+    }
+
     return (
         <FormProvider {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -535,18 +644,10 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false, onMod
                             Siguiente <ArrowRight className="ml-2 h-4 w-4" />
                         </Button>
                     ) : (
-                        <>
-                            {readOnly ? (
-                                <Button type="button" onClick={() => onModeChange?.('edit')}>
-                                    <Edit className="mr-2 h-4 w-4" /> Editar Equipo
-                                </Button>
-                            ) : (
-                                <Button type="submit" disabled={isLoading}>
-                                    {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                                    {isEditing ? 'Guardar Cambios' : 'Registrar Equipo'}
-                                </Button>
-                            )}
-                        </>
+                        <Button type="submit" disabled={isLoading}>
+                            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                            {isEditing ? 'Guardar Cambios' : 'Registrar Equipo'}
+                        </Button>
                     )}
                 </div>
             </form>
