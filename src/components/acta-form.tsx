@@ -204,7 +204,12 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 py-4 h-[60vh]">
                 <div className="flex flex-col border rounded-lg h-full">
                     <h3 className="font-semibold text-center p-2 border-b">Tipos de Equipo</h3>
-                    <div className="p-2 border-b"><div className="flex gap-1"><Input value={newTipo} onChange={e => setNewTipo(e.target.value)} placeholder="Nuevo tipo..." /><Button type="button" size="sm" onClick={() => handleAdd('tipo')}>Añadir</Button></div></div>
+                    <div className="p-2 border-b">
+                        <div className="flex gap-1">
+                            <Input value={newTipo} onChange={e => setNewTipo(e.target.value)} placeholder="Nuevo tipo..." className="h-8" />
+                            <Button type="button" size="sm" onClick={() => handleAdd('tipo')}>Añadir</Button>
+                        </div>
+                    </div>
                     <ScrollArea className="flex-grow">
                         {localTipos.map((tipo) => (
                             <div key={tipo} className={cn("flex items-center justify-between p-2 rounded-md cursor-pointer", selectedTipo === tipo ? "bg-muted" : "hover:bg-muted/50")} onClick={() => { setSelectedTipo(tipo); setSelectedMarca(null);}}>
@@ -224,7 +229,12 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
                 <div className="flex flex-col border rounded-lg h-full">
                      <h3 className="font-semibold text-center p-2 border-b">Marcas ({selectedTipo || 'N/A'})</h3>
                      <div className="p-2 border-b">
-                        {selectedTipo && (<div className="flex gap-1"><Input value={newMarca} onChange={e => setNewMarca(e.target.value)} placeholder="Nueva marca..." /><Button type="button" size="sm" onClick={() => handleAdd('marca')}>Añadir</Button></div>)}
+                        {selectedTipo && (
+                            <div className="flex gap-1">
+                                <Input value={newMarca} onChange={e => setNewMarca(e.target.value)} placeholder="Nueva marca..." className="h-8" />
+                                <Button type="button" size="sm" onClick={() => handleAdd('marca')}>Añadir</Button>
+                            </div>
+                        )}
                      </div>
                      <ScrollArea className="flex-grow">
                         {selectedTipo && Object.keys(localModels[selectedTipo] || {}).map((marca) => (
@@ -245,7 +255,12 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
                  <div className="flex flex-col border rounded-lg h-full">
                      <h3 className="font-semibold text-center p-2 border-b">Modelos ({selectedMarca || 'N/A'})</h3>
                      <div className="p-2 border-b">
-                        {selectedTipo && selectedMarca && (<div className="flex gap-1"><Input value={newModelo} onChange={e => setNewModelo(e.target.value)} placeholder="Nuevo modelo..." /><Button type="button" size="sm" onClick={() => handleAdd('modelo')}>Añadir</Button></div>)}
+                        {selectedTipo && selectedMarca && (
+                            <div className="flex gap-1">
+                                <Input value={newModelo} onChange={e => setNewModelo(e.target.value)} placeholder="Nuevo modelo..." className="h-8" />
+                                <Button type="button" size="sm" onClick={() => handleAdd('modelo')}>Añadir</Button>
+                            </div>
+                        )}
                      </div>
                      <ScrollArea className="flex-grow">
                         {selectedTipo && selectedMarca && (localModels[selectedTipo]?.[selectedMarca] || []).map((modelo) => (
@@ -274,7 +289,7 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
 
 
 const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, modelsByBrand, setModelsByBrand, tiposDeEquipo, setTiposDeEquipo }: { form: UseFormReturn<ActaData>, handleSearchByCedula: () => void, handleSearchBySerial: (index: number) => void, isSearching: boolean, modelsByBrand: ModelsByBrandByType, setModelsByBrand: React.Dispatch<React.SetStateAction<ModelsByBrandByType>>, tiposDeEquipo: string[], setTiposDeEquipo: React.Dispatch<React.SetStateAction<string[]>> }) => {
-    const { control, watch, setValue, getValues, reset } = form;
+    const { control, watch, setValue, getValues } = form;
     const { fields, append, remove } = useFieldArray({ control, name: "equipos" });
     const [isCatalogManagerOpen, setIsCatalogManagerOpen] = useState(false);
     const { toast } = useToast();
@@ -561,13 +576,15 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
   
   useEffect(() => {
     if (initialData) {
-      const dataToReset = { ...defaultFormValues, ...initialData };
-      if (dataToReset.equipos) {
-          dataToReset.equipos = dataToReset.equipos.map(e => ({ ...e, marca: e.marca || '' }));
-      }
-      reset(dataToReset);
+        const dataToReset: Partial<ActaData> = {
+            ...defaultFormValues,
+            ...initialData,
+            fechaMantenimiento: initialData.fechaMantenimiento ? new Date(initialData.fechaMantenimiento).toISOString() : new Date().toISOString(),
+            equipos: initialData.equipos?.map(e => ({ ...e, marca: e.marca || '' })) || [],
+        };
+        reset(dataToReset as ActaData);
     }
-  }, [initialData, getValues, reset]);
+  }, [initialData, reset]);
 
   const stepsFields: (keyof ActaData)[][] = [
       ['nombreUsuario', 'cedula', 'cargo', 'sede', 'equipos'],
@@ -672,9 +689,9 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
                 setValue('sede', mainItem.ubicacion || '', { shouldValidate: true });
 
                 const equiposACargar = inventarioItems.map(item => ({
-                    tipo: item.tipo?.toUpperCase(),
-                    marca: item.marca,
-                    modelo: item.modelo,
+                    tipo: item.tipo?.toUpperCase() || '',
+                    marca: item.marca?.toUpperCase() || '',
+                    modelo: item.modelo?.toUpperCase() || '',
                     serial: item.serial,
                     placa: item.placa
                 })).filter(e => e.tipo && tiposDeEquipo.includes(e.tipo as any));
