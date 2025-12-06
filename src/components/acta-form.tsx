@@ -4,7 +4,7 @@
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import { useForm, Controller, UseFormReturn, useFieldArray, FormProvider, useFormContext } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ActaDataSchema, type ActaData, hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, sanitizeTaskKey } from '@/lib/schema';
+import { ActaDataSchema, type ActaData, hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, sanitizeTaskKey, equipoTipos as initialEquipoTipos } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -28,7 +28,6 @@ import { MantenimientoPreview } from './acta/mantenimiento-preview';
 import { regionalData } from '@/lib/nomenclatura-data';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { Progress } from './ui/progress';
-import { equipoTipos as initialEquipoTipos } from '@/lib/schema';
 
 interface ActaFormProps {
   initialData?: Partial<ActaData>;
@@ -131,7 +130,7 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
     const { fields, append, remove } = useFieldArray({ control, name: "equipos" });
     const [selectedEquipo, setSelectedEquipo] = useState<string>('');
     
-    const [showNewModel, setShowNewModel] = useState<Record<number, boolean>>({});
+    const [showNewModelInput, setShowNewModelInput] = useState<Record<number, boolean>>({});
     const [newModelValue, setNewModelValue] = useState<Record<number, string>>({});
 
     const [showNewTipoInput, setShowNewTipoInput] = useState<Record<number, boolean>>({});
@@ -161,7 +160,7 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
           return prev;
         });
         setValue(`equipos.${index}.modelo`, model, { shouldValidate: true });
-        setShowNewModel(prev => ({...prev, [index]: false}));
+        setShowNewModelInput(prev => ({...prev, [index]: false}));
         setNewModelValue(prev => ({...prev, [index]: ''}));
       }
     };
@@ -225,16 +224,15 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                                         <FormItem>
                                             <FormLabel>Tipo</FormLabel>
                                             <div className="flex items-center gap-1">
-                                                <Select onValueChange={(value) => {
-                                                    setShowNewTipoInput(prev => ({...prev, [index]: value === 'otra' }));
-                                                    if(value !== 'otra') tipoField.onChange(value);
-                                                }} value={tipoField.value}>
-                                                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar tipo..." /></SelectTrigger></FormControl>
+                                                <Select onValueChange={(value) => tipoField.onChange(value)} value={tipoField.value}>
+                                                    <FormControl><SelectTrigger disabled={showNewTipoInput[index]}><SelectValue placeholder="Seleccionar tipo..." /></SelectTrigger></FormControl>
                                                     <SelectContent>
                                                         {tiposDeEquipo.map(tipo => (<SelectItem key={tipo} value={tipo}>{tipo}</SelectItem>))}
-                                                        <SelectItem value="otra">Otro...</SelectItem>
                                                     </SelectContent>
                                                 </Select>
+                                                <Button type="button" size="icon" variant="ghost" onClick={() => setShowNewTipoInput(prev => ({...prev, [index]: !prev[index]}))}>
+                                                    {showNewTipoInput[index] ? <X className="h-4 w-4"/> : <PlusCircle className="h-4 w-4"/>}
+                                                </Button>
                                             </div>
                                             {showNewTipoInput[index] && (
                                                 <div className="flex items-center gap-1 mt-2">
@@ -250,18 +248,17 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                                         <FormItem>
                                             <FormLabel>Modelo</FormLabel>
                                             <div className="flex items-center gap-1">
-                                                <Select onValueChange={(value) => {
-                                                    setShowNewModel(prev => ({...prev, [index]: value === 'otra'}));
-                                                    if(value !== 'otra') modeloField.onChange(value);
-                                                }} value={modeloField.value}>
+                                                <Select onValueChange={(value) => modeloField.onChange(value)} value={modeloField.value} disabled={showNewModelInput[index]}>
                                                     <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar modelo..." /></SelectTrigger></FormControl>
                                                     <SelectContent>
                                                         {availableModels.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
-                                                        <SelectItem value="otra">Otro...</SelectItem>
                                                     </SelectContent>
                                                 </Select>
+                                                <Button type="button" size="icon" variant="ghost" onClick={() => setShowNewModelInput(prev => ({...prev, [index]: !prev[index]}))}>
+                                                     {showNewModelInput[index] ? <X className="h-4 w-4"/> : <PlusCircle className="h-4 w-4"/>}
+                                                </Button>
                                             </div>
-                                             {showNewModel[index] && (
+                                             {showNewModelInput[index] && (
                                                 <div className="flex items-center gap-1 mt-2">
                                                     <Input value={newModelValue[index] || ''} onChange={(e) => setNewModelValue(prev => ({...prev, [index]: e.target.value}))} placeholder="Nuevo modelo" autoFocus />
                                                     <Button type="button" size="icon" variant="ghost" onClick={() => handleAddNewModel(index)}><Save className="h-4 w-4"/></Button>
@@ -308,6 +305,7 @@ const Step2 = ({ form, readOnly }: { form: UseFormReturn<ActaData>, readOnly?: b
 }
 
 const Step3 = ({ readOnly, control }: { readOnly?: boolean, control: UseFormReturn<ActaData>['control'] }) => {
+    const { getValues } = useFormContext<ActaData>();
     return (
         <div className="space-y-6">
             <Card>
@@ -326,6 +324,7 @@ const Step3 = ({ readOnly, control }: { readOnly?: boolean, control: UseFormRetu
                         signatureFieldName="firmaRecibiFirma"
                         isReadOnly={readOnly}
                         control={control}
+                        initialSignature={getValues('firmaRecibiFirma')}
                     />
                     <SignatureField
                         label="Entregué a conformidad:"
@@ -334,6 +333,7 @@ const Step3 = ({ readOnly, control }: { readOnly?: boolean, control: UseFormRetu
                         signatureFieldName="firmaEntregaFirma"
                         isReadOnly={readOnly}
                         control={control}
+                        initialSignature={getValues('firmaEntregaFirma')}
                     />
                 </CardContent>
             </Card>
@@ -352,7 +352,7 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
   const [step, setStep] = useState(0);
   const [isSearching, setIsSearching] = useState(false);
   const [modelsByType, setModelsByType] = useState<Record<string, string[]>>({});
-  const [tiposDeEquipo, setTiposDeEquipo] = useState<string[]>([...initialEquipoTipos]);
+  const [tiposDeEquipo, setTiposDeEquipo] = useState<string[]>(initialEquipoTipos as unknown as string[]);
   
   const { watch, setValue, getValues, trigger, reset } = form;
   const { fields, append, remove, replace } = useFieldArray({
@@ -540,12 +540,15 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
   };
   
   useEffect(() => {
-    const mergedData = { ...defaultFormValues, ...initialData };
-    const equiposToSet = Array.isArray(initialData?.equipos) && initialData.equipos.length > 0 ? initialData.equipos : [];
-    mergedData.equipos = equiposToSet;
+    const mergedData: Partial<ActaData> = { ...defaultFormValues, ...initialData };
+    if (initialData?.equipos && Array.isArray(initialData.equipos)) {
+        mergedData.equipos = initialData.equipos;
+    } else {
+        mergedData.equipos = [];
+    }
     reset(mergedData);
     if (!readOnly && userNameForSignature) {
-      setValue('firmaEntregaNombre', userNameForSignature, { shouldValidate: true });
+        setValue('firmaEntregaNombre', userNameForSignature, { shouldValidate: true });
     }
   }, [initialData, reset, readOnly, userNameForSignature, setValue]);
   
