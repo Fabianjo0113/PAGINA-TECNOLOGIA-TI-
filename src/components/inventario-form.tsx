@@ -654,3 +654,5 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false, onMod
         </FormProvider>
     );
 }
+
+    
