@@ -155,15 +155,16 @@ const MaintenanceScheduler = () => {
             return;
         }
 
+        const mainDeviceTypes = ["LAPTOP", "ESCRITORIO", "TODO EN UNO"];
         const equipmentsToSchedule = products.filter(p => 
             (selectedRegional === 'Todos' || p.regional === selectedRegional) && 
             (selectedMunicipio === 'Todos' || p.ubicacion === selectedMunicipio) &&
             p.estado === 'Activo' &&
-            ['LAPTOP', 'ESCRITORIO', 'TODO EN UNO'].includes(p.tipo?.toUpperCase() || '')
+            mainDeviceTypes.includes(p.tipo?.toUpperCase() || '')
         );
 
         if (equipmentsToSchedule.length === 0) {
-            toast({ title: "No hay equipos", description: "No se encontraron equipos activos para programar en la selección actual.", variant: "default" });
+            toast({ title: "No hay equipos", description: "No se encontraron equipos activos (Laptop, Escritorio, Todo en Uno) para programar en la selección actual.", variant: "default" });
             return;
         }
 
@@ -264,8 +265,6 @@ const MaintenanceScheduler = () => {
                                     return acc;
                                 }, {} as Record<string, MantenimientoProgramadoData[]>);
                                 
-                                const earliestTaskDate = dayTasks.length > 0 ? dayTasks.reduce((earliest, current) => new Date(current.date) < new Date(earliest.date) ? current : earliest).date : new Date();
-
                                 return (
                                 <div
                                     key={day.toString()}
@@ -279,11 +278,14 @@ const MaintenanceScheduler = () => {
                                     <span className={cn("font-medium self-start", isToday && "bg-primary text-primary-foreground rounded-full w-6 h-6 flex items-center justify-center", isHoliday && "text-red-500")}>
                                     {format(day, 'd')}
                                     </span>
-                                    {Object.entries(tasksByMunicipio).map(([municipio, tasks]) => (
-                                        <Badge key={municipio} variant="secondary" className={cn("w-fit text-xs px-1.5 py-0.5", getTaskStatusColor(new Date(earliestTaskDate)))}>
-                                            {municipio} ({tasks.length})
-                                        </Badge>
-                                    ))}
+                                    {Object.entries(tasksByMunicipio).map(([municipio, tasks]) => {
+                                        const earliestTaskDate = tasks.reduce((earliest, current) => new Date(current.date) < new Date(earliest.date) ? current : earliest).date;
+                                        return(
+                                            <Badge key={municipio} variant="secondary" className={cn("w-fit text-xs px-1.5 py-0.5", getTaskStatusColor(new Date(earliestTaskDate)))}>
+                                                {municipio} ({tasks.length})
+                                            </Badge>
+                                        )
+                                    })}
                                 </div>
                                 );
                             })}
@@ -298,13 +300,13 @@ const MaintenanceScheduler = () => {
                         <CardDescription>Selecciona filtros y fechas para agregar tareas.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <div className="space-y-1"><Label>Regional</Label><Select value={selectedRegional} onValueChange={setSelectedRegional}><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger><SelectContent>{regionalOptions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent></Select></div>
+                        <div className="space-y-1"><Label>Regional</Label><Select value={selectedRegional} onValueChange={setSelectedRegional}><SelectTrigger><SelectValue placeholder="Seleccionar regional..."/></SelectTrigger><SelectContent>{regionalOptions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent></Select></div>
                         <div className="space-y-1"><Label>Municipio</Label><Select value={selectedMunicipio} onValueChange={setSelectedMunicipio} disabled={!selectedRegional}><SelectTrigger><SelectValue placeholder="Seleccione regional primero..."/></SelectTrigger><SelectContent>{municipioOptions.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select></div>
                         <div className="grid grid-cols-2 gap-2">
                           <div className="space-y-1"><Label>Fecha de Inicio</Label><DatePicker date={dateRange?.from} setDate={(d) => setDateRange(prev => ({...prev, from: d}))} /></div>
-                          <div className="space-y-1"><Label>Fecha Final</Label><DatePicker date={dateRange?.to} setDate={(d) => setDateRange(prev => ({...prev, to: d}))} /></div>
+                          <div className="space-y-1"><Label>Fecha de Salida</Label><DatePicker date={dateRange?.to} setDate={(d) => setDateRange(prev => ({...prev, to: d}))} /></div>
                         </div>
-                        <Button onClick={handleAddTask} className="w-full"><CalendarPlus className="mr-2 h-4 w-4" />Programar</Button>
+                        <Button onClick={handleAddTask} className="w-full"><CalendarPlus className="mr-2 h-4 w-4" />Agregar Tarea</Button>
                     </CardContent>
                 </Card>
                 <Card>
@@ -406,12 +408,16 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     { accessorKey: 'estado', header: ({ column }) => <DataTableColumnHeader column={column} title="Estado" />, cell: ({ row }) => <Badge variant="outline" className={cn(statusColors[row.original.estado || ''] || 'bg-gray-100')}>{row.original.estado}</Badge> },
     { accessorKey: 'regional', header: ({ column }) => <DataTableColumnHeader column={column} title="Regional" /> },
     { id: 'actions', enableHiding: false, cell: ({ row }) => (
-      <div className="flex items-center justify-end gap-2">
-          <Button variant="outline" size="sm" onClick={() => handleOpenModal(row.original, 'edit')}>
-              <Pencil className="mr-2 h-4 w-4" /> Editar
-          </Button>
-      </div>
-    )},
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={() => handleOpenModal(row.original, 'edit')}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
+            <DropdownMenuItem asChild><Link href={`/crear-acta?inventarioId=${row.original.id}`}><Wrench className="mr-2 h-4 w-4"/> Crear Acta de Mant.</Link></DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setItemToDelete(row.original)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ),
+    },
   ];
 
   const table = useReactTable({
