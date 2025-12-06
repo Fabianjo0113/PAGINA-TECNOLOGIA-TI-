@@ -244,6 +244,38 @@ export async function findInventarioByCedula(cedula: string): Promise<(Inventari
   }
 }
 
+export async function getInventarioEquiposByCedula(cedula: string): Promise<(InventarioEquipoData & { id: string })[]> {
+    if (!cedula || cedula.trim() === '') {
+        return [];
+    }
+    try {
+        const inventarioCollection = collection(db, 'inventario');
+        const q = query(inventarioCollection, where("cedula", "==", cedula.trim()));
+        const querySnapshot = await getDocs(q);
+
+        if (querySnapshot.empty) return [];
+
+        return querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            const createdAt = data.createdAt ? (data.createdAt as unknown as Timestamp)?.toDate() : undefined;
+            const fechaCompra = data.fechaCompra ? (data.fechaCompra as unknown as Timestamp)?.toDate() : undefined;
+            const fechaGarantia = data.fechaGarantia ? (data.fechaGarantia as unknown as Timestamp)?.toDate() : undefined;
+
+            return {
+                id: doc.id,
+                ...data,
+                createdAt,
+                fechaCompra,
+                fechaGarantia,
+            } as InventarioEquipoData & { id: string };
+        });
+    } catch (error) {
+        console.error("Error fetching inventory by cedula: ", error);
+        return [];
+    }
+}
+
+
 export async function findInventarioById(id: string): Promise<(InventarioEquipoData & { id: string }) | null> {
     if (!id) {
         return null;
@@ -349,5 +381,3 @@ export async function importStockMovements(movements: Omit<StockMovementData, 'i
         return { success: false, error: error.message };
     }
 }
-
-    
