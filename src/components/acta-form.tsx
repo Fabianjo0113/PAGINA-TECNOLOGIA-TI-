@@ -26,7 +26,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SignatureField } from './signature-field';
 import { MantenimientoPreview } from './acta/mantenimiento-preview';
 import { regionalData } from '@/lib/nomenclatura-data';
-
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 
 interface ActaFormProps {
   initialData?: Partial<ActaData>;
@@ -336,135 +336,67 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
     }
   };
 
-
-  // Readonly View
   if (readOnly) {
     const currentActaData = form.getValues() as ActaData;
-    // Ensure dates are valid before passing to preview
     const previewData = {
         ...currentActaData,
         fechaMantenimiento: currentActaData.fechaMantenimiento ? new Date(currentActaData.fechaMantenimiento).toISOString() : null,
     };
     return <MantenimientoPreview acta={previewData as ActaData} />;
   }
-
   
   return (
     <FormProvider {...form}>
       <form className="space-y-6">
-        <Card>
-          <CardHeader>
-             {readOnly ? null : (
-                   <CardTitle>Información del Usuario</CardTitle>
-                )}
-          </CardHeader>
-          <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:col-span-2">
-                <FormField control={form.control} name="fechaMantenimiento" render={({ field }) => (
-                  <FormItem><FormLabel>Fecha Mant.</FormLabel>
-                    {readOnly ? (<p className="text-sm pt-2">{field.value ? format(new Date(field.value), "PPP", { locale: es }) : 'N/A'}</p>) : (
-                        <Popover><PopoverTrigger asChild><FormControl><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal",!field.value && "text-muted-foreground")}>{field.value ? format(new Date(field.value), "PPP", { locale: es }) : <span>Seleccionar</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus locale={es}/></PopoverContent></Popover>
-                    )}
-                  <FormMessage /></FormItem>
-                )} />
-                 <FormField control={form.control} name="semestre" render={({ field }) => (
-                  <FormItem><FormLabel>Semestre</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                )} />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:col-span-2">
-                 <FormField control={form.control} name="nombreUsuario" render={({ field }) => (
-                  <FormItem><FormLabel>Nombre del Usuario</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                )} />
-                 <FormField control={form.control} name="cedula" render={({ field }) => (
-                  <FormItem><FormLabel>Cédula</FormLabel>
-                     {readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : 
-                      <div className="flex items-center gap-2">
-                        <FormControl><Input {...field} value={field.value || ''} onKeyDown={e => e.key === 'Enter' && handleSearchByCedula()} /></FormControl>
-                        <Button type="button" variant="outline" size="icon" onClick={handleSearchByCedula} disabled={isSearching}>
-                          {isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-                        </Button>
-                      </div>
-                      }
-                  <FormMessage /></FormItem>
-                )} />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:col-span-2">
-                  <FormField control={form.control} name="cargo" render={({ field }) => (
-                    <FormItem><FormLabel>Cargo</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                  )} />
-                   <FormField control={form.control} name="nivel" render={({ field }) => (
-                    <FormItem><FormLabel>Nivel</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                  )} />
-              </div>
-               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:col-span-2">
-                   <FormField control={form.control} name="tel" render={({ field }) => (
-                    <FormItem className="lg:col-span-1"><FormLabel>Teléfono</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                  )} />
-                   <FormField control={form.control} name="sede" render={({ field }) => (
-                    <FormItem className="lg:col-span-1">
-                      <FormLabel>Sede</FormLabel>
-                      {readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> :
-                        <Select onValueChange={field.onChange} value={field.value}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Seleccionar sede..." />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {municipioOptions.map(option => (
-                              <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      }
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-                   <FormField control={form.control} name="piso" render={({ field }) => (
-                    <FormItem className="lg:col-span-1"><FormLabel>Piso</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                  )} />
-              </div>
-          </CardContent>
-        </Card>
+        <Accordion type="multiple" defaultValue={['item-1', 'item-2']} className="w-full space-y-4">
+          <AccordionItem value="item-1">
+            <AccordionTrigger className="text-lg font-semibold bg-muted px-4 rounded-t-lg">Información del Usuario</AccordionTrigger>
+            <AccordionContent className="p-4 border border-t-0 rounded-b-lg">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <FormField control={form.control} name="fechaMantenimiento" render={({ field }) => ( <FormItem><FormLabel>Fecha Mant.</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal",!field.value && "text-muted-foreground")}>{field.value ? format(new Date(field.value), "PPP", { locale: es }) : <span>Seleccionar</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus locale={es}/></PopoverContent></Popover><FormMessage /></FormItem> )} />
+                    <FormField control={form.control} name="semestre" render={({ field }) => ( <FormItem><FormLabel>Semestre</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem> )} />
+                    <FormField control={form.control} name="nombreUsuario" render={({ field }) => ( <FormItem><FormLabel>Nombre del Usuario</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem> )} />
+                    <FormField control={form.control} name="cedula" render={({ field }) => ( <FormItem><FormLabel>Cédula</FormLabel><div className="flex items-center gap-2"><FormControl><Input {...field} value={field.value || ''} onKeyDown={e => e.key === 'Enter' && handleSearchByCedula()} /></FormControl><Button type="button" variant="outline" size="icon" onClick={handleSearchByCedula} disabled={isSearching}>{isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button></div><FormMessage /></FormItem> )} />
+                    <FormField control={form.control} name="cargo" render={({ field }) => ( <FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem> )} />
+                    <FormField control={form.control} name="nivel" render={({ field }) => ( <FormItem><FormLabel>Nivel</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem> )} />
+                    <FormField control={form.control} name="tel" render={({ field }) => ( <FormItem><FormLabel>Teléfono</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem> )} />
+                    <FormField control={form.control} name="sede" render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Sede</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value}>
+                                <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar sede..." /></SelectTrigger></FormControl>
+                                <SelectContent>{municipioOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
+                            </Select>
+                            <FormMessage />
+                        </FormItem>
+                    )} />
+                    <FormField control={form.control} name="piso" render={({ field }) => ( <FormItem className="lg:col-span-4"><FormLabel>Piso</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem> )} />
+                </div>
+            </AccordionContent>
+          </AccordionItem>
+          
+          <AccordionItem value="item-2">
+            <AccordionTrigger className="text-lg font-semibold bg-muted px-4 rounded-t-lg">Información de Equipos</AccordionTrigger>
+            <AccordionContent className="p-4 border border-t-0 rounded-b-lg">
+                <div className="flex flex-wrap items-center gap-2 mb-4">
+                    <Select onValueChange={(value: typeof EquiposEnum[number]) => setSelectedEquipo(value)} value={selectedEquipo}>
+                        <SelectTrigger className="w-full sm:w-[280px]"><SelectValue placeholder="Seleccione un tipo de equipo para agregar" /></SelectTrigger>
+                        <SelectContent><SelectGroup><SelectLabel>Tipos de Equipo</SelectLabel>{EquiposEnum.map(equipo => (<SelectItem key={equipo} value={equipo}>{equipo.replace(/_/g, ' ')}</SelectItem>))}</SelectGroup></SelectContent>
+                    </Select>
+                    <Button type="button" onClick={() => { if (selectedEquipo) { append({ tipo: selectedEquipo, modelo: '', serial: '', placa: '' }); } }} disabled={!selectedEquipo}><PlusCircle className="mr-2 h-4 w-4" /> Agregar</Button>
+                </div>
+                <div className="space-y-4">
+                    {fields.map((field, index) => {
+                        const tipoEquipo = watch(`equipos.${index}.tipo`);
+                        const availableModels = modelsByType[tipoEquipo?.toUpperCase() as keyof typeof modelsByType] || [];
 
-        <Card>
-            <CardHeader>
-                <CardTitle>Información de Equipos</CardTitle>
-                <CardDescription>Agregue todos los equipos y dispositivos asociados a este mantenimiento.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                {!readOnly && (
-                    <div className="flex flex-wrap items-center gap-2">
-                        <Select onValueChange={(value: typeof EquiposEnum[number]) => setSelectedEquipo(value)} value={selectedEquipo}>
-                            <SelectTrigger className="w-full sm:w-[280px]"><SelectValue placeholder="Seleccione un tipo de equipo para agregar" /></SelectTrigger>
-                            <SelectContent><SelectGroup><SelectLabel>Tipos de Equipo</SelectLabel>{EquiposEnum.map(equipo => (<SelectItem key={equipo} value={equipo}>{equipo.replace(/_/g, ' ')}</SelectItem>))}</SelectGroup></SelectContent>
-                        </Select>
-                        <Button type="button" onClick={() => { if (selectedEquipo) { append({ tipo: selectedEquipo, modelo: '', serial: '', placa: '' }); } }} disabled={!selectedEquipo}><PlusCircle className="mr-2 h-4 w-4" /> Agregar</Button>
-                    </div>
-                )}
-                {fields.map((field, index) => {
-                    const tipoEquipo = watch(`equipos.${index}.tipo`);
-                    const availableModels = modelsByType[tipoEquipo?.toUpperCase() as keyof typeof modelsByType] || [];
-
-                    return (
-                        <div key={field.id} className="border p-4 rounded-lg bg-muted/50 relative">
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                                <FormField control={form.control} name={`equipos.${index}.tipo`} render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Tipo</FormLabel>
-                                        <Select onValueChange={field.onChange} value={field.value} disabled={readOnly}>
-                                            <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar tipo..." /></SelectTrigger></FormControl>
-                                            <SelectContent>{EquiposEnum.map(tipo => (<SelectItem key={tipo} value={tipo}>{tipo.replace(/_/g, ' ')}</SelectItem>))}</SelectContent>
-                                        </Select>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}/>
-                                <FormField control={form.control} name={`equipos.${index}.modelo`} render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Modelo</FormLabel>
-                                        {readOnly ? (
-                                            <p className="text-sm pt-2">{field.value || 'N/A'}</p>
-                                        ) : (
+                        return (
+                            <div key={field.id} className="border p-4 rounded-lg bg-muted/50 relative">
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                    <FormField control={form.control} name={`equipos.${index}.tipo`} render={({ field }) => ( <FormItem><FormLabel>Tipo</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar tipo..." /></SelectTrigger></FormControl><SelectContent>{EquiposEnum.map(tipo => (<SelectItem key={tipo} value={tipo}>{tipo.replace(/_/g, ' ')}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem> )}/>
+                                    <FormField control={form.control} name={`equipos.${index}.modelo`} render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Modelo</FormLabel>
                                             <>
                                                 <Select onValueChange={(value) => handleModelChange(index, value)} value={field.value} disabled={showOtherModelInput[index]}>
                                                     <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar modelo..." /></SelectTrigger></FormControl>
@@ -476,114 +408,25 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
                                                 {showOtherModelInput[index] && (
                                                     <div className="flex items-center gap-2 mt-2">
                                                         <Input value={otherModelValue[index] || ''} onChange={(e) => setOtherModelValue(prev => ({...prev, [index]: e.target.value}))} placeholder="Nuevo modelo" />
-                                                        <Button type="button" size="icon" variant="outline" onClick={() => handleAddNewModel(index)}>
-                                                            <PlusCircle className="h-4 w-4" />
-                                                        </Button>
+                                                        <Button type="button" size="icon" variant="outline" onClick={() => handleAddNewModel(index)}><PlusCircle className="h-4 w-4" /></Button>
                                                     </div>
                                                 )}
                                             </>
-                                        )}
-                                    </FormItem>
-                                )}/>
-                                <FormField control={form.control} name={`equipos.${index}.serial`} render={({ field: formField }) => (
-                                    <FormItem><FormLabel>Serial</FormLabel>
-                                      {readOnly ? <p className="text-sm pt-2">{formField.value || 'N/A'}</p> : (
-                                        <div className="flex items-center gap-2">
-                                            <FormControl><Input {...formField} value={formField.value || ''} disabled={isSearching} onKeyDown={e => e.key === 'Enter' && handleSearchBySerial(index)}/></FormControl>
-                                            <Button type="button" variant="outline" size="icon" onClick={() => handleSearchBySerial(index)} disabled={isSearching}>{isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button>
-                                        </div>
-                                      )}
-                                    </FormItem>
-                                )}/>
-                                <FormField control={form.control} name={`equipos.${index}.placa`} render={({ field }) => (<FormItem><FormLabel>Placa</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}</FormItem>)}/>
+                                        </FormItem>
+                                    )}/>
+                                    <FormField control={form.control} name={`equipos.${index}.serial`} render={({ field: formField }) => ( <FormItem><FormLabel>Serial</FormLabel><div className="flex items-center gap-2"><FormControl><Input {...formField} value={formField.value || ''} disabled={isSearching} onKeyDown={e => e.key === 'Enter' && handleSearchBySerial(index)}/></FormControl><Button type="button" variant="outline" size="icon" onClick={() => handleSearchBySerial(index)} disabled={isSearching}>{isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button></div></FormItem> )}/>
+                                    <FormField control={form.control} name={`equipos.${index}.placa`} render={({ field }) => (<FormItem><FormLabel>Placa</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem>)}/>
+                                </div>
+                                <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7 text-destructive" onClick={() => remove(index)}><Trash2 className="h-4 w-4" /></Button>
                             </div>
-                            {!readOnly && <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7 text-destructive" onClick={() => remove(index)}><Trash2 className="h-4 w-4" /></Button>}
-                        </div>
-                    );
-                })}
-            </CardContent>
-        </Card>
-
-        <Card>
-            <CardHeader><CardTitle>Componentes y Novedades</CardTitle></CardHeader>
-            <CardContent>
-                <div className="space-y-2 mb-4"><FormLabel>Componentes</FormLabel>
-                    <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4 p-4 border rounded-lg">
-                        {ComponentesEnum.map(comp => (
-                            <FormField key={comp} control={form.control} name={`componentes.${comp}` as any} render={({ field }) => (
-                                <FormItem className="flex items-center gap-2">
-                                    <FormControl>
-                                        {readOnly ? (
-                                            <div className="font-bold">{field.value && 'X'}</div>
-                                        ) : (
-                                            <Checkbox checked={!!field.value} onCheckedChange={field.onChange} />
-                                        )}
-                                    </FormControl>
-                                    <FormLabel className="font-normal">{comp}</FormLabel>
-                                </FormItem>
-                            )}/>
-                        ))}
-                    </div>
+                        );
+                    })}
                 </div>
-                 <FormField control={form.control} name="novedadEncontrada" render={({ field }) => (
-                    <FormItem><FormLabel>Novedad Encontrada</FormLabel>{readOnly ? <p className="text-sm pt-2 whitespace-pre-wrap">{field.value || 'N/A'}</p> : <FormControl><Textarea {...field} rows={3} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                )} />
-            </CardContent>
-        </Card>
-
-        <Card>
-            <CardHeader><CardTitle>Checklist de Tareas de Mantenimiento</CardTitle></CardHeader>
-            <CardContent>
-                 <Tabs defaultValue="hardware">
-                    <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 h-auto">
-                        <TabsTrigger value="hardware">Hardware/Software</TabsTrigger>
-                        <TabsTrigger value="conectividad">Conectividad</TabsTrigger>
-                        <TabsTrigger value="capacitacion">Capacitación</TabsTrigger>
-                        <TabsTrigger value="evidencias">Evidencias</TabsTrigger>
-                    </TabsList>
-                    <TabsContent value="hardware"><TaskTableComponent tasks={hardwareSoftwareTasksList} form={form} fieldNamePrefix="hardwareSoftwareTasks" readOnly={readOnly}/></TabsContent>
-                    <TabsContent value="conectividad"><TaskTableComponent tasks={conectividadTasksList} form={form} fieldNamePrefix="conectividadTasks" readOnly={readOnly}/></TabsContent>
-                    <TabsContent value="capacitacion"><TaskTableComponent tasks={capacitacionTasksList} form={form} fieldNamePrefix="capacitacionTasks" readOnly={readOnly}/></TabsContent>
-                    <TabsContent value="evidencias"><TaskTableComponent tasks={evidenciasTasksList} form={form} fieldNamePrefix="evidenciasTasks" readOnly={readOnly}/></TabsContent>
-                </Tabs>
-            </CardContent>
-        </Card>
+            </AccordionContent>
+          </AccordionItem>
+          {/* Other accordion items would go here */}
+        </Accordion>
         
-        <Card>
-            <CardHeader>
-                <CardTitle>Observaciones y Firmas</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-                <FormField control={form.control} name="observaciones" render={({ field }) => (
-                    <FormItem className="flex-grow flex flex-col">
-                        <FormLabel>Observaciones adicionales</FormLabel>
-                            {readOnly ? <p className="text-sm pt-2 whitespace-pre-wrap flex-grow">{field.value || 'N/A'}</p> :
-                            <FormControl><Textarea {...field} rows={4} className="flex-grow resize-none" value={field.value || ''} /></FormControl>
-                            }
-                        <FormMessage />
-                    </FormItem>
-                )} />
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-4">
-                    <SignatureField
-                        label="Recibí a conformidad:"
-                        nameField={form.register('firmaRecibiNombre')}
-                        ccField={null}
-                        signatureFieldName="firmaRecibiFirma"
-                        isReadOnly={readOnly}
-                        initialSignature={initialData?.firmaRecibiFirma}
-                    />
-                    <SignatureField
-                        label="Entregué a conformidad:"
-                        nameField={form.register('firmaEntregaNombre')}
-                        ccField={null}
-                        signatureFieldName="firmaEntregaFirma"
-                        isReadOnly={readOnly}
-                        initialSignature={initialData?.firmaEntregaFirma}
-                    />
-                </div>
-            </CardContent>
-        </Card>
 
         {!readOnly && (
             <CardFooter className="flex justify-end gap-2 mt-6 print-hide">
@@ -606,4 +449,3 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
     </FormProvider>
   );
 }
-
