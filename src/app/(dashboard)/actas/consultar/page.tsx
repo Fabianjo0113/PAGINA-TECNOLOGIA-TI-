@@ -195,8 +195,8 @@ export default function SearchActasPage() {
             {results.length > 0 && (
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-xl">Actas Existentes Encontradas</CardTitle>
-                        <CardDescription>Se encontraron {results.length} acta(s) que coinciden con &quot;{searchTerm}&quot;.</CardDescription>
+                        <CardTitle className="text-xl">Resultados de la Búsqueda</CardTitle>
+                        <CardDescription>Se encontraron {results.length} acta(s) para &quot;{searchTerm}&quot;.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <div className="overflow-x-auto">
