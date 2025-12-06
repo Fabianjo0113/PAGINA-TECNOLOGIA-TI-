@@ -1,10 +1,10 @@
 
 "use client";
 
-import React, { useEffect, useMemo, useState, useCallback } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { InventarioEquipoSchema, type InventarioEquipoData, equipoTipos, equipoMarcas, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions, DispositivoAdicionalSchema } from '@/lib/schema';
+import { InventarioEquipoSchema, type InventarioEquipoData } from '@/lib/schema';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -12,13 +12,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from "@/hooks/use-toast";
 import { saveInventarioEquipo, updateInventarioEquipo, getInventarioEquipos as fetchInventarioEquipos } from '@/lib/actions/inventory';
-import { Loader2, Save, PlusCircle, Trash2, QrCode } from 'lucide-react';
+import { Loader2, Save, PlusCircle, Trash2 } from 'lucide-react';
 import { regions } from '@/lib/regional-data';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Card, CardHeader, CardTitle, CardContent } from './ui/card';
 import { regionalData } from '@/lib/nomenclatura-data';
 import { dependenciaOptions } from '@/lib/options';
 import { ScrollArea } from './ui/scroll-area';
+import { equipoTipos, equipoMarcas, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions } from '@/lib/schema';
 
 interface InventarioFormProps {
     initialData?: Partial<InventarioEquipoData> & { id?: string };
@@ -33,7 +34,6 @@ const deviceModelsByType: Record<string, string[]> = {
     'TELÉFONO IP': ['GRANDSTREAM GXP1610', 'GRANDSTREAM GRP2601', 'YEALINK T31G'],
 };
 
-
 export function InventarioForm({ initialData, onSuccess, readOnly = false }: InventarioFormProps) {
     const { toast } = useToast();
     const [isLoading, setIsLoading] = React.useState(false);
@@ -41,16 +41,18 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
     const [allModels, setAllModels] = useState<Record<string, string[]>>({});
     const [showOtherModelInput, setShowOtherModelInput] = useState(false);
     const [otherModelValue, setOtherModelValue] = useState('');
-
     const [showOtherModelInputs, setShowOtherModelInputs] = useState<Record<number, boolean>>({});
     const [otherModelValues, setOtherModelValues] = useState<Record<number, string>>({});
-
 
     const isEditing = !!initialData?.id;
 
     const form = useForm<InventarioEquipoData>({
         resolver: zodResolver(InventarioEquipoSchema),
-        defaultValues: {
+        defaultValues: {},
+    });
+
+    useEffect(() => {
+        const defaultValues = {
             tipo: '',
             marca: '',
             modelo: '',
@@ -79,25 +81,29 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
             ...initialData,
             fechaCompra: initialData?.fechaCompra ? new Date(initialData.fechaCompra) : undefined,
             fechaGarantia: initialData?.fechaGarantia ? new Date(initialData.fechaGarantia) : undefined,
-        },
-    });
+        };
+        form.reset(defaultValues);
+    }, [initialData, form]);
 
-     useEffect(() => {
+    useEffect(() => {
         async function fetchModels() {
             if (!readOnly) {
                 const equipos = await fetchInventarioEquipos();
                 const groupedModels: Record<string, Set<string>> = {};
 
                 equipos.forEach(equipo => {
-                    if (equipo.tipo && equipo.modelo) {
-                        const tipoKey = equipo.tipo.toUpperCase();
+                    const processDevice = (tipo?: string, modelo?: string) => {
+                        if (!tipo || !modelo) return;
+                        const tipoKey = tipo.toUpperCase();
                         if (!groupedModels[tipoKey]) {
                             groupedModels[tipoKey] = new Set();
                         }
-                        groupedModels[tipoKey].add(equipo.modelo);
-                    }
+                        groupedModels[tipoKey].add(modelo);
+                    };
+                    processDevice(equipo.tipo, equipo.modelo);
+                    (equipo.dispositivosAdicionales || []).forEach(d => processDevice(d.tipo, d.modelo));
                 });
-
+                
                 const finalModels: Record<string, string[]> = {};
                 for (const tipo in groupedModels) {
                     finalModels[tipo] = Array.from(groupedModels[tipo]).sort();
@@ -107,62 +113,23 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
         }
         fetchModels();
     }, [readOnly]);
-
+    
     const { fields, append, remove } = useFieldArray({
         control: form.control,
         name: "dispositivosAdicionales",
     });
-    
-    useEffect(() => {
-        form.reset({
-            tipo: '',
-            marca: '',
-            modelo: '',
-            serial: '',
-            placa: '',
-            nombreEquipo: '',
-            usuarioAsignado: '',
-            cedula: '',
-            regional: '',
-            ubicacion: '',
-            area: '',
-            estado: '',
-            fechaCompra: undefined,
-            fechaGarantia: undefined,
-            memoria: '',
-            sistemaOperativo: '',
-            processorType: '',
-            dispositivosAdicionales: [],
-            observaciones: '',
-            ultimoLogin: '',
-            ultimoArranque: '',
-            ultimoEscaneo: '',
-            fechaInstalacion: '',
-            notas: '',
-            ip: '',
-            ...initialData,
-            fechaCompra: initialData?.fechaCompra ? new Date(initialData.fechaCompra) : undefined,
-            fechaGarantia: initialData?.fechaGarantia ? new Date(initialData.fechaGarantia) : undefined,
-        });
-    }, [initialData, form]);
 
     const handleModelChange = (value: string, fieldName: `modelo` | `dispositivosAdicionales.${number}.modelo`) => {
         const isAdditional = fieldName.includes('dispositivosAdicionales');
         const index = isAdditional ? parseInt(fieldName.split('.')[1], 10) : -1;
 
         if (value === 'otra') {
-            if (isAdditional) {
-                setShowOtherModelInputs(prev => ({ ...prev, [index]: true }));
-            } else {
-                setShowOtherModelInput(true);
-            }
+            if (isAdditional) setShowOtherModelInputs(prev => ({ ...prev, [index]: true }));
+            else setShowOtherModelInput(true);
             form.setValue(fieldName, '');
         } else {
-            if (isAdditional) {
-                setShowOtherModelInputs(prev => ({ ...prev, [index]: false }));
-            } else {
-                setShowOtherModelInput(false);
-            }
+            if (isAdditional) setShowOtherModelInputs(prev => ({ ...prev, [index]: false }));
+            else setShowOtherModelInput(false);
             form.setValue(fieldName, value);
         }
     };
@@ -173,13 +140,7 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
         const deviceType = form.watch(isAdditional ? `dispositivosAdicionales.${index}.tipo` : 'tipo')?.toUpperCase() as keyof typeof deviceModelsByType;
 
         if (newModel && deviceType) {
-            setAllModels(prev => {
-                const currentModels = prev[deviceType] || [];
-                if (!currentModels.includes(newModel)) {
-                    return { ...prev, [deviceType]: [...currentModels, newModel].sort() };
-                }
-                return prev;
-            });
+            setAllModels(prev => ({ ...prev, [deviceType]: [...(prev[deviceType] || []), newModel].sort() }));
             form.setValue(isAdditional ? `dispositivosAdicionales.${index}.modelo` : 'modelo', newModel, { shouldValidate: true });
             
             if (isAdditional) {
@@ -189,51 +150,27 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
                 setShowOtherModelInput(false);
                 setOtherModelValue('');
             }
-            
-            toast({
-                title: "Modelo Agregado",
-                description: `"${newModel}" ha sido seleccionado y añadido a la lista.`,
-            });
+            toast({ title: "Modelo Agregado", description: `"${newModel}" ha sido seleccionado y añadido a la lista.` });
         }
     };
 
-
     const onSubmit = async (data: InventarioEquipoData) => {
         setIsLoading(true);
-        
         const result = isEditing 
             ? await updateInventarioEquipo(initialData!.id!, data)
             : await saveInventarioEquipo(data);
 
         if (result.success || result.id) {
-            toast({
-                title: `Equipo ${isEditing ? 'Actualizado' : 'Registrado'}`,
-                description: result.message || `El equipo ha sido ${isEditing ? 'actualizado' : 'registrado'} con éxito.`,
-            });
+            toast({ title: `Equipo ${isEditing ? 'Actualizado' : 'Registrado'}`, description: result.message || `El equipo ha sido ${isEditing ? 'actualizado' : 'registrado'} con éxito.` });
             onSuccess();
         } else {
-            toast({
-                title: "Error",
-                description: result.error || `No se pudo ${isEditing ? 'actualizar' : 'registrar'} el equipo`,
-                variant: "destructive",
-            });
+            toast({ title: "Error", description: result.error || `No se pudo ${isEditing ? 'actualizar' : 'registrar'} el equipo`, variant: "destructive" });
         }
         setIsLoading(false);
     };
     
-    const regionOptions = useMemo(() => 
-        regions.filter(r => r.slug !== 'general').flatMap(region =>
-            region.subRegions 
-                ? region.subRegions.map(sub => ({ label: sub.name, value: sub.name }))
-                : { label: region.name, value: region.name }
-        ), 
-    []);
-
-    const municipioOptions = useMemo(() => {
-        const uniqueMunicipios = [...new Set(regionalData.map(item => item.municipio.trim()))];
-        return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
-    }, []);
-
+    const regionOptions = useMemo(() => regions.filter(r => r.slug !== 'general').flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ label: sub.name, value: sub.name })) : { label: region.name, value: region.name }), []);
+    const municipioOptions = useMemo(() => [...new Set(regionalData.map(item => item.municipio.trim()))].sort().map(m => ({ label: m, value: m })), []);
     const mainDeviceType = form.watch('tipo')?.toUpperCase() || '';
     const availableMainModels = allModels[mainDeviceType] || [];
 
@@ -259,12 +196,7 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
                                         <SelectItem value="otra">Otro...</SelectItem>
                                     </SelectContent>
                                 </Select>
-                                {showOtherModelInput && !readOnly && (
-                                    <div className="flex items-center gap-2 mt-2">
-                                        <Input value={otherModelValue} onChange={e => setOtherModelValue(e.target.value)} placeholder="Nuevo modelo"/>
-                                        <Button type="button" size="icon" variant="outline" onClick={() => handleAddNewModel()}><PlusCircle className="h-4 w-4" /></Button>
-                                    </div>
-                                )}
+                                {showOtherModelInput && !readOnly && (<div className="flex items-center gap-2 mt-2"><Input value={otherModelValue} onChange={e => setOtherModelValue(e.target.value)} placeholder="Nuevo modelo"/><Button type="button" size="icon" variant="outline" onClick={() => handleAddNewModel()}><PlusCircle className="h-4 w-4" /></Button></div>)}
                                 <FormMessage />
                             </FormItem>
                         )} />
@@ -273,57 +205,25 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
 
                 <Card>
                     <CardHeader><CardTitle>Asignación y Ubicación</CardTitle></CardHeader>
-                    <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <FormField control={form.control} name="usuarioAsignado" render={({ field }) => ( <FormItem><FormLabel>Usuario Asignado</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )}/>
                         <FormField control={form.control} name="cedula" render={({ field }) => ( <FormItem><FormLabel>Cédula</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )}/>
                         <FormField control={form.control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{regionOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
-                        <FormField control={form.control} name="ubicacion" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Ubicación (Sede/Municipio)</FormLabel>
-                                <Select onValueChange={field.onChange} value={field.value} disabled={readOnly}>
-                                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
-                                    <SelectContent><ScrollArea className="h-[200px]">{municipioOptions.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</ScrollArea></SelectContent>
-                                </Select>
-                                <FormMessage />
-                            </FormItem>
-                        )} />
-                        <FormField control={form.control} name="area" render={({ field }) => (
-                            <FormItem>
-                            <FormLabel>Área</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value} disabled={readOnly}>
-                                <FormControl>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Seleccionar área..." />
-                                </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                {dependenciaOptions.map((option) => (
-                                    <SelectItem key={option.value} value={option.value}>
-                                    {option.label}
-                                    </SelectItem>
-                                ))}
-                                </SelectContent>
-                            </Select>
-                            <FormMessage />
-                            </FormItem>
-                        )} />
+                        <FormField control={form.control} name="ubicacion" render={({ field }) => (<FormItem><FormLabel>Ubicación (Sede/Municipio)</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent><ScrollArea className="h-[200px]">{municipioOptions.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</ScrollArea></SelectContent></Select><FormMessage /></FormItem>)} />
+                        <FormField control={form.control} name="area" render={({ field }) => (<FormItem><FormLabel>Área</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{dependenciaOptions.map((option) => (<SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)}/>
                     </CardContent>
                 </Card>
 
                 <Card>
                     <CardHeader><CardTitle>Especificaciones y Estado</CardTitle></CardHeader>
-                    <CardContent className="space-y-4">
-                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                            <FormField control={form.control} name="estado" render={({ field }) => ( <FormItem><FormLabel>Estado del Equipo</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{equipoEstados.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
-                            <FormField control={form.control} name="sistemaOperativo" render={({ field }) => ( <FormItem><FormLabel>Sistema Operativo</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{sistemaOperativoOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
-                            <FormField control={form.control} name="processorType" render={({ field }) => ( <FormItem><FormLabel>Procesador</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{processorOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
-                            <FormField control={form.control} name="memoria" render={({ field }) => ( <FormItem><FormLabel>Memoria RAM</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{memoryOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <FormField control={form.control} name="fechaCompra" render={({ field }) => ( <FormItem><FormLabel>Fecha de Compra</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} disabled={readOnly} /><FormMessage /></FormItem> )} />
-                            <FormField control={form.control} name="fechaGarantia" render={({ field }) => ( <FormItem><FormLabel>Vencimiento de Garantía</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} disabled={readOnly} /><FormMessage /></FormItem> )} />
-                            <FormField control={form.control} name="ip" render={({ field }) => ( <FormItem><FormLabel>Dirección IP</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )} />
-                        </div>
+                    <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <FormField control={form.control} name="estado" render={({ field }) => ( <FormItem><FormLabel>Estado</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{equipoEstados.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
+                        <FormField control={form.control} name="sistemaOperativo" render={({ field }) => ( <FormItem><FormLabel>Sistema Operativo</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{sistemaOperativoOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
+                        <FormField control={form.control} name="processorType" render={({ field }) => ( <FormItem><FormLabel>Procesador</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{processorOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
+                        <FormField control={form.control} name="memoria" render={({ field }) => ( <FormItem><FormLabel>Memoria RAM</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{memoryOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
+                        <FormField control={form.control} name="fechaCompra" render={({ field }) => ( <FormItem><FormLabel>Fecha de Compra</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} disabled={readOnly} /><FormMessage /></FormItem> )} />
+                        <FormField control={form.control} name="fechaGarantia" render={({ field }) => ( <FormItem><FormLabel>Vencimiento de Garantía</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} disabled={readOnly} /><FormMessage /></FormItem> )} />
+                        <FormField control={form.control} name="ip" render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel>Dirección IP</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )} />
                     </CardContent>
                 </Card>
 
@@ -337,11 +237,7 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
 
                             return (
                                 <div key={field.id} className="border p-4 rounded-lg space-y-2 relative bg-muted/50">
-                                    {!readOnly && (
-                                        <Button type="button" variant="ghost" size="icon" className="absolute top-1 right-1 h-7 w-7" onClick={() => remove(index)}>
-                                            <Trash2 className="h-4 w-4 text-destructive"/>
-                                        </Button>
-                                    )}
+                                    {!readOnly && ( <Button type="button" variant="ghost" size="icon" className="absolute top-1 right-1 h-7 w-7" onClick={() => remove(index)}><Trash2 className="h-4 w-4 text-destructive"/></Button> )}
                                     <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                                         <FormField control={form.control} name={`dispositivosAdicionales.${index}.tipo`} render={({ field }) => ( <FormItem><FormLabel>Tipo</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{["Monitor", "Impresora", "Escaner", "Teléfono IP", "Otro"].map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
                                         <FormField control={form.control} name={`dispositivosAdicionales.${index}.marca`} render={({ field }) => ( <FormItem><FormLabel>Marca</FormLabel><FormControl><Input {...field} disabled={readOnly}/></FormControl></FormItem> )}/>
@@ -350,23 +246,9 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
                                                 <FormLabel>Modelo</FormLabel>
                                                 <Select onValueChange={(value) => handleModelChange(value, `dispositivosAdicionales.${index}.modelo`)} value={modeloField.value} disabled={readOnly || showOther}>
                                                     <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar modelo..." /></SelectTrigger></FormControl>
-                                                    <SelectContent>
-                                                        {availableModels.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
-                                                        <SelectItem value="otra">Otro...</SelectItem>
-                                                    </SelectContent>
+                                                    <SelectContent><ScrollArea className="h-[200px]">{availableModels.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</ScrollArea><SelectItem value="otra">Otro...</SelectItem></SelectContent>
                                                 </Select>
-                                                {showOther && !readOnly && (
-                                                    <div className="flex items-center gap-2 mt-2">
-                                                        <Input 
-                                                            value={otherModelValues[index] || ''} 
-                                                            onChange={(e) => setOtherModelValues(prev => ({...prev, [index]: e.target.value}))} 
-                                                            placeholder="Nuevo modelo" 
-                                                        />
-                                                        <Button type="button" size="icon" variant="outline" onClick={() => handleAddNewModel(index)}>
-                                                            <PlusCircle className="h-4 w-4" />
-                                                        </Button>
-                                                    </div>
-                                                )}
+                                                {showOther && !readOnly && (<div className="flex items-center gap-2 mt-2"><Input value={otherModelValues[index] || ''} onChange={(e) => setOtherModelValues(prev => ({...prev, [index]: e.target.value}))} placeholder="Nuevo modelo" /><Button type="button" size="icon" variant="outline" onClick={() => handleAddNewModel(index)}><PlusCircle className="h-4 w-4" /></Button></div>)}
                                             </FormItem>
                                         )}/>
                                         <FormField control={form.control} name={`dispositivosAdicionales.${index}.serial`} render={({ field }) => ( <FormItem><FormLabel>Serial</FormLabel><FormControl><Input {...field} disabled={readOnly}/></FormControl></FormItem> )}/>
