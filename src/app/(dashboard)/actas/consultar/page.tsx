@@ -138,6 +138,19 @@ export default function SearchActasPage() {
              toast({ title: 'Error al Guardar', description: result.error || 'No se pudo guardar el informe.', variant: 'destructive' });
         }
     };
+    
+    const initialDataForForm = useMemo(() => {
+        if (!personalInfo) return undefined;
+        return {
+            nombreUsuario: `${personalInfo.nombres || ''} ${personalInfo.apellidos || ''}`.trim(),
+            cedula: personalInfo.identificacion || '',
+            cargo: personalInfo.descripcion_cargo || '',
+            // For InformeTecnicoData
+            nombreTrabajador: `${personalInfo.nombres || ''} ${personalInfo.apellidos || ''}`.trim(),
+            documentoIdentidad: personalInfo.identificacion || '',
+            cargoTrabajador: personalInfo.descripcion_cargo || '',
+        };
+    }, [personalInfo]);
 
 
   const renderContent = () => {
@@ -223,9 +236,9 @@ export default function SearchActasPage() {
             </div>
           </CardContent>
           <CardFooter className="flex flex-wrap gap-2">
-             <Dialog open={openDialog === 'mantenimiento'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('mantenimiento')}><FileText className="mr-2 h-4 w-4"/>Crear Acta de Mantenimiento</Button></DialogTrigger><DialogContent className="max-w-5xl"><ActaForm onSaveDraft={handleSaveActa} onFinalize={handleSaveActa} isLoading={isSubmitting} userNameForSignature={user?.displayName} /></DialogContent></Dialog>
-             <Dialog open={openDialog === 'entrega'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('entrega')} variant="outline"><FilePlus className="mr-2 h-4 w-4"/>Crear Acta Entrega/Retiro</Button></DialogTrigger><DialogContent className="max-w-5xl"><EntregaRetiroForm onSubmit={handleSaveEntregaRetiro} isLoading={isSubmitting} /></DialogContent></Dialog>
-             <Dialog open={openDialog === 'informe'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('informe')} variant="outline"><Pencil className="mr-2 h-4 w-4"/>Crear Informe Técnico</Button></DialogTrigger><DialogContent className="max-w-5xl"><InformeTecnicoForm onSubmit={handleSaveInforme} isLoading={isSubmitting} /></DialogContent></Dialog>
+             <Dialog open={openDialog === 'mantenimiento'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('mantenimiento')}><FileText className="mr-2 h-4 w-4"/>Crear Acta de Mantenimiento</Button></DialogTrigger><DialogContent className="max-w-5xl"><ActaForm onSaveDraft={handleSaveActa} onFinalize={handleSaveActa} isLoading={isSubmitting} userNameForSignature={user?.displayName} initialData={initialDataForForm} /></DialogContent></Dialog>
+             <Dialog open={openDialog === 'entrega'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('entrega')} variant="outline"><FilePlus className="mr-2 h-4 w-4"/>Crear Acta Entrega/Retiro</Button></DialogTrigger><DialogContent className="max-w-5xl"><EntregaRetiroForm onSubmit={handleSaveEntregaRetiro} isLoading={isSubmitting} initialData={initialDataForForm} /></DialogContent></Dialog>
+             <Dialog open={openDialog === 'informe'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('informe')} variant="outline"><Pencil className="mr-2 h-4 w-4"/>Crear Informe Técnico</Button></DialogTrigger><DialogContent className="max-w-5xl"><InformeTecnicoForm onSubmit={handleSaveInforme} isLoading={isSubmitting} initialData={initialDataForForm} /></DialogContent></Dialog>
           </CardFooter>
         </Card>
       );
