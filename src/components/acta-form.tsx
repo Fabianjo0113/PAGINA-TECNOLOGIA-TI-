@@ -47,27 +47,86 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
     const [localTipos, setLocalTipos] = useState(tiposDeEquipo);
     const [localModels, setLocalModels] = useState(modelsByBrand);
 
-    const [selectedTipo, setSelectedTipo] = useState<string | null>(tiposDeEquipo[0] || null);
+    const [selectedTipo, setSelectedTipo] = useState<string | null>(null);
     const [selectedMarca, setSelectedMarca] = useState<string | null>(null);
 
     const [newTipo, setNewTipo] = useState('');
     const [newMarca, setNewMarca] = useState('');
     const [newModelo, setNewModelo] = useState('');
 
+    const [editingItem, setEditingItem] = useState<{ type: 'tipo' | 'marca' | 'modelo', value: string } | null>(null);
+    const [editText, setEditText] = useState('');
+
     useEffect(() => {
         setLocalTipos(tiposDeEquipo);
         setLocalModels(modelsByBrand);
-        if (!selectedTipo && tiposDeEquipo.length > 0) {
-            setSelectedTipo(tiposDeEquipo[0]);
-        }
-    }, [tiposDeEquipo, modelsByBrand, selectedTipo]);
-
+    }, [tiposDeEquipo, modelsByBrand]);
+    
     useEffect(() => {
-        if(selectedTipo) {
-            const marcas = Object.keys(localModels[selectedTipo] || {});
-            setSelectedMarca(marcas[0] || null);
+        if (selectedTipo && !localModels[selectedTipo]) {
+            setSelectedMarca(null);
         }
     }, [selectedTipo, localModels]);
+    
+    const handleEditClick = (type: 'tipo' | 'marca' | 'modelo', value: string) => {
+        setEditingItem({ type, value });
+        setEditText(value);
+    };
+
+    const handleSaveEdit = () => {
+        if (!editingItem) return;
+
+        const { type, value: oldValue } = editingItem;
+        const newValue = editText.trim().toUpperCase();
+
+        if (!newValue || newValue === oldValue) {
+            setEditingItem(null);
+            return;
+        }
+
+        if (type === 'tipo') {
+            setLocalTipos(prev => prev.map(t => t === oldValue ? newValue : t));
+            setLocalModels(prev => {
+                const newModels = { ...prev };
+                if (newModels[oldValue]) {
+                    newModels[newValue] = newModels[oldValue];
+                    delete newModels[oldValue];
+                }
+                return newModels;
+            });
+            if (selectedTipo === oldValue) setSelectedTipo(newValue);
+        } else if (type === 'marca' && selectedTipo) {
+            setLocalModels(prev => {
+                const newTipoModels = { ...prev[selectedTipo] };
+                if (newTipoModels[oldValue]) {
+                    newTipoModels[newValue] = newTipoModels[oldValue];
+                    delete newTipoModels[oldValue];
+                }
+                return { ...prev, [selectedTipo]: newTipoModels };
+            });
+            if(selectedMarca === oldValue) setSelectedMarca(newValue);
+        } else if (type === 'modelo' && selectedTipo && selectedMarca) {
+            setLocalModels(prev => ({
+                ...prev,
+                [selectedTipo]: {
+                    ...prev[selectedTipo],
+                    [selectedMarca]: prev[selectedTipo][selectedMarca].map(m => m === oldValue ? newValue : m).sort()
+                }
+            }));
+        }
+
+        setEditingItem(null);
+    };
+    
+    const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            handleSaveEdit();
+        } else if (e.key === 'Escape') {
+            e.preventDefault();
+            setEditingItem(null);
+        }
+    };
 
 
     const handleAdd = (type: 'tipo' | 'marca' | 'modelo') => {
@@ -79,16 +138,16 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
             }
         } else if (type === 'marca' && selectedTipo) {
             const marcaToAdd = newMarca.trim().toUpperCase();
-            if (marcaToAdd) {
+            if (marcaToAdd && (!localModels[selectedTipo] || !localModels[selectedTipo][marcaToAdd])) {
                 setLocalModels(prev => ({
                     ...prev,
-                    [selectedTipo]: { ...prev[selectedTipo], [marcaToAdd]: prev[selectedTipo]?.[marcaToAdd] || [] }
+                    [selectedTipo]: { ...prev[selectedTipo], [marcaToAdd]: [] }
                 }));
                 setNewMarca('');
             }
         } else if (type === 'modelo' && selectedTipo && selectedMarca) {
             const modeloToAdd = newModelo.trim().toUpperCase();
-            if (modeloToAdd) {
+            if (modeloToAdd && !localModels[selectedTipo]?.[selectedMarca]?.includes(modeloToAdd)) {
                 setLocalModels(prev => ({
                     ...prev,
                     [selectedTipo]: {
@@ -109,7 +168,10 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
                 delete newModels[value];
                 return newModels;
             });
-            if (selectedTipo === value) setSelectedTipo(null);
+            if (selectedTipo === value) {
+                setSelectedTipo(null);
+                setSelectedMarca(null);
+            }
         } else if (type === 'marca' && selectedTipo) {
             setLocalModels(prev => {
                 const newTipoModels = {...prev[selectedTipo]};
@@ -139,51 +201,71 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
                 <DialogTitle>Gestionar Catálogo de Equipos</DialogTitle>
                 <DialogDescription>Añade, edita o elimina tipos, marcas y modelos de equipos.</DialogDescription>
             </DialogHeader>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 py-4 max-h-[60vh] overflow-hidden">
-                {/* Tipos */}
-                <div className="flex flex-col border rounded-lg p-2 h-full">
-                    <h3 className="font-semibold text-center mb-2">Tipos de Equipo</h3>
-                    <div className="flex gap-1 mb-2"><Input value={newTipo} onChange={e => setNewTipo(e.target.value)} placeholder="Nuevo tipo..." /><Button type="button" size="sm" onClick={() => handleAdd('tipo')}>Añadir</Button></div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 py-4 h-[60vh]">
+                <div className="flex flex-col border rounded-lg h-full">
+                    <h3 className="font-semibold text-center p-2 border-b">Tipos de Equipo</h3>
+                    <div className="p-2 border-b"><div className="flex gap-1"><Input value={newTipo} onChange={e => setNewTipo(e.target.value)} placeholder="Nuevo tipo..." /><Button type="button" size="sm" onClick={() => handleAdd('tipo')}>Añadir</Button></div></div>
                     <ScrollArea className="flex-grow">
                         {localTipos.map((tipo) => (
-                            <div key={tipo} className={cn("flex items-center justify-between p-2 rounded-md cursor-pointer", selectedTipo === tipo ? "bg-muted" : "hover:bg-muted/50")} onClick={() => setSelectedTipo(tipo)}>
-                                <span className="text-sm">{tipo}</span>
-                                <Button variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => {e.stopPropagation(); handleRemove('tipo', tipo)}}><Trash2 className="h-4 w-4 text-destructive"/></Button>
+                            <div key={tipo} className={cn("flex items-center justify-between p-2 rounded-md cursor-pointer", selectedTipo === tipo ? "bg-muted" : "hover:bg-muted/50")} onClick={() => { setSelectedTipo(tipo); setSelectedMarca(null);}}>
+                                {editingItem?.type === 'tipo' && editingItem.value === tipo ? (
+                                    <Input value={editText} onChange={(e) => setEditText(e.target.value)} onKeyDown={handleInputKeyDown} onBlur={handleSaveEdit} autoFocus className="h-7"/>
+                                ) : (
+                                    <span className="text-sm">{tipo}</span>
+                                )}
+                                <div className="flex items-center">
+                                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => { e.stopPropagation(); handleEditClick('tipo', tipo)}}><Pencil className="h-3 w-3"/></Button>
+                                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => {e.stopPropagation(); handleRemove('tipo', tipo)}}><Trash2 className="h-3 w-3 text-destructive"/></Button>
+                                </div>
                             </div>
                         ))}
                     </ScrollArea>
                 </div>
-
-                {/* Marcas */}
-                <div className="flex flex-col border rounded-lg p-2 h-full">
-                     <h3 className="font-semibold text-center mb-2">Marcas ({selectedTipo || 'N/A'})</h3>
-                     {selectedTipo && (<div className="flex gap-1 mb-2"><Input value={newMarca} onChange={e => setNewMarca(e.target.value)} placeholder="Nueva marca..." /><Button type="button" size="sm" onClick={() => handleAdd('marca')}>Añadir</Button></div>)}
+                <div className="flex flex-col border rounded-lg h-full">
+                     <h3 className="font-semibold text-center p-2 border-b">Marcas ({selectedTipo || 'N/A'})</h3>
+                     <div className="p-2 border-b">
+                        {selectedTipo && (<div className="flex gap-1"><Input value={newMarca} onChange={e => setNewMarca(e.target.value)} placeholder="Nueva marca..." /><Button type="button" size="sm" onClick={() => handleAdd('marca')}>Añadir</Button></div>)}
+                     </div>
                      <ScrollArea className="flex-grow">
                         {selectedTipo && Object.keys(localModels[selectedTipo] || {}).map((marca) => (
                              <div key={marca} className={cn("flex items-center justify-between p-2 rounded-md cursor-pointer", selectedMarca === marca ? "bg-muted" : "hover:bg-muted/50")} onClick={() => setSelectedMarca(marca)}>
-                                <span className="text-sm">{marca}</span>
-                                <Button variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => {e.stopPropagation(); handleRemove('marca', marca)}}><Trash2 className="h-4 w-4 text-destructive"/></Button>
+                                {editingItem?.type === 'marca' && editingItem.value === marca ? (
+                                    <Input value={editText} onChange={(e) => setEditText(e.target.value)} onKeyDown={handleInputKeyDown} onBlur={handleSaveEdit} autoFocus className="h-7"/>
+                                ) : (
+                                    <span className="text-sm">{marca}</span>
+                                )}
+                                <div className="flex items-center">
+                                     <Button variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => { e.stopPropagation(); handleEditClick('marca', marca)}}><Pencil className="h-3 w-3"/></Button>
+                                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => {e.stopPropagation(); handleRemove('marca', marca)}}><Trash2 className="h-3 w-3 text-destructive"/></Button>
+                                </div>
                             </div>
                         ))}
                      </ScrollArea>
                 </div>
-                
-                {/* Modelos */}
-                 <div className="flex flex-col border rounded-lg p-2 h-full">
-                     <h3 className="font-semibold text-center mb-2">Modelos ({selectedMarca || 'N/A'})</h3>
-                     {selectedTipo && selectedMarca && (<div className="flex gap-1 mb-2"><Input value={newModelo} onChange={e => setNewModelo(e.target.value)} placeholder="Nuevo modelo..." /><Button type="button" size="sm" onClick={() => handleAdd('modelo')}>Añadir</Button></div>)}
+                 <div className="flex flex-col border rounded-lg h-full">
+                     <h3 className="font-semibold text-center p-2 border-b">Modelos ({selectedMarca || 'N/A'})</h3>
+                     <div className="p-2 border-b">
+                        {selectedTipo && selectedMarca && (<div className="flex gap-1"><Input value={newModelo} onChange={e => setNewModelo(e.target.value)} placeholder="Nuevo modelo..." /><Button type="button" size="sm" onClick={() => handleAdd('modelo')}>Añadir</Button></div>)}
+                     </div>
                      <ScrollArea className="flex-grow">
                         {selectedTipo && selectedMarca && (localModels[selectedTipo]?.[selectedMarca] || []).map((modelo) => (
                              <div key={modelo} className="flex items-center justify-between p-2 hover:bg-muted/50 rounded-md">
-                                <span className="text-sm">{modelo}</span>
-                                <Button variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => {e.stopPropagation(); handleRemove('modelo', modelo)}}><Trash2 className="h-4 w-4 text-destructive"/></Button>
+                                {editingItem?.type === 'modelo' && editingItem.value === modelo ? (
+                                    <Input value={editText} onChange={(e) => setEditText(e.target.value)} onKeyDown={handleInputKeyDown} onBlur={handleSaveEdit} autoFocus className="h-7"/>
+                                ) : (
+                                    <span className="text-sm">{modelo}</span>
+                                )}
+                                <div className="flex items-center">
+                                     <Button variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => { e.stopPropagation(); handleEditClick('modelo', modelo)}}><Pencil className="h-3 w-3"/></Button>
+                                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => {e.stopPropagation(); handleRemove('modelo', modelo)}}><Trash2 className="h-3 w-3 text-destructive"/></Button>
+                                </div>
                             </div>
                         ))}
                      </ScrollArea>
                 </div>
             </div>
             <DialogFooter>
-                <Button type="button" variant="outline" onClick={onCancel}>Cerrar</Button>
+                <DialogClose asChild><Button type="button" variant="outline">Cerrar</Button></DialogClose>
                 <Button type="button" onClick={handleSave}>Guardar Catálogo</Button>
             </DialogFooter>
         </>
@@ -191,7 +273,7 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
 };
 
 
-const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, modelsByBrand, setModelsByBrand, tiposDeEquipo, setTiposDeEquipo, initialData }: { form: UseFormReturn<ActaData>, handleSearchByCedula: () => void, handleSearchBySerial: (index: number) => void, isSearching: boolean, modelsByBrand: ModelsByBrandByType, setModelsByBrand: React.Dispatch<React.SetStateAction<ModelsByBrandByType>>, tiposDeEquipo: string[], setTiposDeEquipo: React.Dispatch<React.SetStateAction<string[]>>, initialData?: Partial<ActaData> }) => {
+const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, modelsByBrand, setModelsByBrand, tiposDeEquipo, setTiposDeEquipo }: { form: UseFormReturn<ActaData>, handleSearchByCedula: () => void, handleSearchBySerial: (index: number) => void, isSearching: boolean, modelsByBrand: ModelsByBrandByType, setModelsByBrand: React.Dispatch<React.SetStateAction<ModelsByBrandByType>>, tiposDeEquipo: string[], setTiposDeEquipo: React.Dispatch<React.SetStateAction<string[]>> }) => {
     const { control, watch, setValue, getValues, reset } = form;
     const { fields, append, remove } = useFieldArray({ control, name: "equipos" });
     const [isCatalogManagerOpen, setIsCatalogManagerOpen] = useState(false);
@@ -201,16 +283,6 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
         const uniqueMunicipios = [...new Set(regionalData.map(item => item.municipio.trim()))];
         return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
     }, []);
-
-    useEffect(() => {
-      if (initialData) {
-        const dataToReset = { ...defaultFormValues, ...initialData };
-        if (dataToReset.equipos) {
-            dataToReset.equipos = dataToReset.equipos.map(e => ({ ...e, marca: e.marca || '' }));
-        }
-        reset(dataToReset);
-      }
-    }, [initialData, getValues, reset]);
 
     const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
         if (event.key === 'Enter') {
@@ -259,14 +331,12 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                             <DialogTrigger asChild>
                                 <Button type="button" variant="outline"><Settings className="mr-2 h-4 w-4"/>Gestionar Catálogo</Button>
                             </DialogTrigger>
-                             <DialogContent className="max-w-4xl">
-                                <CatalogManager 
-                                    tiposDeEquipo={tiposDeEquipo} 
-                                    modelsByBrand={modelsByBrand} 
-                                    onSave={handleSaveCatalog}
-                                    onCancel={() => setIsCatalogManagerOpen(false)}
-                                />
-                            </DialogContent>
+                            <CatalogManager 
+                                tiposDeEquipo={tiposDeEquipo} 
+                                modelsByBrand={modelsByBrand} 
+                                onSave={handleSaveCatalog}
+                                onCancel={() => setIsCatalogManagerOpen(false)}
+                            />
                         </Dialog>
                         <Button type="button" onClick={() => append({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })}><PlusCircle className="mr-2 h-4 w-4" /> Agregar Equipo</Button>
                     </div>
@@ -489,6 +559,16 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
   const { replace } = useFieldArray({ control, name: "equipos" });
   const nombreUsuario = watch('nombreUsuario');
   
+  useEffect(() => {
+    if (initialData) {
+      const dataToReset = { ...defaultFormValues, ...initialData };
+      if (dataToReset.equipos) {
+          dataToReset.equipos = dataToReset.equipos.map(e => ({ ...e, marca: e.marca || '' }));
+      }
+      reset(dataToReset);
+    }
+  }, [initialData, getValues, reset]);
+
   const stepsFields: (keyof ActaData)[][] = [
       ['nombreUsuario', 'cedula', 'cargo', 'sede', 'equipos'],
       ['hardwareSoftwareTasks', 'conectividadTasks', 'capacitacionTasks', 'evidenciasTasks'],
@@ -668,7 +748,7 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
         <Progress value={(step + 1) / 3 * 100} className="w-full h-2" />
 
         <div className="mt-6">
-          {step === 0 && <Step1 form={form} handleSearchByCedula={handleSearchByCedula} handleSearchBySerial={handleSearchBySerial} isSearching={isSearching} modelsByBrand={modelsByBrand} setModelsByBrand={setModelsByBrand} tiposDeEquipo={tiposDeEquipo} setTiposDeEquipo={setTiposDeEquipo} initialData={initialData} />}
+          {step === 0 && <Step1 form={form} handleSearchByCedula={handleSearchByCedula} handleSearchBySerial={handleSearchBySerial} isSearching={isSearching} modelsByBrand={modelsByBrand} setModelsByBrand={setModelsByBrand} tiposDeEquipo={tiposDeEquipo} setTiposDeEquipo={setTiposDeEquipo} />}
           {step === 1 && <Step2 form={form} readOnly={readOnly} />}
           {step === 2 && <Step3 readOnly={readOnly} control={form.control} />}
         </div>
