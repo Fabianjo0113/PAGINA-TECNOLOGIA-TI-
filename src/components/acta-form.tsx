@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Eye, Save, Trash2, CalendarIcon, PlusCircle, Loader2, Search, Check, X, Pencil, FileSignature, ArrowRight, ArrowLeft } from 'lucide-react';
+import { Eye, Save, Trash2, CalendarIcon, PlusCircle, Loader2, Search, Check, X, Pencil, FileSignature, ArrowRight, ArrowLeft, Settings } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from "@/hooks/use-toast";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -28,6 +28,8 @@ import { MantenimientoPreview } from './acta/mantenimiento-preview';
 import { regionalData } from '@/lib/nomenclatura-data';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { Progress } from './ui/progress';
+import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
+import { ScrollArea } from './ui/scroll-area';
 
 interface ActaFormProps {
   initialData?: Partial<ActaData>;
@@ -125,16 +127,89 @@ const defaultFormValues: Partial<ActaData> = {
   equipos: []
 };
 
+const CatalogManager = ({ tiposDeEquipo, modelsByType, onSave }: { tiposDeEquipo: string[], modelsByType: Record<string, string[]>, onSave: (newTipos: string[], newModels: Record<string, string[]>) => void }) => {
+    const [localTipos, setLocalTipos] = useState(tiposDeEquipo);
+    const [localModels, setLocalModels] = useState(modelsByType);
+    const [newTipo, setNewTipo] = useState('');
+    const [newModel, setNewModel] = useState<Record<string, string>>({});
+
+    const handleAddTipo = () => {
+        const tipoToAdd = newTipo.trim().toUpperCase();
+        if (tipoToAdd && !localTipos.includes(tipoToAdd)) {
+            setLocalTipos(prev => [...prev, tipoToAdd].sort());
+            setNewTipo('');
+        }
+    };
+    
+    const handleAddModelo = (tipo: string) => {
+        const modelToAdd = newModel[tipo]?.trim().toUpperCase();
+        if (modelToAdd) {
+            setLocalModels(prev => {
+                const currentModels = prev[tipo] || [];
+                if (!currentModels.includes(modelToAdd)) {
+                    return { ...prev, [tipo]: [...currentModels, modelToAdd].sort() };
+                }
+                return prev;
+            });
+            setNewModel(prev => ({ ...prev, [tipo]: '' }));
+        }
+    };
+
+    const handleSave = () => {
+        onSave(localTipos, localModels);
+    };
+
+    return (
+        <DialogContent className="max-w-3xl">
+            <DialogHeader>
+                <DialogTitle>Gestionar Catálogo de Equipos</DialogTitle>
+                <DialogDescription>Añade, edita o elimina tipos y modelos de equipos.</DialogDescription>
+            </DialogHeader>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4 max-h-[60vh] overflow-y-auto">
+                <div className="space-y-4">
+                    <h4 className="font-semibold">Tipos de Equipo</h4>
+                    <div className="flex gap-2">
+                        <Input value={newTipo} onChange={e => setNewTipo(e.target.value)} placeholder="Nuevo tipo de equipo"/>
+                        <Button type="button" onClick={handleAddTipo}>Agregar</Button>
+                    </div>
+                    <ScrollArea className="h-64 border rounded-md p-2">
+                        {localTipos.map((tipo) => <div key={tipo} className="flex items-center justify-between p-1">{tipo}<Button variant="ghost" size="icon" className="h-6 w-6"><Trash2 className="h-4 w-4"/></Button></div>)}
+                    </ScrollArea>
+                </div>
+                <div className="space-y-4">
+                    <h4 className="font-semibold">Modelos por Tipo</h4>
+                    <ScrollArea className="h-80">
+                        <Accordion type="single" collapsible>
+                            {localTipos.map((tipo) => (
+                                <AccordionItem key={tipo} value={tipo}>
+                                    <AccordionTrigger>{tipo}</AccordionTrigger>
+                                    <AccordionContent>
+                                        <div className="flex gap-2 mb-2">
+                                            <Input value={newModel[tipo] || ''} onChange={e => setNewModel(prev => ({ ...prev, [tipo]: e.target.value }))} placeholder="Nuevo modelo"/>
+                                            <Button type="button" size="sm" onClick={() => handleAddModelo(tipo)}>Añadir</Button>
+                                        </div>
+                                        {localModels[tipo]?.map((modelo) => <div key={modelo} className="flex items-center justify-between p-1 text-sm">{modelo}<Button variant="ghost" size="icon" className="h-6 w-6"><Trash2 className="h-4 w-4"/></Button></div>)}
+                                    </AccordionContent>
+                                </AccordionItem>
+                            ))}
+                        </Accordion>
+                    </ScrollArea>
+                </div>
+            </div>
+            <DialogFooter>
+                <DialogClose asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose>
+                <Button type="button" onClick={handleSave}>Guardar Catálogo</Button>
+            </DialogFooter>
+        </DialogContent>
+    );
+};
+
+
 const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, modelsByType, setModelsByType, tiposDeEquipo, setTiposDeEquipo }: { form: UseFormReturn<ActaData>, handleSearchByCedula: () => void, handleSearchBySerial: (index: number) => void, isSearching: boolean, modelsByType: Record<string, string[]>, setModelsByType: React.Dispatch<React.SetStateAction<Record<string, string[]>>>, tiposDeEquipo: string[], setTiposDeEquipo: React.Dispatch<React.SetStateAction<string[]>> }) => {
     const { control, watch, setValue, getValues } = form;
     const { fields, append, remove } = useFieldArray({ control, name: "equipos" });
+    const [isCatalogManagerOpen, setIsCatalogManagerOpen] = useState(false);
     
-    const [showNewModelInput, setShowNewModelInput] = useState<Record<number, boolean>>({});
-    const [newModelValue, setNewModelValue] = useState<Record<number, string>>({});
-
-    const [showNewTipoInput, setShowNewTipoInput] = useState<Record<number, boolean>>({});
-    const [newTipoValue, setNewTipoValue] = useState<Record<number, string>>({});
-
     const municipioOptions = useMemo(() => {
         const uniqueMunicipios = [...new Set(regionalData.map(item => item.municipio.trim()))];
         return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
@@ -146,34 +221,12 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
           handleSearchByCedula();
         }
     };
-
-    const handleAddNewTipo = (index: number) => {
-        const nuevoTipo = newTipoValue[index]?.trim().toUpperCase();
-        if (nuevoTipo && !tiposDeEquipo.includes(nuevoTipo)) {
-            setTiposDeEquipo(prev => [...prev, nuevoTipo].sort());
-            setValue(`equipos.${index}.tipo`, nuevoTipo, { shouldValidate: true });
-        } else if (nuevoTipo) {
-            setValue(`equipos.${index}.tipo`, nuevoTipo, { shouldValidate: true });
-        }
-        setShowNewTipoInput(prev => ({ ...prev, [index]: false }));
-        setNewTipoValue(prev => ({...prev, [index]: ''}));
-    };
     
-    const handleAddNewModel = (index: number) => {
-      const model = newModelValue[index]?.trim().toUpperCase();
-      const deviceType = getValues(`equipos.${index}.tipo`)?.toUpperCase() || '';
-      if (model && deviceType) {
-        setModelsByType(prev => {
-          const currentModels = prev[deviceType] || [];
-          if (!currentModels.includes(model)) {
-            return { ...prev, [deviceType]: [...currentModels, model].sort() };
-          }
-          return prev;
-        });
-        setValue(`equipos.${index}.modelo`, model, { shouldValidate: true });
-        setShowNewModelInput(prev => ({...prev, [index]: false}));
-        setNewModelValue(prev => ({...prev, [index]: ''}));
-      }
+    const handleSaveCatalog = (newTipos: string[], newModels: Record<string, string[]>) => {
+        setTiposDeEquipo(newTipos);
+        setModelsByType(newModels);
+        toast({ title: 'Catálogo Actualizado', description: 'Los cambios se han guardado temporalmente. Se aplicarán al guardar el acta.'});
+        setIsCatalogManagerOpen(false);
     };
     
     return (
@@ -204,7 +257,10 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
             <CardHeader>
                 <div className="flex justify-between items-center">
                     <CardTitle>Información de Equipos</CardTitle>
-                    <Button type="button" onClick={() => append({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })}><PlusCircle className="mr-2 h-4 w-4" /> Agregar Equipo</Button>
+                    <div className="flex gap-2">
+                        <Button type="button" variant="outline" onClick={() => setIsCatalogManagerOpen(true)}><Settings className="mr-2 h-4 w-4"/>Gestionar Catálogo</Button>
+                        <Button type="button" onClick={() => append({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })}><PlusCircle className="mr-2 h-4 w-4" /> Agregar Equipo</Button>
+                    </div>
                 </div>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -217,18 +273,10 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                                 <FormField control={control} name={`equipos.${index}.tipo`} render={({ field: tipoField }) => ( 
                                     <FormItem>
                                         <FormLabel>Tipo</FormLabel>
-                                        <div className="flex items-center gap-1">
-                                            <Select onValueChange={(value) => { setShowNewTipoInput(prev => ({...prev, [index]: value === 'OTRO'})); tipoField.onChange(value === 'OTRO' ? '' : value); }} value={showNewTipoInput[index] ? 'OTRO' : tipoField.value}>
-                                                <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
-                                                <SelectContent>{tiposDeEquipo.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}<SelectItem value="OTRO">Otro...</SelectItem></SelectContent>
-                                            </Select>
-                                        </div>
-                                        {showNewTipoInput[index] && (
-                                            <div className="flex items-center gap-1 mt-2">
-                                                <Input value={newTipoValue[index] || ''} onChange={(e) => setNewTipoValue(prev => ({...prev, [index]: e.target.value}))} placeholder="Nuevo tipo" autoFocus />
-                                                <Button type="button" size="icon" variant="ghost" onClick={() => handleAddNewTipo(index)}><Save className="h-4 w-4"/></Button>
-                                            </div>
-                                        )}
+                                        <Select onValueChange={tipoField.onChange} value={tipoField.value}>
+                                            <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
+                                            <SelectContent>{tiposDeEquipo.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
+                                        </Select>
                                         <FormMessage />
                                     </FormItem> 
                                 )}/>
@@ -236,21 +284,10 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                                 <FormField control={control} name={`equipos.${index}.modelo`} render={({ field: modeloField }) => (
                                     <FormItem>
                                         <FormLabel>Modelo</FormLabel>
-                                        <div className="flex items-center gap-1">
-                                             <Select onValueChange={(value) => { setShowNewModelInput(prev => ({...prev, [index]: value === 'otra'})); modeloField.onChange(value === 'otra' ? '' : value); }} value={showNewModelInput[index] ? 'otra' : modeloField.value}>
-                                                <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
-                                                <SelectContent>
-                                                    {availableModels.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
-                                                    <SelectItem value="otra">Otro...</SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                         {showNewModelInput[index] && (
-                                            <div className="flex items-center gap-1 mt-2">
-                                                <Input value={newModelValue[index] || ''} onChange={(e) => setNewModelValue(prev => ({...prev, [index]: e.target.value}))} placeholder="Nuevo modelo" autoFocus />
-                                                <Button type="button" size="icon" variant="ghost" onClick={() => handleAddNewModel(index)}><Save className="h-4 w-4"/></Button>
-                                            </div>
-                                        )}
+                                        <Select onValueChange={modeloField.onChange} value={modeloField.value}>
+                                            <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
+                                            <SelectContent>{availableModels.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
+                                        </Select>
                                         <FormMessage />
                                     </FormItem>
                                 )}/>
@@ -263,6 +300,9 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                 })}
             </CardContent>
         </Card>
+        <Dialog open={isCatalogManagerOpen} onOpenChange={setIsCatalogManagerOpen}>
+            <CatalogManager tiposDeEquipo={tiposDeEquipo} modelsByType={modelsByType} onSave={handleSaveCatalog} />
+        </Dialog>
       </div>
     );
 };
