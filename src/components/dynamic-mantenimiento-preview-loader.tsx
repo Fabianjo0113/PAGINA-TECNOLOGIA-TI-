@@ -10,6 +10,8 @@ import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import type { UserOptions } from 'jspdf-autotable';
 import { format } from 'date-fns';
+import { hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList } from '@/lib/schema';
+
 
 // Extend the jsPDF interface to include autoTable
 interface jsPDFWithAutoTable extends jsPDF {
