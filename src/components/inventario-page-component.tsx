@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { deleteInventarioEquipo, importInventarioEquipos, getMantenimientosProgramados, updateMantenimientoProgramado, saveMantenimientosBatch, deleteMultipleInventarioEquipos, findActas, getInventarioEquipos } from '@/lib/actions';
+import { deleteInventarioEquipo, importInventarioEquipos, getMantenimientosProgramados, updateMantenimientoProgramado, saveMantenimientosBatch, deleteMultipleInventarioEquipos, findActas, getInventarioEquipos, saveActa } from '@/lib/actions';
 import type { InventarioEquipoData, MantenimientoProgramadoData, DispositivoAdicionalData, ActaData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
@@ -29,6 +29,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import Papa from 'papaparse';
 import { saveAs } from 'file-saver';
 import { InventarioForm } from '@/components/inventario-form';
+import { ActaForm } from '@/components/acta-form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { regions } from '@/lib/regional-data';
 import { Badge } from '@/components/ui/badge';
@@ -375,6 +376,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   });
 
   const { toast } = useToast();
+  const router = useRouter();
+
+  const [isActaFormOpen, setIsActaFormOpen] = useState(false);
+  const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
+  const [isSavingActa, setIsSavingActa] = useState(false);
 
   const uniqueAreas = useMemo(() => ['Todos', ...Array.from(new Set(inventario.map(item => item.area).filter(Boolean))).sort()], [inventario]);
   const uniqueUbicaciones = useMemo(() => ['Todos', ...Array.from(new Set(inventario.map(item => item.ubicacion).filter(Boolean))).sort()], [inventario]);
@@ -399,6 +405,42 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     });
   }, [inventario, searchTerm, selectedRegional, selectedArea, selectedUbicacion, selectedTipo, selectedMarca, categoryFilter]);
 
+  const handleOpenActaForm = (item: InventarioEquipoData & { id: string }) => {
+    setActaInitialData({
+      nombreUsuario: item.usuarioAsignado,
+      cedula: item.cedula,
+      cargo: item.cargo,
+      sede: item.ubicacion,
+      regional: item.regional,
+      equipos: [{
+        tipo: item.tipo || '',
+        marca: item.marca || '',
+        modelo: item.modelo || '',
+        serial: item.serial || '',
+        placa: item.placa || '',
+      }]
+    });
+    setIsActaFormOpen(true);
+  };
+
+  const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
+    setIsSavingActa(true);
+    const result = await saveActa({ ...data, status });
+    setIsSavingActa(false);
+    if (result.id) {
+        toast({
+            title: `Acta ${status === 'Borrador' ? 'Guardada' : 'Finalizada'}`,
+            description: `El acta ${result.consecutivoPlaceholder} ha sido creada.`
+        });
+        setIsActaFormOpen(false);
+        if (status === 'Finalizado') {
+            router.push(`/actas/${result.id}`);
+        }
+    } else {
+        toast({ title: "Error", description: result.error || "No se pudo guardar el acta.", variant: "destructive" });
+    }
+  };
+  
   const columns: ColumnDef<InventarioEquipoData & { id: string }>[] = [
     { id: 'select', header: ({ table }) => <Checkbox checked={table.getIsAllPageRowsSelected()} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} aria-label="Select all" />, cell: ({ row }) => <Checkbox checked={row.getIsSelected()} onCheckedChange={(value) => row.toggleSelected(!!value)} aria-label="Select row" />, enableSorting: false, enableHiding: false },
     { accessorKey: 'usuarioAsignado', header: ({ column }) => <DataTableColumnHeader column={column} title="Usuario" /> },
@@ -412,7 +454,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={() => handleOpenModal(row.original, 'edit')}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
-            <DropdownMenuItem asChild><Link href={`/crear-acta?inventarioId=${row.original.id}`}><Wrench className="mr-2 h-4 w-4"/> Crear Acta de Mant.</Link></DropdownMenuItem>
+            <DropdownMenuItem onClick={() => handleOpenActaForm(row.original)}><Wrench className="mr-2 h-4 w-4"/> Crear Acta de Mant.</DropdownMenuItem>
             <DropdownMenuItem onClick={() => setItemToDelete(row.original)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -814,6 +856,23 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         </div>
                     )}
               </DialogContent>
+            </Dialog>
+
+            <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
+                <DialogContent className="max-w-5xl">
+                    <DialogHeader>
+                        <DialogTitle>Nueva Acta de Mantenimiento</DialogTitle>
+                        <DialogDescription>
+                            Completando el acta para el equipo seleccionado.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <ActaForm
+                        initialData={actaInitialData || undefined}
+                        onSaveDraft={handleSaveActa}
+                        onFinalize={handleSaveActa}
+                        isLoading={isSavingActa}
+                    />
+                </DialogContent>
             </Dialog>
 
             <AlertDialog open={itemToDelete !== null} onOpenChange={() => setItemToDelete(null)}>
