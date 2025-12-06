@@ -28,7 +28,7 @@ import { MantenimientoPreview } from './acta/mantenimiento-preview';
 import { regionalData } from '@/lib/nomenclatura-data';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { Progress } from './ui/progress';
-import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from './ui/dialog';
+import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { ScrollArea } from './ui/scroll-area';
 
 interface ActaFormProps {
@@ -238,7 +238,7 @@ const CatalogManager = ({ tiposDeEquipo, modelsByType, onSave }: { tiposDeEquipo
 };
 
 
-const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, modelsByType, setModelsByType, tiposDeEquipo, setTiposDeEquipo }: { form: UseFormReturn<ActaData>, handleSearchByCedula: () => void, handleSearchBySerial: (index: number) => void, isSearching: boolean, modelsByType: Record<string, string[]>, setModelsByType: React.Dispatch<React.SetStateAction<Record<string, string[]>>>, tiposDeEquipo: string[], setTiposDeEquipo: React.Dispatch<React.SetStateAction<string[]>> }) => {
+const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, modelsByType, setModelsByType, tiposDeEquipo, setTiposDeEquipo, initialData }: { form: UseFormReturn<ActaData>, handleSearchByCedula: () => void, handleSearchBySerial: (index: number) => void, isSearching: boolean, modelsByType: Record<string, string[]>, setModelsByType: React.Dispatch<React.SetStateAction<Record<string, string[]>>>, tiposDeEquipo: string[], setTiposDeEquipo: React.Dispatch<React.SetStateAction<string[]>>, initialData?: Partial<ActaData> }) => {
     const { control, watch, setValue, getValues, reset } = form;
     const { fields, append, remove } = useFieldArray({ control, name: "equipos" });
     const [isCatalogManagerOpen, setIsCatalogManagerOpen] = useState(false);
@@ -251,7 +251,7 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
       if (initialData?.equipos && (!currentEquipos || currentEquipos.length === 0)) {
           reset(initialData);
       }
-  }, [initialData, getValues, reset]);
+    }, [initialData, getValues, reset]);
     
     const municipioOptions = useMemo(() => {
         const uniqueMunicipios = [...new Set(regionalData.map(item => item.municipio.trim()))];
@@ -301,7 +301,12 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                 <div className="flex justify-between items-center">
                     <CardTitle>Información de Equipos</CardTitle>
                     <div className="flex gap-2">
-                        <Button type="button" variant="outline" onClick={() => setIsCatalogManagerOpen(true)}><Settings className="mr-2 h-4 w-4"/>Gestionar Catálogo</Button>
+                        <Dialog open={isCatalogManagerOpen} onOpenChange={setIsCatalogManagerOpen}>
+                            <DialogTrigger asChild>
+                                <Button type="button" variant="outline"><Settings className="mr-2 h-4 w-4"/>Gestionar Catálogo</Button>
+                            </DialogTrigger>
+                            <CatalogManager tiposDeEquipo={tiposDeEquipo} modelsByType={modelsByType} onSave={handleSaveCatalog} />
+                        </Dialog>
                         <Button type="button" onClick={() => append({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })}><PlusCircle className="mr-2 h-4 w-4" /> Agregar Equipo</Button>
                     </div>
                 </div>
@@ -343,9 +348,6 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                 })}
             </CardContent>
         </Card>
-        <Dialog open={isCatalogManagerOpen} onOpenChange={setIsCatalogManagerOpen}>
-            <CatalogManager tiposDeEquipo={tiposDeEquipo} modelsByType={modelsByType} onSave={handleSaveCatalog} />
-        </Dialog>
       </div>
     );
 };
@@ -614,7 +616,7 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
         <Progress value={(step + 1) / 3 * 100} className="w-full h-2" />
 
         <div className="mt-6">
-          {step === 0 && <Step1 form={form} handleSearchByCedula={handleSearchByCedula} handleSearchBySerial={handleSearchBySerial} isSearching={isSearching} modelsByType={modelsByType} setModelsByType={setModelsByType} tiposDeEquipo={tiposDeEquipo} setTiposDeEquipo={setTiposDeEquipo} />}
+          {step === 0 && <Step1 form={form} handleSearchByCedula={handleSearchByCedula} handleSearchBySerial={handleSearchBySerial} isSearching={isSearching} modelsByType={modelsByType} setModelsByType={setModelsByType} tiposDeEquipo={tiposDeEquipo} setTiposDeEquipo={setTiposDeEquipo} initialData={initialData} />}
           {step === 1 && <Step2 form={form} readOnly={readOnly} />}
           {step === 2 && <Step3 readOnly={readOnly} control={form.control} />}
         </div>
@@ -648,3 +650,4 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
     </FormProvider>
   );
 }
+
