@@ -1,7 +1,7 @@
 
 "use client";
 
-import { findActas, getActas, findPersonalByCedula, type ActaData, type PlantaPersonalData } from '@/lib/actions';
+import { findActas, getActas, findPersonalByCedula, type ActaData, type PlantaPersonalData, saveActa, saveEntregaRetiroActa, saveInformeTecnico } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Eye, Loader2, Search, Pencil, MoreHorizontal, User, FilePlus, FileText } from 'lucide-react';
@@ -21,6 +21,12 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
 
+import { ActaForm } from '@/components/acta-form';
+import { EntregaRetiroForm } from '@/components/entrega-retiro-form';
+import { InformeTecnicoForm } from '@/components/informe-tecnico-form';
+import type { EntregaRetiroActaData, InformeTecnicoData } from '@/lib/schema';
+import { useAuth } from '@/hooks/use-auth';
+
 const getInitials = (name?: string | null): string => {
   if (!name) return 'U';
   return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
@@ -34,7 +40,20 @@ export default function SearchActasPage() {
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [selectedActa, setSelectedActa] = useState<(ActaData & { id: string }) | null>(null);
+  
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [openDialog, setOpenDialog] = useState<string | null>(null);
+
   const { toast } = useToast();
+  const { user } = useAuth();
+  
+  const refreshResults = async () => {
+      if(searchTerm.trim()){
+         const actas = await findActas(searchTerm);
+         setResults(actas);
+      }
+  };
+
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,18 +64,15 @@ export default function SearchActasPage() {
     setResults([]);
     setPersonalInfo(null);
 
-    // 1. Search for existing acts
     let actas = await findActas(searchTerm);
 
     if (actas.length > 0) {
         setResults(actas);
     } else {
-        // 2. If no acts, search for personal data by ID card
         const personalData = await findPersonalByCedula(searchTerm);
         if (personalData) {
             setPersonalInfo(personalData);
         } else {
-            // 3. If nothing found, perform a broader search on all acts as a fallback
             toast({ title: "Búsqueda Amplia", description: "No se encontraron coincidencias exactas. Realizando una búsqueda más amplia en actas..." });
             const allActas = await getActas();
             const lowercasedFilter = searchTerm.toLowerCase();
@@ -79,6 +95,50 @@ export default function SearchActasPage() {
     };
     setSelectedActa(actaWithDates);
   };
+  
+  const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
+        if (!user) {
+            toast({ title: "No autenticado", description: "Necesitas iniciar sesión para guardar.", variant: "destructive" });
+            return;
+        }
+        setIsSubmitting(true);
+        const result = await saveActa({ ...data, status, firmaEntregaNombre: user.displayName || '' });
+        setIsSubmitting(false);
+        if (result.id) {
+            toast({ title: status === 'Borrador' ? 'Borrador Guardado' : 'Acta Finalizada', description: `El acta ${result.consecutivoPlaceholder} ha sido guardada.` });
+            setOpenDialog(null);
+            refreshResults();
+        } else {
+            toast({ title: 'Error al Guardar', description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
+        }
+    };
+
+    const handleSaveEntregaRetiro = async (data: EntregaRetiroActaData) => {
+        setIsSubmitting(true);
+        const result = await saveEntregaRetiroActa(data);
+        setIsSubmitting(false);
+        if (result.id) {
+            toast({ title: 'Acta Guardada', description: `El acta de entrega/retiro ${result.consecutivoPlaceholder} ha sido creada.` });
+            setOpenDialog(null);
+            refreshResults();
+        } else {
+            toast({ title: 'Error al Guardar', description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
+        }
+    };
+    
+    const handleSaveInforme = async (data: InformeTecnicoData) => {
+        setIsSubmitting(true);
+        const result = await saveInformeTecnico(data);
+        setIsSubmitting(false);
+        if(result.id) {
+            toast({ title: 'Informe Guardado', description: `El informe técnico ${result.consecutivoPlaceholder} ha sido creado.` });
+            setOpenDialog(null);
+            refreshResults();
+        } else {
+             toast({ title: 'Error al Guardar', description: result.error || 'No se pudo guardar el informe.', variant: 'destructive' });
+        }
+    };
+
 
   const renderContent = () => {
     if (loading) {
@@ -163,9 +223,9 @@ export default function SearchActasPage() {
             </div>
           </CardContent>
           <CardFooter className="flex flex-wrap gap-2">
-             <Button asChild><Link href={`/crear-acta`}><FileText className="mr-2 h-4 w-4"/>Crear Acta de Mantenimiento</Link></Button>
-             <Button asChild variant="outline"><Link href={`/entrega-retiro-equipos`}><FilePlus className="mr-2 h-4 w-4"/>Crear Acta Entrega/Retiro</Link></Button>
-             <Button asChild variant="outline"><Link href={`/gestion-actas/informe-tecnico`}><Pencil className="mr-2 h-4 w-4"/>Crear Informe Técnico</Link></Button>
+             <Dialog open={openDialog === 'mantenimiento'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('mantenimiento')}><FileText className="mr-2 h-4 w-4"/>Crear Acta de Mantenimiento</Button></DialogTrigger><DialogContent className="max-w-5xl"><ActaForm onSaveDraft={handleSaveActa} onFinalize={handleSaveActa} isLoading={isSubmitting} userNameForSignature={user?.displayName} /></DialogContent></Dialog>
+             <Dialog open={openDialog === 'entrega'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('entrega')} variant="outline"><FilePlus className="mr-2 h-4 w-4"/>Crear Acta Entrega/Retiro</Button></DialogTrigger><DialogContent className="max-w-5xl"><EntregaRetiroForm onSubmit={handleSaveEntregaRetiro} isLoading={isSubmitting} /></DialogContent></Dialog>
+             <Dialog open={openDialog === 'informe'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('informe')} variant="outline"><Pencil className="mr-2 h-4 w-4"/>Crear Informe Técnico</Button></DialogTrigger><DialogContent className="max-w-5xl"><InformeTecnicoForm onSubmit={handleSaveInforme} isLoading={isSubmitting} /></DialogContent></Dialog>
           </CardFooter>
         </Card>
       );
@@ -178,9 +238,9 @@ export default function SearchActasPage() {
             <CardDescription>No hay actas, equipos o personal que coincidan con &quot;{searchTerm}&quot;.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap justify-center gap-2">
-            <Button asChild><Link href={`/crear-acta`}><FileText className="mr-2 h-4 w-4"/>Crear Acta de Mantenimiento</Link></Button>
-            <Button asChild variant="outline"><Link href={`/entrega-retiro-equipos`}><FilePlus className="mr-2 h-4 w-4"/>Crear Acta Entrega/Retiro</Link></Button>
-            <Button asChild variant="outline"><Link href={`/gestion-actas/informe-tecnico`}><Pencil className="mr-2 h-4 w-4"/>Crear Informe Técnico</Link></Button>
+            <Dialog open={openDialog === 'mantenimiento'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('mantenimiento')}><FileText className="mr-2 h-4 w-4"/>Crear Acta de Mantenimiento</Button></DialogTrigger><DialogContent className="max-w-5xl"><ActaForm onSaveDraft={handleSaveActa} onFinalize={handleSaveActa} isLoading={isSubmitting} userNameForSignature={user?.displayName} /></DialogContent></Dialog>
+            <Dialog open={openDialog === 'entrega'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('entrega')} variant="outline"><FilePlus className="mr-2 h-4 w-4"/>Crear Acta Entrega/Retiro</Button></DialogTrigger><DialogContent className="max-w-5xl"><EntregaRetiroForm onSubmit={handleSaveEntregaRetiro} isLoading={isSubmitting} /></DialogContent></Dialog>
+            <Dialog open={openDialog === 'informe'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('informe')} variant="outline"><Pencil className="mr-2 h-4 w-4"/>Crear Informe Técnico</Button></DialogTrigger><DialogContent className="max-w-5xl"><InformeTecnicoForm onSubmit={handleSaveInforme} isLoading={isSubmitting} /></DialogContent></Dialog>
           </CardContent>
         </Card>
     );
@@ -219,4 +279,3 @@ export default function SearchActasPage() {
     </div>
   );
 }
-
