@@ -129,10 +129,13 @@ const defaultFormValues: Partial<ActaData> = {
 const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, modelsByType, setModelsByType }: { form: UseFormReturn<ActaData>, handleSearchByCedula: () => void, handleSearchBySerial: (index: number) => void, isSearching: boolean, modelsByType: Record<string, string[]>, setModelsByType: React.Dispatch<React.SetStateAction<Record<string, string[]>>> }) => {
     const { control, watch, setValue, getValues } = form;
     const { fields, append, remove } = useFieldArray({ control, name: "equipos" });
-    const [selectedEquipo, setSelectedEquipo] = useState<typeof equipoTipos[number] | ''>('');
+    const [selectedEquipo, setSelectedEquipo] = useState<(typeof equipoTipos)[number] | ''>('');
     
     const [showNewModel, setShowNewModel] = useState<Record<number, boolean>>({});
     const [newModelValue, setNewModelValue] = useState<Record<number, string>>({});
+
+    const [showNewTipoInput, setShowNewTipoInput] = useState<Record<number, boolean>>({});
+    const [newTipoValue, setNewTipoValue] = useState<Record<number, string>>({});
 
     const municipioOptions = useMemo(() => {
         const uniqueMunicipios = [...new Set(regionalData.map(item => item.municipio.trim()))];
@@ -191,9 +194,9 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
             <CardHeader><CardTitle>Información de Equipos</CardTitle></CardHeader>
             <CardContent>
                 <div className="flex flex-wrap items-center gap-2 mb-4">
-                    <Select onValueChange={(value: typeof equipoTipos[number]) => setSelectedEquipo(value)} value={selectedEquipo}>
+                     <Select onValueChange={(value) => setSelectedEquipo(value as any)} value={selectedEquipo}>
                         <SelectTrigger className="w-full sm:w-[280px]"><SelectValue placeholder="Seleccione un tipo de equipo para agregar" /></SelectTrigger>
-                        <SelectContent><SelectGroup><SelectLabel>Tipos de Equipo</SelectLabel>{equipoTipos.map(equipo => (<SelectItem key={equipo} value={equipo}>{equipo.replace(/_/g, ' ')}</SelectItem>))}</SelectGroup></SelectContent>
+                        <SelectContent><SelectGroup><SelectLabel>Tipos de Equipo</SelectLabel>{[...equipoTipos, "Otro"].map(equipo => (<SelectItem key={equipo} value={equipo}>{equipo.replace(/_/g, ' ')}</SelectItem>))}</SelectGroup></SelectContent>
                     </Select>
                     <Button type="button" onClick={() => { if (selectedEquipo) { append({ tipo: selectedEquipo, modelo: '', serial: '', placa: '' }); } }} disabled={!selectedEquipo}><PlusCircle className="mr-2 h-4 w-4" /> Agregar</Button>
                 </div>
@@ -204,7 +207,42 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                         return (
                             <div key={field.id} className="border p-4 rounded-lg bg-muted/50 relative">
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                                    <FormField control={control} name={`equipos.${index}.tipo`} render={({ field }) => ( <FormItem><FormLabel>Tipo</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar tipo..." /></SelectTrigger></FormControl><SelectContent>{equipoTipos.map(tipo => (<SelectItem key={tipo} value={tipo}>{tipo.replace(/_/g, ' ')}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem> )}/>
+                                     <FormField
+                                        control={control} name={`equipos.${index}.tipo`} render={({ field: tipoField }) => (
+                                        <FormItem>
+                                            <FormLabel>Tipo</FormLabel>
+                                            {showNewTipoInput[index] ? (
+                                                <div className="flex items-center gap-1">
+                                                    <Input
+                                                        value={newTipoValue[index] || ''}
+                                                        onChange={(e) => {
+                                                            const newValue = e.target.value;
+                                                            setNewTipoValue(prev => ({ ...prev, [index]: newValue }));
+                                                            tipoField.onChange(newValue); // Update form state immediately
+                                                        }}
+                                                        placeholder="Nuevo tipo"
+                                                        autoFocus
+                                                    />
+                                                     <Button type="button" size="icon" variant="ghost" onClick={() => setShowNewTipoInput(prev => ({...prev, [index]: false}))}><X className="h-4 w-4"/></Button>
+                                                </div>
+                                            ) : (
+                                                <Select onValueChange={(value) => {
+                                                    if (value === 'Otro') {
+                                                        setShowNewTipoInput(prev => ({ ...prev, [index]: true }));
+                                                        tipoField.onChange('');
+                                                    } else {
+                                                        setShowNewTipoInput(prev => ({ ...prev, [index]: false }));
+                                                        tipoField.onChange(value);
+                                                    }
+                                                }} value={tipoField.value}>
+                                                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar tipo..." /></SelectTrigger></FormControl>
+                                                    <SelectContent>{[...equipoTipos, "Otro"].map(tipo => (<SelectItem key={tipo} value={tipo}>{tipo.replace(/_/g, ' ')}</SelectItem>))}</SelectContent>
+                                                </Select>
+                                            )}
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}/>
+
                                     <FormField control={control} name={`equipos.${index}.modelo`} render={({ field: modeloField }) => (
                                         <FormItem>
                                             <FormLabel>Modelo</FormLabel>
@@ -225,6 +263,7 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                                                         <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar modelo..." /></SelectTrigger></FormControl>
                                                         <SelectContent>
                                                             {availableModels.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                                                            <SelectItem value="otra">Otro...</SelectItem>
                                                         </SelectContent>
                                                     </Select>
                                                     <Button type="button" size="icon" variant="outline" onClick={() => setShowNewModel(prev => ({...prev, [index]: true}))}><PlusCircle className="h-4 w-4" /></Button>
@@ -247,29 +286,29 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
     );
 };
 
-const Step2 = ({ form, readOnly }: { form: UseFormReturn<ActaData>, readOnly?: boolean }) => (
-  <Card>
-    <CardHeader><CardTitle>Paso 2: Checklists de Tareas</CardTitle></CardHeader>
-    <CardContent>
-      <Tabs defaultValue="hardware">
-        <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 h-auto">
-            <TabsTrigger value="hardware">Hardware/Software</TabsTrigger>
-            <TabsTrigger value="conectividad">Conectividad</TabsTrigger>
-            <TabsTrigger value="capacitacion">Capacitación</TabsTrigger>
-            <TabsTrigger value="evidencias">Evidencias</TabsTrigger>
-        </TabsList>
-        <TabsContent value="hardware" className="mt-4"><TaskTableComponent tasks={hardwareSoftwareTasksList} form={form} fieldNamePrefix="hardwareSoftwareTasks" readOnly={readOnly}/></TabsContent>
-        <TabsContent value="conectividad" className="mt-4"><TaskTableComponent tasks={conectividadTasksList} form={form} fieldNamePrefix="conectividadTasks" readOnly={readOnly}/></TabsContent>
-        <TabsContent value="capacitacion" className="mt-4"><TaskTableComponent tasks={capacitacionTasksList} form={form} fieldNamePrefix="capacitacionTasks" readOnly={readOnly}/></TabsContent>
-        <TabsContent value="evidencias" className="mt-4"><TaskTableComponent tasks={evidenciasTasksList} form={form} fieldNamePrefix="evidenciasTasks" readOnly={readOnly}/></TabsContent>
-      </Tabs>
-    </CardContent>
-  </Card>
-);
+const Step2 = ({ form, readOnly }: { form: UseFormReturn<ActaData>, readOnly?: boolean }) => {
+    return (
+        <Card>
+            <CardHeader><CardTitle>Paso 2: Checklists de Tareas</CardTitle></CardHeader>
+            <CardContent>
+                <Tabs defaultValue="hardware">
+                    <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 h-auto">
+                        <TabsTrigger value="hardware">Hardware/Software</TabsTrigger>
+                        <TabsTrigger value="conectividad">Conectividad</TabsTrigger>
+                        <TabsTrigger value="capacitacion">Capacitación</TabsTrigger>
+                        <TabsTrigger value="evidencias">Evidencias</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="hardware" className="mt-4"><TaskTableComponent tasks={hardwareSoftwareTasksList} form={form} fieldNamePrefix="hardwareSoftwareTasks" readOnly={readOnly}/></TabsContent>
+                    <TabsContent value="conectividad" className="mt-4"><TaskTableComponent tasks={conectividadTasksList} form={form} fieldNamePrefix="conectividadTasks" readOnly={readOnly}/></TabsContent>
+                    <TabsContent value="capacitacion" className="mt-4"><TaskTableComponent tasks={capacitacionTasksList} form={form} fieldNamePrefix="capacitacionTasks" readOnly={readOnly}/></TabsContent>
+                    <TabsContent value="evidencias" className="mt-4"><TaskTableComponent tasks={evidenciasTasksList} form={form} fieldNamePrefix="evidenciasTasks" readOnly={readOnly}/></TabsContent>
+                </Tabs>
+            </CardContent>
+        </Card>
+    );
+}
 
-const Step3 = ({ readOnly }: { readOnly?: boolean }) => {
-    const { control, getValues } = useFormContext<ActaData>();
-    
+const Step3 = ({ readOnly, control, getValues }: { readOnly?: boolean, control: Control<ActaData>, getValues: () => ActaData }) => {
     return (
         <div className="space-y-6">
             <Card>
@@ -283,20 +322,20 @@ const Step3 = ({ readOnly }: { readOnly?: boolean }) => {
                 <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <SignatureField
                         label="Recibí a conformidad:"
-                        nameFieldName="firmaRecibiNombre"
+                        nameField={null}
                         ccField={null}
                         signatureFieldName="firmaRecibiFirma"
                         isReadOnly={readOnly}
-                        initialSignature={getValues('firmaRecibiFirma')}
+                        initialSignature={getValues().firmaRecibiFirma}
                         control={control}
                     />
                     <SignatureField
                         label="Entregué a conformidad:"
-                        nameFieldName="firmaEntregaNombre"
+                        nameField={null}
                         ccField={null}
                         signatureFieldName="firmaEntregaFirma"
                         isReadOnly={readOnly}
-                        initialSignature={getValues('firmaEntregaFirma')}
+                        initialSignature={getValues().firmaEntregaFirma}
                         control={control}
                     />
                 </CardContent>
@@ -513,7 +552,7 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
         <div className="mt-6">
           {step === 0 && <Step1 form={form} handleSearchByCedula={handleSearchByCedula} handleSearchBySerial={handleSearchBySerial} isSearching={isSearching} modelsByType={modelsByType} setModelsByType={setModelsByType} />}
           {step === 1 && <Step2 form={form} readOnly={readOnly} />}
-          {step === 2 && <Step3 readOnly={readOnly} />}
+          {step === 2 && <Step3 readOnly={readOnly} control={form.control} getValues={getValues} />}
         </div>
         
         <div className="flex justify-between mt-8">
