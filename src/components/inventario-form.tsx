@@ -121,15 +121,15 @@ const ViewModeDisplay = ({ item, onModeChange }: { item: Partial<InventarioEquip
                 </Card>
                  <Card>
                     <CardHeader><CardTitle className="text-base">Especificaciones y Fechas</CardTitle></CardHeader>
-                    <CardContent className="grid grid-cols-1 md:grid-cols-4 gap-x-6 gap-y-4 text-sm">
+                    <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-x-6 gap-y-4 text-sm">
                          <InfoRow label="Sistema Operativo" value={item.sistemaOperativo} />
                          <InfoRow label="Procesador" value={item.processorType} icon={Cpu}/>
                          <InfoRow label="Memoria RAM" value={item.memoria} icon={MemoryStick} />
                          <InfoRow label="Dirección IP" value={item.ip} />
                          <InfoRow label="Fecha de Compra" value={formatDate(item.fechaCompra)} icon={Calendar}/>
                          <InfoRow label="Vencimiento Garantía" value={formatDate(item.fechaGarantia)} icon={ShieldCheck}/>
-                         <InfoRow label="Observaciones" value={item.observaciones} icon={Info} fullWidth/>
-                         <InfoRow label="Notas Internas" value={item.notas} fullWidth/>
+                         <InfoRow label="Observaciones" value={item.observaciones} icon={Info} className="lg:col-span-full"/>
+                         <InfoRow label="Notas Internas" value={item.notas} className="lg:col-span-full"/>
                     </CardContent>
                 </Card>
             </div>
