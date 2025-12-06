@@ -69,29 +69,31 @@ export default function SearchActasPage() {
     setResults([]);
     setCombinedInfo(null);
 
-    const [actas, personalData, inventarioData] = await Promise.all([
-      findActas(searchTerm),
-      findPersonalByCedula(searchTerm),
-      findInventarioByCedula(searchTerm),
-    ]);
-    
+    // First, search for existing acts
+    const actas = await findActas(searchTerm);
     setResults(actas);
 
+    // Then, search for inventory and personal data to provide creation context
+    const inventarioData = await findInventarioByCedula(searchTerm);
+
     if (inventarioData) {
-      // Prioritize data from inventory as it's the primary subject of action
-      const personalFromInventory: PlantaPersonalData & { id: string } = {
-          id: inventarioData.id,
-          nombres: inventarioData.usuarioAsignado || (personalData?.nombres || 'N/A'),
-          apellidos: personalData?.apellidos || '',
-          identificacion: inventarioData.cedula || searchTerm,
-          descripcion_cargo: inventarioData.cargo || (personalData?.descripcion_cargo || 'No especificado'),
-          correo: personalData?.correo || '',
-          nombre_centro_costo: inventarioData.area || (personalData?.nombre_centro_costo || 'No especificado')
-      };
-      setCombinedInfo({ personal: personalFromInventory, equipo: inventarioData });
-    } else if (personalData) {
-      // Fallback to personal data if no inventory item is found
-      setCombinedInfo({ personal: personalData, equipo: undefined });
+        // Inventory data is the priority source of truth
+        const personalFromInventory: PlantaPersonalData & { id: string } = {
+            id: inventarioData.id,
+            nombres: inventarioData.usuarioAsignado || 'N/A',
+            apellidos: '', // Often not available separately in inventory
+            identificacion: inventarioData.cedula || searchTerm,
+            descripcion_cargo: inventarioData.cargo || 'No especificado',
+            correo: '', // Often not available in inventory
+            nombre_centro_costo: inventarioData.area || 'No especificado'
+        };
+        setCombinedInfo({ personal: personalFromInventory, equipo: inventarioData });
+    } else {
+        // If no inventory, fall back to personal data
+        const personalData = await findPersonalByCedula(searchTerm);
+        if (personalData) {
+            setCombinedInfo({ personal: personalData, equipo: undefined });
+        }
     }
     
     setLoading(false);
@@ -154,12 +156,12 @@ export default function SearchActasPage() {
         const { personal, equipo } = combinedInfo;
         
         return {
-            // For Acta de Mantenimiento & Entrega/Retiro
+            // Acta de Mantenimiento, Entrega/Retiro & Informe Tecnico
             nombreUsuario: `${personal.nombres || ''} ${personal.apellidos || ''}`.trim(),
             cedula: personal.identificacion || '',
             cargo: personal.descripcion_cargo || '',
             sede: equipo?.ubicacion || '',
-            // For InformeTecnicoData
+            // InformeTecnicoData specific
             nombreTrabajador: `${personal.nombres || ''} ${personal.apellidos || ''}`.trim(),
             documentoIdentidad: personal.identificacion || '',
             cargoTrabajador: personal.descripcion_cargo || '',
@@ -253,7 +255,7 @@ export default function SearchActasPage() {
                           <AvatarFallback className="text-xl bg-muted">{getInitials(combinedInfo.personal.nombres)}</AvatarFallback>
                         </Avatar>
                         <div className="space-y-1 flex-grow">
-                          <p className="font-semibold text-lg">{combinedInfo.personal.nombres} {combinedInfo.personal.apellidos}</p>
+                          <p className="font-semibold text-lg">{`${combinedInfo.personal.nombres || ''} ${combinedInfo.personal.apellidos || ''}`.trim()}</p>
                           <p className="text-sm text-muted-foreground">C.C: {combinedInfo.personal.identificacion}</p>
                           <p className="text-sm text-muted-foreground">Cargo: {combinedInfo.personal.descripcion_cargo}</p>
                         </div>
