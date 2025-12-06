@@ -11,7 +11,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, Map, CalendarPlus, ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
-import { format, eachDayOfInterval, isSameDay, getDay, getMonth, getYear, startOfMonth, endOfMonth, addDays, startOfWeek, endOfWeek, addMonths, subMonths, isSameMonth } from 'date-fns';
+import { format, eachDayOfInterval, isSameDay, getDay, startOfMonth, endOfMonth, addDays, startOfWeek, endOfWeek, addMonths, subMonths, isSameMonth, differenceInMonths, startOfToday } from 'date-fns';
 import { es } from 'date-fns/locale';
 import {
   AlertDialog,
@@ -99,14 +99,28 @@ const StatCard = ({ title, value, icon: Icon, onClick, isSelected }: { title: st
     </Card>
 );
 
+const getTaskStatusColor = (date: Date): string => {
+    const today = startOfToday();
+    const monthsUntilDue = differenceInMonths(date, today);
+
+    if (monthsUntilDue < 1) {
+        return 'bg-red-500'; // Less than 1 month or overdue
+    }
+    if (monthsUntilDue < 2) {
+        return 'bg-yellow-500'; // Between 1 and 2 months
+    }
+    return 'bg-green-500'; // More than 2 months away
+};
+
+
 const MaintenanceScheduler = () => {
     const { products, loading: inventoryLoading } = useInventory();
     const { toast } = useToast();
     const [scheduledMaintenances, setScheduledMaintenances] = useState<MantenimientoProgramadoData[]>([]);
     const [loadingSchedule, setLoadingSchedule] = useState(true);
 
-    const [selectedRegional, setSelectedRegional] = useState<string>('');
-    const [selectedMunicipio, setSelectedMunicipio] = useState<string>('');
+    const [selectedRegional, setSelectedRegional] = useState<string>('Todos');
+    const [selectedMunicipio, setSelectedMunicipio] = useState<string>('Todos');
     const [dateRange, setDateRange] = useState<DateRange | undefined>({ from: new Date(), to: addDays(new Date(), 7) });
     
     const [currentDate, setCurrentDate] = useState(new Date());
@@ -241,11 +255,22 @@ const MaintenanceScheduler = () => {
                                 const dayTasks = scheduledMaintenances.filter(task => isSameDay(new Date(task.date), day));
                                 const isHoliday = holidays.some(h => isSameDay(h.date, day));
 
+                                const tasksByMunicipio = dayTasks.reduce((acc, task) => {
+                                    const municipio = task.municipio || 'Sin Municipio';
+                                    if (!acc[municipio]) {
+                                        acc[municipio] = [];
+                                    }
+                                    acc[municipio].push(task);
+                                    return acc;
+                                }, {} as Record<string, MantenimientoProgramadoData[]>);
+                                
+                                const earliestTaskDate = dayTasks.length > 0 ? dayTasks.reduce((earliest, current) => new Date(current.date) < new Date(earliest.date) ? current : earliest).date : new Date();
+
                                 return (
                                 <div
                                     key={day.toString()}
                                     className={cn(
-                                        "h-24 border-b border-r p-1 flex flex-col gap-1 overflow-hidden cursor-pointer hover:bg-muted/50",
+                                        "h-24 border-b border-r p-1 flex flex-col gap-1 overflow-y-auto cursor-pointer hover:bg-muted/50",
                                         !isCurrentMonth && "bg-gray-50 text-muted-foreground",
                                         isSameDay(day, selectedDate) && "ring-2 ring-primary"
                                     )}
@@ -254,9 +279,11 @@ const MaintenanceScheduler = () => {
                                     <span className={cn("font-medium self-start", isToday && "bg-primary text-primary-foreground rounded-full w-6 h-6 flex items-center justify-center", isHoliday && "text-red-500")}>
                                     {format(day, 'd')}
                                     </span>
-                                    {dayTasks.length > 0 && (
-                                        <Badge variant="secondary" className="w-fit text-xs">{dayTasks.length} Tarea(s)</Badge>
-                                    )}
+                                    {Object.entries(tasksByMunicipio).map(([municipio, tasks]) => (
+                                        <Badge key={municipio} variant="secondary" className={cn("w-fit text-xs px-1.5 py-0.5", getTaskStatusColor(new Date(earliestTaskDate)))}>
+                                            {municipio} ({tasks.length})
+                                        </Badge>
+                                    ))}
                                 </div>
                                 );
                             })}
@@ -273,7 +300,10 @@ const MaintenanceScheduler = () => {
                     <CardContent className="space-y-4">
                         <div className="space-y-1"><Label>Regional</Label><Select value={selectedRegional} onValueChange={setSelectedRegional}><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger><SelectContent>{regionalOptions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent></Select></div>
                         <div className="space-y-1"><Label>Municipio</Label><Select value={selectedMunicipio} onValueChange={setSelectedMunicipio} disabled={!selectedRegional}><SelectTrigger><SelectValue placeholder="Seleccione regional primero..."/></SelectTrigger><SelectContent>{municipioOptions.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select></div>
-                        <div className="space-y-1"><Label>Rango de Fechas</Label><DatePicker date={dateRange?.from} setDate={(d) => setDateRange(prev => ({...prev, from: d}))} /></div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="space-y-1"><Label>Fecha de Inicio</Label><DatePicker date={dateRange?.from} setDate={(d) => setDateRange(prev => ({...prev, from: d}))} /></div>
+                          <div className="space-y-1"><Label>Fecha Final</Label><DatePicker date={dateRange?.to} setDate={(d) => setDateRange(prev => ({...prev, to: d}))} /></div>
+                        </div>
                         <Button onClick={handleAddTask} className="w-full"><CalendarPlus className="mr-2 h-4 w-4" />Programar</Button>
                     </CardContent>
                 </Card>
@@ -282,14 +312,17 @@ const MaintenanceScheduler = () => {
                         <CardTitle>Tareas para el {format(selectedDate, 'PPP', {locale: es})}</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <ScrollArea className="h-40">
+                        <ScrollArea className="h-48">
                              {loadingSchedule ? <Loader2 className="animate-spin" /> : tasksForSelectedDate.length > 0 ? (
                                <div className="space-y-2 pr-4">
                                     {tasksForSelectedDate.map(task => (
                                       <div key={task.id} className="flex justify-between items-center p-2 border rounded-md">
-                                        <div>
-                                          <p className="font-semibold text-sm">{task.title}</p>
-                                          <p className="text-xs text-muted-foreground">{task.municipio}</p>
+                                        <div className="flex items-center gap-2">
+                                          <div className={cn('w-2 h-2 rounded-full', getTaskStatusColor(new Date(task.date)))}></div>
+                                          <div>
+                                            <p className="font-semibold text-sm">{task.title}</p>
+                                            <p className="text-xs text-muted-foreground">{task.municipio}</p>
+                                          </div>
                                         </div>
                                         <Badge variant={task.status === 'Pendiente' ? 'default' : 'secondary'}>{task.status}</Badge>
                                       </div>
@@ -377,13 +410,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           <Button variant="outline" size="sm" onClick={() => handleOpenModal(row.original, 'edit')}>
               <Pencil className="mr-2 h-4 w-4" /> Editar
           </Button>
-          <DropdownMenu>
-              <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                  <DropdownMenuItem asChild><Link href={`/crear-acta?inventarioId=${row.original.id}`}><Wrench className="mr-2 h-4 w-4"/> Crear Acta de Mant.</Link></DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setItemToDelete(row.original)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
-              </DropdownMenuContent>
-          </DropdownMenu>
       </div>
     )},
   ];
