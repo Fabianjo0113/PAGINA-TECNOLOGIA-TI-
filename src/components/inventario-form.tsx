@@ -240,51 +240,73 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                     <FormField control={form.control} name="nombreEquipo" render={({ field }) => ( <FormItem className="md:col-span-2"><FormLabel>Nombre del Equipo</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )} />
-                     <FormField control={form.control} name="placa" render={({ field }) => ( <FormItem><FormLabel>Placa</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )} />
-                </div>
                 
                 <Card>
-                    <CardHeader><CardTitle>Asignación y Ubicación</CardTitle></CardHeader>
-                    <CardContent className="space-y-4">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <FormField control={form.control} name="usuarioAsignado" render={({ field }) => ( <FormItem><FormLabel>Usuario Asignado</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )}/>
-                            <FormField control={form.control} name="cedula" render={({ field }) => ( <FormItem><FormLabel>Cédula</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )}/>
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                             <FormField control={form.control} name="ubicacion" render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Ubicación (Sede/Municipio)</FormLabel>
-                                    <Select onValueChange={field.onChange} value={field.value} disabled={readOnly}>
-                                        <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
-                                        <SelectContent><ScrollArea className="h-[200px]">{municipioOptions.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</ScrollArea></SelectContent>
-                                    </Select>
-                                    <FormMessage />
-                                </FormItem>
-                            )} />
-                            <FormField control={form.control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{regionOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
-                            <FormField control={form.control} name="area" render={({ field }) => (
-                                <FormItem>
-                                <FormLabel>Área</FormLabel>
-                                <Select onValueChange={field.onChange} value={field.value} disabled={readOnly}>
-                                    <FormControl>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Seleccionar área..." />
-                                    </SelectTrigger>
-                                    </FormControl>
+                    <CardHeader><CardTitle>Información del Equipo Principal</CardTitle></CardHeader>
+                    <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <FormField control={form.control} name="nombreEquipo" render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel>Nombre del Equipo</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )} />
+                        <FormField control={form.control} name="placa" render={({ field }) => ( <FormItem><FormLabel>Placa</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )} />
+                        <FormField control={form.control} name="serial" render={({ field }) => ( <FormItem><FormLabel>Serial</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )} />
+                        <FormField control={form.control} name="tipo" render={({ field }) => ( <FormItem><FormLabel>Tipo de Equipo</FormLabel><Select onValueChange={(value) => { field.onChange(value); form.setValue('marca', ''); form.setValue('modelo', ''); }} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{equipoTipos.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
+                        <FormField control={form.control} name="marca" render={({ field }) => ( <FormItem><FormLabel>Marca</FormLabel><Select onValueChange={(value) => { field.onChange(value); form.setValue('modelo', ''); }} value={field.value} disabled={readOnly || !mainDeviceType}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{equipoMarcas.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
+                        <FormField control={form.control} name="modelo" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Modelo</FormLabel>
+                                <Select onValueChange={(value) => handleModelChange(value, 'modelo')} value={field.value} disabled={readOnly || !form.watch('marca') || showOtherModelInput}>
+                                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
                                     <SelectContent>
-                                    {dependenciaOptions.map((option) => (
-                                        <SelectItem key={option.value} value={option.value}>
-                                        {option.label}
-                                        </SelectItem>
-                                    ))}
+                                        {availableMainModels.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                                        <SelectItem value="otra">Otro...</SelectItem>
                                     </SelectContent>
                                 </Select>
+                                {showOtherModelInput && !readOnly && (
+                                    <div className="flex items-center gap-2 mt-2">
+                                        <Input value={otherModelValue} onChange={e => setOtherModelValue(e.target.value)} placeholder="Nuevo modelo"/>
+                                        <Button type="button" size="icon" variant="outline" onClick={() => handleAddNewModel()}><PlusCircle className="h-4 w-4" /></Button>
+                                    </div>
+                                )}
                                 <FormMessage />
-                                </FormItem>
-                            )} />
-                        </div>
+                            </FormItem>
+                        )} />
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader><CardTitle>Asignación y Ubicación</CardTitle></CardHeader>
+                    <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <FormField control={form.control} name="usuarioAsignado" render={({ field }) => ( <FormItem><FormLabel>Usuario Asignado</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )}/>
+                        <FormField control={form.control} name="cedula" render={({ field }) => ( <FormItem><FormLabel>Cédula</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )}/>
+                        <FormField control={form.control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{regionOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
+                        <FormField control={form.control} name="ubicacion" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Ubicación (Sede/Municipio)</FormLabel>
+                                <Select onValueChange={field.onChange} value={field.value} disabled={readOnly}>
+                                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
+                                    <SelectContent><ScrollArea className="h-[200px]">{municipioOptions.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</ScrollArea></SelectContent>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
+                        <FormField control={form.control} name="area" render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Área</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value} disabled={readOnly}>
+                                <FormControl>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Seleccionar área..." />
+                                </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                {dependenciaOptions.map((option) => (
+                                    <SelectItem key={option.value} value={option.value}>
+                                    {option.label}
+                                    </SelectItem>
+                                ))}
+                                </SelectContent>
+                            </Select>
+                            <FormMessage />
+                            </FormItem>
+                        )} />
                     </CardContent>
                 </Card>
 
