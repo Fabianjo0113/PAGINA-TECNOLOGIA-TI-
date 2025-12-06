@@ -344,9 +344,9 @@ export default function SearchActasPage() {
                      {combinedInfo.equipos.length > 0 && (
                         <div className="mt-4 pt-4 border-t">
                             <h4 className="text-sm font-semibold mb-2 flex items-center gap-2"><Package className="h-4 w-4"/> Equipos Asignados</h4>
-                            <div className="space-y-2 pl-6">
+                            <div className="flex flex-wrap gap-4 pl-6">
                                 {combinedInfo.equipos.map((equipo) => (
-                                  <div key={equipo.id} className="flex items-center gap-3 p-2 rounded-md hover:bg-muted/50">
+                                  <div key={equipo.id} className="flex items-center gap-3 p-2 rounded-md hover:bg-muted/50 border">
                                      <RadioGroupItem value={equipo.id} id={`equipo-${equipo.id}`} />
                                     <div className="text-xs">
                                         <p className="font-medium text-foreground truncate">
