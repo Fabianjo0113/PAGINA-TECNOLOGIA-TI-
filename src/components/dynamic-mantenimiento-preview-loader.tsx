@@ -76,13 +76,24 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
                 fetchImageAsBase64(acta.firmaEntregaFirma || ''),
             ]);
 
+            const checkAndAddPageStuff = () => {
+                const currentPage = doc.internal.pages.length;
+                const finalY = (doc as any).lastAutoTable.finalY;
+                if (finalY > doc.internal.pageSize.getHeight() - 30) {
+                     doc.addPage();
+                }
+                if (doc.internal.pages.length > currentPage) {
+                     addHeaderAndFooter();
+                     yPos = (doc as any).lastAutoTable.finalY || 40;
+                }
+            };
+
             const addHeaderAndFooter = () => {
                 if (headerImgBase64) {
                     const imgProps = doc.getImageProperties(headerImgBase64);
                     const imgWidth = pageWidth;
                     const imgHeight = (imgProps.height * imgWidth) / imgProps.width;
                     doc.addImage(headerImgBase64, 'PNG', 0, 0, imgWidth, imgHeight);
-                    yPos = imgHeight + 2; // Position content below header
                 }
                 if (footerImgBase64) {
                     const footerProps = doc.getImageProperties(footerImgBase64);
@@ -92,20 +103,9 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
                 }
             };
             
-            const checkAndAddPageStuff = () => {
-                const currentPage = doc.internal.pages.length;
-                if ((doc as any).lastAutoTable.finalY > doc.internal.pageSize.getHeight() - 50) {
-                     doc.addPage();
-                }
-                if (doc.internal.pages.length > currentPage) {
-                     addHeaderAndFooter();
-                     yPos = (doc as any).lastAutoTable.finalY || 40;
-                }
-            };
-
             // --- PAGE 1 ---
             addHeaderAndFooter();
-            yPos = 35; 
+            yPos = 40; 
 
             doc.setFontSize(10);
             doc.setFont(undefined, 'bold');
@@ -137,21 +137,28 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
                 theme: 'grid', styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0, halign: 'center' },
             });
             yPos = (doc as any).lastAutoTable.finalY + 5;
+            
+            // Equipment Table Body Construction
+            const equiposBody: any[] = [];
+            const equipoTipos = ['PORTATIL', 'MONITOR'];
+            
+            equipoTipos.forEach(tipo => {
+                const equipo = (acta.equipos || []).find(e => e.tipo?.toUpperCase() === tipo);
+                equiposBody.push([
+                    { content: `${tipo}:`, styles: { fontStyle: 'bold' } },
+                    { content: equipo ? `Modelo: ${equipo.modelo || ''}` : '', colSpan: 1 },
+                    { content: equipo ? `Serial: ${equipo.serial || ''}` : '', colSpan: 1 },
+                    { content: equipo ? `Placa: ${equipo.placa || ''}` : '', colSpan: 1 },
+                ]);
+            });
 
-            // Equipment Table
+            equiposBody.push([{ content: 'Componentes:', styles: { fontStyle: 'bold' } }, { content: Object.entries(acta.componentes || {}).filter(([,val]) => val).map(([key]) => key).join(', '), colSpan: 3 }]);
+            equiposBody.push([{ content: 'NOVEDAD ENCONTRADA:', styles: { fontStyle: 'bold' } }, { content: acta.novedadEncontrada || '', colSpan: 3 }]);
+            
             doc.autoTable({
                 startY: yPos,
                 head: [[{ content: 'Datos del Equipo y dispositivos', styles: { fillColor: [29, 41, 57], textColor: 255, fontStyle: 'bold' } }]],
-                body: [
-                     ...(acta.equipos || []).map(eq => [
-                        { content: `${eq.tipo}:`, styles: { fontStyle: 'bold' } },
-                        { content: `Modelo: ${eq.modelo || ''}` },
-                        { content: `Serial: ${eq.serial || ''}` },
-                        { content: `Placa: ${eq.placa || ''}` },
-                     ]),
-                     [{ content: 'Componentes:', styles: { fontStyle: 'bold' } }, { content: Object.entries(acta.componentes || {}).filter(([,val]) => val).map(([key]) => key).join(', '), colSpan: 3 }],
-                     [{ content: 'NOVEDAD ENCONTRADA:', styles: { fontStyle: 'bold' } }, { content: acta.novedadEncontrada || '', colSpan: 3 }]
-                ],
+                body: equiposBody,
                 theme: 'grid', styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
                 margin: { left: margin, right: margin },
                 didParseCell: (data) => {
@@ -211,17 +218,15 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
             }
             
             generateTaskTable('CAPACITACION Y ORIENTACION', capacitacionTasksList, acta.capacitacionTasks);
-            (doc as any).lastAutoTable.finalY = yPos;
             checkAndAddPageStuff();
 
             generateTaskTable('EVIDENCIAS', evidenciasTasksList, acta.evidenciasTasks);
-            (doc as any).lastAutoTable.finalY = yPos;
             checkAndAddPageStuff();
 
 
             // Observations
             doc.autoTable({
-                startY: yPos + 2,
+                startY: (doc as any).lastAutoTable.finalY + 2,
                 head: [[{ content: 'OBSERVACIONES', styles: { fillColor: [29, 41, 57], textColor: 255, fontStyle: 'bold', halign: 'center' } }]],
                 body: [[{ content: acta.observaciones || '', styles: { minCellHeight: 40, valign: 'top' } }]],
                 theme: 'grid', styles: { fontSize: 8 },
