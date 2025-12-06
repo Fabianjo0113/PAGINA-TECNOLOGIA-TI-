@@ -70,14 +70,8 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
       <>
         {/* Page 1 */}
         <div id="acta-page-1" className="bg-white p-4 font-sans text-black w-[210mm] min-h-[297mm] mx-auto flex flex-col shadow-lg border border-black">
-             <div className="w-full mb-2 flex justify-between items-start">
-                <div className="flex-1">
-                    <Image src="https://i.ibb.co/LQrM2Th/image.png" alt="Icontec & IQNet" width={150} height={75} className="object-contain" data-ai-hint="company logo"/>
-                </div>
-                <div className="flex-1 text-center">
-                     <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER" width={200} height={80} className="object-contain mx-auto" data-ai-hint="company logo"/>
-                </div>
-                 <div className="flex-1"></div>
+             <div className="w-full mb-2">
+                 <Image src="https://i.ibb.co/JWCVcrS8/ECABEZADO.png" alt="Encabezado" width={800} height={100} className="w-full h-auto" data-ai-hint="company header"/>
             </div>
             <div className="text-center text-[10px] font-bold my-2">
                 <p>FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS</p>
@@ -171,14 +165,8 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
 
         {/* Page 2 */}
         <div id="acta-page-2" className="bg-white p-4 font-sans text-black w-[210mm] min-h-[297mm] mx-auto flex flex-col shadow-lg border border-black print-break-before">
-             <div className="w-full mb-2 flex justify-between items-start">
-                <div className="flex-1">
-                    <Image src="https://i.ibb.co/LQrM2Th/image.png" alt="Icontec & IQNet" width={150} height={75} className="object-contain" data-ai-hint="company logo"/>
-                </div>
-                <div className="flex-1 text-center">
-                     <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER" width={200} height={80} className="object-contain mx-auto" data-ai-hint="company logo"/>
-                </div>
-                 <div className="flex-1"></div>
+             <div className="w-full mb-2">
+                 <Image src="https://i.ibb.co/JWCVcrS8/ECABEZADO.png" alt="Encabezado" width={800} height={100} className="w-full h-auto" data-ai-hint="company header"/>
             </div>
             <div className="flex-grow">
                  <TaskTable title="CAPACITACION Y ORIENTACION" tasks={capacitacionTasksList} data={acta.capacitacionTasks} />
