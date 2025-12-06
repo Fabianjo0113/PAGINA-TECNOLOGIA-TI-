@@ -116,7 +116,7 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
             
             // --- PAGE 1 ---
             addHeaderAndFooter();
-            let yPos = 35; // Start content below the header image
+            let yPos = 40; // Start content below the header image
 
             doc.setFontSize(10);
             doc.setFont(undefined, 'bold');
