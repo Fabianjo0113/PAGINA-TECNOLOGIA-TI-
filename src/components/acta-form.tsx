@@ -229,33 +229,7 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                         return (
                             <div key={field.id} className="border p-4 rounded-lg bg-muted/50 relative">
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-                                     <FormField
-                                        control={control} name={`equipos.${index}.tipo`} render={({ field: tipoField }) => (
-                                        <FormItem>
-                                            <FormLabel>Tipo</FormLabel>
-                                                <div className="flex items-center gap-1">
-                                                    <Select onValueChange={(value) => {
-                                                        if(value === 'OTRO') setShowNewTipoInput(prev => ({ ...prev, [index]: true })); else { setShowNewTipoInput(prev => ({ ...prev, [index]: false})); tipoField.onChange(value); }
-                                                    }} value={tipoField.value}>
-                                                        <FormControl><SelectTrigger disabled={showNewTipoInput[index]}><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
-                                                        <SelectContent>
-                                                            <SelectItem value="OTRO">Otro...</SelectItem>
-                                                            {tiposDeEquipo.map(tipo => (<SelectItem key={tipo} value={tipo}>{tipo}</SelectItem>))}
-                                                        </SelectContent>
-                                                    </Select>
-                                                     <Button type="button" size="icon" variant="ghost" onClick={() => setShowNewTipoInput(prev => ({...prev, [index]: !prev[index]}))}>
-                                                        {showNewTipoInput[index] ? <X className="h-4 w-4"/> : <PlusCircle className="h-4 w-4"/>}
-                                                    </Button>
-                                                </div>
-                                                {showNewTipoInput[index] && (
-                                                    <div className="flex items-center gap-1 mt-2">
-                                                        <Input value={newTipoValue[index] || ''} onChange={(e) => setNewTipoValue(prev => ({...prev, [index]: e.target.value}))} placeholder="Nuevo tipo" autoFocus />
-                                                        <Button type="button" size="icon" variant="ghost" onClick={() => handleAddNewTipo(index)}><Save className="h-4 w-4"/></Button>
-                                                    </div>
-                                                )}
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}/>
+                                     <FormField control={control} name={`equipos.${index}.tipo`} render={({ field }) => ( <FormItem><FormLabel>Tipo</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{tiposDeEquipo.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
                                     <FormField control={control} name={`equipos.${index}.marca`} render={({ field }) => ( <FormItem><FormLabel>Marca</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{equipoMarcas.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
                                     <FormField control={control} name={`equipos.${index}.modelo`} render={({ field: modeloField }) => (
                                         <FormItem>
@@ -472,9 +446,10 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
                 setValue('sede', inventarioItem.ubicacion || '', { shouldValidate: true });
                 
                 const equiposACargar = [
-                  { tipo: inventarioItem.tipo?.toUpperCase(), modelo: inventarioItem.modelo, serial: inventarioItem.serial, placa: inventarioItem.placa },
+                  { tipo: inventarioItem.tipo?.toUpperCase(), marca: inventarioItem.marca, modelo: inventarioItem.modelo, serial: inventarioItem.serial, placa: inventarioItem.placa },
                   ...(inventarioItem.dispositivosAdicionales || []).map(p => ({
                       tipo: p.tipo?.toUpperCase(),
+                      marca: p.marca,
                       modelo: p.modelo,
                       serial: p.serial,
                       placa: p.placa
@@ -604,4 +579,3 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
     </FormProvider>
   );
 }
-
