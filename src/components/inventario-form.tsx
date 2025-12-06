@@ -18,6 +18,7 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { Card, CardHeader, CardTitle, CardContent } from './ui/card';
 import { regionalData } from '@/lib/nomenclatura-data';
 import { dependenciaOptions } from '@/lib/options';
+import { ScrollArea } from './ui/scroll-area';
 
 interface InventarioFormProps {
     initialData?: Partial<InventarioEquipoData> & { id?: string };
@@ -403,5 +404,3 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
         </Form>
     );
 }
-
-    
