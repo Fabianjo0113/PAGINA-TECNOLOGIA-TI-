@@ -128,8 +128,8 @@ const ViewModeDisplay = ({ item, onModeChange }: { item: Partial<InventarioEquip
                          <InfoRow label="Dirección IP" value={item.ip} />
                          <InfoRow label="Fecha de Compra" value={formatDate(item.fechaCompra)} icon={Calendar}/>
                          <InfoRow label="Vencimiento Garantía" value={formatDate(item.fechaGarantia)} icon={ShieldCheck}/>
-                         <InfoRow label="Observaciones" value={item.observaciones} icon={Info} className="lg:col-span-full"/>
-                         <InfoRow label="Notas Internas" value={item.notas} className="lg:col-span-full"/>
+                         <InfoRow label="Observaciones" value={item.observaciones} icon={Info} className="lg:col-span-3"/>
+                         <InfoRow label="Notas Internas" value={item.notas} className="lg:col-span-3"/>
                     </CardContent>
                 </Card>
             </div>
