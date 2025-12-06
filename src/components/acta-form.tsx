@@ -4,7 +4,7 @@
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import { useForm, Controller, UseFormReturn, useFieldArray, FormProvider, useFormContext } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ActaDataSchema, type ActaData, hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, sanitizeTaskKey, equipoTipos as initialEquipoTipos } from '@/lib/schema';
+import { ActaDataSchema, type ActaData, hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, sanitizeTaskKey } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -215,7 +215,7 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                 <div className="space-y-4">
                     {fields.map((field, index) => {
                         const tipoEquipo = watch(`equipos.${index}.tipo`);
-                        const availableModels = modelsByType[tipoEquipo?.toUpperCase() as keyof typeof modelsByType] || [];
+                        const availableModels = tipoEquipo ? modelsByType[tipoEquipo.toUpperCase()] || [] : [];
                         return (
                             <div key={field.id} className="border p-4 rounded-lg bg-muted/50 relative">
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -223,23 +223,13 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                                         control={control} name={`equipos.${index}.tipo`} render={({ field: tipoField }) => (
                                         <FormItem>
                                             <FormLabel>Tipo</FormLabel>
-                                            <div className="flex items-center gap-1">
-                                                <Select onValueChange={(value) => tipoField.onChange(value)} value={tipoField.value}>
-                                                    <FormControl><SelectTrigger disabled={showNewTipoInput[index]}><SelectValue placeholder="Seleccionar tipo..." /></SelectTrigger></FormControl>
+                                                <Select onValueChange={tipoField.onChange} value={tipoField.value}>
+                                                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar tipo..." /></SelectTrigger></FormControl>
                                                     <SelectContent>
+                                                        <SelectItem value="OTRO">Otro...</SelectItem>
                                                         {tiposDeEquipo.map(tipo => (<SelectItem key={tipo} value={tipo}>{tipo}</SelectItem>))}
                                                     </SelectContent>
                                                 </Select>
-                                                <Button type="button" size="icon" variant="ghost" onClick={() => setShowNewTipoInput(prev => ({...prev, [index]: !prev[index]}))}>
-                                                    {showNewTipoInput[index] ? <X className="h-4 w-4"/> : <PlusCircle className="h-4 w-4"/>}
-                                                </Button>
-                                            </div>
-                                            {showNewTipoInput[index] && (
-                                                <div className="flex items-center gap-1 mt-2">
-                                                    <Input value={newTipoValue[index] || ''} onChange={(e) => setNewTipoValue(prev => ({...prev, [index]: e.target.value}))} placeholder="Nuevo tipo" autoFocus/>
-                                                    <Button type="button" size="icon" variant="ghost" onClick={() => handleAddNewTipo(index)}><Save className="h-4 w-4"/></Button>
-                                                </div>
-                                            )}
                                             <FormMessage />
                                         </FormItem>
                                     )}/>
@@ -248,9 +238,10 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                                         <FormItem>
                                             <FormLabel>Modelo</FormLabel>
                                             <div className="flex items-center gap-1">
-                                                <Select onValueChange={(value) => modeloField.onChange(value)} value={modeloField.value} disabled={showNewModelInput[index]}>
+                                                <Select onValueChange={(value) => handleModelChange(value, `equipos.${index}.modelo`, index)} value={modeloField.value} disabled={showNewModelInput[index]}>
                                                     <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar modelo..." /></SelectTrigger></FormControl>
                                                     <SelectContent>
+                                                        <SelectItem value="otra">Otro...</SelectItem>
                                                         {availableModels.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
                                                     </SelectContent>
                                                 </Select>
@@ -352,7 +343,7 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
   const [step, setStep] = useState(0);
   const [isSearching, setIsSearching] = useState(false);
   const [modelsByType, setModelsByType] = useState<Record<string, string[]>>({});
-  const [tiposDeEquipo, setTiposDeEquipo] = useState<string[]>(initialEquipoTipos as unknown as string[]);
+  const [tiposDeEquipo, setTiposDeEquipo] = useState<string[]>([]);
   
   const { watch, setValue, getValues, trigger, reset } = form;
   const { fields, append, remove, replace } = useFieldArray({
@@ -376,41 +367,33 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
   };
   const prevStep = () => setStep((prev) => Math.max(prev - 1, 0));
 
-
     const normalizeAndUnique = (arr: string[]) => {
-        const cleaned = arr.map(item => {
-            if (!item) return '';
-            return item.toUpperCase();
-        });
+        const cleaned = arr.map(item => item ? item.trim().toUpperCase() : '');
         return [...new Set(cleaned.filter(Boolean))].sort();
     };
-    
+
     useEffect(() => {
         async function fetchModelsAndTypes() {
             if (readOnly) return;
             try {
                 const equipos = await getInventarioEquipos();
                 const groupedModels: Record<string, Set<string>> = {};
-                const typesSet = new Set<string>(initialEquipoTipos);
-
-                const processDevice = (tipo?: string, modelo?: string) => {
-                    if (tipo) {
-                        const normalizedTipo = normalizeAndUnique([tipo])[0];
-                        typesSet.add(normalizedTipo);
-                        if (modelo) {
-                            if (!groupedModels[normalizedTipo]) {
-                                groupedModels[normalizedTipo] = new Set();
-                            }
-                            groupedModels[normalizedTipo].add(modelo.toUpperCase());
-                        }
-                    }
-                };
+                const typesSet = new Set<string>();
 
                 equipos.forEach(equipo => {
+                    const processDevice = (tipo?: string, modelo?: string) => {
+                        if (tipo) {
+                            const normalizedTipo = tipo.trim().toUpperCase();
+                            typesSet.add(normalizedTipo);
+                            if (modelo) {
+                                if (!groupedModels[normalizedTipo]) {
+                                    groupedModels[normalizedTipo] = new Set();
+                                }
+                                groupedModels[normalizedTipo].add(modelo.trim().toUpperCase());
+                            }
+                        }
+                    };
                     processDevice(equipo.tipo, equipo.modelo);
-                    equipo.dispositivosAdicionales?.forEach(dispositivo => {
-                        processDevice(dispositivo.tipo, dispositivo.modelo);
-                    });
                 });
 
                 const finalModels: Record<string, string[]> = {};
@@ -539,17 +522,29 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
     }
   };
   
-  useEffect(() => {
-    const mergedData: Partial<ActaData> = { ...defaultFormValues, ...initialData };
-    if (initialData?.equipos && Array.isArray(initialData.equipos)) {
-        mergedData.equipos = initialData.equipos;
+  const handleModelChange = (value: string, fieldName: `equipos.${number}.modelo`, index: number) => {
+    if (value === 'otra') {
+      setShowNewModelInput(prev => ({...prev, [index]: true}));
+      setValue(fieldName, '');
     } else {
-        mergedData.equipos = [];
+      setShowNewModelInput(prev => ({...prev, [index]: false}));
+      setValue(fieldName, value, { shouldValidate: true });
     }
-    reset(mergedData);
-    if (!readOnly && userNameForSignature) {
-        setValue('firmaEntregaNombre', userNameForSignature, { shouldValidate: true });
-    }
+  };
+
+  useEffect(() => {
+      if (initialData) {
+          const mergedData = { ...defaultFormValues, ...initialData };
+          if (initialData.equipos && Array.isArray(initialData.equipos)) {
+              mergedData.equipos = initialData.equipos;
+          } else {
+              mergedData.equipos = [];
+          }
+          reset(mergedData);
+      }
+      if (!readOnly && userNameForSignature) {
+          setValue('firmaEntregaNombre', userNameForSignature, { shouldValidate: true });
+      }
   }, [initialData, reset, readOnly, userNameForSignature, setValue]);
   
 
