@@ -204,6 +204,7 @@ export default function SearchActasPage() {
                                 <Table>
                                   <TableHeader>
                                     <TableRow>
+                                      <TableHead className="w-[50px]"><Checkbox/></TableHead>
                                       <TableHead>Consecutivo</TableHead>
                                       <TableHead>Fecha Creación</TableHead>
                                       <TableHead>Usuario</TableHead>
@@ -215,6 +216,7 @@ export default function SearchActasPage() {
                                   <TableBody>
                                     {results.map((acta, index) => (
                                         <TableRow key={acta.id || acta.consecutivo || index}>
+                                          <TableCell><Checkbox/></TableCell>
                                           <TableCell className="font-medium">{acta.consecutivo}</TableCell>
                                           <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion as string), 'dd/MM/yyyy HH:mm', { locale: es }) : 'N/A'}</TableCell>
                                           <TableCell>{acta.nombreUsuario}</TableCell>
