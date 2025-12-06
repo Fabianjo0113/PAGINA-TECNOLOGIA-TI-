@@ -157,7 +157,7 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false, onMod
                     </Button>
                     {step < 2 ? (
                         <Button type="button" onClick={nextStep}>
-                            Siguiente <ArrowRight className="mr-2 h-4 w-4" />
+                            Siguiente <ArrowRight className="ml-2 h-4 w-4" />
                         </Button>
                     ) : (
                         <>
