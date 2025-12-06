@@ -31,7 +31,7 @@ import Papa from 'papaparse';
 import { saveAs } from 'file-saver';
 import { InventarioForm } from '@/components/inventario-form';
 import { ActaForm } from '@/components/acta-form';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { regions } from '@/lib/regional-data';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -415,8 +415,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
-    cedula: false,
-    marca: false,
+    cedula: true,
+    placa: false,
+    marca: true,
+    modelo: false,
+    area: false,
+    ubicacion: false,
   });
 
   const { toast } = useToast();
@@ -480,10 +484,16 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     { id: 'select', header: ({ table }) => <Checkbox checked={table.getIsAllPageRowsSelected()} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} aria-label="Select all" />, cell: ({ row }) => <Checkbox checked={row.getIsSelected()} onCheckedChange={(value) => row.toggleSelected(!!value)} aria-label="Select row" />, enableSorting: false, enableHiding: false },
     { accessorKey: 'usuarioAsignado', header: ({ column }) => <DataTableColumnHeader column={column} title="Usuario" /> },
     { accessorKey: 'nombreEquipo', header: ({ column }) => <DataTableColumnHeader column={column} title="Nombre Equipo" />, cell: ({ row }) => <button onClick={() => handleOpenModal(row.original, 'view')} className="hover:underline text-primary">{row.original.nombreEquipo}</button> },
+    { accessorKey: 'cedula', header: ({ column }) => <DataTableColumnHeader column={column} title="Cédula" /> },
     { accessorKey: 'tipo', header: ({ column }) => <DataTableColumnHeaderFilter column={column} title="Tipo" options={uniqueTipos} /> },
+    { accessorKey: 'marca', header: ({ column }) => <DataTableColumnHeaderFilter column={column} title="Marca" options={uniqueMarcas} /> },
+    { accessorKey: 'modelo', header: ({ column }) => <DataTableColumnHeader column={column} title="Modelo" /> },
+    { accessorKey: 'placa', header: ({ column }) => <DataTableColumnHeader column={column} title="Placa" /> },
     { accessorKey: 'serial', header: ({ column }) => <DataTableColumnHeader column={column} title="Serial" /> },
     { accessorKey: 'estado', header: ({ column }) => <DataTableColumnHeaderFilter column={column} title="Estado" options={uniqueEstados} />, cell: ({ row }) => <Badge variant="outline" className={cn(statusColors[row.original.estado || ''] || 'bg-gray-100')}>{row.original.estado}</Badge> },
     { accessorKey: 'regional', header: ({ column }) => <DataTableColumnHeaderFilter column={column} title="Regional" options={uniqueRegionales} /> },
+    { accessorKey: 'area', header: ({ column }) => <DataTableColumnHeaderFilter column={column} title="Área" options={uniqueAreas} /> },
+    { accessorKey: 'ubicacion', header: ({ column }) => <DataTableColumnHeaderFilter column={column} title="Ubicación" options={uniqueUbicaciones} /> },
     { id: 'actions', enableHiding: false, cell: ({ row }) => (
         <DropdownMenu>
           <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
@@ -495,7 +505,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         </DropdownMenu>
       ),
     },
-  ], [uniqueTipos, uniqueEstados, uniqueRegionales]);
+  ], [uniqueTipos, uniqueEstados, uniqueRegionales, uniqueMarcas, uniqueAreas, uniqueUbicaciones]);
 
   const table = useReactTable({
     data: filteredInventario,
@@ -928,5 +938,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         </div>
     );
 }
-
-    
