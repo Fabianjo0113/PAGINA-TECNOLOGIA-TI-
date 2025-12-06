@@ -70,24 +70,12 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
             let yPos = 10; // Start position
             
             const [headerImgBase64, footerImgBase64, firmaRecibiBase64, firmaEntregaBase64] = await Promise.all([
-                fetchImageAsBase64("https://i.ibb.co/hRmNq6qD/Imagen4.png"),
+                fetchImageAsBase64("https://i.ibb.co/JWCVcrS8/ECABEZADO.png"),
                 fetchImageAsBase64("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png"),
                 fetchImageAsBase64(acta.firmaRecibiFirma || ''),
                 fetchImageAsBase64(acta.firmaEntregaFirma || ''),
             ]);
-
-            const checkAndAddPageStuff = () => {
-                const currentPage = doc.internal.pages.length;
-                const finalY = (doc as any).lastAutoTable.finalY;
-                if (finalY > doc.internal.pageSize.getHeight() - 30) {
-                     doc.addPage();
-                }
-                if (doc.internal.pages.length > currentPage) {
-                     addHeaderAndFooter();
-                     yPos = (doc as any).lastAutoTable.finalY || 40;
-                }
-            };
-
+            
             const addHeaderAndFooter = () => {
                 if (headerImgBase64) {
                     const imgProps = doc.getImageProperties(headerImgBase64);
@@ -103,9 +91,19 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
                 }
             };
             
+            const checkAndAddPageStuff = (currentY: number) => {
+                const pageHeight = doc.internal.pageSize.getHeight();
+                if (currentY > pageHeight - 30) { // Check if space is enough before adding content
+                    doc.addPage();
+                    addHeaderAndFooter();
+                    return 40; // New Y position for new page
+                }
+                return currentY;
+            };
+
             // --- PAGE 1 ---
             addHeaderAndFooter();
-            yPos = 40; 
+            yPos = 40;
 
             doc.setFontSize(10);
             doc.setFont(undefined, 'bold');
@@ -139,25 +137,37 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
             yPos = (doc as any).lastAutoTable.finalY + 5;
             
             // Equipment Table Body Construction
-            const equiposBody: any[] = [];
-            const equipoTipos = ['PORTATIL', 'MONITOR'];
-            
-            equipoTipos.forEach(tipo => {
+            const equiposBody: any[][] = [];
+            const requiredEquipmentTypes = ['ESCRITORIO', 'MONITOR', 'IMPRESORA'];
+
+            requiredEquipmentTypes.forEach(tipo => {
                 const equipo = (acta.equipos || []).find(e => e.tipo?.toUpperCase() === tipo);
                 equiposBody.push([
-                    { content: `${tipo}:`, styles: { fontStyle: 'bold' } },
-                    { content: equipo ? `Modelo: ${equipo.modelo || ''}` : '', colSpan: 1 },
-                    { content: equipo ? `Serial: ${equipo.serial || ''}` : '', colSpan: 1 },
-                    { content: equipo ? `Placa: ${equipo.placa || ''}` : '', colSpan: 1 },
+                    { content: `${tipo}:`, styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } },
+                    `Modelo: ${equipo?.modelo || ''}`,
+                    `Serial: ${equipo?.serial || ''}`,
+                    `Placa: ${equipo?.placa || ''}`,
                 ]);
             });
 
-            equiposBody.push([{ content: 'Componentes:', styles: { fontStyle: 'bold' } }, { content: Object.entries(acta.componentes || {}).filter(([,val]) => val).map(([key]) => key).join(', '), colSpan: 3 }]);
-            equiposBody.push([{ content: 'NOVEDAD ENCONTRADA:', styles: { fontStyle: 'bold' } }, { content: acta.novedadEncontrada || '', colSpan: 3 }]);
+            // Componentes
+            const componentesText = Object.entries(acta.componentes || {})
+                .map(([key, value]) => `${key} ${value ? '[X]' : '[ ]'}`)
+                .join('   ');
+            equiposBody.push([
+                { content: 'Componentes', styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } },
+                { content: componentesText, colSpan: 3 }
+            ]);
+
+            // Novedad Encontrada
+            equiposBody.push([
+                { content: 'NOVEDAD ENCONTRADA:', styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } },
+                { content: acta.novedadEncontrada || '', colSpan: 3, styles: { minCellHeight: 20 } }
+            ]);
             
             doc.autoTable({
                 startY: yPos,
-                head: [[{ content: 'Datos del Equipo y dispositivos', styles: { fillColor: [29, 41, 57], textColor: 255, fontStyle: 'bold' } }]],
+                head: [[{ content: 'Datos del Equipo y dispositivos', colSpan: 4, styles: { fillColor: [29, 41, 57], textColor: 255, fontStyle: 'bold', halign: 'center' } }]],
                 body: equiposBody,
                 theme: 'grid', styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
                 margin: { left: margin, right: margin },
@@ -169,31 +179,31 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
                 },
                 columnStyles: {
                     0: { cellWidth: 35 },
-                    1: { cellWidth: 'auto' },
-                    2: { cellWidth: 'auto' },
-                    3: { cellWidth: 'auto' },
                 }
             });
             yPos = (doc as any).lastAutoTable.finalY;
             
             const generateTaskTable = (title: string, tasks: string[], data: any) => {
                 let finalY = (doc as any).lastAutoTable.finalY || yPos;
+                finalY = checkAndAddPageStuff(finalY);
+                finalY += 2;
 
-                const tableHeader = (doc as any).autoTable({
-                    startY: finalY + 2,
+
+                doc.autoTable({
+                    startY: finalY,
                     head: [[{ content: title, styles: { fillColor: [29, 41, 57], textColor: 255, fontStyle: 'bold', halign: 'center' } }]],
                     margin: { left: margin, right: margin },
                     styles: { fontSize: 8 },
                 });
                 
-                (doc as any).autoTable({
+                doc.autoTable({
                     head: [['Descripción', 'APLICA', 'NO APLICA']],
                     body: tasks.map(task => {
                         const taskKey = task.replace(/[^a-zA-Z0-9_]/g, '_').toUpperCase();
                         const taskData = data?.[taskKey];
                         return [task, taskData?.aplica ? 'X' : '', taskData?.noAplica ? 'X' : ''];
                     }),
-                    startY: (tableHeader as any).lastAutoTable.finalY,
+                    startY: (doc as any).lastAutoTable.finalY,
                     theme: 'grid',
                     headStyles: { fillColor: [243, 244, 246], textColor: 0, fontStyle: 'bold', lineWidth: 0.1, lineColor: 0 },
                     styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
@@ -208,25 +218,21 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
             
             generateTaskTable('CONECTIVIDAD - DATACENTER', conectividadTasksList, acta.conectividadTasks);
 
-            // --- PAGE 2 (if needed) ---
-            if ((doc as any).lastAutoTable.finalY > doc.internal.pageSize.getHeight() - 150) {
-              doc.addPage();
-              addHeaderAndFooter();
-              yPos = 40; // Reset Y position for new page
-            } else {
-              yPos = (doc as any).lastAutoTable.finalY;
-            }
+            // Check if we need to start a new page
+            yPos = checkAndAddPageStuff(yPos);
             
             generateTaskTable('CAPACITACION Y ORIENTACION', capacitacionTasksList, acta.capacitacionTasks);
-            checkAndAddPageStuff();
+            yPos = (doc as any).lastAutoTable.finalY;
+            yPos = checkAndAddPageStuff(yPos);
 
             generateTaskTable('EVIDENCIAS', evidenciasTasksList, acta.evidenciasTasks);
-            checkAndAddPageStuff();
+            yPos = (doc as any).lastAutoTable.finalY;
+            yPos = checkAndAddPageStuff(yPos);
 
 
             // Observations
             doc.autoTable({
-                startY: (doc as any).lastAutoTable.finalY + 2,
+                startY: yPos + 2,
                 head: [[{ content: 'OBSERVACIONES', styles: { fillColor: [29, 41, 57], textColor: 255, fontStyle: 'bold', halign: 'center' } }]],
                 body: [[{ content: acta.observaciones || '', styles: { minCellHeight: 40, valign: 'top' } }]],
                 theme: 'grid', styles: { fontSize: 8 },
@@ -238,8 +244,10 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
             const firmaRecibiHeight = firmaRecibiBase64 ? (doc.getImageProperties(firmaRecibiBase64).height * 40) / doc.getImageProperties(firmaRecibiBase64).width : 0;
             const firmaEntregaHeight = firmaEntregaBase64 ? (doc.getImageProperties(firmaEntregaBase64).height * 40) / doc.getImageProperties(firmaEntregaBase64).width : 0;
 
+            yPos = checkAndAddPageStuff(yPos + 10);
+
             doc.autoTable({
-                startY: yPos + 10,
+                startY: yPos,
                 body: [
                     [
                         { content: firmaRecibiBase64 ? { image: firmaRecibiBase64, width: 40, height: firmaRecibiHeight } : 'Firma no disponible', styles: { minCellHeight: 30, halign: 'center', valign: 'middle' } },
@@ -285,3 +293,5 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
         </Button>
     );
 }
+
+    
