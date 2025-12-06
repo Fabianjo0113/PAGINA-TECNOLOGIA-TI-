@@ -154,15 +154,16 @@ export default function SearchActasPage() {
         const { personal, equipo } = combinedInfo;
         
         return {
+            // For Acta de Mantenimiento & Entrega/Retiro
             nombreUsuario: `${personal.nombres || ''} ${personal.apellidos || ''}`.trim(),
             cedula: personal.identificacion || '',
             cargo: personal.descripcion_cargo || '',
             sede: equipo?.ubicacion || '',
-            // for InformeTecnicoData
+            // For InformeTecnicoData
             nombreTrabajador: `${personal.nombres || ''} ${personal.apellidos || ''}`.trim(),
             documentoIdentidad: personal.identificacion || '',
             cargoTrabajador: personal.descripcion_cargo || '',
-            // for ActaData (Mantenimiento)
+            // Pre-load equipment if found in inventory
             equipos: equipo ? [{
                 tipo: equipo.tipo.toUpperCase(),
                 modelo: equipo.modelo,
