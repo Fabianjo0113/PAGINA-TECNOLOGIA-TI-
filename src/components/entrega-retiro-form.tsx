@@ -60,7 +60,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
     if (readOnly || !onSubmit) return;
     await onSubmit(formDataFromHook);
   };
-
+  
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-6">
@@ -170,23 +170,49 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
             </CardHeader>
             <CardContent className="space-y-6">
                 <div>
-                  <FormLabel className="text-base">Software Instalado</FormLabel>
-                   <div className="mt-2 space-y-2">
-                    {fields.map((item, index) => (
-                      <div key={item.id} className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
-                        <FormField control={form.control} name={`softwareInstalado.${index}.software`} render={({ field }) => (
-                            <FormItem><FormLabel className="text-xs">Software</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}</FormItem>
-                        )}/>
-                        <div className="flex items-center gap-2">
-                           <FormField control={form.control} name={`softwareInstalado.${index}.version`} render={({ field }) => (
-                            <FormItem className="flex-grow"><FormLabel className="text-xs">Versión</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}</FormItem>
-                            )}/>
-                           {!readOnly && <Button type="button" size="icon" variant="ghost" onClick={() => remove(index)} className="self-end"><Trash className="h-4 w-4 text-destructive"/></Button>}
-                        </div>
-                      </div>
-                    ))}
-                    {!readOnly && <Button type="button" variant="outline" size="sm" onClick={() => append({ software: '', version: '' })}><PlusCircle className="mr-2 h-4 w-4" /> Agregar Software</Button>}
-                  </div>
+                    <FormLabel className="text-base">Software Instalado</FormLabel>
+                    <div className="mt-2 space-y-2">
+                        {fields.map((item, index) => (
+                            <div key={item.id} className="flex flex-col sm:flex-row items-start gap-4">
+                                <FormField
+                                    control={form.control}
+                                    name={`softwareInstalado.${index}.software`}
+                                    render={({ field }) => (
+                                        <FormItem className="flex-grow w-full">
+                                            <FormLabel className="text-xs">Software</FormLabel>
+                                            <FormControl>
+                                                {readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} />}
+                                            </FormControl>
+                                        </FormItem>
+                                    )}
+                                />
+                                <FormField
+                                    control={form.control}
+                                    name={`softwareInstalado.${index}.version`}
+                                    render={({ field }) => (
+                                        <FormItem className="w-full sm:w-auto">
+                                            <FormLabel className="text-xs">Versión</FormLabel>
+                                            <div className="flex items-center gap-2">
+                                                <FormControl>
+                                                    {readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} />}
+                                                </FormControl>
+                                                {!readOnly && (
+                                                    <Button type="button" size="icon" variant="ghost" onClick={() => remove(index)}>
+                                                        <Trash className="h-4 w-4 text-destructive" />
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        </FormItem>
+                                    )}
+                                />
+                            </div>
+                        ))}
+                        {!readOnly && (
+                            <Button type="button" variant="outline" size="sm" onClick={() => append({ software: '', version: '' })}>
+                                <PlusCircle className="mr-2 h-4 w-4" /> Agregar Software
+                            </Button>
+                        )}
+                    </div>
                 </div>
                  <FormField control={form.control} name="observacionesActa" render={({ field }) => (
                     <FormItem><FormLabel>Observaciones</FormLabel>{readOnly ? <p className="text-sm pt-2 whitespace-pre-wrap">{field.value || 'N/A'}</p> : <FormControl><Textarea {...field} value={field.value || ''} rows={3} /></FormControl>}<FormMessage /></FormItem>
@@ -228,5 +254,3 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
     </Form>
   );
 }
-
-    
