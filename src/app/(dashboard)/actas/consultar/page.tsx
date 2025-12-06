@@ -4,7 +4,7 @@
 import { findActas, getActas, findPersonalByCedula, type ActaData, type PlantaPersonalData, saveActa, saveEntregaRetiroActa, saveInformeTecnico, findInventarioByCedula } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
-import { Eye, Loader2, Search, Pencil, MoreHorizontal, User, FilePlus, FileText } from 'lucide-react';
+import { Eye, Loader2, Search, Pencil, MoreHorizontal, User, FilePlus, FileText, Package } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
@@ -24,8 +24,13 @@ import { Separator } from '@/components/ui/separator';
 import { ActaForm } from '@/components/acta-form';
 import { EntregaRetiroForm } from '@/components/entrega-retiro-form';
 import { InformeTecnicoForm } from '@/components/informe-tecnico-form';
-import type { EntregaRetiroActaData, InformeTecnicoData } from '@/lib/schema';
+import type { EntregaRetiroActaData, InformeTecnicoData, InventarioEquipoData } from '@/lib/schema';
 import { useAuth } from '@/hooks/use-auth';
+
+interface CombinedInfo {
+    personal: PlantaPersonalData & { id: string };
+    equipo?: InventarioEquipoData;
+}
 
 const getInitials = (name?: string | null): string => {
   if (!name) return 'U';
@@ -36,7 +41,7 @@ const getInitials = (name?: string | null): string => {
 export default function SearchActasPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [results, setResults] = useState<(ActaData & { id: string })[]>([]);
-  const [personalInfo, setPersonalInfo] = useState<(PlantaPersonalData & { id: string}) | null>(null);
+  const [combinedInfo, setCombinedInfo] = useState<CombinedInfo | null>(null);
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [selectedActa, setSelectedActa] = useState<(ActaData & { id: string }) | null>(null);
@@ -62,7 +67,7 @@ export default function SearchActasPage() {
     setLoading(true);
     setHasSearched(true);
     setResults([]);
-    setPersonalInfo(null);
+    setCombinedInfo(null);
 
     // 1. Search for existing 'Actas' first
     let actas = await findActas(searchTerm);
@@ -70,40 +75,39 @@ export default function SearchActasPage() {
     if (actas.length > 0) {
         setResults(actas);
     } else {
-        // 2. If no actas, search in the IT Inventory
-        const inventarioData = await findInventarioByCedula(searchTerm);
-        if (inventarioData) {
-            // Found in inventory, treat as personal info for now.
-            // You might want a different state to show equipment details specifically.
-            const personalFromInventory: PlantaPersonalData & { id: string } = {
+        // 2. If no actas, search in Inventory and Personal DB in parallel
+        const [inventarioData, personalData] = await Promise.all([
+            findInventarioByCedula(searchTerm),
+            findPersonalByCedula(searchTerm)
+        ]);
+        
+        if (personalData) {
+            setCombinedInfo({ personal: personalData, equipo: inventarioData || undefined });
+            toast({ title: "Funcionario Encontrado", description: "Se encontró información en la planta de personal." + (inventarioData ? " Y en el inventario." : "") });
+        } else if (inventarioData) {
+            // Fallback if only found in inventory
+             const personalFromInventory: PlantaPersonalData & { id: string } = {
                 id: inventarioData.id,
-                nombres: inventarioData.usuarioAsignado || '',
-                apellidos: '', // Adjust if your inventory has split names
-                identificacion: inventarioData.cedula || '',
-                descripcion_cargo: inventarioData.cargo || '',
-                correo: '', // Adjust if available
-                nombre_centro_costo: inventarioData.area || ''
+                nombres: inventarioData.usuarioAsignado || 'N/A',
+                apellidos: '',
+                identificacion: inventarioData.cedula || searchTerm,
+                descripcion_cargo: inventarioData.cargo || 'No especificado',
+                correo: '',
+                nombre_centro_costo: inventarioData.area || 'No especificado'
             };
-            setPersonalInfo(personalFromInventory);
-            toast({ title: "Encontrado en Inventario", description: "Se encontró un equipo asignado a este usuario." });
+            setCombinedInfo({ personal: personalFromInventory, equipo: inventarioData });
+            toast({ title: "Encontrado solo en Inventario", description: "Se encontró un equipo asignado a esta cédula." });
         } else {
-            // 3. If not in inventory, search in the general staff list
-            const personalData = await findPersonalByCedula(searchTerm);
-            if (personalData) {
-                setPersonalInfo(personalData);
-                toast({ title: "Funcionario Encontrado", description: "Se encontró al funcionario en la planta de personal." });
-            } else {
-                // 4. If nothing is found, offer to create from scratch
-                toast({ title: "Búsqueda Amplia", description: "No se encontraron coincidencias exactas. Realizando una búsqueda más amplia en actas..." });
-                const allActas = await getActas();
-                const lowercasedFilter = searchTerm.toLowerCase();
-                actas = allActas.filter(acta =>
-                    Object.values(acta).some(value => 
-                        String(value).toLowerCase().includes(lowercasedFilter)
-                    )
-                );
-                setResults(actas);
-            }
+            // 4. If nothing is found, offer to create from scratch
+            toast({ title: "Búsqueda Amplia", description: "No se encontraron coincidencias. Realizando una búsqueda más amplia en actas..." });
+            const allActas = await getActas();
+            const lowercasedFilter = searchTerm.toLowerCase();
+            actas = allActas.filter(acta =>
+                Object.values(acta).some(value => 
+                    String(value).toLowerCase().includes(lowercasedFilter)
+                )
+            );
+            setResults(actas);
         }
     }
     setLoading(false);
@@ -162,17 +166,27 @@ export default function SearchActasPage() {
     };
     
     const initialDataForForm = useMemo(() => {
-        if (!personalInfo) return undefined;
+        if (!combinedInfo) return undefined;
+        const { personal, equipo } = combinedInfo;
+        
         return {
-            nombreUsuario: `${personalInfo.nombres || ''} ${personalInfo.apellidos || ''}`.trim(),
-            cedula: personalInfo.identificacion || '',
-            cargo: personalInfo.descripcion_cargo || '',
-            // For InformeTecnicoData
-            nombreTrabajador: `${personalInfo.nombres || ''} ${personalInfo.apellidos || ''}`.trim(),
-            documentoIdentidad: personalInfo.identificacion || '',
-            cargoTrabajador: personalInfo.descripcion_cargo || '',
+            nombreUsuario: `${personal.nombres || ''} ${personal.apellidos || ''}`.trim(),
+            cedula: personal.identificacion || '',
+            cargo: personal.descripcion_cargo || '',
+            sede: equipo?.ubicacion || '',
+            // for InformeTecnicoData
+            nombreTrabajador: `${personal.nombres || ''} ${personal.apellidos || ''}`.trim(),
+            documentoIdentidad: personal.identificacion || '',
+            cargoTrabajador: personal.descripcion_cargo || '',
+            // for ActaData (Mantenimiento)
+            equipos: equipo ? [{
+                tipo: equipo.tipo.toUpperCase(),
+                modelo: equipo.modelo,
+                serial: equipo.serial,
+                placa: equipo.placa
+            }] : [],
         };
-    }, [personalInfo]);
+    }, [combinedInfo]);
 
 
   const renderContent = () => {
@@ -240,22 +254,34 @@ export default function SearchActasPage() {
       );
     }
     
-    if (personalInfo) {
+    if (combinedInfo) {
       return (
         <Card className="animate-in fade-in-50">
           <CardHeader>
-            <CardTitle>Usuario Encontrado en Planta de Personal</CardTitle>
-            <CardDescription>No se encontraron actas o equipos, pero sí un registro de este funcionario. ¿Qué deseas hacer?</CardDescription>
+            <CardTitle>Usuario Encontrado</CardTitle>
+            <CardDescription>No se encontraron actas existentes. ¿Qué deseas hacer con la información encontrada?</CardDescription>
           </CardHeader>
-          <CardContent className="flex items-center gap-6">
-            <Avatar className="h-16 w-16">
-              <AvatarFallback className="text-xl bg-muted">{getInitials(personalInfo.nombres)}</AvatarFallback>
-            </Avatar>
-            <div className="space-y-1">
-              <p className="font-semibold text-lg">{personalInfo.nombres} {personalInfo.apellidos}</p>
-              <p className="text-sm text-muted-foreground">C.C: {personalInfo.identificacion}</p>
-              <p className="text-sm text-muted-foreground">Cargo: {personalInfo.descripcion_cargo}</p>
+          <CardContent>
+             <div className="flex items-start gap-6">
+                <Avatar className="h-16 w-16">
+                  <AvatarFallback className="text-xl bg-muted">{getInitials(combinedInfo.personal.nombres)}</AvatarFallback>
+                </Avatar>
+                <div className="space-y-1 flex-grow">
+                  <p className="font-semibold text-lg">{combinedInfo.personal.nombres} {combinedInfo.personal.apellidos}</p>
+                  <p className="text-sm text-muted-foreground">C.C: {combinedInfo.personal.identificacion}</p>
+                  <p className="text-sm text-muted-foreground">Cargo: {combinedInfo.personal.descripcion_cargo}</p>
+                </div>
             </div>
+             {combinedInfo.equipo && (
+                <div className="mt-4 pt-4 border-t">
+                    <h4 className="text-sm font-semibold mb-2 flex items-center gap-2"><Package className="h-4 w-4"/> Equipo Principal Asignado</h4>
+                    <div className="text-xs text-muted-foreground space-y-1 pl-6">
+                        <p><strong>Tipo:</strong> {combinedInfo.equipo.tipo}</p>
+                        <p><strong>Modelo:</strong> {combinedInfo.equipo.modelo}</p>
+                        <p><strong>Serial:</strong> {combinedInfo.equipo.serial}</p>
+                    </div>
+                </div>
+            )}
           </CardContent>
           <CardFooter className="flex flex-wrap gap-2">
              <Dialog open={openDialog === 'mantenimiento'} onOpenChange={(open) => !open && setOpenDialog(null)}><DialogTrigger asChild><Button onClick={() => setOpenDialog('mantenimiento')}><FileText className="mr-2 h-4 w-4"/>Crear Acta de Mantenimiento</Button></DialogTrigger><DialogContent className="max-w-5xl"><ActaForm onSaveDraft={handleSaveActa} onFinalize={handleSaveActa} isLoading={isSubmitting} userNameForSignature={user?.displayName} initialData={initialDataForForm} /></DialogContent></Dialog>
