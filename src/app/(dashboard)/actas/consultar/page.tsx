@@ -177,10 +177,10 @@ export default function SearchActasPage() {
             <CardTitle>No se encontraron resultados</CardTitle>
             <CardDescription>No hay actas, equipos o personal que coincidan con &quot;{searchTerm}&quot;.</CardDescription>
           </CardHeader>
-          <CardContent>
-            <Button asChild>
-                <Link href="/crear-acta"><FilePlus className="mr-2 h-4 w-4"/> Crear un Acta en Blanco</Link>
-            </Button>
+          <CardContent className="flex flex-wrap justify-center gap-2">
+            <Button asChild><Link href={`/crear-acta`}><FileText className="mr-2 h-4 w-4"/>Crear Acta de Mantenimiento</Link></Button>
+            <Button asChild variant="outline"><Link href={`/entrega-retiro-equipos`}><FilePlus className="mr-2 h-4 w-4"/>Crear Acta Entrega/Retiro</Link></Button>
+            <Button asChild variant="outline"><Link href={`/gestion-actas/informe-tecnico`}><Pencil className="mr-2 h-4 w-4"/>Crear Informe Técnico</Link></Button>
           </CardContent>
         </Card>
     );
