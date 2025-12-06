@@ -1,4 +1,5 @@
 
+
 import { z } from 'zod';
 
 // Schema para Planta de Personal
@@ -101,15 +102,15 @@ export type InventarioEquipoData = z.infer<typeof InventarioEquipoSchema>;
 
 // Schema para Acta de Mantenimiento Preventivo (existente)
 export const EquiposEnum = [
-  "ESCRITORIO", "escritorio", 
-  "PORTATIL", "portatil",
-  "MONITOR", "monitor",
-  "IMPRESORA", "impresora",
-  "ESCANER", "escaner",
-  "TELEFONO", "telefono",
-  "SWITCH", "switch",
-  "ATRIL_DIGITURNO", "atril_digiturno",
-  "PANTALLA", "pantalla"
+  "ESCRITORIO",
+  "PORTATIL",
+  "MONITOR",
+  "IMPRESORA",
+  "ESCANER",
+  "TELEFONO",
+  "SWITCH",
+  "ATRIL_DIGITURNO",
+  "PANTALLA",
 ] as const;
 
 
