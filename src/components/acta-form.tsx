@@ -4,7 +4,7 @@
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import { useForm, Controller, UseFormReturn, useFieldArray, FormProvider, useFormContext } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ActaDataSchema, type ActaData, hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, sanitizeTaskKey } from '@/lib/schema';
+import { ActaDataSchema, type ActaData, hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, sanitizeTaskKey, equipoMarcas } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -177,6 +177,16 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
         setShowNewTipoInput(prev => ({ ...prev, [index]: false }));
         setNewTipoValue(prev => ({ ...prev, [index]: '' }));
     };
+
+    const handleModelChange = (value: string, fieldName: `equipos.${number}.modelo`, index: number) => {
+      if (value === 'otra') {
+        setShowNewModelInput(prev => ({...prev, [index]: true}));
+        setValue(fieldName, '');
+      } else {
+        setShowNewModelInput(prev => ({...prev, [index]: false}));
+        setValue(fieldName, value, { shouldValidate: true });
+      }
+    };
   
     return (
       <div className="space-y-6">
@@ -210,7 +220,7 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                         <SelectTrigger className="w-full sm:w-[280px]"><SelectValue placeholder="Seleccione un tipo de equipo para agregar" /></SelectTrigger>
                         <SelectContent><SelectGroup><SelectLabel>Tipos de Equipo</SelectLabel>{tiposDeEquipo.map(equipo => (<SelectItem key={equipo} value={equipo}>{equipo}</SelectItem>))}</SelectGroup></SelectContent>
                     </Select>
-                    <Button type="button" onClick={() => { if (selectedEquipo) { append({ tipo: selectedEquipo, modelo: '', serial: '', placa: '' }); } }} disabled={!selectedEquipo}><PlusCircle className="mr-2 h-4 w-4" /> Agregar</Button>
+                    <Button type="button" onClick={() => { if (selectedEquipo) { append({ tipo: selectedEquipo, marca: '', modelo: '', serial: '', placa: '' }); } }} disabled={!selectedEquipo}><PlusCircle className="mr-2 h-4 w-4" /> Agregar</Button>
                 </div>
                 <div className="space-y-4">
                     {fields.map((field, index) => {
@@ -218,22 +228,35 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                         const availableModels = tipoEquipo ? modelsByType[tipoEquipo.toUpperCase()] || [] : [];
                         return (
                             <div key={field.id} className="border p-4 rounded-lg bg-muted/50 relative">
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
                                      <FormField
                                         control={control} name={`equipos.${index}.tipo`} render={({ field: tipoField }) => (
                                         <FormItem>
                                             <FormLabel>Tipo</FormLabel>
-                                                <Select onValueChange={tipoField.onChange} value={tipoField.value}>
-                                                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar tipo..." /></SelectTrigger></FormControl>
-                                                    <SelectContent>
-                                                        <SelectItem value="OTRO">Otro...</SelectItem>
-                                                        {tiposDeEquipo.map(tipo => (<SelectItem key={tipo} value={tipo}>{tipo}</SelectItem>))}
-                                                    </SelectContent>
-                                                </Select>
+                                                <div className="flex items-center gap-1">
+                                                    <Select onValueChange={(value) => {
+                                                        if(value === 'OTRO') setShowNewTipoInput(prev => ({ ...prev, [index]: true })); else { setShowNewTipoInput(prev => ({ ...prev, [index]: false})); tipoField.onChange(value); }
+                                                    }} value={tipoField.value}>
+                                                        <FormControl><SelectTrigger disabled={showNewTipoInput[index]}><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
+                                                        <SelectContent>
+                                                            <SelectItem value="OTRO">Otro...</SelectItem>
+                                                            {tiposDeEquipo.map(tipo => (<SelectItem key={tipo} value={tipo}>{tipo}</SelectItem>))}
+                                                        </SelectContent>
+                                                    </Select>
+                                                     <Button type="button" size="icon" variant="ghost" onClick={() => setShowNewTipoInput(prev => ({...prev, [index]: !prev[index]}))}>
+                                                        {showNewTipoInput[index] ? <X className="h-4 w-4"/> : <PlusCircle className="h-4 w-4"/>}
+                                                    </Button>
+                                                </div>
+                                                {showNewTipoInput[index] && (
+                                                    <div className="flex items-center gap-1 mt-2">
+                                                        <Input value={newTipoValue[index] || ''} onChange={(e) => setNewTipoValue(prev => ({...prev, [index]: e.target.value}))} placeholder="Nuevo tipo" autoFocus />
+                                                        <Button type="button" size="icon" variant="ghost" onClick={() => handleAddNewTipo(index)}><Save className="h-4 w-4"/></Button>
+                                                    </div>
+                                                )}
                                             <FormMessage />
                                         </FormItem>
                                     )}/>
-
+                                    <FormField control={control} name={`equipos.${index}.marca`} render={({ field }) => ( <FormItem><FormLabel>Marca</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{equipoMarcas.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
                                     <FormField control={control} name={`equipos.${index}.modelo`} render={({ field: modeloField }) => (
                                         <FormItem>
                                             <FormLabel>Modelo</FormLabel>
@@ -521,32 +544,19 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
         setIsSearching(false);
     }
   };
-  
-  const handleModelChange = (value: string, fieldName: `equipos.${number}.modelo`, index: number) => {
-    if (value === 'otra') {
-      setShowNewModelInput(prev => ({...prev, [index]: true}));
-      setValue(fieldName, '');
-    } else {
-      setShowNewModelInput(prev => ({...prev, [index]: false}));
-      setValue(fieldName, value, { shouldValidate: true });
-    }
-  };
 
   useEffect(() => {
-      if (initialData) {
-          const mergedData = { ...defaultFormValues, ...initialData };
-          if (initialData.equipos && Array.isArray(initialData.equipos)) {
-              mergedData.equipos = initialData.equipos;
-          } else {
-              mergedData.equipos = [];
-          }
-          reset(mergedData);
-      }
-      if (!readOnly && userNameForSignature) {
-          setValue('firmaEntregaNombre', userNameForSignature, { shouldValidate: true });
-      }
-  }, [initialData, reset, readOnly, userNameForSignature, setValue]);
-  
+    const defaultData = {
+        ...defaultFormValues,
+        ...initialData,
+        equipos: Array.isArray(initialData?.equipos) ? initialData.equipos : [],
+    };
+    reset(defaultData);
+
+    if (!readOnly && userNameForSignature) {
+        setValue('firmaEntregaNombre', userNameForSignature, { shouldValidate: true });
+    }
+  }, [initialData, readOnly, userNameForSignature, reset, setValue]);
 
   if (readOnly) {
     const currentActaData = getValues() as ActaData;
@@ -594,3 +604,4 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
     </FormProvider>
   );
 }
+

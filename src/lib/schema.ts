@@ -103,6 +103,7 @@ export type InventarioEquipoData = z.infer<typeof InventarioEquipoSchema>;
 // Schema para Acta de Mantenimiento Preventivo (existente)
 export const EquipoItemSchema = z.object({
   tipo: z.string(), // Changed from enum to string to allow more flexibility
+  marca: z.string().optional().default(''),
   modelo: z.string().trim().optional().default(''),
   serial: z.string().trim().optional().default(''),
   placa: z.string().trim().optional().default(''),
@@ -716,3 +717,4 @@ export const SedeDataSchema = z.object({
   codigo: z.string().optional(),
 });
 export type SedeData = z.infer<typeof SedeDataSchema>;
+
