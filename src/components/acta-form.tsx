@@ -133,6 +133,11 @@ const CatalogManager = ({ tiposDeEquipo, modelsByType, onSave }: { tiposDeEquipo
     const [newTipo, setNewTipo] = useState('');
     const [newModel, setNewModel] = useState<Record<string, string>>({});
 
+    useEffect(() => {
+        setLocalTipos(tiposDeEquipo);
+        setLocalModels(modelsByType);
+    }, [tiposDeEquipo, modelsByType]);
+
     const handleAddTipo = () => {
         const tipoToAdd = newTipo.trim().toUpperCase();
         if (tipoToAdd && !localTipos.includes(tipoToAdd)) {
@@ -154,6 +159,22 @@ const CatalogManager = ({ tiposDeEquipo, modelsByType, onSave }: { tiposDeEquipo
             setNewModel(prev => ({ ...prev, [tipo]: '' }));
         }
     };
+    
+    const handleRemoveTipo = (tipoToRemove: string) => {
+        setLocalTipos(prev => prev.filter(t => t !== tipoToRemove));
+        setLocalModels(prev => {
+            const newModels = { ...prev };
+            delete newModels[tipoToRemove];
+            return newModels;
+        });
+    };
+
+    const handleRemoveModelo = (tipo: string, modelToRemove: string) => {
+        setLocalModels(prev => ({
+            ...prev,
+            [tipo]: prev[tipo]?.filter(m => m !== modelToRemove) || []
+        }));
+    };
 
     const handleSave = () => {
         onSave(localTipos, localModels);
@@ -173,7 +194,12 @@ const CatalogManager = ({ tiposDeEquipo, modelsByType, onSave }: { tiposDeEquipo
                         <Button type="button" onClick={handleAddTipo}>Agregar</Button>
                     </div>
                     <ScrollArea className="h-64 border rounded-md p-2">
-                        {localTipos.map((tipo) => <div key={tipo} className="flex items-center justify-between p-1">{tipo}<Button variant="ghost" size="icon" className="h-6 w-6"><Trash2 className="h-4 w-4"/></Button></div>)}
+                        {localTipos.map((tipo) => (
+                            <div key={tipo} className="flex items-center justify-between p-1 hover:bg-muted/50 rounded-md">
+                                <span>{tipo}</span>
+                                <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveTipo(tipo)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
+                            </div>
+                        ))}
                     </ScrollArea>
                 </div>
                 <div className="space-y-4">
@@ -188,7 +214,14 @@ const CatalogManager = ({ tiposDeEquipo, modelsByType, onSave }: { tiposDeEquipo
                                             <Input value={newModel[tipo] || ''} onChange={e => setNewModel(prev => ({ ...prev, [tipo]: e.target.value }))} placeholder="Nuevo modelo"/>
                                             <Button type="button" size="sm" onClick={() => handleAddModelo(tipo)}>Añadir</Button>
                                         </div>
-                                        {localModels[tipo]?.map((modelo) => <div key={modelo} className="flex items-center justify-between p-1 text-sm">{modelo}<Button variant="ghost" size="icon" className="h-6 w-6"><Trash2 className="h-4 w-4"/></Button></div>)}
+                                        <div className="space-y-1">
+                                            {(localModels[tipo] || []).map((modelo) => (
+                                                <div key={modelo} className="flex items-center justify-between p-1 hover:bg-muted/50 rounded-md text-sm">
+                                                    <span>{modelo}</span>
+                                                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveModelo(tipo, modelo)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
+                                                </div>
+                                            ))}
+                                        </div>
                                     </AccordionContent>
                                 </AccordionItem>
                             ))}
@@ -206,9 +239,19 @@ const CatalogManager = ({ tiposDeEquipo, modelsByType, onSave }: { tiposDeEquipo
 
 
 const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, modelsByType, setModelsByType, tiposDeEquipo, setTiposDeEquipo }: { form: UseFormReturn<ActaData>, handleSearchByCedula: () => void, handleSearchBySerial: (index: number) => void, isSearching: boolean, modelsByType: Record<string, string[]>, setModelsByType: React.Dispatch<React.SetStateAction<Record<string, string[]>>>, tiposDeEquipo: string[], setTiposDeEquipo: React.Dispatch<React.SetStateAction<string[]>> }) => {
-    const { control, watch, setValue, getValues } = form;
+    const { control, watch, setValue, getValues, reset } = form;
     const { fields, append, remove } = useFieldArray({ control, name: "equipos" });
     const [isCatalogManagerOpen, setIsCatalogManagerOpen] = useState(false);
+    const { toast } = useToast();
+    
+    useEffect(() => {
+      // This effect syncs the form state with initialData when it loads.
+      // We check if the form already has values to avoid overwriting on re-renders.
+      const currentEquipos = getValues('equipos');
+      if (initialData?.equipos && (!currentEquipos || currentEquipos.length === 0)) {
+          reset(initialData);
+      }
+  }, [initialData, getValues, reset]);
     
     const municipioOptions = useMemo(() => {
         const uniqueMunicipios = [...new Set(regionalData.map(item => item.municipio.trim()))];
