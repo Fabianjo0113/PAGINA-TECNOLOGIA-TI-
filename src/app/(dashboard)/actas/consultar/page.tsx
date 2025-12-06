@@ -1,7 +1,7 @@
 
 "use client";
 
-import { findActas, findPersonalByCedula, type ActaData, type PlantaPersonalData, saveActa, saveEntregaRetiroActa, saveInformeTecnico, findInventarioByCedula } from '@/lib/actions';
+import { findActas, findPersonalByCedula, type ActaData, type PlantaPersonalData, saveActa, saveEntregaRetiroActa, saveInformeTecnico, findInventarioByCedula, findInventarioBySerial } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Eye, Loader2, Search, Pencil, MoreHorizontal, User, FilePlus, FileText, Package, AlertTriangle } from 'lucide-react';
@@ -26,7 +26,6 @@ import { EntregaRetiroForm } from '@/components/entrega-retiro-form';
 import { InformeTecnicoForm } from '@/components/informe-tecnico-form';
 import type { EntregaRetiroActaData, InformeTecnicoData, InventarioEquipoData } from '@/lib/schema';
 import { useAuth } from '@/hooks/use-auth';
-import { Checkbox } from '@/components/ui/checkbox';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 
@@ -48,7 +47,8 @@ export default function SearchActasPage() {
   const [combinedInfo, setCombinedInfo] = useState<CombinedInfo | null>(null);
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
-  const [selectedActa, setSelectedActa] = useState<(ActaData & { id: string }) | null>(null);
+  const [selectedActaToView, setSelectedActaToView] = useState<(ActaData & { id: string }) | null>(null);
+  const [selectedActaForAction, setSelectedActaForAction] = useState<(ActaData & { id: string }) | null>(null);
   
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [openDialog, setOpenDialog] = useState<string | null>(null);
@@ -72,17 +72,20 @@ export default function SearchActasPage() {
     setHasSearched(true);
     setResults([]);
     setCombinedInfo(null);
+    setSelectedActaForAction(null);
 
-    const [actas, personalData, inventarioData] = await Promise.all([
-        findActas(searchTerm),
-        findPersonalByCedula(searchTerm),
-        findInventarioByCedula(searchTerm)
+    const [actas, inventarioData, personalData] = await Promise.all([
+      findActas(searchTerm),
+      findInventarioBySerial(searchTerm).then(inv => inv || findInventarioByCedula(searchTerm)),
+      findPersonalByCedula(searchTerm)
     ]);
     
     setResults(actas);
     
+    let info: CombinedInfo | null = null;
+    
     if (inventarioData) {
-        setCombinedInfo({
+        info = {
             personal: {
                 id: inventarioData.id || personalData?.id || 'temp-id',
                 nombres: inventarioData.usuarioAsignado || personalData?.nombres || 'N/A',
@@ -93,10 +96,12 @@ export default function SearchActasPage() {
                 nombre_centro_costo: inventarioData.area || personalData?.nombre_centro_costo || 'No especificado'
             },
             equipo: inventarioData
-        });
+        };
     } else if (personalData) {
-        setCombinedInfo({ personal: personalData, equipo: undefined });
+        info = { personal: personalData, equipo: undefined };
     }
+
+    setCombinedInfo(info);
     
     setLoading(false);
   };
@@ -107,7 +112,7 @@ export default function SearchActasPage() {
         fechaCreacion: acta.fechaCreacion ? new Date(acta.fechaCreacion) : undefined,
         fechaMantenimiento: acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : undefined,
     };
-    setSelectedActa(actaWithDates);
+    setSelectedActaToView(actaWithDates);
   };
   
   const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
@@ -154,25 +159,33 @@ export default function SearchActasPage() {
     };
     
     const initialDataForForm = useMemo(() => {
-        if (!combinedInfo) return undefined;
-        const { personal, equipo } = combinedInfo;
+        const source = selectedActaForAction || (combinedInfo ? {
+            ...combinedInfo.personal,
+            nombreUsuario: `${combinedInfo.personal.nombres || ''} ${combinedInfo.personal.apellidos || ''}`.trim(),
+            cedula: combinedInfo.personal.identificacion,
+            cargo: combinedInfo.personal.descripcion_cargo,
+            sede: combinedInfo.equipo?.ubicacion || '',
+            equipos: combinedInfo.equipo ? [{
+                tipo: combinedInfo.equipo.tipo.toUpperCase(),
+                modelo: combinedInfo.equipo.modelo,
+                serial: combinedInfo.equipo.serial,
+                placa: combinedInfo.equipo.placa
+            }] : [],
+        } : null);
+
+        if (!source) return undefined;
         
         return {
-            nombreUsuario: `${personal.nombres || ''} ${personal.apellidos || ''}`.trim(),
-            cedula: personal.identificacion || '',
-            cargo: personal.descripcion_cargo || '',
-            sede: equipo?.ubicacion || '',
-            nombreTrabajador: `${personal.nombres || ''} ${personal.apellidos || ''}`.trim(),
-            documentoIdentidad: personal.identificacion || '',
-            cargoTrabajador: personal.descripcion_cargo || '',
-            equipos: equipo ? [{
-                tipo: equipo.tipo.toUpperCase(),
-                modelo: equipo.modelo,
-                serial: equipo.serial,
-                placa: equipo.placa
-            }] : [],
+            nombreUsuario: source.nombreUsuario || `${(source as any).nombres || ''} ${(source as any).apellidos || ''}`.trim(),
+            cedula: source.cedula || (source as any).identificacion || '',
+            cargo: source.cargo || (source as any).descripcion_cargo || '',
+            sede: source.sede || '',
+            nombreTrabajador: source.nombreUsuario || `${(source as any).nombres || ''} ${(source as any).apellidos || ''}`.trim(),
+            documentoIdentidad: source.cedula || (source as any).identificacion || '',
+            cargoTrabajador: source.cargo || (source as any).descripcion_cargo || '',
+            equipos: source.equipos || [],
         };
-    }, [combinedInfo]);
+    }, [combinedInfo, selectedActaForAction]);
 
 
   const renderContent = () => {
@@ -196,15 +209,16 @@ export default function SearchActasPage() {
                 <Card>
                     <CardHeader>
                         <CardTitle className="text-xl">Resultados de la Búsqueda</CardTitle>
-                        <CardDescription>Se encontraron {results.length} acta(s) para &quot;{searchTerm}&quot;.</CardDescription>
+                        <CardDescription>Se encontraron {results.length} acta(s) para &quot;{searchTerm}&quot;. Puedes seleccionar una para basar una nueva acción en ella.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <div className="overflow-x-auto">
                             <Dialog>
+                               <RadioGroup onValueChange={(value) => setSelectedActaForAction(results.find(r => r.id === value) || null)}>
                                 <Table>
                                   <TableHeader>
                                     <TableRow>
-                                      <TableHead className="w-[50px]"><Checkbox/></TableHead>
+                                      <TableHead className="w-[50px]"></TableHead>
                                       <TableHead>Consecutivo</TableHead>
                                       <TableHead>Fecha Creación</TableHead>
                                       <TableHead>Usuario</TableHead>
@@ -216,8 +230,8 @@ export default function SearchActasPage() {
                                   <TableBody>
                                     {results.map((acta, index) => (
                                         <TableRow key={acta.id || acta.consecutivo || index}>
-                                          <TableCell><Checkbox/></TableCell>
-                                          <TableCell className="font-medium">{acta.consecutivo}</TableCell>
+                                          <TableCell><RadioGroupItem value={acta.id} id={acta.id}/></TableCell>
+                                          <TableCell><Label htmlFor={acta.id} className="font-medium cursor-pointer">{acta.consecutivo}</Label></TableCell>
                                           <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion as string), 'dd/MM/yyyy HH:mm', { locale: es }) : 'N/A'}</TableCell>
                                           <TableCell>{acta.nombreUsuario}</TableCell>
                                           <TableCell>{acta.cedula}</TableCell>
@@ -227,7 +241,7 @@ export default function SearchActasPage() {
                                                     <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                                                     <DropdownMenuContent align="end">
                                                         <DialogTrigger asChild><DropdownMenuItem onSelect={() => handleViewClick(acta)}><Eye className="mr-2 h-4 w-4" /> Ver</DropdownMenuItem></DialogTrigger>
-                                                        <DropdownMenuItem asChild><Link href={`/crear-acta?inventarioId=${acta.id}`}><Pencil className="mr-2 h-4 w-4" />Crear Nueva Basada en Ésta</Link></DropdownMenuItem>
+                                                        <DropdownMenuItem asChild><Link href={`/actas/${acta.id}/edit`}><Pencil className="mr-2 h-4 w-4" />Crear Nueva Basada en Ésta</Link></DropdownMenuItem>
                                                     </DropdownMenuContent>
                                                 </DropdownMenu>
                                           </TableCell>
@@ -235,17 +249,18 @@ export default function SearchActasPage() {
                                       ))}
                                   </TableBody>
                                 </Table>
+                                </RadioGroup>
                                 <DialogContent className="max-w-[90vw] md:max-w-6xl h-[90vh] flex flex-col">
                                     <DialogHeader>
                                         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                                             <div>
-                                                <DialogTitle>Vista Previa del Acta: {selectedActa?.consecutivo}</DialogTitle>
+                                                <DialogTitle>Vista Previa del Acta: {selectedActaToView?.consecutivo}</DialogTitle>
                                                 <DialogDescription>Visualización del acta de mantenimiento para imprimir o revisar.</DialogDescription>
                                             </div>
-                                            {selectedActa && ( <div className="flex gap-2 print-hide flex-shrink-0"><DynamicActaPreviewLoader acta={selectedActa} /></div>)}
+                                            {selectedActaToView && ( <div className="flex gap-2 print-hide flex-shrink-0"><DynamicActaPreviewLoader acta={selectedActaToView} /></div>)}
                                         </div>
                                     </DialogHeader>
-                                    <div className="flex-grow overflow-hidden"><ScrollArea className="h-full">{selectedActa ? ( <ActaPreview acta={selectedActa} />) : (<div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground"><p>Seleccione un acta para ver la vista previa.</p></div>)}</ScrollArea></div>
+                                    <div className="flex-grow overflow-hidden"><ScrollArea className="h-full">{selectedActaToView ? ( <ActaPreview acta={selectedActaToView} />) : (<div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground"><p>Seleccione un acta para ver la vista previa.</p></div>)}</ScrollArea></div>
                                 </DialogContent>
                             </Dialog>
                         </div>
