@@ -12,7 +12,6 @@ import type { UserOptions } from 'jspdf-autotable';
 import { format } from 'date-fns';
 import { hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList } from '@/lib/schema';
 
-
 // Extend the jsPDF interface to include autoTable
 interface jsPDFWithAutoTable extends jsPDF {
   autoTable: (options: UserOptions) => jsPDF;
@@ -21,43 +20,20 @@ interface jsPDFWithAutoTable extends jsPDF {
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     if (!url) return null;
     try {
-        // If it's already a data URL, return it directly
         if (url.startsWith('data:image')) return url;
         
-        // Use a CORS proxy for external URLs to avoid tainted canvas issues if needed,
-        // but direct fetch is often better if CORS policy allows.
-        const response = await fetch(url, { cache: 'force-cache' });
-        
+        const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
+        const response = await fetch(proxyUrl);
         if (!response.ok) {
-            console.error(`Failed to fetch image from ${url}. Status: ${response.status} ${response.statusText}`);
-            // Attempt with a CORS proxy as a fallback
-            const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
-            const proxyResponse = await fetch(proxyUrl);
-            if (!proxyResponse.ok) {
-                 console.error(`Proxy fetch also failed for ${url}. Status: ${proxyResponse.status} ${proxyResponse.statusText}`);
-                 return null;
-            }
-             const proxyBlob = await proxyResponse.blob();
-             return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onloadend = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error("Failed to read blob."));
-                reader.onerror = reject;
-                reader.readAsDataURL(proxyBlob);
-            });
+             console.error(`Proxy fetch failed for ${url}. Status: ${response.status} ${response.statusText}`);
+             return null;
         }
-        
-        const blob = await response.blob();
-        return new Promise((resolve, reject) => {
+         const proxyBlob = await response.blob();
+         return new Promise((resolve, reject) => {
             const reader = new FileReader();
-            reader.onloadend = () => {
-                 if (typeof reader.result === 'string') {
-                    resolve(reader.result);
-                } else {
-                    reject(new Error("Failed to read file as Base64."));
-                }
-            };
+            reader.onloadend = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error("Failed to read blob."));
             reader.onerror = reject;
-            reader.readAsDataURL(blob);
+            reader.readAsDataURL(proxyBlob);
         });
     } catch (error) {
         console.error("Error fetching or converting image:", error);
@@ -91,6 +67,7 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
             const doc = new jsPDF() as jsPDFWithAutoTable;
             const margin = 10;
             const pageWidth = doc.internal.pageSize.getWidth();
+            let yPos = 10; // Start position
             
             const [headerImgBase64, footerImgBase64, firmaRecibiBase64, firmaEntregaBase64] = await Promise.all([
                 fetchImageAsBase64("https://i.ibb.co/hRmNq6qD/Imagen4.png"),
@@ -105,6 +82,7 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
                     const imgWidth = pageWidth;
                     const imgHeight = (imgProps.height * imgWidth) / imgProps.width;
                     doc.addImage(headerImgBase64, 'PNG', 0, 0, imgWidth, imgHeight);
+                    yPos = imgHeight + 2; // Position content below header
                 }
                 if (footerImgBase64) {
                     const footerProps = doc.getImageProperties(footerImgBase64);
@@ -114,9 +92,20 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
                 }
             };
             
+            const checkAndAddPageStuff = () => {
+                const currentPage = doc.internal.pages.length;
+                if ((doc as any).lastAutoTable.finalY > doc.internal.pageSize.getHeight() - 50) {
+                     doc.addPage();
+                }
+                if (doc.internal.pages.length > currentPage) {
+                     addHeaderAndFooter();
+                     yPos = (doc as any).lastAutoTable.finalY || 40;
+                }
+            };
+
             // --- PAGE 1 ---
             addHeaderAndFooter();
-            let yPos = 40; // Start content below the header image
+            yPos = 35; 
 
             doc.setFontSize(10);
             doc.setFont(undefined, 'bold');
@@ -210,17 +199,6 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
 
             generateTaskTable('HARDWARE - SOFTWARE', hardwareSoftwareTasksList, acta.hardwareSoftwareTasks);
             
-            let currentPage = doc.internal.pages.length;
-            if ((doc as any).lastAutoTable.finalY > doc.internal.pageSize.getHeight() - 50) {
-                 doc.addPage();
-            }
-            if (doc.internal.pages.length > currentPage) {
-                 addHeaderAndFooter();
-                 yPos = 40; // Reset Y position for new page
-                 currentPage = doc.internal.pages.length;
-            }
-
-
             generateTaskTable('CONECTIVIDAD - DATACENTER', conectividadTasksList, acta.conectividadTasks);
 
             // --- PAGE 2 (if needed) ---
@@ -233,11 +211,11 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
             }
             
             generateTaskTable('CAPACITACION Y ORIENTACION', capacitacionTasksList, acta.capacitacionTasks);
-             (doc as any).autoTable.previous.finalY = yPos;
+            (doc as any).lastAutoTable.finalY = yPos;
             checkAndAddPageStuff();
 
             generateTaskTable('EVIDENCIAS', evidenciasTasksList, acta.evidenciasTasks);
-             (doc as any).autoTable.previous.finalY = yPos;
+            (doc as any).lastAutoTable.finalY = yPos;
             checkAndAddPageStuff();
 
 
