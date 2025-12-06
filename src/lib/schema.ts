@@ -37,7 +37,7 @@ export const StockMovementSchema = z.object({
 
 export type StockMovementData = z.infer<typeof StockMovementSchema>;
 
-export const equipoTipos = ["PORTATIL", "ESCRITORIO", "TODO EN UNO", "IMPRESORA", "ESCANER", "TELEFONO IP", "MONITOR", "OTRO"] as const;
+export const equipoTipos = ["LAPTOP", "ESCRITORIO", "TODO EN UNO", "IMPRESORA", "ESCANER", "TELEFONO IP", "MONITOR", "OTRO"] as const;
 export const equipoMarcas = ["HP", "Lenovo", "Dell", "Asus", "Acer", "Apple", "Microsoft", "Epson", "Kyocera", "3nstar", "Otro"] as const;
 export const equipoEstados = ["Activo", "En bodega", "En reparación", "Baja"] as const;
 export const sistemaOperativoOptions = ["Windows 10 Pro", "Windows 11 Pro", "macOS", "Linux", "No aplica", "Otro"] as const;
@@ -219,7 +219,7 @@ const AccesoriosCpuSchema = z.object({
   memoriaUsb: z.string().optional().default(''),
 });
 
-const AccesoriosPortatilSchema = z.object({
+const AccesoriosLaptopSchema = z.object({
   maletin: z.boolean().optional().default(false),
   guaya: z.boolean().optional().default(false),
   adaptador: z.boolean().optional().default(false),
@@ -264,7 +264,7 @@ export const EntregaRetiroActaDataSchema = z.object({
 
   cpu: EquipoEntregaRetiroItemSchema.extend({ accesorios: AccesoriosCpuSchema.optional() }).optional(),
   monitor: EquipoEntregaRetiroItemSchema.optional(),
-  portatil: EquipoEntregaRetiroItemSchema.extend({ accesorios: AccesoriosPortatilSchema.optional() }).optional(),
+  laptop: EquipoEntregaRetiroItemSchema.extend({ accesorios: AccesoriosLaptopSchema.optional() }).optional(),
   impresora: EquipoEntregaRetiroItemSchema.extend({ accesorios: AccesoriosImpresoraSchema.optional() }).optional(),
   otroDispositivo: EquipoEntregaRetiroItemSchema.extend({ accesorios: AccesoriosOtroDispositivoSchema.optional() }).optional(),
   
@@ -717,4 +717,5 @@ export const SedeDataSchema = z.object({
   codigo: z.string().optional(),
 });
 export type SedeData = z.infer<typeof SedeDataSchema>;
+
 

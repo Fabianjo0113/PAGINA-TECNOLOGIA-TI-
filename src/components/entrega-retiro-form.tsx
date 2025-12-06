@@ -32,7 +32,7 @@ interface EntregaRetiroFormProps {
 
 const defaultFormValues = EntregaRetiroActaDataSchema.parse({});
 
-const DeviceDetails = ({ type, title, icon: Icon, form, readOnly }: { type: 'cpu' | 'monitor' | 'portatil' | 'impresora' | 'otroDispositivo', title: string, icon: React.ElementType, form: UseFormReturn<EntregaRetiroActaData>, readOnly?: boolean }) => (
+const DeviceDetails = ({ type, title, icon: Icon, form, readOnly }: { type: 'cpu' | 'monitor' | 'laptop' | 'impresora' | 'otroDispositivo', title: string, icon: React.ElementType, form: UseFormReturn<EntregaRetiroActaData>, readOnly?: boolean }) => (
     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 items-end">
         <FormField control={form.control} name={`${type}.placa`} render={({ field }) => ( <FormItem><FormLabel className="text-xs">Placa</FormLabel>{readOnly ? <p className="text-sm pt-1">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} className="h-9" /></FormControl>}</FormItem> )}/>
         <FormField control={form.control} name={`${type}.sn`} render={({ field }) => ( <FormItem><FormLabel className="text-xs">S/N</FormLabel>{readOnly ? <p className="text-sm pt-1">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} className="h-9" /></FormControl>}</FormItem> )}/>
@@ -109,7 +109,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
               <AccordionItem value="item-2">
                   <AccordionTrigger className="text-lg font-semibold bg-muted px-4 rounded-t-lg">Detalles de Equipos y Accesorios</AccordionTrigger>
                   <AccordionContent className="p-4 border border-t-0 rounded-b-lg">
-                      <Accordion type="multiple" className="w-full" defaultValue={['cpu', 'portatil']}>
+                      <Accordion type="multiple" className="w-full" defaultValue={['cpu', 'laptop']}>
                           <AccordionItem value="cpu">
                               <AccordionTrigger className="font-semibold"><div className="flex items-center gap-2"><CpuIcon className="h-5 w-5 text-primary"/> CPU</div></AccordionTrigger>
                               <AccordionContent className="pt-4 space-y-4">
@@ -123,14 +123,14 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                                   </div>
                               </AccordionContent>
                           </AccordionItem>
-                           <AccordionItem value="portatil">
-                              <AccordionTrigger className="font-semibold"><div className="flex items-center gap-2"><Laptop className="h-5 w-5 text-primary"/> Portátil</div></AccordionTrigger>
+                           <AccordionItem value="laptop">
+                              <AccordionTrigger className="font-semibold"><div className="flex items-center gap-2"><Laptop className="h-5 w-5 text-primary"/> Laptop</div></AccordionTrigger>
                               <AccordionContent className="pt-4 space-y-4">
-                                  <DeviceDetails type="portatil" title="Portátil" icon={Laptop} form={form} readOnly={readOnly} />
-                                  <h4 className="text-sm font-semibold pt-4 border-t">Accesorios Portátil</h4>
+                                  <DeviceDetails type="laptop" title="Laptop" icon={Laptop} form={form} readOnly={readOnly} />
+                                  <h4 className="text-sm font-semibold pt-4 border-t">Accesorios Laptop</h4>
                                   <div className="flex flex-wrap gap-x-6 gap-y-2">
                                       {(['maletin', 'guaya', 'adaptador', 'docking', 'baseDisipadora'] as const).map(acc => (
-                                          <FormField key={acc} control={form.control} name={`portatil.accesorios.${acc}`} render={({ field }) => (
+                                          <FormField key={acc} control={form.control} name={`laptop.accesorios.${acc}`} render={({ field }) => (
                                           <FormItem className="flex flex-row items-center gap-2"><FormControl><Checkbox checked={!!field.value} onCheckedChange={field.onChange} disabled={readOnly} /></FormControl><FormLabel className="font-normal text-sm capitalize">{acc.replace('baseDisipadora', 'Base Disipadora')}</FormLabel></FormItem>
                                           )} />
                                       ))}
