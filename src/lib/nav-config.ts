@@ -23,6 +23,7 @@ export const navConfig = [
                     { href: '/entrega-retiro-equipos', label: 'Nueva Acta Entrega/Retiro', icon: PackageOpen, permissions: 'create:acta_entrega_retiro' },
                     { href: '/gestion-actas/informe-tecnico', label: 'Nuevo Informe Técnico', icon: FileDiff, permissions: 'create:informe_tecnico' },
                     { href: '/actas/historial', label: 'Historial de Actas', icon: List, permissions: 'view:actas:historial' },
+                    { href: '/actas/consultar', label: 'Consultar Actas', icon: Search, permissions: 'view:actas:consultar' },
                 ]
             },
             {
