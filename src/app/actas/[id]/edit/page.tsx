@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -106,12 +107,13 @@ export default function EditActaPage() {
     fetchActa();
   }, [id, router, toast]);
 
-  const handleSubmit = async (data: ActaData) => {
+  const handleSubmit = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
     setIsLoading(true);
     
     // Ensure all required fields for a new acta are present
-    const dataToSave = {
+    const dataToSave: ActaData = {
         ...data,
+        status,
         firmaRecibiFirma: data.firmaRecibiFirma || '',
         firmaEntregaFirma: data.firmaEntregaFirma || '',
         firmaEntregaNombre: currentUser?.displayName || '',
@@ -123,7 +125,7 @@ export default function EditActaPage() {
 
     if (result.id) {
       toast({
-        title: "Nueva Acta Guardada",
+        title: `Nueva Acta ${status === 'Borrador' ? 'Guardada como Borrador' : 'Finalizada'}`,
         description: `La nueva acta ha sido guardada con el consecutivo: ${result.consecutivoPlaceholder || 'N/A'}.`,
       });
       router.push(`/actas/${result.id}`);
@@ -154,7 +156,8 @@ export default function EditActaPage() {
         description="Estás creando un nuevo registro a partir de un acta anterior. Los checklists, observaciones y firmas han sido reiniciados."
        />
       <ActaForm
-        onSubmit={handleSubmit}
+        onSaveDraft={handleSubmit}
+        onFinalize={handleSubmit}
         isLoading={isLoading}
         initialData={initialData}
         userNameForSignature={currentUser?.displayName || ''}
@@ -162,3 +165,5 @@ export default function EditActaPage() {
     </div>
   );
 }
+
+    

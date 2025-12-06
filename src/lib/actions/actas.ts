@@ -127,7 +127,7 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
       revalidatePath('/inventario');
     }
 
-    revalidatePath('/actas');
+    revalidatePath('/actas/historial');
     revalidatePath(`/actas/${newActaId}`);
     return { id: newActaId, consecutivoPlaceholder: consecutivoFormattedForToast };
 
@@ -137,10 +137,10 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
   }
 }
 
-export async function updateActa(id: string, data: Partial<ActaData>): Promise<{ success: boolean; error?: string; issues?: ZodIssue[] }> {
+export async function updateActa(id: string, data: Partial<ActaData>): Promise<{ success: boolean; id: string; error?: string; issues?: ZodIssue[] }> {
     const validation = ActaDataSchema.safeParse(data);
     if (!validation.success) {
-      return { success: false, error: "Validation failed", issues: validation.error.issues };
+      return { success: false, id, error: "Validation failed", issues: validation.error.issues };
     }
   
     const docRef = doc(db, 'actas', id);
@@ -188,10 +188,10 @@ export async function updateActa(id: string, data: Partial<ActaData>): Promise<{
       revalidatePath('/actas/historial');
       revalidatePath(`/actas/${id}`);
   
-      return { success: true };
+      return { success: true, id };
     } catch (error: any) {
       console.error("Error updating acta:", error);
-      return { success: false, error: `Failed to update acta. Details: ${error.message}` };
+      return { success: false, id, error: `Failed to update acta. Details: ${error.message}` };
     }
 }
 
@@ -359,7 +359,7 @@ export async function findActas(searchTerm: string): Promise<(ActaData & { id: s
             getDocs(consecutivoQuery),
             getDocs(cedulaQuery),
             getDocs(serialQuery),
-            getDocs(nombreUsuarioQuery),
+            getDocs(nombreUsuarioSnapshot),
         ]);
 
         const resultsMap = new Map<string, ActaData & { id: string }>();
@@ -409,10 +409,12 @@ export async function deleteAllActas(): Promise<{ success: boolean; deletedCount
       batch.delete(doc.ref);
     });
     await batch.commit();
-    revalidatePath('/actas');
+    revalidatePath('/actas/historial');
     return { success: true, deletedCount: querySnapshot.size };
   } catch (error: any) {
     console.error("Error deleting all actas:", error);
     return { success: false, error: "Failed to delete all maintenance acts." };
   }
 }
+
+    

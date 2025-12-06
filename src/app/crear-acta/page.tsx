@@ -108,14 +108,16 @@ function CreateActaPageContent() {
 
     if (result.success || result.id) {
         const newId = result.id || actaId;
-        setActaId(newId); // Keep track of the ID for subsequent saves
+        if (newId) setActaId(newId);
+        
         toast({
             title: status === 'Borrador' ? "Borrador Guardado" : "Acta Finalizada",
             description: status === 'Borrador' 
                 ? `El borrador del acta ha sido guardado. Puedes continuar editándolo.`
                 : `El acta ${result.consecutivoPlaceholder || 'N/A'} ha sido guardada y finalizada.`,
         });
-        if (status === 'Finalizado') {
+
+        if (status === 'Finalizado' && newId) {
             router.push(`/actas/${newId}`);
         }
     } else {
@@ -158,3 +160,5 @@ export default function CreateActaPage() {
     </Suspense>
   );
 }
+
+    

@@ -38,7 +38,7 @@ export default async function ActaPage({ params }: ActaPageProps) {
                 </Button>
                 <DynamicMantenimientoPreviewLoader acta={serializableActa} />
                 <Button asChild variant="outline">
-                    <Link href={`/actas/${acta.id}/edit`}>
+                    <Link href={`/crear-acta?inventarioId=${acta.id}`}>
                         <Edit className="mr-2 h-4 w-4" />
                         Crear Nueva Acta Basada en Ésta
                     </Link>
@@ -59,3 +59,5 @@ export default async function ActaPage({ params }: ActaPageProps) {
     </div>
   );
 }
+
+    
