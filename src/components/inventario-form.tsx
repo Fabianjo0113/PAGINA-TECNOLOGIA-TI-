@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from "@/hooks/use-toast";
 import { saveInventarioEquipo, updateInventarioEquipo, getInventarioEquipos as fetchInventarioEquipos } from '@/lib/actions/inventory';
-import { Loader2, Save, PlusCircle, Trash2, ArrowLeft, ArrowRight, Edit } from 'lucide-react';
+import { Loader2, Save, PlusCircle, Trash2, ArrowLeft, ArrowRight, Edit, Settings } from 'lucide-react';
 import { regions } from '@/lib/regional-data';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Card, CardHeader, CardTitle, CardContent } from './ui/card';
@@ -21,6 +21,7 @@ import { dependenciaOptions } from '@/lib/options';
 import { ScrollArea } from './ui/scroll-area';
 import { equipoTipos, equipoMarcas, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions } from '@/lib/schema';
 import { Progress } from './ui/progress';
+import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from './ui/dialog';
 
 interface InventarioFormProps {
     initialData?: Partial<InventarioEquipoData> & { id?: string };
@@ -31,7 +32,33 @@ interface InventarioFormProps {
 
 const Step1 = ({ form, readOnly }: { form: any, readOnly: boolean }) => (
     <Card>
-        <CardHeader><CardTitle>Información del Equipo Principal</CardTitle></CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle>Información del Equipo Principal</CardTitle>
+            {!readOnly && (
+                <Dialog>
+                    <DialogTrigger asChild>
+                        <Button type="button" variant="outline" size="sm">
+                            <Settings className="mr-2 h-4 w-4" />
+                            Gestionar Catálogo
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-4xl">
+                        {/* CatalogManager component would be rendered here */}
+                        <DialogHeader>
+                          <DialogTitle>Gestionar Catálogo</DialogTitle>
+                          <DialogDescription>
+                            Aquí podrás añadir, editar o eliminar tipos, marcas y modelos de equipos. Esta función está en desarrollo.
+                          </DialogDescription>
+                        </DialogHeader>
+                        <DialogFooter>
+                            <DialogClose asChild>
+                                <Button>Cerrar</Button>
+                            </DialogClose>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+            )}
+        </CardHeader>
         <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <FormField control={form.control} name="nombreEquipo" render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel>Nombre del Equipo</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )} />
             <FormField control={form.control} name="placa" render={({ field }) => ( <FormItem><FormLabel>Placa</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )} />
