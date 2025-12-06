@@ -89,7 +89,6 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
 
         try {
             const doc = new jsPDF() as jsPDFWithAutoTable;
-            let yPos = 10;
             const margin = 10;
             const pageWidth = doc.internal.pageSize.getWidth();
             
@@ -117,7 +116,7 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
             
             // --- PAGE 1 ---
             addHeaderAndFooter();
-            yPos = 35; // Start content below the header image
+            let yPos = 35; // Start content below the header image
 
             doc.setFontSize(10);
             doc.setFont(undefined, 'bold');
@@ -188,18 +187,35 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
                     headStyles: { fillColor: [243, 244, 246], textColor: 0, fontStyle: 'bold', lineWidth: 0.1, lineColor: 0 },
                     styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
                     columnStyles: { 1: { halign: 'center' }, 2: { halign: 'center' } },
-                    margin: { left: margin, right: margin }
+                    margin: { left: margin, right: margin },
+                    autoPageBreak: true,
                 });
                 yPos = (doc as any).lastAutoTable.finalY;
             };
 
             generateTaskTable('HARDWARE - SOFTWARE', hardwareSoftwareTasksList, acta.hardwareSoftwareTasks);
+            
+            let currentPage = doc.internal.pages.length;
+            if ((doc as any).lastAutoTable.finalY > doc.internal.pageSize.getHeight() - 50) {
+                 doc.addPage();
+            }
+            if (doc.internal.pages.length > currentPage) {
+                 addHeaderAndFooter();
+                 yPos = 35; // Reset Y position for new page
+                 currentPage = doc.internal.pages.length;
+            }
+
+
             generateTaskTable('CONECTIVIDAD - DATACENTER', conectividadTasksList, acta.conectividadTasks);
 
-            // --- PAGE 2 ---
-            doc.addPage();
-            addHeaderAndFooter();
-            yPos = 35; // Reset Y position for new page
+            // --- PAGE 2 (if needed) ---
+            if ((doc as any).lastAutoTable.finalY > doc.internal.pageSize.getHeight() - 150) {
+              doc.addPage();
+              addHeaderAndFooter();
+              yPos = 35; // Reset Y position for new page
+            } else {
+              yPos = (doc as any).lastAutoTable.finalY;
+            }
             
             generateTaskTable('CAPACITACION Y ORIENTACION', capacitacionTasksList, acta.capacitacionTasks);
             generateTaskTable('EVIDENCIAS', evidenciasTasksList, acta.evidenciasTasks);
@@ -222,8 +238,8 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
                 startY: yPos + 10,
                 body: [
                     [
-                        { content: firmaRecibiBase64 ? '' : 'Firma no disponible', styles: { minCellHeight: 30, halign: 'center', valign: 'middle' } },
-                        { content: firmaEntregaBase64 ? '' : 'Firma no disponible', styles: { minCellHeight: 30, halign: 'center', valign: 'middle' } },
+                        { content: firmaRecibiBase64 ? { image: firmaRecibiBase64, width: 40, height: firmaRecibiHeight } : 'Firma no disponible', styles: { minCellHeight: 30, halign: 'center', valign: 'middle' } },
+                        { content: firmaEntregaBase64 ? { image: firmaEntregaBase64, width: 40, height: firmaEntregaHeight } : 'Firma no disponible', styles: { minCellHeight: 30, halign: 'center', valign: 'middle' } },
                     ],
                     [
                         { content: `${acta.firmaRecibiNombre || ''}\nRecibí a conformidad`, styles: { fontStyle: 'bold', halign: 'center', cellPadding: { top: 2 } } },
@@ -233,14 +249,6 @@ export default function DynamicMantenimientoPreviewLoader({ acta }: { acta: Acta
                 theme: 'grid',
                 styles: { fontSize: 8, lineWidth: 0.1, lineColor: 0 },
                 margin: { left: margin, right: margin },
-                didDrawCell: (data) => {
-                    if(data.row.index === 0 && data.column.index === 0 && firmaRecibiBase64){
-                         doc.addImage(firmaRecibiBase64, 'PNG', data.cell.x + (data.cell.width - 40) / 2, data.cell.y + (data.cell.height - firmaRecibiHeight)/2 , 40, firmaRecibiHeight);
-                    }
-                    if(data.row.index === 0 && data.column.index === 1 && firmaEntregaBase64){
-                         doc.addImage(firmaEntregaBase64, 'PNG', data.cell.x + (data.cell.width - 40) / 2, data.cell.y + (data.cell.height - firmaEntregaHeight)/2, 40, firmaEntregaHeight);
-                    }
-                }
             });
 
 
