@@ -250,7 +250,7 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
                         <FormField control={form.control} name="tipo" render={({ field }) => ( <FormItem><FormLabel>Tipo de Equipo</FormLabel><Select onValueChange={(value) => { field.onChange(value); form.setValue('marca', ''); form.setValue('modelo', ''); }} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{equipoTipos.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
                         <FormField control={form.control} name="marca" render={({ field }) => ( <FormItem><FormLabel>Marca</FormLabel><Select onValueChange={(value) => { field.onChange(value); form.setValue('modelo', ''); }} value={field.value} disabled={readOnly || !mainDeviceType}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{equipoMarcas.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
                         <FormField control={form.control} name="modelo" render={({ field }) => (
-                            <FormItem>
+                            <FormItem className="lg:col-span-2">
                                 <FormLabel>Modelo</FormLabel>
                                 <Select onValueChange={(value) => handleModelChange(value, 'modelo')} value={field.value} disabled={readOnly || !form.watch('marca') || showOtherModelInput}>
                                     <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
