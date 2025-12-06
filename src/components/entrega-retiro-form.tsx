@@ -179,9 +179,9 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                                     name={`softwareInstalado.${index}.software`}
                                     render={({ field }) => (
                                         <FormItem className="flex-grow w-full">
-                                            <FormLabel className="text-xs">Software</FormLabel>
+                                            <FormLabel className="text-xs sr-only">Software</FormLabel>
                                             <FormControl>
-                                                {readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} />}
+                                                {readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <Input placeholder="Software" {...field} value={field.value || ''} />}
                                             </FormControl>
                                         </FormItem>
                                     )}
@@ -190,11 +190,11 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                                     control={form.control}
                                     name={`softwareInstalado.${index}.version`}
                                     render={({ field }) => (
-                                        <FormItem className="w-full sm:w-auto">
-                                            <FormLabel className="text-xs">Versión</FormLabel>
+                                        <FormItem className="w-full sm:w-1/3">
+                                            <FormLabel className="text-xs sr-only">Versión</FormLabel>
                                             <div className="flex items-center gap-2">
                                                 <FormControl>
-                                                    {readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} />}
+                                                    {readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <Input placeholder="Versión" {...field} value={field.value || ''} />}
                                                 </FormControl>
                                                 {!readOnly && (
                                                     <Button type="button" size="icon" variant="ghost" onClick={() => remove(index)}>
