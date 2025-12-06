@@ -62,9 +62,13 @@ const Footer = () => (
 );
 
 export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
-    const equipos = acta.equipos || [];
     const componentes = acta.componentes || {};
-    const equiposRegistrados = equipos.filter(e => e.tipo && (e.modelo || e.serial || e.placa));
+    
+    // Create a map for easy lookup
+    const equiposMap = new Map((acta.equipos || []).map(e => [e.tipo?.toUpperCase(), e]));
+    
+    // Define the required equipment types in order
+    const requiredEquipmentTypes = ['ESCRITORIO', 'MONITOR', 'IMPRESORA'];
 
     return (
       <>
@@ -132,14 +136,17 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
                         </tr>
                     </thead>
                      <tbody>
-                        {equiposRegistrados.length > 0 && equiposRegistrados.map((equipo, index) => (
-                            <tr key={`${equipo.serial || index}-${equipo.tipo}`}>
-                                <td className="border-r border-b border-black p-1 bg-gray-100 font-bold w-[20%]">{equipo.tipo.replace('_', ' ')}</td>
-                                <td className="border-r border-b border-black p-1 w-[30%]"><span className="font-bold">Modelo:</span> {equipo.modelo}</td>
-                                <td className="border-r border-b border-black p-1 w-[30%]"><span className="font-bold">Serial:</span> {equipo.serial}</td>
-                                <td className="border-b border-black p-1 w-[20%]"><span className="font-bold">Placa:</span> {equipo.placa}</td>
-                            </tr>
-                        ))}
+                        {requiredEquipmentTypes.map((tipo, index) => {
+                             const equipo = equiposMap.get(tipo);
+                             return (
+                                 <tr key={`${tipo}-${index}`}>
+                                     <td className="border-r border-b border-black p-1 bg-gray-100 font-bold w-[20%]">{tipo.replace('_', ' ')}:</td>
+                                     <td className="border-r border-b border-black p-1 w-[30%]"><span className="font-bold">Modelo:</span> {equipo?.modelo || ''}</td>
+                                     <td className="border-r border-b border-black p-1 w-[30%]"><span className="font-bold">Serial:</span> {equipo?.serial || ''}</td>
+                                     <td className="border-b border-black p-1 w-[20%]"><span className="font-bold">Placa:</span> {equipo?.placa || ''}</td>
+                                 </tr>
+                             );
+                        })}
                         <tr>
                             <td className="border-r border-b border-black p-1 bg-gray-100 font-bold">Componentes</td>
                             <td colSpan={3} className="p-1 border-b border-black">
