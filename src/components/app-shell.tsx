@@ -309,7 +309,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-1 sm:gap-3">
               <Sheet>
                   <SheetTrigger asChild>
-                      <Button size="icon" variant="ghost" className="lg:hidden">
+                      <Button size="icon" variant="ghost" className="lg:hidden text-sidebar-foreground hover:text-sidebar-foreground hover:bg-white/10">
                           <PanelLeft className="h-5 w-5" />
                           <span className="sr-only">Toggle Menu</span>
                       </Button>
@@ -318,16 +318,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     {sidebarContent}
                   </SheetContent>
               </Sheet>
-              <button className="toggle-btn hidden lg:block text-muted-foreground" onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}>
+              <button className="toggle-btn hidden lg:block text-sidebar-foreground/70 hover:text-sidebar-foreground" onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}>
                   <PanelLeft className="h-5 w-5" />
               </button>
           </div>
-          <img src="https://i.ibb.co/wFn3Lmb8/logo-mutualser-lineal.png" alt="Mutual SER Logo" className="h-8 sm:h-10 w-auto" />
+          <img src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER Logo" className="h-8 sm:h-10 w-auto" />
           <div className="flex items-center gap-1">
               <ThemeToggle />
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="relative h-10 w-10">
+                  <Button variant="ghost" size="icon" className="relative h-10 w-10 text-sidebar-foreground hover:text-sidebar-foreground hover:bg-white/10">
                     <Bell className="h-5 w-5" />
                     {!isNotifLoading && Object.values(notificationCounts).reduce((a, b) => a + b, 0) > 0 &&
                       <Badge variant="destructive" className="absolute top-1 right-1 h-5 w-5 justify-center p-0 text-[10px]">
@@ -346,7 +346,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </DropdownMenu>
               <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-10 w-10">
+                      <Button variant="ghost" size="icon" className="h-10 w-10 text-sidebar-foreground hover:text-sidebar-foreground hover:bg-white/10">
                         <Settings className="h-5 w-5" />
                       </Button>
                   </DropdownMenuTrigger>
