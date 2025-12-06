@@ -1,7 +1,7 @@
 
 "use client";
 
-import { findActas, getActas, findPersonalByCedula, type ActaData, type PlantaPersonalData, saveActa, saveEntregaRetiroActa, saveInformeTecnico, findInventarioByCedula } from '@/lib/actions';
+import { findActas, findPersonalByCedula, type ActaData, type PlantaPersonalData, saveActa, saveEntregaRetiroActa, saveInformeTecnico, findInventarioByCedula } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Eye, Loader2, Search, Pencil, MoreHorizontal, User, FilePlus, FileText, Package } from 'lucide-react';
@@ -77,19 +77,21 @@ export default function SearchActasPage() {
     
     setResults(actas);
 
-    if (personalData) {
-      setCombinedInfo({ personal: personalData, equipo: inventarioData || undefined });
-    } else if (inventarioData) {
-       const personalFromInventory: PlantaPersonalData & { id: string } = {
+    if (inventarioData) {
+      // Prioritize data from inventory as it's the primary subject of action
+      const personalFromInventory: PlantaPersonalData & { id: string } = {
           id: inventarioData.id,
-          nombres: inventarioData.usuarioAsignado || 'N/A',
-          apellidos: '',
+          nombres: inventarioData.usuarioAsignado || (personalData?.nombres || 'N/A'),
+          apellidos: personalData?.apellidos || '',
           identificacion: inventarioData.cedula || searchTerm,
-          descripcion_cargo: inventarioData.cargo || 'No especificado',
-          correo: '',
-          nombre_centro_costo: inventarioData.area || 'No especificado'
+          descripcion_cargo: inventarioData.cargo || (personalData?.descripcion_cargo || 'No especificado'),
+          correo: personalData?.correo || '',
+          nombre_centro_costo: inventarioData.area || (personalData?.nombre_centro_costo || 'No especificado')
       };
       setCombinedInfo({ personal: personalFromInventory, equipo: inventarioData });
+    } else if (personalData) {
+      // Fallback to personal data if no inventory item is found
+      setCombinedInfo({ personal: personalData, equipo: undefined });
     }
     
     setLoading(false);
