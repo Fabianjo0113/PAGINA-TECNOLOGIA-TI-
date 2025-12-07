@@ -9,9 +9,8 @@ import { useToast } from "@/hooks/use-toast";
 interface InventoryContextType {
   products: (InventarioEquipoData & { id: string })[];
   movements: StockMovementData[];
-  loading: boolean;
   addStockMovement: (movement: Omit<StockMovementData, 'id'>) => void;
-  refreshProducts: () => void;
+  refreshProducts: () => Promise<void>;
   refreshMovements: () => void;
 }
 
@@ -20,18 +19,14 @@ const InventoryContext = createContext<InventoryContextType | undefined>(undefin
 export function InventoryProvider({ children }: { children: ReactNode }) {
   const [products, setProducts] = useState<(InventarioEquipoData & { id: string })[]>([]);
   const [movements, setMovements] = useState<StockMovementData[]>([]);
-  const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
   const fetchProducts = useCallback(async () => {
-    setLoading(true);
     try {
       const fetchedProducts = await getInventarioEquipos();
       setProducts(fetchedProducts);
     } catch (error) {
       console.error("Failed to fetch inventory products:", error);
-    } finally {
-      setLoading(false);
     }
   }, []);
 
@@ -68,13 +63,13 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     };
     
     setMovements(prev => [...prev, newMovement]);
+    // After adding a movement, we must refresh the product list to get updated stock.
     await fetchProducts();
   };
 
   const value = {
     products,
     movements,
-    loading,
     addStockMovement,
     refreshProducts: fetchProducts,
     refreshMovements: fetchMovements,

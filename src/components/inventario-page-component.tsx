@@ -118,7 +118,7 @@ const getTaskStatusColor = (date: Date): string => {
 
 
 const MaintenanceScheduler = () => {
-    const { products, loading: inventoryLoading } = useInventory();
+    const { products } = useInventory();
     const { toast } = useToast();
     const [scheduledMaintenances, setScheduledMaintenances] = useState<MantenimientoProgramadoData[]>([]);
     const [loadingSchedule, setLoadingSchedule] = useState(true);
@@ -395,7 +395,8 @@ function DataTableColumnHeaderFilter<TData, TValue>({ column, title, className, 
 }
 
 export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription }: InventarioPageComponentProps) {
-  const { products: inventario, loading, refreshProducts } = useInventory();
+  const { products: inventario, refreshProducts } = useInventory();
+  const [tableLoading, setTableLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   
   const [itemToDelete, setItemToDelete] = useState<(InventarioEquipoData & { id: string }) | null>(null);
@@ -416,11 +417,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
-    cedula: true,
+    cedula: false,
     placa: false,
     marca: true,
     modelo: false,
-    area: false,
+    area: true,
     ubicacion: false,
   });
 
@@ -430,6 +431,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const [isActaFormOpen, setIsActaFormOpen] = useState(false);
   const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
   const [isSavingActa, setIsSavingActa] = useState(false);
+
+  useEffect(() => {
+    if (inventario) {
+        setTableLoading(false);
+    }
+  }, [inventario]);
 
   const uniqueAreas = useMemo(() => ['Todos', ...Array.from(new Set(inventario.map(item => item.area).filter(Boolean))).sort()], [inventario]);
   const uniqueUbicaciones = useMemo(() => ['Todos', ...Array.from(new Set(inventario.map(item => item.ubicacion).filter(Boolean))).sort()], [inventario]);
@@ -815,7 +822,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                         ))}
                                     </TableHeader>
                                     <TableBody>
-                                        {loading ? (
+                                        {tableLoading ? (
                                             Array.from({ length: 10 }).map((_, i) => (
                                                 <TableRow key={i}>
                                                     <TableCell colSpan={columns.length}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell>
