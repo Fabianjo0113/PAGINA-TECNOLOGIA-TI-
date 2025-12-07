@@ -716,6 +716,3 @@ export const SedeDataSchema = z.object({
   codigo: z.string().optional(),
 });
 export type SedeData = z.infer<typeof SedeDataSchema>;
-
-
-
