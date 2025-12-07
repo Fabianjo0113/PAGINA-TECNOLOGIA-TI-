@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -119,17 +120,47 @@ const ViewModeDisplay = ({ item, onModeChange }: { item: Partial<InventarioEquip
                          <InfoRow label="Área / Dependencia" value={item.area} />
                     </CardContent>
                 </Card>
+                {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-base">Dispositivos Adicionales</CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-3">
+                            {item.dispositivosAdicionales.map((device, index) => {
+                                const DeviceIcon = getIconForDeviceType(device.tipo);
+                                return (
+                                    <div key={index} className="p-3 border rounded-md bg-muted/50">
+                                        <div className="flex items-center gap-3 font-semibold mb-2">
+                                            <DeviceIcon className="h-4 w-4 text-primary" />
+                                            <span>{device.tipo || 'Dispositivo'}</span>
+                                        </div>
+                                        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-1 text-xs">
+                                            <InfoRow label="Marca" value={device.marca} />
+                                            <InfoRow label="Modelo" value={device.modelo} />
+                                            <InfoRow label="Serial" value={device.serial} />
+                                            <InfoRow label="Placa" value={device.placa} />
+                                        </div>
+                                    </div>
+                                )
+                            })}
+                        </CardContent>
+                    </Card>
+                )}
                  <Card>
                     <CardHeader><CardTitle className="text-base">Especificaciones y Fechas</CardTitle></CardHeader>
-                    <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-x-6 gap-y-4 text-sm">
-                         <InfoRow label="Sistema Operativo" value={item.sistemaOperativo} />
-                         <InfoRow label="Procesador" value={item.processorType} icon={Cpu}/>
-                         <InfoRow label="Memoria RAM" value={item.memoria} icon={MemoryStick} />
-                         <InfoRow label="Dirección IP" value={item.ip} />
-                         <InfoRow label="Fecha de Compra" value={formatDate(item.fechaCompra)} icon={Calendar}/>
-                         <InfoRow label="Vencimiento Garantía" value={formatDate(item.fechaGarantia)} icon={ShieldCheck}/>
-                         <InfoRow label="Observaciones" value={item.observaciones} icon={Info} className="lg:col-span-3"/>
-                         <InfoRow label="Notas Internas" value={item.notas} className="lg:col-span-3"/>
+                    <CardContent className="space-y-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-x-6 gap-y-4 text-sm">
+                             <InfoRow label="Sistema Operativo" value={item.sistemaOperativo} />
+                             <InfoRow label="Procesador" value={item.processorType} icon={Cpu}/>
+                             <InfoRow label="Memoria RAM" value={item.memoria} icon={MemoryStick} />
+                             <InfoRow label="Dirección IP" value={item.ip} />
+                             <InfoRow label="Fecha de Compra" value={formatDate(item.fechaCompra)} icon={Calendar}/>
+                             <InfoRow label="Vencimiento Garantía" value={formatDate(item.fechaGarantia)} icon={ShieldCheck}/>
+                        </div>
+                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-6 gap-y-4 text-sm">
+                             <InfoRow label="Observaciones" value={item.observaciones} icon={Info} className="lg:col-span-1"/>
+                             <InfoRow label="Notas Internas" value={item.notas} className="lg:col-span-1"/>
+                        </div>
                     </CardContent>
                 </Card>
             </div>
