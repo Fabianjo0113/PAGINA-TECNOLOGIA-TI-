@@ -54,18 +54,18 @@ export type DispositivoAdicionalData = z.infer<typeof DispositivoAdicionalSchema
 
 export const InventarioEquipoSchema = z.object({
   id: z.string().optional(),
-  tipo: z.string().min(1, "El tipo de equipo es requerido."),
-  marca: z.string().min(1, "La marca es requerida."),
+  tipo: z.string().optional().default(''),
+  marca: z.string().optional().default(''),
   modelo: z.string().optional().default(''),
   serial: z.string().optional().default(''),
   placa: z.string().optional().default(''),
-  nombreEquipo: z.string().min(1, "El nombre del equipo es requerido."),
-  usuarioAsignado: z.string().min(1, "El usuario es requerido."),
+  nombreEquipo: z.string().optional().default(''),
+  usuarioAsignado: z.string().optional().default(''),
   cedula: z.string().optional().default(''),
-  regional: z.string().min(1, "La regional es requerida."),
+  regional: z.string().optional().default(''),
   ubicacion: z.string().optional().default(''),
   area: z.string().optional().default(''),
-  estado: z.string().min(1, "El estado es requerido."),
+  estado: z.string().optional().default(''),
   fechaCompra: z.union([z.date(), z.string()]).optional().nullable(),
   fechaGarantia: z.union([z.date(), z.string()]).optional().nullable(),
   memoria: z.string().optional().default(''),
@@ -716,5 +716,6 @@ export const SedeDataSchema = z.object({
   codigo: z.string().optional(),
 });
 export type SedeData = z.infer<typeof SedeDataSchema>;
+
 
 
