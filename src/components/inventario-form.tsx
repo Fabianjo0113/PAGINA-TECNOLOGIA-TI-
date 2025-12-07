@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -21,12 +20,10 @@ import { regionalData } from '@/lib/nomenclatura-data';
 import { dependenciaOptions } from '@/lib/options';
 import { ScrollArea } from './ui/scroll-area';
 import { equipoTipos, equipoMarcas, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions } from '@/lib/schema';
-import { Progress } from './ui/progress';
 import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from './ui/dialog';
 import { cn } from '@/lib/utils';
 import { Badge } from './ui/badge';
 import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
 import { Separator } from './ui/separator';
 import { Avatar, AvatarFallback } from './ui/avatar';
 
@@ -627,7 +624,6 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false, onMod
     const { toast } = useToast();
     const [isLoading, setIsLoading] = React.useState(false);
     const [step, setStep] = useState(0);
-
     const isEditing = !!initialData?.id;
 
     const form = useForm<InventarioEquipoData>({
@@ -670,15 +666,12 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false, onMod
         ['usuarioAsignado', 'cedula', 'regional', 'ubicacion', 'area'],
         ['estado', 'sistemaOperativo', 'processorType', 'memoria', 'fechaCompra', 'fechaGarantia', 'ip', 'observaciones', 'notas']
     ];
-
-    const nextStep = async () => {
-        const fieldsToValidate = stepsFields[step];
-        const isValid = await form.trigger(fieldsToValidate as any, { shouldFocus: true });
-        if (isValid) {
-            setStep((prev) => Math.min(prev + 1, 2));
-        }
-    };
-    const prevStep = () => setStep((prev) => Math.max(prev - 1, 0));
+    
+    const navItems = [
+      { id: 0, label: "Equipo Principal", icon: Package },
+      { id: 1, label: "Asignación", icon: User },
+      { id: 2, label: "Especificaciones", icon: Settings },
+    ];
 
     if (readOnly && initialData) {
         return <ViewModeDisplay item={initialData} onModeChange={onModeChange} />;
@@ -686,30 +679,51 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false, onMod
 
     return (
         <FormProvider {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <Progress value={(step + 1) / 3 * 100} className="w-full h-2" />
-                <div className="mt-4">
-                    {step === 0 && <Step1 form={form} readOnly={readOnly} />}
-                    {step === 1 && <Step2 form={form} readOnly={readOnly} />}
-                    {step === 2 && <Step3 form={form} readOnly={readOnly} />}
-                </div>
-
-                <div className="flex justify-between pt-4">
-                    <Button type="button" variant="outline" onClick={prevStep} disabled={step === 0}>
-                        <ArrowLeft className="mr-2 h-4 w-4" /> Anterior
-                    </Button>
-                    {step < 2 ? (
-                        <Button type="button" onClick={nextStep}>
-                            Siguiente <ArrowRight className="ml-2 h-4 w-4" />
-                        </Button>
-                    ) : (
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-0">
+                <Card>
+                    <div className="grid grid-cols-1 md:grid-cols-4">
+                        <aside className="md:col-span-1 border-r p-4">
+                            <nav className="flex flex-col gap-2">
+                                {navItems.map((item, index) => (
+                                    <Button
+                                        key={item.id}
+                                        type="button"
+                                        variant={step === index ? 'secondary' : 'ghost'}
+                                        className="justify-start"
+                                        onClick={async () => {
+                                            if (index > step) {
+                                                const fieldsToValidate = stepsFields.slice(0, index).flat();
+                                                const isValid = await form.trigger(fieldsToValidate as any);
+                                                if (isValid) setStep(index);
+                                            } else {
+                                                setStep(index);
+                                            }
+                                        }}
+                                    >
+                                        <item.icon className="mr-2 h-4 w-4" />
+                                        {item.label}
+                                    </Button>
+                                ))}
+                            </nav>
+                        </aside>
+                        <main className="md:col-span-3 p-6">
+                            <div className="mt-4">
+                                {step === 0 && <Step1 form={form} readOnly={readOnly} />}
+                                {step === 1 && <Step2 form={form} readOnly={readOnly} />}
+                                {step === 2 && <Step3 form={form} readOnly={readOnly} />}
+                            </div>
+                        </main>
+                    </div>
+                    <CardFooter className="flex justify-end p-4 border-t">
                         <Button type="submit" disabled={isLoading}>
                             {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                             {isEditing ? 'Guardar Cambios' : 'Registrar Equipo'}
                         </Button>
-                    )}
-                </div>
+                    </CardFooter>
+                </Card>
             </form>
         </FormProvider>
     );
 }
+
+    
