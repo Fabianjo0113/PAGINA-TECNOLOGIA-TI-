@@ -31,10 +31,10 @@ import { Label } from './ui/label';
 import { Switch } from './ui/switch';
 import { DatePicker } from './ui/date-picker';
 import { Combobox } from './ui/combobox';
-import { viaticoDescriptionOptions, getViaticoRates, alimentacionData } from '@/lib/viaticos-data';
+import { viaticoDescriptionOptions, getViaticoRates, alimentacionData, transporteUrbanoData } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Progress } from './ui/progress';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogFooter } from "./ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader } from "./ui/alert-dialog";
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -237,6 +237,8 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     const [step, setStep] = useState(0);
     const [isSearching, setIsSearching] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isAlertOpen, setIsAlertOpen] = useState(false);
+    const [alertInfo, setAlertInfo] = useState({ title: '', description: '' });
     
     const { ambito, aplicaHotel, aplicaAlimentacion, municipioDestino, plantaPersonal, allViaticosData } = props;
     
@@ -357,7 +359,10 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
           setValue("regional", result.regional?.toUpperCase() || '', { shouldValidate: true });
           setValue("ciudadMunicipio", result.location?.toUpperCase() || '', { shouldValidate: true });
           toast({ title: "Datos Encontrados", description: "La información del solicitante ha sido actualizada." });
-      } else { toast({ title: "No Encontrado", description: "No se encontró un registro con ese documento." }); }
+      } else { 
+          setAlertInfo({ title: "No Encontrado", description: "No se encontró un registro con ese documento." });
+          setIsAlertOpen(true);
+      }
   };
   
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => { if (event.key === 'Enter') { event.preventDefault(); handleSearchByCedula(); } };
@@ -368,16 +373,20 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     
     // 1. Calculate total duration from the entire trip (first start to last end)
     const tripStartDate = items[0].fechaSalida ? new Date(items[0].fechaSalida) : null;
-    const tripEndDate = items.length > 0 && items[items.length - 1].fechaRetorno ? new Date(items[items.length - 1].fechaRetorno) : tripStartDate;
-    
+    let tripEndDate = tripStartDate;
+    if (items.length > 0) {
+        const lastItem = items[items.length - 1];
+        if (lastItem.fechaRetorno) {
+            tripEndDate = new Date(lastItem.fechaRetorno);
+        }
+    }
+
     let totalDays = 0;
     let totalNights = 0;
 
     if (tripStartDate && tripEndDate && tripEndDate >= tripStartDate) {
         totalDays = differenceInCalendarDays(tripEndDate, tripStartDate) + 1;
-        if (!isSameDay(tripStartDate, tripEndDate)) {
-             totalNights = differenceInCalendarDays(tripEndDate, tripStartDate);
-        }
+        totalNights = differenceInCalendarDays(tripEndDate, tripStartDate);
     }
     
     const updatedItems = items.map((item, index) => {
@@ -386,32 +395,34 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         const hubCity = item.destino?.toUpperCase();
         const isHubDestination = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(hubCity || '');
         
-        // 2. Distribute Transport Cost
-        const transporteTotal = rates?.[2] || 0;
-        newItem.transporteIntermunicipal = transporteTotal / 2;
-
-        // 3. Assign other costs
+        // Reset costs before recalculating, except for intermunicipal
         newItem.alimentacion = 0;
         newItem.transporteUrbano = 0;
         newItem.viaticoPernoctado = 0;
         newItem.viaticosSinPernotar = 0;
 
-        if(index === 0) { // First leg of the trip
-            if(aplicaAlimentacion) {
-                 const dailyRate = alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 30000;
-                 newItem.alimentacion = dailyRate * totalDays;
+        // Transporte intermunicipal is always half per leg
+        newItem.transporteIntermunicipal = (rates?.[2] || 0) / 2;
+
+        if (index === 0) { // Tramo de IDA
+            if (aplicaAlimentacion) {
+                const dailyFoodRate = alimentacionData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 30000;
+                newItem.alimentacion = dailyFoodRate * totalDays;
+            }
+             if (totalDays > 1) { // Only add urban transport if it's more than a day trip
+                const dailyUrbanTransportRate = transporteUrbanoData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 10000;
+                newItem.transporteUrbano = dailyUrbanTransportRate * (totalDays - 1);
             }
         }
         
-        if (index === 1) { // Second leg (return)
+        if (index === 1) { // Tramo de VUELTA
             if (aplicaHotel && totalNights > 0) {
-                const perDiemRate = rates?.[0] || 0;
-                newItem.viaticoPernoctado = perDiemRate * totalNights;
-            } else {
-                 newItem.viaticosSinPernotar = 30000;
+                newItem.viaticoPernoctado = (rates?.[0] || 0) * totalNights;
+            } else if (totalDays === 1 && !aplicaHotel) {
+                 newItem.viaticosSinPernotar = rates?.[1] || 0;
             }
         }
-
+        
         return newItem;
     });
 
@@ -544,17 +555,16 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                        <Button size="lg" type="submit" disabled={isSubmitting || readOnly}>{isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}Guardar Solicitud</Button>
                     )}
                 </DialogFooter>
-                 <AlertDialog>
+                 <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
                     <AlertDialogContent>
                         <AlertDialogHeader>
-                        <AlertDialogTitle>¿Está seguro?</AlertDialogTitle>
+                        <AlertDialogTitle>{alertInfo.title}</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Esta acción no se puede deshacer.
+                            {alertInfo.description}
                         </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
-                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                        <AlertDialogAction>Continuar</AlertDialogAction>
+                        <AlertDialogAction onClick={() => setIsAlertOpen(false)}>Cerrar</AlertDialogAction>
                         </AlertDialogFooter>
                     </AlertDialogContent>
                 </AlertDialog>
@@ -562,5 +572,3 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
   );
 }
-
-    
