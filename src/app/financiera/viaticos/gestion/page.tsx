@@ -1,232 +1,126 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Card, CardContent, CardDescription, CardFooter } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
-import { MoreHorizontal, Edit, Trash2, PlusCircle, Search, Loader2 } from 'lucide-react';
-import { PageHeader } from '@/components/page-header';
-import { getViaticosData, saveViaticoRate, deleteViaticoRate, type ViaticoRate } from '@/lib/actions';
-import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
-import { useToast } from '@/hooks/use-toast';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
-import { ViaticoRateForm } from '@/components/viatico-rate-form';
+import { getPendingViaticos } from '@/lib/actions';
+import type { ViaticosData } from '@/lib/schema';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import { formatCurrency } from '@/lib/utils';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { Loader2, User, Calendar, Plane, MapPin, Check, X, ShieldCheck, Eye, List } from 'lucide-react';
+import { ViaticoStatusActions } from '@/components/viatico-status-actions';
 import Link from 'next/link';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { PageHeader } from '@/components/page-header';
 
-const formatCurrency = (value: number | undefined | null) => {
-    if (value === undefined || value === null) return 'N/A';
-    return new Intl.NumberFormat('es-CO', {
-        style: 'currency',
-        currency: 'COP',
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 0,
-    }).format(value);
+const statusColors: { [key in NonNullable<ViaticosData['status']>]: string } = {
+  'Pendiente': 'bg-yellow-100 text-yellow-800 border-yellow-200',
+  'Aprobado por Líder': 'bg-blue-100 text-blue-800 border-blue-200',
+  'Rechazado': 'bg-red-100 text-red-800 border-red-200',
+  'Pagado': 'bg-green-100 text-green-800 border-green-200',
+};
+
+const calculateTotal = (items: ViaticosData['items']) => {
+    if (!items) return 0;
+    return items.reduce((total, item) => {
+      return total + 
+        (Number(item.transporteIntermunicipal) || 0) +
+        (Number(item.transporteUrbano) || 0) +
+        (Number(item.viaticoPernoctado) || 0) +
+        (Number(item.viaticosSinPernotar) || 0) +
+        (Number(item.alimentacion) || 0);
+    }, 0);
 };
 
 export default function GestionViaticosPage() {
-    const [viaticos, setViaticos] = useState<(ViaticoRate & { id: string })[]>([]);
+    const [viaticos, setViaticos] = useState<(ViaticosData & { id: string })[]>([]);
     const [loading, setLoading] = useState(true);
-    const [searchTerm, setSearchTerm] = useState('');
-    const [isFormOpen, setIsFormOpen] = useState(false);
-    const [isSaving, setIsSaving] = useState(false);
-    const [editingRate, setEditingRate] = useState<(ViaticoRate & { id: string }) | null>(null);
-    const [rateToDelete, setRateToDelete] = useState<(ViaticoRate & { id: string }) | null>(null);
-    const { toast } = useToast();
 
-    const fetchRates = useCallback(async () => {
+    const fetchPendingViaticos = useCallback(async () => {
         setLoading(true);
-        const data = await getViaticosData();
+        const data = await getPendingViaticos();
         setViaticos(data);
         setLoading(false);
     }, []);
 
     useEffect(() => {
-        fetchRates();
-    }, [fetchRates]);
+        fetchPendingViaticos();
+    }, [fetchPendingViaticos]);
 
-    const filteredRates = useMemo(() => {
-        if (!searchTerm) return viaticos;
-        const lowercasedTerm = searchTerm.toLowerCase();
-        return viaticos.filter(v =>
-            v.municipio.toLowerCase().includes(lowercasedTerm) ||
-            v.section.toLowerCase().includes(lowercasedTerm)
+    if (loading) {
+        return (
+            <div className="flex justify-center items-center h-64">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
         );
-    }, [viaticos, searchTerm]);
-
-    const handleSave = async (data: ViaticoRate) => {
-        setIsSaving(true);
-        const result = await saveViaticoRate(data, editingRate?.id);
-        setIsSaving(false);
-
-        if (result.success) {
-            toast({ title: `Tarifa ${editingRate ? 'Actualizada' : 'Creada'}`, description: `La tarifa para "${data.municipio}" ha sido guardada.` });
-            handleCloseForm();
-            fetchRates();
-        } else {
-            toast({ title: "Error", description: result.error || "No se pudo guardar la tarifa.", variant: "destructive" });
-        }
-    };
-
-    const handleDelete = async () => {
-        if (!rateToDelete) return;
-        const result = await deleteViaticoRate(rateToDelete.id);
-        if (result.success) {
-            toast({ title: "Tarifa Eliminada", description: `La tarifa para "${rateToDelete.municipio}" ha sido eliminada.` });
-            setRateToDelete(null);
-            fetchRates();
-        } else {
-            toast({ title: "Error", description: result.error || "No se pudo eliminar la tarifa.", variant: "destructive" });
-        }
-    };
-
-    const handleOpenForm = (rate: (ViaticoRate & { id: string }) | null = null) => {
-        setEditingRate(rate);
-        setIsFormOpen(true);
-    };
-
-    const handleCloseForm = () => {
-        setEditingRate(null);
-        setIsFormOpen(false);
-    };
-
-    const cities = ['cartagena', 'barranquilla', 'santamarta', 'monteria', 'sincelejo', 'elcarmendebolivar', 'magangue'];
+    }
 
     return (
-        <TooltipProvider>
-            <div className="w-full space-y-6">
-                <div className="relative">
-                    <PageHeader
-                        title="Gestión de Tarifas de Viáticos"
-                        description="Administra todas las tarifas de transporte y viáticos por municipio."
-                    />
-                     <div className="absolute top-1/2 right-6 -translate-y-1/2 flex items-center gap-2">
-                         <div className="relative w-full max-w-sm hidden sm:block">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                            <Input
-                                placeholder="Buscar por municipio o sección..."
-                                className="pl-10 h-10"
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                            />
+        <div className="w-full space-y-6">
+            <PageHeader
+              title="Gestión de Solicitudes de Viáticos"
+              description="Aprueba o rechaza las solicitudes de viáticos pendientes."
+            >
+                <Button variant="outline" asChild>
+                    <Link href="/financiera/viaticos/historial">
+                        <List className="mr-2 h-4 w-4" /> Ver Historial Completo
+                    </Link>
+                </Button>
+            </PageHeader>
+            <div className="grid grid-cols-1 gap-6">
+                <div className="space-y-4">
+                    {viaticos.length > 0 ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                            {viaticos.map((v) => {
+                                const total = calculateTotal(v.items);
+                                return (
+                                     <Card key={v.id} className="flex flex-col overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                                        <CardHeader className="p-4">
+                                            <div className="flex justify-between items-start">
+                                                <CardTitle className="text-base">{v.consecutivo}</CardTitle>
+                                                <Badge variant="outline" className={cn(statusColors[v.status!])}>{v.status}</Badge>
+                                            </div>
+                                            <CardDescription className="text-xs pt-1">{v.fecha ? format(new Date(v.fecha), "dd 'de' MMM, yyyy", { locale: es }) : 'N/A'}</CardDescription>
+                                        </CardHeader>
+                                        <CardContent className="p-4 pt-0 text-sm space-y-2 flex-grow">
+                                            <div className="flex items-center gap-2 text-xs">
+                                                <User className="h-4 w-4 shrink-0" />
+                                                <span className="font-medium truncate">{v.nombreTrabajador}</span>
+                                            </div>
+                                             <div className="flex items-center gap-2 text-xs">
+                                                <MapPin className="h-4 w-4 shrink-0" />
+                                                <span className="truncate">{v.items?.map(i => i.destino).join(', ') || 'N/A'}</span>
+                                            </div>
+                                            <div className="pt-2">
+                                                <p className="text-lg font-bold">{formatCurrency(total)}</p>
+                                            </div>
+                                        </CardContent>
+                                        <CardFooter className="p-2 bg-muted/50 border-t flex flex-col items-stretch gap-2">
+                                            <ViaticoStatusActions viaticoId={v.id} currentStatus={v.status!} onActionSuccess={fetchPendingViaticos} />
+                                             <Button variant="ghost" size="sm" asChild>
+                                                <Link href={`/financiera/viaticos/${v.id}`}>
+                                                    <Eye className="mr-2 h-4 w-4" /> Ver Detalles
+                                                </Link>
+                                            </Button>
+                                        </CardFooter>
+                                    </Card>
+                                );
+                            })}
                         </div>
-                         <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                     <DialogTrigger asChild>
-                                        <Button asChild className="h-12 w-12 rounded-full" onClick={() => handleOpenForm()}>
-                                             <Link href="#">
-                                                <PlusCircle className="h-6 w-6" />
-                                                <span className="sr-only">Agregar Tarifa</span>
-                                            </Link>
-                                        </Button>
-                                    </DialogTrigger>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>Agregar Tarifa</p>
-                                </TooltipContent>
-                            </Tooltip>
-                            <DialogContent className="max-w-4xl p-0">
-                                <ViaticoRateForm
-                                    rate={editingRate}
-                                    onSave={handleSave}
-                                    onCancel={handleCloseForm}
-                                    isSaving={isSaving}
-                                />
-                            </DialogContent>
-                        </Dialog>
-                    </div>
+                    ) : (
+                        <Card>
+                             <CardContent className="pt-10 text-center text-muted-foreground">
+                                <Check className="mx-auto h-12 w-12 text-green-500" />
+                                <h3 className="mt-4 text-lg font-semibold">Todo al día</h3>
+                                <p className="mt-2 text-sm">No hay solicitudes de viáticos pendientes por gestionar.</p>
+                            </CardContent>
+                        </Card>
+                    )}
                 </div>
-                 <div className="relative w-full sm:hidden">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input
-                        placeholder="Buscar..."
-                        className="pl-10"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                </div>
-
-
-                <Card>
-                    <CardContent className="pt-6">
-                        {loading ? (
-                            <div className="flex justify-center items-center h-48">
-                                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                            </div>
-                        ) : (
-                           <div className="overflow-x-auto border rounded-lg">
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow>
-                                            <TableHead>Municipio</TableHead>
-                                            <TableHead>Sección</TableHead>
-                                            {cities.map(city => <TableHead key={city} className="capitalize text-center">{city.replace('elcarmendebolivar', 'El Carmen')}</TableHead>)}
-                                            <TableHead className="text-right">Acciones</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {filteredRates.length > 0 ? filteredRates.map(rate => (
-                                            <TableRow key={rate.id}>
-                                                <TableCell className="font-medium">{rate.municipio}</TableCell>
-                                                <TableCell>{rate.section}</TableCell>
-                                                {cities.map(city => (
-                                                    <TableCell key={`${rate.id}-${city}`} className="text-center">
-                                                        {formatCurrency((rate[city as keyof ViaticoRate] as number[] | undefined)?.[2]) || 'N/A'}
-                                                    </TableCell>
-                                                ))}
-                                                <TableCell className="text-right">
-                                                    <DropdownMenu>
-                                                        <DropdownMenuTrigger asChild>
-                                                            <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
-                                                        </DropdownMenuTrigger>
-                                                        <DropdownMenuContent>
-                                                            <DropdownMenuItem onClick={() => handleOpenForm(rate)}>
-                                                                <Edit className="mr-2 h-4 w-4" /> Editar
-                                                            </DropdownMenuItem>
-                                                            <DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10" onClick={() => setRateToDelete(rate)}>
-                                                                <Trash2 className="mr-2 h-4 w-4" /> Eliminar
-                                                            </DropdownMenuItem>
-                                                        </DropdownMenuContent>
-                                                    </DropdownMenu>
-                                                </TableCell>
-                                            </TableRow>
-                                        )) : (
-                                            <TableRow>
-                                                <TableCell colSpan={cities.length + 3} className="text-center h-24">No se encontraron tarifas.</TableCell>
-                                            </TableRow>
-                                        )}
-                                    </TableBody>
-                                </Table>
-                           </div>
-                        )}
-                    </CardContent>
-                     <CardFooter>
-                        <div className="text-xs text-muted-foreground">
-                            Mostrando <strong>{filteredRates.length}</strong> de <strong>{viaticos.length}</strong> tarifas.
-                        </div>
-                    </CardFooter>
-                </Card>
-                
-                <AlertDialog open={!!rateToDelete} onOpenChange={(open) => !open && setRateToDelete(null)}>
-                    <AlertDialogContent>
-                        <AlertDialogHeader>
-                            <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                                Esta acción eliminará permanentemente la tarifa para <strong>{rateToDelete?.municipio}</strong>.
-                            </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                            <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">
-                                Confirmar Eliminación
-                            </AlertDialogAction>
-                        </AlertDialogFooter>
-                    </AlertDialogContent>
-                </AlertDialog>
             </div>
-        </TooltipProvider>
+        </div>
     );
 }
