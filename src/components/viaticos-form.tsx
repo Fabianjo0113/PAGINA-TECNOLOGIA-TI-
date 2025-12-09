@@ -87,7 +87,7 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
     };
 
     return (
-        <div className="border rounded-lg relative bg-background">
+         <div className="border rounded-lg relative bg-background">
             <div className="p-4 border-b flex justify-between items-center">
                 <h4 className="font-semibold">Tramo #{index + 1}: {itemData.origen || '...'} a {itemData.destino || '...'}</h4>
                 <div className="flex items-center gap-2">
@@ -282,7 +282,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
       return uniqueMunicipios.map((m) => ({ label: m, value: m }));
   }, [allViaticosData]);
 
-  useEffect(() => {
+ useEffect(() => {
     async function loadInitialData() {
         setIsDataLoading(true);
         try {
@@ -297,13 +297,6 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                     if (user) {
                         const profile = await getUserProfile(user.uid);
                         if (profile) {
-                            const effectiveOrigin = profile.location?.toUpperCase() || '';
-                            const initialItems = [{
-                                ...defaultFormValues.items[0],
-                                origen: effectiveOrigin,
-                                destino: municipioDestino?.toUpperCase() || ''
-                            }];
-
                             form.reset({
                                 ...defaultFormValues,
                                 nombreTrabajador: profile.displayName || '',
@@ -315,21 +308,26 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                                 cargoSuperior: profile.cargoSuperior || '',
                                 ciudadMunicipio: profile.location?.toUpperCase() || '',
                                 firmaSolicitanteNombre: profile.displayName || '',
-                                items: initialItems
+                                items: [{ 
+                                    ...defaultFormValues.items[0], 
+                                    origen: profile.location?.toUpperCase() || '',
+                                    destino: municipioDestino?.toUpperCase() || ''
+                                }],
                             });
                         }
                     }
+                    setIsDataLoading(false);
                 });
                 return () => unsubscribe();
             }
         } catch (error) {
             toast({ title: "Error", description: "No se pudieron cargar los datos iniciales.", variant: "destructive" });
         } finally {
-            setIsDataLoading(false);
+            if (!initialData) setIsDataLoading(false);
         }
     }
     loadInitialData();
-  }, [initialData, form, municipioDestino, toast]);
+}, [initialData, form, municipioDestino, toast]);
   
   const regionOptions = useMemo(() => regions.filter(r => r.slug !== 'general').flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ value: sub.name.toUpperCase(), label: sub.name })) : [{ value: region.name.toUpperCase(), label: region.name }]), []);
   const superiorOptions = useMemo(() => plantaPersonal.map(p => ({ value: `${p.nombres || ''} ${p.apellidos || ''}`.trim(), label: `${p.nombres || ''} ${p.apellidos || ''}`.trim() })), [plantaPersonal]);
