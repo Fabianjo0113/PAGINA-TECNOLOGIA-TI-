@@ -34,7 +34,7 @@ import { Combobox } from './ui/combobox';
 import { viaticoDescriptionOptions, getViaticoRates, alimentacionData } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Progress } from './ui/progress';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger, AlertDialogFooter } from "./ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogFooter as FormAlertDialogFooter } from "./ui/alert-dialog";
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -86,7 +86,7 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
     };
     
      return (
-        <Card className="relative bg-background">
+         <Card className="relative bg-background">
             <CardHeader className="p-4 border-b flex flex-row justify-between items-center">
                 <CardTitle className="text-base">Tramo #{index + 1}: {itemData.origen || '...'} a {itemData.destino || '...'}</CardTitle>
                 <div className="flex items-center gap-2">
@@ -221,9 +221,9 @@ interface ViaticosFormProps {
     initialData?: Partial<ViaticosData>;
     onSuccess?: () => void;
     readOnly?: boolean;
-    ambito: 'regional' | 'interregional';
-    aplicaHotel: boolean;
-    aplicaAlimentacion: boolean;
+    ambito?: 'regional' | 'interregional' | null;
+    aplicaHotel?: boolean;
+    aplicaAlimentacion?: boolean;
     municipioDestino?: string | null;
     plantaPersonal: (PlantaPersonalData & { id: string })[];
     allViaticosData: any[];
@@ -251,34 +251,34 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     
     const ciudadMunicipioBase = watch('ciudadMunicipio');
     
-    useEffect(() => {
+     useEffect(() => {
         async function loadInitialData() {
-            setStep(0); // Reset to first step on data change
+            setStep(0);
             let initialValues = { ...defaultFormValues };
-            if (initialData) {
-                initialValues = { ...initialValues, ...initialData };
-            } else {
-                const user = auth.currentUser;
-                if (user) {
-                    const profile = await getUserProfile(user.uid);
-                    if (profile) {
-                        initialValues = {
-                            ...initialValues,
-                            nombreTrabajador: profile.displayName || '',
-                            documentoIdentidad: profile.documentoIdentidad || '',
-                            cargo: profile.cargo || '',
-                            dependencia: profile.dependencia || '',
-                            regional: profile.regional?.toUpperCase() || '',
-                            nombreSuperior: profile.nombreSuperior || '',
-                            cargoSuperior: profile.cargoSuperior || '',
-                            ciudadMunicipio: profile.location?.toUpperCase() || '',
-                            firmaSolicitanteNombre: profile.displayName || '',
-                        };
-                    }
+
+            const user = auth.currentUser;
+            if (user) {
+                const profile = await getUserProfile(user.uid);
+                if (profile) {
+                    initialValues = {
+                        ...initialValues,
+                        nombreTrabajador: profile.displayName || '',
+                        documentoIdentidad: profile.documentoIdentidad || '',
+                        cargo: profile.cargo || '',
+                        dependencia: profile.dependencia || '',
+                        regional: profile.regional?.toUpperCase() || '',
+                        nombreSuperior: profile.nombreSuperior || '',
+                        cargoSuperior: profile.cargoSuperior || '',
+                        ciudadMunicipio: profile.location?.toUpperCase() || '',
+                        firmaSolicitanteNombre: profile.displayName || '',
+                    };
                 }
             }
+            
+            if (initialData) {
+                 initialValues = { ...initialValues, ...initialData };
+            }
 
-            // Ensure items array exists and has at least one item
             if (!initialValues.items || initialValues.items.length === 0) {
                  initialValues.items = [{
                     ...defaultFormValues.items[0],
@@ -286,15 +286,22 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                     destino: municipioDestino?.toUpperCase() || '',
                 }];
             } else {
-                // If items exist, still update the origin of the first one
-                initialValues.items[0].origen = initialValues.ciudadMunicipio || '';
-                initialValues.items[0].destino = municipioDestino?.toUpperCase() || initialValues.items[0].destino || '';
+                 initialValues.items[0].origen = initialValues.ciudadMunicipio || initialValues.items[0].origen || '';
+                 initialValues.items[0].destino = municipioDestino?.toUpperCase() || initialValues.items[0].destino || '';
             }
 
             reset(initialValues);
         }
         loadInitialData();
     }, [initialData, reset, municipioDestino]);
+
+     useEffect(() => {
+        const watchedCity = watch('ciudadMunicipio');
+        const firstItemOrigin = getValues('items.0.origen');
+        if (watchedCity && watchedCity !== firstItemOrigin) {
+            setValue('items.0.origen', watchedCity);
+        }
+     }, [watch, setValue, getValues]);
   
   const nextStep = async () => {
     const fieldsToValidate = stepsFields[step];
@@ -358,37 +365,39 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
   
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => { if (event.key === 'Enter') { event.preventDefault(); handleSearchByCedula(); } };
   
-  const handleCalculateTotals = useCallback(() => {
-      const currentItems = getValues('items');
-      if (!currentItems || currentItems.length === 0) return;
+ const handleCalculateTotals = useCallback(() => {
+    const currentItems = getValues('items');
+    if (!currentItems || currentItems.length === 0) return;
+    const numTramos = currentItems.length;
 
-      const updatedItems = currentItems.map(item => {
-          let newItem = { ...item };
-          const startDate = item.fechaSalida ? new Date(item.fechaSalida) : null;
-          const endDate = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
-          const nights = (startDate && endDate && isValid(startDate) && isValid(endDate)) ? differenceInCalendarDays(endDate, startDate) : 0;
-          const days = nights >= 0 ? nights + 1 : 0;
-          const rates = getViaticoRates(item.origen || '', item.destino || '');
+    const updatedItems = currentItems.map(item => {
+        let newItem = { ...item };
+        const startDate = item.fechaSalida ? new Date(item.fechaSalida) : null;
+        const endDate = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
+        const nights = (startDate && endDate && isValid(startDate) && isValid(endDate)) ? differenceInCalendarDays(endDate, startDate) : 0;
+        const days = nights >= 0 ? nights + 1 : 0;
+        const rates = getViaticoRates(item.origen || '', item.destino || '');
+        
+        const transportCost = rates && rates[2] !== undefined ? rates[2] : 0;
+        newItem.transporteIntermunicipal = numTramos > 0 ? transportCost / numTramos : transportCost;
 
-          newItem.transporteIntermunicipal = rates ? (rates[2] || 0) : 0;
-
-          if (ambito === 'interregional') {
-              newItem.viaticoPernoctado = (aplicaHotel && nights > 0) ? 100000 * nights : 0;
-              newItem.alimentacion = aplicaAlimentacion ? 30000 * days : 0;
-              const urbanRateEntry = alimentacionData.find(d => d.ciudad.toUpperCase() === (item.destino || '').toUpperCase());
-              newItem.transporteUrbano = urbanRateEntry?.valorDiario || 10000;
-              newItem.viaticosSinPernotar = 0;
-          } else { // 'regional'
-              newItem.viaticoPernoctado = 0;
-              newItem.alimentacion = 0;
-              newItem.transporteUrbano = 0;
-              newItem.viaticosSinPernotar = rates ? rates[1] || 0 : 0;
-          }
-          return newItem;
-      });
-      setValue('items', updatedItems, { shouldDirty: true });
-      toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
-  }, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion, ambito, allViaticosData]);
+        if (ambito === 'interregional') {
+            newItem.viaticoPernoctado = (aplicaHotel && nights > 0) ? 100000 * nights : 0;
+            newItem.alimentacion = aplicaAlimentacion ? 30000 * days : 0;
+            const urbanRateEntry = alimentacionData.find(d => d.ciudad.toUpperCase() === (item.destino || '').toUpperCase());
+            newItem.transporteUrbano = urbanRateEntry?.valorDiario || 10000;
+            newItem.viaticosSinPernotar = 0;
+        } else {
+            newItem.viaticoPernoctado = 0;
+            newItem.alimentacion = 0;
+            newItem.transporteUrbano = 0;
+            newItem.viaticosSinPernotar = rates ? rates[1] || 0 : 0;
+        }
+        return newItem;
+    });
+    setValue('items', updatedItems, { shouldDirty: true });
+    toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
+}, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion, ambito, allViaticosData]);
 
 
 
@@ -430,10 +439,6 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
   return (
         <FormProvider {...form}>
             <form onSubmit={handleSubmit(handleFinalSubmit)} className="flex flex-col h-full">
-                <DialogHeader className="p-4 border-b">
-                    <DialogTitle>Nueva Solicitud de Viáticos</DialogTitle>
-                    <DialogDescription>Sigue los pasos para completar tu solicitud.</DialogDescription>
-                </DialogHeader>
                 
                 <div className="flex-grow grid grid-cols-1 md:grid-cols-4 gap-6 p-6 overflow-hidden">
                     <aside className="md:col-span-1 border-r pr-6">
@@ -498,8 +503,8 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                                 <Card>
                                     <CardHeader><CardTitle>Firmas</CardTitle></CardHeader>
                                     <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <SignatureField label="Firma Solicitante:" nameField={null} ccField={null} signatureFieldName="firmaSolicitanteFirma" isReadOnly={readOnly} initialSignature={initialData?.firmaSolicitanteFirma} isRequired={true} control={control} />
-                                        <SignatureField label="Firma de quien Autoriza:" nameField={null} ccField={null} signatureFieldName="firmaAutorizaFirma" isReadOnly={readOnly} initialSignature={initialData?.firmaAutorizaFirma} control={control} />
+                                        <SignatureField label="Firma Solicitante:" nameField={form.register('firmaSolicitanteNombre')} ccField={null} signatureFieldName="firmaSolicitanteFirma" isReadOnly={readOnly} initialSignature={initialData?.firmaSolicitanteFirma} isRequired={true} control={control} />
+                                        <SignatureField label="Firma de quien Autoriza:" nameField={form.register('firmaAutorizaNombre')} ccField={null} signatureFieldName="firmaAutorizaFirma" isReadOnly={readOnly} initialSignature={initialData?.firmaAutorizaFirma} control={control} />
                                     </CardContent>
                                 </Card>
                             )}
@@ -532,15 +537,13 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                             and remove your data from our servers.
                         </AlertDialogDescription>
                         </AlertDialogHeader>
-                        <AlertDialogFooter>
+                        <FormAlertDialogFooter>
                         <AlertDialogCancel>Cancel</AlertDialogCancel>
                         <AlertDialogAction>Continue</AlertDialogAction>
-                        </AlertDialogFooter>
+                        </FormAlertDialogFooter>
                     </AlertDialogContent>
                 </AlertDialog>
             </form>
         </FormProvider>
     );
 }
-
-    
