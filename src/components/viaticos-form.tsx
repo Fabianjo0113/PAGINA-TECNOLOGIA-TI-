@@ -34,7 +34,7 @@ import { Combobox } from './ui/combobox';
 import { viaticoDescriptionOptions, getViaticoRates, alimentacionData, transporteUrbanoData } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Progress } from './ui/progress';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "./ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogHeader, AlertDialogDescription, AlertDialogFooter } from "./ui/alert-dialog";
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -396,6 +396,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
             newItem.alimentacion = 0;
             newItem.viaticoPernoctado = 0;
             newItem.viaticosSinPernotar = rates?.[1] || 30000;
+            newItem.transporteIntermunicipal = (rates?.[2] || 0); // No dividimos, usamos el valor completo para el regreso
         } else {
             const dailyFoodRate = aplicaAlimentacion ? (alimentacionData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 30000) : 0;
             newItem.alimentacion = dailyFoodRate * (days > 0 ? days - 1 : 0);
@@ -407,13 +408,17 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
             newItem.viaticoPernoctado = pernoctadoRate * nights;
             
             newItem.viaticosSinPernotar = days === 1 ? (rates?.[1] || 0) : 0;
+            newItem.transporteIntermunicipal = rates?.[2] || 0;
         }
         
-        newItem.transporteIntermunicipal = (rates?.[2] || 0) / 2;
+        // This was the issue - the original logic for division was here. Now it's handled within the conditional.
+        // It was overwriting the logic for same-day return trips.
+        // newItem.transporteIntermunicipal = (rates?.[2] || 0) / 2;
 
         return newItem;
     });
-
+    
+    // Check for a round trip and ensure the transport cost is split correctly
     if(updatedItems.length === 2 && updatedItems[0].origen === updatedItems[1].destino && updatedItems[0].destino === updatedItems[1].origen) {
         const totalTransport = getViaticoRates(updatedItems[0].origen, updatedItems[0].destino)?.[2] || 0;
         updatedItems[0].transporteIntermunicipal = totalTransport / 2;
@@ -566,4 +571,3 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
   );
 }
-```
