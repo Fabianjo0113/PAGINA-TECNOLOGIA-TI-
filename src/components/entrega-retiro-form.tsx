@@ -13,7 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Save, Trash, Check, Pencil, X, PlusCircle, Laptop, Monitor, Printer, Scan, Cpu as CpuIcon, ArrowLeft, ArrowRight } from 'lucide-react';
+import { Save, Trash, Check, Pencil, X, PlusCircle, Laptop, Monitor, Printer, Scan, Cpu as CpuIcon, ArrowLeft, ArrowRight, Search, Loader2 } from 'lucide-react';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import { useToast } from "@/hooks/use-toast";
 import Image from 'next/image';
@@ -22,6 +22,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { SignatureField } from './signature-field';
 import { Progress } from './ui/progress';
+import { findPersonalByCedula } from '@/lib/actions';
 
 
 interface EntregaRetiroFormProps {
@@ -43,50 +44,73 @@ const DeviceDetails = ({ type, title, icon: Icon, form, readOnly }: { type: 'cpu
     </div>
 );
 
-const Step1 = ({ form, readOnly }: { form: UseFormReturn<EntregaRetiroActaData>, readOnly?: boolean }) => (
-    <Card>
-        <CardHeader>
-            <CardTitle>Paso 1: Información General</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-                <FormField control={form.control} name="noCasoZonatic" render={({ field }) => (
-                    <FormItem><FormLabel>No. Caso Zonatic</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                )} />
-                <FormField control={form.control} name="fecha" render={({ field }) => (
-                    <FormItem><FormLabel>Fecha</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input type="date" {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                )} />
-                <FormField control={form.control} name="ubicacion" render={({ field }) => (
-                    <FormItem><FormLabel>Ubicación</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                )} />
-                <FormField control={form.control} name="tipoActa" render={({ field }) => (
-                    <FormItem><FormLabel>Tipo de Acta</FormLabel>
-                        {readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> :
-                        <FormControl><RadioGroup onValueChange={field.onChange} value={field.value || ''} className="flex items-center space-x-2 pt-2">
-                            <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="ENTREGA" /></FormControl><FormLabel className="font-normal">Entrega</FormLabel></FormItem>
-                            <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="RETIRO" /></FormControl><FormLabel className="font-normal">Retiro</FormLabel></FormItem>
-                        </RadioGroup></FormControl>}
-                    <FormMessage /></FormItem>
-                )} />
-                <FormField control={form.control} name="nombreUsuario" render={({ field }) => (
-                    <FormItem className="md:col-span-2"><FormLabel>Nombre del usuario</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                )} />
-                <FormField control={form.control} name="cedulaUsuario" render={({ field }) => (
-                    <FormItem className="md:col-span-2"><FormLabel>C.C del Usuario</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                )} />
-                <FormField control={form.control} name="idUsuarioRed" render={({ field }) => (
-                    <FormItem className="md:col-span-2"><FormLabel>ID Usuario en Red</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                )} />
-                <FormField control={form.control} name="nombreEquipo" render={({ field }) => (
-                    <FormItem className="md:col-span-2"><FormLabel>Nombre del Equipo</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                )} />
-                <FormField control={form.control} name="responsable" render={({ field }) => (
-                    <FormItem className="md:col-span-4"><FormLabel>Responsable del Equipo</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                )} />
-            </div>
-        </CardContent>
-    </Card>
-);
+const Step1 = ({ form, readOnly, onSearch, isSearching }: { form: UseFormReturn<EntregaRetiroActaData>, readOnly?: boolean, onSearch: () => void, isSearching: boolean }) => {
+    
+    const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          onSearch();
+        }
+    };
+    
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>Paso 1: Información General</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                    <FormField control={form.control} name="noCasoZonatic" render={({ field }) => (
+                        <FormItem><FormLabel>No. Caso Zonatic</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="fecha" render={({ field }) => (
+                        <FormItem><FormLabel>Fecha</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input type="date" {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="ubicacion" render={({ field }) => (
+                        <FormItem><FormLabel>Ubicación</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="tipoActa" render={({ field }) => (
+                        <FormItem><FormLabel>Tipo de Acta</FormLabel>
+                            {readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> :
+                            <FormControl><RadioGroup onValueChange={field.onChange} value={field.value || ''} className="flex items-center space-x-2 pt-2">
+                                <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="ENTREGA" /></FormControl><FormLabel className="font-normal">Entrega</FormLabel></FormItem>
+                                <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="RETIRO" /></FormControl><FormLabel className="font-normal">Retiro</FormLabel></FormItem>
+                            </RadioGroup></FormControl>}
+                        <FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="cedulaUsuario" render={({ field }) => (
+                       <FormItem className="md:col-span-2">
+                           <FormLabel>C.C del Usuario</FormLabel>
+                           <div className="flex items-center gap-2">
+                                {readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : (
+                                    <>
+                                        <FormControl><Input {...field} value={field.value || ''} onKeyDown={handleKeyDown} /></FormControl>
+                                        <Button type="button" variant="outline" size="icon" onClick={onSearch} disabled={isSearching}>
+                                            {isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+                                        </Button>
+                                    </>
+                                )}
+                           </div>
+                           <FormMessage />
+                       </FormItem>
+                    )} />
+                    <FormField control={form.control} name="nombreUsuario" render={({ field }) => (
+                        <FormItem className="md:col-span-2"><FormLabel>Nombre del usuario</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="idUsuarioRed" render={({ field }) => (
+                        <FormItem className="md:col-span-2"><FormLabel>ID Usuario en Red</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="nombreEquipo" render={({ field }) => (
+                        <FormItem className="md:col-span-2"><FormLabel>Nombre del Equipo</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="responsable" render={({ field }) => (
+                        <FormItem className="md:col-span-4"><FormLabel>Responsable del Equipo</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
+                    )} />
+                </div>
+            </CardContent>
+        </Card>
+    );
+};
 
 const Step2 = ({ form, readOnly }: { form: UseFormReturn<EntregaRetiroActaData>, readOnly?: boolean }) => (
     <Card>
@@ -156,78 +180,99 @@ const Step4 = ({ form, readOnly, initialData }: { form: UseFormReturn<EntregaRet
 
 
 export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isLoading = false, isEditing = false }: EntregaRetiroFormProps) {
-  const [step, setStep] = useState(0);
+    const [step, setStep] = useState(0);
+    const { toast } = useToast();
+    const [isSearching, setIsSearching] = useState(false);
 
-  const form = useForm<EntregaRetiroActaData>({
-    resolver: zodResolver(EntregaRetiroActaDataSchema),
-    defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
-  });
+    const form = useForm<EntregaRetiroActaData>({
+        resolver: zodResolver(EntregaRetiroActaDataSchema),
+        defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
+    });
 
-  const { trigger, handleSubmit } = form;
+    const { trigger, handleSubmit, getValues, setValue } = form;
   
-  const stepsFields: (keyof EntregaRetiroActaData)[][] = [
-    ['noCasoZonatic', 'fecha', 'ubicacion', 'tipoActa', 'nombreUsuario', 'cedulaUsuario', 'idUsuarioRed', 'nombreEquipo', 'responsable'],
-    [],
-    [],
-    ['entregadoPorNombre', 'recibidoPorNombre', 'entregadoPorFirma', 'recibidoPorFirma']
-  ];
-
-  const nextStep = async () => {
-    const fieldsToValidate = stepsFields[step];
-    if (fieldsToValidate.length > 0) {
-        const isValid = await trigger(fieldsToValidate as any, { shouldFocus: true });
-        if (isValid) {
+    const stepsFields: (keyof EntregaRetiroActaData)[][] = [
+      ['noCasoZonatic', 'fecha', 'ubicacion', 'tipoActa', 'nombreUsuario', 'cedulaUsuario', 'idUsuarioRed', 'nombreEquipo', 'responsable'],
+      [],
+      [],
+      ['entregadoPorNombre', 'recibidoPorNombre', 'entregadoPorFirma', 'recibidoPorFirma']
+    ];
+  
+    const nextStep = async () => {
+        const fieldsToValidate = stepsFields[step];
+        if (fieldsToValidate.length > 0) {
+            const isValid = await trigger(fieldsToValidate as any, { shouldFocus: true });
+            if (isValid) {
+                setStep(prev => Math.min(prev + 1, 3));
+            }
+        } else {
             setStep(prev => Math.min(prev + 1, 3));
         }
-    } else {
-        setStep(prev => Math.min(prev + 1, 3));
-    }
-  };
-  const prevStep = () => setStep(prev => Math.max(prev - 1, 0));
+    };
+    const prevStep = () => setStep(prev => Math.max(prev - 1, 0));
 
-  useEffect(() => {
-    form.reset(initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues);
-  }, [initialData, form]);
-
-  const handleFormSubmit = async (data: EntregaRetiroActaData) => {
-    if (readOnly || !onSubmit) return;
-    await onSubmit(data);
-  };
+    const handleSearch = async () => {
+      const cedula = getValues("cedulaUsuario");
+      if (!cedula) {
+        toast({ title: "Error", description: "Por favor ingrese un documento de identidad.", variant: "destructive" });
+        return;
+      }
+      setIsSearching(true);
+      const result = await findPersonalByCedula(cedula);
+      setIsSearching(false);
+      if (result) {
+        setValue("nombreUsuario", `${result.nombres || ''} ${result.apellidos || ''}`.trim());
+        setValue("responsable", `${result.nombres || ''} ${result.apellidos || ''}`.trim());
+        setValue("ubicacion", result.nombre_centro_costo || "");
+        toast({ title: "Éxito", description: "Datos del usuario cargados." });
+      } else {
+        toast({ title: "No encontrado", description: "No se encontró ningún usuario con ese documento.", variant: "destructive" });
+      }
+    };
   
-  return (
-    <div className="h-full flex flex-col">
-        <Form {...form}>
-        <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4 flex-grow flex flex-col">
-            
-            <Progress value={(step + 1) / 4 * 100} className="w-full h-2" />
-
-            <div className="flex-grow overflow-auto p-1">
-                {step === 0 && <Step1 form={form} readOnly={readOnly} />}
-                {step === 1 && <Step2 form={form} readOnly={readOnly} />}
-                {step === 2 && <Step3 form={form} readOnly={readOnly} />}
-                {step === 3 && <Step4 form={form} readOnly={readOnly} initialData={initialData} />}
-            </div>
-
-            <div className="flex justify-between mt-6">
-                <Button type="button" variant="outline" onClick={prevStep} disabled={step === 0}>
-                    <ArrowLeft className="mr-2 h-4 w-4"/> Anterior
-                </Button>
+    useEffect(() => {
+      form.reset(initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues);
+    }, [initialData, form]);
+  
+    const handleFormSubmit = async (data: EntregaRetiroActaData) => {
+      if (readOnly || !onSubmit) return;
+      await onSubmit(data);
+    };
+  
+    return (
+        <div className="h-full flex flex-col">
+            <Form {...form}>
+            <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4 flex-grow flex flex-col">
                 
-                {step < 3 ? (
-                    <Button type="button" onClick={nextStep}>
-                        Siguiente <ArrowRight className="ml-2 h-4 w-4"/>
+                <Progress value={(step + 1) / 4 * 100} className="w-full h-2" />
+    
+                <div className="flex-grow overflow-auto p-1">
+                    {step === 0 && <Step1 form={form} readOnly={readOnly} onSearch={handleSearch} isSearching={isSearching} />}
+                    {step === 1 && <Step2 form={form} readOnly={readOnly} />}
+                    {step === 2 && <Step3 form={form} readOnly={readOnly} />}
+                    {step === 3 && <Step4 form={form} readOnly={readOnly} initialData={initialData} />}
+                </div>
+    
+                <div className="flex justify-between mt-6">
+                    <Button type="button" variant="outline" onClick={prevStep} disabled={step === 0}>
+                        <ArrowLeft className="mr-2 h-4 w-4"/> Anterior
                     </Button>
-                ) : (
-                    !readOnly && onSubmit && (
-                        <Button size="lg" type="submit" disabled={isLoading}>
-                            <Save className="mr-2 h-4 w-4" />
-                            {isLoading ? (isEditing ? 'Actualizando...' : 'Guardando...') : (isEditing ? 'Actualizar Acta' : 'Guardar Acta')}
+                    
+                    {step < 3 ? (
+                        <Button type="button" onClick={nextStep}>
+                            Siguiente <ArrowRight className="ml-2 h-4 w-4"/>
                         </Button>
-                    )
-                )}
-            </div>
-        </form>
-        </Form>
-    </div>
-  );
+                    ) : (
+                        !readOnly && onSubmit && (
+                            <Button size="lg" type="submit" disabled={isLoading}>
+                                <Save className="mr-2 h-4 w-4" />
+                                {isLoading ? (isEditing ? 'Actualizando...' : 'Guardando...') : (isEditing ? 'Actualizar Acta' : 'Guardar Acta')}
+                            </Button>
+                        )
+                    )}
+                </div>
+            </form>
+            </Form>
+        </div>
+    );
 }
