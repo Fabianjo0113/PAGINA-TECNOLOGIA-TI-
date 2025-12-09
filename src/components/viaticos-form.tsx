@@ -34,7 +34,7 @@ import { Combobox } from './ui/combobox';
 import { viaticoDescriptionOptions, getViaticoRates, alimentacionData } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Progress } from './ui/progress';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "./ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger, AlertDialogFooter } from "./ui/alert-dialog";
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -367,13 +367,17 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     const homeBase = getValues('ciudadMunicipio')?.toUpperCase();
     if (!currentItems || currentItems.length === 0) return;
 
-    const totalTransportCost = currentItems.reduce((total, item) => {
+    const totalLegs = currentItems.length;
+    let totalTransportCost = 0;
+    
+    // Sum transport for all legs first
+    currentItems.forEach(item => {
         const rates = getViaticoRates(item.origen || '', item.destino || '');
-        return total + (rates?.[2] ?? 0);
-    }, 0);
+        totalTransportCost += rates?.[2] ?? 0;
+    });
 
-    const transportCostPerLeg = currentItems.length > 0 ? totalTransportCost / currentItems.length : 0;
-
+    const transportCostPerLeg = totalLegs > 0 ? totalTransportCost / totalLegs : 0;
+    
     const firstDay = currentItems[0]?.fechaSalida ? new Date(currentItems[0].fechaSalida) : null;
     const lastDay = currentItems[currentItems.length - 1]?.fechaRetorno ? new Date(currentItems[currentItems.length - 1].fechaRetorno) : null;
 
@@ -556,4 +560,3 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
   );
 }
-
