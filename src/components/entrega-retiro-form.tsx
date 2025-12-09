@@ -163,11 +163,11 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
     defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
   });
 
-  const { trigger } = form;
+  const { trigger, handleSubmit } = form;
   
   const stepsFields: (keyof EntregaRetiroActaData)[][] = [
     ['noCasoZonatic', 'fecha', 'ubicacion', 'tipoActa', 'nombreUsuario', 'cedulaUsuario', 'idUsuarioRed', 'nombreEquipo', 'responsable'],
-    [], // Step 2 has nested fields, might need more granular validation if issues persist
+    [],
     [],
     ['entregadoPorNombre', 'recibidoPorNombre', 'entregadoPorFirma', 'recibidoPorFirma']
   ];
@@ -189,15 +189,15 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
     form.reset(initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues);
   }, [initialData, form]);
 
-  const handleFormSubmit = async (formDataFromHook: EntregaRetiroActaData) => {
+  const handleFormSubmit = async (data: EntregaRetiroActaData) => {
     if (readOnly || !onSubmit) return;
-    await onSubmit(formDataFromHook);
+    await onSubmit(data);
   };
   
   return (
     <div className="h-full flex flex-col">
         <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-4 flex-grow flex flex-col">
+        <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4 flex-grow flex flex-col">
             
             <Progress value={(step + 1) / 4 * 100} className="w-full h-2" />
 
@@ -231,4 +231,3 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
     </div>
   );
 }
-
