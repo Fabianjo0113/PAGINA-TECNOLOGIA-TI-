@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -393,8 +394,10 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
 
         const hubCity = item.destino?.toUpperCase() || '';
         const isHubDestination = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(hubCity);
+        
         const dailyFoodRate = aplicaAlimentacion ? (alimentacionData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 30000) : 0;
         const dailyUrbanTransportRate = (transporteUrbanoData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 10000);
+        
         const pernoctadoRate = aplicaHotel ? (rates?.[0] || 100000) : 0;
 
         if (isLastLeg && isReturnToOrigin && isSameDayTrip) {
