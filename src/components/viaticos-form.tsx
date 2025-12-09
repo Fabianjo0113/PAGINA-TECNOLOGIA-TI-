@@ -387,14 +387,13 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         }
         const nights = days > 0 ? days -1 : 0;
         
-        const transportCost = rates?.[2] || 0;
-        newItem.transporteIntermunicipal = transportCost / 2;
+        newItem.transporteIntermunicipal = (rates?.[2] || 0) / 2;
 
-        const dailyFoodRate = alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 30000;
-        newItem.alimentacion = aplicaAlimentacion && nights > 0 ? dailyFoodRate * nights : 0;
+        const dailyFoodRate = alimentacionData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 30000;
+        newItem.alimentacion = aplicaAlimentacion ? dailyFoodRate * (nights || 1) : 0;
 
-        const dailyUrbanTransportRate = transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 10000;
-        newItem.transporteUrbano = aplicaHotel && nights > 0 ? dailyUrbanTransportRate * nights : 0;
+        const dailyUrbanTransportRate = transporteUrbanoData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 10000;
+        newItem.transporteUrbano = aplicaHotel ? dailyUrbanTransportRate * (nights || 1) : 0;
         
         const pernoctadoRate = rates?.[0] || 100000;
         newItem.viaticoPernoctado = aplicaHotel && nights > 0 ? pernoctadoRate * nights : 0;
@@ -404,7 +403,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         return newItem;
     });
     
-    // Distribute total transport cost between first two segments if it's a round trip
+    // Distribute total transport cost if it's a round trip
     if(updatedItems.length === 2 && updatedItems[0].origen === updatedItems[1].destino && updatedItems[0].destino === updatedItems[1].origen) {
         const totalTransport = getViaticoRates(updatedItems[0].origen, updatedItems[0].destino)?.[2] || 0;
         updatedItems[0].transporteIntermunicipal = totalTransport / 2;
@@ -558,5 +557,3 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
   );
 }
-
-```
