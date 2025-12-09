@@ -35,7 +35,7 @@ import { Combobox } from './ui/combobox';
 import { viaticoDescriptionOptions, getViaticoRates, alimentacionData } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Progress } from './ui/progress';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "./ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger, AlertDialogFooter } from "./ui/alert-dialog";
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -369,53 +369,57 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     
     if (!currentItems || currentItems.length === 0) return;
 
-    const firstDay = currentItems[0]?.fechaSalida ? new Date(currentItems[0].fechaSalida) : null;
-    const lastDay = currentItems[currentItems.length - 1]?.fechaRetorno ? new Date(currentItems[currentItems.length - 1].fechaRetorno) : null;
-    
     let totalDays = 0;
     let totalNights = 0;
-
-    if (firstDay && lastDay && isValid(firstDay) && isValid(lastDay) && lastDay >= firstDay) {
-        totalDays = differenceInCalendarDays(lastDay, firstDay) + 1;
-        totalNights = differenceInCalendarDays(lastDay, firstDay);
-    }
+    
+    currentItems.forEach(item => {
+        const start = item.fechaSalida ? new Date(item.fechaSalida) : null;
+        const end = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
+        if (start && end && isValid(start) && isValid(end) && end >= start) {
+            const nights = differenceInCalendarDays(end, start);
+            totalNights += nights;
+            totalDays += nights + 1;
+        }
+    });
 
     const updatedItems = currentItems.map((item, index) => {
         const newItem = { ...item, transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernotar: 0, alimentacion: 0 };
         const rates = getViaticoRates(item.origen || '', item.destino || '');
 
-        if (rates) {
-            newItem.transporteIntermunicipal = rates[2] || 0;
+        const numberOfSegments = currentItems.length;
+        
+        // Calculate transport cost per segment
+        if (rates && rates[2] !== undefined) {
+            newItem.transporteIntermunicipal = numberOfSegments > 1 ? (rates[2] / 2) : rates[2];
         }
 
         const isGoingToHub = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(item.destino?.toUpperCase() || '');
         if (isGoingToHub) {
             newItem.transporteUrbano = alimentacionData.find(d => d.ciudad === item.destino?.toUpperCase())?.valorDiario || 10000;
         }
-
-        const isReturnHome = item.destino?.toUpperCase() === homeBase;
-        if (isReturnHome && index === currentItems.length - 1) {
-            newItem.viaticosSinPernotar = 110000;
-        }
         
+        // Return viatic on the last segment if returning to home base
+        if (item.destino?.toUpperCase() === homeBase && index === currentItems.length - 1) {
+            newItem.viaticosSinPernotar = 30000;
+        }
+
         return newItem;
     });
 
-    if (totalNights > 0 && aplicaHotel) {
-        const mainTrip = updatedItems.length > 1 ? updatedItems[1] : updatedItems[0];
-        if(mainTrip){
-            const rates = getViaticoRates(mainTrip.origen || '', mainTrip.destino || '');
-            mainTrip.viaticoPernoctado = (rates?.[0] || 100000) * totalNights;
-        }
+    if (totalNights > 0 && aplicaHotel && updatedItems.length > 1) {
+      const mainTrip = updatedItems[1]; // Apply to the second leg
+      if(mainTrip) {
+          const rates = getViaticoRates(mainTrip.origen || '', mainTrip.destino || '');
+          mainTrip.viaticoPernoctado = (rates?.[0] || 100000) * totalNights;
+      }
     }
     
-    if (aplicaAlimentacion) {
-        updatedItems[0].alimentacion = (alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 20000);
-        if (updatedItems.length > 1) {
-            updatedItems[1].alimentacion = (totalDays > 2 ? (totalDays - 2) * 30000 : 0) + 20000;
+    if (aplicaAlimentacion && updatedItems.length > 0) {
+        updatedItems[0].alimentacion = alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 20000;
+        if (updatedItems.length > 1 && totalDays > 2) {
+             updatedItems[1].alimentacion = (totalDays - 2) * 30000;
         }
     }
-
 
     setValue('items', updatedItems, { shouldDirty: true });
     toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
@@ -564,3 +568,4 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
   );
 }
+
