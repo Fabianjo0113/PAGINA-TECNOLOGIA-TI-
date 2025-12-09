@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -33,7 +34,7 @@ import { Combobox } from './ui/combobox';
 import { viaticoDescriptionOptions, getViaticoRates, alimentacionData } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Progress } from './ui/progress';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "./ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger, AlertDialogFooter } from "./ui/alert-dialog";
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -378,10 +379,8 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     }
     
     // --- 2. Calculate total transport cost ---
-    // This assumes the main route is the first leg of the trip
     const mainRouteRates = getViaticoRates(currentItems[0].origen || '', currentItems[0].destino || '');
     const totalTransportCost = mainRouteRates?.[2] ?? 0;
-    const transportCostPerLeg = currentItems.length > 0 ? totalTransportCost / currentItems.length : 0;
     
     // --- 3. Calculate total food allowance ---
     const alimentacionTotal = (aplicaAlimentacion && totalDays > 1) ? (totalDays - 1) * (alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 30000) : 0;
@@ -392,9 +391,9 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         const rates = getViaticoRates(item.origen || '', item.destino || '');
         const isReturnHome = item.destino?.toUpperCase() === homeBase;
 
-        // Assign distributed transport cost
-        newItem.transporteIntermunicipal = transportCostPerLeg;
-
+        // Assign transport cost only to the first leg
+        newItem.transporteIntermunicipal = index === 0 ? totalTransportCost : 0;
+        
         // Urban transport cost
         newItem.transporteUrbano = (ambito === 'interregional' ? (alimentacionData.find(d => d.ciudad.toUpperCase() === (item.destino || '').toUpperCase())?.valorDiario || 10000) : 0);
 
@@ -402,7 +401,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         newItem.viaticoPernoctado = 0;
         newItem.viaticosSinPernotar = 0;
 
-        if (isReturnHome) {
+        if (isReturnHome && index === currentItems.length -1) {
             newItem.viaticosSinPernotar = 30000;
         } else {
              if (ambito === 'regional') {
