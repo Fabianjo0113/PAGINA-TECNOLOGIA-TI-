@@ -34,7 +34,7 @@ import { Combobox } from './ui/combobox';
 import { viaticoDescriptionOptions, getViaticoRates, alimentacionData } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Progress } from './ui/progress';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger, AlertDialogFooter } from "./ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "./ui/alert-dialog";
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -367,49 +367,61 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     const homeBase = getValues('ciudadMunicipio')?.toUpperCase();
     if (!currentItems || currentItems.length === 0) return;
 
-    const totalLegs = currentItems.length;
-    let totalTransportCost = 0;
-    
-    // Sum transport for all legs first
-    currentItems.forEach(item => {
-        const rates = getViaticoRates(item.origen || '', item.destino || '');
-        totalTransportCost += rates?.[2] ?? 0;
-    });
-
-    const transportCostPerLeg = totalLegs > 0 ? totalTransportCost / totalLegs : 0;
-    
+    // --- 1. Calculate trip duration ---
     const firstDay = currentItems[0]?.fechaSalida ? new Date(currentItems[0].fechaSalida) : null;
     const lastDay = currentItems[currentItems.length - 1]?.fechaRetorno ? new Date(currentItems[currentItems.length - 1].fechaRetorno) : null;
-
+    
     let totalDays = 0;
     let totalNights = 0;
-
     if (firstDay && lastDay && isValid(firstDay) && isValid(lastDay) && lastDay >= firstDay) {
         totalDays = differenceInCalendarDays(lastDay, firstDay) + 1;
         totalNights = differenceInCalendarDays(lastDay, firstDay);
     }
     
+    // --- 2. Calculate total transport cost ---
+    // This assumes the main route is the first leg of the trip
+    const mainRouteRates = getViaticoRates(currentItems[0].origen || '', currentItems[0].destino || '');
+    const totalTransportCost = mainRouteRates?.[2] ?? 0;
+    const transportCostPerLeg = currentItems.length > 0 ? totalTransportCost / currentItems.length : 0;
+    
+    // --- 3. Calculate total food allowance ---
     const alimentacionTotal = (aplicaAlimentacion && totalDays > 1) ? (totalDays - 1) * (alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 30000) : 0;
 
+    // --- 4. Distribute costs across items ---
     const updatedItems = currentItems.map((item, index) => {
-        let newItem = { ...item };
+        const newItem = { ...item };
         const rates = getViaticoRates(item.origen || '', item.destino || '');
         const isReturnHome = item.destino?.toUpperCase() === homeBase;
 
+        // Assign distributed transport cost
         newItem.transporteIntermunicipal = transportCostPerLeg;
-        
+
+        // Urban transport cost
         newItem.transporteUrbano = (ambito === 'interregional' ? (alimentacionData.find(d => d.ciudad.toUpperCase() === (item.destino || '').toUpperCase())?.valorDiario || 10000) : 0);
+
+        // Pernoctado y sin pernotar
+        newItem.viaticoPernoctado = 0;
+        newItem.viaticosSinPernotar = 0;
 
         if (isReturnHome) {
             newItem.viaticosSinPernotar = 30000;
-            newItem.viaticoPernoctado = 0;
         } else {
-            newItem.viaticoPernoctado = (aplicaHotel && totalNights > 0 && index === 0) ? (rates ? rates[0] || 100000 : 100000) * totalNights : 0;
-            newItem.viaticosSinPernotar = (ambito === 'regional') ? (rates ? rates[1] || 0 : 0) : 0;
+             if (ambito === 'regional') {
+                newItem.viaticosSinPernotar = rates ? rates[1] || 0 : 0;
+             }
+        }
+        
+        // Assign pernoctado and food allowance only to the first item for the total trip
+        if (index === 0) {
+            newItem.alimentacion = alimentacionTotal;
+            if (aplicaHotel && totalNights > 0) {
+                 const firstLegRates = getViaticoRates(currentItems[0].origen || '', currentItems[0].destino || '');
+                 newItem.viaticoPernoctado = (firstLegRates ? firstLegRates[0] || 100000 : 100000) * totalNights;
+            }
+        } else {
+            newItem.alimentacion = 0; // Only first leg gets food allowance for the whole trip
         }
 
-        newItem.alimentacion = (index === 0) ? alimentacionTotal : 0;
-        
         return newItem;
     });
 
@@ -560,3 +572,4 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
   );
 }
+
