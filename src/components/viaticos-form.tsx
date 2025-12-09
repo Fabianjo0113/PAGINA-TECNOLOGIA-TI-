@@ -35,7 +35,7 @@ import { Combobox } from './ui/combobox';
 import { viaticoDescriptionOptions, getViaticoRates, alimentacionData } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Progress } from './ui/progress';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger, AlertDialogFooter } from "./ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "./ui/alert-dialog";
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -365,61 +365,54 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
   
  const handleCalculateTotals = useCallback(() => {
     const currentItems = getValues('items');
-    const homeBase = getValues('ciudadMunicipio')?.toUpperCase();
-    
     if (!currentItems || currentItems.length === 0) return;
 
-    let totalDays = 0;
     let totalNights = 0;
-    
+    const allDays = new Set<string>();
+
     currentItems.forEach(item => {
         const start = item.fechaSalida ? new Date(item.fechaSalida) : null;
         const end = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
         if (start && end && isValid(start) && isValid(end) && end >= start) {
             const nights = differenceInCalendarDays(end, start);
             totalNights += nights;
-            totalDays += nights + 1;
+            for (let i = 0; i <= nights; i++) {
+                allDays.add(format(addDays(start, i), 'yyyy-MM-dd'));
+            }
         }
     });
 
     const updatedItems = currentItems.map((item, index) => {
         const newItem = { ...item, transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernotar: 0, alimentacion: 0 };
         const rates = getViaticoRates(item.origen || '', item.destino || '');
+        const isHubDestination = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(item.destino?.toUpperCase() || '');
+        const isReturnToOrigin = item.destino?.toUpperCase() === getValues('ciudadMunicipio')?.toUpperCase();
 
-        const numberOfSegments = currentItems.length;
-        
-        // Calculate transport cost per segment
         if (rates && rates[2] !== undefined) {
-            newItem.transporteIntermunicipal = numberOfSegments > 1 ? (rates[2] / 2) : rates[2];
+            newItem.transporteIntermunicipal = rates[2];
         }
 
-        const isGoingToHub = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(item.destino?.toUpperCase() || '');
-        if (isGoingToHub) {
-            newItem.transporteUrbano = alimentacionData.find(d => d.ciudad === item.destino?.toUpperCase())?.valorDiario || 10000;
+        if (index === 0) { // First leg of the trip
+            if (aplicaAlimentacion) {
+                newItem.alimentacion = alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 30000;
+            }
         }
-        
-        // Return viatic on the last segment if returning to home base
-        if (item.destino?.toUpperCase() === homeBase && index === currentItems.length - 1) {
+
+        if (index === 1) { // Second leg (contains return trip and other costs)
+            if (aplicaHotel && totalNights > 0 && rates) {
+                newItem.viaticoPernoctado = (rates[0] || 100000) * totalNights;
+            }
+            if (isHubDestination) {
+                newItem.transporteUrbano = alimentacionData.find(d => d.ciudad === item.destino?.toUpperCase())?.valorDiario || 20000;
+            }
+        }
+
+        if (isReturnToOrigin && totalNights === 0 && index === currentItems.length - 1) {
             newItem.viaticosSinPernotar = 30000;
         }
 
         return newItem;
     });
-
-    if (totalNights > 0 && aplicaHotel && updatedItems.length > 1) {
-      const mainTrip = updatedItems[1]; // Apply to the second leg
-      if(mainTrip) {
-          const rates = getViaticoRates(mainTrip.origen || '', mainTrip.destino || '');
-          mainTrip.viaticoPernoctado = (rates?.[0] || 100000) * totalNights;
-      }
-    }
-    
-    if (aplicaAlimentacion && updatedItems.length > 0) {
-        updatedItems[0].alimentacion = alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 20000;
-        if (updatedItems.length > 1 && totalDays > 2) {
-             updatedItems[1].alimentacion = (totalDays - 2) * 30000;
-        }
-    }
 
     setValue('items', updatedItems, { shouldDirty: true });
     toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
@@ -568,4 +561,3 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
   );
 }
-
