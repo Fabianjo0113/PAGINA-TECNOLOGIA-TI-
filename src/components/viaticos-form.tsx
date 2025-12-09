@@ -402,14 +402,14 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
             newItem.transporteUrbano = 0;
             newItem.viaticoPernoctado = 0;
             newItem.viaticosSinPernotar = 30000;
-            newItem.transporteIntermunicipal = (rates?.[2] || 0) / 2;
         } else {
             newItem.alimentacion = dailyFoodRate * (nights || 1);
             newItem.transporteUrbano = dailyUrbanTransportRate * (nights || 1);
             newItem.viaticoPernoctado = pernoctadoRate * nights;
             newItem.viaticosSinPernotar = isSameDayTrip ? (rates?.[1] || 0) : 0;
-            newItem.transporteIntermunicipal = rates?.[2] || 0;
         }
+        
+        newItem.transporteIntermunicipal = (rates?.[2] || 0) / 2;
 
         return newItem;
     });
@@ -521,7 +521,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                                 <Card>
                                     <CardHeader><CardTitle>Firmas</CardTitle></CardHeader>
                                     <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <SignatureField label="Firma Solicitante:" nameFieldName="firmaSolicitanteNombre" signatureFieldName="firmaSolicitanteFirma" isReadOnly={readOnly || !!initialData?.firmaSolicitanteFirma} initialSignature={initialData?.firmaSolicitanteFirma} control={control} />
+                                        <SignatureField label="Firma Solicitante:" nameFieldName="firmaSolicitanteNombre" signatureFieldName="firmaSolicitanteFirma" isReadOnly={readOnly} initialSignature={initialData?.firmaSolicitanteFirma} control={control} />
                                         <SignatureField label="Firma de quien Autoriza:" nameFieldName="firmaAutorizaNombre" signatureFieldName="firmaAutorizaFirma" isReadOnly={readOnly} initialSignature={initialData?.firmaAutorizaFirma} control={control} />
                                     </CardContent>
                                 </Card>
@@ -560,5 +560,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
   );
 }
+
+    
 
     
