@@ -45,7 +45,7 @@ export default function ViaticosSetupPage() {
 
     const municipiosOptions = React.useMemo(() => {
         if (allViaticosData.length === 0) return [];
-        const uniqueMunicipios = [...new Set(allViaticosData.map(item => item.municipio.trim()))];
+        const uniqueMunicipios = [...new Set(allViaticosData.map(item => item.municipio.trim().toUpperCase()))];
         return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
     }, [allViaticosData]);
 

@@ -16,7 +16,7 @@ import { format, differenceInCalendarDays, addDays, isValid, isSameDay } from 'd
 import { es } from 'date-fns/locale';
 import { cn, numberToWords } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
-import { getUserProfile, findUserByCedula } from '@/lib/actions';
+import { getUserProfile, findUserByCedula, saveViatico } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -86,9 +86,9 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
     };
 
     return (
-         <div className="border rounded-lg relative bg-background">
-            <div className="p-4 border-b flex justify-between items-center">
-                <h4 className="font-semibold">Tramo #{index + 1}: {itemData.origen || '...'} a {itemData.destino || '...'}</h4>
+         <Card className="relative bg-background">
+            <CardHeader className="p-4 border-b flex flex-row justify-between items-center">
+                <CardTitle className="text-base">Tramo #{index + 1}: {itemData.origen || '...'} a {itemData.destino || '...'}</CardTitle>
                 <div className="flex items-center gap-2">
                     <span className="font-semibold text-lg">{formatCurrency(rowTotal)}</span>
                      {!readOnly && (
@@ -97,8 +97,8 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
                         </Button>
                     )}
                 </div>
-            </div>
-            <div className="p-4 space-y-4">
+            </CardHeader>
+            <CardContent className="p-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
                     <div className="space-y-4">
                          <FormField
@@ -172,7 +172,7 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
                          </div>
                     </div>
                 </div>
-            </div>
+            </CardContent>
         </div>
     );
 };
@@ -218,12 +218,12 @@ const TotalDisplay = () => {
 
 interface ViaticosFormProps {
     initialData?: Partial<ViaticosData>;
-    onSuccess: () => void;
+    onSuccess?: () => void;
     readOnly?: boolean;
     ambito: 'regional' | 'interregional';
     aplicaHotel: boolean;
     aplicaAlimentacion: boolean;
-    municipioDestino?: string;
+    municipioDestino?: string | null;
     plantaPersonal: (PlantaPersonalData & { id: string })[];
     allViaticosData: any[];
 }
@@ -270,6 +270,11 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                             cargoSuperior: profile.cargoSuperior || '',
                             ciudadMunicipio: profile.location?.toUpperCase() || '',
                             firmaSolicitanteNombre: profile.displayName || '',
+                            items: [{
+                                ...defaultFormValues.items[0],
+                                origen: profile.location?.toUpperCase() || '',
+                                destino: municipioDestino?.toUpperCase() || '',
+                            }]
                         };
                         reset(initialValues);
                     }
@@ -279,19 +284,13 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         }
     }
     loadInitialData();
-  }, [initialData, reset]);
+  }, [initialData, reset, municipioDestino]);
   
   useEffect(() => {
     if (getValues('items.0.origen') === '' && ciudadMunicipioBase) {
       setValue('items.0.origen', ciudadMunicipioBase, { shouldValidate: true });
     }
   }, [ciudadMunicipioBase, getValues, setValue]);
-
-  useEffect(() => {
-      if (municipioDestino) {
-          setValue('items.0.destino', municipioDestino.toUpperCase(), { shouldValidate: true });
-      }
-  }, [municipioDestino, setValue]);
 
 
   const nextStep = async () => {
@@ -411,7 +410,6 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
           title: "Solicitud de Viático Creada",
           description: `Tu solicitud ha sido registrada con el consecutivo: ${result.consecutivoPlaceholder}.`,
         });
-        router.push('/financiera/viaticos/historial');
         if(onSuccess) onSuccess();
       } else {
         toast({
