@@ -380,7 +380,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     }
 
     let totalDays = 0;
-    if (tripStartDate && tripEndDate && tripEndDate >= tripStartDate) {
+    if (tripStartDate && tripEndDate && isValid(tripStartDate) && isValid(tripEndDate) && tripEndDate >= tripStartDate) {
         totalDays = differenceInCalendarDays(tripEndDate, tripStartDate) + 1;
     }
     const totalNights = totalDays > 0 ? totalDays - 1 : 0;
@@ -391,31 +391,22 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         const hubCity = item.destino?.toUpperCase();
         const isHubDestination = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(hubCity || '');
         
-        newItem.transporteIntermunicipal = (rates?.[2] || 0) / items.length;
+        // Transporte Intermunicipal se divide en la ida y la vuelta.
+        newItem.transporteIntermunicipal = (rates?.[2] || 0) / 2;
 
-        if (index === 0) { // First leg of the trip
-            const dailyFoodRate = alimentacionData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 30000;
-            const dailyUrbanTransportRate = transporteUrbanoData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 10000;
-            
+        const dailyFoodRate = alimentacionData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 30000;
+        const dailyUrbanTransportRate = transporteUrbanoData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 10000;
+
+        if (index === 0) { // Primer tramo (ida)
             newItem.alimentacion = aplicaAlimentacion ? dailyFoodRate * totalDays : 0;
             newItem.transporteUrbano = (totalDays > 1) ? dailyUrbanTransportRate * totalNights : 0;
-            newItem.viaticoPernoctado = 0;
+            newItem.viaticoPernoctado = aplicaHotel ? (rates?.[0] || 0) * totalNights : 0;
             newItem.viaticosSinPernotar = 0;
-
-        } else if (index === 1 && aplicaHotel) { // Second leg, apply accommodation
-            newItem.viaticoPernoctado = (rates?.[0] || 0) * totalNights;
-            newItem.alimentacion = 0;
-            newItem.transporteUrbano = 0;
-            newItem.viaticosSinPernotar = 0;
-        } else { // Subsequent legs
+        } else { // Los costos de estadía se centralizan en el primer tramo.
             newItem.alimentacion = 0;
             newItem.transporteUrbano = 0;
             newItem.viaticoPernoctado = 0;
-            newItem.viaticosSinPernotar = 0;
-        }
-        
-        if (totalDays === 1 && !aplicaHotel && index === items.length - 1) {
-            newItem.viaticosSinPernotar = rates?.[1] || 0;
+            newItem.viaticosSinPernotar = (totalDays === 1 && index === items.length - 1) ? (rates?.[1] || 0) : 0;
         }
 
         return newItem;
