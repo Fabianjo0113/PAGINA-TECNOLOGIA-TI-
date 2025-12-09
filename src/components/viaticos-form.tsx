@@ -34,7 +34,7 @@ import { Combobox } from './ui/combobox';
 import { viaticoDescriptionOptions, getViaticoRates, alimentacionData } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Progress } from './ui/progress';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger, AlertDialogFooter } from "./ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "./ui/alert-dialog";
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -311,9 +311,9 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     const isValid = fieldsToValidate.length > 0
         ? await trigger(fieldsToValidate as any, { shouldFocus: true })
         : true;
-    if (isValid) setStep((prev) => Math.min(prev + 1, 2));
+    if (isValid) setStep(prev => Math.min(prev + 1, 2));
   };
-  const prevStep = () => setStep((prev) => Math.max(prev - 1, 0));
+  const prevStep = () => setStep(prev => Math.max(prev - 1, 0));
   const goToStep = async (targetStep: number) => {
     if (targetStep > step) {
         const fieldsToValidate = stepsFields.slice(0, targetStep).flat();
@@ -330,7 +330,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
       ['firmaSolicitanteNombre', 'firmaSolicitanteFirma', 'firmaAutorizaNombre', 'firmaAutorizaFirma']
   ];
 
- const regionOptions = useMemo(() => regions.filter(r => r.slug !== 'general').flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ value: sub.name.toUpperCase(), label: sub.name })) : { value: region.name.toUpperCase(), label: region.name }), []);
+ const regionOptions = useMemo(() => regions.filter(r => r.slug !== 'general').flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ label: sub.name, value: sub.name.toUpperCase() })) : { label: region.name, value: region.name.toUpperCase() }), []);
   const superiorOptions = useMemo(() => plantaPersonal.map(p => ({ value: `${p.nombres || ''} ${p.apellidos || ''}`.trim(), label: `${p.nombres || ''} ${p.apellidos || ''}`.trim() })), [plantaPersonal]);
   const superiorSeleccionado = watch('nombreSuperior');
 
@@ -366,6 +366,12 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     const currentItems = getValues('items');
     if (!currentItems || currentItems.length === 0) return;
 
+    const firstItem = currentItems[0];
+    const transportRates = getViaticoRates(firstItem.origen || '', firstItem.destino || '');
+    const transportCost = transportRates?.[2] ?? 0;
+    
+    const costPerLeg = currentItems.length > 0 ? transportCost / currentItems.length : 0;
+    
     const totalDays = currentItems.reduce((acc, item) => {
         if (item.fechaSalida && item.fechaRetorno) {
             const start = new Date(item.fechaSalida);
@@ -376,45 +382,39 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         }
         return acc;
     }, 0);
-    
     const totalNights = totalDays > 0 ? totalDays - 1 : 0;
 
     const updatedItems = currentItems.map((item) => {
-        let newItem = { ...item };
-        const transportRates = getViaticoRates(item.origen || '', item.destino || '');
-        const transportCost = transportRates?.[2] ?? 0;
-        
-        newItem.transporteIntermunicipal = transportCost / currentItems.length;
-
-        newItem.transporteUrbano = 0;
-        newItem.viaticoPernoctado = 0;
-        newItem.viaticosSinPernotar = 0;
-        newItem.alimentacion = 0;
-        
-        if (ambito === 'interregional') {
-            const urbanRateEntry = alimentacionData.find(d => d.ciudad.toUpperCase() === (item.destino || '').toUpperCase());
-            newItem.transporteUrbano = urbanRateEntry?.valorDiario || 10000;
-        } else {
-             const localRates = getViaticoRates(item.origen || '', item.destino || '');
-             newItem.viaticosSinPernotar = localRates ? localRates[1] || 0 : 0;
-        }
-        
-        return newItem;
+      let newItem = { ...item };
+      newItem.transporteIntermunicipal = costPerLeg;
+      newItem.transporteUrbano = 0;
+      newItem.viaticoPernoctado = 0;
+      newItem.viaticosSinPernotar = 0;
+      newItem.alimentacion = 0;
+      
+      if (ambito === 'interregional') {
+          const urbanRateEntry = alimentacionData.find(d => d.ciudad.toUpperCase() === (item.destino || '').toUpperCase());
+          newItem.transporteUrbano = urbanRateEntry?.valorDiario || 10000;
+      } else {
+           const localRates = getViaticoRates(item.origen || '', item.destino || '');
+           newItem.viaticosSinPernotar = localRates ? localRates[1] || 0 : 0;
+      }
+      return newItem;
     });
-
+    
     if (updatedItems.length > 0) {
-        if (ambito === 'interregional') {
-            updatedItems[0].viaticoPernoctado = (aplicaHotel && totalNights > 0) ? 100000 * totalNights : 0;
-            const alimentacionTotal = (aplicaAlimentacion && totalDays > 1) 
-                ? (totalDays - 1) * (alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 30000) 
-                : 0;
-            updatedItems[0].alimentacion = alimentacionTotal;
-        }
+      if (ambito === 'interregional') {
+          updatedItems[0].viaticoPernoctado = (aplicaHotel && totalNights > 0) ? 100000 * totalNights : 0;
+          const alimentacionTotal = (aplicaAlimentacion && totalDays > 1) 
+              ? (totalDays - 1) * (alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 30000) 
+              : 0;
+          updatedItems[0].alimentacion = alimentacionTotal;
+      }
     }
 
     setValue('items', updatedItems, { shouldDirty: true });
     toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
-}, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion, ambito, allViaticosData]);
+  }, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion, ambito]);
 
 
   const handleAddTramo = () => {
@@ -561,4 +561,3 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
   );
 }
 
-    
