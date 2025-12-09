@@ -34,7 +34,7 @@ import { Combobox } from './ui/combobox';
 import { viaticoDescriptionOptions, getViaticoRates, alimentacionData } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Progress } from './ui/progress';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "./ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogFooter } from "./ui/alert-dialog";
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -374,34 +374,29 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         }
         return acc;
     }, 0);
+    
+    let isRoundTrip = items.length === 2 && items[0].origen === items[1].destino && items[0].destino === items[1].origen;
 
     const updatedItems = items.map((item, index) => {
         let newItem = { ...item };
         const rates = getViaticoRates(item.origen || '', item.destino || '');
         const transporteTotal = rates?.[2] || 0;
-
-        if (index === 0) { // Primer tramo (IDA)
-             newItem.alimentacion = aplicaAlimentacion ? (alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 30000) : 0;
-             newItem.transporteIntermunicipal = items.length > 1 ? transporteTotal / 2 : transporteTotal;
-        }
+        const hubCity = item.destino?.toUpperCase();
+        const isHubDestination = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(hubCity || '');
         
-        if (index === 1 && items.length >= 2) { // Segundo tramo (VUELTA y otros)
-            newItem.transporteIntermunicipal = transporteTotal / 2;
-            
-            const hubCity = item.origen?.toUpperCase();
-            const isHubDestination = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(hubCity || '');
-            newItem.transporteUrbano = isHubDestination ? (alimentacionData.find(d => d.ciudad === hubCity)?.valorDiario || 20000) : 0;
-
+        newItem.transporteIntermunicipal = isRoundTrip ? transporteTotal / 2 : transporteTotal;
+        newItem.transporteUrbano = isHubDestination && index === 0 ? (alimentacionData.find(d => d.ciudad === hubCity)?.valorDiario || 20000) : 0;
+        newItem.alimentacion = (aplicaAlimentacion && index === 0) ? (alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 30000) : 0;
+        
+        // Asignar pernoctado y viático sin pernoctar al segundo tramo (regreso)
+        if (index === 1) {
             newItem.viaticoPernoctado = (aplicaHotel && totalNights > 0 && rates?.[0]) ? rates[0] * totalNights : 0;
-
             if (totalNights === 0) {
                  newItem.viaticosSinPernotar = 30000;
             }
-        }
-        
-        // Si es un viaje de más de 2 tramos y es el último de regreso a la base.
-        if (items.length > 2 && index === items.length - 1 && item.destino?.toUpperCase() === getValues('ciudadMunicipio')?.toUpperCase()) {
-            newItem.viaticosSinPernotar = 30000;
+        } else {
+             newItem.viaticoPernoctado = 0;
+             newItem.viaticosSinPernotar = 0;
         }
 
         return newItem;
