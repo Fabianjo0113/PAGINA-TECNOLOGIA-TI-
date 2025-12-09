@@ -241,7 +241,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
   
   const form = useForm<ViaticosData>({
       resolver: zodResolver(ViaticosDataSchema),
-      defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
+      defaultValues: defaultFormValues,
       mode: 'onChange',
   });
 
@@ -283,58 +283,53 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
   }, [allViaticosData]);
 
   useEffect(() => {
-      async function loadInitialData() {
-          setIsDataLoading(true);
-          const [viaticosRates, personalData] = await Promise.all([getViaticosData(), getPlantaPersonal()]);
-          setAllViaticosData(viaticosRates);
-          setPlantaPersonal(personalData);
-          setIsDataLoading(false);
-      }
-      loadInitialData();
-  }, []);
-  
-   useEffect(() => {
-    if (isDataLoading) return;
-  
-    const setFormValuesFromProfile = async () => {
-      if (initialData) {
-        form.reset({ ...defaultFormValues, ...initialData });
-        return;
-      }
-  
-      const unsubscribe = onAuthStateChanged(auth, async (user) => {
-        if (user) {
-          const profile = await getUserProfile(user.uid);
-          if (profile) {
-            const effectiveOrigin = profile.location?.toUpperCase() || '';
-            const currentItems = form.getValues('items');
-            
-            form.reset({
-              ...defaultFormValues,
-              nombreTrabajador: profile.displayName || '',
-              documentoIdentidad: profile.documentoIdentidad || '',
-              cargo: profile.cargo || '',
-              dependencia: profile.dependencia || '',
-              regional: profile.regional?.toUpperCase() || '',
-              nombreSuperior: profile.nombreSuperior || '',
-              cargoSuperior: profile.cargoSuperior || '',
-              ciudadMunicipio: profile.location?.toUpperCase() || '',
-              firmaSolicitanteNombre: profile.displayName || '',
-              items: [{
-                  ...(currentItems.length > 0 ? currentItems[0] : defaultFormValues.items[0]),
-                  origen: effectiveOrigin,
-                  destino: municipioDestino?.toUpperCase() || ''
-              }]
-            });
-          }
+    async function loadInitialData() {
+        setIsDataLoading(true);
+        try {
+            const [viaticosRates, personalData] = await Promise.all([getViaticosData(), getPlantaPersonal()]);
+            setAllViaticosData(viaticosRates);
+            setPlantaPersonal(personalData);
+
+            if (initialData) {
+                form.reset({ ...defaultFormValues, ...initialData });
+            } else {
+                const unsubscribe = onAuthStateChanged(auth, async (user) => {
+                    if (user) {
+                        const profile = await getUserProfile(user.uid);
+                        if (profile) {
+                            const effectiveOrigin = profile.location?.toUpperCase() || '';
+                            const initialItems = [{
+                                ...defaultFormValues.items[0],
+                                origen: effectiveOrigin,
+                                destino: municipioDestino?.toUpperCase() || ''
+                            }];
+
+                            form.reset({
+                                ...defaultFormValues,
+                                nombreTrabajador: profile.displayName || '',
+                                documentoIdentidad: profile.documentoIdentidad || '',
+                                cargo: profile.cargo || '',
+                                dependencia: profile.dependencia || '',
+                                regional: profile.regional?.toUpperCase() || '',
+                                nombreSuperior: profile.nombreSuperior || '',
+                                cargoSuperior: profile.cargoSuperior || '',
+                                ciudadMunicipio: profile.location?.toUpperCase() || '',
+                                firmaSolicitanteNombre: profile.displayName || '',
+                                items: initialItems
+                            });
+                        }
+                    }
+                });
+                return () => unsubscribe();
+            }
+        } catch (error) {
+            toast({ title: "Error", description: "No se pudieron cargar los datos iniciales.", variant: "destructive" });
+        } finally {
+            setIsDataLoading(false);
         }
-      });
-      return () => unsubscribe();
-    };
-  
-    setFormValuesFromProfile();
-  
-  }, [isDataLoading, initialData, form, municipioDestino]);
+    }
+    loadInitialData();
+  }, [initialData, form, municipioDestino, toast]);
   
   const regionOptions = useMemo(() => regions.filter(r => r.slug !== 'general').flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ value: sub.name.toUpperCase(), label: sub.name })) : [{ value: region.name.toUpperCase(), label: region.name }]), []);
   const superiorOptions = useMemo(() => plantaPersonal.map(p => ({ value: `${p.nombres || ''} ${p.apellidos || ''}`.trim(), label: `${p.nombres || ''} ${p.apellidos || ''}`.trim() })), [plantaPersonal]);
