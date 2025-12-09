@@ -235,7 +235,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     const { toast } = useToast();
 
     const [step, setStep] = useState(0);
-    const [isSearching, setIsSearching] = useState(isSearching);
+    const [isSearching, setIsSearching] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isAlertOpen, setIsAlertOpen] = useState(false);
     const [alertInfo, setAlertInfo] = useState({ title: '', description: '' });
@@ -393,29 +393,29 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
             newItem.transporteUrbano = 0;
             newItem.alimentacion = 0;
             newItem.viaticoPernoctado = 0;
-            newItem.viaticosSinPernotar = rates?.[1] || 30000;
-            newItem.transporteIntermunicipal = rates?.[2] || 0;
+            newItem.viaticosSinPernotar = 30000; // Fixed value for same-day return
+            newItem.transporteIntermunicipal = (getViaticoRates(item.origen || '', item.destino || '')?.[2] || 0) / 2;
         } else {
             const hubCity = item.destino?.toUpperCase() || '';
             const isHubDestination = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(hubCity);
             
             const dailyFoodRate = aplicaAlimentacion ? (alimentacionData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 30000) : 0;
-            newItem.alimentacion = dailyFoodRate * (days > 0 ? days -1 : 0);
+            newItem.alimentacion = dailyFoodRate * nights;
             
             const dailyUrbanTransportRate = aplicaHotel ? (transporteUrbanoData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 10000) : 0;
-            newItem.transporteUrbano = dailyUrbanTransportRate * (days > 0 ? days -1 : 0);
+            newItem.transporteUrbano = dailyUrbanTransportRate * nights;
             
             const pernoctadoRate = aplicaHotel ? (rates?.[0] || 100000) : 0;
             newItem.viaticoPernoctado = pernoctadoRate * nights;
             
-            newItem.viaticosSinPernotar = days === 1 ? (rates?.[1] || 0) : 0;
+            newItem.viaticosSinPernotar = isSameDayTrip ? (rates?.[1] || 0) : 0;
             newItem.transporteIntermunicipal = rates?.[2] || 0;
         }
 
         return newItem;
     });
     
-    // Split transport cost if it's a round trip
+    // The logic to split transport cost for a 2-leg round trip
     if(updatedItems.length === 2 && updatedItems[0].origen === updatedItems[1].destino && updatedItems[0].destino === updatedItems[1].origen) {
         const totalTransport = getViaticoRates(updatedItems[0].origen, updatedItems[0].destino)?.[2] || 0;
         updatedItems[0].transporteIntermunicipal = totalTransport / 2;
@@ -568,5 +568,3 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
   );
 }
-
-    
