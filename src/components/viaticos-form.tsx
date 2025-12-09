@@ -33,7 +33,7 @@ import { Combobox } from './ui/combobox';
 import { viaticoDescriptionOptions, getViaticoRates, alimentacionData } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Progress } from './ui/progress';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger, AlertDialogFooter } from "./ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogFooter } from "./ui/alert-dialog";
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -365,52 +365,49 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     const currentItems = getValues('items');
     if (!currentItems || currentItems.length === 0) return;
 
-    const transportCost = currentItems.reduce((total, item) => {
+    const totalTransportCost = currentItems.reduce((total, item) => {
         const rates = getViaticoRates(item.origen || '', item.destino || '');
         return total + (rates?.[2] ?? 0);
     }, 0);
     
-    const costPerLeg = currentItems.length > 0 ? transportCost / currentItems.length : 0;
+    const transportCostPerLeg = currentItems.length > 0 ? totalTransportCost / currentItems.length : 0;
     
-    const totalDays = currentItems.reduce((acc, item) => {
-        if (item.fechaSalida && item.fechaRetorno) {
-            const start = new Date(item.fechaSalida);
-            const end = new Date(item.fechaRetorno);
-            if (isValid(start) && isValid(end) && end >= start) {
-                return acc + differenceInCalendarDays(end, start) + 1;
-            }
-        }
-        return acc;
-    }, 0);
-    const totalNights = totalDays > 0 ? totalDays - 1 : 0;
+    const firstDay = currentItems[0]?.fechaSalida ? new Date(currentItems[0].fechaSalida) : null;
+    const lastDay = currentItems[currentItems.length - 1]?.fechaRetorno ? new Date(currentItems[currentItems.length - 1].fechaRetorno) : null;
+    
+    let totalDays = 0;
+    let totalNights = 0;
 
-    const updatedItems = currentItems.map((item) => {
+    if (firstDay && lastDay && isValid(firstDay) && isValid(lastDay) && lastDay >= firstDay) {
+        totalDays = differenceInCalendarDays(lastDay, firstDay) + 1;
+        totalNights = differenceInCalendarDays(lastDay, firstDay);
+    }
+    
+    const updatedItems = currentItems.map((item, index) => {
       let newItem = { ...item };
-      newItem.transporteIntermunicipal = costPerLeg;
+      newItem.transporteIntermunicipal = transportCostPerLeg;
       newItem.transporteUrbano = 0;
       newItem.viaticoPernoctado = 0;
       newItem.viaticosSinPernotar = 0;
       newItem.alimentacion = 0;
-      
+
+      const urbanRateEntry = alimentacionData.find(d => d.ciudad.toUpperCase() === (item.destino || '').toUpperCase());
+      const localRates = getViaticoRates(item.origen || '', item.destino || '');
+
       if (ambito === 'interregional') {
-          const urbanRateEntry = alimentacionData.find(d => d.ciudad.toUpperCase() === (item.destino || '').toUpperCase());
           newItem.transporteUrbano = urbanRateEntry?.valorDiario || 10000;
-      } else {
-           const localRates = getViaticoRates(item.origen || '', item.destino || '');
+          if (index === 0) { // Assign full amounts to the first leg
+              newItem.viaticoPernoctado = (aplicaHotel && totalNights > 0) ? (localRates ? localRates[0] || 100000 : 100000) * totalNights : 0;
+              const alimentacionTotal = (aplicaAlimentacion && totalDays > 1) 
+                  ? (totalDays - 1) * (alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 30000) 
+                  : 0;
+              newItem.alimentacion = alimentacionTotal;
+          }
+      } else { // Regional
            newItem.viaticosSinPernotar = localRates ? localRates[1] || 0 : 0;
       }
       return newItem;
     });
-    
-    if (updatedItems.length > 0) {
-      if (ambito === 'interregional') {
-          updatedItems[0].viaticoPernoctado = (aplicaHotel && totalNights > 0) ? 100000 * totalNights : 0;
-          const alimentacionTotal = (aplicaAlimentacion && totalDays > 1) 
-              ? (totalDays - 1) * (alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 30000) 
-              : 0;
-          updatedItems[0].alimentacion = alimentacionTotal;
-      }
-    }
 
     setValue('items', updatedItems, { shouldDirty: true });
     toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
@@ -519,8 +516,8 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                                 <Card>
                                     <CardHeader><CardTitle>Firmas</CardTitle></CardHeader>
                                     <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <SignatureField label="Firma Solicitante:" nameField={form.register('firmaSolicitanteNombre')} ccField={null} signatureFieldName="firmaSolicitanteFirma" isReadOnly={readOnly} initialSignature={initialData?.firmaSolicitanteFirma} isRequired={true} control={control} />
-                                        <SignatureField label="Firma de quien Autoriza:" nameField={form.register('firmaAutorizaNombre')} ccField={null} signatureFieldName="firmaAutorizaFirma" isReadOnly={readOnly} initialSignature={initialData?.firmaAutorizaFirma} control={control} />
+                                        <SignatureField label="Firma Solicitante:" nameFieldName="firmaSolicitanteNombre" ccField={null} signatureFieldName="firmaSolicitanteFirma" isReadOnly={readOnly} initialSignature={initialData?.firmaSolicitanteFirma} isRequired={true} control={control} />
+                                        <SignatureField label="Firma de quien Autoriza:" nameFieldName="firmaAutorizaNombre" ccField={null} signatureFieldName="firmaAutorizaFirma" isReadOnly={readOnly} initialSignature={initialData?.firmaAutorizaFirma} control={control} />
                                     </CardContent>
                                 </Card>
                             )}

@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -36,8 +35,8 @@ export default function ViaticosSetupPage() {
                 getPlantaPersonal(),
                 getViaticosData(),
             ]);
-            setPlantaPersonal(personalData);
-            setAllViaticosData(viaticosData);
+            setPlantaPersonal(personalData || []);
+            setAllViaticosData(viaticosData || []);
             setIsDataLoading(false);
         }
         preloadData();
@@ -130,7 +129,7 @@ export default function ViaticosSetupPage() {
                                 <Select value={municipio} onValueChange={setMunicipio}>
                                     <SelectTrigger id="municipio"><SelectValue placeholder="Seleccionar destino..." /></SelectTrigger>
                                     <SelectContent>
-                                        {municipiosOptions.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}
+                                        {isDataLoading ? <div className="p-4 text-center text-sm">Cargando...</div> : municipiosOptions.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -181,16 +180,17 @@ export default function ViaticosSetupPage() {
                                 </Button>
                             </DialogTrigger>
                             <DialogContent className="max-w-7xl h-auto max-h-[90vh] flex flex-col p-0">
-                                <ViaticosForm
-                                    ambito={ambito}
-                                    aplicaHotel={incluyeHospedaje}
-                                    aplicaAlimentacion={incluyeAlimentacion}
-                                    municipioDestino={municipio}
-                                    onSuccess={() => setIsFormOpen(false)}
-                                    // Pass preloaded data
-                                    plantaPersonal={plantaPersonal}
-                                    allViaticosData={allViaticosData}
-                                />
+                                {isDataLoading ? (<div className="flex items-center justify-center p-8"><Loader2 className="h-8 w-8 animate-spin" /></div>) : (
+                                  <ViaticosForm
+                                      ambito={ambito}
+                                      aplicaHotel={incluyeHospedaje}
+                                      aplicaAlimentacion={incluyeAlimentacion}
+                                      municipioDestino={municipio}
+                                      onSuccess={() => setIsFormOpen(false)}
+                                      plantaPersonal={plantaPersonal}
+                                      allViaticosData={allViaticosData}
+                                  />
+                                )}
                             </DialogContent>
                         </Dialog>
                     </div>
