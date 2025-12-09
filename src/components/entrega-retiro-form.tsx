@@ -289,7 +289,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
             </form>
             </Form>
              <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
-                <AlertDialogContent style={{ backgroundColor: 'transparent', boxShadow: 'none', border: 'none' }}>
+                <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>{alertInfo.title}</AlertDialogTitle>
                         <AlertDialogDescription>
