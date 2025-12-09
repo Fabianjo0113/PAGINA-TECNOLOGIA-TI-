@@ -1,3 +1,4 @@
+
 import {
     Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Shield, Map, ArrowLeftRight, Recycle, Check, Network, PackagePlus, PackageMinus
 } from 'lucide-react';
@@ -44,6 +45,7 @@ export const navConfig = [
                     { href: '/financiera', label: 'Solicitar Viático', icon: FilePlus, permissions: 'create:viatico' },
                     { href: '/financiera/viaticos/gestion', label: 'Aprobaciones', icon: Check, permissions: 'manage:viaticos' },
                     { href: '/financiera/viaticos/historial', label: 'Historial de Solicitudes', icon: List, permissions: 'view:viaticos:historial' },
+                    { href: '/financiera/tabla-viaticos', label: 'Tabla de Viáticos', icon: ClipboardCheck, permissions: 'manage:viaticos_table' },
                 ]
             },
             {
