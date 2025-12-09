@@ -246,7 +246,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     const { toast } = useToast();
 
     const [step, setStep] = useState(0);
-    const [isSearching, setIsSearching] = useState(false);
+    const [isSearching, setIsSearching] = useState(isSearching);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isAlertOpen, setIsAlertOpen] = useState(false);
     const [alertInfo, setAlertInfo] = useState({ title: '', description: '' });
@@ -571,3 +571,5 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
   );
 }
+
+    
