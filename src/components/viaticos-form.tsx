@@ -235,7 +235,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     const { toast } = useToast();
 
     const [step, setStep] = useState(0);
-    const [isSearching, setIsSearching] = useState(false);
+    const [isSearching, setIsSearching] = useState(isSearching);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isAlertOpen, setIsAlertOpen] = useState(false);
     const [alertInfo, setAlertInfo] = useState({ title: '', description: '' });
@@ -373,7 +373,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
 
     if (items.length === 0) return;
 
-    const updatedItems = items.map(item => {
+    const updatedItems = items.map((item, index) => {
         const newItem = { ...item };
         const rates = getViaticoRates(item.origen || '', item.destino || '');
 
@@ -389,26 +389,24 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         
         const isReturnToOrigin = item.destino?.toUpperCase() === tripOriginCity;
         const isSameDayTrip = isSameDay(new Date(item.fechaSalida!), new Date(item.fechaRetorno!));
+        const isLastLeg = index === items.length - 1;
 
-        if (isReturnToOrigin && isSameDayTrip) {
-            newItem.transporteUrbano = 0;
+        const hubCity = item.destino?.toUpperCase() || '';
+        const isHubDestination = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(hubCity);
+        const dailyFoodRate = aplicaAlimentacion ? (alimentacionData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 30000) : 0;
+        const dailyUrbanTransportRate = (transporteUrbanoData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 10000);
+        const pernoctadoRate = aplicaHotel ? (rates?.[0] || 100000) : 0;
+
+        if (isLastLeg && isReturnToOrigin && isSameDayTrip) {
             newItem.alimentacion = 0;
+            newItem.transporteUrbano = 0;
             newItem.viaticoPernoctado = 0;
-            newItem.viaticosSinPernotar = 30000; // Valor fijo para viaje de un día
-            newItem.transporteIntermunicipal = (rates?.[2] || 0) / 2; // Mitad del pasaje de ida y vuelta
+            newItem.viaticosSinPernotar = 30000;
+            newItem.transporteIntermunicipal = (rates?.[2] || 0) / 2;
         } else {
-            const hubCity = item.destino?.toUpperCase() || '';
-            const isHubDestination = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(hubCity);
-            
-            const dailyFoodRate = aplicaAlimentacion ? (alimentacionData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 30000) : 0;
-            newItem.alimentacion = dailyFoodRate * nights;
-            
-            const dailyUrbanTransportRate = (transporteUrbanoData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 10000);
-            newItem.transporteUrbano = dailyUrbanTransportRate * nights;
-            
-            const pernoctadoRate = aplicaHotel ? (rates?.[0] || 100000) : 0;
+            newItem.alimentacion = dailyFoodRate * (nights || 1);
+            newItem.transporteUrbano = dailyUrbanTransportRate * (nights || 1);
             newItem.viaticoPernoctado = pernoctadoRate * nights;
-            
             newItem.viaticosSinPernotar = isSameDayTrip ? (rates?.[1] || 0) : 0;
             newItem.transporteIntermunicipal = rates?.[2] || 0;
         }
@@ -563,4 +561,5 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
   );
 }
 
+    
     
