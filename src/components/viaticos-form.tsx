@@ -366,44 +366,45 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     const items = getValues('items') || [];
     if (items.length === 0) return;
 
-    let nights = 0;
-    for (const item of items) {
-      const start = item.fechaSalida ? new Date(item.fechaSalida) : null;
-      const end = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
-      if (start && end && isValid(start) && isValid(end) && end > start) {
-        nights += differenceInCalendarDays(end, start);
-      }
-    }
+    const totalNights = items.reduce((acc, item) => {
+        const start = item.fechaSalida ? new Date(item.fechaSalida) : null;
+        const end = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
+        if (start && end && isValid(start) && isValid(end) && end > start) {
+            return acc + differenceInCalendarDays(end, start);
+        }
+        return acc;
+    }, 0);
 
     const updatedItems = items.map((item, index) => {
-      let newItem = { ...item };
-      const rates = getViaticoRates(item.origen || '', item.destino || '');
+        let newItem = { ...item };
+        const rates = getViaticoRates(item.origen || '', item.destino || '');
+        const transporteTotal = rates?.[2] || 0;
 
-      // Tramo de IDA
-      if (index === 0) {
-        if(items.length > 1) { // Viaje con retorno
-            newItem.transporteIntermunicipal = (rates?.[2] || 0) / 2;
-        } else { // Viaje de un solo día (ida y vuelta)
-             newItem.transporteIntermunicipal = rates?.[2] || 0;
+        if (index === 0) { // Primer tramo (IDA)
+             newItem.alimentacion = aplicaAlimentacion ? (alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 30000) : 0;
+             newItem.transporteIntermunicipal = items.length > 1 ? transporteTotal / 2 : transporteTotal;
         }
-        newItem.alimentacion = aplicaAlimentacion ? (alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 30000) : 0;
-      }
+        
+        if (index === 1 && items.length >= 2) { // Segundo tramo (VUELTA y otros)
+            newItem.transporteIntermunicipal = transporteTotal / 2;
+            
+            const hubCity = item.origen?.toUpperCase();
+            const isHubDestination = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(hubCity || '');
+            newItem.transporteUrbano = isHubDestination ? (alimentacionData.find(d => d.ciudad === hubCity)?.valorDiario || 20000) : 0;
 
-      // Tramo de VUELTA (y otros costos)
-      if (index === 1) {
-         const hubCity = item.origen?.toUpperCase();
-         const isHubDestination = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(hubCity || '');
-         newItem.transporteUrbano = isHubDestination ? (alimentacionData.find(d => d.ciudad === hubCity)?.valorDiario || 20000) : 0;
-         newItem.viaticoPernoctado = (aplicaHotel && nights > 0 && rates?.[0]) ? rates[0] * nights : 0;
-         newItem.transporteIntermunicipal = (rates?.[2] || 0) / 2;
-      }
-      
-      // Si es el último tramo y es de regreso a la base, añadir viático sin pernoctar
-      if(index === items.length - 1 && items.length > 1 && item.destino?.toUpperCase() === getValues('ciudadMunicipio')?.toUpperCase()) {
-         newItem.viaticosSinPernotar = 30000;
-      }
-      
-      return newItem;
+            newItem.viaticoPernoctado = (aplicaHotel && totalNights > 0 && rates?.[0]) ? rates[0] * totalNights : 0;
+
+            if (totalNights === 0) {
+                 newItem.viaticosSinPernotar = 30000;
+            }
+        }
+        
+        // Si es un viaje de más de 2 tramos y es el último de regreso a la base.
+        if (items.length > 2 && index === items.length - 1 && item.destino?.toUpperCase() === getValues('ciudadMunicipio')?.toUpperCase()) {
+            newItem.viaticosSinPernotar = 30000;
+        }
+
+        return newItem;
     });
 
     setValue('items', updatedItems, { shouldDirty: true });
@@ -535,7 +536,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                        <Button size="lg" type="submit" disabled={isSubmitting || readOnly}>{isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}Guardar Solicitud</Button>
                     )}
                 </DialogFooter>
-                 <AlertDialog>
+                <AlertDialog>
                     <AlertDialogContent>
                         <AlertDialogHeader>
                         <AlertDialogTitle>¿Está seguro?</AlertDialogTitle>
@@ -553,5 +554,3 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
   );
 }
-
-    
