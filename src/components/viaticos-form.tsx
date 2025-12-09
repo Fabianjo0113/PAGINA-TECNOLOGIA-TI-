@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -383,32 +382,29 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     });
 
     const updatedItems = currentItems.map((item, index) => {
-        const newItem = { ...item, transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernotar: 0, alimentacion: 0 };
+        const newItem = { ...item };
         const rates = getViaticoRates(item.origen || '', item.destino || '');
         const isHubDestination = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(item.destino?.toUpperCase() || '');
         const isReturnToOrigin = item.destino?.toUpperCase() === getValues('ciudadMunicipio')?.toUpperCase();
 
-        if (rates && rates[2] !== undefined) {
-            newItem.transporteIntermunicipal = rates[2];
+        const start = item.fechaSalida ? new Date(item.fechaSalida) : null;
+        const end = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
+        const nights = (start && end && isValid(start) && isValid(end)) ? differenceInCalendarDays(end, start) : 0;
+        
+        newItem.transporteIntermunicipal = (rates && rates[2] !== undefined) ? rates[2] : 0;
+        
+        // Tramo de IDA (index 0)
+        if (index === 0) {
+            newItem.alimentacion = aplicaAlimentacion ? alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 30000 : 0;
         }
 
-        if (index === 0) { // First leg of the trip
-            if (aplicaAlimentacion) {
-                newItem.alimentacion = alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 30000;
+        // Tramo de VUELTA (index 1) o único si es de un día
+        if (index === 1 || (currentItems.length === 1 && nights === 0)) {
+            newItem.transporteUrbano = isHubDestination ? (alimentacionData.find(d => d.ciudad === item.destino?.toUpperCase())?.valorDiario || 20000) : 0;
+            newItem.viaticoPernoctado = (aplicaHotel && nights > 0 && rates && rates[0] !== undefined) ? rates[0] * nights : 0;
+            if (isReturnToOrigin && totalNights === 0) {
+                 newItem.viaticosSinPernotar = 30000;
             }
-        }
-
-        if (index === 1) { // Second leg (contains return trip and other costs)
-            if (aplicaHotel && totalNights > 0 && rates) {
-                newItem.viaticoPernoctado = (rates[0] || 100000) * totalNights;
-            }
-            if (isHubDestination) {
-                newItem.transporteUrbano = alimentacionData.find(d => d.ciudad === item.destino?.toUpperCase())?.valorDiario || 20000;
-            }
-        }
-
-        if (isReturnToOrigin && totalNights === 0 && index === currentItems.length - 1) {
-            newItem.viaticosSinPernotar = 30000;
         }
 
         return newItem;
@@ -561,3 +557,5 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
   );
 }
+
+    
