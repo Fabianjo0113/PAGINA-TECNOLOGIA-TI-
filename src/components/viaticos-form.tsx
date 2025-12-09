@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Calendar } from "@/components/ui/calendar";
-import { CalendarIcon, PlusCircle, Save, Trash2, Loader2, Search, X, Calculator, ArrowRight, ArrowLeft } from 'lucide-react';
+import { CalendarIcon, PlusCircle, Save, Trash2, Loader2, Search, X, Calculator, ArrowRight, ArrowLeft, User, FileText, FileSignature, ClipboardCheck } from 'lucide-react';
 import { format, differenceInCalendarDays, addDays, isValid, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn, numberToWords } from '@/lib/utils';
@@ -248,20 +248,33 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
   const { control, setValue, getValues, watch, handleSubmit, trigger } = form;
   const { fields, append, remove } = useFieldArray({ control, name: "items" });
   
+  const steps = [
+    { id: 0, label: "Información General", icon: User },
+    { id: 1, label: "Itinerario y Costos", icon: ClipboardCheck },
+    { id: 2, label: "Firmas y Envío", icon: FileSignature }
+  ];
+
+  const nextStep = async () => {
+    const fieldsToValidate = stepsFields[step];
+    const isValid = await trigger(fieldsToValidate as any, { shouldFocus: true });
+    if (isValid) setStep((prev) => Math.min(prev + 1, 2));
+  };
+  const prevStep = () => setStep((prev) => Math.max(prev - 1, 0));
+  const goToStep = async (targetStep: number) => {
+    if (targetStep > step) {
+        const fieldsToValidate = stepsFields.slice(0, targetStep).flat();
+        const isValid = await trigger(fieldsToValidate as any, { shouldFocus: true });
+        if (isValid) setStep(targetStep);
+    } else {
+        setStep(targetStep);
+    }
+  };
+
   const stepsFields: (keyof ViaticosData)[][] = [
       ['nombreTrabajador', 'documentoIdentidad', 'cargo', 'dependencia', 'nombreSuperior', 'cargoSuperior', 'ciudadMunicipio', 'regional', 'descripcion'],
       ['items'],
       ['firmaSolicitanteNombre', 'firmaSolicitanteFirma', 'firmaAutorizaNombre', 'firmaAutorizaFirma']
   ];
-
-  const nextStep = async () => {
-      const fieldsToValidate = stepsFields[step];
-      const isValid = await trigger(fieldsToValidate as any, { shouldFocus: true });
-      if (isValid) {
-          setStep((prev) => Math.min(prev + 1, 2));
-      }
-  };
-  const prevStep = () => setStep((prev) => Math.max(prev - 1, 0));
 
   const allLocationsOptions = useMemo(() => {
       if (allViaticosData.length === 0) return [];
@@ -433,61 +446,78 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                     <DialogDescription>Sigue los pasos para completar tu solicitud.</DialogDescription>
                 </DialogHeader>
                 
-                 <div className="p-4"><Progress value={(step + 1) / 3 * 100} className="w-full h-2" /></div>
-
-                <ScrollArea className="flex-grow">
-                    <div className="p-6 space-y-6">
-                        {step === 0 && (
-                            <Card>
-                                <CardHeader><CardTitle>Paso 1: Información General</CardTitle></CardHeader>
-                                <CardContent className="space-y-4">
-                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
-                                        <FormField control={control} name="fecha" render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel>Fecha Solicitud</FormLabel><DatePicker date={field.value ? new Date(field.value) : undefined} setDate={field.onChange} disabled={readOnly} /><FormMessage /></FormItem> )} />
-                                        <FormField control={control} name="nombreTrabajador" render={({ field }) => (<FormItem><FormLabel>Nombre del trabajador</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} />
-                                        <FormField control={control} name="documentoIdentidad" render={({ field }) => (<FormItem><FormLabel>Documento</FormLabel><div className="flex gap-2"><FormControl><Input {...field} onKeyDown={handleKeyDown} disabled={readOnly} /></FormControl><Button type="button" onClick={handleSearchByCedula} disabled={isSearching || readOnly} size="icon"><Search className="h-4 w-4" /></Button></div><FormMessage /></FormItem> )}/>
-                                    </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                                        <FormField control={control} name="cargo" render={({ field }) => (<FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} />
-                                        <FormField control={control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Select onValueChange={field.onChange} value={field.value?.toUpperCase()} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent><ScrollArea className="h-[200px]">{regionOptions.map(option => (<SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}</ScrollArea></SelectContent></Select><FormMessage /></FormItem> )} />
-                                        <FormField control={control} name="ciudadMunicipio" render={({ field }) => (<FormItem><FormLabel>Ciudad/Municipio Base</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} />
-                                        <FormField control={control} name="dependencia" render={({ field }) => (<FormItem><FormLabel>Dependencia/área</FormLabel><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
-                                    </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <FormField control={control} name="nombreSuperior" render={({ field }) => ( <FormItem><FormLabel>Nombre superior inmediato</FormLabel><Combobox options={superiorOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar líder..." disabled={readOnly} /><FormMessage /></FormItem> )} />
-                                        <FormField control={control} name="cargoSuperior" render={({ field }) => (<FormItem><FormLabel>Cargo del Superior</FormLabel><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
-                                    </div>
-                                    <FormField control={control} name="descripcion" render={({ field }) => ( <FormItem><FormLabel>Descripción de la Actividad</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar una descripción..." /></SelectTrigger></FormControl><SelectContent><ScrollArea className="h-[200px]">{viaticoDescriptionOptions.map(option => (<SelectItem key={option.label} value={option.value}>{option.label}</SelectItem>))}</ScrollArea></SelectContent></Select><FormMessage /></FormItem> )} />
-                                </CardContent>
-                            </Card>
-                        )}
-                        {step === 1 && (
-                            <Card>
-                                <CardHeader><CardTitle>Paso 2: Itinerario y Costos</CardTitle></CardHeader>
-                                <CardContent>
-                                    <Accordion type="multiple" className="w-full space-y-4">
-                                        {fields.map((field, index) => <ItineraryItem key={field.id} index={index} remove={remove} readOnly={!!readOnly} allLocationsOptions={allLocationsOptions}/>)}
-                                    </Accordion>
-                                    {!readOnly && (
-                                        <div className="flex flex-wrap gap-2 pt-4">
-                                            <Button type="button" variant="outline" onClick={handleAddTramo} className="flex-1"><PlusCircle className="mr-2 h-4 w-4" /> Añadir Tramo</Button>
-                                            <Button type="button" onClick={handleCalculateTotals} className="flex-1"><Calculator className="mr-2 h-4 w-4" /> Calcular Totales</Button>
+                <div className="flex-grow grid grid-cols-1 md:grid-cols-4 gap-6 p-6 overflow-hidden">
+                    <aside className="md:col-span-1 border-r pr-6">
+                        <nav className="flex flex-col gap-2">
+                           {steps.map((s, index) => (
+                               <Button
+                                   key={s.id}
+                                   type="button"
+                                   variant={step === index ? 'secondary' : 'ghost'}
+                                   className="justify-start gap-3"
+                                   onClick={() => goToStep(index)}
+                               >
+                                   <s.icon className={cn("h-5 w-5", step === index ? "text-primary" : "text-muted-foreground")} />
+                                   <span className={cn(step === index && "font-semibold")}>{s.label}</span>
+                               </Button>
+                           ))}
+                        </nav>
+                    </aside>
+                    <main className="md:col-span-3 overflow-y-auto h-[60vh] pr-4">
+                        <div className="space-y-6">
+                            {step === 0 && (
+                                <Card>
+                                    <CardHeader><CardTitle>Información General</CardTitle></CardHeader>
+                                    <CardContent className="space-y-4">
+                                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                                            <FormField control={control} name="fecha" render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel>Fecha Solicitud</FormLabel><DatePicker date={field.value ? new Date(field.value) : undefined} setDate={field.onChange} disabled={readOnly} /><FormMessage /></FormItem> )} />
+                                            <FormField control={control} name="nombreTrabajador" render={({ field }) => (<FormItem><FormLabel>Nombre del trabajador</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} />
+                                            <FormField control={control} name="documentoIdentidad" render={({ field }) => (<FormItem><FormLabel>Documento</FormLabel><div className="flex gap-2"><FormControl><Input {...field} onKeyDown={handleKeyDown} disabled={readOnly} /></FormControl><Button type="button" onClick={handleSearchByCedula} disabled={isSearching || readOnly} size="icon"><Search className="h-4 w-4" /></Button></div><FormMessage /></FormItem> )}/>
                                         </div>
-                                    )}
-                                    <TotalDisplay />
-                                </CardContent>
-                            </Card>
-                        )}
-                        {step === 2 && (
-                            <Card>
-                                <CardHeader><CardTitle>Paso 3: Firmas</CardTitle></CardHeader>
-                                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    <SignatureField label="Firma Solicitante:" nameField={control.register('firmaSolicitanteNombre')} ccField={null} signatureFieldName="firmaSolicitanteFirma" isReadOnly={readOnly} initialSignature={initialData?.firmaSolicitanteFirma}/>
-                                    <SignatureField label="Firma de quien Autoriza:" nameField={control.register('firmaAutorizaNombre')} ccField={null} signatureFieldName="firmaAutorizaFirma" isReadOnly={readOnly} initialSignature={initialData?.firmaAutorizaFirma}/>
-                                </CardContent>
-                            </Card>
-                        )}
-                    </div>
-                </ScrollArea>
+                                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                            <FormField control={control} name="cargo" render={({ field }) => (<FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} />
+                                            <FormField control={control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Select onValueChange={field.onChange} value={field.value?.toUpperCase()} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent><ScrollArea className="h-[200px]">{regionOptions.map(option => (<SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}</ScrollArea></SelectContent></Select><FormMessage /></FormItem> )} />
+                                            <FormField control={control} name="ciudadMunicipio" render={({ field }) => (<FormItem><FormLabel>Ciudad/Municipio Base</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} />
+                                            <FormField control={control} name="dependencia" render={({ field }) => (<FormItem><FormLabel>Dependencia/área</FormLabel><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
+                                        </div>
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            <FormField control={control} name="nombreSuperior" render={({ field }) => ( <FormItem><FormLabel>Nombre superior inmediato</FormLabel><Combobox options={superiorOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar líder..." disabled={readOnly} /><FormMessage /></FormItem> )} />
+                                            <FormField control={control} name="cargoSuperior" render={({ field }) => (<FormItem><FormLabel>Cargo del Superior</FormLabel><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
+                                        </div>
+                                        <FormField control={control} name="descripcion" render={({ field }) => ( <FormItem><FormLabel>Descripción de la Actividad</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar una descripción..." /></SelectTrigger></FormControl><SelectContent><ScrollArea className="h-[200px]">{viaticoDescriptionOptions.map(option => (<SelectItem key={option.label} value={option.value}>{option.label}</SelectItem>))}</ScrollArea></SelectContent></Select><FormMessage /></FormItem> )} />
+                                    </CardContent>
+                                </Card>
+                            )}
+                            {step === 1 && (
+                                <Card>
+                                    <CardHeader><CardTitle>Itinerario y Costos</CardTitle></CardHeader>
+                                    <CardContent>
+                                        <Accordion type="multiple" className="w-full space-y-4" defaultValue={['item-0']}>
+                                            {fields.map((field, index) => <ItineraryItem key={field.id} index={index} remove={remove} readOnly={!!readOnly} allLocationsOptions={allLocationsOptions}/>)}
+                                        </Accordion>
+                                        {!readOnly && (
+                                            <div className="flex flex-wrap gap-2 pt-4">
+                                                <Button type="button" variant="outline" onClick={handleAddTramo} className="flex-1"><PlusCircle className="mr-2 h-4 w-4" /> Añadir Tramo</Button>
+                                                <Button type="button" onClick={handleCalculateTotals} className="flex-1"><Calculator className="mr-2 h-4 w-4" /> Calcular Totales</Button>
+                                            </div>
+                                        )}
+                                        <TotalDisplay />
+                                    </CardContent>
+                                </Card>
+                            )}
+                            {step === 2 && (
+                                <Card>
+                                    <CardHeader><CardTitle>Firmas</CardTitle></CardHeader>
+                                    <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <SignatureField label="Firma Solicitante:" nameField={control.register('firmaSolicitanteNombre')} ccField={null} signatureFieldName="firmaSolicitanteFirma" isReadOnly={readOnly} initialSignature={initialData?.firmaSolicitanteFirma}/>
+                                        <SignatureField label="Firma de quien Autoriza:" nameField={control.register('firmaAutorizaNombre')} ccField={null} signatureFieldName="firmaAutorizaFirma" isReadOnly={readOnly} initialSignature={initialData?.firmaAutorizaFirma}/>
+                                    </CardContent>
+                                </Card>
+                            )}
+                        </div>
+                    </main>
+                </div>
+                
                 <DialogFooter className="p-6 border-t flex justify-between">
                     <Button type="button" variant="outline" onClick={prevStep} disabled={step === 0}>
                         <ArrowLeft className="mr-2 h-4 w-4"/>
