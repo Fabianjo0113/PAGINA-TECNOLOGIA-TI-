@@ -13,7 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Save, Trash, Check, Pencil, X, PlusCircle, Laptop, Monitor, Printer, Scan, Cpu as CpuIcon } from 'lucide-react';
+import { Save, Trash, Check, Pencil, X, PlusCircle, Laptop, Monitor, Printer, Scan, Cpu as CpuIcon, ArrowLeft, ArrowRight } from 'lucide-react';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import { useToast } from "@/hooks/use-toast";
 import Image from 'next/image';
@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { SignatureField } from './signature-field';
+import { Progress } from './ui/progress';
 
 interface EntregaRetiroFormProps {
   initialData?: Partial<EntregaRetiroActaData>;
@@ -41,16 +42,143 @@ const DeviceDetails = ({ type, title, icon: Icon, form, readOnly }: { type: 'cpu
     </div>
 );
 
+const Step1 = ({ form, readOnly }: { form: UseFormReturn<EntregaRetiroActaData>, readOnly?: boolean }) => (
+    <Card>
+        <CardHeader>
+            <CardTitle>Paso 1: Información General</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <FormField control={form.control} name="noCasoZonatic" render={({ field }) => (
+                    <FormItem><FormLabel>No. Caso Zonatic</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="fecha" render={({ field }) => (
+                    <FormItem><FormLabel>Fecha</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input type="date" {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="ubicacion" render={({ field }) => (
+                    <FormItem><FormLabel>Ubicación</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="tipoActa" render={({ field }) => (
+                    <FormItem><FormLabel>Tipo de Acta</FormLabel>
+                        {readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> :
+                        <FormControl><RadioGroup onValueChange={field.onChange} value={field.value || ''} className="flex items-center space-x-2 pt-2">
+                            <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="ENTREGA" /></FormControl><FormLabel className="font-normal">Entrega</FormLabel></FormItem>
+                            <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="RETIRO" /></FormControl><FormLabel className="font-normal">Retiro</FormLabel></FormItem>
+                        </RadioGroup></FormControl>}
+                    <FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="nombreUsuario" render={({ field }) => (
+                    <FormItem className="md:col-span-2"><FormLabel>Nombre del usuario</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="cedulaUsuario" render={({ field }) => (
+                    <FormItem className="md:col-span-2"><FormLabel>C.C del Usuario</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="idUsuarioRed" render={({ field }) => (
+                    <FormItem className="md:col-span-2"><FormLabel>ID Usuario en Red</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="nombreEquipo" render={({ field }) => (
+                    <FormItem className="md:col-span-2"><FormLabel>Nombre del Equipo</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="responsable" render={({ field }) => (
+                    <FormItem className="md:col-span-4"><FormLabel>Responsable del Equipo</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
+                )} />
+            </div>
+        </CardContent>
+    </Card>
+);
+
+const Step2 = ({ form, readOnly }: { form: UseFormReturn<EntregaRetiroActaData>, readOnly?: boolean }) => (
+    <Card>
+        <CardHeader>
+            <CardTitle>Paso 2: Detalles de Equipos y Accesorios</CardTitle>
+        </CardHeader>
+        <CardContent>
+            <Accordion type="multiple" className="w-full" defaultValue={['cpu', 'laptop']}>
+                <AccordionItem value="cpu"><AccordionTrigger className="font-semibold"><div className="flex items-center gap-2"><CpuIcon className="h-5 w-5 text-primary"/> CPU</div></AccordionTrigger><AccordionContent className="pt-4 space-y-4"><DeviceDetails type="cpu" title="CPU" icon={CpuIcon} form={form} readOnly={readOnly} /><h4 className="text-sm font-semibold pt-4 border-t">Accesorios CPU</h4><div className="grid grid-cols-2 md:grid-cols-4 gap-4"><FormField control={form.control} name="cpu.accesorios.dDuro" render={({ field }) => ( <FormItem><FormLabel className="text-xs">D. Duro</FormLabel>{readOnly ? <p className="text-sm pt-1">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}</FormItem> )}/><FormField control={form.control} name="cpu.accesorios.memoria" render={({ field }) => ( <FormItem><FormLabel className="text-xs">Memoria</FormLabel>{readOnly ? <p className="text-sm pt-1">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}</FormItem> )}/><FormField control={form.control} name="cpu.accesorios.ddExt" render={({ field }) => ( <FormItem><FormLabel className="text-xs">D.D EXT</FormLabel>{readOnly ? <p className="text-sm pt-1">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}</FormItem> )}/><FormField control={form.control} name="cpu.accesorios.memoriaUsb" render={({ field }) => ( <FormItem><FormLabel className="text-xs">Memoria USB</FormLabel>{readOnly ? <p className="text-sm pt-1">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}</FormItem> )}/></div></AccordionContent></AccordionItem>
+                <AccordionItem value="laptop"><AccordionTrigger className="font-semibold"><div className="flex items-center gap-2"><Laptop className="h-5 w-5 text-primary"/> Laptop</div></AccordionTrigger><AccordionContent className="pt-4 space-y-4"><DeviceDetails type="laptop" title="Laptop" icon={Laptop} form={form} readOnly={readOnly} /><h4 className="text-sm font-semibold pt-4 border-t">Accesorios Laptop</h4><div className="flex flex-wrap gap-x-6 gap-y-2">{(['maletin', 'guaya', 'adaptador', 'docking', 'baseDisipadora'] as const).map(acc => (<FormField key={acc} control={form.control} name={`laptop.accesorios.${acc}`} render={({ field }) => (
+                <FormItem className="flex flex-row items-center gap-2"><FormControl><Checkbox checked={!!field.value} onCheckedChange={field.onChange} disabled={readOnly} /></FormControl><FormLabel className="font-normal text-sm capitalize">{acc.replace('baseDisipadora', 'Base Disipadora')}</FormLabel></FormItem>
+                )} />))}</div></AccordionContent></AccordionItem>
+                <AccordionItem value="monitor"><AccordionTrigger className="font-semibold"><div className="flex items-center gap-2"><Monitor className="h-5 w-5 text-primary"/> Monitor</div></AccordionTrigger><AccordionContent className="pt-4"><DeviceDetails type="monitor" title="Monitor" icon={Monitor} form={form} readOnly={readOnly} /></AccordionContent></AccordionItem>
+                <AccordionItem value="impresora"><AccordionTrigger className="font-semibold"><div className="flex items-center gap-2"><Printer className="h-5 w-5 text-primary"/> Impresora</div></AccordionTrigger><AccordionContent className="pt-4 space-y-4"><DeviceDetails type="impresora" title="Impresora" icon={Printer} form={form} readOnly={readOnly} /><h4 className="text-sm font-semibold pt-4 border-t">Accesorios Impresora</h4><div className="grid grid-cols-2 gap-4"><FormField control={form.control} name="impresora.accesorios.mouse" render={({ field }) => ( <FormItem><FormLabel className="text-xs">Mouse</FormLabel>{readOnly ? <p className="text-sm pt-1">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}</FormItem> )}/><FormField control={form.control} name="impresora.accesorios.teclado" render={({ field }) => ( <FormItem><FormLabel className="text-xs">Teclado</FormLabel>{readOnly ? <p className="text-sm pt-1">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}</FormItem> )}/></div></AccordionContent></AccordionItem>
+                <AccordionItem value="otro"><AccordionTrigger className="font-semibold"><div className="flex items-center gap-2"><Scan className="h-5 w-5 text-primary"/> Otro Dispositivo</div></AccordionTrigger><AccordionContent className="pt-4"><DeviceDetails type="otroDispositivo" title="Otro Dispositivo" icon={Scan} form={form} readOnly={readOnly} /></AccordionContent></AccordionItem>
+            </Accordion>
+        </CardContent>
+    </Card>
+);
+
+const Step3 = ({ form, readOnly }: { form: UseFormReturn<EntregaRetiroActaData>, readOnly?: boolean }) => {
+    const { fields, append, remove } = useFieldArray({
+        control: form.control,
+        name: "softwareInstalado",
+    });
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>Paso 3: Software y Observaciones</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+                <div>
+                    <FormLabel className="text-base">Software Instalado</FormLabel>
+                    <div className="mt-2 space-y-2">
+                        {fields.map((item, index) => (
+                            <div key={item.id} className="flex flex-col sm:flex-row items-start gap-4">
+                                <FormField control={form.control} name={`softwareInstalado.${index}.software`} render={({ field }) => (
+                                    <FormItem className="flex-grow w-full"><FormLabel className="text-xs sr-only">Software</FormLabel><FormControl>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <Input placeholder="Software" {...field} value={field.value || ''} />}</FormControl></FormItem>
+                                )}/>
+                                <FormField control={form.control} name={`softwareInstalado.${index}.version`} render={({ field }) => (
+                                    <FormItem className="w-full sm:w-1/3"><FormLabel className="text-xs sr-only">Versión</FormLabel><div className="flex items-center gap-2"><FormControl>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <Input placeholder="Versión" {...field} value={field.value || ''} />}</FormControl>{!readOnly && (<Button type="button" size="icon" variant="ghost" onClick={() => remove(index)}><Trash className="h-4 w-4 text-destructive" /></Button>)}</div></FormItem>
+                                )}/>
+                            </div>
+                        ))}
+                        {!readOnly && (<Button type="button" variant="outline" size="sm" onClick={() => append({ software: '', version: '' })}><PlusCircle className="mr-2 h-4 w-4" /> Agregar Software</Button>)}
+                    </div>
+                </div>
+                <FormField control={form.control} name="observacionesActa" render={({ field }) => (
+                    <FormItem><FormLabel>Observaciones</FormLabel>{readOnly ? <p className="text-sm pt-2 whitespace-pre-wrap">{field.value || 'N/A'}</p> : <FormControl><Textarea {...field} value={field.value || ''} rows={3} /></FormControl>}<FormMessage /></FormItem>
+                )} />
+            </CardContent>
+        </Card>
+    );
+};
+
+const Step4 = ({ form, readOnly, initialData }: { form: UseFormReturn<EntregaRetiroActaData>, readOnly?: boolean, initialData?: Partial<EntregaRetiroActaData> }) => (
+    <Card>
+        <CardHeader>
+            <CardTitle>Paso 4: Firmas de Conformidad</CardTitle>
+        </CardHeader>
+        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <SignatureField label="Entregado por:" nameFieldName="entregadoPorNombre" ccField={null} signatureFieldName="entregadoPorFirma" isReadOnly={readOnly || !!initialData?.entregadoPorFirma} initialSignature={initialData?.entregadoPorFirma} control={form.control}/>
+            <SignatureField label="Recibido a conformidad por:" nameFieldName="recibidoPorNombre" ccField={null} signatureFieldName="recibidoPorFirma" isReadOnly={readOnly || !!initialData?.recibidoPorFirma} initialSignature={initialData?.recibidoPorFirma} control={form.control}/>
+        </CardContent>
+    </Card>
+);
+
+
 export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isLoading = false, isEditing = false }: EntregaRetiroFormProps) {
+  const [step, setStep] = useState(0);
+
   const form = useForm<EntregaRetiroActaData>({
     resolver: zodResolver(EntregaRetiroActaDataSchema),
     defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
   });
 
-  const { fields, append, remove } = useFieldArray({
-    control: form.control,
-    name: "softwareInstalado",
-  });
+  const { trigger } = form;
+  
+  const stepsFields: (keyof EntregaRetiroActaData)[][] = [
+    ['noCasoZonatic', 'fecha', 'ubicacion', 'tipoActa', 'nombreUsuario', 'cedulaUsuario', 'idUsuarioRed', 'nombreEquipo', 'responsable'],
+    ['cpu', 'monitor', 'laptop', 'impresora', 'otroDispositivo'],
+    ['softwareInstalado', 'observacionesActa'],
+    ['entregadoPorFirma', 'recibidoPorFirma']
+  ];
+
+  const nextStep = async () => {
+    const fieldsToValidate = stepsFields[step];
+    const isValid = await trigger(fieldsToValidate as any, { shouldFocus: true });
+    if (isValid) {
+        setStep(prev => Math.min(prev + 3, 3));
+    }
+  };
+  const prevStep = () => setStep(prev => Math.max(prev - 1, 0));
 
   useEffect(() => {
     form.reset(initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues);
@@ -62,143 +190,41 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
   };
   
   return (
-    <div className="h-full overflow-y-auto">
+    <div className="h-full flex flex-col">
         <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleFormSubmit)}>
-            <Accordion type="multiple" defaultValue={['item-1', 'item-2', 'item-3', 'item-4']} className="w-full">
-                <AccordionItem value="item-1">
-                    <AccordionTrigger className="text-lg font-semibold bg-muted px-4 rounded-t-lg">Información General</AccordionTrigger>
-                    <AccordionContent className="p-4 border border-t-0 rounded-b-lg">
-                        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-                            <FormField control={form.control} name="noCasoZonatic" render={({ field }) => (
-                                <FormItem><FormLabel>No. Caso Zonatic</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                            )} />
-                            <FormField control={form.control} name="fecha" render={({ field }) => (
-                                <FormItem><FormLabel>Fecha</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input type="date" {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                            )} />
-                            <FormField control={form.control} name="ubicacion" render={({ field }) => (
-                                <FormItem><FormLabel>Ubicación</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                            )} />
-                            <FormField control={form.control} name="tipoActa" render={({ field }) => (
-                                <FormItem><FormLabel>Tipo de Acta</FormLabel>
-                                    {readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> :
-                                    <FormControl><RadioGroup onValueChange={field.onChange} value={field.value || ''} className="flex items-center space-x-2 pt-2">
-                                        <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="ENTREGA" /></FormControl><FormLabel className="font-normal">Entrega</FormLabel></FormItem>
-                                        <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="RETIRO" /></FormControl><FormLabel className="font-normal">Retiro</FormLabel></FormItem>
-                                    </RadioGroup></FormControl>}
-                                <FormMessage /></FormItem>
-                            )} />
-                            <FormField control={form.control} name="nombreUsuario" render={({ field }) => (
-                                <FormItem className="md:col-span-2"><FormLabel>Nombre del usuario</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                            )} />
-                            <FormField control={form.control} name="cedulaUsuario" render={({ field }) => (
-                                <FormItem className="md:col-span-2"><FormLabel>C.C del Usuario</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                            )} />
-                            <FormField control={form.control} name="idUsuarioRed" render={({ field }) => (
-                                <FormItem className="md:col-span-2"><FormLabel>ID Usuario en Red</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                            )} />
-                            <FormField control={form.control} name="nombreEquipo" render={({ field }) => (
-                                <FormItem className="md:col-span-2"><FormLabel>Nombre del Equipo</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                            )} />
-                            <FormField control={form.control} name="responsable" render={({ field }) => (
-                                <FormItem className="md:col-span-4"><FormLabel>Responsable del Equipo</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                            )} />
-                        </div>
-                    </AccordionContent>
-                </AccordionItem>
+        <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-4 flex-grow flex flex-col">
+            
+            <Progress value={(step + 1) / 4 * 100} className="w-full h-2" />
 
-                <AccordionItem value="item-2">
-                    <AccordionTrigger className="text-lg font-semibold bg-muted px-4 rounded-t-lg">Detalles de Equipos y Accesorios</AccordionTrigger>
-                    <AccordionContent className="p-4 border border-t-0 rounded-b-lg">
-                        <Accordion type="multiple" className="w-full" defaultValue={['cpu', 'laptop']}>
-                            <AccordionItem value="cpu">
-                                <AccordionTrigger className="font-semibold"><div className="flex items-center gap-2"><CpuIcon className="h-5 w-5 text-primary"/> CPU</div></AccordionTrigger>
-                                <AccordionContent className="pt-4 space-y-4">
-                                    <DeviceDetails type="cpu" title="CPU" icon={CpuIcon} form={form} readOnly={readOnly} />
-                                    <h4 className="text-sm font-semibold pt-4 border-t">Accesorios CPU</h4>
-                                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                                        <FormField control={form.control} name="cpu.accesorios.dDuro" render={({ field }) => ( <FormItem><FormLabel className="text-xs">D. Duro</FormLabel>{readOnly ? <p className="text-sm pt-1">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}</FormItem> )}/>
-                                        <FormField control={form.control} name="cpu.accesorios.memoria" render={({ field }) => ( <FormItem><FormLabel className="text-xs">Memoria</FormLabel>{readOnly ? <p className="text-sm pt-1">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}</FormItem> )}/>
-                                        <FormField control={form.control} name="cpu.accesorios.ddExt" render={({ field }) => ( <FormItem><FormLabel className="text-xs">D.D EXT</FormLabel>{readOnly ? <p className="text-sm pt-1">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}</FormItem> )}/>
-                                        <FormField control={form.control} name="cpu.accesorios.memoriaUsb" render={({ field }) => ( <FormItem><FormLabel className="text-xs">Memoria USB</FormLabel>{readOnly ? <p className="text-sm pt-1">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}</FormItem> )}/>
-                                    </div>
-                                </AccordionContent>
-                            </AccordionItem>
-                            <AccordionItem value="laptop">
-                                <AccordionTrigger className="font-semibold"><div className="flex items-center gap-2"><Laptop className="h-5 w-5 text-primary"/> Laptop</div></AccordionTrigger>
-                                <AccordionContent className="pt-4 space-y-4">
-                                    <DeviceDetails type="laptop" title="Laptop" icon={Laptop} form={form} readOnly={readOnly} />
-                                    <h4 className="text-sm font-semibold pt-4 border-t">Accesorios Laptop</h4>
-                                    <div className="flex flex-wrap gap-x-6 gap-y-2">
-                                        {(['maletin', 'guaya', 'adaptador', 'docking', 'baseDisipadora'] as const).map(acc => (
-                                            <FormField key={acc} control={form.control} name={`laptop.accesorios.${acc}`} render={({ field }) => (
-                                            <FormItem className="flex flex-row items-center gap-2"><FormControl><Checkbox checked={!!field.value} onCheckedChange={field.onChange} disabled={readOnly} /></FormControl><FormLabel className="font-normal text-sm capitalize">{acc.replace('baseDisipadora', 'Base Disipadora')}</FormLabel></FormItem>
-                                            )} />
-                                        ))}
-                                    </div>
-                                </AccordionContent>
-                            </AccordionItem>
-                            <AccordionItem value="monitor"><AccordionTrigger className="font-semibold"><div className="flex items-center gap-2"><Monitor className="h-5 w-5 text-primary"/> Monitor</div></AccordionTrigger><AccordionContent className="pt-4"><DeviceDetails type="monitor" title="Monitor" icon={Monitor} form={form} readOnly={readOnly} /></AccordionContent></AccordionItem>
-                            <AccordionItem value="impresora">
-                                <AccordionTrigger className="font-semibold"><div className="flex items-center gap-2"><Printer className="h-5 w-5 text-primary"/> Impresora</div></AccordionTrigger>
-                                <AccordionContent className="pt-4 space-y-4">
-                                    <DeviceDetails type="impresora" title="Impresora" icon={Printer} form={form} readOnly={readOnly} />
-                                    <h4 className="text-sm font-semibold pt-4 border-t">Accesorios Impresora</h4>
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <FormField control={form.control} name="impresora.accesorios.mouse" render={({ field }) => ( <FormItem><FormLabel className="text-xs">Mouse</FormLabel>{readOnly ? <p className="text-sm pt-1">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}</FormItem> )}/>
-                                        <FormField control={form.control} name="impresora.accesorios.teclado" render={({ field }) => ( <FormItem><FormLabel className="text-xs">Teclado</FormLabel>{readOnly ? <p className="text-sm pt-1">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}</FormItem> )}/>
-                                    </div>
-                                </AccordionContent>
-                            </AccordionItem>
-                            <AccordionItem value="otro"><AccordionTrigger className="font-semibold"><div className="flex items-center gap-2"><Scan className="h-5 w-5 text-primary"/> Otro Dispositivo</div></AccordionTrigger><AccordionContent className="pt-4"><DeviceDetails type="otroDispositivo" title="Otro Dispositivo" icon={Scan} form={form} readOnly={readOnly} /></AccordionContent></AccordionItem>
-                        </Accordion>
-                    </AccordionContent>
-                </AccordionItem>
+            <div className="flex-grow overflow-auto p-1">
+                {step === 0 && <Step1 form={form} readOnly={readOnly} />}
+                {step === 1 && <Step2 form={form} readOnly={readOnly} />}
+                {step === 2 && <Step3 form={form} readOnly={readOnly} />}
+                {step === 3 && <Step4 form={form} readOnly={readOnly} initialData={initialData} />}
+            </div>
 
-                <AccordionItem value="item-3">
-                    <AccordionTrigger className="text-lg font-semibold bg-muted px-4 rounded-t-lg">Software y Observaciones</AccordionTrigger>
-                    <AccordionContent className="p-4 border border-t-0 rounded-b-lg space-y-6">
-                        <div>
-                            <FormLabel className="text-base">Software Instalado</FormLabel>
-                            <div className="mt-2 space-y-2">
-                                {fields.map((item, index) => (
-                                    <div key={item.id} className="flex flex-col sm:flex-row items-start gap-4">
-                                        <FormField control={form.control} name={`softwareInstalado.${index}.software`} render={({ field }) => (
-                                            <FormItem className="flex-grow w-full"><FormLabel className="text-xs sr-only">Software</FormLabel><FormControl>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <Input placeholder="Software" {...field} value={field.value || ''} />}</FormControl></FormItem>
-                                        )}/>
-                                        <FormField control={form.control} name={`softwareInstalado.${index}.version`} render={({ field }) => (
-                                            <FormItem className="w-full sm:w-1/3"><FormLabel className="text-xs sr-only">Versión</FormLabel><div className="flex items-center gap-2"><FormControl>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <Input placeholder="Versión" {...field} value={field.value || ''} />}</FormControl>{!readOnly && (<Button type="button" size="icon" variant="ghost" onClick={() => remove(index)}><Trash className="h-4 w-4 text-destructive" /></Button>)}</div></FormItem>
-                                        )}/>
-                                    </div>
-                                ))}
-                                {!readOnly && (<Button type="button" variant="outline" size="sm" onClick={() => append({ software: '', version: '' })}><PlusCircle className="mr-2 h-4 w-4" /> Agregar Software</Button>)}
-                            </div>
-                        </div>
-                        <FormField control={form.control} name="observacionesActa" render={({ field }) => (
-                            <FormItem><FormLabel>Observaciones</FormLabel>{readOnly ? <p className="text-sm pt-2 whitespace-pre-wrap">{field.value || 'N/A'}</p> : <FormControl><Textarea {...field} value={field.value || ''} rows={3} /></FormControl>}<FormMessage /></FormItem>
-                        )} />
-                    </AccordionContent>
-                </AccordionItem>
-
-                <AccordionItem value="item-4">
-                    <AccordionTrigger className="text-lg font-semibold bg-muted px-4 rounded-t-lg">Firmas de Conformidad</AccordionTrigger>
-                    <AccordionContent className="p-4 border border-t-0 rounded-b-lg grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <SignatureField label="Entregado por:" nameFieldName="entregadoPorNombre" ccField={null} signatureFieldName="entregadoPorFirma" isReadOnly={readOnly} initialSignature={initialData?.entregadoPorFirma} control={form.control}/>
-                        <SignatureField label="Recibido a conformidad por:" nameFieldName="recibidoPorNombre" ccField={null} signatureFieldName="recibidoPorFirma" isReadOnly={readOnly} initialSignature={initialData?.recibidoPorFirma} control={form.control}/>
-                    </AccordionContent>
-                </AccordionItem>
-            </Accordion>
-
-            {!readOnly && onSubmit && (
-                <div className="flex justify-end mt-6">
-                    <Button size="lg" type="submit" disabled={isLoading} className="bg-blue-600 hover:bg-blue-700">
-                        <Save className="mr-2 h-4 w-4" />
-                        {isLoading ? (isEditing ? 'Actualizando...' : 'Guardando...') : (isEditing ? 'Actualizar Acta' : 'Guardar Acta')}
+            <div className="flex justify-between mt-6">
+                <Button type="button" variant="outline" onClick={prevStep} disabled={step === 0}>
+                    <ArrowLeft className="mr-2 h-4 w-4"/> Anterior
+                </Button>
+                
+                {step < 3 ? (
+                    <Button type="button" onClick={nextStep}>
+                        Siguiente <ArrowRight className="ml-2 h-4 w-4"/>
                     </Button>
-                </div>
-            )}
+                ) : (
+                    !readOnly && onSubmit && (
+                        <Button size="lg" type="submit" disabled={isLoading}>
+                            <Save className="mr-2 h-4 w-4" />
+                            {isLoading ? (isEditing ? 'Actualizando...' : 'Guardando...') : (isEditing ? 'Actualizar Acta' : 'Guardar Acta')}
+                        </Button>
+                    )
+                )}
+            </div>
         </form>
         </Form>
     </div>
   );
 }
+
+    
