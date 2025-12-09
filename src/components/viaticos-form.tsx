@@ -322,10 +322,10 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
   const nextStep = async () => {
     const fieldsToValidate = stepsFields[step];
     const isValid = fieldsToValidate.length > 0
-        ? await trigger(fieldsToValidate as any, { shouldFocus: true })
-        : true;
+      ? await trigger(fieldsToValidate as any, { shouldFocus: true })
+      : true;
     if (isValid) {
-        setStep(2);
+      setStep((prev) => Math.min(prev + 1, 2));
     }
   };
   const prevStep = () => setStep(prev => Math.max(prev - 1, 0));
@@ -410,8 +410,10 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
             const nights = days > 0 ? days - 1 : 0;
             const hubCity = item.destino?.toUpperCase() || '';
             const isHubDestination = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(hubCity);
+            
             const dailyFoodRate = aplicaAlimentacion ? (alimentacionData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 30000) : 0;
             const dailyUrbanTransportRate = (transporteUrbanoData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 10000);
+            
             const pernoctadoRate = aplicaHotel ? (rates?.[0] || 100000) : 0;
             
             newItem.alimentacion = dailyFoodRate * (days > 1 ? days - 1 : 0);
@@ -419,7 +421,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
             newItem.viaticoPernoctado = pernoctadoRate * nights;
             newItem.viaticosSinPernotar = 0;
         }
-
+        
         return newItem;
     });
 
