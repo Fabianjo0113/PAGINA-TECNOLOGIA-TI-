@@ -243,9 +243,9 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
       reset(initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues);
     }, [initialData, reset]);
   
-    const handleFormSubmit = async (data: EntregaRetiroActaData) => {
+    const handleFormSubmit = (data: EntregaRetiroActaData) => {
       if (readOnly || !onSubmit) return;
-      await onSubmit(data);
+      onSubmit(data);
     };
   
     return (

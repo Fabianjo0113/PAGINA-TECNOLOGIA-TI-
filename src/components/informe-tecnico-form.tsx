@@ -25,6 +25,7 @@ import { Badge } from "./ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./ui/accordion";
 import { Progress } from "./ui/progress";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "./ui/alert-dialog";
 
 
 interface InformeTecnicoFormProps {
@@ -149,6 +150,8 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
   const [step, setStep] = useState(0);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isAlertOpen, setIsAlertOpen] = useState(false);
+  const [alertInfo, setAlertInfo] = useState({ title: '', description: '' });
   
   const form = useForm<InformeTecnicoData>({
     resolver: zodResolver(InformeTecnicoDataSchema),
@@ -206,7 +209,8 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
   const handleSearch = async () => {
     const cedula = getValues("documentoIdentidad");
     if (!cedula) {
-      toast({ title: "Error", description: "Por favor ingrese un documento de identidad.", variant: "destructive" });
+      setAlertInfo({ title: "Error", description: "Por favor ingrese un documento de identidad." });
+      setIsAlertOpen(true);
       return;
     }
     setIsSearching(true);
@@ -217,7 +221,8 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
       setValue("cargoTrabajador", result.descripcion_cargo || "");
       setValue("oficinaTrabajo", result.nombre_centro_costo || "");
     } else {
-      toast({ title: "No encontrado", description: "No se encontró ningún usuario con ese documento en la planta de personal.", variant: "destructive" });
+        setAlertInfo({ title: "No encontrado", description: "No se encontró ningún usuario con ese documento en la planta de personal." });
+        setIsAlertOpen(true);
     }
   };
 
@@ -338,6 +343,19 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
                 !readOnly && <Button size="lg" type="submit" disabled={isLoading}>{isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}Guardar Informe</Button>
             )}
         </div>
+        <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>{alertInfo.title}</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        {alertInfo.description}
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogAction onClick={() => setIsAlertOpen(false)}>Cerrar</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
       </form>
     </Form>
   );
