@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useRef, useState, useEffect, useCallback } from 'react';
+import React, { useRef, useState, useEffect, useCallback } from "react";
 import { useForm, Controller, useFieldArray, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { EntregaRetiroActaDataSchema, type EntregaRetiroActaData } from '@/lib/schema';
@@ -44,7 +44,7 @@ const DeviceDetails = ({ type, title, icon: Icon, form, readOnly }: { type: 'cpu
     </div>
 );
 
-const Step1 = ({ form, readOnly, onSearch, isSearching, onClear }: { form: UseFormReturn<EntregaRetiroActaData>, readOnly?: boolean, onSearch: () => void, isSearching: boolean, onClear: () => void }) => {
+const Step1 = ({ form, readOnly, onSearch, isSearching }: { form: UseFormReturn<EntregaRetiroActaData>, readOnly?: boolean, onSearch: () => void, isSearching: boolean }) => {
     
     const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
         if (event.key === 'Enter') {
@@ -53,8 +53,6 @@ const Step1 = ({ form, readOnly, onSearch, isSearching, onClear }: { form: UseFo
         }
     };
     
-    const isUserLoaded = !!form.watch('nombreUsuario');
-
     return (
         <Card>
             <CardHeader>
@@ -89,11 +87,6 @@ const Step1 = ({ form, readOnly, onSearch, isSearching, onClear }: { form: UseFo
                                     <Button type="button" variant="outline" size="icon" onClick={onSearch} disabled={isSearching}>
                                         {isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
                                     </Button>
-                                    {isUserLoaded && (
-                                        <Button type="button" variant="ghost" size="icon" onClick={onClear} className="text-muted-foreground hover:text-destructive">
-                                            <X className="h-4 w-4" />
-                                        </Button>
-                                    )}
                                 </>
                             )}
                        </div>
@@ -194,7 +187,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
         defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
     });
 
-    const { trigger, handleSubmit, getValues, setValue, reset } = form;
+    const { trigger, handleSubmit: handleHookSubmit, getValues, setValue, reset } = form;
   
     const stepsFields: (keyof EntregaRetiroActaData)[][] = [
       ['noCasoZonatic', 'fecha', 'ubicacion', 'tipoActa', 'nombreUsuario', 'cedulaUsuario', 'idUsuarioRed', 'nombreEquipo', 'responsable'],
@@ -254,21 +247,27 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
     return (
         <div className="h-full flex flex-col">
             <Form {...form}>
-            <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4 flex-grow flex flex-col">
+            <form onSubmit={handleHookSubmit(handleFormSubmit)} className="space-y-4 flex-grow flex flex-col">
                 
                 <Progress value={(step + 1) / 4 * 100} className="w-full h-2" />
     
                 <div className="flex-grow overflow-auto p-1">
-                    {step === 0 && <Step1 form={form} readOnly={readOnly} onSearch={handleSearch} isSearching={isSearching} onClear={handleClearUserFields} />}
+                    {step === 0 && <Step1 form={form} readOnly={readOnly} onSearch={handleSearch} isSearching={isSearching} />}
                     {step === 1 && <Step2 form={form} readOnly={readOnly} />}
                     {step === 2 && <Step3 form={form} readOnly={readOnly} />}
                     {step === 3 && <Step4 form={form} readOnly={readOnly} initialData={initialData} />}
                 </div>
     
-                <div className="flex justify-between mt-6">
+                <div className="flex justify-between items-center mt-6">
                     <Button type="button" variant="outline" onClick={prevStep} disabled={step === 0}>
                         <ArrowLeft className="mr-2 h-4 w-4"/> Anterior
                     </Button>
+                    
+                    {step === 0 && (
+                        <Button type="button" variant="ghost" onClick={handleClearUserFields} className="text-muted-foreground">
+                            <Trash className="mr-2 h-4 w-4" /> Limpiar Campos de Usuario
+                        </Button>
+                    )}
                     
                     {step < 3 ? (
                         <Button type="button" onClick={nextStep}>
@@ -288,3 +287,5 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
         </div>
     );
 }
+
+    
