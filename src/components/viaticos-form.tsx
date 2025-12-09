@@ -35,6 +35,8 @@ import { viaticoDescriptionOptions, getViaticoRates, alimentacionData, viaticosD
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Progress } from './ui/progress';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "./ui/alert-dialog";
+
 
 const formatCurrency = (value: number | undefined | null) => {
   if (value === undefined || value === null) return '$ 0';
@@ -85,20 +87,19 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
     };
 
     return (
-      <AccordionItem value={`item-${index}`}>
-        <AccordionTrigger>
-          <div className="flex justify-between w-full pr-4">
-              <span>Tramo #{index + 1}: {itemData.origen} a {itemData.destino}</span>
-              <span className="font-semibold">{formatCurrency(rowTotal)}</span>
-          </div>
-        </AccordionTrigger>
-        <AccordionContent>
-            <div className="border rounded-lg p-4 space-y-4 relative bg-background">
-                {!readOnly && (
-                    <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-8 w-8 text-destructive hover:text-destructive" onClick={() => remove(index)}>
-                        <Trash2 className="h-4 w-4" />
-                    </Button>
-                )}
+        <div className="border rounded-lg relative bg-background">
+            <div className="p-4 border-b flex justify-between items-center">
+                <h4 className="font-semibold">Tramo #{index + 1}: {itemData.origen || '...'} a {itemData.destino || '...'}</h4>
+                <div className="flex items-center gap-2">
+                    <span className="font-semibold text-lg">{formatCurrency(rowTotal)}</span>
+                     {!readOnly && (
+                        <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => remove(index)}>
+                            <Trash2 className="h-4 w-4" />
+                        </Button>
+                    )}
+                </div>
+            </div>
+            <div className="p-4 space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
                     <div className="space-y-4">
                          <FormField
@@ -173,8 +174,7 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
                     </div>
                 </div>
             </div>
-        </AccordionContent>
-      </AccordionItem>
+        </div>
     );
 };
 
@@ -492,9 +492,9 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                                 <Card>
                                     <CardHeader><CardTitle>Itinerario y Costos</CardTitle></CardHeader>
                                     <CardContent>
-                                        <Accordion type="multiple" className="w-full space-y-4" defaultValue={['item-0']}>
+                                        <div className="space-y-4">
                                             {fields.map((field, index) => <ItineraryItem key={field.id} index={index} remove={remove} readOnly={!!readOnly} allLocationsOptions={allLocationsOptions}/>)}
-                                        </Accordion>
+                                        </div>
                                         {!readOnly && (
                                             <div className="flex flex-wrap gap-2 pt-4">
                                                 <Button type="button" variant="outline" onClick={handleAddTramo} className="flex-1"><PlusCircle className="mr-2 h-4 w-4" /> Añadir Tramo</Button>
