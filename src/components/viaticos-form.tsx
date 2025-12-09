@@ -34,7 +34,7 @@ import { Combobox } from './ui/combobox';
 import { viaticoDescriptionOptions, getViaticoRates, alimentacionData, transporteUrbanoData } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Progress } from './ui/progress';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "./ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogFooter } from "./ui/alert-dialog";
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -372,7 +372,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     if (items.length === 0) return;
 
     const updatedItems = items.map(item => {
-        let newItem = { ...item };
+        const newItem = { ...item };
         const rates = getViaticoRates(item.origen || '', item.destino || '');
         const hubCity = item.destino?.toUpperCase();
         const isHubDestination = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(hubCity || '');
@@ -387,26 +387,30 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         }
         const nights = days > 0 ? days -1 : 0;
         
-        // Transporte Intermunicipal: 50% for each leg of a round trip
         const transportCost = rates?.[2] || 0;
-        newItem.transporteIntermunicipal = transportCost;
+        newItem.transporteIntermunicipal = transportCost / 2;
 
-        const dailyFoodRate = alimentacionData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 30000;
-        const dailyUrbanTransportRate = transporteUrbanoData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 10000;
-        const pernoctadoRate = rates?.[0] || 100000;
+        const dailyFoodRate = alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 30000;
+        newItem.alimentacion = aplicaAlimentacion && nights > 0 ? dailyFoodRate * nights : 0;
 
-        newItem.alimentacion = aplicaAlimentacion ? dailyFoodRate * nights : 0;
-        newItem.transporteUrbano = nights > 0 ? dailyUrbanTransportRate * nights : 0;
-        newItem.viaticoPernoctado = aplicaHotel ? pernoctadoRate * nights : 0;
+        const dailyUrbanTransportRate = transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 10000;
+        newItem.transporteUrbano = aplicaHotel && nights > 0 ? dailyUrbanTransportRate * nights : 0;
         
-        if (days === 1) {
-            newItem.viaticosSinPernotar = rates?.[1] || 0;
-        } else {
-            newItem.viaticosSinPernotar = 0;
-        }
-
+        const pernoctadoRate = rates?.[0] || 100000;
+        newItem.viaticoPernoctado = aplicaHotel && nights > 0 ? pernoctadoRate * nights : 0;
+        
+        newItem.viaticosSinPernotar = days === 1 ? (rates?.[1] || 0) : 0;
+        
         return newItem;
     });
+    
+    // Distribute total transport cost between first two segments if it's a round trip
+    if(updatedItems.length === 2 && updatedItems[0].origen === updatedItems[1].destino && updatedItems[0].destino === updatedItems[1].origen) {
+        const totalTransport = getViaticoRates(updatedItems[0].origen, updatedItems[0].destino)?.[2] || 0;
+        updatedItems[0].transporteIntermunicipal = totalTransport / 2;
+        updatedItems[1].transporteIntermunicipal = totalTransport / 2;
+    }
+
 
     setValue('items', updatedItems, { shouldDirty: true });
     toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
@@ -555,6 +559,4 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
   );
 }
 
-    
-
-    
+```
