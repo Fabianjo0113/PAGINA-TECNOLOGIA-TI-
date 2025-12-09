@@ -34,7 +34,7 @@ import { Combobox } from './ui/combobox';
 import { viaticoDescriptionOptions, getViaticoRates, alimentacionData } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Progress } from './ui/progress';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "./ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogFooter } from "./ui/alert-dialog";
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -365,18 +365,21 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
  const handleCalculateTotals = useCallback(() => {
     const items = getValues('items') || [];
     if (items.length === 0) return;
-
-    // 1. Calculate total duration
+    
+    // 1. Calculate total duration from the entire trip (first start to last end)
+    const tripStartDate = items[0].fechaSalida ? new Date(items[0].fechaSalida) : null;
+    const tripEndDate = items.length > 0 && items[items.length - 1].fechaRetorno ? new Date(items[items.length - 1].fechaRetorno) : tripStartDate;
+    
     let totalDays = 0;
-    if (items.length > 0 && items[0].fechaSalida && items[items.length - 1].fechaRetorno) {
-        const startDate = new Date(items[0].fechaSalida);
-        const endDate = new Date(items[items.length - 1].fechaRetorno);
-        if (isValid(startDate) && isValid(endDate) && endDate >= startDate) {
-            totalDays = differenceInCalendarDays(endDate, startDate) + 1;
+    let totalNights = 0;
+
+    if (tripStartDate && tripEndDate && tripEndDate >= tripStartDate) {
+        totalDays = differenceInCalendarDays(tripEndDate, tripStartDate) + 1;
+        if (!isSameDay(tripStartDate, tripEndDate)) {
+             totalNights = differenceInCalendarDays(tripEndDate, tripStartDate);
         }
     }
-    const totalNights = totalDays > 0 ? totalDays - 1 : 0;
-
+    
     const updatedItems = items.map((item, index) => {
         let newItem = { ...item };
         const rates = getViaticoRates(item.origen || '', item.destino || '');
@@ -385,26 +388,30 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         
         // 2. Distribute Transport Cost
         const transporteTotal = rates?.[2] || 0;
-        newItem.transporteIntermunicipal = transporteTotal / items.length;
+        newItem.transporteIntermunicipal = transporteTotal / 2;
 
-        // 3. Assign other costs based on rules
-        if (index === 0) { // First leg of the trip
-            newItem.alimentacion = aplicaAlimentacion ? (alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 30000) * totalDays : 0;
-            newItem.transporteUrbano = isHubDestination ? (alimentacionData.find(d => d.ciudad === hubCity)?.valorDiario || 20000) * totalDays : 0;
-            newItem.viaticoPernoctado = 0;
-            newItem.viaticosSinPernotar = 0;
-        } else if (index === items.length - 1) { // Last leg of the trip
-            newItem.alimentacion = 0;
-            newItem.transporteUrbano = isHubDestination ? (alimentacionData.find(d => d.ciudad === hubCity)?.valorDiario || 20000) * totalDays : 0;
-            newItem.viaticoPernoctado = aplicaHotel && totalNights > 0 ? (rates?.[0] || 0) * totalNights : 0;
-            newItem.viaticosSinPernotar = totalNights === 0 ? 30000 : 0; // Viaticos sin pernotar only on same-day trips
-        } else { // Intermediate legs
-            newItem.alimentacion = 0;
-            newItem.transporteUrbano = isHubDestination ? (alimentacionData.find(d => d.ciudad === hubCity)?.valorDiario || 20000) * totalDays : 0;
-            newItem.viaticoPernoctado = 0;
-            newItem.viaticosSinPernotar = 0;
+        // 3. Assign other costs
+        newItem.alimentacion = 0;
+        newItem.transporteUrbano = 0;
+        newItem.viaticoPernoctado = 0;
+        newItem.viaticosSinPernotar = 0;
+
+        if(index === 0) { // First leg of the trip
+            if(aplicaAlimentacion) {
+                 const dailyRate = alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 30000;
+                 newItem.alimentacion = dailyRate * totalDays;
+            }
         }
         
+        if (index === 1) { // Second leg (return)
+            if (aplicaHotel && totalNights > 0) {
+                const perDiemRate = rates?.[0] || 0;
+                newItem.viaticoPernoctado = perDiemRate * totalNights;
+            } else {
+                 newItem.viaticosSinPernotar = 30000;
+            }
+        }
+
         return newItem;
     });
 
