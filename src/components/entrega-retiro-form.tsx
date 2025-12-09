@@ -44,7 +44,7 @@ const DeviceDetails = ({ type, title, icon: Icon, form, readOnly }: { type: 'cpu
     </div>
 );
 
-const Step1 = ({ form, readOnly, onSearch, isSearching }: { form: UseFormReturn<EntregaRetiroActaData>, readOnly?: boolean, onSearch: () => void, isSearching: boolean }) => {
+const Step1 = ({ form, readOnly, onSearch, isSearching, onClear }: { form: UseFormReturn<EntregaRetiroActaData>, readOnly?: boolean, onSearch: () => void, isSearching: boolean, onClear: () => void }) => {
     
     const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
         if (event.key === 'Enter') {
@@ -53,60 +53,65 @@ const Step1 = ({ form, readOnly, onSearch, isSearching }: { form: UseFormReturn<
         }
     };
     
+    const isUserLoaded = !!form.watch('nombreUsuario');
+
     return (
         <Card>
             <CardHeader>
                 <CardTitle>Paso 1: Información General</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-                    <FormField control={form.control} name="noCasoZonatic" render={({ field }) => (
-                        <FormItem><FormLabel>No. Caso Zonatic</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                    )} />
-                    <FormField control={form.control} name="fecha" render={({ field }) => (
-                        <FormItem><FormLabel>Fecha</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input type="date" {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                    )} />
-                    <FormField control={form.control} name="ubicacion" render={({ field }) => (
-                        <FormItem><FormLabel>Ubicación</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                    )} />
-                    <FormField control={form.control} name="tipoActa" render={({ field }) => (
-                        <FormItem><FormLabel>Tipo de Acta</FormLabel>
-                            {readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> :
-                            <FormControl><RadioGroup onValueChange={field.onChange} value={field.value || ''} className="flex items-center space-x-2 pt-2">
-                                <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="ENTREGA" /></FormControl><FormLabel className="font-normal">Entrega</FormLabel></FormItem>
-                                <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="RETIRO" /></FormControl><FormLabel className="font-normal">Retiro</FormLabel></FormItem>
-                            </RadioGroup></FormControl>}
-                        <FormMessage /></FormItem>
-                    )} />
-                    <FormField control={form.control} name="cedulaUsuario" render={({ field }) => (
-                       <FormItem className="md:col-span-2">
-                           <FormLabel>C.C del Usuario</FormLabel>
-                           <div className="flex items-center gap-2">
-                                {readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : (
-                                    <>
-                                        <FormControl><Input {...field} value={field.value || ''} onKeyDown={handleKeyDown} /></FormControl>
-                                        <Button type="button" variant="outline" size="icon" onClick={onSearch} disabled={isSearching}>
-                                            {isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+            <CardContent className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <FormField control={form.control} name="noCasoZonatic" render={({ field }) => (
+                    <FormItem><FormLabel>No. Caso Zonatic</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="fecha" render={({ field }) => (
+                    <FormItem><FormLabel>Fecha</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input type="date" {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="ubicacion" render={({ field }) => (
+                    <FormItem><FormLabel>Ubicación</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="tipoActa" render={({ field }) => (
+                    <FormItem><FormLabel>Tipo de Acta</FormLabel>
+                        {readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> :
+                        <FormControl><RadioGroup onValueChange={field.onChange} value={field.value || ''} className="flex items-center space-x-2 pt-2">
+                            <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="ENTREGA" /></FormControl><FormLabel className="font-normal">Entrega</FormLabel></FormItem>
+                            <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="RETIRO" /></FormControl><FormLabel className="font-normal">Retiro</FormLabel></FormItem>
+                        </RadioGroup></FormControl>}
+                    <FormMessage /></FormItem>
+                )} />
+                 <FormField control={form.control} name="cedulaUsuario" render={({ field }) => (
+                   <FormItem className="md:col-span-2">
+                       <FormLabel>C.C del Usuario</FormLabel>
+                       <div className="flex items-center gap-2">
+                            {readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : (
+                                <>
+                                    <FormControl><Input {...field} value={field.value || ''} onKeyDown={handleKeyDown} /></FormControl>
+                                    <Button type="button" variant="outline" size="icon" onClick={onSearch} disabled={isSearching}>
+                                        {isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+                                    </Button>
+                                    {isUserLoaded && (
+                                        <Button type="button" variant="ghost" size="icon" onClick={onClear} className="text-muted-foreground hover:text-destructive">
+                                            <X className="h-4 w-4" />
                                         </Button>
-                                    </>
-                                )}
-                           </div>
-                           <FormMessage />
-                       </FormItem>
-                    )} />
-                    <FormField control={form.control} name="nombreUsuario" render={({ field }) => (
-                        <FormItem className="md:col-span-2"><FormLabel>Nombre del usuario</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                    )} />
-                    <FormField control={form.control} name="idUsuarioRed" render={({ field }) => (
-                        <FormItem className="md:col-span-2"><FormLabel>ID Usuario en Red</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                    )} />
-                    <FormField control={form.control} name="nombreEquipo" render={({ field }) => (
-                        <FormItem className="md:col-span-2"><FormLabel>Nombre del Equipo</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                    )} />
-                    <FormField control={form.control} name="responsable" render={({ field }) => (
-                        <FormItem className="md:col-span-4"><FormLabel>Responsable del Equipo</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                    )} />
-                </div>
+                                    )}
+                                </>
+                            )}
+                       </div>
+                       <FormMessage />
+                   </FormItem>
+                )} />
+                <FormField control={form.control} name="nombreUsuario" render={({ field }) => (
+                    <FormItem className="md:col-span-2"><FormLabel>Nombre del usuario</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="idUsuarioRed" render={({ field }) => (
+                    <FormItem className="md:col-span-2"><FormLabel>ID Usuario en Red</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="nombreEquipo" render={({ field }) => (
+                    <FormItem className="md:col-span-2"><FormLabel>Nombre del Equipo</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="responsable" render={({ field }) => (
+                    <FormItem className="md:col-span-4"><FormLabel>Responsable del Equipo</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
+                )} />
             </CardContent>
         </Card>
     );
@@ -189,7 +194,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
         defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
     });
 
-    const { trigger, handleSubmit, getValues, setValue } = form;
+    const { trigger, handleSubmit, getValues, setValue, reset } = form;
   
     const stepsFields: (keyof EntregaRetiroActaData)[][] = [
       ['noCasoZonatic', 'fecha', 'ubicacion', 'tipoActa', 'nombreUsuario', 'cedulaUsuario', 'idUsuarioRed', 'nombreEquipo', 'responsable'],
@@ -200,12 +205,11 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
   
     const nextStep = async () => {
         const fieldsToValidate = stepsFields[step];
-        if (fieldsToValidate.length > 0) {
-            const isValid = await trigger(fieldsToValidate as any, { shouldFocus: true });
-            if (isValid) {
-                setStep(prev => Math.min(prev + 1, 3));
-            }
-        } else {
+        const isValid = fieldsToValidate.length > 0
+            ? await trigger(fieldsToValidate as any, { shouldFocus: true })
+            : true;
+        
+        if (isValid) {
             setStep(prev => Math.min(prev + 1, 3));
         }
     };
@@ -224,15 +228,23 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
         setValue("nombreUsuario", `${result.nombres || ''} ${result.apellidos || ''}`.trim());
         setValue("responsable", `${result.nombres || ''} ${result.apellidos || ''}`.trim());
         setValue("ubicacion", result.nombre_centro_costo || "");
-        toast({ title: "Éxito", description: "Datos del usuario cargados." });
+        toast({ title: "Éxito", description: "Datos del usuario cargados desde la Planta de Personal." });
       } else {
-        toast({ title: "No encontrado", description: "No se encontró ningún usuario con ese documento.", variant: "destructive" });
+        toast({ title: "No encontrado", description: "No se encontró ningún usuario con ese documento en la planta de personal.", variant: "destructive" });
       }
+    };
+
+    const handleClearUserFields = () => {
+        setValue("cedulaUsuario", "");
+        setValue("nombreUsuario", "");
+        setValue("responsable", "");
+        setValue("ubicacion", "");
+        toast({ title: "Campos Limpiados", description: "Puedes realizar una nueva búsqueda." });
     };
   
     useEffect(() => {
-      form.reset(initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues);
-    }, [initialData, form]);
+      reset(initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues);
+    }, [initialData, reset]);
   
     const handleFormSubmit = async (data: EntregaRetiroActaData) => {
       if (readOnly || !onSubmit) return;
@@ -247,7 +259,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                 <Progress value={(step + 1) / 4 * 100} className="w-full h-2" />
     
                 <div className="flex-grow overflow-auto p-1">
-                    {step === 0 && <Step1 form={form} readOnly={readOnly} onSearch={handleSearch} isSearching={isSearching} />}
+                    {step === 0 && <Step1 form={form} readOnly={readOnly} onSearch={handleSearch} isSearching={isSearching} onClear={handleClearUserFields} />}
                     {step === 1 && <Step2 form={form} readOnly={readOnly} />}
                     {step === 2 && <Step3 form={form} readOnly={readOnly} />}
                     {step === 3 && <Step4 form={form} readOnly={readOnly} initialData={initialData} />}
@@ -264,7 +276,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                         </Button>
                     ) : (
                         !readOnly && onSubmit && (
-                            <Button size="lg" type="submit" disabled={isLoading}>
+                            <Button size="lg" type="submit" disabled={isLoading || !form.formState.isValid}>
                                 <Save className="mr-2 h-4 w-4" />
                                 {isLoading ? (isEditing ? 'Actualizando...' : 'Guardando...') : (isEditing ? 'Actualizar Acta' : 'Guardar Acta')}
                             </Button>
