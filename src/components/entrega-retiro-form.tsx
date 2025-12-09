@@ -23,6 +23,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './
 import { SignatureField } from './signature-field';
 import { Progress } from './ui/progress';
 
+
 interface EntregaRetiroFormProps {
   initialData?: Partial<EntregaRetiroActaData>;
   readOnly?: boolean;
@@ -166,16 +167,20 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
   
   const stepsFields: (keyof EntregaRetiroActaData)[][] = [
     ['noCasoZonatic', 'fecha', 'ubicacion', 'tipoActa', 'nombreUsuario', 'cedulaUsuario', 'idUsuarioRed', 'nombreEquipo', 'responsable'],
-    ['cpu', 'monitor', 'laptop', 'impresora', 'otroDispositivo'],
-    ['softwareInstalado', 'observacionesActa'],
-    ['entregadoPorFirma', 'recibidoPorFirma']
+    [], // Step 2 has nested fields, might need more granular validation if issues persist
+    [],
+    ['entregadoPorNombre', 'recibidoPorNombre', 'entregadoPorFirma', 'recibidoPorFirma']
   ];
 
   const nextStep = async () => {
     const fieldsToValidate = stepsFields[step];
-    const isValid = await trigger(fieldsToValidate as any, { shouldFocus: true });
-    if (isValid) {
-        setStep(prev => Math.min(prev + 3, 3));
+    if (fieldsToValidate.length > 0) {
+        const isValid = await trigger(fieldsToValidate as any, { shouldFocus: true });
+        if (isValid) {
+            setStep(prev => Math.min(prev + 1, 3));
+        }
+    } else {
+        setStep(prev => Math.min(prev + 1, 3));
     }
   };
   const prevStep = () => setStep(prev => Math.max(prev - 1, 0));
@@ -227,4 +232,3 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
   );
 }
 
-    
