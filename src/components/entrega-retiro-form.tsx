@@ -23,6 +23,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './
 import { SignatureField } from './signature-field';
 import { Progress } from './ui/progress';
 import { findPersonalByCedula } from '@/lib/actions';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "./ui/alert-dialog";
 
 
 interface EntregaRetiroFormProps {
@@ -181,6 +182,8 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
     const [step, setStep] = useState(0);
     const { toast } = useToast();
     const [isSearching, setIsSearching] = useState(false);
+    const [isAlertOpen, setIsAlertOpen] = useState(false);
+    const [alertInfo, setAlertInfo] = useState({ title: '', description: '' });
 
     const form = useForm<EntregaRetiroActaData>({
         resolver: zodResolver(EntregaRetiroActaDataSchema),
@@ -211,7 +214,8 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
     const handleSearch = async () => {
       const cedula = getValues("cedulaUsuario");
       if (!cedula) {
-        toast({ title: "Error", description: "Por favor ingrese un documento de identidad.", variant: "destructive" });
+        setAlertInfo({ title: "Error", description: "Por favor ingrese un documento de identidad." });
+        setIsAlertOpen(true);
         return;
       }
       setIsSearching(true);
@@ -223,7 +227,8 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
         setValue("ubicacion", result.nombre_centro_costo || "");
         toast({ title: "Éxito", description: "Datos del usuario cargados desde la Planta de Personal." });
       } else {
-        toast({ title: "No encontrado", description: "No se encontró ningún usuario con ese documento en la planta de personal.", variant: "destructive" });
+        setAlertInfo({ title: "No encontrado", description: "No se encontró ningún usuario con ese documento en la planta de personal." });
+        setIsAlertOpen(true);
       }
     };
 
@@ -284,6 +289,19 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                 </div>
             </form>
             </Form>
+             <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>{alertInfo.title}</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            {alertInfo.description}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogAction onClick={() => setIsAlertOpen(false)}>Cerrar</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }
