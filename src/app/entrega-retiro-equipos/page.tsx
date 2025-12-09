@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -76,12 +75,15 @@ export default function CreateEntregaRetiroActaPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col h-full">
       <PageHeader
         title="Acta de Entrega y Retiro"
         description="Registra la entrega o el retiro de equipos tecnológicos."
+        className="mb-6"
       />
-      <EntregaRetiroForm onSubmit={handleSubmit} isLoading={isLoading} />
+      <div className="flex-grow overflow-auto">
+        <EntregaRetiroForm onSubmit={handleSubmit} isLoading={isLoading} />
+      </div>
     </div>
   );
 }
