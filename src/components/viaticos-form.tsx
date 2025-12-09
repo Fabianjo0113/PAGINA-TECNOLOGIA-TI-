@@ -36,7 +36,6 @@ import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Progress } from './ui/progress';
 
-// ... (Rest of the component code, as it's quite large)
 const formatCurrency = (value: number | undefined | null) => {
   if (value === undefined || value === null) return '$ 0';
   return new Intl.NumberFormat('es-CO', {
@@ -64,7 +63,6 @@ const defaultFormValues: ViaticosData = {
     status: 'Pendiente',
 };
 
-// ... (ItineraryItem and TotalDisplay components remain the same) ...
 const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index: number; remove: (index: number) => void; readOnly: boolean; allLocationsOptions: { label: string, value: string }[] }) => {
     const { control, setValue } = useFormContext<ViaticosData>();
     
@@ -219,8 +217,7 @@ const TotalDisplay = () => {
   );
 };
 
-export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...props }) {
-  // ... (Most of the existing logic from viaticos-form remains here) ...
+export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...props }: any) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
@@ -508,4 +505,3 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
     );
 }
-```
