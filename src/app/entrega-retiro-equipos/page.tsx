@@ -75,15 +75,13 @@ export default function CreateEntregaRetiroActaPage() {
   }
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="h-full flex flex-col">
       <PageHeader
         title="Acta de Entrega y Retiro"
         description="Registra la entrega o el retiro de equipos tecnológicos."
         className="mb-6"
       />
-      <div className="flex-grow overflow-auto">
-        <EntregaRetiroForm onSubmit={handleSubmit} isLoading={isLoading} />
-      </div>
+      <EntregaRetiroForm onSubmit={handleSubmit} isLoading={isLoading} />
     </div>
   );
 }
