@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -33,7 +34,7 @@ import { Combobox } from './ui/combobox';
 import { viaticoDescriptionOptions, getViaticoRates, alimentacionData, transporteUrbanoData } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Progress } from './ui/progress';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "./ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogFooter } from "./ui/alert-dialog";
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -388,9 +389,8 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         
         // Transporte Intermunicipal
         const transportCost = rates?.[2] || 0;
-        // The cost is for the round trip, so we split it for the first and last leg.
-        newItem.transporteIntermunicipal = (index === 0 || index === items.length - 1) ? transportCost / 2 : 0;
-        
+        newItem.transporteIntermunicipal = transportCost / 2;
+
         // Clear all financial values before recalculating
         newItem.transporteUrbano = 0;
         newItem.viaticoPernoctado = 0;
@@ -523,8 +523,8 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                                 <Card>
                                     <CardHeader><CardTitle>Firmas</CardTitle></CardHeader>
                                     <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <SignatureField label="Firma Solicitante:" nameFieldName="firmaSolicitanteNombre" ccField={null} signatureFieldName="firmaSolicitanteFirma" isReadOnly={readOnly} initialSignature={initialData?.firmaSolicitanteFirma} isRequired={true} control={control} />
-                                        <SignatureField label="Firma de quien Autoriza:" nameFieldName="firmaAutorizaNombre" ccField={null} signatureFieldName="firmaAutorizaFirma" isReadOnly={readOnly} initialSignature={initialData?.firmaAutorizaFirma} control={control} />
+                                        <SignatureField label="Firma Solicitante:" nameField={null} signatureFieldName="firmaSolicitanteFirma" isReadOnly={readOnly || !!initialData?.firmaSolicitanteFirma} initialSignature={initialData?.firmaSolicitanteFirma} control={control} />
+                                        <SignatureField label="Firma de quien Autoriza:" nameFieldName="firmaAutorizaNombre" signatureFieldName="firmaAutorizaFirma" isReadOnly={readOnly} initialSignature={initialData?.firmaAutorizaFirma} control={control} />
                                     </CardContent>
                                 </Card>
                             )}
@@ -562,7 +562,5 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
   );
 }
-
-    
 
     
