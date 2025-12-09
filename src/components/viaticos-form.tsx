@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -34,7 +33,7 @@ import { Combobox } from './ui/combobox';
 import { viaticoDescriptionOptions, getViaticoRates, alimentacionData } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Progress } from './ui/progress';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "./ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger, AlertDialogFooter } from "./ui/alert-dialog";
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -366,9 +365,10 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     const currentItems = getValues('items');
     if (!currentItems || currentItems.length === 0) return;
 
-    const firstItem = currentItems[0];
-    const transportRates = getViaticoRates(firstItem.origen || '', firstItem.destino || '');
-    const transportCost = transportRates?.[2] ?? 0;
+    const transportCost = currentItems.reduce((total, item) => {
+        const rates = getViaticoRates(item.origen || '', item.destino || '');
+        return total + (rates?.[2] ?? 0);
+    }, 0);
     
     const costPerLeg = currentItems.length > 0 ? transportCost / currentItems.length : 0;
     
@@ -560,4 +560,3 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
   );
 }
-
