@@ -307,6 +307,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
           const profile = await getUserProfile(user.uid);
           if (profile) {
             const effectiveOrigin = profile.location?.toUpperCase() || '';
+            const currentItems = form.getValues('items');
             
             form.reset({
               ...defaultFormValues,
@@ -320,7 +321,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
               ciudadMunicipio: profile.location?.toUpperCase() || '',
               firmaSolicitanteNombre: profile.displayName || '',
               items: [{
-                  ...defaultFormValues.items[0],
+                  ...(currentItems.length > 0 ? currentItems[0] : defaultFormValues.items[0]),
                   origen: effectiveOrigin,
                   destino: municipioDestino?.toUpperCase() || ''
               }]
@@ -509,8 +510,8 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                                 <Card>
                                     <CardHeader><CardTitle>Firmas</CardTitle></CardHeader>
                                     <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <SignatureField label="Firma Solicitante:" nameField={control.register('firmaSolicitanteNombre')} ccField={null} signatureFieldName="firmaSolicitanteFirma" isReadOnly={readOnly} initialSignature={initialData?.firmaSolicitanteFirma}/>
-                                        <SignatureField label="Firma de quien Autoriza:" nameField={control.register('firmaAutorizaNombre')} ccField={null} signatureFieldName="firmaAutorizaFirma" isReadOnly={readOnly} initialSignature={initialData?.firmaAutorizaFirma}/>
+                                        <SignatureField label="Firma Solicitante:" nameField={control.register('firmaSolicitanteNombre')} ccField={null} signatureFieldName="firmaSolicitanteFirma" isReadOnly={readOnly} initialSignature={initialData?.firmaSolicitanteFirma} isRequired={true} control={control} />
+                                        <SignatureField label="Firma de quien Autoriza:" nameField={control.register('firmaAutorizaNombre')} ccField={null} signatureFieldName="firmaAutorizaFirma" isReadOnly={readOnly} initialSignature={initialData?.firmaAutorizaFirma} control={control} />
                                     </CardContent>
                                 </Card>
                             )}
@@ -535,3 +536,5 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
     );
 }
+
+    
