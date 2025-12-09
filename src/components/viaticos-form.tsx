@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -253,6 +252,60 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     { id: 1, label: "Itinerario y Costos", icon: ClipboardCheck },
     { id: 2, label: "Firmas y Envío", icon: FileSignature }
   ];
+  
+  const ciudadMunicipioBase = watch('ciudadMunicipio');
+
+  useEffect(() => {
+    async function loadInitialData() {
+        setIsDataLoading(true);
+        try {
+            const [viaticosRates, personalData] = await Promise.all([getViaticosData(), getPlantaPersonal()]);
+            setAllViaticosData(viaticosRates);
+            setPlantaPersonal(personalData);
+
+            if (initialData) {
+                form.reset({ ...defaultFormValues, ...initialData });
+            } else {
+                const unsubscribe = onAuthStateChanged(auth, async (user) => {
+                    if (user) {
+                        const profile = await getUserProfile(user.uid);
+                        if (profile) {
+                            const initialValues = {
+                                ...defaultFormValues,
+                                nombreTrabajador: profile.displayName || '',
+                                documentoIdentidad: profile.documentoIdentidad || '',
+                                cargo: profile.cargo || '',
+                                dependencia: profile.dependencia || '',
+                                regional: profile.regional?.toUpperCase() || '',
+                                nombreSuperior: profile.nombreSuperior || '',
+                                cargoSuperior: profile.cargoSuperior || '',
+                                ciudadMunicipio: profile.location?.toUpperCase() || '',
+                                firmaSolicitanteNombre: profile.displayName || '',
+                            };
+                             form.reset(initialValues);
+                             
+                             if (profile.location) {
+                                 form.setValue('items.0.origen', profile.location.toUpperCase(), { shouldValidate: true });
+                             }
+                             if(municipioDestino) {
+                                form.setValue('items.0.destino', municipioDestino.toUpperCase(), { shouldValidate: true });
+                             }
+
+                        }
+                    }
+                    setIsDataLoading(false);
+                });
+                return () => unsubscribe();
+            }
+        } catch (error) {
+            toast({ title: "Error", description: "No se pudieron cargar los datos iniciales.", variant: "destructive" });
+        } finally {
+            if (!initialData || isDataLoading) setIsDataLoading(false);
+        }
+    }
+    loadInitialData();
+}, [initialData, form, municipioDestino, toast, isDataLoading]);
+
 
   const nextStep = async () => {
     const fieldsToValidate = stepsFields[step];
@@ -282,54 +335,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
       return uniqueMunicipios.map((m) => ({ label: m, value: m }));
   }, [allViaticosData]);
 
- useEffect(() => {
-    async function loadInitialData() {
-        setIsDataLoading(true);
-        try {
-            const [viaticosRates, personalData] = await Promise.all([getViaticosData(), getPlantaPersonal()]);
-            setAllViaticosData(viaticosRates);
-            setPlantaPersonal(personalData);
-
-            if (initialData) {
-                form.reset({ ...defaultFormValues, ...initialData });
-            } else {
-                const unsubscribe = onAuthStateChanged(auth, async (user) => {
-                    if (user) {
-                        const profile = await getUserProfile(user.uid);
-                        if (profile) {
-                            form.reset({
-                                ...defaultFormValues,
-                                nombreTrabajador: profile.displayName || '',
-                                documentoIdentidad: profile.documentoIdentidad || '',
-                                cargo: profile.cargo || '',
-                                dependencia: profile.dependencia || '',
-                                regional: profile.regional?.toUpperCase() || '',
-                                nombreSuperior: profile.nombreSuperior || '',
-                                cargoSuperior: profile.cargoSuperior || '',
-                                ciudadMunicipio: profile.location?.toUpperCase() || '',
-                                firmaSolicitanteNombre: profile.displayName || '',
-                                items: [{ 
-                                    ...defaultFormValues.items[0], 
-                                    origen: profile.location?.toUpperCase() || '',
-                                    destino: municipioDestino?.toUpperCase() || ''
-                                }],
-                            });
-                        }
-                    }
-                    setIsDataLoading(false);
-                });
-                return () => unsubscribe();
-            }
-        } catch (error) {
-            toast({ title: "Error", description: "No se pudieron cargar los datos iniciales.", variant: "destructive" });
-        } finally {
-            if (!initialData) setIsDataLoading(false);
-        }
-    }
-    loadInitialData();
-}, [initialData, form, municipioDestino, toast]);
-  
-  const regionOptions = useMemo(() => regions.filter(r => r.slug !== 'general').flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ value: sub.name.toUpperCase(), label: sub.name })) : [{ value: region.name.toUpperCase(), label: region.name }]), []);
+ const regionOptions = useMemo(() => regions.filter(r => r.slug !== 'general').flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ value: sub.name.toUpperCase(), label: sub.name })) : [{ value: region.name.toUpperCase(), label: region.name }]), []);
   const superiorOptions = useMemo(() => plantaPersonal.map(p => ({ value: `${p.nombres || ''} ${p.apellidos || ''}`.trim(), label: `${p.nombres || ''} ${p.apellidos || ''}`.trim() })), [plantaPersonal]);
   const superiorSeleccionado = watch('nombreSuperior');
 
@@ -355,7 +361,6 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
           setValue("dependencia", result.dependencia || '', { shouldValidate: true });
           setValue("regional", result.regional?.toUpperCase() || '', { shouldValidate: true });
           setValue("ciudadMunicipio", result.location?.toUpperCase() || '', { shouldValidate: true });
-          if (fields.length > 0) setValue(`items.0.origen`, result.location?.toUpperCase() || '');
           toast({ title: "Datos Encontrados", description: "La información del solicitante ha sido actualizada." });
       } else { toast({ title: "No Encontrado", description: "No se encontró un registro con ese documento." }); }
   };
@@ -529,5 +534,3 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
     );
 }
-
-    
