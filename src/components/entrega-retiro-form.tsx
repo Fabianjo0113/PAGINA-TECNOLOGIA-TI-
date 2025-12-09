@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
@@ -64,7 +63,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleFormSubmit)}>
-          <Accordion type="multiple" defaultValue={['item-1', 'item-2', 'item-3', 'item-4']} className="w-full space-y-4">
+          <Accordion type="multiple" defaultValue={['item-1', 'item-2', 'item-3', 'item-4']} className="w-full">
               <AccordionItem value="item-1">
                   <AccordionTrigger className="text-lg font-semibold bg-muted px-4 rounded-t-lg">Información General</AccordionTrigger>
                   <AccordionContent className="p-4 border border-t-0 rounded-b-lg">
