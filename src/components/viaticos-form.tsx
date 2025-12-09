@@ -328,7 +328,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
       ? await trigger(fieldsToValidate as any, { shouldFocus: true })
       : true;
     if (isValid) {
-      setStep((prev) => Math.min(prev + 1, 2));
+      setStep((prev) => Math.min(prev + 1, 1));
     }
   };
   const prevStep = () => setStep(prev => Math.max(prev - 1, 0));
@@ -344,8 +344,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
 
   const stepsFields: (keyof ViaticosData)[][] = [
       ['nombreTrabajador', 'documentoIdentidad', 'cargo', 'dependencia', 'nombreSuperior', 'cargoSuperior', 'ciudadMunicipio', 'regional', 'descripcion'],
-      ['items'],
-      ['firmaSolicitanteNombre', 'firmaSolicitanteFirma', 'firmaAutorizaNombre', 'firmaAutorizaFirma']
+      ['items', 'valorEnLetras'],
   ];
 
  const regionOptions = useMemo(() => regions.filter(r => r.slug !== 'general').flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ label: sub.name, value: sub.name.toUpperCase() })) : { label: region.name, value: region.name.toUpperCase() }), []);
@@ -418,8 +417,8 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
             
             const pernoctadoRate = aplicaHotel ? (rates?.[0] || 100000) : 0;
             
-            newItem.alimentacion = dailyFoodRate * nights;
-            newItem.transporteUrbano = dailyUrbanTransportRate * nights;
+            newItem.alimentacion = dailyFoodRate * (days + 1);
+            newItem.transporteUrbano = dailyUrbanTransportRate * (days + 1);
             newItem.viaticoPernoctado = pernoctadoRate * nights;
             newItem.viaticosSinPernotar = 0;
         }
@@ -464,7 +463,6 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
   const stepsItems = [
     { id: 0, label: "Información General", icon: User },
     { id: 1, label: "Itinerario y Costos", icon: ClipboardCheck },
-    { id: 2, label: "Firmas y Envío", icon: FileSignature }
   ];
 
   return (
@@ -530,15 +528,6 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                                     </CardContent>
                                 </Card>
                             )}
-                            {step === 2 && (
-                                <Card>
-                                    <CardHeader><CardTitle>Firmas</CardTitle></CardHeader>
-                                    <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <SignatureField label="Firma Solicitante:" nameField={form.register('firmaSolicitanteNombre')} ccField={null} signatureFieldName={'firmaSolicitanteFirma'} isReadOnly={readOnly} initialSignature={initialData?.firmaSolicitanteFirma} control={control}/>
-                                        <SignatureField label="Firma de quien Autoriza:" nameField={form.register('firmaAutorizaNombre')} ccField={null} signatureFieldName={'firmaAutorizaFirma'} isReadOnly={readOnly} initialSignature={initialData?.firmaAutorizaFirma} control={control}/>
-                                    </CardContent>
-                                </Card>
-                            )}
                         </div>
                     </main>
                 </div>
@@ -548,7 +537,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                         <ArrowLeft className="mr-2 h-4 w-4"/>
                         Anterior
                     </Button>
-                    {step < 2 ? (
+                    {step < 1 ? (
                         <Button type="button" onClick={nextStep}>
                             Siguiente <ArrowRight className="ml-2 h-4 w-4"/>
                         </Button>
