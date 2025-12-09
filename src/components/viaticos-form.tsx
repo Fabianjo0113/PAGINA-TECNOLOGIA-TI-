@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -378,6 +376,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         const newItem = { ...item };
         const rates = getViaticoRates(item.origen || '', item.destino || '');
 
+        const isSameDayTrip = item.fechaSalida && item.fechaRetorno && isSameDay(new Date(item.fechaSalida), new Date(item.fechaRetorno));
         let days = 0;
         if (item.fechaSalida && item.fechaRetorno) {
             const start = new Date(item.fechaSalida);
@@ -388,30 +387,25 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         }
         const nights = days > 0 ? days - 1 : 0;
         
-        const isReturnToOrigin = item.destino?.toUpperCase() === tripOriginCity;
-        const isSameDayTrip = isSameDay(new Date(item.fechaSalida!), new Date(item.fechaRetorno!));
-        const isLastLeg = index === items.length - 1;
-
         const hubCity = item.destino?.toUpperCase() || '';
         const isHubDestination = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(hubCity);
-        
         const dailyFoodRate = aplicaAlimentacion ? (alimentacionData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 30000) : 0;
         const dailyUrbanTransportRate = (transporteUrbanoData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 10000);
         
         const pernoctadoRate = aplicaHotel ? (rates?.[0] || 100000) : 0;
 
-        if (isLastLeg && isReturnToOrigin && isSameDayTrip) {
+        if (isSameDayTrip) {
             newItem.alimentacion = 0;
             newItem.transporteUrbano = 0;
-            newItem.viaticoPernoctado = 0;
             newItem.viaticosSinPernotar = 30000;
+            newItem.viaticoPernoctado = 0;
         } else {
-            newItem.alimentacion = dailyFoodRate * (nights || 1);
-            newItem.transporteUrbano = dailyUrbanTransportRate * (nights || 1);
+            newItem.alimentacion = dailyFoodRate * days;
+            newItem.transporteUrbano = dailyUrbanTransportRate * days;
             newItem.viaticoPernoctado = pernoctadoRate * nights;
-            newItem.viaticosSinPernotar = isSameDayTrip ? (rates?.[1] || 0) : 0;
+            newItem.viaticosSinPernotar = 0;
         }
-        
+
         newItem.transporteIntermunicipal = (rates?.[2] || 0) / 2;
 
         return newItem;
@@ -524,8 +518,8 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                                 <Card>
                                     <CardHeader><CardTitle>Firmas</CardTitle></CardHeader>
                                     <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <SignatureField label="Firma Solicitante:" nameFieldName="firmaSolicitanteNombre" signatureFieldName="firmaSolicitanteFirma" isReadOnly={readOnly} initialSignature={initialData?.firmaSolicitanteFirma} control={control} />
-                                        <SignatureField label="Firma de quien Autoriza:" nameFieldName="firmaAutorizaNombre" signatureFieldName="firmaAutorizaFirma" isReadOnly={readOnly} initialSignature={initialData?.firmaAutorizaFirma} control={control} />
+                                        <SignatureField label="Firma Solicitante:" nameFieldName="firmaSolicitanteNombre" isReadOnly={readOnly} initialSignature={initialData?.firmaSolicitanteFirma} control={control} signatureFieldName={'firmaSolicitanteFirma'}/>
+                                        <SignatureField label="Firma de quien Autoriza:" nameFieldName="firmaAutorizaNombre" isReadOnly={readOnly} initialSignature={initialData?.firmaAutorizaFirma} control={control} signatureFieldName={'firmaAutorizaFirma'}/>
                                     </CardContent>
                                 </Card>
                             )}
@@ -563,7 +557,3 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
   );
 }
-
-    
-
-    
