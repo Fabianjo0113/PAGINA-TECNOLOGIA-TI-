@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -235,7 +234,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     const { toast } = useToast();
 
     const [step, setStep] = useState(0);
-    const [isSearching, setIsSearching] = useState(isSearching);
+    const [isSearching, setIsSearching] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isAlertOpen, setIsAlertOpen] = useState(false);
     const [alertInfo, setAlertInfo] = useState({ title: '', description: '' });
@@ -389,7 +388,8 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         
         // Transporte Intermunicipal
         const transportCost = rates?.[2] || 0;
-        newItem.transporteIntermunicipal = transportCost / 2;
+        // The cost is for the round trip, so we split it for the first and last leg.
+        newItem.transporteIntermunicipal = (index === 0 || index === items.length - 1) ? transportCost / 2 : 0;
         
         // Clear all financial values before recalculating
         newItem.transporteUrbano = 0;
@@ -397,26 +397,20 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         newItem.viaticosSinPernotar = 0;
         newItem.alimentacion = 0;
         
+        // Assign all daily costs to the first leg
         if (index === 0) {
             const dailyFoodRate = alimentacionData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 30000;
             const dailyUrbanTransportRate = transporteUrbanoData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 10000;
             const pernoctadoRate = rates?.[0] || 100000;
 
-            newItem.alimentacion = aplicaAlimentacion ? dailyFoodRate * (totalDays > 1 ? totalNights : 1) : 0;
+            newItem.alimentacion = aplicaAlimentacion ? dailyFoodRate * totalNights : 0;
             newItem.transporteUrbano = totalNights > 0 ? dailyUrbanTransportRate * totalNights : 0;
             newItem.viaticoPernoctado = aplicaHotel ? pernoctadoRate * totalNights : 0;
         }
 
+        // Assign one-day trip cost on the last leg if applicable
         if (totalDays === 1 && index === items.length - 1) {
             newItem.viaticosSinPernotar = rates?.[1] || 0;
-        }
-        
-        // Set the second half of transport cost on the last leg
-        if (index === items.length - 1 && items.length > 0) {
-          const firstLegTransport = items[0]?.transporteIntermunicipal || 0;
-          newItem.transporteIntermunicipal = firstLegTransport;
-        } else if (index !== 0) {
-          newItem.transporteIntermunicipal = 0;
         }
 
         return newItem;
@@ -568,5 +562,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
   );
 }
+
+    
 
     
