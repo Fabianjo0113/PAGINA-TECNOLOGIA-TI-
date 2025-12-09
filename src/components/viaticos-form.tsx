@@ -33,7 +33,7 @@ import { Combobox } from './ui/combobox';
 import { viaticoDescriptionOptions, getViaticoRates, alimentacionData } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Progress } from './ui/progress';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger, AlertDialogFooter as FormAlertDialogFooter } from "./ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "./ui/alert-dialog";
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -258,9 +258,9 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         async function loadInitialData() {
             setStep(0);
             let initialValues = { ...defaultFormValues };
-
+    
             const user = auth.currentUser;
-            if (user && !initialData) { // Only preload if creating a new form
+            if (user && !initialData) {
                 const profile = await getUserProfile(user.uid);
                 if (profile) {
                     initialValues = {
@@ -281,18 +281,16 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
             if (initialData) {
                  initialValues = { ...initialValues, ...initialData };
             }
-
+    
             if (!initialValues.items || initialValues.items.length === 0) {
                  initialValues.items = [{
                     ...defaultFormValues.items[0],
-                    origen: initialValues.ciudadMunicipio || '',
-                    destino: municipioDestino?.toUpperCase() || '',
                 }];
-            } else {
-                 initialValues.items[0].origen = initialValues.ciudadMunicipio || initialValues.items[0].origen || '';
-                 initialValues.items[0].destino = municipioDestino?.toUpperCase() || initialValues.items[0].destino || '';
             }
-
+            
+            initialValues.items[0].origen = initialValues.ciudadMunicipio || '';
+            initialValues.items[0].destino = municipioDestino?.toUpperCase() || '';
+    
             reset(initialValues);
         }
         loadInitialData();
@@ -367,26 +365,23 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     const currentItems = getValues('items');
     if (!currentItems || currentItems.length === 0) return;
 
-    const firstItem = currentItems[0];
-    const lastItem = currentItems[currentItems.length - 1];
-    const totalStartDate = firstItem.fechaSalida ? new Date(firstItem.fechaSalida) : null;
-    const totalEndDate = lastItem.fechaRetorno ? new Date(lastItem.fechaRetorno) : null;
-    const totalDays = (totalStartDate && totalEndDate) ? differenceInCalendarDays(totalEndDate, totalStartDate) + 1 : 0;
+    const totalStartDate = currentItems[0].fechaSalida ? new Date(currentItems[0].fechaSalida) : null;
+    const totalEndDate = currentItems[currentItems.length - 1].fechaRetorno ? new Date(currentItems[currentItems.length - 1].fechaRetorno) : null;
+    
+    let totalDays = 0;
+    if (totalStartDate && totalEndDate && isValid(totalStartDate) && isValid(totalEndDate)) {
+        totalDays = differenceInCalendarDays(totalEndDate, totalStartDate) + 1;
+    }
+    
     const totalNights = totalDays > 0 ? totalDays - 1 : 0;
-
-    const totalAlimentacion = (aplicaAlimentacion && totalDays > 1) 
-        ? (totalDays - 1) * (alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 30000) 
-        : 0;
 
     const updatedItems = currentItems.map((item, index) => {
         let newItem = { ...item };
-        const rates = getViaticoRates(item.origen || '', item.destino || '');
-        const transportCost = (rates && rates[2] !== undefined) ? rates[2] : 0;
-
-        // Divide intermunicipal transport cost among all items
+        const transportRates = getViaticoRates(item.origen || '', item.destino || '');
+        const transportCost = (transportRates && transportRates[2] !== undefined) ? transportRates[2] : 0;
+        
         newItem.transporteIntermunicipal = transportCost / currentItems.length;
 
-        // Reset other values before recalculating
         newItem.transporteUrbano = 0;
         newItem.viaticoPernoctado = 0;
         newItem.viaticosSinPernotar = 0;
@@ -396,24 +391,26 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
             const urbanRateEntry = alimentacionData.find(d => d.ciudad.toUpperCase() === (item.destino || '').toUpperCase());
             newItem.transporteUrbano = urbanRateEntry?.valorDiario || 10000;
         } else {
-             newItem.viaticosSinPernotar = rates ? rates[1] || 0 : 0;
-        }
-        
-        // Assign the total hotel and food cost to the first item only
-        if (index === 0) {
-            if (ambito === 'interregional') {
-                newItem.viaticoPernoctado = (aplicaHotel && totalNights > 0) ? 100000 * totalNights : 0;
-                newItem.alimentacion = totalAlimentacion;
-            }
+             const localRates = getViaticoRates(item.origen || '', item.destino || '');
+             newItem.viaticosSinPernotar = localRates ? localRates[1] || 0 : 0;
         }
         
         return newItem;
     });
 
+    if (updatedItems.length > 0) {
+        if (ambito === 'interregional') {
+            updatedItems[0].viaticoPernoctado = (aplicaHotel && totalNights > 0) ? 100000 * totalNights : 0;
+            const totalAlimentacion = (aplicaAlimentacion && totalDays > 1) 
+                ? (totalDays - 1) * (alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 30000) 
+                : 0;
+            updatedItems[0].alimentacion = totalAlimentacion;
+        }
+    }
+
     setValue('items', updatedItems, { shouldDirty: true });
     toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
 }, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion, ambito, allViaticosData]);
-
 
 
   const handleAddTramo = () => {
@@ -541,9 +538,6 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                     )}
                 </DialogFooter>
                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                        <Button variant="outline" className="hidden">Show Dialog</Button>
-                    </AlertDialogTrigger>
                     <AlertDialogContent>
                         <AlertDialogHeader>
                         <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
@@ -552,10 +546,10 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                             and remove your data from our servers.
                         </AlertDialogDescription>
                         </AlertDialogHeader>
-                        <FormAlertDialogFooter>
+                        <AlertDialogFooter>
                         <AlertDialogCancel>Cancel</AlertDialogCancel>
                         <AlertDialogAction>Continue</AlertDialogAction>
-                        </FormAlertDialogFooter>
+                        </AlertDialogFooter>
                     </AlertDialogContent>
                 </AlertDialog>
             </form>
