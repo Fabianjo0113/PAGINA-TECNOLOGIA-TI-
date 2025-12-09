@@ -34,7 +34,7 @@ import { Combobox } from './ui/combobox';
 import { viaticoDescriptionOptions, getViaticoRates, alimentacionData } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Progress } from './ui/progress';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "./ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger, AlertDialogFooter } from "./ui/alert-dialog";
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -85,7 +85,7 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
         }
     };
     
-    return (
+     return (
         <Card className="relative bg-background">
             <CardHeader className="p-4 border-b flex flex-row justify-between items-center">
                 <CardTitle className="text-base">Tramo #{index + 1}: {itemData.origen || '...'} a {itemData.destino || '...'}</CardTitle>
@@ -177,6 +177,7 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
     );
 };
 
+
 const TotalDisplay = () => {
   const { control, setValue } = useFormContext<ViaticosData>();
   const items = useWatch({ control, name: 'items' });
@@ -230,37 +231,39 @@ interface ViaticosFormProps {
 
 
 export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...props }: ViaticosFormProps) {
-  const router = useRouter();
-  const { toast } = useToast();
+    const router = useRouter();
+    const { toast } = useToast();
 
-  const [step, setStep] = useState(0);
-  const [isSearching, setIsSearching] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  
-  const { ambito, aplicaHotel, aplicaAlimentacion, municipioDestino, plantaPersonal, allViaticosData } = props;
-  
-  const form = useForm<ViaticosData>({
-      resolver: zodResolver(ViaticosDataSchema),
-      defaultValues: defaultFormValues,
-      mode: 'onChange',
-  });
+    const [step, setStep] = useState(0);
+    const [isSearching, setIsSearching] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    
+    const { ambito, aplicaHotel, aplicaAlimentacion, municipioDestino, plantaPersonal, allViaticosData } = props;
+    
+    const form = useForm<ViaticosData>({
+        resolver: zodResolver(ViaticosDataSchema),
+        defaultValues: defaultFormValues,
+        mode: 'onChange',
+    });
 
-  const { control, setValue, getValues, watch, handleSubmit, trigger, reset } = form;
-  const { fields, append, remove } = useFieldArray({ control, name: "items" });
-  
-  const ciudadMunicipioBase = watch('ciudadMunicipio');
-  
-  useEffect(() => {
-    async function loadInitialData() {
-        if (initialData) {
-            reset({ ...defaultFormValues, ...initialData });
-        } else {
-            const unsubscribe = onAuthStateChanged(auth, async (user) => {
+    const { control, setValue, getValues, watch, handleSubmit, trigger, reset } = form;
+    const { fields, append, remove } = useFieldArray({ control, name: "items" });
+    
+    const ciudadMunicipioBase = watch('ciudadMunicipio');
+    
+    useEffect(() => {
+        async function loadInitialData() {
+            setStep(0); // Reset to first step on data change
+            let initialValues = { ...defaultFormValues };
+            if (initialData) {
+                initialValues = { ...initialValues, ...initialData };
+            } else {
+                const user = auth.currentUser;
                 if (user) {
                     const profile = await getUserProfile(user.uid);
                     if (profile) {
-                        const initialValues = {
-                            ...defaultFormValues,
+                        initialValues = {
+                            ...initialValues,
                             nombreTrabajador: profile.displayName || '',
                             documentoIdentidad: profile.documentoIdentidad || '',
                             cargo: profile.cargo || '',
@@ -270,29 +273,29 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                             cargoSuperior: profile.cargoSuperior || '',
                             ciudadMunicipio: profile.location?.toUpperCase() || '',
                             firmaSolicitanteNombre: profile.displayName || '',
-                            items: [{
-                                ...defaultFormValues.items[0],
-                                origen: profile.location?.toUpperCase() || '',
-                                destino: municipioDestino?.toUpperCase() || '',
-                            }]
                         };
-                        reset(initialValues);
                     }
                 }
-            });
-            return () => unsubscribe();
+            }
+
+            // Ensure items array exists and has at least one item
+            if (!initialValues.items || initialValues.items.length === 0) {
+                 initialValues.items = [{
+                    ...defaultFormValues.items[0],
+                    origen: initialValues.ciudadMunicipio || '',
+                    destino: municipioDestino?.toUpperCase() || '',
+                }];
+            } else {
+                // If items exist, still update the origin of the first one
+                initialValues.items[0].origen = initialValues.ciudadMunicipio || '';
+                initialValues.items[0].destino = municipioDestino?.toUpperCase() || initialValues.items[0].destino || '';
+            }
+
+            reset(initialValues);
         }
-    }
-    loadInitialData();
-  }, [initialData, reset, municipioDestino]);
+        loadInitialData();
+    }, [initialData, reset, municipioDestino]);
   
-  useEffect(() => {
-    if (!getValues('items.0.origen') && ciudadMunicipioBase) {
-      setValue('items.0.origen', ciudadMunicipioBase, { shouldValidate: true });
-    }
-  }, [ciudadMunicipioBase, getValues, setValue]);
-
-
   const nextStep = async () => {
     const fieldsToValidate = stepsFields[step];
     const isValid = fieldsToValidate.length > 0
@@ -317,12 +320,12 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
       ['firmaSolicitanteNombre', 'firmaSolicitanteFirma', 'firmaAutorizaNombre', 'firmaAutorizaFirma']
   ];
 
-  const allLocationsOptions = useMemo(() => {
+ const allLocationsOptions = useMemo(() => {
       if (allViaticosData.length === 0) return [];
       const uniqueMunicipios = [...new Set(allViaticosData.filter(item => item && item.municipio).map(item => item.municipio.trim().toUpperCase()))].sort();
       return uniqueMunicipios.map((m) => ({ label: m, value: m }));
   }, [allViaticosData]);
-
+  
  const regionOptions = useMemo(() => regions.filter(r => r.slug !== 'general').flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ value: sub.name.toUpperCase(), label: sub.name })) : { value: region.name.toUpperCase(), label: region.name }), []);
   const superiorOptions = useMemo(() => plantaPersonal.map(p => ({ value: `${p.nombres || ''} ${p.apellidos || ''}`.trim(), label: `${p.nombres || ''} ${p.apellidos || ''}`.trim() })), [plantaPersonal]);
   const superiorSeleccionado = watch('nombreSuperior');
@@ -372,10 +375,8 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
           if (ambito === 'interregional') {
               newItem.viaticoPernoctado = (aplicaHotel && nights > 0) ? 100000 * nights : 0;
               newItem.alimentacion = aplicaAlimentacion ? 30000 * days : 0;
-
-              const urbanRateEntry = viaticosData.find(d => d.municipio.toUpperCase() === (item.destino || '').toUpperCase());
-              newItem.transporteUrbano = (urbanRateEntry as any)?.barranquilla?.[2] || 10000;
-              
+              const urbanRateEntry = alimentacionData.find(d => d.ciudad.toUpperCase() === (item.destino || '').toUpperCase());
+              newItem.transporteUrbano = urbanRateEntry?.valorDiario || 10000;
               newItem.viaticosSinPernotar = 0;
           } else { // 'regional'
               newItem.viaticoPernoctado = 0;
@@ -497,8 +498,8 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                                 <Card>
                                     <CardHeader><CardTitle>Firmas</CardTitle></CardHeader>
                                     <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <SignatureField label="Firma Solicitante:" nameField={control.register('firmaSolicitanteNombre')} ccField={null} signatureFieldName="firmaSolicitanteFirma" isReadOnly={readOnly} initialSignature={initialData?.firmaSolicitanteFirma} isRequired={true} control={control} />
-                                        <SignatureField label="Firma de quien Autoriza:" nameField={control.register('firmaAutorizaNombre')} ccField={null} signatureFieldName="firmaAutorizaFirma" isReadOnly={readOnly} initialSignature={initialData?.firmaAutorizaFirma} control={control} />
+                                        <SignatureField label="Firma Solicitante:" nameField={null} ccField={null} signatureFieldName="firmaSolicitanteFirma" isReadOnly={readOnly} initialSignature={initialData?.firmaSolicitanteFirma} isRequired={true} control={control} />
+                                        <SignatureField label="Firma de quien Autoriza:" nameField={null} ccField={null} signatureFieldName="firmaAutorizaFirma" isReadOnly={readOnly} initialSignature={initialData?.firmaAutorizaFirma} control={control} />
                                     </CardContent>
                                 </Card>
                             )}
@@ -541,3 +542,5 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
     );
 }
+
+    
