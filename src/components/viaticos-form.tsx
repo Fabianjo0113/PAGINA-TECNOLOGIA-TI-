@@ -31,7 +31,7 @@ import { Label } from './ui/label';
 import { Switch } from './ui/switch';
 import { DatePicker } from './ui/date-picker';
 import { Combobox } from './ui/combobox';
-import { viaticoDescriptionOptions, getViaticoRates, alimentacionData, viaticosData } from '@/lib/viaticos-data';
+import { viaticoDescriptionOptions, getViaticoRates, alimentacionData } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Progress } from './ui/progress';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "./ui/alert-dialog";
@@ -84,9 +84,9 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
             setValue(`items.${index}.fechaRetorno`, addDays(date, 1));
         }
     };
-
+    
     return (
-         <Card className="relative bg-background">
+        <Card className="relative bg-background">
             <CardHeader className="p-4 border-b flex flex-row justify-between items-center">
                 <CardTitle className="text-base">Tramo #{index + 1}: {itemData.origen || '...'} a {itemData.destino || '...'}</CardTitle>
                 <div className="flex items-center gap-2">
@@ -173,7 +173,7 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
                     </div>
                 </div>
             </CardContent>
-        </div>
+        </Card>
     );
 };
 
@@ -287,7 +287,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
   }, [initialData, reset, municipioDestino]);
   
   useEffect(() => {
-    if (getValues('items.0.origen') === '' && ciudadMunicipioBase) {
+    if (!getValues('items.0.origen') && ciudadMunicipioBase) {
       setValue('items.0.origen', ciudadMunicipioBase, { shouldValidate: true });
     }
   }, [ciudadMunicipioBase, getValues, setValue]);
@@ -323,7 +323,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
       return uniqueMunicipios.map((m) => ({ label: m, value: m }));
   }, [allViaticosData]);
 
- const regionOptions = useMemo(() => regions.filter(r => r.slug !== 'general').flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ value: sub.name.toUpperCase(), label: sub.name })) : [{ value: region.name.toUpperCase(), label: region.name }]), []);
+ const regionOptions = useMemo(() => regions.filter(r => r.slug !== 'general').flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ value: sub.name.toUpperCase(), label: sub.name })) : { value: region.name.toUpperCase(), label: region.name }), []);
   const superiorOptions = useMemo(() => plantaPersonal.map(p => ({ value: `${p.nombres || ''} ${p.apellidos || ''}`.trim(), label: `${p.nombres || ''} ${p.apellidos || ''}`.trim() })), [plantaPersonal]);
   const superiorSeleccionado = watch('nombreSuperior');
 
@@ -519,6 +519,24 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                        <Button size="lg" type="submit" disabled={isSubmitting || readOnly}>{isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}Guardar Solicitud</Button>
                     )}
                 </DialogFooter>
+                 <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                        <Button variant="outline" className="hidden">Show Dialog</Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                        <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            This action cannot be undone. This will permanently delete your account
+                            and remove your data from our servers.
+                        </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction>Continue</AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
             </form>
         </FormProvider>
     );
