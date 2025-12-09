@@ -665,8 +665,8 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
                 setTiposDeEquipo(Array.from(typesSet).sort());
 
             } catch (error) {
-                console.error("Failed to fetch inventory data:", error);
-                toast({ title: "Error", description: "No se pudieron cargar los datos de inventario.", variant: "destructive" });
+                console.error("Failed to fetch inventory data for catalog:", error);
+                toast({ title: "Error", description: "No se pudieron cargar los datos del catálogo de inventario.", variant: "destructive" });
             }
         }
         fetchModelsAndTypes();
@@ -696,7 +696,6 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
         if (latestActa) {
             reset({ ...defaultFormValues, ...latestActa });
             replace(latestActa.equipos || []);
-            toast({ title: "Acta Anterior Encontrada", description: `Se cargaron los datos del acta ${latestActa.consecutivo}.` });
         } else {
             const inventarioItems = await getInventarioEquiposByCedula(cedula);
             if (inventarioItems.length > 0) {
@@ -715,7 +714,6 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
                 })).filter(e => e.tipo && tiposDeEquipo.includes(e.tipo as any));
 
                 replace(equiposACargar as any);
-                toast({ title: "Datos de Inventario Encontrados", description: `Se cargaron los datos para ${mainItem.usuarioAsignado}.` });
             } else {
                 toast({ title: "No se encontraron datos", description: "No se encontró ningún registro previo con esa cédula.", variant: "default" });
             }
@@ -745,7 +743,6 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
         const acta = await findLatestActaBySerial(serial);
         if (acta) {
             reset(acta); // This will update the entire form, including equipos.
-            toast({ title: "Datos Encontrados", description: `Se cargaron los datos completos del acta ${acta.consecutivo}.` });
         } else {
             const inventarioItem = await findInventarioBySerial(serial);
             if (inventarioItem) {
@@ -758,7 +755,6 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
                 currentEquipos[index] = { ...currentEquipos[index], ...inventarioItem };
                 replace(currentEquipos);
 
-                 toast({ title: "Datos de Inventario Encontrados", description: `Se cargaron los datos del inventario para ${inventarioItem.usuarioAsignado}.` });
             } else {
                 toast({ title: "No se encontraron datos", description: "No se encontró ningún acta o equipo en inventario con ese serial.", variant: "default" });
             }
@@ -817,5 +813,3 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
     </FormProvider>
   );
 }
-
-    

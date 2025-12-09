@@ -225,7 +225,6 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
         setValue("nombreUsuario", `${result.nombres || ''} ${result.apellidos || ''}`.trim());
         setValue("responsable", `${result.nombres || ''} ${result.apellidos || ''}`.trim());
         setValue("ubicacion", result.nombre_centro_costo || "");
-        toast({ title: "Éxito", description: "Datos del usuario cargados desde la Planta de Personal." });
       } else {
         setAlertInfo({ title: "No encontrado", description: "No se encontró ningún usuario con ese documento en la planta de personal." });
         setIsAlertOpen(true);
@@ -290,7 +289,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
             </form>
             </Form>
              <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
-                <AlertDialogContent>
+                <AlertDialogContent style={{ backgroundColor: 'transparent', boxShadow: 'none', border: 'none' }}>
                     <AlertDialogHeader>
                         <AlertDialogTitle>{alertInfo.title}</AlertDialogTitle>
                         <AlertDialogDescription>
@@ -305,5 +304,3 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
         </div>
     );
 }
-
-    

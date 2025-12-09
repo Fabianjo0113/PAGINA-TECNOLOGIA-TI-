@@ -216,8 +216,6 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
       setValue("nombreTrabajador", `${result.nombres || ''} ${result.apellidos || ''}`.trim());
       setValue("cargoTrabajador", result.descripcion_cargo || "");
       setValue("oficinaTrabajo", result.nombre_centro_costo || "");
-      
-      toast({ title: "Éxito", description: "Datos del usuario cargados desde la Planta de Personal." });
     } else {
       toast({ title: "No encontrado", description: "No se encontró ningún usuario con ese documento en la planta de personal.", variant: "destructive" });
     }
