@@ -65,12 +65,23 @@ const defaultFormValues: ViaticosData = {
 };
 
 const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index: number; remove: (index: number) => void; readOnly: boolean; allLocationsOptions: { label: string, value: string }[] }) => {
-    const { control, setValue } = useFormContext<ViaticosData>();
+    const { control, setValue, getValues } = useFormContext<ViaticosData>();
     
     const itemData = useWatch({
         control,
         name: `items.${index}`,
     });
+
+    const handleDestinationChange = (value: string) => {
+        setValue(`items.${index}.destino`, value);
+        const originCity = getValues('ciudadMunicipio');
+        if (value && originCity && value.toUpperCase() === originCity.toUpperCase()) {
+            const departureDate = getValues(`items.${index}.fechaSalida`);
+            if (departureDate) {
+                setValue(`items.${index}.fechaRetorno`, departureDate, { shouldValidate: true });
+            }
+        }
+    };
     
     const rowTotal = (Number(itemData?.transporteIntermunicipal) || 0) + 
                      (Number(itemData?.transporteUrbano) || 0) + 
@@ -145,7 +156,7 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
                          render={({ field }) => (
                            <FormItem>
                              <FormLabel>Destino</FormLabel>
-                             <Select onValueChange={field.onChange} value={field.value} disabled={readOnly}>
+                             <Select onValueChange={handleDestinationChange} value={field.value} disabled={readOnly}>
                                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar destino..." /></SelectTrigger></FormControl>
                                    <SelectContent>
                                        <ScrollArea className="h-[200px]">{allLocationsOptions.map(option => (
@@ -515,8 +526,8 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                                 <Card>
                                     <CardHeader><CardTitle>Firmas</CardTitle></CardHeader>
                                     <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <SignatureField label="Firma Solicitante:" nameFieldName="firmaSolicitanteNombre" isReadOnly={readOnly} initialSignature={initialData?.firmaSolicitanteFirma} control={control} signatureFieldName={'firmaSolicitanteFirma'}/>
-                                        <SignatureField label="Firma de quien Autoriza:" nameFieldName="firmaAutorizaNombre" isReadOnly={readOnly} initialSignature={initialData?.firmaAutorizaFirma} control={control} signatureFieldName={'firmaAutorizaFirma'}/>
+                                        <SignatureField label="Firma Solicitante:" nameField={form.register('firmaSolicitanteNombre')} ccField={null} signatureFieldName={'firmaSolicitanteFirma'} isReadOnly={readOnly} initialSignature={initialData?.firmaSolicitanteFirma} control={control}/>
+                                        <SignatureField label="Firma de quien Autoriza:" nameField={form.register('firmaAutorizaNombre')} ccField={null} signatureFieldName={'firmaAutorizaFirma'} isReadOnly={readOnly} initialSignature={initialData?.firmaAutorizaFirma} control={control}/>
                                     </CardContent>
                                 </Card>
                             )}
