@@ -360,7 +360,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
           setValue("ciudadMunicipio", result.location?.toUpperCase() || '', { shouldValidate: true });
           toast({ title: "Datos Encontrados", description: "La información del solicitante ha sido actualizada." });
       } else { 
-          setAlertInfo({ title: "No Encontrado", description: "No se encontró un registro con ese documento." });
+          setAlertInfo({ title: "No encontrado", description: "No se encontró un registro con ese documento." });
           setIsAlertOpen(true);
       }
   };
@@ -560,3 +560,5 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
   );
 }
+
+    
