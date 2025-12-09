@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { CalendarIcon, Search, Loader2, Save, ChevronsUpDown, Check, X, Camera, ArrowRight, ArrowLeft } from 'lucide-react';
 import Image from 'next/image';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { findInventarioByCedula, getInventarioEquipos, getUserProfile } from '@/lib/actions';
+import { findPersonalByCedula, getUserProfile } from '@/lib/actions';
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -210,17 +210,16 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
       return;
     }
     setIsSearching(true);
-    const result = await findInventarioByCedula(cedula);
+    const result = await findPersonalByCedula(cedula);
     setIsSearching(false);
     if (result) {
-      setValue("nombreTrabajador", result.responsable || "");
-      setValue("cargoTrabajador", result.cargo || "");
-      setValue("oficinaTrabajo", result.ubicacion || "");
-      setValue("entregaNombre", result.responsable || "");
-      setValue("entregaCargo", result.cargo || "");
-      toast({ title: "Éxito", description: "Datos del usuario cargados desde el inventario." });
+      setValue("nombreTrabajador", `${result.nombres || ''} ${result.apellidos || ''}`.trim());
+      setValue("cargoTrabajador", result.descripcion_cargo || "");
+      setValue("oficinaTrabajo", result.nombre_centro_costo || "");
+      
+      toast({ title: "Éxito", description: "Datos del usuario cargados desde la Planta de Personal." });
     } else {
-      toast({ title: "No encontrado", description: "No se encontró ningún usuario con ese documento en el inventario.", variant: "destructive" });
+      toast({ title: "No encontrado", description: "No se encontró ningún usuario con ese documento en la planta de personal.", variant: "destructive" });
     }
   };
 
