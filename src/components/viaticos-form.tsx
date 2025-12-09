@@ -246,7 +246,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     const { toast } = useToast();
 
     const [step, setStep] = useState(0);
-    const [isSearching, setIsSearching] = useState(isSearching);
+    const [isSearching, setIsSearching] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isAlertOpen, setIsAlertOpen] = useState(false);
     const [alertInfo, setAlertInfo] = useState({ title: '', description: '' });
@@ -387,19 +387,18 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     const updatedItems = items.map((item, index) => {
         const newItem = { ...item };
         const rates = getViaticoRates(item.origen || '', item.destino || '');
-
-        const isSameDayTrip = item.fechaSalida && item.fechaRetorno && isSameDay(new Date(item.fechaSalida), new Date(item.fechaRetorno));
+        newItem.transporteIntermunicipal = (rates?.[2] || 0) / 2;
 
         let days = 0;
         if (item.fechaSalida && item.fechaRetorno) {
             const start = new Date(item.fechaSalida);
             const end = new Date(item.fechaRetorno);
             if (isValid(start) && isValid(end) && end >= start) {
-                days = differenceInCalendarDays(end, start) + 1;
+                days = differenceInCalendarDays(end, start);
             }
         }
         
-        newItem.transporteIntermunicipal = (rates?.[2] || 0) / 2;
+        const isSameDayTrip = days === 0;
 
         if (isSameDayTrip) {
             newItem.alimentacion = 0;
@@ -407,7 +406,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
             newItem.viaticoPernoctado = 0;
             newItem.viaticosSinPernotar = 30000;
         } else {
-            const nights = days > 0 ? days - 1 : 0;
+            const nights = days;
             const hubCity = item.destino?.toUpperCase() || '';
             const isHubDestination = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(hubCity);
             
@@ -416,8 +415,8 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
             
             const pernoctadoRate = aplicaHotel ? (rates?.[0] || 100000) : 0;
             
-            newItem.alimentacion = dailyFoodRate * (days > 1 ? days - 1 : 0);
-            newItem.transporteUrbano = dailyUrbanTransportRate * (days > 1 ? days - 1 : 0);
+            newItem.alimentacion = dailyFoodRate * nights;
+            newItem.transporteUrbano = dailyUrbanTransportRate * nights;
             newItem.viaticoPernoctado = pernoctadoRate * nights;
             newItem.viaticosSinPernotar = 0;
         }
@@ -571,5 +570,3 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
   );
 }
-
-    
