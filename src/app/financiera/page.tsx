@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,11 +9,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { PageHeader } from '@/components/page-header';
-import { Bus, DollarSign, Globe, Map } from 'lucide-react';
+import { Bus, DollarSign, Globe, Map, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { regionalData } from '@/lib/nomenclatura-data';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { ViaticosForm } from '@/components/viaticos-form';
+import { getPlantaPersonal, getViaticosData } from '@/lib/actions';
+import type { PlantaPersonalData } from '@/lib/schema';
 
 export default function ViaticosSetupPage() {
     const router = useRouter();
@@ -22,11 +23,31 @@ export default function ViaticosSetupPage() {
     const [incluyeHospedaje, setIncluyeHospedaje] = useState(false);
     const [incluyeAlimentacion, setIncluyeAlimentacion] = useState(false);
     const [isFormOpen, setIsFormOpen] = useState(false);
+    
+    // State to hold preloaded data
+    const [plantaPersonal, setPlantaPersonal] = useState<(PlantaPersonalData & { id: string })[]>([]);
+    const [allViaticosData, setAllViaticosData] = useState<any[]>([]);
+    const [isDataLoading, setIsDataLoading] = useState(true);
+
+    useEffect(() => {
+        async function preloadData() {
+            setIsDataLoading(true);
+            const [personalData, viaticosData] = await Promise.all([
+                getPlantaPersonal(),
+                getViaticosData(),
+            ]);
+            setPlantaPersonal(personalData);
+            setAllViaticosData(viaticosData);
+            setIsDataLoading(false);
+        }
+        preloadData();
+    }, []);
 
     const municipiosOptions = React.useMemo(() => {
-        const uniqueMunicipios = [...new Set(regionalData.map(item => item.municipio.trim()))];
+        if (allViaticosData.length === 0) return [];
+        const uniqueMunicipios = [...new Set(allViaticosData.map(item => item.municipio.trim()))];
         return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
-    }, []);
+    }, [allViaticosData]);
 
     const handleHospedajeChange = (checked: boolean) => {
         setIncluyeHospedaje(checked);
@@ -44,7 +65,6 @@ export default function ViaticosSetupPage() {
     
     const handleAmbitoChange = (nuevoAmbito: 'regional' | 'interregional') => {
         setAmbito(nuevoAmbito);
-        // Reset options when changing scope to avoid inconsistencies
         setIncluyeHospedaje(false);
         setIncluyeAlimentacion(false);
     };
@@ -155,7 +175,8 @@ export default function ViaticosSetupPage() {
                     <div className="flex justify-end pt-4">
                         <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
                             <DialogTrigger asChild>
-                                <Button disabled={!municipio}>
+                                <Button disabled={!municipio || isDataLoading}>
+                                    {isDataLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
                                     Proceder con la Solicitud
                                 </Button>
                             </DialogTrigger>
@@ -166,6 +187,9 @@ export default function ViaticosSetupPage() {
                                     aplicaAlimentacion={incluyeAlimentacion}
                                     municipioDestino={municipio}
                                     onSuccess={() => setIsFormOpen(false)}
+                                    // Pass preloaded data
+                                    plantaPersonal={plantaPersonal}
+                                    allViaticosData={allViaticosData}
                                 />
                             </DialogContent>
                         </Dialog>
