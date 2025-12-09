@@ -62,6 +62,9 @@ const defaultFormValues: ViaticosData = {
     valorEnLetras: '',
     firmaSolicitanteNombre: '',
     status: 'Pendiente',
+    firmaSolicitanteFirma: '',
+    firmaAutorizaFirma: '',
+    firmaAutorizaNombre: ''
 };
 
 const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index: number; remove: (index: number) => void; readOnly: boolean; allLocationsOptions: { label: string, value: string }[] }) => {

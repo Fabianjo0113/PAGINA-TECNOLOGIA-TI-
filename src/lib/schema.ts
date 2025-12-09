@@ -384,45 +384,45 @@ export const UserProfileSchema = z.object({
 export type UserProfileData = z.infer<typeof UserProfileSchema>;
 
 export const ViaticoItemSchema = z.object({
-  fechaSalida: z.union([z.date(), z.string()]).nullable(),
-  fechaRetorno: z.union([z.date(), z.string()]).nullable(),
-  origen: z.string().optional().default(''),
-  destino: z.string().optional().default(''),
-  transporteIntermunicipal: z.coerce.number().optional().default(0),
-  transporteUrbano: z.coerce.number().optional().default(0),
-  viaticoPernoctado: z.coerce.number().optional().default(0),
-  viaticosSinPernotar: z.coerce.number().optional().default(0),
-  alimentacion: z.coerce.number().optional().default(0),
+  fechaSalida: z.date({ required_error: "La fecha de salida es requerida." }),
+  fechaRetorno: z.date({ required_error: "La fecha de retorno es requerida." }),
+  origen: z.string().min(1, 'El origen es requerido.'),
+  destino: z.string().min(1, 'El destino es requerido.'),
+  transporteIntermunicipal: z.coerce.number().default(0),
+  transporteUrbano: z.coerce.number().default(0),
+  viaticoPernoctado: z.coerce.number().default(0),
+  viaticosSinPernotar: z.coerce.number().default(0),
+  alimentacion: z.coerce.number().default(0),
 });
 export type ViaticoItem = z.infer<typeof ViaticoItemSchema>;
 
 export const ViaticosDataSchema = z.object({
   id: z.string().optional(),
-  consecutivo: z.string().optional().default(''),
+  consecutivo: z.string().optional(),
   fecha: z.union([z.date(), z.string()]),
   fechaCreacion: z.union([z.date(), z.string()]).optional(),
   
-  nombreTrabajador: z.string().min(1, "El nombre del trabajador es requerido.").default(''),
-  documentoIdentidad: z.string().min(1, "El documento es requerido.").default(''),
-  cargo: z.string().min(1, "El cargo es requerido.").default(''),
-  dependencia: z.string().min(1, "La dependencia es requerida.").default(''),
-  nombreSuperior: z.string().min(1, "El nombre del superior es requerido.").default(''),
-  cargoSuperior: z.string().min(1, "El cargo del superior es requerido.").default(''),
-  ciudadMunicipio: z.string().min(1, "La ciudad/municipio es requerida.").default(''),
-  regional: z.string().min(1, "La regional es requerida.").default(''),
-  descripcion: z.string().min(10, "La descripción debe tener al menos 10 caracteres.").default(''),
+  nombreTrabajador: z.string().min(1, "El nombre del trabajador es requerido."),
+  documentoIdentidad: z.string().min(1, "El documento es requerido."),
+  cargo: z.string().min(1, "El cargo es requerido."),
+  dependencia: z.string().min(1, "La dependencia es requerida."),
+  nombreSuperior: z.string().min(1, "El nombre del superior es requerido."),
+  cargoSuperior: z.string().min(1, "El cargo del superior es requerido."),
+  ciudadMunicipio: z.string().min(1, "La ciudad/municipio es requerida."),
+  regional: z.string().min(1, "La regional es requerida."),
+  descripcion: z.string().min(10, "La descripción debe tener al menos 10 caracteres."),
   
   items: z.array(ViaticoItemSchema).min(1, "Debe haber al menos un tramo en el itinerario."),
   
-  valorEnLetras: z.string().min(1, "El valor en letras es requerido.").default(''),
+  valorEnLetras: z.string().min(1, "El valor en letras es requerido."),
   
-  firmaSolicitanteNombre: z.string().min(1, "El nombre del solicitante es requerido.").default(''),
-  firmaSolicitanteFirma: z.string().optional().default(''),
-  firmaAutorizaNombre: z.string().optional().default(''),
-  firmaAutorizaFirma: z.string().optional().default(''),
+  firmaSolicitanteNombre: z.string().min(1, "El nombre del solicitante es requerido."),
+  firmaSolicitanteFirma: z.string().min(1, "La firma del solicitante es requerida."),
+  firmaAutorizaNombre: z.string().min(1, "El nombre de quien autoriza es requerido."),
+  firmaAutorizaFirma: z.string().min(1, "La firma de quien autoriza es requerida."),
   
-  status: z.enum(['Pendiente', 'Aprobado por Líder', 'Rechazado', 'Pagado']).default('Pendiente'),
-  rejectionReason: z.string().optional().default(''),
+  status: z.enum(['Pendiente', 'Aprobado por Líder', 'Rechazado', 'Pagado']),
+  rejectionReason: z.string().optional(),
 });
 export type ViaticosData = z.infer<typeof ViaticosDataSchema>;
 
