@@ -34,7 +34,7 @@ import { Combobox } from './ui/combobox';
 import { viaticoDescriptionOptions, getViaticoRates, alimentacionData, transporteUrbanoData } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Progress } from './ui/progress';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "./ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogFooter } from "./ui/alert-dialog";
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -389,7 +389,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         
         // Transporte Intermunicipal
         const transportCost = rates?.[2] || 0;
-        newItem.transporteIntermunicipal = transportCost / (items.length > 1 ? 2 : 1);
+        newItem.transporteIntermunicipal = transportCost / 2;
         
         // Clear all financial values before recalculating
         newItem.transporteUrbano = 0;
@@ -401,14 +401,13 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         if (index === 0) {
             const dailyFoodRate = alimentacionData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 30000;
             const dailyUrbanTransportRate = transporteUrbanoData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 10000;
-            const pernoctadoRate = rates?.[0] || 100000; // Use 100000 as default pernoctado rate for municipalities
+            const pernoctadoRate = rates?.[0] || 100000;
 
             newItem.alimentacion = aplicaAlimentacion ? dailyFoodRate * totalDays : 0;
             newItem.transporteUrbano = (totalDays > 1) ? dailyUrbanTransportRate * totalNights : 0;
             newItem.viaticoPernoctado = aplicaHotel ? pernoctadoRate * totalNights : 0;
         }
 
-        // Apply "sin pernotar" only on the last leg if it's a single-day trip
         if (totalDays === 1 && index === items.length - 1) {
             newItem.viaticosSinPernotar = rates?.[1] || 0;
         }
@@ -562,7 +561,5 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
   );
 }
-
-    
 
     
