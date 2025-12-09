@@ -34,7 +34,7 @@ import { Combobox } from './ui/combobox';
 import { viaticoDescriptionOptions, getViaticoRates, alimentacionData, transporteUrbanoData } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Progress } from './ui/progress';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter } from "./ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter as ShadcnAlertDialogFooter } from "./ui/alert-dialog";
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -370,31 +370,32 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
  const handleCalculateTotals = useCallback(() => {
     const items = getValues('items') || [];
     const tripOriginCity = getValues('ciudadMunicipio')?.toUpperCase();
+
     if (items.length === 0) return;
 
-    const updatedItems = items.map((item, index) => {
+    const updatedItems = items.map(item => {
         const newItem = { ...item };
         const rates = getViaticoRates(item.origen || '', item.destino || '');
-        
+
         let days = 0;
-        if(item.fechaSalida && item.fechaRetorno){
+        if (item.fechaSalida && item.fechaRetorno) {
             const start = new Date(item.fechaSalida);
             const end = new Date(item.fechaRetorno);
-            if(isValid(start) && isValid(end) && end >= start) {
+            if (isValid(start) && isValid(end) && end >= start) {
                 days = differenceInCalendarDays(end, start) + 1;
             }
         }
         const nights = days > 0 ? days - 1 : 0;
         
         const isReturnToOrigin = item.destino?.toUpperCase() === tripOriginCity;
-        const isSameDayTrip = days === 1;
+        const isSameDayTrip = isSameDay(new Date(item.fechaSalida!), new Date(item.fechaRetorno!));
 
         if (isReturnToOrigin && isSameDayTrip) {
             newItem.transporteUrbano = 0;
             newItem.alimentacion = 0;
             newItem.viaticoPernoctado = 0;
-            newItem.viaticosSinPernotar = 30000; // Fixed value for same-day return
-            newItem.transporteIntermunicipal = (getViaticoRates(item.origen || '', item.destino || '')?.[2] || 0) / 2;
+            newItem.viaticosSinPernotar = 30000; // Valor fijo para viaje de un día
+            newItem.transporteIntermunicipal = (rates?.[2] || 0) / 2; // Mitad del pasaje de ida y vuelta
         } else {
             const hubCity = item.destino?.toUpperCase() || '';
             const isHubDestination = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(hubCity);
@@ -402,7 +403,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
             const dailyFoodRate = aplicaAlimentacion ? (alimentacionData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 30000) : 0;
             newItem.alimentacion = dailyFoodRate * nights;
             
-            const dailyUrbanTransportRate = aplicaHotel ? (transporteUrbanoData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 10000) : 0;
+            const dailyUrbanTransportRate = (transporteUrbanoData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 10000);
             newItem.transporteUrbano = dailyUrbanTransportRate * nights;
             
             const pernoctadoRate = aplicaHotel ? (rates?.[0] || 100000) : 0;
@@ -415,13 +416,6 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         return newItem;
     });
     
-    // The logic to split transport cost for a 2-leg round trip
-    if(updatedItems.length === 2 && updatedItems[0].origen === updatedItems[1].destino && updatedItems[0].destino === updatedItems[1].origen) {
-        const totalTransport = getViaticoRates(updatedItems[0].origen, updatedItems[0].destino)?.[2] || 0;
-        updatedItems[0].transporteIntermunicipal = totalTransport / 2;
-        updatedItems[1].transporteIntermunicipal = totalTransport / 2;
-    }
-
     setValue('items', updatedItems, { shouldDirty: true });
     toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
 }, [getValues, setValue, toast, aplicaAlimentacion, aplicaHotel]);
@@ -559,12 +553,14 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                             {alertInfo.description}
                         </AlertDialogDescription>
                         </AlertDialogHeader>
-                        <AlertDialogFooter>
+                        <ShadcnAlertDialogFooter>
                         <AlertDialogAction onClick={() => setIsAlertOpen(false)}>Cerrar</AlertDialogAction>
-                        </AlertDialogFooter>
+                        </ShadcnAlertDialogFooter>
                     </AlertDialogContent>
                 </AlertDialog>
             </form>
         </FormProvider>
   );
 }
+
+    
