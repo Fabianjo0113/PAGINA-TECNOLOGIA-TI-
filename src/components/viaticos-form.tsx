@@ -34,7 +34,7 @@ import { Combobox } from './ui/combobox';
 import { viaticoDescriptionOptions, getViaticoRates, alimentacionData, transporteUrbanoData } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Progress } from './ui/progress';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogHeader, AlertDialogDescription, AlertDialogFooter } from "./ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter } from "./ui/alert-dialog";
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -235,7 +235,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     const { toast } = useToast();
 
     const [step, setStep] = useState(0);
-    const [isSearching, setIsSearching] = useState(false);
+    const [isSearching, setIsSearching] = useState(isSearching);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isAlertOpen, setIsAlertOpen] = useState(false);
     const [alertInfo, setAlertInfo] = useState({ title: '', description: '' });
@@ -375,8 +375,6 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     const updatedItems = items.map((item, index) => {
         const newItem = { ...item };
         const rates = getViaticoRates(item.origen || '', item.destino || '');
-        const hubCity = item.destino?.toUpperCase();
-        const isHubDestination = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(hubCity || '');
         
         let days = 0;
         if(item.fechaSalida && item.fechaRetorno){
@@ -396,13 +394,16 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
             newItem.alimentacion = 0;
             newItem.viaticoPernoctado = 0;
             newItem.viaticosSinPernotar = rates?.[1] || 30000;
-            newItem.transporteIntermunicipal = (rates?.[2] || 0); // No dividimos, usamos el valor completo para el regreso
+            newItem.transporteIntermunicipal = rates?.[2] || 0;
         } else {
+            const hubCity = item.destino?.toUpperCase() || '';
+            const isHubDestination = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(hubCity);
+            
             const dailyFoodRate = aplicaAlimentacion ? (alimentacionData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 30000) : 0;
-            newItem.alimentacion = dailyFoodRate * (days > 0 ? days - 1 : 0);
+            newItem.alimentacion = dailyFoodRate * (days > 0 ? days -1 : 0);
             
             const dailyUrbanTransportRate = aplicaHotel ? (transporteUrbanoData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 10000) : 0;
-            newItem.transporteUrbano = dailyUrbanTransportRate * (days > 0 ? days - 1 : 0);
+            newItem.transporteUrbano = dailyUrbanTransportRate * (days > 0 ? days -1 : 0);
             
             const pernoctadoRate = aplicaHotel ? (rates?.[0] || 100000) : 0;
             newItem.viaticoPernoctado = pernoctadoRate * nights;
@@ -410,15 +411,11 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
             newItem.viaticosSinPernotar = days === 1 ? (rates?.[1] || 0) : 0;
             newItem.transporteIntermunicipal = rates?.[2] || 0;
         }
-        
-        // This was the issue - the original logic for division was here. Now it's handled within the conditional.
-        // It was overwriting the logic for same-day return trips.
-        // newItem.transporteIntermunicipal = (rates?.[2] || 0) / 2;
 
         return newItem;
     });
     
-    // Check for a round trip and ensure the transport cost is split correctly
+    // Split transport cost if it's a round trip
     if(updatedItems.length === 2 && updatedItems[0].origen === updatedItems[1].destino && updatedItems[0].destino === updatedItems[1].origen) {
         const totalTransport = getViaticoRates(updatedItems[0].origen, updatedItems[0].destino)?.[2] || 0;
         updatedItems[0].transporteIntermunicipal = totalTransport / 2;
@@ -571,3 +568,5 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
   );
 }
+
+    
