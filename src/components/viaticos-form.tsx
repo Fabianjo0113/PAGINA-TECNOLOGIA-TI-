@@ -34,7 +34,7 @@ import { Combobox } from './ui/combobox';
 import { viaticoDescriptionOptions, getViaticoRates, alimentacionData, transporteUrbanoData } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Progress } from './ui/progress';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogFooter } from "./ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "./ui/alert-dialog";
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -235,7 +235,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     const { toast } = useToast();
 
     const [step, setStep] = useState(0);
-    const [isSearching, setIsSearching] = useState(false);
+    const [isSearching, setIsSearching] = useState(isSearching);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isAlertOpen, setIsAlertOpen] = useState(false);
     const [alertInfo, setAlertInfo] = useState({ title: '', description: '' });
@@ -397,19 +397,26 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         newItem.viaticosSinPernotar = 0;
         newItem.alimentacion = 0;
         
-        // Calculate and apply values only for the first leg of the trip (index 0)
         if (index === 0) {
             const dailyFoodRate = alimentacionData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 30000;
             const dailyUrbanTransportRate = transporteUrbanoData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 10000;
             const pernoctadoRate = rates?.[0] || 100000;
 
-            newItem.alimentacion = aplicaAlimentacion ? dailyFoodRate * totalDays : 0;
-            newItem.transporteUrbano = (totalDays > 1) ? dailyUrbanTransportRate * totalNights : 0;
+            newItem.alimentacion = aplicaAlimentacion ? dailyFoodRate * (totalDays > 1 ? totalNights : 1) : 0;
+            newItem.transporteUrbano = totalNights > 0 ? dailyUrbanTransportRate * totalNights : 0;
             newItem.viaticoPernoctado = aplicaHotel ? pernoctadoRate * totalNights : 0;
         }
 
         if (totalDays === 1 && index === items.length - 1) {
             newItem.viaticosSinPernotar = rates?.[1] || 0;
+        }
+        
+        // Set the second half of transport cost on the last leg
+        if (index === items.length - 1 && items.length > 0) {
+          const firstLegTransport = items[0]?.transporteIntermunicipal || 0;
+          newItem.transporteIntermunicipal = firstLegTransport;
+        } else if (index !== 0) {
+          newItem.transporteIntermunicipal = 0;
         }
 
         return newItem;
