@@ -246,7 +246,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     const { toast } = useToast();
 
     const [step, setStep] = useState(0);
-    const [isSearching, setIsSearching] = useState(false);
+    const [isSearching, setIsSearching] = useState(isSearching);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isAlertOpen, setIsAlertOpen] = useState(false);
     const [alertInfo, setAlertInfo] = useState({ title: '', description: '' });
@@ -324,7 +324,9 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     const isValid = fieldsToValidate.length > 0
         ? await trigger(fieldsToValidate as any, { shouldFocus: true })
         : true;
-    if (isValid) setStep(prev => Math.min(prev + 1, 2));
+    if (isValid) {
+        setStep(2);
+    }
   };
   const prevStep = () => setStep(prev => Math.max(prev - 1, 0));
   const goToStep = async (targetStep: number) => {
@@ -387,7 +389,9 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
             const newItem = { ...item };
             const rates = getViaticoRates(item.origen || '', item.destino || '');
 
+            const isReturnToOrigin = item.destino?.toUpperCase() === tripOriginCity;
             const isSameDayTrip = item.fechaSalida && item.fechaRetorno && isSameDay(new Date(item.fechaSalida), new Date(item.fechaRetorno));
+            
             let days = 0;
             if (item.fechaSalida && item.fechaRetorno) {
                 const start = new Date(item.fechaSalida);
@@ -405,14 +409,19 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
             
             newItem.transporteIntermunicipal = (rates?.[2] || 0) / 2;
 
-            if (isSameDayTrip) {
+            if (isSameDayTrip && isReturnToOrigin) {
+                newItem.alimentacion = 0;
+                newItem.transporteUrbano = 0;
+                newItem.viaticosSinPernotar = 30000;
+                newItem.viaticoPernoctado = 0;
+            } else if (isSameDayTrip) {
                 newItem.alimentacion = 0;
                 newItem.transporteUrbano = 0;
                 newItem.viaticosSinPernotar = 30000;
                 newItem.viaticoPernoctado = 0;
             } else {
-                newItem.alimentacion = dailyFoodRate * (days > 1 ? days - 1 : 0);
-                newItem.transporteUrbano = dailyUrbanTransportRate * (days > 1 ? days - 1 : 0);
+                 newItem.alimentacion = dailyFoodRate * (days > 1 ? days - 1 : 1);
+                newItem.transporteUrbano = dailyUrbanTransportRate * (days > 1 ? days - 1 : 1);
                 newItem.viaticoPernoctado = pernoctadoRate * nights;
                 newItem.viaticosSinPernotar = 0;
             }
@@ -565,3 +574,5 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
   );
 }
+
+    
