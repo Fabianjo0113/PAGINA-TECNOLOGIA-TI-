@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -34,7 +33,7 @@ import { Combobox } from './ui/combobox';
 import { viaticoDescriptionOptions, getViaticoRates, alimentacionData } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Progress } from './ui/progress';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogFooter as FormAlertDialogFooter } from "./ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger, AlertDialogFooter as FormAlertDialogFooter } from "./ui/alert-dialog";
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -251,13 +250,19 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     
     const ciudadMunicipioBase = watch('ciudadMunicipio');
     
+    const allLocationsOptions = useMemo(() => {
+        if (!allViaticosData || allViaticosData.length === 0) return [];
+        const uniqueMunicipios = [...new Set(allViaticosData.filter(item => item && item.municipio).map(item => item.municipio.trim().toUpperCase()))].sort();
+        return uniqueMunicipios.map((m) => ({ label: m, value: m }));
+    }, [allViaticosData]);
+    
      useEffect(() => {
         async function loadInitialData() {
             setStep(0);
             let initialValues = { ...defaultFormValues };
 
             const user = auth.currentUser;
-            if (user) {
+            if (user && !initialData) { // Only preload if creating a new form
                 const profile = await getUserProfile(user.uid);
                 if (profile) {
                     initialValues = {
@@ -298,6 +303,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
      useEffect(() => {
         const watchedCity = watch('ciudadMunicipio');
         const firstItemOrigin = getValues('items.0.origen');
+        
         if (watchedCity && watchedCity !== firstItemOrigin) {
             setValue('items.0.origen', watchedCity);
         }
@@ -327,12 +333,6 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
       ['firmaSolicitanteNombre', 'firmaSolicitanteFirma', 'firmaAutorizaNombre', 'firmaAutorizaFirma']
   ];
 
- const allLocationsOptions = useMemo(() => {
-      if (allViaticosData.length === 0) return [];
-      const uniqueMunicipios = [...new Set(allViaticosData.filter(item => item && item.municipio).map(item => item.municipio.trim().toUpperCase()))].sort();
-      return uniqueMunicipios.map((m) => ({ label: m, value: m }));
-  }, [allViaticosData]);
-  
  const regionOptions = useMemo(() => regions.filter(r => r.slug !== 'general').flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ value: sub.name.toUpperCase(), label: sub.name })) : { value: region.name.toUpperCase(), label: region.name }), []);
   const superiorOptions = useMemo(() => plantaPersonal.map(p => ({ value: `${p.nombres || ''} ${p.apellidos || ''}`.trim(), label: `${p.nombres || ''} ${p.apellidos || ''}`.trim() })), [plantaPersonal]);
   const superiorSeleccionado = watch('nombreSuperior');
@@ -379,7 +379,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         const rates = getViaticoRates(item.origen || '', item.destino || '');
         
         const transportCost = rates && rates[2] !== undefined ? rates[2] : 0;
-        newItem.transporteIntermunicipal = numTramos > 0 ? transportCost / numTramos : transportCost;
+        newItem.transporteIntermunicipal = transportCost;
 
         if (ambito === 'interregional') {
             newItem.viaticoPernoctado = (aplicaHotel && nights > 0) ? 100000 * nights : 0;
