@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -33,7 +34,7 @@ import { Combobox } from './ui/combobox';
 import { viaticoDescriptionOptions, getViaticoRates, alimentacionData } from '@/lib/viaticos-data';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Progress } from './ui/progress';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogFooter } from "./ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "./ui/alert-dialog";
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -363,18 +364,19 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
   
  const handleCalculateTotals = useCallback(() => {
     const currentItems = getValues('items');
+    const homeBase = getValues('ciudadMunicipio')?.toUpperCase();
     if (!currentItems || currentItems.length === 0) return;
 
     const totalTransportCost = currentItems.reduce((total, item) => {
         const rates = getViaticoRates(item.origen || '', item.destino || '');
         return total + (rates?.[2] ?? 0);
     }, 0);
-    
+
     const transportCostPerLeg = currentItems.length > 0 ? totalTransportCost / currentItems.length : 0;
-    
+
     const firstDay = currentItems[0]?.fechaSalida ? new Date(currentItems[0].fechaSalida) : null;
     const lastDay = currentItems[currentItems.length - 1]?.fechaRetorno ? new Date(currentItems[currentItems.length - 1].fechaRetorno) : null;
-    
+
     let totalDays = 0;
     let totalNights = 0;
 
@@ -383,35 +385,33 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         totalNights = differenceInCalendarDays(lastDay, firstDay);
     }
     
+    const alimentacionTotal = (aplicaAlimentacion && totalDays > 1) ? (totalDays - 1) * (alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 30000) : 0;
+
     const updatedItems = currentItems.map((item, index) => {
-      let newItem = { ...item };
-      newItem.transporteIntermunicipal = transportCostPerLeg;
-      newItem.transporteUrbano = 0;
-      newItem.viaticoPernoctado = 0;
-      newItem.viaticosSinPernotar = 0;
-      newItem.alimentacion = 0;
+        let newItem = { ...item };
+        const rates = getViaticoRates(item.origen || '', item.destino || '');
+        const isReturnHome = item.destino?.toUpperCase() === homeBase;
 
-      const urbanRateEntry = alimentacionData.find(d => d.ciudad.toUpperCase() === (item.destino || '').toUpperCase());
-      const localRates = getViaticoRates(item.origen || '', item.destino || '');
+        newItem.transporteIntermunicipal = transportCostPerLeg;
+        
+        newItem.transporteUrbano = (ambito === 'interregional' ? (alimentacionData.find(d => d.ciudad.toUpperCase() === (item.destino || '').toUpperCase())?.valorDiario || 10000) : 0);
 
-      if (ambito === 'interregional') {
-          newItem.transporteUrbano = urbanRateEntry?.valorDiario || 10000;
-          if (index === 0) { // Assign full amounts to the first leg
-              newItem.viaticoPernoctado = (aplicaHotel && totalNights > 0) ? (localRates ? localRates[0] || 100000 : 100000) * totalNights : 0;
-              const alimentacionTotal = (aplicaAlimentacion && totalDays > 1) 
-                  ? (totalDays - 1) * (alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 30000) 
-                  : 0;
-              newItem.alimentacion = alimentacionTotal;
-          }
-      } else { // Regional
-           newItem.viaticosSinPernotar = localRates ? localRates[1] || 0 : 0;
-      }
-      return newItem;
+        if (isReturnHome) {
+            newItem.viaticosSinPernotar = 30000;
+            newItem.viaticoPernoctado = 0;
+        } else {
+            newItem.viaticoPernoctado = (aplicaHotel && totalNights > 0 && index === 0) ? (rates ? rates[0] || 100000 : 100000) * totalNights : 0;
+            newItem.viaticosSinPernotar = (ambito === 'regional') ? (rates ? rates[1] || 0 : 0) : 0;
+        }
+
+        newItem.alimentacion = (index === 0) ? alimentacionTotal : 0;
+        
+        return newItem;
     });
 
     setValue('items', updatedItems, { shouldDirty: true });
     toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
-  }, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion, ambito]);
+}, [getValues, setValue, toast, aplicaHotel, aplicaAlimentacion, ambito]);
 
 
   const handleAddTramo = () => {
@@ -541,15 +541,14 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                  <AlertDialog>
                     <AlertDialogContent>
                         <AlertDialogHeader>
-                        <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                        <AlertDialogTitle>¿Está seguro?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            This action cannot be undone. This will permanently delete your account
-                            and remove your data from our servers.
+                            Esta acción no se puede deshacer.
                         </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction>Continue</AlertDialogAction>
+                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction>Continuar</AlertDialogAction>
                         </AlertDialogFooter>
                     </AlertDialogContent>
                 </AlertDialog>
@@ -557,3 +556,4 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
   );
 }
+
