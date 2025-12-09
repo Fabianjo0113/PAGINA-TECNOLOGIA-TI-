@@ -235,7 +235,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     const { toast } = useToast();
 
     const [step, setStep] = useState(0);
-    const [isSearching, setIsSearching] = useState(false);
+    const [isSearching, setIsSearching] = useState(isSearching);
     const [isSubmitting, setIsSubmitting] = useState(false);
     
     const { ambito, aplicaHotel, aplicaAlimentacion, municipioDestino, plantaPersonal, allViaticosData } = props;
@@ -365,9 +365,17 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
  const handleCalculateTotals = useCallback(() => {
     const currentItems = getValues('items');
     const homeBase = getValues('ciudadMunicipio')?.toUpperCase();
-    if (!currentItems || currentItems.length === 0) return;
+    const numTramos = currentItems.length;
+    if (numTramos === 0) return;
 
-    // --- 1. Calculate trip duration ---
+    let totalTransporte = 0;
+    currentItems.forEach(item => {
+        const rates = getViaticoRates(item.origen || '', item.destino || '');
+        totalTransporte += rates?.[2] ?? 0;
+    });
+
+    const transportePorTramo = totalTransporte / numTramos;
+
     const firstDay = currentItems[0]?.fechaSalida ? new Date(currentItems[0].fechaSalida) : null;
     const lastDay = currentItems[currentItems.length - 1]?.fechaRetorno ? new Date(currentItems[currentItems.length - 1].fechaRetorno) : null;
     
@@ -378,38 +386,27 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         totalNights = differenceInCalendarDays(lastDay, firstDay);
     }
     
-    // --- 2. Calculate total transport cost ---
-    const mainRouteRates = getViaticoRates(currentItems[0].origen || '', currentItems[0].destino || '');
-    const totalTransportCost = mainRouteRates?.[2] ?? 0;
-    
-    // --- 3. Calculate total food allowance ---
     const alimentacionTotal = (aplicaAlimentacion && totalDays > 1) ? (totalDays - 1) * (alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 30000) : 0;
 
-    // --- 4. Distribute costs across items ---
     const updatedItems = currentItems.map((item, index) => {
         const newItem = { ...item };
         const rates = getViaticoRates(item.origen || '', item.destino || '');
-        const isReturnHome = item.destino?.toUpperCase() === homeBase;
-
-        // Assign transport cost only to the first leg
-        newItem.transporteIntermunicipal = index === 0 ? totalTransportCost : 0;
         
-        // Urban transport cost
+        newItem.transporteIntermunicipal = transportePorTramo;
+
         newItem.transporteUrbano = (ambito === 'interregional' ? (alimentacionData.find(d => d.ciudad.toUpperCase() === (item.destino || '').toUpperCase())?.valorDiario || 10000) : 0);
 
-        // Pernoctado y sin pernotar
         newItem.viaticoPernoctado = 0;
         newItem.viaticosSinPernotar = 0;
 
-        if (isReturnHome && index === currentItems.length -1) {
+        // Solo el último tramo de regreso a casa recibe el viático sin pernoctar
+        const isReturnHome = item.destino?.toUpperCase() === homeBase;
+        if (isReturnHome && index === numTramos - 1) {
             newItem.viaticosSinPernotar = 30000;
-        } else {
-             if (ambito === 'regional') {
-                newItem.viaticosSinPernotar = rates ? rates[1] || 0 : 0;
-             }
+        } else if(ambito === 'regional'){
+             newItem.viaticosSinPernotar = rates ? rates[1] || 0 : 0;
         }
         
-        // Assign pernoctado and food allowance only to the first item for the total trip
         if (index === 0) {
             newItem.alimentacion = alimentacionTotal;
             if (aplicaHotel && totalNights > 0) {
@@ -417,7 +414,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                  newItem.viaticoPernoctado = (firstLegRates ? firstLegRates[0] || 100000 : 100000) * totalNights;
             }
         } else {
-            newItem.alimentacion = 0; // Only first leg gets food allowance for the whole trip
+            newItem.alimentacion = 0;
         }
 
         return newItem;
@@ -570,3 +567,5 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
   );
 }
+
+    
