@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useMemo } from 'react';
@@ -10,6 +11,7 @@ import { Trash2, PlusCircle, Copy, Printer } from "lucide-react";
 import { useToast } from '@/hooks/use-toast';
 import { numberToWords, formatCurrency } from '@/lib/utils';
 import { PageHeader } from '@/components/page-header';
+import { useAuth } from '@/hooks/use-auth';
 
 interface GastoItem {
   id: number;
@@ -21,14 +23,24 @@ interface GastoItem {
 
 export default function ReembolsoGastosPage() {
   const { toast } = useToast();
+  const { userProfile } = useAuth();
+
   const [fecha, setFecha] = useState(new Date().toISOString().split('T')[0]);
-  const [ciudad, setCiudad] = useState('EL CARMEN DE BOLIVAR');
+  const [ciudad, setCiudad] = useState('');
   const [responsable, setResponsable] = useState('');
   const [doc, setDoc] = useState('');
   const [gastos, setGastos] = useState<GastoItem[]>([{ id: Date.now(), beneficiario: '', nit: '', concepto: '', valor: 0 }]);
   const [gastosBancarios, setGastosBancarios] = useState(0);
   const [son, setSon] = useState('');
   const [aprobado, setAprobado] = useState('');
+  
+  useEffect(() => {
+    if (userProfile) {
+        setCiudad(userProfile.location?.toUpperCase() || '');
+        setResponsable(userProfile.displayName || '');
+        setDoc(userProfile.documentoIdentidad || '');
+    }
+  }, [userProfile]);
 
   const subTotal = useMemo(() => gastos.reduce((acc, curr) => acc + (Number(curr.valor) || 0), 0), [gastos]);
   const totalPagar = useMemo(() => subTotal + gastosBancarios, [subTotal, gastosBancarios]);
