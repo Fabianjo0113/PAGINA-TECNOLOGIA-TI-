@@ -2,7 +2,6 @@
 
 import React, { Suspense } from 'react';
 import dynamic from 'next/dynamic';
-import { InventoryProvider } from "@/contexts/inventory-context";
 import { Skeleton } from '@/components/ui/skeleton';
 
 const StockOutComponent = dynamic(
@@ -26,10 +25,8 @@ function SalidasLoadingSkeleton() {
 
 export default function SalidasPage() {
     return (
-        <InventoryProvider>
-            <Suspense fallback={<SalidasLoadingSkeleton />}>
-                <StockOutComponent />
-            </Suspense>
-        </InventoryProvider>
+        <Suspense fallback={<SalidasLoadingSkeleton />}>
+            <StockOutComponent />
+        </Suspense>
     );
 }

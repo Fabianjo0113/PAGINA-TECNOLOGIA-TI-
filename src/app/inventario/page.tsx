@@ -2,7 +2,6 @@
 
 import React from 'react';
 import dynamic from 'next/dynamic';
-import { InventoryProvider } from '@/contexts/inventory-context';
 import { Skeleton } from '@/components/ui/skeleton';
 
 // Dynamically import the component that uses client-side hooks/state
@@ -32,8 +31,6 @@ function InventarioPageLoadingSkeleton() {
 
 export default function InventarioPage() {
     return (
-        <InventoryProvider>
-            <InventarioPageComponent />
-        </InventoryProvider>
+        <InventarioPageComponent />
     );
 }

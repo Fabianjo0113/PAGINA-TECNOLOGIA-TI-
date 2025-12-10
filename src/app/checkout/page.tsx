@@ -3,7 +3,7 @@
 
 import { CheckoutForm } from '@/components/checkout-form';
 import { OrderSummary } from '@/components/order-summary';
-import { useCart, CartProvider } from '@/context/cart-context';
+import { useCart } from '@/context/cart-context';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { ArrowLeft, Lock, Loader2 } from 'lucide-react';
@@ -54,8 +54,6 @@ function CheckoutPageComponent() {
 
 export default function CheckoutPage() {
     return (
-        <CartProvider>
-            <CheckoutPageComponent />
-        </CartProvider>
+        <CheckoutPageComponent />
     );
 }

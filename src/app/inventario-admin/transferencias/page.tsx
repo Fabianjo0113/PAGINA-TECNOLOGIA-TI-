@@ -2,7 +2,6 @@
 
 import React, { Suspense } from 'react';
 import dynamic from 'next/dynamic';
-import { InventoryProvider } from "@/contexts/inventory-context";
 import { Skeleton } from '@/components/ui/skeleton';
 
 const TransferenciasComponent = dynamic(
@@ -25,10 +24,8 @@ function TransferenciasLoadingSkeleton() {
 
 export default function TransferenciasPage() {
     return (
-        <InventoryProvider>
-            <Suspense fallback={<TransferenciasLoadingSkeleton />}>
-                <TransferenciasComponent />
-            </Suspense>
-        </InventoryProvider>
+        <Suspense fallback={<TransferenciasLoadingSkeleton />}>
+            <TransferenciasComponent />
+        </Suspense>
     );
 }

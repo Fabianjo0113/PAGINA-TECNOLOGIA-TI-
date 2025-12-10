@@ -1,7 +1,6 @@
 "use client";
 
 import React from 'react';
-import { InventoryProvider } from '@/contexts/inventory-context';
 import { InventarioPageComponent } from '@/components/inventario-page-component';
 
 // Componente Wrapper para la página de Telecomunicaciones
@@ -12,8 +11,6 @@ function TelecomInventoryPage() {
 // Componente principal que exportamos
 export default function TelecomPage() {
     return (
-        <InventoryProvider>
-            <TelecomInventoryPage />
-        </InventoryProvider>
+        <TelecomInventoryPage />
     );
 }
