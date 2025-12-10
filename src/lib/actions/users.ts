@@ -1,4 +1,3 @@
-
 'use server';
 
 import { db, auth } from '@/lib/firebase';
@@ -37,11 +36,14 @@ const defaultPermissions: Permission[] = [
     { id: "view:remisiones:historial", name: "Historial de Remisiones", description: "Acceso al historial de remisiones." },
     { id: "manage:remisiones", name: "Gestión Avanzada de Remisiones", description: "Permite gestionar el estado de remisiones pendientes." },
 
-    // Viáticos
+    // Viáticos y Reembolsos
+    { id: 'view:financiero', name: 'Módulo Financiero', description: 'Acceso al módulo financiero.'},
     { id: "create:viatico", name: "Solicitar Viático", description: "Permite iniciar una nueva solicitud de viáticos." },
     { id: "manage:viaticos", name: "Aprobaciones de Viáticos", description: "Permite aprobar o rechazar solicitudes de viáticos." },
     { id: "view:viaticos:historial", name: "Historial de Solicitudes", description: "Acceso al historial de viáticos." },
     { id: "manage:viaticos_table", name: "Gestionar Tabla de Tarifas", description: "Permite editar las tarifas de viáticos." },
+    { id: 'view:reembolsos', name: 'Ver Reembolsos', description: 'Permite ver los reembolsos de gastos.'},
+    { id: 'create:reembolso', name: 'Crear Reembolso', description: 'Permite crear una nueva solicitud de reembolso.'},
     
     // Préstamos
     { id: "create:prestamo_solicitud", name: "Solicitar Préstamo", description: "Permite solicitar el préstamo de equipos." },

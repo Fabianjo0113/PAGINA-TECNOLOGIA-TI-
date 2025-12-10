@@ -1,6 +1,5 @@
-
 import {
-    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Shield, Map, ArrowLeftRight, Recycle, Check, Network, PackagePlus, PackageMinus
+    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Shield, Map, ArrowLeftRight, Recycle, Check, Network, PackagePlus, PackageMinus, Handshake, DollarSign
 } from 'lucide-react';
 
 export const navConfig = [
@@ -38,7 +37,25 @@ export const navConfig = [
                 ]
             },
             {
-                label: 'Gestión de Viáticos',
+                label: 'Préstamo de Equipos',
+                icon: Handshake,
+                permissions: 'view:prestamos',
+                subItems: [
+                    { href: '/solicitud-prestamo', label: 'Solicitar Préstamo', icon: FilePlus, permissions: 'create:prestamo_solicitud' },
+                    { href: '/prestamos/calendario', label: 'Calendario de Disponibilidad', icon: Calendar, permissions: 'view:prestamos:calendario' },
+                    { href: '/prestamos/historial', label: 'Historial de Préstamos', icon: List, permissions: 'view:prestamos:historial' },
+                    { href: '/prestamos/entregas', label: 'Gestionar Entregas', icon: PackageCheck, permissions: 'manage:prestamos_entrega' },
+                ]
+            },
+        ]
+    },
+    {
+        label: 'Financiero',
+        icon: DollarSign,
+        permissions: 'view:financiero',
+        subItems: [
+            {
+                label: 'Viáticos',
                 icon: Plane,
                 permissions: 'view:viaticos',
                 subItems: [
@@ -49,16 +66,13 @@ export const navConfig = [
                 ]
             },
             {
-                label: 'Préstamo de Equipos',
-                icon: Package,
-                permissions: 'view:prestamos',
-                subItems: [
-                    { href: '/solicitud-prestamo', label: 'Solicitar Préstamo', icon: FilePlus, permissions: 'create:prestamo_solicitud' },
-                    { href: '/prestamos/calendario', label: 'Calendario de Disponibilidad', icon: Calendar, permissions: 'view:prestamos:calendario' },
-                    { href: '/prestamos/historial', label: 'Historial de Préstamos', icon: List, permissions: 'view:prestamos:historial' },
-                    { href: '/prestamos/entregas', label: 'Gestionar Entregas', icon: PackageCheck, permissions: 'manage:prestamos_entrega' },
-                ]
-            },
+                label: 'Reembolsos',
+                icon: DollarSign,
+                permissions: 'view:reembolsos',
+                 subItems: [
+                    { href: '/financiera/reembolso-gastos', label: 'Nuevo Reembolso', icon: FilePlus, permissions: 'create:reembolso' },
+                 ]
+            }
         ]
     },
     {

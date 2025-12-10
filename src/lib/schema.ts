@@ -1,4 +1,3 @@
-
 import { z } from 'zod';
 
 // Schema para Planta de Personal
@@ -418,8 +417,8 @@ export const ViaticosDataSchema = z.object({
   
   firmaSolicitanteNombre: z.string().min(1, "El nombre del solicitante es requerido."),
   firmaSolicitanteFirma: z.string().min(1, "La firma del solicitante es requerida."),
-  firmaAutorizaNombre: z.string().min(1, "El nombre de quien autoriza es requerido."),
-  firmaAutorizaFirma: z.string().min(1, "La firma de quien autoriza es requerida."),
+  firmaAutorizaNombre: z.string().optional(),
+  firmaAutorizaFirma: z.string().optional(),
   
   status: z.enum(['Pendiente', 'Aprobado por Líder', 'Rechazado', 'Pagado']),
   rejectionReason: z.string().optional(),
@@ -436,7 +435,7 @@ export const SatisfaccionMantenimientoSchema = z.object({
     calidad: z.coerce.number().min(1, { message: 'Por favor, seleccione una calificación.' }).max(5),
     comentarios: z.string().optional().default(''),
 });
-export type SatisfaccionMantenimientoData = z.infer<typeof SatisfaccionMantenimientoSchema>;
+export type SatisfaccionMantenimientoData = z.infer<typeof SatisfaccionMantenimientoData>;
 
 export const MantenimientoProgramadoSchema = z.object({
   id: z.string().optional().default(''),
