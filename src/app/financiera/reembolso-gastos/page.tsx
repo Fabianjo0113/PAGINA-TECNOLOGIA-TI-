@@ -61,10 +61,57 @@ export default function ReembolsoGastosPage() {
     setGastos(gastos.map(g => g.id === id ? { ...g, [field]: value } : g));
   };
 
+  const handleCurrencyInputChange = (id: number | 'bancarios', value: string) => {
+    const numericValue = parseInt(value.replace(/\D/g, ''), 10) || 0;
+    if (id === 'bancarios') {
+        setGastosBancarios(numericValue);
+    } else {
+        handleGastoChange(id, 'valor', numericValue);
+    }
+  };
+
   const copySonFromTotal = () => {
     const totalEnLetras = numberToWords(totalPagar) + ' PESOS M/CTE';
     setSon(totalEnLetras.toUpperCase());
     toast({ title: 'Copiado', description: 'El valor total en letras ha sido copiado al campo "SON".' });
+  };
+
+  const CurrencyInput = ({ value, onChange }: { value: number, onChange: (value: string) => void }) => {
+    const [displayValue, setDisplayValue] = useState(formatCurrency(value).replace('$', '').trim());
+
+    useEffect(() => {
+        setDisplayValue(formatCurrency(value).replace('$', '').trim());
+    }, [value]);
+
+    const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
+        if (value === 0) {
+            setDisplayValue('');
+        }
+    };
+    
+    const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+        if (e.target.value === '') {
+            setDisplayValue(formatCurrency(0).replace('$', '').trim());
+        }
+    };
+    
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const rawValue = e.target.value.replace(/\D/g, '');
+        const numericValue = parseInt(rawValue, 10) || 0;
+        setDisplayValue(new Intl.NumberFormat('es-CO').format(numericValue));
+        onChange(rawValue);
+    };
+
+    return (
+        <Input 
+          type="text" 
+          value={displayValue}
+          onChange={handleChange}
+          onFocus={handleFocus}
+          onBlur={handleBlur}
+          className="h-8 text-right"
+        />
+    );
   };
   
   return (
@@ -111,7 +158,9 @@ export default function ReembolsoGastosPage() {
                                <TableCell><Input type="text" value={gasto.beneficiario} onChange={e => handleGastoChange(gasto.id, 'beneficiario', e.target.value)} className="h-8"/></TableCell>
                                <TableCell><Input type="text" value={gasto.nit} onChange={e => handleGastoChange(gasto.id, 'nit', e.target.value)} className="h-8"/></TableCell>
                                <TableCell><Input type="text" value={gasto.concepto} onChange={e => handleGastoChange(gasto.id, 'concepto', e.target.value)} className="h-8"/></TableCell>
-                               <TableCell><Input type="number" value={gasto.valor} onChange={e => handleGastoChange(gasto.id, 'valor', Number(e.target.value))} className="h-8 text-right"/></TableCell>
+                               <TableCell>
+                                   <CurrencyInput value={gasto.valor} onChange={(val) => handleCurrencyInputChange(gasto.id, val)} />
+                               </TableCell>
                                <TableCell className="print:hidden">
                                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => deleteRow(gasto.id)}><Trash2 className="h-4 w-4"/></Button>
                                </TableCell>
@@ -146,7 +195,9 @@ export default function ReembolsoGastosPage() {
                         <div className="flex justify-between items-center"><span className="text-sm">Sub Total</span> <span className="font-semibold">{formatCurrency(subTotal)}</span></div>
                         <div className="flex justify-between items-center">
                             <Label htmlFor="gastosBancarios" className="text-sm">Gastos Bancarios</Label>
-                            <Input id="gastosBancarios" type="number" value={gastosBancarios} onChange={e => setGastosBancarios(Number(e.target.value))} className="h-8 w-32 text-right" />
+                             <div className="w-32">
+                                <CurrencyInput value={gastosBancarios} onChange={(val) => handleCurrencyInputChange('bancarios', val)} />
+                            </div>
                         </div>
                         <div className="flex justify-between items-center text-lg font-bold border-t pt-2"><span >Total a Pagar</span> <span>{formatCurrency(totalPagar)}</span></div>
                     </div>
