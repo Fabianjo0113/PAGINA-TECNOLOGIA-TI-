@@ -418,8 +418,8 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
             
             const pernoctadoRate = aplicaHotel ? (rates?.[0] || 100000) : 0;
             
-            newItem.alimentacion = dailyFoodRate * (days + 1);
-            newItem.transporteUrbano = dailyUrbanTransportRate * (days + 1);
+            newItem.alimentacion = dailyFoodRate * nights;
+            newItem.transporteUrbano = dailyUrbanTransportRate * nights;
             newItem.viaticoPernoctado = pernoctadoRate * nights;
             newItem.viaticosSinPernotar = 0;
         }
