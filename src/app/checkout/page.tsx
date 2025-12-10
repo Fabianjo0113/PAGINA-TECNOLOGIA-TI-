@@ -3,7 +3,7 @@
 
 import { CheckoutForm } from '@/components/checkout-form';
 import { OrderSummary } from '@/components/order-summary';
-import { useCart } from '@/context/cart-context';
+import { useCart, CartProvider } from '@/context/cart-context';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { ArrowLeft, Lock, Loader2 } from 'lucide-react';
@@ -11,7 +11,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/use-auth';
 
-export default function CheckoutPage() {
+function CheckoutPageComponent() {
   const { cartItems, totalPrice } = useCart();
   const router = useRouter();
   const { userProfile, loading } = useAuth();
@@ -50,4 +50,12 @@ export default function CheckoutPage() {
         </div>
     </div>
   );
+}
+
+export default function CheckoutPage() {
+    return (
+        <CartProvider>
+            <CheckoutPageComponent />
+        </CartProvider>
+    );
 }

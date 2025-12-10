@@ -14,6 +14,7 @@ import Autoplay from "embla-carousel-autoplay";
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { PageHeader } from '@/components/page-header';
+import { CartProvider } from '@/context/cart-context';
 
 function ElabStorePageContent() {
   const [products, setProducts] = useState<(ProductData & { id: string })[]>([]);
@@ -121,10 +122,18 @@ function ElabStorePageContent() {
   );
 }
 
-export default function ElabStorePage() {
+function ElabStorePageWrapper() {
     return (
         <React.Suspense fallback={<ElabStoreLoading />}>
             <ElabStorePageContent />
         </React.Suspense>
     );
+}
+
+export default function ElabStorePage() {
+    return (
+        <CartProvider>
+            <ElabStorePageWrapper />
+        </CartProvider>
+    )
 }

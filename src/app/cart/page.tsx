@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useCart } from '@/context/cart-context';
+import { useCart, CartProvider } from '@/context/cart-context';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -159,7 +159,7 @@ function CartPageComponent() {
   );
 }
 
-export default function CartPage() {
+function CartPageWrapper() {
     const { userProfile, loading } = useAuth();
     const router = useRouter();
 
@@ -183,4 +183,12 @@ export default function CartPage() {
     }
 
     return <CartPageComponent />;
+}
+
+export default function CartPage() {
+    return (
+        <CartProvider>
+            <CartPageWrapper />
+        </CartProvider>
+    )
 }

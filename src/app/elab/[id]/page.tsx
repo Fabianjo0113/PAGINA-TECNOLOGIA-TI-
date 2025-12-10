@@ -7,8 +7,9 @@ import type { ProductData } from '@/lib/schema';
 import ProductDetailLoading from './loading';
 import { ProductCard } from '@/components/product-card';
 import { ProductDetailClient } from '@/components/product-detail-client';
+import { CartProvider } from '@/context/cart-context';
 
-export default function ProductDetailPage() {
+function ProductDetailPageContent() {
   const params = useParams<{ id: string }>();
   const id = params.id;
   
@@ -66,4 +67,12 @@ export default function ProductDetailPage() {
       )}
     </>
   );
+}
+
+export default function ProductDetailPage() {
+    return (
+        <CartProvider>
+            <ProductDetailPageContent />
+        </CartProvider>
+    );
 }

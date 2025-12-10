@@ -1,6 +1,6 @@
 "use client";
 
-import { useInventory } from "@/contexts/inventory-context";
+import { useInventory, InventoryProvider } from "@/contexts/inventory-context";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -32,7 +32,7 @@ interface ProductWithQuantity extends InventarioProductoData {
   quantity: number;
 }
 
-export default function StockOutComponent() {
+function StockOutPageComponent() {
     const { products, addStockMovement, movements } = useInventory();
     const { toast } = useToast();
     
@@ -139,7 +139,7 @@ export default function StockOutComponent() {
             
             <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
                 <DialogTrigger asChild>
-                    <Button size="lg" className="bg-[#2a2a2a] text-white hover:bg-gray-700"><ArrowLeft className="mr-2 h-5 w-5"/> Registrar Salida</Button>
+                    <Button size="lg"><ArrowLeft className="mr-2 h-5 w-5"/> Registrar Salida</Button>
                 </DialogTrigger>
                 <DialogContent className="max-w-4xl h-[80vh] flex flex-col">
                     <DialogHeader>

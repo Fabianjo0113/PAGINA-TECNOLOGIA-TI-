@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import { useCart } from '@/context/cart-context';
@@ -11,8 +9,9 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Separator } from './ui/separator';
 import { formatCurrency } from '@/lib/utils';
+import { CartProvider } from '@/context/cart-context'; // Import CartProvider
 
-export function CartSidePanel() {
+function CartSidePanelContent() {
   const { isCartSidePanelOpen, closeCartSidePanel, cartItems, totalPrice, cartCount } = useCart();
 
   return (
@@ -72,4 +71,13 @@ export function CartSidePanel() {
       </SheetContent>
     </Sheet>
   );
+}
+
+export function CartSidePanel() {
+    // This component now only provides the context for the panel.
+    return (
+        <CartProvider>
+            <CartSidePanelContent />
+        </CartProvider>
+    );
 }
