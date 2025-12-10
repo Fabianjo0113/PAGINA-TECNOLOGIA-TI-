@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -18,15 +19,30 @@ interface Presentation {
 }
 
 const defaultPresentations: Presentation[] = [
-    { id: 'remisiones', title: 'Informe: Módulo de Remisiones', slug: 'remisiones', description: 'Formaliza y documenta el traslado de equipos entre sedes.' },
-    { id: 'prestamo-equipo', title: 'Presentación: Préstamo de Equipos', slug: 'prestamo-equipo', description: 'Propuesta para la gestión de solicitudes y seguimiento de equipos.' },
-    { id: 'e-lab', title: 'Informe: Tienda Interna "e-lab"', slug: 'e-lab', description: 'Digitaliza la solicitud de componentes y periféricos de TI.' },
-    { id: 'encuestas', title: 'Informe: Encuestas de Satisfacción', slug: 'encuestas', description: 'Mide la satisfacción del usuario para la mejora continua.' },
-    { id: 'curso-induccion', title: 'Informe: Módulo Curso de Inducción', slug: 'curso-induccion', description: 'Estandariza la capacitación inicial para el equipo de TI.' },
-    { id: 'migracion-firebase', title: 'Resumen: Migración de Firebase', slug: 'migracion-firebase', description: 'Análisis del caso de migración de un proyecto de Firebase.' },
-    { id: 'flujo-general', title: 'Flujograma General del Portal', slug: 'flujo', description: 'Diagrama de la interacción entre módulos y roles de usuario.' },
-    { id: 'informe-viaticos', title: 'Presentación: Flujo de Viáticos', slug: 'informe-viaticos', description: 'Visualización del proceso de solicitud y aprobación de viáticos.' },
-    { id: 'presentacion-auxiliares', title: 'Presentación para Auxiliares de TI', slug: 'auxiliares', description: 'Guía sobre el flujo de trabajo de mantenimiento y gestión de actas.' },
+    { 
+        id: 'analisis-proyecto', 
+        title: 'Análisis de Proyecto: Portal de Soporte TI', 
+        slug: 'migracion-firebase', 
+        description: 'El caso de negocio, arquitectura y roadmap para la digitalización de operaciones.' 
+    },
+    { 
+        id: 'gestion-operaciones', 
+        title: 'Manual de Usuario: Gestión y Operaciones', 
+        slug: 'gestion-operaciones', 
+        description: 'Guía sobre la integración de Actas, Remisiones, Inventario y Cronograma.'
+    },
+    { 
+        id: 'informe-viaticos', 
+        title: 'Presentación: Flujo de Viáticos', 
+        slug: 'informe-viaticos', 
+        description: 'Visualización del proceso de solicitud y aprobación de viáticos.' 
+    },
+    { 
+        id: 'curso-induccion', 
+        title: 'Informe: Módulo Curso de Inducción', 
+        slug: 'curso-induccion', 
+        description: 'Estandariza la capacitación inicial para el equipo de TI.'
+    },
 ];
 
 export default function GeneralPresentationPage() {
@@ -35,16 +51,6 @@ export default function GeneralPresentationPage() {
   const { user } = useAuth();
   const [isAdmin, setIsAdmin] = useState(false);
   const { toast } = useToast();
-
-  useEffect(() => {
-    const checkAdmin = async () => {
-        if (user) {
-            const profile = await getUserProfile(user.uid);
-            setIsAdmin(profile?.role === 'admin');
-        }
-    };
-    checkAdmin();
-  }, [user]);
 
   const fetchPresentations = async () => {
     setLoading(true);
@@ -56,8 +62,15 @@ export default function GeneralPresentationPage() {
   };
 
   useEffect(() => {
+    const checkAdmin = async () => {
+        if (user) {
+            const profile = await getUserProfile(user.uid);
+            setIsAdmin(profile?.role === 'admin');
+        }
+    };
+    checkAdmin();
     fetchPresentations();
-  }, []);
+  }, [user]);
 
   const handleDelete = async (id: string, title: string) => {
     if (defaultPresentations.some(dp => dp.id === id)) {
