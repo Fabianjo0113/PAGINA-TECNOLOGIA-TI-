@@ -145,14 +145,14 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
         {/* Signatures */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
             <div className="text-center border border-black p-2">
-                <div className="w-full h-20 flex items-center justify-center">
+                <div className="w-full min-h-[80px] flex items-center justify-center">
                     {data.firmaSolicitanteFirma && <Image src={data.firmaSolicitanteFirma} alt="Firma Solicitante" width={200} height={60} className="object-contain mx-auto" />}
                 </div>
                 <p className="mt-2 border-t border-black pt-1">{data.firmaSolicitanteNombre}</p>
                 <p className="font-bold">Firma Solicitante</p>
             </div>
             <div className="text-center border border-black p-2">
-                <div className="w-full h-20 flex items-center justify-center">
+                <div className="w-full min-h-[80px] flex items-center justify-center">
                     {data.firmaAutorizaFirma && <Image src={data.firmaAutorizaFirma} alt="Firma Autoriza" width={200} height={60} className="object-contain mx-auto" />}
                 </div>
                 <p className="mt-2 border-t border-black pt-1">{data.firmaAutorizaNombre}</p>
