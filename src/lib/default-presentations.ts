@@ -1,10 +1,10 @@
 
 export const defaultPresentations = [
     { 
-        id: 'proyecto-ti', 
-        title: 'Presentación: Portal de Soporte y Operaciones TI', 
+        id: 'proyecto-ti-completo', 
+        title: 'Presentación de Proyecto: Portal de Soporte y Operaciones TI', 
         slug: 'proyecto-ti', 
-        description: 'Visión general del proyecto, su arquitectura, objetivos y hoja de ruta para la transformación digital de las operaciones de TI.' 
+        description: 'Una visión integral del proyecto, su arquitectura, objetivos y hoja de ruta para la transformación digital de las operaciones de TI.' 
     },
     { 
         id: 'remisiones', 
