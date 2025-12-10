@@ -15,6 +15,10 @@ import { Loader2, User, Calendar, Plane, MapPin, Check, X, ShieldCheck, Eye, Lis
 import { ViaticoStatusActions } from '@/components/viatico-status-actions';
 import Link from 'next/link';
 import { PageHeader } from '@/components/page-header';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { ViaticosPreview } from '@/components/viaticos-preview';
+import { ScrollArea } from '@/components/ui/scroll-area';
+
 
 const statusColors: { [key in NonNullable<ViaticosData['status']>]: string } = {
   'Pendiente': 'bg-yellow-100 text-yellow-800 border-yellow-200',
@@ -38,6 +42,9 @@ const calculateTotal = (items: ViaticosData['items']) => {
 export default function GestionViaticosPage() {
     const [viaticos, setViaticos] = useState<(ViaticosData & { id: string })[]>([]);
     const [loading, setLoading] = useState(true);
+    const [selectedViatico, setSelectedViatico] = useState<(ViaticosData & { id: string }) | null>(null);
+    const [isDetailViewOpen, setIsDetailViewOpen] = useState(false);
+
 
     const fetchPendingViaticos = useCallback(async () => {
         setLoading(true);
@@ -49,6 +56,11 @@ export default function GestionViaticosPage() {
     useEffect(() => {
         fetchPendingViaticos();
     }, [fetchPendingViaticos]);
+
+    const handleViewDetails = (viatico: ViaticosData & { id: string }) => {
+        setSelectedViatico(viatico);
+        setIsDetailViewOpen(true);
+    }
 
     if (loading) {
         return (
@@ -100,10 +112,8 @@ export default function GestionViaticosPage() {
                                         </CardContent>
                                         <CardFooter className="p-2 bg-muted/50 border-t flex flex-col items-stretch gap-2">
                                             <ViaticoStatusActions viaticoId={v.id} currentStatus={v.status!} onActionSuccess={fetchPendingViaticos} />
-                                             <Button variant="ghost" size="sm" asChild>
-                                                <Link href={`/financiera/viaticos/${v.id}`}>
-                                                    <Eye className="mr-2 h-4 w-4" /> Ver Detalles
-                                                </Link>
+                                             <Button variant="ghost" size="sm" onClick={() => handleViewDetails(v)}>
+                                                <Eye className="mr-2 h-4 w-4" /> Ver Detalles
                                             </Button>
                                         </CardFooter>
                                     </Card>
@@ -121,6 +131,23 @@ export default function GestionViaticosPage() {
                     )}
                 </div>
             </div>
+             <Dialog open={isDetailViewOpen} onOpenChange={setIsDetailViewOpen}>
+                <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
+                    <DialogHeader>
+                        <DialogTitle>Detalle del Viático: {selectedViatico?.consecutivo}</DialogTitle>
+                    </DialogHeader>
+                    <ScrollArea className="flex-grow">
+                        {selectedViatico && <ViaticosPreview data={selectedViatico} />}
+                    </ScrollArea>
+                    <DialogFooter>
+                        <DialogClose asChild>
+                            <Button type="button" variant="secondary">
+                                Cerrar
+                            </Button>
+                        </DialogClose>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }
