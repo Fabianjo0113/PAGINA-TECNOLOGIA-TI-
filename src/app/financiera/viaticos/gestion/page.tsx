@@ -132,7 +132,7 @@ export default function GestionViaticosPage() {
                 </div>
             </div>
              <Dialog open={isDetailViewOpen} onOpenChange={setIsDetailViewOpen}>
-                <DialogContent className="max-w-4xl h-[90vh] flex flex-col p-0">
+                <DialogContent className="max-w-7xl h-[90vh] flex flex-col p-0">
                     <DialogHeader className="bg-primary text-primary-foreground p-4 rounded-t-lg">
                         <DialogTitle>Detalle del Viático: {selectedViatico?.consecutivo}</DialogTitle>
                     </DialogHeader>

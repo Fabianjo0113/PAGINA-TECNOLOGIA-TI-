@@ -143,26 +143,22 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
         </div>
 
         {/* Signatures */}
-        <table className="w-full mt-4 text-xs">
-          <tbody>
-            <tr className="h-24 align-bottom">
-              <td className="w-1/2 text-center align-bottom">
-                  {data.firmaSolicitanteFirma && <Image src={data.firmaSolicitanteFirma} alt="Firma Solicitante" width={200} height={60} className="object-contain mx-auto" />}
-              </td>
-              <td className="w-1/2 text-center align-bottom">
-                 {data.firmaAutorizaFirma && <Image src={data.firmaAutorizaFirma} alt="Firma Autoriza" width={200} height={60} className="object-contain mx-auto" />}
-              </td>
-            </tr>
-            <tr>
-              <td className="border-t border-black text-center font-semibold p-1">
-                  {data.firmaSolicitanteNombre}<br/>Firma Solicitante
-              </td>
-              <td className="border-t border-black text-center font-semibold p-1">
-                 {data.firmaAutorizaNombre}<br/>Firma de quien autoriza
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+            <div className="text-center border border-black p-2">
+                <div className="w-full h-20 flex items-center justify-center">
+                    {data.firmaSolicitanteFirma && <Image src={data.firmaSolicitanteFirma} alt="Firma Solicitante" width={200} height={60} className="object-contain mx-auto" />}
+                </div>
+                <p className="mt-2 border-t border-black pt-1">{data.firmaSolicitanteNombre}</p>
+                <p className="font-bold">Firma Solicitante</p>
+            </div>
+            <div className="text-center border border-black p-2">
+                <div className="w-full h-20 flex items-center justify-center">
+                    {data.firmaAutorizaFirma && <Image src={data.firmaAutorizaFirma} alt="Firma Autoriza" width={200} height={60} className="object-contain mx-auto" />}
+                </div>
+                <p className="mt-2 border-t border-black pt-1">{data.firmaAutorizaNombre}</p>
+                <p className="font-bold">Firma de quien autoriza</p>
+            </div>
+        </div>
 
         {/* Footer Image */}
         <div className="w-full mt-4">
