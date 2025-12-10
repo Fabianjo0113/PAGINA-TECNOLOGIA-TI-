@@ -41,7 +41,6 @@ export function SignatureField({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [signatureMethod, setSignatureMethod] = useState<'draw' | 'upload'>('draw');
   const [uploadedSignature, setUploadedSignature] = useState<string | null>(initialSignature);
-  const [currentSignature, setCurrentSignature] = useState<string | null>(initialSignature);
   
   const nameFieldNameForWatch = nameField?.name || '';
   const ccFieldNameForWatch = ccField?.name || '';
@@ -49,10 +48,14 @@ export function SignatureField({
   const nameValue = watch ? watch(nameFieldNameForWatch) : '';
   const ccValue = ccFieldNameForWatch && watch ? watch(ccFieldNameForWatch) : undefined;
 
+  const watchedSignature = watch ? watch(signatureFieldName) : initialSignature;
+
   useEffect(() => {
-    setCurrentSignature(initialSignature);
-    setUploadedSignature(initialSignature);
-  }, [initialSignature]);
+    if (watchedSignature) {
+      setUploadedSignature(watchedSignature);
+    }
+  }, [watchedSignature]);
+
 
   const handleSaveSignature = () => {
     let firmaFinal = '';
@@ -66,7 +69,6 @@ export function SignatureField({
       if (setValue) {
         setValue(signatureFieldName, firmaFinal, { shouldValidate: true });
       }
-      setCurrentSignature(firmaFinal);
     }
     setIsDialogOpen(false);
   };
@@ -75,7 +77,6 @@ export function SignatureField({
     if (setValue) {
       setValue(signatureFieldName, '', { shouldValidate: true });
     }
-    setCurrentSignature(null);
     setUploadedSignature(null);
     signatureCanvasRef.current?.clear();
   };
@@ -94,21 +95,14 @@ export function SignatureField({
       reader.readAsDataURL(file);
     }
   };
-  
-  const watchedSignature = watch ? watch(signatureFieldName) : initialSignature;
-
-  useEffect(() => {
-      setCurrentSignature(watchedSignature || initialSignature);
-  }, [watchedSignature, initialSignature]);
-
 
   if (isReadOnly) {
     return (
       <div className="space-y-1">
         <p className="font-semibold text-center text-gray-700 text-sm">{label}</p>
-        {(currentSignature && typeof currentSignature === 'string' && currentSignature.length > 0) ? (
+        {(watchedSignature && typeof watchedSignature === 'string' && watchedSignature.length > 0) ? (
           <div className="border rounded-md p-2 bg-muted flex justify-center h-[100px]">
-            <Image src={currentSignature} alt={`Firma de ${label}`} width={200} height={100} className="object-contain" />
+            <Image src={watchedSignature} alt={`Firma de ${label}`} width={200} height={100} className="object-contain" />
           </div>
         ) : <div className="border rounded-md p-2 bg-muted text-center text-xs text-muted-foreground h-[100px] flex items-center justify-center">No hay firma.</div>}
         <p className="h-8 text-xs p-1 border-t text-center">{nameValue || 'N/A'}</p>
@@ -135,19 +129,30 @@ export function SignatureField({
       )}
       <div className="space-y-2">
         <Label className="text-xs">Firma</Label>
-        <div className="border rounded-md p-2 min-h-[120px] flex items-center justify-center bg-muted">
-          {(currentSignature && typeof currentSignature === 'string' && currentSignature.length > 0) ? (
-            <div className="relative">
-              <Image src={currentSignature} alt="Firma" width={200} height={100} className="object-contain" />
-              <Button type="button" variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={handleClear}><Trash2 className="h-3 w-3" /></Button>
-              <Button type="button" variant="outline" size="icon" className="absolute -bottom-2 -right-2 h-6 w-6 rounded-full" onClick={() => setIsDialogOpen(true)}><Pencil className="h-3 w-3" /></Button>
-            </div>
-          ) : (
-            <Button type="button" variant="outline" onClick={() => setIsDialogOpen(true)}>
-              Agregar Firma
-            </Button>
+        <FormField
+          control={control}
+          name={signatureFieldName}
+          render={({ field }) => (
+            <FormItem>
+              <FormControl>
+                <div className="border rounded-md p-2 min-h-[120px] flex items-center justify-center bg-muted">
+                  {field.value ? (
+                    <div className="relative">
+                      <Image src={field.value} alt="Firma" width={200} height={100} className="object-contain" />
+                      <Button type="button" variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={handleClear}><Trash2 className="h-3 w-3" /></Button>
+                      <Button type="button" variant="outline" size="icon" className="absolute -bottom-2 -right-2 h-6 w-6 rounded-full" onClick={() => setIsDialogOpen(true)}><Pencil className="h-3 w-3" /></Button>
+                    </div>
+                  ) : (
+                    <Button type="button" variant="outline" onClick={() => setIsDialogOpen(true)}>
+                      Agregar Firma
+                    </Button>
+                  )}
+                </div>
+              </FormControl>
+              <FormMessage />
+            </FormItem>
           )}
-        </div>
+        />
       </div>
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent>
@@ -162,7 +167,7 @@ export function SignatureField({
             </TabsList>
             <TabsContent value="draw">
               <div className="bg-muted border rounded-md p-1 mt-1">
-                <SignatureCanvas ref={signatureCanvasRef} className="w-full h-[150px] bg-white rounded-md" initialDataURL={signatureMethod === 'draw' ? currentSignature : undefined} />
+                <SignatureCanvas ref={signatureCanvasRef} className="w-full h-[150px] bg-white rounded-md" initialDataURL={signatureMethod === 'draw' ? watchedSignature : undefined} />
               </div>
               <Button type="button" variant="ghost" size="sm" onClick={() => signatureCanvasRef.current?.clear()} className="mt-1">Limpiar</Button>
             </TabsContent>

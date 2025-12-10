@@ -418,8 +418,8 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
             
             const pernoctadoRate = aplicaHotel ? (rates?.[0] || 100000) : 0;
             
-            newItem.alimentacion = dailyFoodRate * nights;
-            newItem.transporteUrbano = dailyUrbanTransportRate * nights;
+            newItem.alimentacion = dailyFoodRate * days;
+            newItem.transporteUrbano = dailyUrbanTransportRate * days;
             newItem.viaticoPernoctado = pernoctadoRate * nights;
             newItem.viaticosSinPernotar = 0;
         }
@@ -543,7 +543,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                                     <CardContent>
                                         <SignatureField 
                                             label="Firma del Solicitante"
-                                            nameFieldName="firmaSolicitanteNombre"
+                                            nameField={register('firmaSolicitanteNombre')}
                                             signatureFieldName="firmaSolicitanteFirma"
                                             control={control}
                                             isReadOnly={readOnly}
@@ -586,5 +586,3 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
   );
 }
-
-    
