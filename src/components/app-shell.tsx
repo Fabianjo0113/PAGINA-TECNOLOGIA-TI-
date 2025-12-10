@@ -23,6 +23,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/t
 import { useAuth } from '@/hooks/use-auth';
 import { ThemeToggle } from './theme-toggle';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { PendingApprovalPage } from './pending-approval-page';
+import './../app/(dashboard)/layout.css';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
@@ -135,234 +137,261 @@ const NavLink = ({ item, pathname, isCollapsed }: { item: any; pathname: string;
 
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
-  const router = useRouter();
-  const { toast } = useToast();
-  const { user, userProfile, userPermissions, logout } = useAuth();
+    const { user, userProfile, loading, userPermissions, logout } = useAuth();
+    const pathname = usePathname();
+    const router = useRouter();
+    const { toast } = useToast();
   
-  const [notificationCounts, setNotificationCounts] = useState({ pendingOrders: 0, upcomingMaintenance: 0, pendingRemisiones: 0 });
-  const [isNotifLoading, setIsNotifLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [isProfileOpen, setIsProfileOpen] = useState(false);
-
-  const hasPermission = useCallback((permissionId: string) => {
-    if (!permissionId) return true; // Items without a permission are public within the shell
-    if(userProfile?.role === 'admin') return true; // Admin sees everything
-    return userPermissions.has(permissionId);
-  }, [userPermissions, userProfile]);
-
-  const filterNavItems = useCallback((items: any[]): any[] => {
-    return items.reduce((acc: any[], item: any) => {
-      // If the user has permission for the item itself
-      const hasDirectPermission = !item.permissions || hasPermission(item.permissions);
-
-      if (item.subItems) {
-        const accessibleSubItems = filterNavItems(item.subItems);
-        if (accessibleSubItems.length > 0) {
-          // If there are accessible sub-items, include the parent and its accessible children
-          acc.push({ ...item, subItems: accessibleSubItems });
-        } else if (hasDirectPermission && item.href) {
-            // Include parent if it has direct permission and a link, even with no accessible children
-            acc.push({ ...item, subItems: [] });
-        }
-      } else if (hasDirectPermission) {
-        // If it's a direct link with permission, include it
-        acc.push(item);
-      }
-      return acc;
-    }, []);
-  }, [hasPermission]);
+    const [notificationCounts, setNotificationCounts] = useState({ pendingOrders: 0, upcomingMaintenance: 0, pendingRemisiones: 0 });
+    const [isNotifLoading, setIsNotifLoading] = useState(true);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+    const [isProfileOpen, setIsProfileOpen] = useState(false);
   
-  useEffect(() => {
-    const fetchNotifications = async () => {
-      setIsNotifLoading(true);
-      const [orders, maintenance, remisiones] = await Promise.all([
-        getPendingOrdersCount(),
-        getUpcomingMaintenanceCount(),
-        getPendingRemisionesCount(),
-      ]);
-      setNotificationCounts({ pendingOrders: orders, upcomingMaintenance: maintenance, pendingRemisiones: remisiones });
-      setIsNotifLoading(false);
-    };
-    fetchNotifications();
-    const interval = setInterval(fetchNotifications, 60000); // Refresh every minute
-    return () => clearInterval(interval);
-  }, []);
-
-  const itemsToRender = useMemo(() => {
-    if (!userProfile || (userPermissions.size === 0 && userProfile.role !== 'admin')) return [];
-    
-    // Filter nav items based on permissions
-    const filteredByPermissions = filterNavItems(navConfig);
-    
-    // Then, filter by search term if there is one
-    const searchFilter = (items: any[], term: string): any[] => {
-      if (!term) return items;
-      const lowercasedTerm = term.toLowerCase();
-      
+    const hasPermission = useCallback((permissionId: string) => {
+      if (!permissionId) return true; // Items without a permission are public within the shell
+      if(userProfile?.role === 'admin') return true; // Admin sees everything
+      return userPermissions.has(permissionId);
+    }, [userPermissions, userProfile]);
+  
+    const filterNavItems = useCallback((items: any[]): any[] => {
       return items.reduce((acc: any[], item: any) => {
-        const matchesSearch = item.label.toLowerCase().includes(lowercasedTerm);
-        
+        // If the user has permission for the item itself
+        const hasDirectPermission = !item.permissions || hasPermission(item.permissions);
+  
         if (item.subItems) {
-          const filteredChildren = searchFilter(item.subItems, term);
-          if (filteredChildren.length > 0) {
-            acc.push({ ...item, subItems: filteredChildren });
-          } else if (matchesSearch) {
-            // Keep parent if it matches, even if children don't
-            acc.push({ ...item, subItems: [] });
+          const accessibleSubItems = filterNavItems(item.subItems);
+          if (accessibleSubItems.length > 0) {
+            // If there are accessible sub-items, include the parent and its accessible children
+            acc.push({ ...item, subItems: accessibleSubItems });
+          } else if (hasDirectPermission && item.href) {
+              // Include parent if it has direct permission and a link, even with no accessible children
+              acc.push({ ...item, subItems: [] });
           }
-        } else if (matchesSearch) {
+        } else if (hasDirectPermission) {
+          // If it's a direct link with permission, include it
           acc.push(item);
         }
-        
         return acc;
       }, []);
-    };
+    }, [hasPermission]);
+
+    const publicPaths = ['/login', '/signup', '/forgot-password'];
+    const isPublicPath = publicPaths.some(path => pathname.startsWith(path));
+
+    useEffect(() => {
+        if (!loading && !user && !isPublicPath) {
+            router.replace('/login');
+        }
+    }, [user, loading, pathname, router, isPublicPath]);
+
+    useEffect(() => {
+        const fetchNotifications = async () => {
+          setIsNotifLoading(true);
+          const [orders, maintenance, remisiones] = await Promise.all([
+            getPendingOrdersCount(),
+            getUpcomingMaintenanceCount(),
+            getPendingRemisionesCount(),
+          ]);
+          setNotificationCounts({ pendingOrders: orders, upcomingMaintenance: maintenance, pendingRemisiones: remisiones });
+          setIsNotifLoading(false);
+        };
+        if(user) {
+            fetchNotifications();
+            const interval = setInterval(fetchNotifications, 60000); // Refresh every minute
+            return () => clearInterval(interval);
+        }
+      }, [user]);
+
+    const itemsToRender = useMemo(() => {
+        if (!userProfile || (userPermissions.size === 0 && userProfile.role !== 'admin')) return [];
+        
+        const filteredByPermissions = filterNavItems(navConfig);
+        
+        const searchFilter = (items: any[], term: string): any[] => {
+          if (!term) return items;
+          const lowercasedTerm = term.toLowerCase();
+          
+          return items.reduce((acc: any[], item: any) => {
+            const matchesSearch = item.label.toLowerCase().includes(lowercasedTerm);
+            
+            if (item.subItems) {
+              const filteredChildren = searchFilter(item.subItems, term);
+              if (filteredChildren.length > 0) {
+                acc.push({ ...item, subItems: filteredChildren });
+              } else if (matchesSearch) {
+                acc.push({ ...item, subItems: [] });
+              }
+            } else if (matchesSearch) {
+              acc.push(item);
+            }
+            
+            return acc;
+          }, []);
+        };
+        
+        return searchFilter(filteredByPermissions, searchTerm);
+      }, [searchTerm, userProfile, userPermissions, filterNavItems]);
     
-    return searchFilter(filteredByPermissions, searchTerm);
-  }, [searchTerm, userProfile, userPermissions, filterNavItems]);
-
-  const displayRole = useMemo(() => {
-    if (!userProfile?.role) return 'Rol no definido';
-    if (Array.isArray(userProfile.role)) {
-        return userProfile.role.map(r => r.replace(/_/g, ' ')).join(', ');
-    }
-    return userProfile.role.replace(/_/g, ' ');
-  }, [userProfile?.role]);
+    const displayRole = useMemo(() => {
+        if (!userProfile?.role) return 'Rol no definido';
+        if (Array.isArray(userProfile.role)) {
+            return userProfile.role.map(r => r.replace(/_/g, ' ')).join(', ');
+        }
+        return userProfile.role.replace(/_/g, ' ');
+    }, [userProfile?.role]);
   
-   const sidebarContent = (
-    <div className="flex flex-col h-full bg-sidebar-background text-sidebar-foreground">
-         <div className={cn("p-4 flex items-center gap-4", isSidebarCollapsed && "justify-center p-2")}>
-              <div className={cn("relative p-1 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-500 cursor-pointer transform transition-transform hover:scale-105 active:scale-110", isSidebarCollapsed ? "h-12 w-12" : "h-20 w-20")}>
-                  <div className="p-0.5 bg-sidebar-background rounded-full h-full w-full">
-                     <Avatar className={cn("h-full w-full cursor-pointer")} onClick={() => setIsProfileOpen(true)}>
-                          <AvatarImage src={userProfile?.photoURL || user?.photoURL || undefined} />
-                          <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
-                      </Avatar>
-                  </div>
-              </div>
-              <div className={cn("transition-opacity flex-1 overflow-hidden", isSidebarCollapsed && "opacity-0 hidden")}>
-                  <p className="text-sm text-sidebar-foreground/80">Bienvenido,</p>
-                  <p className="text-lg font-semibold truncate text-white">{userProfile?.displayName}</p>
-                   <p className="text-xs text-sidebar-foreground/70 font-medium uppercase truncate tracking-wider">{displayRole}</p>
-                  <p className="text-xs text-sidebar-foreground/70 truncate">{userProfile?.cargo || 'Cargo no definido'}</p>
-              </div>
-          </div>
-          <div className={cn("p-4", isSidebarCollapsed && "hidden")}>
-              <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input 
-                      placeholder="Buscar en el menú..." 
-                      className="bg-card/80 h-9 pl-9 text-foreground rounded-full"
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                  />
-              </div>
-          </div>
-          <ScrollArea className="flex-1">
-              <nav className="sidebar-menu w-full p-2">
-                   <ul className="flex flex-col gap-1">
-                      {itemsToRender.length > 0 ? (
-                         itemsToRender.map((item, index) => (
-                          <NavLink 
-                              key={index} 
-                              item={item} 
-                              pathname={pathname}
-                              isCollapsed={isSidebarCollapsed}
-                          />
-                      ))
-                      ) : (
-                          <div className="p-4 text-center text-xs text-muted-foreground">
-                              No se encontraron resultados.
-                          </div>
-                      )}
-                  </ul>
-              </nav>
-          </ScrollArea>
-           <div className={cn("sidebar-footer mt-auto p-4 flex flex-col items-center justify-center text-center", isSidebarCollapsed && "p-2")}>
-               <img
-                  src="https://i.ibb.co/vCGfnpGW/Recurso-7.png"
-                  alt="Logo Gerencia de TI"
-                  className={cn("w-auto transition-all duration-300", isSidebarCollapsed ? "h-10" : "h-20")}
-                  data-ai-hint="logo company"
-              />
-               <div className={cn("text-[10px] text-white/60 mt-2", isSidebarCollapsed && "hidden")}>
-                  <p>© 2025 Mutualser EPS.</p>
-                  <p>Todos los Derechos Reservados.</p>
-                  <p className="font-semibold">Desarrollado por Fabian Carbal & Jose Dominguez</p>
-               </div>
-           </div>
-      </div>
-  );
+    if (loading || (!user && !isPublicPath)) {
+        return (
+            <div className="flex h-screen items-center justify-center bg-background">
+                <Loader2 className="h-8 w-8 animate-spin" />
+            </div>
+        );
+    }
+    
+    if (isPublicPath) {
+        return <>{children}</>;
+    }
 
-  return (
-    <TooltipProvider>
-      <aside data-area="sidebar" data-state={isSidebarCollapsed ? 'collapsed' : 'expanded'} className="hidden lg:flex">
-        {sidebarContent}
-      </aside>
-        <header data-area="topbar">
-          <div className="flex items-center gap-1 sm:gap-3">
-              <Sheet>
-                  <SheetTrigger asChild>
-                      <Button size="icon" variant="ghost" className="lg:hidden text-sidebar-foreground hover:text-sidebar-foreground hover:bg-white/10">
+    if (userProfile?.role === 'usuario') {
+        return <PendingApprovalPage />;
+    }
+  
+    const sidebarContent = (
+      <div className="flex flex-col h-full bg-sidebar-background text-sidebar-foreground">
+           <div className={cn("p-4 flex items-center gap-4", isSidebarCollapsed && "justify-center p-2")}>
+                <div className={cn("relative p-1 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-500 cursor-pointer transform transition-transform hover:scale-105 active:scale-110", isSidebarCollapsed ? "h-12 w-12" : "h-20 w-20")}>
+                    <div className="p-0.5 bg-sidebar-background rounded-full h-full w-full">
+                       <Avatar className={cn("h-full w-full cursor-pointer")} onClick={() => setIsProfileOpen(true)}>
+                            <AvatarImage src={userProfile?.photoURL || user?.photoURL || undefined} />
+                            <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
+                        </Avatar>
+                    </div>
+                </div>
+                <div className={cn("transition-opacity flex-1 overflow-hidden", isSidebarCollapsed && "opacity-0 hidden")}>
+                    <p className="text-sm text-sidebar-foreground/80">Bienvenido,</p>
+                    <p className="text-lg font-semibold truncate text-white">{userProfile?.displayName}</p>
+                     <p className="text-xs text-sidebar-foreground/70 font-medium uppercase truncate tracking-wider">{displayRole}</p>
+                    <p className="text-xs text-sidebar-foreground/70 truncate">{userProfile?.cargo || 'Cargo no definido'}</p>
+                </div>
+            </div>
+            <div className={cn("p-4", isSidebarCollapsed && "hidden")}>
+                <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input 
+                        placeholder="Buscar en el menú..." 
+                        className="bg-card/80 h-9 pl-9 text-foreground rounded-full"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                </div>
+            </div>
+            <ScrollArea className="flex-1">
+                <nav className="sidebar-menu w-full p-2">
+                     <ul className="flex flex-col gap-1">
+                        {itemsToRender.length > 0 ? (
+                           itemsToRender.map((item, index) => (
+                            <NavLink 
+                                key={index} 
+                                item={item} 
+                                pathname={pathname}
+                                isCollapsed={isSidebarCollapsed}
+                            />
+                        ))
+                        ) : (
+                            <div className="p-4 text-center text-xs text-muted-foreground">
+                                No se encontraron resultados.
+                            </div>
+                        )}
+                    </ul>
+                </nav>
+            </ScrollArea>
+             <div className={cn("sidebar-footer mt-auto p-4 flex flex-col items-center justify-center text-center", isSidebarCollapsed && "p-2")}>
+                 <img
+                    src="https://i.ibb.co/vCGfnpGW/Recurso-7.png"
+                    alt="Logo Gerencia de TI"
+                    className={cn("w-auto transition-all duration-300", isSidebarCollapsed ? "h-10" : "h-20")}
+                    data-ai-hint="logo company"
+                />
+                 <div className={cn("text-[10px] text-white/60 mt-2", isSidebarCollapsed && "hidden")}>
+                    <p>© 2025 Mutualser EPS.</p>
+                    <p>Todos los Derechos Reservados.</p>
+                    <p className="font-semibold">Desarrollado por Fabian Carbal & Jose Dominguez</p>
+                 </div>
+             </div>
+        </div>
+    );
+  
+    return (
+        <div data-layout="grid">
+            <TooltipProvider>
+              <aside data-area="sidebar" data-state={isSidebarCollapsed ? 'collapsed' : 'expanded'} className="hidden lg:flex">
+                {sidebarContent}
+              </aside>
+                <header data-area="topbar">
+                  <div className="flex items-center gap-1 sm:gap-3">
+                      <Sheet>
+                          <SheetTrigger asChild>
+                              <Button size="icon" variant="ghost" className="lg:hidden text-sidebar-foreground hover:text-sidebar-foreground hover:bg-white/10">
+                                  <PanelLeft className="h-6 w-6" />
+                                  <span className="sr-only">Toggle Menu</span>
+                              </Button>
+                          </SheetTrigger>
+                          <SheetContent side="left" className="p-0 w-[280px]">
+                            {sidebarContent}
+                          </SheetContent>
+                      </Sheet>
+                      <button className="toggle-btn hidden lg:block text-sidebar-foreground/70 hover:text-sidebar-foreground" onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}>
                           <PanelLeft className="h-6 w-6" />
-                          <span className="sr-only">Toggle Menu</span>
-                      </Button>
-                  </SheetTrigger>
-                  <SheetContent side="left" className="p-0 w-[280px]">
-                    {sidebarContent}
-                  </SheetContent>
-              </Sheet>
-              <button className="toggle-btn hidden lg:block text-sidebar-foreground/70 hover:text-sidebar-foreground" onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}>
-                  <PanelLeft className="h-6 w-6" />
-              </button>
-          </div>
-          <img src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER Logo" className="h-10 sm:h-12 w-auto" />
-          <div className="flex items-center gap-1">
-              <ThemeToggle />
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="relative h-12 w-12 text-sidebar-foreground hover:text-sidebar-foreground hover:bg-white/10">
-                    <Bell className="h-6 w-6" />
-                    {!isNotifLoading && Object.values(notificationCounts).reduce((a, b) => a + b, 0) > 0 &&
-                      <Badge variant="destructive" className="absolute top-1 right-1 h-5 w-5 justify-center p-0 text-[10px]">
-                        {Object.values(notificationCounts).reduce((a, b) => a + b, 0)}
-                      </Badge>
-                    }
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-80">
-                  <DropdownMenuLabel>Notificaciones</DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} />
-                  <NotificationItem href="/inventario" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
-                  <NotificationItem href="/remisiones/gestion" icon={Truck} text="Remisiones Pendientes" count={notificationCounts.pendingRemisiones} />
-                </DropdownMenuContent>
-              </DropdownMenu>
-              <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-12 w-12 text-sidebar-foreground hover:text-sidebar-foreground hover:bg-white/10">
-                        <Settings className="h-6 w-6" />
-                      </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                      <DropdownMenuLabel>{userProfile?.displayName}</DropdownMenuLabel>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => setIsProfileOpen(true)}>Mi Perfil</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => logout()}>Cerrar Sesión</DropdownMenuItem>
-                  </DropdownMenuContent>
-              </DropdownMenu>
-          </div>
-        </header>
-        <main data-area="content">
-            {children}
-        </main>
-      <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
-        <DialogContent className="max-w-4xl">
-            {userProfile && <ProfileDialog user={userProfile} onClose={() => setIsProfileOpen(false)} />}
-        </DialogContent>
-      </Dialog>
-    </TooltipProvider>
-  );
-}
+                      </button>
+                  </div>
+                  <img src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER Logo" className="h-10 sm:h-12 w-auto" />
+                  <div className="flex items-center gap-1">
+                      <ThemeToggle />
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="relative h-12 w-12 text-sidebar-foreground hover:text-sidebar-foreground hover:bg-white/10">
+                            <Bell className="h-6 w-6" />
+                            {!isNotifLoading && Object.values(notificationCounts).reduce((a, b) => a + b, 0) > 0 &&
+                              <Badge variant="destructive" className="absolute top-1 right-1 h-5 w-5 justify-center p-0 text-[10px]">
+                                {Object.values(notificationCounts).reduce((a, b) => a + b, 0)}
+                              </Badge>
+                            }
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-80">
+                          <DropdownMenuLabel>Notificaciones</DropdownMenuLabel>
+                          <DropdownMenuSeparator />
+                          <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} />
+                          <NotificationItem href="/inventario" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
+                          <NotificationItem href="/remisiones/gestion" icon={Truck} text="Remisiones Pendientes" count={notificationCounts.pendingRemisiones} />
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                      <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-12 w-12 text-sidebar-foreground hover:text-sidebar-foreground hover:bg-white/10">
+                                <Settings className="h-6 w-6" />
+                              </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                              <DropdownMenuLabel>{userProfile?.displayName}</DropdownMenuLabel>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem onClick={() => setIsProfileOpen(true)}>Mi Perfil</DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => logout()}>Cerrar Sesión</DropdownMenuItem>
+                          </DropdownMenuContent>
+                      </DropdownMenu>
+                  </div>
+                </header>
+                <main data-area="content">
+                    {children}
+                </main>
+              <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
+                <DialogContent className="max-w-4xl">
+                    {userProfile && <ProfileDialog user={userProfile} onClose={() => setIsProfileOpen(false)} />}
+                </DialogContent>
+              </Dialog>
+            </TooltipProvider>
+        </div>
+    );
+  }
+  

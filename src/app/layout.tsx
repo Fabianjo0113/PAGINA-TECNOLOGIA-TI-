@@ -4,7 +4,7 @@ import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { ThemeProvider } from '@/components/theme-provider';
 import { AppProviders } from '@/components/app-providers';
-import AppContent from './app-content';
+import { AppShell } from '@/components/app-shell';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -28,9 +28,9 @@ export default function RootLayout({
           disableTransitionOnChange
         >
             <AppProviders>
-              <AppContent>
+              <AppShell>
                 {children}
-              </AppContent>
+              </AppShell>
             </AppProviders>
             <Toaster />
         </ThemeProvider>
