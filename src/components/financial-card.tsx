@@ -1,69 +1,31 @@
 
 "use client";
 
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { FilePlus, ChevronDown, Wrench, List, ClipboardCheck } from "lucide-react";
-import Image from "next/image";
+import { DollarSign, BarChart, Truck, ShoppingCart } from "lucide-react";
 import Link from 'next/link';
 
 export function FinancialCard() {
     return (
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                <div className="group flex flex-col items-center cursor-pointer">
-                    <div className="relative w-full h-40 mb-4 rounded-md overflow-hidden">
-                        <Image
-                            src="https://i.ibb.co/ZRdhRNcr/descarga-31.png"
-                            alt="Módulo Financiero"
-                            fill
-                            className="object-cover transition-transform duration-300 group-hover:scale-105"
-                            data-ai-hint="financial planning"
-                        />
+        <Card>
+            <CardHeader>
+                 <div className="flex items-center gap-4">
+                    <div className="p-3 bg-green-500/10 rounded-full">
+                        <BarChart className="h-6 w-6 text-green-600" />
                     </div>
-                    <h3 className="text-xl font-semibold text-gray-800">Módulo Financiero</h3>
-                    <p className="text-sm text-muted-foreground mt-2 text-center flex-grow">Crea y gestiona solicitudes de viáticos para tus desplazamientos.</p>
-                    <Button variant="outline" className="mt-4">
-                        Abrir Menú <ChevronDown className="ml-2 h-4 w-4" />
-                    </Button>
+                    <div>
+                        <CardTitle>Reportes y Consultas</CardTitle>
+                        <CardDescription>Analiza la actividad de la plataforma.</CardDescription>
+                    </div>
                 </div>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-56">
-                <DropdownMenuLabel>Viáticos</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                    <Link href="/financiera">
-                        <FilePlus className="mr-2 h-4 w-4" />
-                        <span>Nuevo Viático</span>
-                    </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                    <Link href="/financiera/viaticos/gestion">
-                        <Wrench className="mr-2 h-4 w-4" />
-                        <span>Gestión de Viáticos</span>
-                    </Link>
-                </DropdownMenuItem>
-                 <DropdownMenuItem asChild>
-                    <Link href="/financiera/viaticos/historial">
-                        <List className="mr-2 h-4 w-4" />
-                        <span>Historial de Viáticos</span>
-                    </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                    <Link href="/financiera/tabla-viaticos">
-                        <ClipboardCheck className="mr-2 h-4 w-4" />
-                        <span>Tabla de Viáticos</span>
-                    </Link>
-                </DropdownMenuItem>
-            </DropdownMenuContent>
-        </DropdownMenu>
+            </CardHeader>
+            <CardContent className="space-y-2 text-sm">
+                <Link href="/admin/elab/reports" className="block p-2 rounded-md hover:bg-muted">Informe de Ventas e-lab</Link>
+                <Link href="/inventario-admin/informes" className="block p-2 rounded-md hover:bg-muted">Informe de Movimientos de Stock</Link>
+                <Link href="/admin/reportes/encuestas-satisfaccion" className="block p-2 rounded-md hover:bg-muted">Resultados de Encuestas</Link>
+            </CardContent>
+        </Card>
     );
 }
+

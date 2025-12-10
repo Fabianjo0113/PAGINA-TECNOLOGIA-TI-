@@ -8,50 +8,34 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuGroup,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Settings, Users, LayoutDashboard, Briefcase, ChevronDown } from "lucide-react";
+import { Settings, Users, LayoutDashboard, Briefcase, ChevronDown, BarChart, Database, Server } from "lucide-react";
 import Image from "next/image";
 import Link from 'next/link';
 
 export function AdminCard() {
     return (
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                <div className="group flex flex-col items-center cursor-pointer">
-                    <div className="relative w-full h-40 mb-4 rounded-md overflow-hidden">
-                        <Image
-                            src="https://i.ibb.co/gFJbb7mb/image.png"
-                            alt="Administración"
-                            fill
-                            className="object-cover transition-transform duration-300 group-hover:scale-105"
-                            data-ai-hint="dashboard analytics"
-                        />
+        <Card>
+            <CardHeader>
+                <div className="flex items-center gap-4">
+                    <div className="p-3 bg-primary/10 rounded-full">
+                        <Settings className="h-6 w-6 text-primary" />
                     </div>
-                    <h3 className="text-xl font-semibold text-gray-800">Administración</h3>
-                    <p className="text-sm text-muted-foreground mt-2 text-center flex-grow">Gestiona usuarios, permisos y accede a reportes avanzados de la plataforma.</p>
-                    <Button variant="outline" className="mt-4 bg-black text-white hover:bg-black/80">
-                        Abrir Menú <ChevronDown className="ml-2 h-4 w-4" />
-                    </Button>
+                    <div>
+                        <CardTitle>Administración</CardTitle>
+                        <CardDescription>Usuarios, roles y sistema.</CardDescription>
+                    </div>
                 </div>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-56">
-                <DropdownMenuLabel>Panel de Administración</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                    <Link href="/admin/users">
-                        <Users className="mr-2 h-4 w-4" />
-                        <span>Gestionar Usuarios</span>
-                    </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                    <Link href="/dashboard">
-                        <LayoutDashboard className="mr-2 h-4 w-4" />
-                        <span>Reportes</span>
-                    </Link>
-                </DropdownMenuItem>
-            </DropdownMenuContent>
-        </DropdownMenu>
+            </CardHeader>
+            <CardContent className="space-y-2 text-sm">
+                <Link href="/admin/users" className="block p-2 rounded-md hover:bg-muted">Gestión de Usuarios y Roles</Link>
+                <Link href="/admin/planta-personal" className="block p-2 rounded-md hover:bg-muted">Planta de Personal</Link>
+                <Link href="/admin/database-info" className="block p-2 rounded-md hover:bg-muted">Información de la Base de Datos</Link>
+                <Link href="/admin/database-test" className="block p-2 rounded-md hover:bg-muted">Prueba de Conexión a BD</Link>
+            </CardContent>
+        </Card>
     );
 }

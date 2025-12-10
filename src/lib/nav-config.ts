@@ -6,7 +6,7 @@ import {
 export const navConfig = [
     {
         href: '/',
-        label: 'Dashboard',
+        label: 'Inicio',
         icon: Home,
         permissions: 'view:dashboard',
     },
@@ -127,7 +127,6 @@ export const navConfig = [
             { href: '/tutoriales', label: 'Tutoriales y Guías', icon: Video, permissions: 'view:tutorials' },
             { href: '/knowledge-base', label: 'Asistente IA', icon: Bot, permissions: 'view:knowledge_base' },
             { href: '/presentacion', label: 'Presentaciones', icon: Presentation, permissions: 'view:presentations' },
-            { href: '/presentacion/gestion-operaciones', label: 'Manual de Operaciones', icon: Wrench, permissions: 'view:presentations' },
         ]
     },
     {
@@ -135,6 +134,7 @@ export const navConfig = [
         icon: Settings,
         permissions: 'view:admin',
         subItems: [
+            { href: '/dashboard', label: 'Dashboard y Reportes', icon: LayoutDashboard, permissions: 'view:dashboard' },
             {
                 label: 'Talento y Roles',
                 icon: Users,
