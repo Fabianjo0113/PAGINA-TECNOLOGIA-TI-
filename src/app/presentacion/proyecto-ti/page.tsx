@@ -95,7 +95,7 @@ export default function ProyectoTIPresentationPage() {
                 description="Una visión integral del proyecto, su arquitectura, objetivos y hoja de ruta para la transformación digital de las operaciones de TI."
             />
 
-            <Accordion type="multiple" defaultValue={['item-0', 'item-1']} className="w-full space-y-4">
+            <Accordion type="multiple" defaultValue={['item-0', 'item-1', 'item-2', 'item-3', 'item-4']} className="w-full space-y-4">
                 <AccordionItem value="item-0">
                     <AccordionTrigger className="text-xl font-semibold bg-muted px-4 rounded-lg">Resumen Ejecutivo</AccordionTrigger>
                     <AccordionContent className="pt-4 space-y-4">
@@ -110,8 +110,17 @@ export default function ProyectoTIPresentationPage() {
                         </Card>
                     </AccordionContent>
                 </AccordionItem>
-
-                 <AccordionItem value="item-1">
+                <AccordionItem value="item-1">
+                    <AccordionTrigger className="text-xl font-semibold bg-muted px-4 rounded-lg">Problema y Contexto</AccordionTrigger>
+                    <AccordionContent className="pt-4 space-y-4">
+                         <Card><CardContent className="pt-6 space-y-4">
+                            <div><h4 className="font-semibold">Procesos Manuales</h4><p className="text-sm text-muted-foreground">Actas, remisiones, informes y controles se manejaban en Excel/Word y carpetas físicas, generando retrabajo por versiones duplicadas y errores manuales frecuentes.</p></div>
+                            <div><h4 className="font-semibold">Falta de Trazabilidad y Visibilidad</h4><p className="text-sm text-muted-foreground">Cero trazabilidad: difícil auditar, hacer seguimiento o consolidar información. Inventarios y bodegas regionales gestionados con Excel por asistentes administrativas: alto esfuerzo, baja visibilidad.</p></div>
+                            <div><h4 className="font-semibold">Impacto Negativo</h4><p className="text-sm text-muted-foreground">Tiempos muertos en la creación de documentos, dificultad para controlar remisiones y viáticos, e información fragmentada y no estandarizada.</p></div>
+                         </CardContent></Card>
+                    </AccordionContent>
+                </AccordionItem>
+                 <AccordionItem value="item-2">
                     <AccordionTrigger className="text-xl font-semibold bg-muted px-4 rounded-lg">Arquitectura y Flujo de Trabajo</AccordionTrigger>
                     <AccordionContent className="pt-4 grid grid-cols-1 lg:grid-cols-2 gap-6">
                        <Card>
@@ -128,8 +137,7 @@ export default function ProyectoTIPresentationPage() {
                        </Card>
                     </AccordionContent>
                 </AccordionItem>
-                
-                 <AccordionItem value="item-2">
+                <AccordionItem value="item-3">
                     <AccordionTrigger className="text-xl font-semibold bg-muted px-4 rounded-lg">Módulos y KPIs</AccordionTrigger>
                     <AccordionContent className="pt-4 grid grid-cols-1 md:grid-cols-2 gap-6">
                        <Card>
@@ -149,22 +157,45 @@ export default function ProyectoTIPresentationPage() {
                        </Card>
                     </AccordionContent>
                 </AccordionItem>
-                 <AccordionItem value="item-3">
+                 <AccordionItem value="item-4">
                     <AccordionTrigger className="text-xl font-semibold bg-muted px-4 rounded-lg">Roadmap y Fases del Proyecto</AccordionTrigger>
                     <AccordionContent className="pt-4">
                         <Card>
                             <CardHeader><CardTitle className="flex items-center gap-2"><GanttChart/> Hoja de Ruta Propuesta</CardTitle></CardHeader>
                             <CardContent>
                                <ul className="space-y-4">
-                                   <li><strong className="text-primary">Fase 1 (MVP - 4 a 6 semanas):</strong> Actas de Mantenimiento y Entrega/Retiro, integración básica con Jira.</li>
-                                   <li><strong className="text-primary">Fase 2 (Operación - 4 a 6 semanas):</strong> Módulos de Remisiones e Inventario/Bodegas con reportes operativos.</li>
-                                   <li><strong className="text-primary">Fase 3 (Administración - 4 semanas):</strong> Portal de Viáticos, Informes Técnicos y Encuestas de Satisfacción.</li>
-                                   <li><strong className="text-primary">Fase 4 (Optimización - Continuo):</strong> Dashboards avanzados, analítica y mejoras de UX.</li>
+                                   <li><strong className="text-primary">Fase 0 – Preparación (1–2 semanas):</strong> Definición de roles/permisos, estructura de datos, diseño visual.</li>
+                                   <li><strong className="text-primary">Fase 1 – MVP (4–6 semanas):</strong> Acta de Mantenimiento Preventivo + Actas de Entrega/Retiro + Integración básica con Jira.</li>
+                                   <li><strong className="text-primary">Fase 2 – Operación (4–6 semanas):</strong> Módulos de Remisiones e Inventario/Bodegas con reportes operativos.</li>
+                                   <li><strong className="text-primary">Fase 3 – Administración (4 semanas):</strong> Portal de Viáticos, Informes Técnicos y Encuestas de Satisfacción.</li>
+                                   <li><strong className="text-primary">Fase 4 – Optimización (continuo):</strong> Dashboards avanzados, BigQuery, automatizaciones (Cloud Functions), mejoras de UX.</li>
                                </ul>
                             </CardContent>
                         </Card>
                     </AccordionContent>
                 </AccordionItem>
+                 <AccordionItem value="item-5">
+                    <AccordionTrigger className="text-xl font-semibold bg-muted px-4 rounded-lg">Gobernanza y Riesgos</AccordionTrigger>
+                    <AccordionContent className="pt-4 grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <Card>
+                            <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck /> Gobernanza y Seguridad</CardTitle></CardHeader>
+                            <CardContent className="space-y-2 text-sm">
+                                <p>✓ Control de acceso por rol.</p>
+                                <p>✓ Reglas de seguridad en Firestore.</p>
+                                <p>✓ Cifrado de datos y auditoría de cambios.</p>
+                                <p>✓ Respaldos periódicos.</p>
+                            </CardContent>
+                        </Card>
+                        <Card>
+                            <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck /> Riesgos y Mitigaciones</CardTitle></CardHeader>
+                            <CardContent className="space-y-2 text-sm">
+                                <p><b>Adopción:</b> Mitigado con capacitación y soporte.</p>
+                                <p><b>Calidad de Datos:</b> Mitigado con plantillas de importación y validaciones.</p>
+                                <p><b>Dependencia de APIs:</b> Mitigado con colas, reintentos y fallback manual.</p>
+                            </CardContent>
+                        </Card>
+                    </AccordionContent>
+                 </AccordionItem>
             </Accordion>
         </div>
     );
