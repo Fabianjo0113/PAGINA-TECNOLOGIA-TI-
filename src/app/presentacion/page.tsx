@@ -10,6 +10,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { getPresentations, deletePresentation, getUserProfile } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import { PageHeader } from '@/components/page-header';
+import { defaultPresentations } from '@/lib/default-presentations';
 
 interface Presentation {
   id: string;
@@ -17,33 +18,6 @@ interface Presentation {
   slug: string;
   description: string;
 }
-
-const defaultPresentations: Presentation[] = [
-    { 
-        id: 'analisis-proyecto', 
-        title: 'Análisis de Proyecto: Portal de Soporte TI', 
-        slug: 'migracion-firebase', 
-        description: 'El caso de negocio, arquitectura y roadmap para la digitalización de operaciones.' 
-    },
-    { 
-        id: 'gestion-operaciones', 
-        title: 'Manual de Usuario: Gestión y Operaciones', 
-        slug: 'gestion-operaciones', 
-        description: 'Guía sobre la integración de Actas, Remisiones, Inventario y Cronograma.'
-    },
-    { 
-        id: 'informe-viaticos', 
-        title: 'Presentación: Flujo de Viáticos', 
-        slug: 'informe-viaticos', 
-        description: 'Visualización del proceso de solicitud y aprobación de viáticos.' 
-    },
-    { 
-        id: 'curso-induccion', 
-        title: 'Informe: Módulo Curso de Inducción', 
-        slug: 'curso-induccion', 
-        description: 'Estandariza la capacitación inicial para el equipo de TI.'
-    },
-];
 
 export default function GeneralPresentationPage() {
   const [presentations, setPresentations] = useState<Presentation[]>([]);
@@ -55,6 +29,7 @@ export default function GeneralPresentationPage() {
   const fetchPresentations = async () => {
     setLoading(true);
     const data = await getPresentations();
+    // Ensure default presentations are always included, avoiding duplicates
     const fetchedSlugs = new Set(data.map(p => p.slug));
     const combined = [...data, ...defaultPresentations.filter(dp => !fetchedSlugs.has(dp.slug))];
     setPresentations(combined);

@@ -2,6 +2,12 @@
 
 export const defaultPresentations = [
     { 
+        id: 'proyecto-ti', 
+        title: 'Presentación: Portal de Soporte y Operaciones TI', 
+        slug: 'proyecto-ti', 
+        description: 'Visión general del proyecto, su arquitectura, objetivos y hoja de ruta para la transformación digital de las operaciones de TI.' 
+    },
+    { 
         id: 'remisiones', 
         title: 'Informe: Módulo de Remisiones', 
         slug: 'remisiones', 
@@ -67,9 +73,9 @@ export const defaultPresentations = [
     },
     { 
         id: 'migracion-firebase', 
-        title: 'Resumen: Migración de Firebase', 
+        title: 'Análisis de Proyecto: Portal de Soporte TI', 
         slug: 'migracion-firebase', 
-        description: 'Análisis del caso de migración de un proyecto de Firebase.',
+        description: 'El caso de negocio, arquitectura y roadmap para la digitalización de operaciones.',
         sections: [
             {
                 title: 'Introducción',
