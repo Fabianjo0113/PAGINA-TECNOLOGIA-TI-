@@ -132,14 +132,14 @@ export default function GestionViaticosPage() {
                 </div>
             </div>
              <Dialog open={isDetailViewOpen} onOpenChange={setIsDetailViewOpen}>
-                <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
-                    <DialogHeader>
+                <DialogContent className="max-w-4xl h-[90vh] flex flex-col p-0">
+                    <DialogHeader className="bg-primary text-primary-foreground p-4 rounded-t-lg">
                         <DialogTitle>Detalle del Viático: {selectedViatico?.consecutivo}</DialogTitle>
                     </DialogHeader>
-                    <ScrollArea className="flex-grow">
+                    <ScrollArea className="flex-grow p-6">
                         {selectedViatico && <ViaticosPreview data={selectedViatico} />}
                     </ScrollArea>
-                    <DialogFooter>
+                    <DialogFooter className="p-4 border-t">
                         <DialogClose asChild>
                             <Button type="button" variant="secondary">
                                 Cerrar
