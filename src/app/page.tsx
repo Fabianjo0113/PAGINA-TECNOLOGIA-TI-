@@ -3,7 +3,7 @@
 
 import { getActas, getPrestamosEquipos, getViaticos, getOrders, getRemisiones, getPendingOrdersCount, getUpcomingMaintenanceCount, getPendingRemisionesCount, getPendingPrestamosCount, getPendingViaticosCount } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { FileText, Package, Handshake, Plane, Truck, ShoppingCart, User, ArrowRight, Wrench, Clock, Users as UsersIcon, type LucideIcon } from 'lucide-react';
+import { FileText, Package, Plane, Truck, ShoppingCart, User, ArrowRight, Wrench, Clock, Users as UsersIcon, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import type { ActaData, PrestamoEquipoData, ViaticosData, OrderData, RemisionData } from '@/lib/schema';
 import { 
