@@ -451,7 +451,11 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
           title: "Solicitud de Viático Creada",
           description: `Tu solicitud ha sido registrada con el consecutivo: ${result.consecutivoPlaceholder}.`,
         });
-        if(onSuccess) onSuccess();
+        if(onSuccess) {
+            onSuccess();
+        } else {
+            router.push('/financiera/viaticos/gestion');
+        }
       } else {
         toast({
           title: "Error al Guardar",
@@ -582,3 +586,5 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
   );
 }
+
+    
