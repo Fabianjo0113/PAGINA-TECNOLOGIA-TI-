@@ -1,6 +1,13 @@
 
 export const defaultPresentations = [
     { 
+        id: 'vision-del-proyecto', 
+        title: 'Visión Integral y Manual de Funcionalidades', 
+        slug: 'vision-del-proyecto', 
+        description: 'Un recorrido exhaustivo por cada módulo del portal, explicando su propósito, funcionalidades y el valor que aporta a la organización.',
+        createdAt: new Date('2024-07-19'),
+    },
+    { 
         id: 'proyecto-ti-completo', 
         title: 'Presentación de Proyecto: Portal de Soporte y Operaciones TI', 
         slug: 'proyecto-ti', 
@@ -128,7 +135,7 @@ export const defaultPresentations = [
             },
             {
                 title: 'Flujo de Trabajo General del Auxiliar de TI',
-                content: '<h3>El ciclo de vida del soporte técnico se puede resumir en los siguientes pasos:</h3><ol><li><b>Programación:</b> Consulta el cronograma de mantenimientos en la sección de <b>Inventario General TI</b> para ver las tareas asignadas por municipio y fecha.</li><li><b>Ejecución y Registro:</b> Al realizar un mantenimiento, crea una nueva <b>Acta de Mantenimiento Preventivo</b>.</li><li><b>Búsqueda de Datos:</b> Es <b>CRUCIAL</b> buscar primero el equipo por la <b>cédula del usuario</b> o el <b>serial del equipo</b>. Esto precarga la información y evita duplicar registros en el inventario.</li><li><b>Creación del Acta:</b> Completa todos los checklists, observaciones y recolecta las firmas digitales directamente en el formulario.</li><li><b>Finalización:</b> Al guardar el acta como "Finalizada", el sistema actualiza automáticamente el inventario, registrando la fecha del último mantenimiento.</li><li><b>Gestión Adicional:</b> Utiliza los módulos de <b>Préstamos</b>, <b>Remisiones</b> y <b>e-lab</b> según sea necesario para tu trabajo diario.</li></ol>'
+                content: '<h3>El ciclo de vida del soporte técnico se puede resumir en los siguientes pasos:</h3><ol><li><b>Programación:</b> Consulta el cronograma de mantenimientos en la sección de <b>Inventario General TI</b> para ver las tareas asignadas por municipio y fecha. Esto te permitirá planificar tu ruta y actividades del día.</li><li><b>Ejecución y Registro:</b> Al realizar un mantenimiento, crea una nueva <b>Acta de Mantenimiento Preventivo</b>.</li><li><b>Búsqueda de Datos:</b> Es <b>CRUCIAL</b> buscar primero el equipo por la <b>cédula del usuario</b> o el <b>serial del equipo</b>. Esto precarga la información y evita duplicar registros en el inventario.</li><li><b>Creación del Acta:</b> Completa todos los checklists, observaciones y recolecta las firmas digitales directamente en el formulario.</li><li><b>Finalización:</b> Al guardar el acta como "Finalizada", el sistema actualiza automáticamente el inventario, registrando la fecha del último mantenimiento.</li><li><b>Gestión Adicional:</b> Utiliza los módulos de <b>Préstamos</b>, <b>Remisiones</b> y <b>e-lab</b> según sea necesario para tu trabajo diario.</li></ol>'
             },
             {
                 title: 'Paso 1: Consultar el Cronograma',
