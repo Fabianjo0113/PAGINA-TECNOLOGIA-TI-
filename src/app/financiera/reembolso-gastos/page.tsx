@@ -1,50 +1,15 @@
 "use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Trash2, PlusCircle, Copy, Printer } from "lucide-react";
 import { useToast } from '@/hooks/use-toast';
-
-// --- Utility functions ---
-const fmtCOP = new Intl.NumberFormat('es-CO', {
-  style: 'currency', currency: 'COP', maximumFractionDigits: 0
-});
-
-function numeroALetrasCOP(num: number): string {
-  num = Math.floor(Number(num) || 0);
-  if (num === 0) return 'CERO PESOS M/CTE';
-
-  const u = ['', 'UNO', 'DOS', 'TRES', 'CUATRO', 'CINCO', 'SEIS', 'SIETE', 'OCHO', 'NUEVE'];
-  const e = ['DIEZ', 'ONCE', 'DOCE', 'TRECE', 'CATORCE', 'QUINCE', 'DIECISÉIS', 'DIECISIETE', 'DIECIOCHO', 'DIECINUEVE'];
-  const d = ['', '', 'VEINTE', 'TREINTA', 'CUARENTA', 'CINCUENTA', 'SESENTA', 'SETENTA', 'OCHENTA', 'NOVENTA'];
-  const c = ['', 'CIENTO', 'DOSCIENTOS', 'TRESCIENTOS', 'CUATROCIENTOS', 'QUINIENTOS', 'SEISCIENTOS', 'SETECIENTOS', 'OCHOCIENTOS', 'NOVECIENTOS'];
-
-  function t3(n: number): string {
-    if (n === 0) return '';
-    if (n === 100) return 'CIEN';
-    const C = Math.floor(n / 100), D = Math.floor((n % 100) / 10), U = n % 10;
-    let o = '';
-    if (C) o += c[C] + ' ';
-    if (D === 1) { o += e[U]; return o.trim(); }
-    if (D === 2 && U > 0) { o += 'VEINTI' + u[U]; return o.trim(); }
-    if (D >= 2) { o += d[D]; if (U) o += ' Y ' + u[U]; return o.trim(); }
-    if (D === 0 && U) { o += u[U]; }
-    return o.trim();
-  }
-
-  const M = Math.floor(num / 1_000_000);
-  const K = Math.floor((num % 1_000_000) / 1_000);
-  const Cn = num % 1_000;
-  const p = [];
-  if (M) { p.push(M === 1 ? 'UN MILLON' : t3(M) + ' MILLONES'); }
-  if (K) { p.push(K === 1 ? 'MIL' : t3(K) + ' MIL'); }
-  if (Cn) { p.push(t3(Cn)); }
-  return (p.join(' ') + ' PESOS M/CTE').replace(/\s+/g, ' ').trim();
-}
+import { numberToWords, formatCurrency } from '@/lib/utils';
+import { PageHeader } from '@/components/page-header';
 
 interface GastoItem {
   id: number;
@@ -85,19 +50,19 @@ export default function ReembolsoGastosPage() {
   };
 
   const copySonFromTotal = () => {
-    const totalEnLetras = numeroALetrasCOP(totalPagar);
-    setSon(totalEnLetras);
+    const totalEnLetras = numberToWords(totalPagar) + ' PESOS M/CTE';
+    setSon(totalEnLetras.toUpperCase());
     toast({ title: 'Copiado', description: 'El valor total en letras ha sido copiado al campo "SON".' });
   };
   
   return (
     <div className="w-full space-y-6">
+        <PageHeader 
+            title="Formato para Reembolso de Gastos"
+            description="Diligencia los campos para generar tu solicitud de reembolso."
+        />
         <Card>
-            <CardHeader>
-                <CardTitle>Formato para Reembolso de Gastos</CardTitle>
-                <CardDescription>Diligencia los campos para generar tu solicitud de reembolso.</CardDescription>
-            </CardHeader>
-            <CardContent>
+            <CardContent className="pt-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                     <div className="space-y-1">
                         <Label htmlFor="fecha">Fecha</Label>
@@ -166,12 +131,12 @@ export default function ReembolsoGastosPage() {
                         </div>
                     </div>
                      <div className="border rounded-lg p-4 space-y-2">
-                        <div className="flex justify-between items-center"><span className="text-sm">Sub Total</span> <span className="font-semibold">{fmtCOP.format(subTotal)}</span></div>
+                        <div className="flex justify-between items-center"><span className="text-sm">Sub Total</span> <span className="font-semibold">{formatCurrency(subTotal)}</span></div>
                         <div className="flex justify-between items-center">
                             <Label htmlFor="gastosBancarios" className="text-sm">Gastos Bancarios</Label>
                             <Input id="gastosBancarios" type="number" value={gastosBancarios} onChange={e => setGastosBancarios(Number(e.target.value))} className="h-8 w-32 text-right" />
                         </div>
-                        <div className="flex justify-between items-center text-lg font-bold border-t pt-2"><span >Total a Pagar</span> <span>{fmtCOP.format(totalPagar)}</span></div>
+                        <div className="flex justify-between items-center text-lg font-bold border-t pt-2"><span >Total a Pagar</span> <span>{formatCurrency(totalPagar)}</span></div>
                     </div>
                  </div>
 

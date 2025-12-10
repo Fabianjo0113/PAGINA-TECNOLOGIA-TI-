@@ -1,4 +1,4 @@
-import { getOrder } from '@/lib/actions';
+import { getOrder } from '@/lib/actions/elab-orders';
 import { notFound } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';

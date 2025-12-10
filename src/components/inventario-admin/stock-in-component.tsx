@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useInventory } from "@/contexts/inventory-context";
@@ -25,7 +24,7 @@ import { Combobox } from "@/components/ui/combobox";
 import { Label } from "@/components/ui/label";
 import { SupplierForm, type SupplierFormValues } from "@/components/supplier-form";
 import { InventarioProductoForm } from '../inventario-producto-form';
-import { saveProduct } from "@/lib/actions";
+import { saveProduct } from "@/lib/actions/elab-products";
 
 interface PurchaseItem {
     productId: string;

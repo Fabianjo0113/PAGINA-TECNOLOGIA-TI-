@@ -1,8 +1,7 @@
-
 "use client";
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { getProducts } from '@/lib/actions';
+import { getProducts } from '@/lib/actions/elab-products';
 import { ProductCard } from '@/components/product-card';
 import { ShoppingCart, ArrowRight } from 'lucide-react';
 import type { ProductData } from '@/lib/schema';

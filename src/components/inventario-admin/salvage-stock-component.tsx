@@ -18,7 +18,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Label } from "@/components/ui/label";
 import type { StockMovementData, InventarioEquipoData, InventarioProductoFormValues } from "@/lib/schema";
 import { InventarioProductoForm } from "@/components/inventario-producto-form";
-import { saveInventarioEquipo, importStockMovements, getInventarioEquipos } from '@/lib/actions';
+import { saveInventarioEquipo, importStockMovements, getInventarioEquipos } from '@/lib/actions/inventory';
+import { saveProduct } from '@/lib/actions/elab-products';
 import Papa from 'papaparse';
 import { saveAs } from 'file-saver';
 import { Progress } from "@/components/ui/progress";
@@ -117,7 +118,7 @@ export default function SalvageStockComponent() {
 
     const handleSaveNewProduct = async (data: InventarioProductoFormValues) => {
         setIsSavingNewProduct(true);
-        const result = await saveInventarioEquipo({ ...data, origen: 'Laboratorio' });
+        const result = await saveProduct({ ...data, origen: 'Laboratorio' });
         if (result.id) {
             toast({ title: "Producto Registrado", description: `${data.nombre} ha sido añadido.` });
             setIsNewProductModalOpen(false);
@@ -201,7 +202,7 @@ export default function SalvageStockComponent() {
                 try {
                     // Step 1: Create new products and get their IDs
                     for (const productData of productsToCreate) {
-                        const result = await saveInventarioEquipo(productData);
+                        const result = await saveProduct(productData);
                         if (result.id) {
                             movementsToCreate.push({
                                 productId: result.id,
@@ -379,8 +380,8 @@ export default function SalvageStockComponent() {
                                 </div>
                             </div>
                             <DialogFooter className="pt-4">
-                              <Button variant="outline" onClick={() => setIsModalOpen(false)}>Cerrar</Button>
-                              <Button onClick={handleFinalizeSalvage}>Confirmar y Registrar Recuperación</Button>
+                              <Button variant="outline" onClick={() => setIsModalOpen(false)}>Cancelar</Button>
+                              <Button onClick={handleFinalizeSalvage}>Confirmar Recuperación</Button>
                             </DialogFooter>
                         </DialogContent>
                     </Dialog>
@@ -388,10 +389,7 @@ export default function SalvageStockComponent() {
             </header>
             
             <Card>
-                 <CardHeader>
-                    <CardTitle>Historial de Repuestos Recuperados</CardTitle>
-                    <CardDescription>Lista de todos los movimientos de entrada de stock por recuperación de laboratorio.</CardDescription>
-                </CardHeader>
+                 <CardHeader><CardTitle>Historial de Repuestos Recuperados</CardTitle><CardDescription>Lista de todos los movimientos de entrada de stock por recuperación.</CardDescription></CardHeader>
                 <CardContent>
                     <Table>
                         <TableHeader><TableRow><TableHead>Fecha</TableHead><TableHead>Producto</TableHead><TableHead>Observaciones</TableHead><TableHead className="text-right">Cantidad Recuperada</TableHead></TableRow></TableHeader>
