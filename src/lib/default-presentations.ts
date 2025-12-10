@@ -1,10 +1,11 @@
 
+
 export const defaultPresentations = [
     { 
         id: 'remisiones', 
         title: 'Informe: Módulo de Remisiones', 
         slug: 'remisiones', 
-        description: 'Formaliza y documenta el traslado de equipos entre sedes y bodegas.',
+        description: 'Formaliza y documenta el traslado de equipos entre sedes.',
         sections: [
             {
                 title: 'Justificación y Propósito',
@@ -104,7 +105,7 @@ export const defaultPresentations = [
         id: 'auxiliares', 
         title: 'Informe Integral: Módulo de Gestión y Soporte', 
         slug: 'auxiliares', 
-        description: 'Guía completa sobre los flujos de trabajo de Actas, Remisiones, Préstamos y Viáticos.',
+        description: 'Guía completa sobre los flujos de trabajo de mantenimiento y gestión de actas.',
         sections: [
             {
                 title: 'Introducción al Portal de Soporte',
@@ -130,6 +131,18 @@ export const defaultPresentations = [
                 title: 'Otras Herramientas a tu Disposición',
                 content: '<h3>Tienda e-lab</h3><p>Si durante un mantenimiento detectas que necesitas un repuesto (como un disco duro, memoria RAM, etc.), puedes solicitarlo a través de la <b>Tienda e-lab</b>. Crea un pedido y regístralo con un número de caso de Zonatic para seguimiento.</p><h3>Remisiones y Préstamos</h3><p>Utiliza los módulos de <b>Remisiones</b> para documentar el traslado de equipos entre sedes y el de <b>Préstamos</b> para formalizar la entrega temporal de equipos a los usuarios.</p><p>Dominar este flujo de trabajo es esencial para garantizar la eficiencia, la precisión del inventario y la calidad del servicio que ofrecemos.</p>'
             }
+        ] 
+    },
+    { 
+        id: 'gestion-operaciones', 
+        title: 'Manual de Usuario: Gestión y Operaciones', 
+        slug: 'gestion-operaciones', 
+        description: 'Guía sobre la integración de Actas, Remisiones, Inventario y Cronograma.',
+        sections: [
+             {
+                title: 'Flujo de Trabajo y Metodología',
+                content: '<p>Este manual detalla el ciclo de vida de las operaciones de soporte y logística de TI dentro del portal.</p>'
+            },
         ] 
     },
 ];
