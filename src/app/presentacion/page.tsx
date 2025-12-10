@@ -86,7 +86,7 @@ export default function GeneralPresentationPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {presentations.map((presentation) => (
-            <Card key={presentation.id} className="flex flex-col group hover:border-primary transition-all duration-300 hover:shadow-lg">
+            <Card key={presentation.id} className="flex flex-col group hover:border-primary transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
               <CardHeader className="flex-grow">
                 <CardTitle>{presentation.title}</CardTitle>
                 <CardDescription>{presentation.description}</CardDescription>

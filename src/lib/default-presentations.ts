@@ -1,5 +1,4 @@
 
-
 export const defaultPresentations = [
     { 
         id: 'proyecto-ti', 
