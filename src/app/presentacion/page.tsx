@@ -5,18 +5,21 @@ import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ArrowRight, PlusCircle, Loader2, Presentation as PresentationIcon, Trash2, Edit } from 'lucide-react';
+import { ArrowRight, PlusCircle, Loader2, Presentation as PresentationIcon, Trash2, Edit, Calendar } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { getPresentations, deletePresentation, getUserProfile } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import { PageHeader } from '@/components/page-header';
 import { defaultPresentations } from '@/lib/default-presentations';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 
 interface Presentation {
   id: string;
   title: string;
   slug: string;
   description: string;
+  createdAt?: string | Date;
 }
 
 export default function GeneralPresentationPage() {
@@ -88,29 +91,42 @@ export default function GeneralPresentationPage() {
           {presentations.map((presentation) => (
             <Card key={presentation.id} className="flex flex-col group hover:border-primary transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
               <CardHeader className="flex-grow">
+                <div className="bg-primary/10 text-primary w-fit p-3 rounded-full mb-4">
+                    <PresentationIcon className="h-8 w-8" />
+                </div>
                 <CardTitle>{presentation.title}</CardTitle>
                 <CardDescription>{presentation.description}</CardDescription>
               </CardHeader>
-              <CardContent className="flex justify-between items-center">
-                 <Button asChild variant="outline" size="sm">
-                   <Link href={`/presentacion/${presentation.slug}`}>
-                      Ver <ArrowRight className="ml-2 h-4 w-4" />
-                   </Link>
-                 </Button>
-                 {isAdmin && (
-                   <div className="flex gap-2">
-                       <Button asChild variant="secondary" size="sm">
-                          <Link href={`/presentacion/${presentation.slug}`}>
-                              <Edit className="mr-2 h-4 w-4"/> Editar
-                          </Link>
-                       </Button>
-                       {!defaultPresentations.some(dp => dp.id === presentation.id) && (
-                         <Button variant="destructive" size="sm" onClick={() => handleDelete(presentation.id, presentation.title)}>
-                           <Trash2 className="mr-2 h-4 w-4"/> Eliminar
-                         </Button>
-                       )}
-                   </div>
-                 )}
+              <CardContent className="flex flex-col flex-grow justify-end">
+                <div className="flex items-center gap-2 text-xs text-muted-foreground mb-4">
+                    <Calendar className="h-3.5 w-3.5" />
+                    <span>
+                       {presentation.createdAt 
+                        ? format(new Date(presentation.createdAt), "dd 'de' MMMM, yyyy", { locale: es })
+                        : 'Fecha no disponible'}
+                    </span>
+                </div>
+                <div className="flex justify-between items-center gap-2">
+                    <Button asChild variant="outline" size="sm">
+                    <Link href={`/presentacion/${presentation.slug}`}>
+                        Ver <ArrowRight className="ml-2 h-4 w-4" />
+                    </Link>
+                    </Button>
+                    {isAdmin && (
+                    <div className="flex gap-2">
+                        <Button asChild variant="secondary" size="sm">
+                            <Link href={`/presentacion/${presentation.slug}`}>
+                                <Edit className="mr-2 h-4 w-4"/> Editar
+                            </Link>
+                        </Button>
+                        {!defaultPresentations.some(dp => dp.id === presentation.id) && (
+                            <Button variant="destructive" size="sm" onClick={() => handleDelete(presentation.id, presentation.title)}>
+                            <Trash2 className="mr-2 h-4 w-4"/> Eliminar
+                            </Button>
+                        )}
+                    </div>
+                    )}
+                </div>
               </CardContent>
             </Card>
           ))}

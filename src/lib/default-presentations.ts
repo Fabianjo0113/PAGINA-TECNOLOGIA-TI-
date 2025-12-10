@@ -4,13 +4,15 @@ export const defaultPresentations = [
         id: 'proyecto-ti-completo', 
         title: 'Presentación de Proyecto: Portal de Soporte y Operaciones TI', 
         slug: 'proyecto-ti', 
-        description: 'Una visión integral del proyecto, su arquitectura, objetivos y hoja de ruta para la transformación digital de las operaciones de TI.' 
+        description: 'Una visión integral del proyecto, su arquitectura, objetivos y hoja de ruta para la transformación digital de las operaciones de TI.',
+        createdAt: new Date('2024-07-18'),
     },
     { 
         id: 'remisiones', 
         title: 'Informe: Módulo de Remisiones', 
         slug: 'remisiones', 
         description: 'Formaliza y documenta el traslado de equipos entre sedes.',
+        createdAt: new Date('2024-07-18'),
         sections: [
             {
                 title: 'Justificación y Propósito',
@@ -27,6 +29,7 @@ export const defaultPresentations = [
         title: 'Presentación: Préstamo de Equipos', 
         slug: 'prestamo-equipo', 
         description: 'Propuesta para la gestión de solicitudes y seguimiento de equipos.',
+        createdAt: new Date('2024-07-18'),
         sections: [
             {
                 title: 'Introducción',
@@ -39,6 +42,7 @@ export const defaultPresentations = [
         title: 'Informe: Tienda Interna "e-lab"', 
         slug: 'e-lab', 
         description: 'Digitaliza la solicitud de componentes y periféricos de TI.',
+        createdAt: new Date('2024-07-18'),
         sections: [
             {
                 title: 'Introducción',
@@ -51,6 +55,7 @@ export const defaultPresentations = [
         title: 'Informe: Encuestas de Satisfacción', 
         slug: 'encuestas', 
         description: 'Mide la satisfacción del usuario para la mejora continua.',
+        createdAt: new Date('2024-07-18'),
         sections: [
             {
                 title: 'Introducción',
@@ -63,6 +68,7 @@ export const defaultPresentations = [
         title: 'Informe: Módulo Curso de Inducción', 
         slug: 'curso-induccion', 
         description: 'Estandariza la capacitación inicial para el equipo de TI.',
+        createdAt: new Date('2024-07-18'),
         sections: [
             {
                 title: 'Introducción',
@@ -75,6 +81,7 @@ export const defaultPresentations = [
         title: 'Análisis de Proyecto: Portal de Soporte TI', 
         slug: 'migracion-firebase', 
         description: 'El caso de negocio, arquitectura y roadmap para la digitalización de operaciones.',
+        createdAt: new Date('2024-07-18'),
         sections: [
             {
                 title: 'Introducción',
@@ -87,6 +94,7 @@ export const defaultPresentations = [
         title: 'Flujograma General del Portal', 
         slug: 'flujo', 
         description: 'Diagrama de la interacción entre módulos y roles de usuario.',
+        createdAt: new Date('2024-07-18'),
         sections: [
             {
                 title: 'Introducción',
@@ -99,6 +107,7 @@ export const defaultPresentations = [
         title: 'Presentación: Flujo de Viáticos', 
         slug: 'informe-viaticos', 
         description: 'Visualización del proceso de solicitud y aprobación de viáticos.',
+        createdAt: new Date('2024-07-18'),
         sections: [
             {
                 title: 'Introducción',
@@ -111,6 +120,7 @@ export const defaultPresentations = [
         title: 'Informe Integral: Módulo de Gestión y Soporte', 
         slug: 'auxiliares', 
         description: 'Guía completa sobre los flujos de trabajo de mantenimiento y gestión de actas.',
+        createdAt: new Date('2024-07-18'),
         sections: [
             {
                 title: 'Introducción al Portal de Soporte',
@@ -143,6 +153,7 @@ export const defaultPresentations = [
         title: 'Manual de Usuario: Gestión y Operaciones', 
         slug: 'gestion-operaciones', 
         description: 'Guía sobre la integración de Actas, Remisiones, Inventario y Cronograma.',
+        createdAt: new Date('2024-07-18'),
         sections: [
              {
                 title: 'Flujo de Trabajo y Metodología',
