@@ -328,7 +328,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
       ? await trigger(fieldsToValidate as any, { shouldFocus: true })
       : true;
     if (isValid) {
-      setStep((prev) => Math.min(prev + 1, 1));
+      setStep((prev) => Math.min(prev + 1, 2));
     }
   };
   const prevStep = () => setStep(prev => Math.max(prev - 1, 0));
@@ -345,6 +345,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
   const stepsFields: (keyof ViaticosData)[][] = [
       ['nombreTrabajador', 'documentoIdentidad', 'cargo', 'dependencia', 'nombreSuperior', 'cargoSuperior', 'ciudadMunicipio', 'regional', 'descripcion'],
       ['items', 'valorEnLetras'],
+      ['firmaSolicitanteNombre', 'firmaSolicitanteFirma'],
   ];
 
  const regionOptions = useMemo(() => regions.filter(r => r.slug !== 'general').flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ label: sub.name, value: sub.name.toUpperCase() })) : { label: region.name, value: region.name.toUpperCase() }), []);
@@ -463,6 +464,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
   const stepsItems = [
     { id: 0, label: "Información General", icon: User },
     { id: 1, label: "Itinerario y Costos", icon: ClipboardCheck },
+    { id: 2, label: "Firma del Solicitante", icon: FileSignature },
   ];
 
   return (
@@ -528,6 +530,24 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                                     </CardContent>
                                 </Card>
                             )}
+                             {step === 2 && (
+                                <Card>
+                                    <CardHeader>
+                                        <CardTitle>Firma del Solicitante</CardTitle>
+                                        <CardDescription>Confirma la información de la solicitud con tu firma.</CardDescription>
+                                    </CardHeader>
+                                    <CardContent>
+                                        <SignatureField 
+                                            label="Firma del Solicitante"
+                                            nameFieldName="firmaSolicitanteNombre"
+                                            signatureFieldName="firmaSolicitanteFirma"
+                                            control={control}
+                                            isReadOnly={readOnly}
+                                            isRequired
+                                        />
+                                    </CardContent>
+                                </Card>
+                            )}
                         </div>
                     </main>
                 </div>
@@ -537,7 +557,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                         <ArrowLeft className="mr-2 h-4 w-4"/>
                         Anterior
                     </Button>
-                    {step < 1 ? (
+                    {step < 2 ? (
                         <Button type="button" onClick={nextStep}>
                             Siguiente <ArrowRight className="ml-2 h-4 w-4"/>
                         </Button>
