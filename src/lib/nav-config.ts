@@ -126,6 +126,7 @@ export const navConfig = [
             { href: '/tutoriales', label: 'Tutoriales y Guías', icon: Video, permissions: 'view:tutorials' },
             { href: '/knowledge-base', label: 'Asistente IA', icon: Bot, permissions: 'view:knowledge_base' },
             { href: '/presentacion', label: 'Presentaciones', icon: Presentation, permissions: 'view:presentations' },
+            { href: '/presentacion/gestion-operaciones', label: 'Manual de Operaciones', icon: Wrench, permissions: 'view:presentations' },
         ]
     },
     {
