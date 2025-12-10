@@ -1,11 +1,11 @@
 
 "use client";
 
-import { getActas, getPrestamosEquipos, getViaticos, getOrders, getRemisiones, getPendingOrdersCount, getUpcomingMaintenanceCount, getPendingRemisionesCount, getPendingPrestamosCount, getPendingViaticosCount } from '@/lib/actions';
+import { getActas, getPrestamosEquipos, getViaticos, getOrders, getRemisiones, getPendingOrdersCount, getUpcomingMaintenanceCount, getPendingRemisionesCount, getPendingPrestamosCount, getPendingViaticosCount, getInventarioEquipos, getMantenimientosProgramados } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { FileText, Package, Plane, Truck, ShoppingCart, User, ArrowRight, Wrench, Clock, Users as UsersIcon, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, useMemo, useCallback } from 'react';
-import type { ActaData, PrestamoEquipoData, ViaticosData, OrderData, RemisionData } from '@/lib/schema';
+import type { ActaData, PrestamoEquipoData, ViaticosData, OrderData, RemisionData, InventarioEquipoData, MantenimientoProgramadoData } from '@/lib/schema';
 import { 
   Bar, XAxis, YAxis, CartesianGrid, BarChart, AreaChart, 
   Area, PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip
@@ -22,7 +22,7 @@ import Link from 'next/link';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from '@/components/page-header';
 
-const COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
+const COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))", "hsl(var(--chart-1))", "hsl(var(--chart-2))"];
 
 const formatCurrency = (value: number | undefined | null) => {
   if (value === undefined || value === null) return '$ 0';
@@ -55,7 +55,9 @@ const chartConfig = {
   solicitantes: { label: "Solicitantes", color: "hsl(var(--chart-1))"},
   prestamos: { label: "Préstamos", color: "hsl(var(--chart-1))"},
   mantenimientos: { label: "Mantenimientos", color: "hsl(var(--chart-1))"},
+  equipos: { label: "Equipos", color: "hsl(var(--chart-1))"},
 } satisfies ChartConfig;
+
 
 const StatCard = ({ title, value, description, icon: Icon }: { title: string; value: string | number; description: string; icon: LucideIcon }) => (
     <Card className="hover:shadow-md transition-shadow">
@@ -94,28 +96,34 @@ export default function DashboardPage() {
   const [allViaticosData, setAllViaticosData] = useState<ViaticosData[]>([]);
   const [allMaintenanceData, setAllMaintenanceData] = useState<(ActaData & { id: string })[]>([]);
   const [allPrestamosData, setAllPrestamosData] = useState<(PrestamoEquipoData & { id: string })[]>([]);
+  const [allInventoryData, setAllInventoryData] = useState<(InventarioEquipoData & { id: string })[]>([]);
+  const [allScheduledData, setAllScheduledData] = useState<(MantenimientoProgramadoData & { id: string })[]>([]);
   
   const [chartData, setChartData] = useState<{
       activity: any[], maintenanceStatus: any[], maintenanceByMonth: any[], prestamosStatus: any[],
       viaticosStatus: any[], ordersStatus: any[], remisionesStatus: any[],
+      inventoryByType: any[], inventoryByBrand: any[], scheduleStatus: any[],
   }>({
     activity: [], maintenanceStatus: [], maintenanceByMonth: [], prestamosStatus: [],
     viaticosStatus: [], ordersStatus: [], remisionesStatus: [],
+    inventoryByType: [], inventoryByBrand: [], scheduleStatus: [],
   });
 
   const fetchData = useCallback(async () => {
     setLoading(true);
     const [
-        maintenanceData, prestamosData, viaticosData, ordersData, remisionesData,
+        maintenanceData, prestamosData, viaticosData, ordersData, remisionesData, inventoryData, scheduledData,
         pendingOrders, pendingMaintenance, pendingRemisiones, pendingPrestamos, pendingViaticos
     ] = await Promise.all([
-        getActas(), getPrestamosEquipos(), getViaticos(), getOrders(), getRemisiones(),
+        getActas(), getPrestamosEquipos(), getViaticos(), getOrders(), getRemisiones(), getInventarioEquipos(), getMantenimientosProgramados(),
         getPendingOrdersCount(), getUpcomingMaintenanceCount(), getPendingRemisionesCount(), getPendingPrestamosCount(), getPendingViaticosCount()
     ]);
     
     setAllViaticosData(viaticosData || []);
     setAllMaintenanceData(maintenanceData || []);
     setAllPrestamosData(prestamosData || []);
+    setAllInventoryData(inventoryData || []);
+    setAllScheduledData(scheduledData || []);
     
     setStats({
       totalMaintenance: maintenanceData?.length || 0, totalDelivery: 0, totalPrestamos: prestamosData?.length || 0,
@@ -161,6 +169,15 @@ export default function DashboardPage() {
         return acc;
       }, {} as Record<string, number>)).map(([name, value], i) => ({ name, value, fill: COLORS[i % COLORS.length] }));
     };
+
+    const processCategoryCounts = (data: any[] | null, categoryField: string) => {
+        if (!Array.isArray(data)) return [];
+        return Object.entries(data.reduce((acc, item) => {
+            const category = item[categoryField] || 'Sin categoría';
+            acc[category] = (acc[category] || 0) + 1;
+            return acc;
+        }, {} as Record<string, number>)).map(([name, value]) => ({ name, value }));
+    };
     
     setChartData({
       activity,
@@ -174,6 +191,9 @@ export default function DashboardPage() {
       viaticosStatus: processStatusCounts(viaticosData, 'status'),
       ordersStatus: processStatusCounts(ordersData, 'status'),
       remisionesStatus: processStatusCounts(remisionesData, 'estado'),
+      inventoryByType: processCategoryCounts(inventoryData, 'tipo'),
+      inventoryByBrand: processCategoryCounts(inventoryData, 'marca'),
+      scheduleStatus: processStatusCounts(scheduledData, 'status'),
     });
 
     setLoading(false);
@@ -276,7 +296,7 @@ export default function DashboardPage() {
         <TabsContent value="mantenimiento" className="space-y-8">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               <Card>
-                <CardHeader><CardTitle className="text-base">Estado de Mantenimientos</CardTitle><CardDescription className="text-xs">Clasificación del ciclo de vida de los equipos.</CardDescription></CardHeader>
+                <CardHeader><CardTitle className="text-base">Estado de Ciclo de Vida (Equipos)</CardTitle><CardDescription className="text-xs">Clasificación del ciclo de vida de los equipos mantenidos.</CardDescription></CardHeader>
                 <CardContent><ChartContainer config={chartConfig} className="w-full h-[250px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={chartData.maintenanceStatus} layout="vertical" margin={{ left: 20 }}><CartesianGrid strokeDasharray="3 3" horizontal={false} /><XAxis type="number" hide /><YAxis dataKey="name" type="category" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} width={80} /><Tooltip content={<CustomTooltip />} /><Bar dataKey="value" name="Total" radius={[0, 4, 4, 0]} barSize={20}>{chartData.maintenanceStatus.map((entry, index) => (<Cell key={`cell-${index}`} fill={entry.fill} />))}</Bar></BarChart></ResponsiveContainer></ChartContainer></CardContent>
               </Card>
               <Card>
@@ -295,6 +315,27 @@ export default function DashboardPage() {
                           </BarChart>
                       </ChartContainer>
                   </CardContent>
+              </Card>
+              <Card>
+                <CardHeader><CardTitle className="text-base">Inventario por Tipo de Equipo</CardTitle></CardHeader>
+                <CardContent>
+                    <ChartContainer config={chartConfig} className="w-full h-[250px]">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <BarChart data={chartData.inventoryByType} layout="vertical" margin={{ left: 80 }}>
+                                <CartesianGrid strokeDasharray="3 3" horizontal={false} /><XAxis type="number" hide /><YAxis dataKey="name" type="category" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} /><Tooltip content={<CustomTooltip />} />
+                                <Bar dataKey="value" name="Equipos" fill="var(--color-equipos)" radius={[0, 4, 4, 0]} barSize={20}>{chartData.inventoryByType.map((entry, index) => (<Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />))}</Bar>
+                            </BarChart>
+                        </ResponsiveContainer>
+                    </ChartContainer>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader><CardTitle className="text-base">Inventario por Marca</CardTitle></CardHeader>
+                <CardContent><ChartContainer config={chartConfig} className="w-full h-[250px]"><PieChart><Tooltip content={<CustomTooltip />} /><Pie data={chartData.inventoryByBrand} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={50} outerRadius={80} labelLine={false} label={renderCustomizedLabel}>{chartData.inventoryByBrand.map((entry, index) => (<Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />))}</Pie><Legend /></PieChart></ChartContainer></CardContent>
+              </Card>
+              <Card>
+                <CardHeader><CardTitle className="text-base">Estado del Cronograma</CardTitle></CardHeader>
+                <CardContent><ChartContainer config={chartConfig} className="w-full h-[250px]"><PieChart><Tooltip content={<CustomTooltip />} /><Pie data={chartData.scheduleStatus} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={50} outerRadius={80} labelLine={false} label={renderCustomizedLabel}>{chartData.scheduleStatus.map((entry, index) => (<Cell key={`cell-${index}`} fill={entry.fill} />))}</Pie><Legend /></PieChart></ChartContainer></CardContent>
               </Card>
             </div>
         </TabsContent>
@@ -326,5 +367,3 @@ export default function DashboardPage() {
     </div>
   );
 }
-
-    
