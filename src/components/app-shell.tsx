@@ -176,14 +176,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       }, []);
     }, [hasPermission]);
 
-    const publicPaths = ['/login', '/signup', '/forgot-password'];
-    const isPublicPath = publicPaths.some(path => pathname.startsWith(path));
-
     useEffect(() => {
-        if (!loading && !user && !isPublicPath) {
+        if (!loading && !user) {
             router.replace('/login');
         }
-    }, [user, loading, pathname, router, isPublicPath]);
+    }, [user, loading, router]);
 
     useEffect(() => {
         const fetchNotifications = async () => {
@@ -241,18 +238,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         return userProfile.role.replace(/_/g, ' ');
     }, [userProfile?.role]);
   
-    if (loading || (!user && !isPublicPath)) {
-        return (
-            <div className="flex h-screen items-center justify-center bg-background">
-                <Loader2 className="h-8 w-8 animate-spin" />
-            </div>
-        );
-    }
-    
-    if (isPublicPath) {
-        return <>{children}</>;
-    }
-
     if (userProfile?.role === 'usuario') {
         return <PendingApprovalPage />;
     }
@@ -394,4 +379,3 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
     );
   }
-  

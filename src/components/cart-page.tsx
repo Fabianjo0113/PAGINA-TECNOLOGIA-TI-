@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCart } from '@/context/cart-context';
@@ -23,7 +22,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { PageHeader } from './page-header';
 
-export default function CartPageComponent() {
+export function CartPageComponent() {
   const { cartItems, removeFromCart, updateQuantity, clearCart, totalPrice } = useCart();
 
   return (

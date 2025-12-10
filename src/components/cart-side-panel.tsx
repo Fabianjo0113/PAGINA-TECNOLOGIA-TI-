@@ -73,11 +73,9 @@ function CartSidePanelContent() {
   );
 }
 
+// This component is now wrapped inside CartProvider in app-providers.tsx
 export function CartSidePanel() {
-    // This component now only provides the context for the panel.
     return (
-        <CartProvider>
-            <CartSidePanelContent />
-        </CartProvider>
+        <CartSidePanelContent />
     );
 }
