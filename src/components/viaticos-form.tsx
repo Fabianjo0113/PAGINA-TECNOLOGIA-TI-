@@ -406,6 +406,9 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         const transportCost = (rates?.[2] || 0) / 2;
         newItem.transporteIntermunicipal = transportCost;
 
+        const hubCity = item.destino?.toUpperCase() || '';
+        const isHubDestination = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(hubCity);
+        
         if (isSameDayTrip) {
             newItem.alimentacion = 0;
             newItem.transporteUrbano = 0;
@@ -413,18 +416,15 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
             newItem.viaticosSinPernotar = rates?.[1] || 0;
         } else {
             const nights = days;
-            const daysForExpenses = Math.max(0, days -1); // Menos un día para alimentación y T. Urbano
-
-            const hubCity = item.destino?.toUpperCase() || '';
-            const isHubDestination = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(hubCity);
+            const expenseDays = Math.max(0, days);
             
             const dailyFoodRate = aplicaAlimentacion ? (alimentacionData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 30000) : 0;
             const dailyUrbanTransportRate = (transporteUrbanoData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 10000);
             
             const pernoctadoRate = aplicaHotel ? (rates?.[0] || 0) : 0;
             
-            newItem.alimentacion = dailyFoodRate * daysForExpenses;
-            newItem.transporteUrbano = dailyUrbanTransportRate * daysForExpenses;
+            newItem.alimentacion = dailyFoodRate * (expenseDays - 1);
+            newItem.transporteUrbano = dailyUrbanTransportRate * (expenseDays - 1);
             newItem.viaticoPernoctado = pernoctadoRate * nights;
             newItem.viaticosSinPernotar = 0;
         }
@@ -446,7 +446,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
   };
 
   const handleFinalSubmit = async (data: ViaticosData) => { 
-      if (readOnly) return;
+      if (readOnly || !onSubmit) return;
       setIsSubmitting(true);
       const result = await saveViatico(data);
       setIsSubmitting(false);
