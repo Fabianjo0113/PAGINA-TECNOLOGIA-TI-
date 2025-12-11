@@ -3,7 +3,6 @@
 import { getViatico } from '@/lib/actions';
 import { notFound } from 'next/navigation';
 import type { ViaticosData } from '@/lib/schema';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ViaticoStatusActions } from '@/components/viatico-status-actions';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertTriangle } from 'lucide-react';

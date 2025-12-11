@@ -87,11 +87,11 @@ export default function EditViaticoPage() {
             fecha: new Date(initialData.fecha!),
             items: initialData.items.map(item => ({
                 ...item,
-                fechaSalida: item.fechaSalida ? new Date(item.fechaSalida) : null,
-                fechaRetorno: item.fechaRetorno ? new Date(item.fechaRetorno) : null,
+                fechaSalida: item.fechaSalida ? new Date(item.fechaSalida) : new Date(),
+                fechaRetorno: item.fechaRetorno ? new Date(item.fechaRetorno) : new Date(),
             }))
         }}
-        ambito="intermunicipal" // Provide a default or derive from data if available
+        ambito="interregional" // Provide a default or derive from data if available
         aplicaHotel={false}
         aplicaAlimentacion={false}
       />
