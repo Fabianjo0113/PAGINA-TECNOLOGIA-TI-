@@ -408,7 +408,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, onSubmi
         const hubCity = item.destino?.toUpperCase() || '';
         const isHubDestination = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(hubCity);
         
-        const dailyFoodRate = aplicaAlimentacion ? (alimentacionData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 30000) : 0;
+        const dailyFoodRate = (alimentacionData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 30000);
         const dailyUrbanTransportRate = (transporteUrbanoData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 10000);
         
         if (isSameDayTrip) {
@@ -416,13 +416,12 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, onSubmi
             newItem.transporteUrbano = 0;
             newItem.viaticoPernoctado = 0;
             newItem.viaticosSinPernotar = rates?.[1] || 0;
-        } else {
-            const expenseDays = days > 0 ? days - 1 : 0;
-            newItem.alimentacion = dailyFoodRate * expenseDays;
+        } else { // For trips longer than one day
+            const expenseDays = days; // Use the total number of days for multi-day trips
+            newItem.alimentacion = aplicaAlimentacion ? dailyFoodRate * expenseDays : 0;
             newItem.transporteUrbano = dailyUrbanTransportRate * expenseDays;
-            
             newItem.viaticoPernoctado = aplicaHotel ? (rates?.[0] || 0) * days : 0;
-            newItem.viaticosSinPernotar = 0; 
+            newItem.viaticosSinPernotar = 0;
         }
         
         return newItem;
@@ -486,7 +485,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, onSubmi
                                         </div>
                                         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                                             <FormField control={control} name="cargo" render={({ field }) => (<FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} />
-                                            <FormField control={control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Input {...field} disabled /></FormItem> )} />
+                                            <FormField control={control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Input value={field.value} readOnly disabled className="bg-muted"/></FormItem> )} />
                                             <FormField control={control} name="ciudadMunicipio" render={({ field }) => (<FormItem><FormLabel>Ciudad/Municipio Base</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} />
                                             <FormField control={control} name="dependencia" render={({ field }) => (<FormItem><FormLabel>Dependencia/área</FormLabel><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
                                         </div>
