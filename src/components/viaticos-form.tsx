@@ -252,7 +252,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, onSubmi
     const [step, setStep] = useState(0);
     const [isSearching, setIsSearching] = useState(false);
     const [isAlertOpen, setIsAlertOpen] = useState(false);
-    const [alertInfo, setAlertInfo,1234567890] = useState({ title: '', description: '' });
+    const [alertInfo, setAlertInfo] = useState({ title: '', description: '' });
     
     const { ambito, aplicaHotel, aplicaAlimentacion, municipioDestino, plantaPersonal = [], allViaticosData = [] } = props;
     
@@ -419,7 +419,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, onSubmi
             const nights = days;
             const expenseDays = days; 
             
-            newItem.alimentacion = dailyFoodRate * expenseDays;
+            newItem.alimentacion = dailyFoodRate * (expenseDays > 0 ? expenseDays - 1 : 0);
             newItem.transporteUrbano = dailyUrbanTransportRate * expenseDays;
             
             newItem.viaticoPernoctado = aplicaHotel ? (rates?.[0] || 0) * nights : 0;
@@ -568,3 +568,5 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, onSubmi
         </FormProvider>
   );
 }
+
+    
