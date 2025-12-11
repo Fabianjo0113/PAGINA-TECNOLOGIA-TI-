@@ -128,15 +128,15 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
                 </tr>
                 <tr className="text-xs text-center">
                     <td colSpan={5} className="border border-black p-2 align-bottom">
-                         <div className="w-full h-20 flex items-center justify-center">
-                             {data.firmaSolicitanteFirma && <Image src={data.firmaSolicitanteFirma} alt="Firma Solicitante" width={200} height={60} className="object-contain mx-auto" />}
+                         <div className="relative w-full h-20 flex items-center justify-center">
+                             {data.firmaSolicitanteFirma && <Image src={data.firmaSolicitanteFirma} alt="Firma Solicitante" width={150} height={60} className="object-contain mx-auto" />}
                          </div>
                         <p className="mt-2 border-t border-black pt-1">{data.firmaSolicitanteNombre}</p>
                         <p className="font-bold">Firma Solicitante</p>
                     </td>
                     <td colSpan={5} className="border border-black p-2 align-bottom">
-                        <div className="w-full h-20 flex items-center justify-center">
-                             {data.firmaAutorizaFirma && <Image src={data.firmaAutorizaFirma} alt="Firma Autoriza" width={200} height={60} className="object-contain mx-auto" />}
+                        <div className="relative w-full h-20 flex items-center justify-center">
+                             {data.firmaAutorizaFirma && <Image src={data.firmaAutorizaFirma} alt="Firma Autoriza" width={150} height={60} className="object-contain mx-auto" />}
                          </div>
                         <p className="mt-2 border-t border-black pt-1">{data.firmaAutorizaNombre}</p>
                         <p className="font-bold">Firma de quien autoriza</p>
@@ -152,5 +152,3 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
     </div>
   );
 }
-
-    
