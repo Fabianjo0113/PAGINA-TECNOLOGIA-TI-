@@ -406,7 +406,8 @@ export function ViaticosForm({ initialData, onSuccess, onSubmit, readOnly = fals
             const isSameDayTrip = days === 0;
 
             // Transporte Intermunicipal: Siempre la mitad por tramo
-            newItem.transporteIntermunicipal = (rates?.[2] || 0) / 2;
+            const cost = rates?.[2] || 0;
+            newItem.transporteIntermunicipal = cost / 2;
 
             if (isSameDayTrip) {
                 newItem.alimentacion = 0;
@@ -567,5 +568,3 @@ export function ViaticosForm({ initialData, onSuccess, onSubmit, readOnly = fals
         </FormProvider>
   );
 }
-
-    
