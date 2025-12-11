@@ -348,7 +348,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
       ['firmaSolicitanteNombre', 'firmaSolicitanteFirma'],
   ];
 
- const regionOptions = useMemo(() => regions.filter(r => r.slug !== 'general').flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ label: sub.name, value: sub.name.toUpperCase() })) : { label: region.name, value: region.name.toUpperCase() }), []);
+  const regionOptions = useMemo(() => regions.filter(r => r.slug !== 'general').flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ label: sub.name, value: sub.name.toUpperCase() })) : { label: region.name, value: region.name.toUpperCase() }), []);
   const superiorOptions = useMemo(() => plantaPersonal.map(p => ({ value: `${p.nombres || ''} ${p.apellidos || ''}`.trim(), label: `${p.nombres || ''} ${p.apellidos || ''}`.trim() })), [plantaPersonal]);
   const superiorSeleccionado = watch('nombreSuperior');
 
@@ -390,10 +390,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     const updatedItems = items.map((item, index) => {
         const newItem = { ...item };
         const rates = getViaticoRates(item.origen || '', item.destino || '');
-        const transportCost = rates?.[2] || 0;
         
-        newItem.transporteIntermunicipal = transportCost;
-
         let days = 0;
         if (item.fechaSalida && item.fechaRetorno) {
             const start = new Date(item.fechaSalida);
@@ -405,23 +402,29 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         
         const isSameDayTrip = days === 0;
 
+        // Transporte Intermunicipal se divide en dos, uno por trayecto
+        const transportCost = (rates?.[2] || 0) / 2;
+        newItem.transporteIntermunicipal = transportCost;
+
         if (isSameDayTrip) {
             newItem.alimentacion = 0;
             newItem.transporteUrbano = 0;
             newItem.viaticoPernoctado = 0;
-            newItem.viaticosSinPernotar = rates?.[1] || 30000;
+            newItem.viaticosSinPernotar = rates?.[1] || 0;
         } else {
             const nights = days;
+            const daysForExpenses = Math.max(0, days -1); // Menos un día para alimentación y T. Urbano
+
             const hubCity = item.destino?.toUpperCase() || '';
             const isHubDestination = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(hubCity);
             
             const dailyFoodRate = aplicaAlimentacion ? (alimentacionData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 30000) : 0;
             const dailyUrbanTransportRate = (transporteUrbanoData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 10000);
             
-            const pernoctadoRate = aplicaHotel ? (rates?.[0] || 100000) : 0;
+            const pernoctadoRate = aplicaHotel ? (rates?.[0] || 0) : 0;
             
-            newItem.alimentacion = dailyFoodRate * (days + 1); // Food for all days, not just nights
-            newItem.transporteUrbano = dailyUrbanTransportRate * (days + 1); // Urban transport for all days
+            newItem.alimentacion = dailyFoodRate * daysForExpenses;
+            newItem.transporteUrbano = dailyUrbanTransportRate * daysForExpenses;
             newItem.viaticoPernoctado = pernoctadoRate * nights;
             newItem.viaticosSinPernotar = 0;
         }
@@ -507,7 +510,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                                         </div>
                                         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                                             <FormField control={control} name="cargo" render={({ field }) => (<FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} />
-                                            <FormField control={control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Input {...field} value={field.value?.toUpperCase() || ''} disabled /></FormItem>)} />
+                                            <FormField control={control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Input {...field} disabled /></FormItem> )} />
                                             <FormField control={control} name="ciudadMunicipio" render={({ field }) => (<FormItem><FormLabel>Ciudad/Municipio Base</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} />
                                             <FormField control={control} name="dependencia" render={({ field }) => (<FormItem><FormLabel>Dependencia/área</FormLabel><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
                                         </div>
@@ -588,5 +591,3 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
   );
 }
-
-    
