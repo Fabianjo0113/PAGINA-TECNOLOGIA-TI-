@@ -76,17 +76,17 @@ body {
         flex-direction: column;
         padding: 0.75rem;
         border-radius: 0.75rem;
-        width: 220px; /* Ancho por defecto */
+        width: 200px; /* Ancho por defecto */
         transition: width 0.3s ease;
         overflow: hidden;
     }
     
     [data-area="sidebar"] .sidebar-menu {
-        font-size: 12px;
+        font-size: 11px;
     }
 
     [data-area="sidebar"][data-state="collapsed"] {
-        width: 68px; /* Ancho colapsado */
+        width: 60px; /* Ancho colapsado */
     }
 
     [data-area="content"] {

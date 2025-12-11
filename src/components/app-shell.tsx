@@ -208,8 +208,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <TooltipTrigger asChild>
                         <CollapsibleTrigger asChild>
                             <button className={cn(
-                                "flex items-center gap-3 p-2 rounded-md w-full", 
-                                isActive ? "bg-sidebar-accent/20 text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-white/10",
+                                "flex items-center gap-3 p-2 rounded-md w-full text-sidebar-foreground hover:bg-white/10",
+                                isActive && "bg-sidebar-accent/20",
                                 isCollapsed && "justify-center"
                             )}>
                                {content}
@@ -252,10 +252,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
 
     const sidebarContent = (
-      <div className="flex flex-col h-full bg-sidebar-background text-sidebar-foreground">
+      <div className="flex flex-col h-full bg-sidebar text-sidebar-foreground">
            <div className={cn("p-2 flex items-center gap-2", isSidebarCollapsed && "justify-center p-2")}>
                 <div className={cn("relative p-0.5 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-500 cursor-pointer transform transition-transform hover:scale-105 active:scale-110", isSidebarCollapsed ? "h-10 w-10" : "h-14 w-14")}>
-                    <div className="p-0.5 bg-sidebar-background rounded-full h-full w-full">
+                    <div className="p-0.5 bg-sidebar rounded-full h-full w-full">
                        <Avatar className={cn("h-full w-full cursor-pointer")} onClick={() => setIsProfileOpen(true)}>
                             <AvatarImage src={userProfile?.photoURL || user?.photoURL || undefined} />
                             <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
@@ -387,10 +387,3 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
     );
   }
-
-    
-
-    
-
-    
-
