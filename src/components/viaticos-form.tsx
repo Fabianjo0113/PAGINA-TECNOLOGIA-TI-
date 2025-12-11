@@ -263,7 +263,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, onSubmi
         mode: 'onChange',
     });
 
-    const { control, handleSubmit: handleHookSubmit, setValue, getValues, watch, trigger, reset, register } = form;
+    const { control, handleSubmit: handleHookSubmit, setValue, getValues, watch, trigger, reset, register, formState } = form;
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
     
     const allLocationsOptions = useMemo(() => {
@@ -411,13 +411,14 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, onSubmi
       const dailyFoodRate = (alimentacionData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 30000);
       const dailyUrbanTransportRate = (transporteUrbanoData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 10000);
       
+      const expenseDays = Math.max(0, days);
+
       if (isSameDayTrip) {
           newItem.alimentacion = 0;
           newItem.transporteUrbano = 0;
           newItem.viaticoPernoctado = 0;
           newItem.viaticosSinPernotar = rates?.[1] || 0;
       } else { // For trips longer than one day
-          const expenseDays = Math.max(0, days);
           newItem.alimentacion = aplicaAlimentacion ? dailyFoodRate * expenseDays : 0;
           newItem.transporteUrbano = dailyUrbanTransportRate * expenseDays;
           newItem.viaticoPernoctado = aplicaHotel ? (rates?.[0] || 0) * days : 0;
@@ -440,10 +441,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, onSubmi
   };
 
   const handleFinalSubmit = (data: ViaticosData) => {
-    if (readOnly || !onSubmit) {
-      console.log("Form is read-only or onSubmit is not provided.");
-      return;
-    }
+    if (readOnly) return;
     onSubmit(data);
   };
   
@@ -549,7 +547,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, onSubmi
                             Siguiente <ArrowRight className="ml-2 h-4 w-4"/>
                         </Button>
                     ) : (
-                       <Button size="lg" type="submit" disabled={isLoading || readOnly}>{isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}Guardar Solicitud</Button>
+                       <Button size="lg" type="submit" disabled={isLoading || readOnly || !formState.isValid}>{isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}Guardar Solicitud</Button>
                     )}
                 </DialogFooter>
                  <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
