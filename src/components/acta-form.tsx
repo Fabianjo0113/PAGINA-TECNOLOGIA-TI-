@@ -21,7 +21,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue, SelectLabel } from "@/components/ui/select";
-import { findLatestActaBySerial, findInventarioByCedula, getInventarioEquipos, findLatestActaByCedula } from '@/lib/actions';
+import { findLatestActaByCedula, findInventarioBySerial, getInventarioEquipos, findLatestActaByCedula as getActasByCedula, getInventarioEquiposByCedula } from '@/lib/actions';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SignatureField } from './signature-field';
 import { MantenimientoPreview } from './acta/mantenimiento-preview';
@@ -373,7 +373,7 @@ const Step1 = ({ form, initialData, handleSearchByCedula, handleSearchBySerial, 
                 </div>
             </CardHeader>
             <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                      <FormField control={control} name="fechaMantenimiento" render={({ field }) => ( <FormItem><FormLabel>Fecha Mant.</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal",!field.value && "text-muted-foreground")}>{field.value ? format(new Date(field.value), "PPP", { locale: es }) : <span>Seleccionar</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus locale={es}/></PopoverContent></Popover><FormMessage /></FormItem> )} />
                      <FormField control={control} name="semestre" render={({ field }) => ( <FormItem><FormLabel>Semestre</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem> )} />
                      <FormField control={control} name="cedula" render={({ field }) => ( <FormItem><FormLabel>Cédula</FormLabel><div className="flex items-center gap-2"><FormControl><Input {...field} value={field.value || ''} onKeyDown={handleKeyDown} /></FormControl><Button type="button" variant="outline" size="icon" onClick={handleSearchByCedula} disabled={isSearching}>{isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button></div><FormMessage /></FormItem> )} />
@@ -733,7 +733,7 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
 
     setIsSearching(true);
     try {
-        const latestActa = await findLatestActaByCedula(cedula);
+        const latestActa = await getActasByCedula(cedula);
         if (latestActa) {
             reset({ ...defaultFormValues, ...latestActa });
             replace(latestActa.equipos || []);
@@ -750,8 +750,8 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
                     tipo: item.tipo?.toUpperCase() || '',
                     marca: item.marca?.toUpperCase() || '',
                     modelo: item.modelo?.toUpperCase() || '',
-                    serial: item.serial,
-                    placa: item.placa
+                    serial: item.serial || '',
+                    placa: item.placa || ''
                 })).filter(e => e.tipo && tiposDeEquipo.includes(e.tipo as any));
 
                 replace(equiposACargar as any);
