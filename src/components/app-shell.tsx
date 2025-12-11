@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useState, useMemo, useCallback, type ReactNode } from 'react';
@@ -95,7 +96,7 @@ const NavLink = ({ item, pathname, isCollapsed }: { item: any; pathname: string;
             <Tooltip>
                 <TooltipTrigger asChild>
                     <CollapsibleTrigger asChild>
-                        <button className={cn("flex items-center gap-3 p-2 rounded-md w-full", isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-white/10", isCollapsed && "justify-center")}>
+                        <button className={cn("flex items-center gap-3 p-2 rounded-md w-full", isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : "bg-primary/10 text-sidebar-foreground hover:bg-white/10", isCollapsed && "justify-center")}>
                            {content}
                         </button>
                     </CollapsibleTrigger>
@@ -124,7 +125,7 @@ const NavLink = ({ item, pathname, isCollapsed }: { item: any; pathname: string;
         <Tooltip>
             <TooltipTrigger asChild>
                 <Link href={item.href || '#'} passHref target={item.newTab ? '_blank' : '_self'}>
-                    <span className={cn("flex items-center gap-3 p-2 rounded-md w-full", isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-white/10", isCollapsed && "justify-center")}>
+                    <span className={cn("flex items-center gap-3 p-2 rounded-md w-full", isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : "bg-primary/10 text-sidebar-foreground hover:bg-white/10", isCollapsed && "justify-center")}>
                        {content}
                     </span>
                 </Link>
@@ -379,3 +380,5 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
     );
   }
+
+    
