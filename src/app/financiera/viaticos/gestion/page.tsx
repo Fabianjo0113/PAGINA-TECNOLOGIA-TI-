@@ -87,35 +87,35 @@ export default function GestionViaticosPage() {
             <div className="grid grid-cols-1 gap-6">
                 <div className="space-y-4">
                     {viaticos.length > 0 ? (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                             {viaticos.map((v) => {
                                 const total = calculateTotal(v.items);
                                 return (
                                      <Card key={v.id} className="flex flex-col overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-                                        <CardHeader className="p-4">
+                                        <CardHeader className="p-3">
                                             <div className="flex justify-between items-start">
-                                                <CardTitle className="text-base">{v.consecutivo}</CardTitle>
-                                                <Badge variant="outline" className={cn(statusColors[v.status!])}>{v.status}</Badge>
+                                                <CardTitle className="text-sm">{v.consecutivo}</CardTitle>
+                                                <Badge variant="outline" className={cn("text-xs", statusColors[v.status!])}>{v.status}</Badge>
                                             </div>
-                                            <CardDescription className="text-xs pt-1">{v.fecha ? format(new Date(v.fecha), "dd 'de' MMM, yyyy", { locale: es }) : 'N/A'}</CardDescription>
+                                            <CardDescription className="text-xxs pt-1">{v.fecha ? format(new Date(v.fecha), "dd 'de' MMM, yyyy", { locale: es }) : 'N/A'}</CardDescription>
                                         </CardHeader>
-                                        <CardContent className="p-4 pt-0 text-sm space-y-2 flex-grow">
+                                        <CardContent className="p-3 pt-0 text-sm space-y-1 flex-grow">
                                             <div className="flex items-center gap-2 text-xs">
-                                                <User className="h-4 w-4 shrink-0" />
+                                                <User className="h-3.5 w-3.5 shrink-0" />
                                                 <span className="font-medium truncate">{v.nombreTrabajador}</span>
                                             </div>
-                                             <div className="flex items-center gap-2 text-xs">
-                                                <MapPin className="h-4 w-4 shrink-0" />
+                                             <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                                <MapPin className="h-3.5 w-3.5 shrink-0" />
                                                 <span className="truncate">{v.items?.map(i => i.destino).join(', ') || 'N/A'}</span>
                                             </div>
-                                            <div className="pt-2">
-                                                <p className="text-lg font-bold">{formatCurrency(total)}</p>
+                                            <div className="pt-1">
+                                                <p className="text-base font-bold">{formatCurrency(total)}</p>
                                             </div>
                                         </CardContent>
-                                        <CardFooter className="p-2 bg-muted/50 border-t flex flex-col items-stretch gap-2">
+                                        <CardFooter className="p-2 bg-muted/50 border-t flex flex-col items-stretch gap-1">
                                             <ViaticoStatusActions viaticoId={v.id} currentStatus={v.status!} onActionSuccess={fetchPendingViaticos} />
-                                             <Button variant="ghost" size="sm" onClick={() => handleViewDetails(v)}>
-                                                <Eye className="mr-2 h-4 w-4" /> Ver Detalles
+                                             <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => handleViewDetails(v)}>
+                                                <Eye className="mr-2 h-3.5 w-3.5" /> Ver Detalles
                                             </Button>
                                         </CardFooter>
                                     </Card>
