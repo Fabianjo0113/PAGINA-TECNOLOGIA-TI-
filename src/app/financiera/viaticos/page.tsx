@@ -77,6 +77,7 @@ function ViaticosPageContent() {
         <PageHeader
             title="Nueva Solicitud de Viáticos"
             description="Sigue los pasos para completar tu solicitud."
+            className="p-3 text-xs"
         />
         <ViaticosForm
             onSubmit={handleSubmit}

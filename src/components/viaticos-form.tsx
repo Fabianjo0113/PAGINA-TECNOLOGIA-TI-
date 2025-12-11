@@ -16,7 +16,7 @@ import { format, differenceInCalendarDays, addDays, isValid, isSameDay } from 'd
 import { es } from 'date-fns/locale';
 import { cn, numberToWords } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
-import { getUserProfile, findUserByCedula, saveViatico } from '@/lib/actions';
+import { getUserProfile, findUserByCedula } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -402,7 +402,6 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
             
             const isSameDayTrip = days === 0 || isSameDay(new Date(item.fechaSalida), new Date(item.fechaRetorno));
 
-            // Transportation is half the round-trip cost for each leg
             newItem.transporteIntermunicipal = (rates?.[2] || 0) / 2;
 
 
@@ -460,10 +459,10 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                                    key={s.id}
                                    type="button"
                                    variant={step === index ? 'secondary' : 'ghost'}
-                                   className="justify-start gap-2 text-xs"
+                                   className="justify-start gap-2 text-xs h-8"
                                    onClick={() => goToStep(index)}
                                >
-                                   <s.icon className={cn("h-4 w-4", step === index ? "text-primary" : "text-muted-foreground")} />
+                                   <s.icon className={cn("h-3.5 w-3.5", step === index ? "text-primary" : "text-muted-foreground")} />
                                    <span className={cn("text-xxs", step === index && "font-semibold")}>{s.label}</span>
                                </Button>
                            ))}
@@ -477,18 +476,18 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                                     <CardContent className="space-y-4">
                                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                                             <FormField control={control} name="fecha" render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel className="text-xs">Fecha Solicitud</FormLabel><DatePicker date={field.value ? new Date(field.value) : undefined} setDate={field.onChange} disabled={readOnly} /></FormItem> )} />
-                                            <FormField control={control} name="nombreTrabajador" render={({ field }) => (<FormItem><FormLabel className="text-xs">Nombre del trabajador</FormLabel><FormControl><Input {...field} disabled={readOnly} className="text-xs h-9" /></FormControl><FormMessage /></FormItem>)} />
-                                            <FormField control={control} name="documentoIdentidad" render={({ field }) => (<FormItem><FormLabel className="text-xs">Documento</FormLabel><div className="flex gap-2"><FormControl><Input {...field} onKeyDown={handleKeyDown} disabled={readOnly} className="text-xs h-9"/></FormControl><Button type="button" onClick={handleSearchByCedula} disabled={isSearching || readOnly} size="icon" className="h-9 w-9"><Search className="h-4 w-4" /></Button></div><FormMessage /></FormItem> )}/>
+                                            <FormField control={control} name="nombreTrabajador" render={({ field }) => (<FormItem><FormLabel className="text-xs">Nombre del trabajador</FormLabel><FormControl><Input {...field} disabled={readOnly} className="text-xs h-8" /></FormControl><FormMessage /></FormItem>)} />
+                                            <FormField control={control} name="documentoIdentidad" render={({ field }) => (<FormItem><FormLabel className="text-xs">Documento</FormLabel><div className="flex gap-2"><FormControl><Input {...field} onKeyDown={handleKeyDown} disabled={readOnly} className="text-xs h-8"/></FormControl><Button type="button" onClick={handleSearchByCedula} disabled={isSearching || readOnly} size="icon" className="h-8 w-8"><Search className="h-3.5 w-3.5" /></Button></div><FormMessage /></FormItem> )}/>
                                         </div>
                                         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                                            <FormField control={control} name="cargo" render={({ field }) => (<FormItem><FormLabel className="text-xs">Cargo</FormLabel><FormControl><Input {...field} disabled={readOnly} className="text-xs h-9"/></FormControl><FormMessage /></FormItem>)} />
-                                            <FormField control={control} name="regional" render={({ field }) => ( <FormItem><FormLabel className="text-xs">Regional</FormLabel><Input value={field.value || ''} readOnly disabled className="bg-muted text-xs h-9"/></FormItem> )} />
-                                            <FormField control={control} name="ciudadMunicipio" render={({ field }) => (<FormItem><FormLabel className="text-xs">Ciudad/Municipio Base</FormLabel><FormControl><Input {...field} disabled={readOnly} className="text-xs h-9"/></FormControl><FormMessage /></FormItem>)} />
-                                            <FormField control={control} name="dependencia" render={({ field }) => (<FormItem><FormLabel className="text-xs">Dependencia/área</FormLabel><FormControl><Input {...field} readOnly className="bg-muted text-xs h-9"/></FormControl><FormMessage /></FormItem>)} />
+                                            <FormField control={control} name="cargo" render={({ field }) => (<FormItem><FormLabel className="text-xs">Cargo</FormLabel><FormControl><Input {...field} disabled={readOnly} className="text-xs h-8"/></FormControl><FormMessage /></FormItem>)} />
+                                            <FormField control={control} name="regional" render={({ field }) => ( <FormItem><FormLabel className="text-xs">Regional</FormLabel><Input value={field.value || ''} readOnly disabled className="bg-muted text-xs h-8"/></FormItem> )} />
+                                            <FormField control={control} name="ciudadMunicipio" render={({ field }) => (<FormItem><FormLabel className="text-xs">Ciudad/Municipio Base</FormLabel><FormControl><Input {...field} disabled={readOnly} className="text-xs h-8"/></FormControl><FormMessage /></FormItem>)} />
+                                            <FormField control={control} name="dependencia" render={({ field }) => (<FormItem><FormLabel className="text-xs">Dependencia/área</FormLabel><FormControl><Input {...field} readOnly className="bg-muted text-xs h-8"/></FormControl><FormMessage /></FormItem>)} />
                                         </div>
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                             <FormField control={control} name="nombreSuperior" render={({ field }) => ( <FormItem><FormLabel className="text-xs">Nombre superior inmediato</FormLabel><Combobox options={superiorOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar líder..." disabled={readOnly} /><FormMessage /></FormItem> )} />
-                                            <FormField control={control} name="cargoSuperior" render={({ field }) => (<FormItem><FormLabel className="text-xs">Cargo del Superior</FormLabel><FormControl><Input {...field} readOnly className="bg-muted text-xs h-9"/></FormControl><FormMessage /></FormItem>)} />
+                                            <FormField control={control} name="cargoSuperior" render={({ field }) => (<FormItem><FormLabel className="text-xs">Cargo del Superior</FormLabel><FormControl><Input {...field} readOnly className="bg-muted text-xs h-8"/></FormControl><FormMessage /></FormItem>)} />
                                         </div>
                                         <FormField control={control} name="descripcion" render={({ field }) => ( <FormItem><FormLabel className="text-xs">Descripción de la Actividad</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger className="text-xs h-9"><SelectValue placeholder="Seleccionar una descripción..." /></SelectTrigger></FormControl><SelectContent><ScrollArea className="h-[200px]">{viaticoDescriptionOptions.map(option => (<SelectItem key={option.label} value={option.value}>{option.label}</SelectItem>))}</ScrollArea></SelectContent></Select><FormMessage /></FormItem> )} />
                                     </CardContent>
@@ -565,4 +564,3 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
   );
 }
 
-    
