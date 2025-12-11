@@ -54,11 +54,11 @@ export default function ViaticosSetupPage() {
     };
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-4">
             <PageHeader
                 title="Configuración de la Solicitud de Viático"
                 description="Define el ámbito, destino y tipo de transporte para tu solicitud."
-                className="p-3"
+                className="p-3 text-xs"
             />
 
             <div className="space-y-4">
@@ -66,33 +66,33 @@ export default function ViaticosSetupPage() {
                     {/* Step 1: Ámbito del Viaje */}
                     <Card className="flex flex-col">
                         <CardHeader className="p-4">
-                            <CardTitle className="flex items-center gap-2 text-base">
+                            <CardTitle className="flex items-center gap-2 text-xs">
                                 <Map className="h-4 w-4"/> 
                                 Paso 1: Ámbito del Viaje
                             </CardTitle>
-                            <CardDescription className="text-xs">Selecciona el tipo de desplazamiento.</CardDescription>
+                            <CardDescription className="text-xxs">Selecciona el tipo de desplazamiento.</CardDescription>
                         </CardHeader>
-                        <CardContent className="flex flex-col gap-2 flex-grow p-4 pt-0">
+                        <CardContent className="flex flex-row gap-2 flex-grow p-4 pt-0">
                             <div
                                 className={cn(
-                                    "p-3 border-2 rounded-lg cursor-pointer transition-all relative flex-1 flex flex-col justify-center",
+                                    "p-2 border-2 rounded-lg cursor-pointer transition-all relative flex-1 flex flex-col justify-center",
                                     ambito === 'regional' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'
                                 )}
                                 onClick={() => handleAmbitoChange('regional')}
                             >
-                                {ambito === 'regional' && <CheckCircle className="h-4 w-4 text-primary absolute top-2 right-2" />}
-                                <h4 className="font-semibold text-sm">Desplazamiento Regional</h4>
+                                {ambito === 'regional' && <CheckCircle className="h-3 w-3 text-primary absolute top-1 right-1" />}
+                                <h4 className="font-semibold text-xs">Desplazamiento Regional</h4>
                                 <p className="text-[10px] text-muted-foreground mt-1">Dentro de la misma ciudad o a municipios cercanos.</p>
                             </div>
                             <div
                                 className={cn(
-                                    "p-3 border-2 rounded-lg cursor-pointer transition-all relative flex-1 flex flex-col justify-center",
+                                    "p-2 border-2 rounded-lg cursor-pointer transition-all relative flex-1 flex flex-col justify-center",
                                     ambito === 'interregional' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'
                                 )}
                                 onClick={() => handleAmbitoChange('interregional')}
                             >
-                                 {ambito === 'interregional' && <CheckCircle className="h-4 w-4 text-primary absolute top-2 right-2" />}
-                                <h4 className="font-semibold text-sm">Desplazamiento Intermunicipal</h4>
+                                 {ambito === 'interregional' && <CheckCircle className="h-3 w-3 text-primary absolute top-1 right-1" />}
+                                <h4 className="font-semibold text-xs">Desplazamiento Intermunicipal</h4>
                                 <p className="text-[10px] text-muted-foreground mt-1">El sistema calculará las tarifas según la ruta.</p>
                             </div>
                         </CardContent>
@@ -101,17 +101,17 @@ export default function ViaticosSetupPage() {
                     {/* Step 2: Destino y Tarifas */}
                     <Card className="flex flex-col">
                         <CardHeader className="p-4">
-                           <CardTitle className="flex items-center gap-2 text-base">
+                           <CardTitle className="flex items-center gap-2 text-xs">
                                 <DollarSign className="h-4 w-4"/> 
                                 Paso 2: Destino y Tarifas
                             </CardTitle>
-                            <CardDescription className="text-xs">Selecciona tu destino y las tarifas que aplican.</CardDescription>
+                            <CardDescription className="text-xxs">Selecciona tu destino y las tarifas que aplican.</CardDescription>
                         </CardHeader>
                         <CardContent className="flex flex-col flex-grow justify-center gap-4 p-4 pt-0">
                             <div className="space-y-1">
-                                <Label htmlFor="municipio" className="text-xs">Oficina de Destino</Label>
+                                <Label htmlFor="municipio" className="text-xxs">Oficina de Destino</Label>
                                 <Select value={municipio} onValueChange={setMunicipio}>
-                                    <SelectTrigger id="municipio" className="h-9 text-xs"><SelectValue placeholder="Seleccionar destino..." /></SelectTrigger>
+                                    <SelectTrigger id="municipio" className="h-8 text-xs"><SelectValue placeholder="Seleccionar destino..." /></SelectTrigger>
                                     <SelectContent>
                                         {isDataLoading ? <div className="p-4 text-center text-xs">Cargando...</div> : <ScrollArea className="h-60">{municipiosOptions.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</ScrollArea>}
                                     </SelectContent>
@@ -124,12 +124,12 @@ export default function ViaticosSetupPage() {
                                           setIncluyeHospedaje(checked);
                                           setIncluyeAlimentacion(checked);
                                       }}/>
-                                      <Label htmlFor="hospedajeAlimentacion" className="text-xs font-medium">Incluye Hospedaje y Alimentación</Label>
+                                      <Label htmlFor="hospedajeAlimentacion" className="text-xxs font-medium">Incluye Hospedaje y Alimentación</Label>
                                     </div>
                                 ) : (
                                     <div className="flex items-center space-x-4">
-                                      <div className="flex items-center space-x-2"><Switch id="hospedaje" checked={incluyeHospedaje} onCheckedChange={setIncluyeHospedaje} /><Label htmlFor="hospedaje" className="text-xs font-medium">¿Hospedaje?</Label></div>
-                                      <div className="flex items-center space-x-2"><Switch id="alimentacion" checked={incluyeAlimentacion} onCheckedChange={setIncluyeAlimentacion} /><Label htmlFor="alimentacion" className="text-xs font-medium">¿Alimentación?</Label></div>
+                                      <div className="flex items-center space-x-2"><Switch id="hospedaje" checked={incluyeHospedaje} onCheckedChange={setIncluyeHospedaje} /><Label htmlFor="hospedaje" className="text-xxs font-medium">¿Hospedaje?</Label></div>
+                                      <div className="flex items-center space-x-2"><Switch id="alimentacion" checked={incluyeAlimentacion} onCheckedChange={setIncluyeAlimentacion} /><Label htmlFor="alimentacion" className="text-xxs font-medium">¿Alimentación?</Label></div>
                                     </div>
                                 )}
                             </div>
@@ -140,7 +140,7 @@ export default function ViaticosSetupPage() {
                 {/* Step 3: Transporte */}
                 <Card>
                     <CardHeader className="p-4">
-                       <CardTitle className="flex items-center gap-2 text-base">
+                       <CardTitle className="flex items-center gap-2 text-xs">
                             <Globe className="h-4 w-4"/> 
                             Paso 3: Modalidad de Transporte
                         </CardTitle>
@@ -151,7 +151,7 @@ export default function ViaticosSetupPage() {
                                 <CheckCircle className="h-4 w-4 text-primary" />
                                 <div className="flex items-center gap-2">
                                     <Bus className="h-4 w-4 text-primary"/>
-                                    <p className="font-medium text-sm">Transporte Terrestre</p>
+                                    <p className="font-medium text-xs">Transporte Terrestre</p>
                                 </div>
                             </div>
                         </div>
@@ -159,7 +159,7 @@ export default function ViaticosSetupPage() {
                 </Card>
                 
                 <div className="flex justify-end pt-2">
-                    <Button onClick={handleProceed} disabled={!municipio || isDataLoading}>
+                    <Button onClick={handleProceed} disabled={!municipio || isDataLoading} size="sm">
                         {isDataLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
                         {isDataLoading ? 'Cargando...' : 'Continuar'}
                         {!isDataLoading && <ArrowRight className="ml-2 h-4 w-4" />}
