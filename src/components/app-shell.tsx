@@ -96,7 +96,12 @@ const NavLink = ({ item, pathname, isCollapsed }: { item: any; pathname: string;
             <Tooltip>
                 <TooltipTrigger asChild>
                     <CollapsibleTrigger asChild>
-                        <button className={cn("flex items-center gap-3 p-2 rounded-md w-full", isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : "bg-primary/10 text-sidebar-foreground hover:bg-white/10", isCollapsed && "justify-center")}>
+                        <button className={cn(
+                            "flex items-center gap-3 p-2 rounded-md w-full", 
+                            isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-white/10",
+                            isCollapsed && "justify-center",
+                            item.label === "Operaciones" || item.label === "Financiero" || item.label === "Comercial y Stock" || item.label === "Academia Digital" || item.label === "Panel Administrativo" ? "bg-primary/20" : ""
+                        )}>
                            {content}
                         </button>
                     </CollapsibleTrigger>
@@ -125,7 +130,7 @@ const NavLink = ({ item, pathname, isCollapsed }: { item: any; pathname: string;
         <Tooltip>
             <TooltipTrigger asChild>
                 <Link href={item.href || '#'} passHref target={item.newTab ? '_blank' : '_self'}>
-                    <span className={cn("flex items-center gap-3 p-2 rounded-md w-full", isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : "bg-primary/10 text-sidebar-foreground hover:bg-white/10", isCollapsed && "justify-center")}>
+                    <span className={cn("flex items-center gap-3 p-2 rounded-md w-full", isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-white/10", isCollapsed && "justify-center")}>
                        {content}
                     </span>
                 </Link>
@@ -323,7 +328,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                                   <span className="sr-only">Toggle Menu</span>
                               </Button>
                           </SheetTrigger>
-                          <SheetContent side="left" className="p-0 w-[280px]">
+                          <SheetContent side="left" className="p-0 w-[280px] bg-sidebar-background text-sidebar-foreground">
                             {sidebarContent}
                           </SheetContent>
                       </Sheet>
@@ -380,5 +385,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
     );
   }
+
+    
 
     
