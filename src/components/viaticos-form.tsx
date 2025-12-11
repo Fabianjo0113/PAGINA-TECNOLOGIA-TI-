@@ -234,7 +234,7 @@ const TotalDisplay = () => {
 interface ViaticosFormProps {
     initialData?: Partial<ViaticosData>;
     onSuccess?: () => void;
-    onSubmit?: (data: ViaticosData) => Promise<void>;
+    onSubmit: (data: ViaticosData) => Promise<void>;
     readOnly?: boolean;
     isLoading?: boolean;
     ambito?: 'regional' | 'interregional' | null;
@@ -246,7 +246,7 @@ interface ViaticosFormProps {
 }
 
 
-export function ViaticosForm({ initialData, onSuccess, readOnly = false, isLoading = false, ...props }: ViaticosFormProps) {
+export function ViaticosForm({ initialData, onSuccess, onSubmit, readOnly = false, isLoading = false, ...props }: ViaticosFormProps) {
     const router = useRouter();
     const { toast } = useToast();
 
@@ -391,6 +391,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, isLoadi
         const updatedItems = items.map((item) => {
             const newItem = { ...item };
             const rates = getViaticoRates(item.origen || '', item.destino || '');
+            const originCity = getValues('ciudadMunicipio');
 
             let days = 0;
             if (item.fechaSalida && item.fechaRetorno) {
@@ -401,10 +402,12 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, isLoadi
                 }
             }
             
-            const isSameDayTrip = days === 0;
+            const isSameDayTrip = days === 0 || isSameDay(new Date(item.fechaSalida), new Date(item.fechaRetorno));
 
-            // Transporte Intermunicipal: Siempre la mitad por tramo
-            newItem.transporteIntermunicipal = (rates?.[2] || 0) / 2;
+            // Transporte Intermunicipal
+            const isReturnToOrigin = item.destino?.toUpperCase() === originCity?.toUpperCase();
+            newItem.transporteIntermunicipal = (rates?.[2] || 0) / (isReturnToOrigin || !isSameDayTrip ? 2 : 1);
+
 
             if (isSameDayTrip) {
                 newItem.alimentacion = 0;
@@ -438,26 +441,10 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, isLoadi
       append({ fechaSalida: newStartDate, fechaRetorno: newEndDate, origen: newOrigen, destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernotar: 0, alimentacion: 0 });
   };
 
-  const handleFinalSubmit = async (data: ViaticosData) => {
-    setIsLoading(true);
-    const result = await saveViatico(data);
-    setIsLoading(false);
-
-    if (result.id) {
-        toast({
-            title: "Solicitud de Viático Creada",
-            description: `Tu solicitud ha sido registrada con el consecutivo: ${result.consecutivoPlaceholder}.`,
-        });
-        if(onSuccess) onSuccess();
-        router.push('/financiera/viaticos/gestion');
-    } else {
-        toast({
-            title: "Error al Guardar",
-            description: result.error || "No se pudo guardar la solicitud.",
-            variant: "destructive",
-        });
-    }
-};
+  const handleFinalSubmit = (data: ViaticosData) => {
+    if (readOnly || !onSubmit) return;
+    onSubmit(data);
+  };
   
   const stepsItems = [
     { id: 0, label: "Información General", icon: User },
