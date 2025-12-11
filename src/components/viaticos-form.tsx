@@ -262,7 +262,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         mode: 'onChange',
     });
 
-    const { control, setValue, getValues, watch, handleSubmit, trigger, reset } = form;
+    const { control, handleSubmit: handleHookSubmit, setValue, getValues, watch, trigger, reset, register } = form;
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
     
     const allLocationsOptions = useMemo(() => {
@@ -328,7 +328,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
       ? await trigger(fieldsToValidate as any, { shouldFocus: true })
       : true;
     if (isValid) {
-      setStep((prev) => Math.min(prev + 1, 2));
+      setStep(prev => Math.min(prev + 1, 2));
     }
   };
   const prevStep = () => setStep(prev => Math.max(prev - 1, 0));
@@ -390,7 +390,9 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
     const updatedItems = items.map((item, index) => {
         const newItem = { ...item };
         const rates = getViaticoRates(item.origen || '', item.destino || '');
-        newItem.transporteIntermunicipal = (rates?.[2] || 0) / 2;
+        const transportCost = rates?.[2] || 0;
+        
+        newItem.transporteIntermunicipal = transportCost;
 
         let days = 0;
         if (item.fechaSalida && item.fechaRetorno) {
@@ -407,7 +409,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
             newItem.alimentacion = 0;
             newItem.transporteUrbano = 0;
             newItem.viaticoPernoctado = 0;
-            newItem.viaticosSinPernotar = 30000;
+            newItem.viaticosSinPernotar = rates?.[1] || 30000;
         } else {
             const nights = days;
             const hubCity = item.destino?.toUpperCase() || '';
@@ -418,8 +420,8 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
             
             const pernoctadoRate = aplicaHotel ? (rates?.[0] || 100000) : 0;
             
-            newItem.alimentacion = dailyFoodRate * days;
-            newItem.transporteUrbano = dailyUrbanTransportRate * days;
+            newItem.alimentacion = dailyFoodRate * (days + 1); // Food for all days, not just nights
+            newItem.transporteUrbano = dailyUrbanTransportRate * (days + 1); // Urban transport for all days
             newItem.viaticoPernoctado = pernoctadoRate * nights;
             newItem.viaticosSinPernotar = 0;
         }
@@ -473,7 +475,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
 
   return (
         <FormProvider {...form}>
-            <form onSubmit={handleSubmit(handleFinalSubmit)} className="flex flex-col h-full">
+            <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex flex-col h-full">
                 
                 <div className="flex-grow grid grid-cols-1 md:grid-cols-4 gap-6 p-6 overflow-hidden">
                     <aside className="md:col-span-1 border-r pr-6">
@@ -505,7 +507,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                                         </div>
                                         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                                             <FormField control={control} name="cargo" render={({ field }) => (<FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} />
-                                            <FormField control={control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Select onValueChange={field.onChange} value={field.value?.toUpperCase()} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent><ScrollArea className="h-[200px]">{regionOptions.map(option => (<SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}</ScrollArea></SelectContent></Select><FormMessage /></FormItem> )} />
+                                            <FormField control={control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Input {...field} value={field.value?.toUpperCase() || ''} disabled /></FormItem>)} />
                                             <FormField control={control} name="ciudadMunicipio" render={({ field }) => (<FormItem><FormLabel>Ciudad/Municipio Base</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} />
                                             <FormField control={control} name="dependencia" render={({ field }) => (<FormItem><FormLabel>Dependencia/área</FormLabel><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
                                         </div>
@@ -586,3 +588,5 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
   );
 }
+
+    
