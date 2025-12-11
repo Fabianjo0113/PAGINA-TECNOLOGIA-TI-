@@ -70,81 +70,6 @@ const checkActive = (item: any, path: string): boolean => {
     return false;
 };
 
-const NavLink = ({ item, pathname, isCollapsed }: { item: any; pathname: string; isCollapsed: boolean; }) => {
-  const hasSubItems = item.subItems && item.subItems.length > 0;
-  const isActive = useMemo(() => checkActive(item, pathname), [item, pathname]);
-  const [isOpen, setIsOpen] = React.useState(isActive);
-  
-  useEffect(() => {
-    if (isActive) {
-        setIsOpen(true);
-    }
-  }, [isActive]);
-
-  const content = (
-    <>
-      {item.icon && <item.icon className={cn("h-5 w-5 shrink-0", isCollapsed && "mx-auto")} />}
-      <span className={cn("whitespace-nowrap truncate", isCollapsed && "hidden")}>{item.label}</span>
-      {hasSubItems && !isCollapsed && <ChevronDown className={cn("ml-auto h-4 w-4 shrink-0 transition-transform", isOpen && "rotate-180")} />}
-    </>
-  );
-
-  const isCategoryTitle = ["Operaciones", "Financiero", "Comercial y Stock", "Academia Digital", "Panel Administrativo"].includes(item.label);
-
-
-  if (hasSubItems) {
-    return (
-      <Collapsible asChild open={!isCollapsed && isOpen} onOpenChange={setIsOpen}>
-          <li>
-            <Tooltip>
-                <TooltipTrigger asChild>
-                    <CollapsibleTrigger asChild>
-                        <button className={cn(
-                            "flex items-center gap-3 p-2 rounded-md w-full", 
-                            isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-white/10",
-                            isCollapsed && "justify-center",
-                            isCategoryTitle && "bg-primary/20",
-                        )}>
-                           {content}
-                        </button>
-                    </CollapsibleTrigger>
-                </TooltipTrigger>
-                {isCollapsed && <TooltipContent side="right"><p>{item.label}</p></TooltipContent>}
-            </Tooltip>
-            <CollapsibleContent>
-                <ul className="pl-6 pt-1 space-y-1">
-                  {item.subItems.map((subItem: any, subIndex: number) => (
-                    <NavLink 
-                      key={subIndex} 
-                      item={subItem}
-                      pathname={pathname}
-                      isCollapsed={isCollapsed}
-                    />
-                  ))}
-                </ul>
-            </CollapsibleContent>
-          </li>
-      </Collapsible>
-    );
-  }
-
-  return (
-    <li>
-        <Tooltip>
-            <TooltipTrigger asChild>
-                <Link href={item.href || '#'} passHref target={item.newTab ? '_blank' : '_self'}>
-                    <span className={cn("flex items-center gap-3 p-2 rounded-md w-full", isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-white/10", isCollapsed && "justify-center")}>
-                       {content}
-                    </span>
-                </Link>
-            </TooltipTrigger>
-             {isCollapsed && <TooltipContent side="right"><p>{item.label}</p></TooltipContent>}
-        </Tooltip>
-    </li>
-  );
-};
-
-
 export function AppShell({ children }: { children: React.ReactNode }) {
     const { user, userProfile, loading, userPermissions, logout } = useAuth();
     const pathname = usePathname();
@@ -156,6 +81,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const [searchTerm, setSearchTerm] = useState('');
     const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
+    const [openMobile, setOpenMobile] = useState(false);
   
     const hasPermission = useCallback((permissionId: string) => {
       if (!permissionId) return true; // Items without a permission are public within the shell
@@ -250,7 +176,81 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (userProfile?.role === 'usuario') {
         return <PendingApprovalPage />;
     }
-  
+    
+    const handleLinkClick = () => {
+        setOpenMobile(false);
+    };
+
+    const NavLink = ({ item, pathname, isCollapsed }: { item: any; pathname: string; isCollapsed: boolean; }) => {
+      const hasSubItems = item.subItems && item.subItems.length > 0;
+      const isActive = useMemo(() => checkActive(item, pathname), [item, pathname]);
+      const [isOpen, setIsOpen] = React.useState(isActive);
+      
+      useEffect(() => {
+        if (isActive) {
+            setIsOpen(true);
+        }
+      }, [isActive]);
+    
+      const content = (
+        <>
+          {item.icon && <item.icon className={cn("h-5 w-5 shrink-0", isCollapsed && "mx-auto")} />}
+          <span className={cn("whitespace-nowrap truncate", isCollapsed && "hidden")}>{item.label}</span>
+          {hasSubItems && !isCollapsed && <ChevronDown className={cn("ml-auto h-4 w-4 shrink-0 transition-transform", isOpen && "rotate-180")} />}
+        </>
+      );
+    
+      if (hasSubItems) {
+        return (
+          <Collapsible asChild open={!isCollapsed && isOpen} onOpenChange={setIsOpen}>
+              <li>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <CollapsibleTrigger asChild>
+                            <button className={cn(
+                                "flex items-center gap-3 p-2 rounded-md w-full", 
+                                isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-white/10",
+                                isCollapsed && "justify-center"
+                            )}>
+                               {content}
+                            </button>
+                        </CollapsibleTrigger>
+                    </TooltipTrigger>
+                    {isCollapsed && <TooltipContent side="right"><p>{item.label}</p></TooltipContent>}
+                </Tooltip>
+                <CollapsibleContent>
+                    <ul className="pl-6 pt-1 space-y-1">
+                      {item.subItems.map((subItem: any, subIndex: number) => (
+                        <NavLink 
+                          key={subIndex} 
+                          item={subItem}
+                          pathname={pathname}
+                          isCollapsed={isCollapsed}
+                        />
+                      ))}
+                    </ul>
+                </CollapsibleContent>
+              </li>
+          </Collapsible>
+        );
+      }
+    
+      return (
+        <li>
+            <Tooltip>
+                <TooltipTrigger asChild>
+                    <Link href={item.href || '#'} passHref target={item.newTab ? '_blank' : '_self'} onClick={handleLinkClick}>
+                        <span className={cn("flex items-center gap-3 p-2 rounded-md w-full", isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-white/10", isCollapsed && "justify-center")}>
+                           {content}
+                        </span>
+                    </Link>
+                </TooltipTrigger>
+                 {isCollapsed && <TooltipContent side="right"><p>{item.label}</p></TooltipContent>}
+            </Tooltip>
+        </li>
+      );
+    };
+
     const sidebarContent = (
       <div className="flex flex-col h-full bg-sidebar text-sidebar-foreground">
            <div className={cn("p-2 flex items-center gap-2", isSidebarCollapsed && "justify-center p-2")}>
@@ -323,7 +323,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </aside>
                 <header data-area="topbar">
                   <div className="flex items-center gap-1 sm:gap-3">
-                      <Sheet>
+                      <Sheet open={openMobile} onOpenChange={setOpenMobile}>
                           <SheetTrigger asChild>
                               <Button size="icon" variant="ghost" className="lg:hidden text-sidebar-foreground hover:text-sidebar-foreground hover:bg-white/10">
                                   <PanelLeft className="h-6 w-6" />
@@ -393,4 +393,3 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     
 
     
-
