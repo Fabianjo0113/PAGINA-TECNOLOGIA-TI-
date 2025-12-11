@@ -47,13 +47,15 @@ interface ViaticoStatusActionsProps {
 
 const statusColors: { [key in NonNullable<ViaticosData['status']>]: string } = {
   'Pendiente': 'bg-yellow-100 text-yellow-800 border-yellow-200',
-  'Aprobado por Líder': 'bg-blue-100 text-blue-800 border-blue-200',
+  'Aprobado por Lider': 'bg-blue-100 text-blue-800 border-blue-200',
+  'Aprobado por Gerencia': 'bg-sky-100 text-sky-800 border-sky-200',
+  'Programado': 'bg-purple-100 text-purple-800 border-purple-200',
   'Rechazado': 'bg-red-100 text-red-800 border-red-200',
   'Pagado': 'bg-green-100 text-green-800 border-green-200',
 };
 
-const allStatuses: NonNullable<ViaticosData['status']>[] = ['Pendiente', 'Aprobado por Líder', 'Rechazado', 'Pagado'];
-const statusOrder: ViaticosData['status'][] = ['Pendiente', 'Aprobado por Líder', 'Pagado'];
+const allStatuses: NonNullable<ViaticosData['status']>[] = ['Pendiente', 'Aprobado por Lider', 'Aprobado por Gerencia', 'Programado', 'Pagado', 'Rechazado'];
+const statusOrder: ViaticosData['status'][] = ['Pendiente', 'Aprobado por Lider', 'Aprobado por Gerencia', 'Programado', 'Pagado'];
 
 export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess }: ViaticoStatusActionsProps) {
   const [user, setUser] = useState<User | null>(null);
@@ -102,7 +104,7 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
     if (selectedStatus === 'Rechazado') {
       setDialogType('reject');
       setIsDialogOpen(true);
-    } else if (selectedStatus === 'Aprobado por Líder') {
+    } else if (selectedStatus === 'Aprobado por Lider' || selectedStatus === 'Aprobado por Gerencia') {
         setDialogType('approve');
         setIsDialogOpen(true);
     } else {
@@ -116,7 +118,7 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
     let firma = '';
     let nombre = '';
 
-    if (status === 'Aprobado por Líder') {
+    if (status === 'Aprobado por Lider' || status === 'Aprobado por Gerencia') {
         firma = signatureMethod === 'draw' ? autorizaSignatureRef.current?.toDataURL() || '' : uploadedSignature || '';
         nombre = autorizaNombre;
 
@@ -238,7 +240,7 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
           </div>
           <AlertDialogFooter>
               <AlertDialogCancel>Cancelar</AlertDialogCancel>
-              <AlertDialogAction onClick={() => handleConfirmUpdate('Aprobado por Líder')} disabled={isLoading || !autorizaNombre.trim()}>
+              <AlertDialogAction onClick={() => handleConfirmUpdate(selectedStatus)} disabled={isLoading || !autorizaNombre.trim()}>
                   {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                   Confirmar Aprobación
               </AlertDialogAction>
@@ -292,7 +294,7 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
                     {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     Actualizar Estado
                 </Button>
-                {currentStatus === 'Aprobado por Líder' && isAdmin && (
+                {currentStatus === 'Aprobado por Gerencia' && isAdmin && (
                     <Button onClick={() => handleConfirmUpdate('Pagado')} disabled={isLoading}>
                         <Banknote className="mr-2 h-4 w-4"/> Marcar como Pagado
                     </Button>

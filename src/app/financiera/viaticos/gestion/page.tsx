@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -21,8 +22,10 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 
 const statusColors: { [key in NonNullable<ViaticosData['status']>]: string } = {
   'Pendiente': 'bg-yellow-100 text-yellow-800 border-yellow-200',
-  'Aprobado por Líder': 'bg-blue-100 text-blue-800 border-blue-200',
+  'Aprobado por Lider': 'bg-blue-100 text-blue-800 border-blue-200',
+  'Aprobado por Gerencia': 'bg-sky-100 text-sky-800 border-sky-200',
   'Rechazado': 'bg-red-100 text-red-800 border-red-200',
+  'Programado': 'bg-purple-100 text-purple-800 border-purple-200',
   'Pagado': 'bg-green-100 text-green-800 border-green-200',
 };
 
