@@ -1,13 +1,13 @@
 
 "use client";
 
-import React, { Suspense, useState } from 'react';
+import React, { Suspense, useState, useEffect, useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { ViaticosForm } from '@/components/viaticos-form';
 import { Loader2 } from 'lucide-react';
 import { PageHeader } from '@/components/page-header';
-import { type ViaticosData } from '@/lib/schema';
-import { saveViatico } from '@/lib/actions';
+import { type ViaticosData, type PlantaPersonalData } from '@/lib/schema';
+import { saveViatico, getPlantaPersonal, getViaticosData } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 
 function ViaticosPageContent() {
@@ -16,10 +16,37 @@ function ViaticosPageContent() {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Preload data
+  const [plantaPersonal, setPlantaPersonal] = useState<(PlantaPersonalData & { id: string })[]>([]);
+  const [allViaticosData, setAllViaticosData] = useState<any[]>([]);
+  const [isDataLoading, setIsDataLoading] = useState(true);
+
   const ambito = searchParams.get('ambito') as 'regional' | 'interregional' | undefined;
   const aplicaHotel = searchParams.get('aplicaHotel') === 'true';
   const aplicaAlimentacion = searchParams.get('aplicaAlimentacion') === 'true';
   const municipioDestino = searchParams.get('municipioDestino');
+
+  const preloadData = useCallback(async () => {
+    setIsDataLoading(true);
+    try {
+      const [personalData, viaticosData] = await Promise.all([
+        getPlantaPersonal(),
+        getViaticosData(),
+      ]);
+      setPlantaPersonal(personalData || []);
+      setAllViaticosData(viaticosData || []);
+    } catch (error) {
+      console.error("Failed to preload data:", error);
+      toast({ title: "Error", description: "No se pudieron cargar los datos necesarios para el formulario.", variant: "destructive" });
+    } finally {
+      setIsDataLoading(false);
+    }
+  }, [toast]);
+
+  useEffect(() => {
+    preloadData();
+  }, [preloadData]);
+  
 
   const handleSubmit = async (data: ViaticosData) => {
     setIsSubmitting(true);
@@ -41,6 +68,10 @@ function ViaticosPageContent() {
     }
   };
 
+  if (isDataLoading) {
+    return <div className="flex items-center justify-center h-96"><Loader2 className="h-8 w-8 animate-spin"/></div>;
+  }
+
   return (
     <div className="space-y-6">
         <PageHeader
@@ -54,6 +85,8 @@ function ViaticosPageContent() {
             aplicaHotel={aplicaHotel}
             aplicaAlimentacion={aplicaAlimentacion}
             municipioDestino={municipioDestino}
+            plantaPersonal={plantaPersonal}
+            allViaticosData={allViaticosData}
         />
     </div>
   );
