@@ -253,8 +253,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   
     const sidebarContent = (
       <div className="flex flex-col h-full bg-sidebar text-sidebar-foreground">
-           <div className={cn("p-4 flex items-center gap-4", isSidebarCollapsed && "justify-center p-2")}>
-                <div className={cn("relative p-1 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-500 cursor-pointer transform transition-transform hover:scale-105 active:scale-110", isSidebarCollapsed ? "h-12 w-12" : "h-20 w-20")}>
+           <div className={cn("p-2 flex items-center gap-2", isSidebarCollapsed && "justify-center p-2")}>
+                <div className={cn("relative p-0.5 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-500 cursor-pointer transform transition-transform hover:scale-105 active:scale-110", isSidebarCollapsed ? "h-10 w-10" : "h-14 w-14")}>
                     <div className="p-0.5 bg-sidebar rounded-full h-full w-full">
                        <Avatar className={cn("h-full w-full cursor-pointer")} onClick={() => setIsProfileOpen(true)}>
                             <AvatarImage src={userProfile?.photoURL || user?.photoURL || undefined} />
@@ -263,24 +263,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     </div>
                 </div>
                 <div className={cn("transition-opacity flex-1 overflow-hidden", isSidebarCollapsed && "opacity-0 hidden")}>
-                    <p className="text-sm text-sidebar-foreground/80">Bienvenido,</p>
-                    <p className="text-lg font-semibold truncate text-white">{userProfile?.displayName}</p>
-                     <p className="text-xs text-sidebar-foreground/70 font-medium uppercase truncate tracking-wider">{displayRole}</p>
-                    <p className="text-xs text-sidebar-foreground/70 truncate">{userProfile?.cargo || 'Cargo no definido'}</p>
+                    <p className="text-xs text-sidebar-foreground/80">Bienvenido,</p>
+                    <p className="text-base font-semibold truncate text-white">{userProfile?.displayName}</p>
+                     <p className="text-[10px] text-sidebar-foreground/70 font-medium uppercase truncate tracking-wider">{displayRole}</p>
+                    <p className="text-[10px] text-sidebar-foreground/70 truncate">{userProfile?.cargo || 'Cargo no definido'}</p>
                 </div>
             </div>
-            <div className={cn("p-4", isSidebarCollapsed && "hidden")}>
+            <div className={cn("px-2", isSidebarCollapsed && "hidden")}>
                 <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input 
                         placeholder="Buscar en el menú..." 
-                        className="bg-card/80 h-9 pl-9 text-foreground rounded-full"
+                        className="bg-card/80 h-8 pl-8 text-foreground rounded-full text-xs"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
                 </div>
             </div>
-            <ScrollArea className="flex-1">
+            <ScrollArea className="flex-1 mt-2">
                 <nav className="sidebar-menu w-full p-2">
                      <ul className="flex flex-col gap-1">
                         {itemsToRender.length > 0 ? (
@@ -330,7 +330,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                                   <span className="sr-only">Toggle Menu</span>
                               </Button>
                           </SheetTrigger>
-                          <SheetContent side="left" className="p-0 w-[280px] bg-sidebar text-sidebar-foreground">
+                          <SheetContent side="left" className="p-0 w-[260px] bg-sidebar">
                             {sidebarContent}
                           </SheetContent>
                       </Sheet>
