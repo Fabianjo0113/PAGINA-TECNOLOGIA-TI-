@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -16,7 +15,7 @@ import { format, differenceInCalendarDays, addDays, isValid, isSameDay } from 'd
 import { es } from 'date-fns/locale';
 import { cn, numberToWords } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
-import { getUserProfile, findUserByCedula, saveViatico } from '@/lib/actions';
+import { getUserProfile, findUserByCedula } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -234,27 +233,28 @@ const TotalDisplay = () => {
 interface ViaticosFormProps {
     initialData?: Partial<ViaticosData>;
     onSuccess?: () => void;
+    onSubmit: (data: ViaticosData) => Promise<void>;
     readOnly?: boolean;
+    isLoading?: boolean;
     ambito?: 'regional' | 'interregional' | null;
     aplicaHotel?: boolean;
     aplicaAlimentacion?: boolean;
     municipioDestino?: string | null;
-    plantaPersonal: (PlantaPersonalData & { id: string })[];
-    allViaticosData: any[];
+    plantaPersonal?: (PlantaPersonalData & { id: string })[];
+    allViaticosData?: any[];
 }
 
 
-export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...props }: ViaticosFormProps) {
+export function ViaticosForm({ initialData, onSuccess, readOnly = false, onSubmit, isLoading = false, ...props }: ViaticosFormProps) {
     const router = useRouter();
     const { toast } = useToast();
 
     const [step, setStep] = useState(0);
     const [isSearching, setIsSearching] = useState(false);
-    const [isSubmitting, setIsSubmitting] = useState(false);
     const [isAlertOpen, setIsAlertOpen] = useState(false);
-    const [alertInfo, setAlertInfo] = useState({ title: '', description: '' });
+    const [alertInfo, setAlertInfo,1234567890] = useState({ title: '', description: '' });
     
-    const { ambito, aplicaHotel, aplicaAlimentacion, municipioDestino, plantaPersonal, allViaticosData } = props;
+    const { ambito, aplicaHotel, aplicaAlimentacion, municipioDestino, plantaPersonal = [], allViaticosData = [] } = props;
     
     const form = useForm<ViaticosData>({
         resolver: zodResolver(ViaticosDataSchema),
@@ -442,31 +442,11 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
       append({ fechaSalida: newStartDate, fechaRetorno: newEndDate, origen: newOrigen, destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernotar: 0, alimentacion: 0 });
   };
 
-  const handleFinalSubmit = async (data: ViaticosData) => { 
-      if (readOnly || !onSubmit) return;
-      setIsSubmitting(true);
-      const result = await saveViatico(data);
-      setIsSubmitting(false);
-
-      if (result.id) {
-        toast({
-          title: "Solicitud de Viático Creada",
-          description: `Tu solicitud ha sido registrada con el consecutivo: ${result.consecutivoPlaceholder}.`,
-        });
-        if(onSuccess) {
-            onSuccess();
-        } else {
-            router.push('/financiera/viaticos/gestion');
-        }
-      } else {
-        toast({
-          title: "Error al Guardar",
-          description: result.error || "No se pudo guardar la solicitud.",
-          variant: "destructive",
-        });
-      }
+  const handleFinalSubmit = (data: ViaticosData) => {
+    if (readOnly) return;
+    onSubmit(data);
   };
-
+  
   const stepsItems = [
     { id: 0, label: "Información General", icon: User },
     { id: 1, label: "Itinerario y Costos", icon: ClipboardCheck },
@@ -568,7 +548,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
                             Siguiente <ArrowRight className="ml-2 h-4 w-4"/>
                         </Button>
                     ) : (
-                       <Button size="lg" type="submit" disabled={isSubmitting || readOnly}>{isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}Guardar Solicitud</Button>
+                       <Button size="lg" type="submit" disabled={isLoading || readOnly}>{isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}Guardar Solicitud</Button>
                     )}
                 </DialogFooter>
                  <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
@@ -588,5 +568,3 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, ...prop
         </FormProvider>
   );
 }
-
-    
