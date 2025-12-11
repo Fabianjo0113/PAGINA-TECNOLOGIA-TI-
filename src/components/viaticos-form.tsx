@@ -231,8 +231,21 @@ const TotalDisplay = () => {
   );
 };
 
-export function ViaticosForm({ initialData, onSuccess, onSubmit, readOnly = false, isLoading = false, ...props }: ViaticosFormProps) {
-    const router = useRouter();
+interface ViaticosFormProps {
+  initialData?: Partial<ViaticosData>;
+  readOnly?: boolean;
+  onSubmit: (data: ViaticosData) => Promise<void>;
+  isLoading?: boolean;
+  ambito?: 'regional' | 'interregional';
+  aplicaHotel?: boolean;
+  aplicaAlimentacion?: boolean;
+  municipioDestino?: string | null;
+  plantaPersonal: (PlantaPersonalData & { id: string })[];
+  allViaticosData: any[];
+}
+
+
+export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoading = false, ...props }: ViaticosFormProps) {
     const { toast } = useToast();
 
     const [step, setStep] = useState(0);
@@ -387,13 +400,10 @@ export function ViaticosForm({ initialData, onSuccess, onSubmit, readOnly = fals
                 }
             }
             
-            const isReturnToOrigin = item.destino?.toUpperCase() === originCity?.toUpperCase();
-            
-            // For one-day trips, we might apply full round-trip logic in one go
             const isSameDayTrip = days === 0 || isSameDay(new Date(item.fechaSalida), new Date(item.fechaRetorno));
 
-            // Transporte Intermunicipal: Half for one-way, full for same-day round trip.
-            newItem.transporteIntermunicipal = (rates?.[2] || 0) / (isReturnToOrigin && !isSameDayTrip ? 2 : 1);
+            // Transporte Intermunicipal: Half for one-way trips, full for same-day round trip.
+            newItem.transporteIntermunicipal = (rates?.[2] || 0) / 2;
 
 
             if (isSameDayTrip) {
@@ -429,7 +439,7 @@ export function ViaticosForm({ initialData, onSuccess, onSubmit, readOnly = fals
   };
 
   const handleFinalSubmit = (data: ViaticosData) => {
-    if (!onSubmit || readOnly) return;
+    if (readOnly) return;
     onSubmit(data);
   };
   
