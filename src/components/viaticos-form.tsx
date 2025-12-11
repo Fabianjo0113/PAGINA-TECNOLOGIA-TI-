@@ -1,5 +1,4 @@
 
-      
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -17,7 +16,7 @@ import { format, differenceInCalendarDays, addDays, isValid, isSameDay } from 'd
 import { es } from 'date-fns/locale';
 import { cn, numberToWords } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
-import { getUserProfile, findUserByCedula } from '@/lib/actions';
+import { getUserProfile, findUserByCedula, saveViatico } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -235,7 +234,7 @@ const TotalDisplay = () => {
 interface ViaticosFormProps {
     initialData?: Partial<ViaticosData>;
     onSuccess?: () => void;
-    onSubmit: (data: ViaticosData) => Promise<void>;
+    onSubmit?: (data: ViaticosData) => Promise<void>;
     readOnly?: boolean;
     isLoading?: boolean;
     ambito?: 'regional' | 'interregional' | null;
@@ -247,7 +246,7 @@ interface ViaticosFormProps {
 }
 
 
-export function ViaticosForm({ initialData, onSuccess, onSubmit, readOnly = false, isLoading = false, ...props }: ViaticosFormProps) {
+export function ViaticosForm({ initialData, onSuccess, readOnly = false, isLoading = false, ...props }: ViaticosFormProps) {
     const router = useRouter();
     const { toast } = useToast();
 
@@ -387,7 +386,6 @@ export function ViaticosForm({ initialData, onSuccess, onSubmit, readOnly = fals
   
    const handleCalculateTotals = useCallback(() => {
         const items = getValues('items') || [];
-        const originCity = getValues('ciudadMunicipio')?.toUpperCase();
         if (items.length === 0) return;
 
         const updatedItems = items.map((item) => {
@@ -406,8 +404,7 @@ export function ViaticosForm({ initialData, onSuccess, onSubmit, readOnly = fals
             const isSameDayTrip = days === 0;
 
             // Transporte Intermunicipal: Siempre la mitad por tramo
-            const cost = rates?.[2] || 0;
-            newItem.transporteIntermunicipal = cost / 2;
+            newItem.transporteIntermunicipal = (rates?.[2] || 0) / 2;
 
             if (isSameDayTrip) {
                 newItem.alimentacion = 0;
@@ -441,12 +438,28 @@ export function ViaticosForm({ initialData, onSuccess, onSubmit, readOnly = fals
       append({ fechaSalida: newStartDate, fechaRetorno: newEndDate, origen: newOrigen, destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernotar: 0, alimentacion: 0 });
   };
 
-  const handleFinalSubmit = (data: ViaticosData) => {
-    if (readOnly || !onSubmit) return;
-    onSubmit(data);
-  };
+  const handleFinalSubmit = async (data: ViaticosData) => {
+    setIsLoading(true);
+    const result = await saveViatico(data);
+    setIsLoading(false);
+
+    if (result.id) {
+        toast({
+            title: "Solicitud de Viático Creada",
+            description: `Tu solicitud ha sido registrada con el consecutivo: ${result.consecutivoPlaceholder}.`,
+        });
+        if(onSuccess) onSuccess();
+        router.push('/financiera/viaticos/gestion');
+    } else {
+        toast({
+            title: "Error al Guardar",
+            description: result.error || "No se pudo guardar la solicitud.",
+            variant: "destructive",
+        });
+    }
+};
   
-  const steps = [
+  const stepsItems = [
     { id: 0, label: "Información General", icon: User },
     { id: 1, label: "Itinerario y Costos", icon: ClipboardCheck },
     { id: 2, label: "Firma del Solicitante", icon: FileSignature },
@@ -455,11 +468,14 @@ export function ViaticosForm({ initialData, onSuccess, onSubmit, readOnly = fals
   return (
         <FormProvider {...form}>
             <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex flex-col h-full">
-                
-                <div className="flex-grow grid grid-cols-1 md:grid-cols-4 gap-6 p-6 overflow-hidden">
+                <DialogHeader className="p-6">
+                    <DialogTitle>Nueva Solicitud de Viáticos</DialogTitle>
+                    <DialogDescription>Sigue los pasos para completar tu solicitud.</DialogDescription>
+                </DialogHeader>
+                <div className="flex-grow grid grid-cols-1 md:grid-cols-4 gap-6 px-6 overflow-hidden">
                     <aside className="md:col-span-1 border-r pr-6">
                         <nav className="flex flex-col gap-2">
-                           {steps.map((s, index) => (
+                           {stepsItems.map((s, index) => (
                                <Button
                                    key={s.id}
                                    type="button"
@@ -477,7 +493,7 @@ export function ViaticosForm({ initialData, onSuccess, onSubmit, readOnly = fals
                         <div className="space-y-6">
                             {step === 0 && (
                                 <Card>
-                                    <CardHeader><CardTitle>Información General</CardTitle></CardHeader>
+                                    <CardHeader><CardTitle className="text-base">Información del Solicitante</CardTitle></CardHeader>
                                     <CardContent className="space-y-4">
                                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                                             <FormField control={control} name="fecha" render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel>Fecha Solicitud</FormLabel><DatePicker date={field.value ? new Date(field.value) : undefined} setDate={field.onChange} disabled={readOnly} /><FormMessage /></FormItem> )} />
