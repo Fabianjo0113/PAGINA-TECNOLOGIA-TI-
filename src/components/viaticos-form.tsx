@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -416,13 +417,11 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, onSubmi
             newItem.viaticoPernoctado = 0;
             newItem.viaticosSinPernotar = rates?.[1] || 0;
         } else {
-            const nights = days;
-            const expenseDays = days; 
-            
-            newItem.alimentacion = dailyFoodRate * (expenseDays > 0 ? expenseDays - 1 : 0);
+            const expenseDays = days > 0 ? days - 1 : 0;
+            newItem.alimentacion = dailyFoodRate * expenseDays;
             newItem.transporteUrbano = dailyUrbanTransportRate * expenseDays;
             
-            newItem.viaticoPernoctado = aplicaHotel ? (rates?.[0] || 0) * nights : 0;
+            newItem.viaticoPernoctado = aplicaHotel ? (rates?.[0] || 0) * days : 0;
             newItem.viaticosSinPernotar = 0; 
         }
         
