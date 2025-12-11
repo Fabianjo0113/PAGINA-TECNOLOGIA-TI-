@@ -330,7 +330,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                                   <span className="sr-only">Toggle Menu</span>
                               </Button>
                           </SheetTrigger>
-                          <SheetContent side="left" className="p-0 w-[240px] bg-sidebar text-sidebar-foreground">
+                          <SheetContent side="left" className="p-0 w-[220px] bg-sidebar text-sidebar-foreground">
                             {sidebarContent}
                           </SheetContent>
                       </Sheet>

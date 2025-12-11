@@ -76,7 +76,7 @@ body {
         flex-direction: column;
         padding: 0.75rem;
         border-radius: 0.75rem;
-        width: 240px; /* Ancho por defecto */
+        width: 220px; /* Ancho por defecto */
         transition: width 0.3s ease;
         overflow: hidden;
     }
@@ -86,7 +86,7 @@ body {
     }
 
     [data-area="sidebar"][data-state="collapsed"] {
-        width: 72px; /* Ancho colapsado */
+        width: 68px; /* Ancho colapsado */
     }
 
     [data-area="content"] {
