@@ -330,8 +330,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                                   <span className="sr-only">Toggle Menu</span>
                               </Button>
                           </SheetTrigger>
-                          <SheetContent side="left" className="p-0 w-[220px] bg-sidebar">
-                            {sidebarContent}
+                          <SheetContent side="left" className="p-0 w-[200px] bg-sidebar text-sidebar-foreground">
+                            <div className="sidebar-menu h-full">
+                                {sidebarContent}
+                            </div>
                           </SheetContent>
                       </Sheet>
                       <button className="toggle-btn hidden lg:block text-sidebar-foreground/70 hover:text-sidebar-foreground" onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}>
