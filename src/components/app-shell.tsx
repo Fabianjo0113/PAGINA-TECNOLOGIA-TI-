@@ -7,7 +7,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { signOut } from 'firebase/auth';
 import { useToast } from "@/hooks/use-toast";
 import { 
-    LogOut, Loader2, Package, Truck, User as UserIcon, Users, Settings, Bell, Wrench, BookOpen, BarChart, ChevronDown, MessageSquare, ShoppingBag, ShoppingCart, KeyRound, FileBarChart, LandPlot, Building, DollarSign, ClipboardCheck, Recycle, Shield, ArrowLeftRight, PackagePlus, PackageMinus, BookCopy, Home, Search, PanelLeft, Network } from 'lucide-react';
+    LogOut, Loader2, Package, Truck, User as UserIcon, Users, Settings, Bell, Wrench, BookOpen, BarChart, ChevronDown, MessageSquare, ShoppingBag, ShoppingCart, KeyRound, FileBarChart, LandPlot, Building, DollarSign, ClipboardCheck, Recycle, Shield, ArrowLeftRight, PackagePlus, PackageMinus, BookCopy, Home, Search, PanelLeft, Network, Handshake, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
@@ -89,6 +89,9 @@ const NavLink = ({ item, pathname, isCollapsed }: { item: any; pathname: string;
     </>
   );
 
+  const isCategoryTitle = ["Operaciones", "Financiero", "Comercial y Stock", "Academia Digital", "Panel Administrativo"].includes(item.label);
+
+
   if (hasSubItems) {
     return (
       <Collapsible asChild open={!isCollapsed && isOpen} onOpenChange={setIsOpen}>
@@ -100,7 +103,7 @@ const NavLink = ({ item, pathname, isCollapsed }: { item: any; pathname: string;
                             "flex items-center gap-3 p-2 rounded-md w-full", 
                             isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-white/10",
                             isCollapsed && "justify-center",
-                            item.label === "Operaciones" || item.label === "Financiero" || item.label === "Comercial y Stock" || item.label === "Academia Digital" || item.label === "Panel Administrativo" ? "bg-primary/20" : ""
+                            isCategoryTitle && "bg-primary/20",
                         )}>
                            {content}
                         </button>
@@ -249,10 +252,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   
     const sidebarContent = (
-      <div className="flex flex-col h-full bg-sidebar-background text-sidebar-foreground">
+      <div className="flex flex-col h-full bg-sidebar text-sidebar-foreground">
            <div className={cn("p-4 flex items-center gap-4", isSidebarCollapsed && "justify-center p-2")}>
                 <div className={cn("relative p-1 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-500 cursor-pointer transform transition-transform hover:scale-105 active:scale-110", isSidebarCollapsed ? "h-12 w-12" : "h-20 w-20")}>
-                    <div className="p-0.5 bg-sidebar-background rounded-full h-full w-full">
+                    <div className="p-0.5 bg-sidebar rounded-full h-full w-full">
                        <Avatar className={cn("h-full w-full cursor-pointer")} onClick={() => setIsProfileOpen(true)}>
                             <AvatarImage src={userProfile?.photoURL || user?.photoURL || undefined} />
                             <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
@@ -302,7 +305,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     src="https://i.ibb.co/vCGfnpGW/Recurso-7.png"
                     alt="Logo Gerencia de TI"
                     className={cn("w-auto transition-all duration-300", isSidebarCollapsed ? "h-10" : "h-20")}
-                    data-ai-hint="logo company"
                 />
                  <div className={cn("text-[10px] text-white/60 mt-2", isSidebarCollapsed && "hidden")}>
                     <p>© 2025 Mutualser EPS.</p>
@@ -328,7 +330,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                                   <span className="sr-only">Toggle Menu</span>
                               </Button>
                           </SheetTrigger>
-                          <SheetContent side="left" className="p-0 w-[280px] bg-sidebar-background text-sidebar-foreground">
+                          <SheetContent side="left" className="p-0 w-[280px] bg-sidebar text-sidebar-foreground">
                             {sidebarContent}
                           </SheetContent>
                       </Sheet>
@@ -385,6 +387,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
     );
   }
+
+    
 
     
 
