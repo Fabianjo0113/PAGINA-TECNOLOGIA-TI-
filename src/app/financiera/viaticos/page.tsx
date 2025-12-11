@@ -18,7 +18,7 @@ function ViaticosPageContent() {
   const ambito = searchParams.get('ambito') as 'regional' | 'interregional' | undefined;
   const aplicaHotel = searchParams.get('aplicaHotel') === 'true';
   const aplicaAlimentacion = searchParams.get('aplicaAlimentacion') === 'true';
-  const municipioOrigen = searchParams.get('municipioOrigen');
+  const municipioDestino = searchParams.get('municipioDestino');
 
   const handleSubmit = async (data: ViaticosData) => {
     setIsSubmitting(true);
@@ -52,7 +52,7 @@ function ViaticosPageContent() {
             ambito={ambito}
             aplicaHotel={aplicaHotel}
             aplicaAlimentacion={aplicaAlimentacion}
-            municipioOrigen={municipioOrigen}
+            municipioDestino={municipioDestino}
         />
     </div>
   );

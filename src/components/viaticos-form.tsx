@@ -389,48 +389,47 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, onSubmi
     if (items.length === 0) return;
 
     const updatedItems = items.map((item) => {
-        const newItem = { ...item };
-        const rates = getViaticoRates(item.origen || '', item.destino || '');
-        
-        let days = 0;
-        if (item.fechaSalida && item.fechaRetorno) {
-            const start = new Date(item.fechaSalida);
-            const end = new Date(item.fechaRetorno);
-            if (isValid(start) && isValid(end) && end >= start) {
-                days = differenceInCalendarDays(end, start);
-            }
-        }
-        
-        const isSameDayTrip = days === 0;
+      const newItem = { ...item };
+      const rates = getViaticoRates(item.origen || '', item.destino || '');
+      
+      let days = 0;
+      if (item.fechaSalida && item.fechaRetorno) {
+          const start = new Date(item.fechaSalida);
+          const end = new Date(item.fechaRetorno);
+          if (isValid(start) && isValid(end) && end >= start) {
+              days = differenceInCalendarDays(end, start);
+          }
+      }
+      
+      const isSameDayTrip = days === 0;
 
-        newItem.transporteIntermunicipal = (rates?.[2] || 0) / 2;
+      newItem.transporteIntermunicipal = (rates?.[2] || 0) / 2;
 
-        const hubCity = item.destino?.toUpperCase() || '';
-        const isHubDestination = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(hubCity);
-        
-        const dailyFoodRate = (alimentacionData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 30000);
-        const dailyUrbanTransportRate = (transporteUrbanoData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 10000);
-        
-        if (isSameDayTrip) {
-            newItem.alimentacion = 0;
-            newItem.transporteUrbano = 0;
-            newItem.viaticoPernoctado = 0;
-            newItem.viaticosSinPernotar = rates?.[1] || 0;
-        } else { // For trips longer than one day
-            const expenseDays = days; // Use the total number of days for multi-day trips
-            newItem.alimentacion = aplicaAlimentacion ? dailyFoodRate * expenseDays : 0;
-            newItem.transporteUrbano = dailyUrbanTransportRate * expenseDays;
-            newItem.viaticoPernoctado = aplicaHotel ? (rates?.[0] || 0) * days : 0;
-            newItem.viaticosSinPernotar = 0;
-        }
-        
-        return newItem;
+      const hubCity = item.destino?.toUpperCase() || '';
+      const isHubDestination = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(hubCity);
+      
+      const dailyFoodRate = (alimentacionData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 30000);
+      const dailyUrbanTransportRate = (transporteUrbanoData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 10000);
+      
+      if (isSameDayTrip) {
+          newItem.alimentacion = 0;
+          newItem.transporteUrbano = 0;
+          newItem.viaticoPernoctado = 0;
+          newItem.viaticosSinPernotar = rates?.[1] || 0;
+      } else { // For trips longer than one day
+          const expenseDays = days;
+          newItem.alimentacion = aplicaAlimentacion ? dailyFoodRate * expenseDays : 0;
+          newItem.transporteUrbano = dailyUrbanTransportRate * expenseDays;
+          newItem.viaticoPernoctado = aplicaHotel ? (rates?.[0] || 0) * days : 0;
+          newItem.viaticosSinPernotar = 0;
+      }
+      
+      return newItem;
     });
 
     setValue('items', updatedItems, { shouldDirty: true });
     toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
   }, [getValues, setValue, toast, aplicaAlimentacion, aplicaHotel]);
-
 
   const handleAddTramo = () => {
       const lastItem = fields.length > 0 ? getValues(`items.${fields.length - 1}`) : null;
@@ -445,7 +444,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, onSubmi
     onSubmit(data);
   };
   
-  const stepsItems = [
+  const steps = [
     { id: 0, label: "Información General", icon: User },
     { id: 1, label: "Itinerario y Costos", icon: ClipboardCheck },
     { id: 2, label: "Firma del Solicitante", icon: FileSignature },
@@ -458,7 +457,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, onSubmi
                 <div className="flex-grow grid grid-cols-1 md:grid-cols-4 gap-6 p-6 overflow-hidden">
                     <aside className="md:col-span-1 border-r pr-6">
                         <nav className="flex flex-col gap-2">
-                           {stepsItems.map((s, index) => (
+                           {steps.map((s, index) => (
                                <Button
                                    key={s.id}
                                    type="button"
@@ -528,6 +527,7 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, onSubmi
                                             control={control}
                                             isReadOnly={readOnly}
                                             isRequired
+                                            ccField={null}
                                         />
                                     </CardContent>
                                 </Card>
@@ -566,5 +566,3 @@ export function ViaticosForm({ initialData, onSuccess, readOnly = false, onSubmi
         </FormProvider>
   );
 }
-
-    

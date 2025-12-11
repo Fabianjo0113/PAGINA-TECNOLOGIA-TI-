@@ -92,9 +92,8 @@ export default function EditViaticoPage() {
             }))
         }}
         ambito="intermunicipal" // Provide a default or derive from data if available
-        transporteUrbanoConfig={null}
-        alimentacionConfig={null}
         aplicaHotel={false}
+        aplicaAlimentacion={false}
       />
     </div>
   );
