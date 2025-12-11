@@ -11,10 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { PageHeader } from '@/components/page-header';
 import { Bus, DollarSign, Globe, Map, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
-import { ViaticosForm } from '@/components/viaticos-form';
-import { getPlantaPersonal, getViaticosData } from '@/lib/actions';
-import type { PlantaPersonalData } from '@/lib/schema';
+import { getViaticosData } from '@/lib/actions';
 
 export default function ViaticosSetupPage() {
     const router = useRouter();
@@ -22,28 +19,20 @@ export default function ViaticosSetupPage() {
     const [municipio, setMunicipio] = useState<string>('');
     const [incluyeHospedaje, setIncluyeHospedaje] = useState(false);
     const [incluyeAlimentacion, setIncluyeAlimentacion] = useState(false);
-    const [isFormOpen, setIsFormOpen] = useState(false);
-    
-    // State to hold preloaded data
-    const [plantaPersonal, setPlantaPersonal] = useState<(PlantaPersonalData & { id: string })[]>([]);
     const [allViaticosData, setAllViaticosData] = useState<any[]>([]);
     const [isDataLoading, setIsDataLoading] = useState(true);
 
     useEffect(() => {
         async function preloadData() {
             setIsDataLoading(true);
-            const [personalData, viaticosData] = await Promise.all([
-                getPlantaPersonal(),
-                getViaticosData(),
-            ]);
-            setPlantaPersonal(personalData || []);
+            const viaticosData = await getViaticosData();
             setAllViaticosData(viaticosData || []);
             setIsDataLoading(false);
         }
         preloadData();
     }, []);
 
-    const municipiosOptions = React.useMemo(() => {
+    const municipiosOptions = useMemo(() => {
         if (allViaticosData.length === 0) return [];
         const uniqueMunicipios = [...new Set(allViaticosData.map(item => item.municipio.trim().toUpperCase()))];
         return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
@@ -67,6 +56,15 @@ export default function ViaticosSetupPage() {
         setAmbito(nuevoAmbito);
         setIncluyeHospedaje(false);
         setIncluyeAlimentacion(false);
+    };
+
+    const handleProceed = () => {
+        const params = new URLSearchParams();
+        params.set('ambito', ambito);
+        params.set('aplicaHotel', String(incluyeHospedaje));
+        params.set('aplicaAlimentacion', String(incluyeAlimentacion));
+        params.set('municipioDestino', municipio);
+        router.push(`/financiera/viaticos?${params.toString()}`);
     };
 
     return (
@@ -173,27 +171,10 @@ export default function ViaticosSetupPage() {
                     </div>
                     
                     <div className="flex justify-end pt-4">
-                        <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-                            <DialogTrigger asChild>
-                                <Button disabled={!municipio || isDataLoading}>
-                                    {isDataLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
-                                    Proceder con la Solicitud
-                                </Button>
-                            </DialogTrigger>
-                            <DialogContent className="max-w-7xl h-auto max-h-[90vh] flex flex-col p-0">
-                                {isDataLoading ? (<div className="flex items-center justify-center p-8"><Loader2 className="h-8 w-8 animate-spin" /></div>) : (
-                                  <ViaticosForm
-                                      ambito={ambito}
-                                      aplicaHotel={incluyeHospedaje}
-                                      aplicaAlimentacion={incluyeAlimentacion}
-                                      municipioDestino={municipio}
-                                      onSuccess={() => setIsFormOpen(false)}
-                                      plantaPersonal={plantaPersonal}
-                                      allViaticosData={allViaticosData}
-                                  />
-                                )}
-                            </DialogContent>
-                        </Dialog>
+                        <Button onClick={handleProceed} disabled={!municipio || isDataLoading}>
+                            {isDataLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
+                            Proceder con la Solicitud
+                        </Button>
                     </div>
                 </CardContent>
             </Card>
