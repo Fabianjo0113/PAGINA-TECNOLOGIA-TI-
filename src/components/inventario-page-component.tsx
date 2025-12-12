@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, Map, CalendarPlus, ChevronLeft, ChevronDown } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, Map, CalendarPlus, ChevronLeft, ChevronDown, X } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
 import { format, eachDayOfInterval, isSameDay, getDay, startOfMonth, endOfMonth, addDays, startOfWeek, endOfWeek, addMonths, subMonths, isSameMonth, differenceInMonths, startOfToday } from 'date-fns';
@@ -29,7 +29,7 @@ import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import Papa from 'papaparse';
 import { saveAs } from 'file-saver';
-import { InventarioForm } from '@/components/inventario-form';
+import { InventarioForm, ViewModeDisplay } from '@/components/inventario-form';
 import { ActaForm } from '@/components/acta-form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { regions } from '@/lib/regional-data';
@@ -403,7 +403,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const [isDeleting, setIsDeleting] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<'view' | 'edit' | 'add'>('add');
-  const [editingItem, setEditingItem] = useState<(InventarioEquipoData & { id: string; dispositivosAdicionales: any[] }) | null>(null);
+  const [selectedItem, setSelectedItem] = useState<(InventarioEquipoData & { id: string; dispositivosAdicionales: any[] }) | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   const [isImporting, setIsImporting] = useState(false);
@@ -562,7 +562,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   const handleOpenModal = async (item: (InventarioEquipoData & { id: string }) | null, mode: 'view' | 'edit' | 'add') => {
     const itemWithExtras = item ? { ...item, dispositivosAdicionales: item.dispositivosAdicionales || [] } : null;
-    setEditingItem(itemWithExtras);
+    setSelectedItem(itemWithExtras);
     setModalMode(mode);
     setMaintenanceHistory([]);
     
@@ -702,7 +702,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         memoria: row['Memory'],
                         sistemaOperativo: row['S.O'],
                         processorType: row['Processor Type'],
-                        ip: row['IP'],
                         dispositivosAdicionales,
                         observaciones: row['Observaciones'],
                         ultimoLogin: row['Ultimo login'],
@@ -710,6 +709,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         ultimoEscaneo: row['Last Scan Time'],
                         fechaInstalacion: row['Install Date'],
                         notas: row['NOTAS'],
+                        ip: row['IP'],
                     };
                     return record;
                 });
@@ -760,14 +760,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   };
     
     const selectedCount = Object.keys(rowSelection).length;
-    const regionalStats = useMemo(() => {
-        const counts = inventario.reduce((acc, item) => {
-          const regional = item.regional || 'Sin Regional';
-          acc[regional] = (acc[regional] || 0) + 1;
-          return acc;
-        }, {} as Record<string, number>);
-        return Object.entries(counts).map(([name, value]) => ({ name, value }));
-    }, [inventario]);
     
     return (
         <div className="h-full flex flex-col space-y-4">
@@ -792,103 +784,97 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     <TabsTrigger value="schedule">Cronograma de Mantenimiento</TabsTrigger>
                 </TabsList>
                 <TabsContent value="inventory" className="flex-grow flex flex-col pt-4">
-                     <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7 2xl:grid-cols-8 gap-2 mb-4">
-                        <StatCard title="Todos los Equipos" value={inventario.length} icon={Package} onClick={() => table.getColumn('regional')?.setFilterValue(undefined)} isSelected={!table.getColumn('regional')?.getFilterValue()}/>
-                        {regionalStats.map(({ name, value }) => (
-                            <StatCard key={name} title={name} value={value} icon={Map} onClick={() => table.getColumn('regional')?.setFilterValue(name)} isSelected={table.getColumn('regional')?.getFilterValue() === name}/>
-                        ))}
-                    </div>
-                    <Card className="flex-grow flex flex-col">
-                         <CardContent className="p-0 flex-grow flex flex-col">
-                            <div className="p-4 border-b">
-                                <div className="flex flex-col md:flex-row gap-2 justify-between">
-                                    <div className="relative flex-grow md:max-w-xs"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-8" /></div>
-                                    <div className="grid grid-cols-2 sm:flex gap-2">
-                                        <DataTableViewOptions table={table} />
+                     <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+                        <div className={cn("transition-all duration-300", selectedItem ? "lg:col-span-3" : "lg:col-span-4")}>
+                            <Card className="flex-grow flex flex-col">
+                                <CardHeader className="p-4 border-b">
+                                    <div className="flex flex-col md:flex-row gap-2 justify-between">
+                                        <div className="relative flex-grow md:max-w-xs"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-8" /></div>
+                                        <div className="grid grid-cols-2 sm:flex gap-2">
+                                            <DataTableViewOptions table={table} />
+                                        </div>
                                     </div>
-                                </div>
-                            </div>
-                            <ScrollArea className="h-full">
-                                <Table>
-                                    <TableHeader className="sticky top-0 bg-background z-10">
-                                        {table.getHeaderGroups().map(headerGroup => (
-                                            <TableRow key={headerGroup.id}>
-                                                {headerGroup.headers.map(header => (
-                                                    <TableHead key={header.id}>
-                                                        {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                                                    </TableHead>
+                                </CardHeader>
+                                <CardContent className="p-0 flex-grow flex flex-col">
+                                    <ScrollArea className="h-full">
+                                        <Table>
+                                            <TableHeader className="sticky top-0 bg-background z-10">
+                                                {table.getHeaderGroups().map(headerGroup => (
+                                                    <TableRow key={headerGroup.id}>
+                                                        {headerGroup.headers.map(header => (
+                                                            <TableHead key={header.id}>
+                                                                {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                                                            </TableHead>
+                                                        ))}
+                                                    </TableRow>
                                                 ))}
-                                            </TableRow>
-                                        ))}
-                                    </TableHeader>
-                                    <TableBody>
-                                        {tableLoading ? (
-                                            Array.from({ length: 10 }).map((_, i) => (
-                                                <TableRow key={i}>
-                                                    <TableCell colSpan={columns.length}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell>
-                                                </TableRow>
-                                            ))
-                                        ) : table.getRowModel().rows.length > 0 ? (
-                                            table.getRowModel().rows.map(row => (
-                                                <TableRow key={row.id} data-state={row.getIsSelected() && "selected"}>
-                                                    {row.getVisibleCells().map(cell => (
-                                                        <TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
-                                                    ))}
-                                                </TableRow>
-                                            ))
-                                        ) : (
-                                            <TableRow>
-                                                <TableCell colSpan={columns.length} className="h-24 text-center">No se encontraron equipos.</TableCell>
-                                            </TableRow>
-                                        )}
-                                    </TableBody>
-                                </Table>
-                            </ScrollArea>
-                        </CardContent>
-                        <CardFooter className="flex items-center justify-between border-t p-2">
-                            <div className="text-xs text-muted-foreground">{table.getFilteredSelectedRowModel().rows.length} de {table.getFilteredRowModel().rows.length} fila(s) seleccionadas.</div>
-                            <div className="flex items-center space-x-2">
-                                <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}>
-                                    <SelectTrigger className="h-8 w-[70px]"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger>
-                                    <SelectContent side="top">
-                                        {[10, 25, 50, 100].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}
-                                    </SelectContent>
-                                </Select>
-                                <p className="text-xs">Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()}</p>
-                                <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>Anterior</Button>
-                                <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>Siguiente</Button>
+                                            </TableHeader>
+                                            <TableBody>
+                                                {tableLoading ? (
+                                                    Array.from({ length: 10 }).map((_, i) => (
+                                                        <TableRow key={i}>
+                                                            <TableCell colSpan={columns.length}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell>
+                                                        </TableRow>
+                                                    ))
+                                                ) : table.getRowModel().rows.length > 0 ? (
+                                                    table.getRowModel().rows.map(row => (
+                                                        <TableRow key={row.id} data-state={row.getIsSelected() && "selected"} onClick={() => handleOpenModal(row.original, 'view')}>
+                                                            {row.getVisibleCells().map(cell => (
+                                                                <TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
+                                                            ))}
+                                                        </TableRow>
+                                                    ))
+                                                ) : (
+                                                    <TableRow>
+                                                        <TableCell colSpan={columns.length} className="h-24 text-center">No se encontraron equipos.</TableCell>
+                                                    </TableRow>
+                                                )}
+                                            </TableBody>
+                                        </Table>
+                                    </ScrollArea>
+                                </CardContent>
+                                <CardFooter className="flex items-center justify-between border-t p-2">
+                                    <div className="text-xs text-muted-foreground">{table.getFilteredSelectedRowModel().rows.length} de {table.getFilteredRowModel().rows.length} fila(s) seleccionadas.</div>
+                                    <div className="flex items-center space-x-2">
+                                        <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}>
+                                            <SelectTrigger className="h-8 w-[70px]"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger>
+                                            <SelectContent side="top">{[10, 25, 50, 100].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent>
+                                        </Select>
+                                        <p className="text-xs">Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()}</p>
+                                        <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>Anterior</Button>
+                                        <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>Siguiente</Button>
+                                    </div>
+                                </CardFooter>
+                            </Card>
+                        </div>
+                        {selectedItem && (
+                            <div className={cn("lg:col-span-1 transition-all duration-300", selectedItem ? "opacity-100" : "opacity-0 hidden")}>
+                                <Card className="relative">
+                                    <Button variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7" onClick={() => setSelectedItem(null)}><X className="h-4 w-4"/></Button>
+                                    <CardContent className="p-4 pt-10">
+                                         <ViewModeDisplay item={selectedItem} onModeChange={(mode) => handleOpenModal(selectedItem, mode)} />
+                                    </CardContent>
+                                </Card>
                             </div>
-                        </CardFooter>
-                    </Card>
+                        )}
+                    </div>
                 </TabsContent>
                 <TabsContent value="schedule">
                     <MaintenanceScheduler />
                 </TabsContent>
             </Tabs>
 
-            <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+            <Dialog open={isModalOpen && modalMode !== 'view'} onOpenChange={setIsModalOpen}>
               <DialogContent className="max-w-4xl">
                   <DialogHeader>
-                      <DialogTitle>{modalMode === 'add' ? 'Nuevo Equipo' : modalMode === 'edit' ? 'Editar Equipo' : 'Detalles del Equipo'}</DialogTitle>
+                      <DialogTitle>{modalMode === 'add' ? 'Nuevo Equipo' : 'Editar Equipo'}</DialogTitle>
                   </DialogHeader>
                   <InventarioForm
-                      initialData={editingItem || undefined}
+                      initialData={selectedItem || undefined}
                       onSuccess={handleFormSuccess}
-                      readOnly={modalMode === 'view'}
+                      readOnly={false}
                       onModeChange={setModalMode}
                   />
-                   {modalMode === 'view' && (
-                        <div className="mt-4">
-                            <h3 className="font-semibold">Historial de Mantenimiento</h3>
-                            {loadingHistory ? <Loader2 className="animate-spin" /> : maintenanceHistory.length > 0 ? (
-                                <ul className="list-disc pl-5 mt-2 text-sm">
-                                    {maintenanceHistory.map(acta => (
-                                        <li key={acta.id}>{format(new Date(acta.fechaCreacion as string), 'dd/MM/yyyy')} - {acta.consecutivo}</li>
-                                    ))}
-                                </ul>
-                            ) : <p className="text-sm text-muted-foreground mt-2">No hay historial de mantenimiento para este equipo.</p>}
-                        </div>
-                    )}
               </DialogContent>
             </Dialog>
 
