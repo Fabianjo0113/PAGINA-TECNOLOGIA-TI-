@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -64,7 +65,7 @@ import {
 import { DataTableColumnHeader } from './data-table-column-header';
 import { DataTableViewOptions } from './data-table-view-options';
 import { equipoMarcas, equipoTipos } from '../lib/schema';
-import BarcodeScanner from "@/components/barcode-scanner";
+import { BarcodeScanner } from "@/components/barcode-scanner";
 import { findInventarioBySerial } from "@/lib/actions";
 import { ScrollArea } from './ui/scroll-area';
 import { DateRange } from 'react-day-picker';
