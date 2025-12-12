@@ -460,42 +460,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         return categoryMatch;
     });
   }, [inventario, categoryFilter]);
-
-  const handleOpenActaForm = (item: InventarioEquipoData & { id: string }) => {
-    setActaInitialData({
-      nombreUsuario: item.usuarioAsignado,
-      cedula: item.cedula,
-      cargo: item.cargo,
-      sede: item.ubicacion,
-      regional: item.regional,
-      equipos: [{
-        tipo: item.tipo || '',
-        marca: item.marca || '',
-        modelo: item.modelo || '',
-        serial: item.serial || '',
-        placa: item.placa || '',
-      }]
-    });
-    setIsActaFormOpen(true);
-  };
-
-  const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
-    setIsSavingActa(true);
-    const result = await saveActa({ ...data, status });
-    setIsSavingActa(false);
-    if (result.id) {
-        toast({
-            title: `Acta ${status === 'Borrador' ? 'Guardada' : 'Finalizada'}`,
-            description: `El acta ${result.consecutivoPlaceholder} ha sido creada.`
-        });
-        setIsActaFormOpen(false);
-        if (status === 'Finalizado') {
-            router.push(`/actas/${result.id}`);
-        }
-    } else {
-        toast({ title: "Error", description: result.error || "No se pudo guardar el acta.", variant: "destructive" });
-    }
-  };
   
   const columns: ColumnDef<InventarioEquipoData & { id: string }>[] = useMemo(() => [
     { id: 'select', header: ({ table }) => <Checkbox checked={table.getIsAllPageRowsSelected()} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} aria-label="Select all" />, cell: ({ row }) => <Checkbox checked={row.getIsSelected()} onCheckedChange={(value) => row.toggleSelected(!!value)} aria-label="Select row" />, enableSorting: false, enableHiding: false },
@@ -516,7 +480,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem asChild><Link href={`/inventario/${row.original.id}/edit`}><Pencil className="mr-2 h-4 w-4"/>Editar</Link></DropdownMenuItem>
-            <DropdownMenuItem onClick={() => handleOpenActaForm(row.original)}><Wrench className="mr-2 h-4 w-4"/> Crear Acta de Mant.</DropdownMenuItem>
+            <DropdownMenuItem asChild><Link href={`/crear-acta?inventarioId=${row.original.id}`}><Wrench className="mr-2 h-4 w-4"/> Crear Acta de Mant.</Link></DropdownMenuItem>
             <DropdownMenuItem onClick={() => setItemToDelete(row.original)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -963,3 +927,5 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         </div>
     );
 }
+
+    
