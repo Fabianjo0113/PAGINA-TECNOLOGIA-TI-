@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -29,7 +30,7 @@ import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import Papa from 'papaparse';
 import { saveAs } from 'file-saver';
-import { InventarioForm } from '@/components/inventario-form';
+import { InventarioForm, ViewModeDisplay } from '@/components/inventario-form';
 import { ActaForm } from '@/components/acta-form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { regions } from '@/lib/regional-data';
@@ -68,13 +69,8 @@ import { findInventarioBySerial } from "@/lib/actions";
 import { ScrollArea } from './ui/scroll-area';
 import { DateRange } from 'react-day-picker';
 import { Label } from './ui/label';
-import { ViewModeDisplay } from '@/components/inventario-form';
 
-const BarcodeScanner = dynamic(
-  () => import('@/components/barcode-scanner'),
-  { ssr: false }
-);
-
+const BarcodeScanner = dynamic(() => import('@/components/barcode-scanner'), { ssr: false });
 
 const statusColors: Record<string, string> = {
   'Activo': 'bg-green-100 text-green-800',
@@ -722,7 +718,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     return record;
                 });
                 
-                const BATCH_SIZE = 100;
+                const BATCH_SIZE = 499;
                 let createdCount = 0;
                 let updatedCount = 0;
 
@@ -797,7 +793,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                             <Card className="flex-grow flex flex-col">
                                 <CardHeader className="p-4 border-b">
                                     <div className="flex flex-col md:flex-row gap-2 justify-between">
-                                        <div className="relative flex-grow md:max-w-xs"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-8" /></div>
+                                        <div className="flex gap-2">
+                                          <div className="relative flex-grow md:max-w-xs"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-8" /></div>
+                                          <Button size="icon" variant="outline" onClick={() => setIsScannerOpen(true)}><Barcode className="h-5 w-5" /></Button>
+                                        </div>
                                         <div className="grid grid-cols-2 sm:flex gap-2">
                                             <DataTableViewOptions table={table} />
                                         </div>
@@ -935,6 +934,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     <Progress value={importProgress} className="w-full" />
                     <p className="text-sm text-muted-foreground text-center">{Math.round(importProgress)}%</p>
                   </div>
+                </DialogContent>
+            </Dialog>
+            <Dialog open={isScannerOpen} onOpenChange={setIsScannerOpen}>
+                <DialogContent>
+                    <DialogHeader><DialogTitle>Escanear Código de Barras</DialogTitle></DialogHeader>
+                    <BarcodeScanner onScan={(code) => console.log('Scanned code:', code)} />
                 </DialogContent>
             </Dialog>
         </div>
