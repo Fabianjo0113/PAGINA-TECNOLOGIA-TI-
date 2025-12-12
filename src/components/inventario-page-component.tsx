@@ -70,10 +70,7 @@ import { ScrollArea } from './ui/scroll-area';
 import { DateRange } from 'react-day-picker';
 import { Label } from './ui/label';
 
-const BarcodeScanner = dynamic(
-  () => import('@/components/barcode-scanner').then(mod => mod.BarcodeScanner),
-  { ssr: false }
-);
+const BarcodeScanner = dynamic(() => import('@/components/barcode-scanner'), { ssr: false });
 
 
 const statusColors: Record<string, string> = {
@@ -430,6 +427,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     area: true,
     ubicacion: false,
   });
+  const [isAddFormVisible, setIsAddFormVisible] = useState(false);
 
   const { toast } = useToast();
   const router = useRouter();
@@ -585,6 +583,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   };
 
   const handleFormSuccess = () => {
+    setIsAddFormVisible(false);
     setIsModalOpen(false);
     refreshProducts();
   };
@@ -779,12 +778,29 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     {selectedCount > 0 && (
                         <Button variant="destructive" size="sm" onClick={() => setItemToDelete({ id: 'multiple' } as any)}><Trash2 className="mr-2 h-4 w-4"/>Eliminar ({selectedCount})</Button>
                     )}
-                    <Button onClick={() => handleOpenModal(null, 'add')} size="sm"><PlusCircle className="mr-2 h-4 w-4" /> Nuevo Equipo</Button>
+                    <Button onClick={() => setIsAddFormVisible(true)} size="sm"><PlusCircle className="mr-2 h-4 w-4" /> Nuevo Equipo</Button>
                     <Button variant="outline" onClick={handleImportClick} size="sm"><FileUp className="mr-2 h-4 w-4" /> Importar</Button>
                     <Button variant="outline" onClick={handleExport} size="sm"><FileDown className="mr-2 h-4 w-4" /> Exportar</Button>
                     <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
                 </div>
             </PageHeader>
+            
+            {isAddFormVisible && (
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between">
+                        <CardTitle>Añadir Nuevo Equipo al Inventario</CardTitle>
+                        <Button variant="ghost" size="icon" onClick={() => setIsAddFormVisible(false)}>
+                            <X className="h-4 w-4" />
+                        </Button>
+                    </CardHeader>
+                    <CardContent>
+                         <InventarioForm
+                            onSuccess={handleFormSuccess}
+                            readOnly={false}
+                        />
+                    </CardContent>
+                </Card>
+            )}
                  
             <Tabs defaultValue="inventory" className="flex-grow flex flex-col">
                 <TabsList>
@@ -949,3 +965,5 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         </div>
     );
 }
+
+    
