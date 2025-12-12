@@ -1,16 +1,21 @@
 
 "use client";
 
-import React, { useState } from 'react';
-import type { InventarioEquipoData } from '@/lib/schema';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import React, { useState, useEffect } from 'react';
+import type { InventarioEquipoData, ActaData } from '@/lib/schema';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, Pencil, User, MapPin, Building, Calendar, ShieldCheck, Info, Settings, MemoryStick } from 'lucide-react';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, Pencil, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye } from 'lucide-react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
+import { findActas } from '@/lib/actions';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
+import Link from 'next/link';
+import { es } from 'date-fns/locale';
 
 interface ViewModeDisplayProps {
     item: Partial<InventarioEquipoData>;
@@ -41,7 +46,21 @@ const InfoRow = ({ label, value, icon: Icon, fullWidth = false, className }: { l
 
 export function ViewModeDisplay({ item, onModeChange }: ViewModeDisplayProps) {
     const DeviceIcon = getIconForDeviceType(item.tipo);
-    const [activeTab, setActiveTab] = useState('general');
+    const [maintenanceHistory, setMaintenanceHistory] = useState<ActaData[]>([]);
+    const [loadingHistory, setLoadingHistory] = useState(false);
+    
+    useEffect(() => {
+        async function fetchHistory() {
+            if (item.serial) {
+                setLoadingHistory(true);
+                const history = await findActas(item.serial);
+                setMaintenanceHistory(history as ActaData[]);
+                setLoadingHistory(false);
+            }
+        }
+        fetchHistory();
+    }, [item.serial]);
+
 
     const formatDate = (date: any) => {
         if (!date) return null;
@@ -76,69 +95,112 @@ export function ViewModeDisplay({ item, onModeChange }: ViewModeDisplayProps) {
             </header>
             <Separator />
 
-             <Card>
-                <CardHeader><CardTitle className="text-base">Información del Equipo</CardTitle></CardHeader>
-                <CardContent className="grid grid-cols-1 md:grid-cols-4 gap-x-6 gap-y-4 text-sm">
-                    <InfoRow label="Serial" value={item.serial} />
-                    <InfoRow label="Placa" value={item.placa} />
-                    <InfoRow label="Marca" value={item.marca} />
-                    <InfoRow label="Modelo" value={item.modelo} />
-                </CardContent>
-            </Card>
+            <Tabs defaultValue="general">
+                <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="general">Información General</TabsTrigger>
+                    <TabsTrigger value="history">Historial y Actividad</TabsTrigger>
+                </TabsList>
+                <TabsContent value="general" className="mt-4 space-y-4">
+                     <Card>
+                        <CardHeader><CardTitle className="text-base">Información del Equipo</CardTitle></CardHeader>
+                        <CardContent className="grid grid-cols-1 md:grid-cols-4 gap-x-6 gap-y-4 text-sm">
+                            <InfoRow label="Serial" value={item.serial} />
+                            <InfoRow label="Placa" value={item.placa} />
+                            <InfoRow label="Marca" value={item.marca} />
+                            <InfoRow label="Modelo" value={item.modelo} />
+                        </CardContent>
+                    </Card>
 
-            <Card>
-                <CardHeader><CardTitle className="text-base">Asignación y Ubicación</CardTitle></CardHeader>
-                <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 text-sm">
-                    <InfoRow label="Usuario Asignado" value={item.usuarioAsignado} icon={User} className="md:col-span-2" />
-                    <InfoRow label="Cédula" value={item.cedula} />
-                    <InfoRow label="Regional" value={item.regional} icon={MapPin}/>
-                    <InfoRow label="Ubicación / Sede" value={item.ubicacion} icon={Building} />
-                    <InfoRow label="Área / Dependencia" value={item.area} />
-                </CardContent>
-            </Card>
+                    <Card>
+                        <CardHeader><CardTitle className="text-base">Asignación y Ubicación</CardTitle></CardHeader>
+                        <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 text-sm">
+                            <InfoRow label="Usuario Asignado" value={item.usuarioAsignado} icon={User} className="md:col-span-2" />
+                            <InfoRow label="Cédula" value={item.cedula} />
+                            <InfoRow label="Regional" value={item.regional} icon={MapPin}/>
+                            <InfoRow label="Ubicación / Sede" value={item.ubicacion} icon={Building} />
+                            <InfoRow label="Área / Dependencia" value={item.area} />
+                        </CardContent>
+                    </Card>
 
-            {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 && (
-                <Card>
-                    <CardHeader><CardTitle className="text-base">Dispositivos Adicionales</CardTitle></CardHeader>
-                    <CardContent className="space-y-4">
-                        {item.dispositivosAdicionales.map((device, index) => {
-                            const DeviceIcon = getIconForDeviceType(device.tipo);
-                            return (
-                                <div key={index} className="p-4 border rounded-lg bg-muted/50">
-                                    <div className="flex items-center gap-3 font-semibold mb-3">
-                                        <DeviceIcon className="h-5 w-5 text-primary" />
-                                        <span className="text-lg">{device.tipo || 'Dispositivo'}</span>
-                                    </div>
-                                    <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-2 text-sm">
-                                        <InfoRow label="Marca" value={device.marca} />
-                                        <InfoRow label="Modelo" value={device.modelo} />
-                                        <InfoRow label="Serial" value={device.serial} />
-                                        <InfoRow label="Placa" value={device.placa} />
-                                    </div>
-                                </div>
-                            )
-                        })}
-                    </CardContent>
-                </Card>
-            )}
+                    {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 && (
+                        <Card>
+                            <CardHeader><CardTitle className="text-base">Dispositivos Adicionales</CardTitle></CardHeader>
+                            <CardContent className="space-y-4">
+                                {item.dispositivosAdicionales.map((device, index) => {
+                                    const DeviceIcon = getIconForDeviceType(device.tipo);
+                                    return (
+                                        <div key={index} className="p-4 border rounded-lg bg-muted/50">
+                                            <div className="flex items-center gap-3 font-semibold mb-3">
+                                                <DeviceIcon className="h-5 w-5 text-primary" />
+                                                <span className="text-lg">{device.tipo || 'Dispositivo'}</span>
+                                            </div>
+                                            <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-2 text-sm">
+                                                <InfoRow label="Marca" value={device.marca} />
+                                                <InfoRow label="Modelo" value={device.modelo} />
+                                                <InfoRow label="Serial" value={device.serial} />
+                                                <InfoRow label="Placa" value={device.placa} />
+                                            </div>
+                                        </div>
+                                    )
+                                })}
+                            </CardContent>
+                        </Card>
+                    )}
 
-            <Card>
-                <CardHeader><CardTitle className="text-base">Especificaciones y Fechas</CardTitle></CardHeader>
-                <CardContent className="space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-4 text-sm">
-                        <InfoRow label="Sistema Operativo" value={item.sistemaOperativo} />
-                        <InfoRow label="Procesador" value={item.processorType} icon={Cpu}/>
-                        <InfoRow label="Memoria RAM" value={item.memoria} icon={MemoryStick} />
-                        <InfoRow label="Dirección IP" value={item.ip} />
-                        <InfoRow label="Fecha de Compra" value={formatDate(item.fechaCompra)} icon={Calendar}/>
-                        <InfoRow label="Vencimiento Garantía" value={formatDate(item.fechaGarantia)} icon={ShieldCheck}/>
-                    </div>
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-6 gap-y-4 text-sm">
-                        <InfoRow label="Observaciones" value={item.observaciones} icon={Info} className="lg:col-span-1"/>
-                        <InfoRow label="Notas Internas" value={item.notas} className="lg:col-span-1"/>
-                    </div>
-                </CardContent>
-            </Card>
+                    <Card>
+                        <CardHeader><CardTitle className="text-base">Especificaciones y Fechas</CardTitle></CardHeader>
+                        <CardContent className="space-y-6">
+                            <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-4 text-sm">
+                                <InfoRow label="Sistema Operativo" value={item.sistemaOperativo} />
+                                <InfoRow label="Procesador" value={item.processorType} icon={Cpu}/>
+                                <InfoRow label="Memoria RAM" value={item.memoria} icon={MemoryStick} />
+                                <InfoRow label="Dirección IP" value={item.ip} />
+                                <InfoRow label="Fecha de Compra" value={formatDate(item.fechaCompra)} icon={Calendar}/>
+                                <InfoRow label="Vencimiento Garantía" value={formatDate(item.fechaGarantia)} icon={ShieldCheck}/>
+                            </div>
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-6 gap-y-4 text-sm">
+                                <InfoRow label="Observaciones" value={item.observaciones} icon={Info} className="lg:col-span-1"/>
+                                <InfoRow label="Notas Internas" value={item.notas} className="lg:col-span-1"/>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+                <TabsContent value="history">
+                     <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 text-base"><History/> Historial de Mantenimientos</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            {loadingHistory ? (
+                                <p>Cargando historial...</p>
+                            ) : maintenanceHistory.length > 0 ? (
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Acta</TableHead>
+                                            <TableHead>Fecha</TableHead>
+                                            <TableHead>Técnico</TableHead>
+                                            <TableHead>Acción</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {maintenanceHistory.map(acta => (
+                                            <TableRow key={acta.id}>
+                                                <TableCell>{acta.consecutivo}</TableCell>
+                                                <TableCell>{acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento), 'dd/MM/yyyy', { locale: es }) : 'N/A'}</TableCell>
+                                                <TableCell>{acta.firmaEntregaNombre}</TableCell>
+                                                <TableCell><Button variant="outline" size="sm" asChild><Link href={`/actas/${acta.id}`}><Eye className="h-4 w-4"/></Link></Button></TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            ) : (
+                                <p className="text-sm text-muted-foreground">No se ha encontrado historial de mantenimiento para este equipo.</p>
+                            )}
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+            </Tabs>
         </div>
     )
 }

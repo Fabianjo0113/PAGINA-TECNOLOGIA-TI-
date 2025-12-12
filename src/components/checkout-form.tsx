@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useForm } from 'react-hook-form';
@@ -36,6 +37,7 @@ export function CheckoutForm() {
         department: '',
         zipCode: '',
         phone: '',
+        mainEquipmentSerial: '',
       },
       items: [],
       totalPrice: 0,
@@ -132,6 +134,9 @@ export function CheckoutForm() {
                         <FormItem><FormLabel>Teléfono</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                     )} />
                 </div>
+                 <FormField control={form.control} name="shippingAddress.mainEquipmentSerial" render={({ field }) => (
+                    <FormItem><FormLabel>Serial Equipo Principal (Opcional)</FormLabel><FormControl><Input placeholder="Para asociar el repuesto a un equipo" {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
             </CardContent>
         </Card>
         

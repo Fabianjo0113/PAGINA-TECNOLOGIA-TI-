@@ -416,5 +416,3 @@ export async function deleteAllActas(): Promise<{ success: boolean; deletedCount
     return { success: false, error: "Failed to delete all maintenance acts." };
   }
 }
-
-    

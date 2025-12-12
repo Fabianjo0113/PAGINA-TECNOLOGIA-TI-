@@ -344,6 +344,7 @@ export const ShippingAddressSchema = z.object({
   department: z.string().min(1, "El departamento es requerido."),
   zipCode: z.string().optional().default(''),
   phone: z.string().min(1, "El teléfono es requerido."),
+  mainEquipmentSerial: z.string().optional(),
 });
 export type ShippingAddress = z.infer<typeof ShippingAddressSchema>;
 
@@ -436,7 +437,7 @@ export const SatisfaccionMantenimientoSchema = z.object({
     calidad: z.coerce.number().min(1, { message: 'Por favor, seleccione una calificación.' }).max(5),
     comentarios: z.string().optional().default(''),
 });
-export type SatisfaccionMantenimientoData = z.infer<typeof SatisfaccionMantenimientoData>;
+export type SatisfaccionMantenimientoData = z.infer<typeof SatisfaccionMantenimientoSchema>;
 
 export const MantenimientoProgramadoSchema = z.object({
   id: z.string().optional().default(''),
