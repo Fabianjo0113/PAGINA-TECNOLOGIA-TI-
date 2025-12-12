@@ -50,31 +50,32 @@ function CreateActaPageContent() {
               router.push('/actas/historial');
           }
       } else if (inventarioIdParam) {
-        const actaSource = await getActa(inventarioIdParam);
+        const equipoSource = await findInventarioById(inventarioIdParam);
         
-        if (actaSource) {
+        if (equipoSource) {
             toast({
-                title: "Creando a partir de Acta Anterior",
-                description: `Cargando datos del acta ${actaSource.consecutivo}.`,
+                title: "Creando a partir de Inventario",
+                description: `Cargando datos del equipo ${equipoSource.nombreEquipo}.`,
             });
             
             dataForForm = {
                 ...dataForForm,
-                nombreUsuario: actaSource.nombreUsuario,
-                cedula: actaSource.cedula,
-                semestre: actaSource.semestre,
-                cargo: actaSource.cargo,
-                nivel: actaSource.nivel,
-                sede: actaSource.sede,
-                piso: actaSource.piso,
-                tel: actaSource.tel,
-                equipos: actaSource.equipos,
-                componentes: actaSource.componentes,
+                nombreUsuario: equipoSource.usuarioAsignado,
+                cedula: equipoSource.cedula,
+                cargo: equipoSource.cargo,
+                sede: equipoSource.ubicacion,
+                equipos: [{
+                    tipo: equipoSource.tipo || '',
+                    marca: equipoSource.marca || '',
+                    modelo: equipoSource.modelo || '',
+                    serial: equipoSource.serial || '',
+                    placa: equipoSource.placa || '',
+                }, ...equipoSource.dispositivosAdicionales || []],
             };
         } else {
              toast({
-                title: "Acta no encontrada",
-                description: "No se encontró el acta de origen. Cargando formulario vacío.",
+                title: "Equipo no encontrado",
+                description: "No se encontró el equipo en el inventario. Cargando formulario vacío.",
                 variant: "default"
             });
         }
@@ -164,5 +165,3 @@ export default function CreateActaPage() {
     </Suspense>
   );
 }
-
-    
