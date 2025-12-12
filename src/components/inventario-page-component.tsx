@@ -70,7 +70,11 @@ import { ScrollArea } from './ui/scroll-area';
 import { DateRange } from 'react-day-picker';
 import { Label } from './ui/label';
 
-const BarcodeScanner = dynamic(() => import('@/components/barcode-scanner'), { ssr: false });
+const BarcodeScanner = dynamic(
+  () => import('@/components/barcode-scanner').then(mod => mod.BarcodeScanner),
+  { ssr: false }
+);
+
 
 const statusColors: Record<string, string> = {
   'Activo': 'bg-green-100 text-green-800',
