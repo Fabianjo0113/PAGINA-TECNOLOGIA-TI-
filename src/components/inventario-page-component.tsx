@@ -30,7 +30,7 @@ import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import Papa from 'papaparse';
 import { saveAs } from 'file-saver';
-import { InventarioForm, ViewModeDisplay } from '@/components/inventario-form';
+import { InventarioForm } from '@/components/inventario-form';
 import { ActaForm } from '@/components/acta-form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { regions } from '@/lib/regional-data';
@@ -69,9 +69,11 @@ import { findInventarioBySerial } from "@/lib/actions";
 import { ScrollArea } from './ui/scroll-area';
 import { DateRange } from 'react-day-picker';
 import { Label } from './ui/label';
+import { ViewModeDisplay } from '@/components/inventario-form';
+
 
 const BarcodeScanner = dynamic(
-  () => import('@/components/barcode-scanner').then(mod => mod.BarcodeScanner),
+  () => import('@/components/barcode-scanner'),
   { ssr: false }
 );
 
@@ -136,7 +138,7 @@ const MaintenanceScheduler = () => {
     const [currentDate, setCurrentDate] = useState(new Date());
     const [selectedDate, setSelectedDate] = useState<Date>(new Date());
     
-    const [holidays, setHolidays] = useState<{ date: Date, name: string }[]>([]);
+    const [holidays, setHolidays] = useState<{ date: Date; name: string }[]>([]);
 
     useEffect(() => {
         setHolidays(getColombianHolidays(currentDate.getFullYear()));
