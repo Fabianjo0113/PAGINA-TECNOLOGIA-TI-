@@ -612,11 +612,62 @@ const Step2 = ({ form, readOnly }: { form: any, readOnly: boolean }) => {
 };
 
 const Step3 = ({ form, readOnly }: { form: any, readOnly: boolean }) => {
-    const { control } = form;
+    const { control, watch, setValue } = form;
     const { fields, append, remove } = useFieldArray({
       control,
       name: "dispositivosAdicionales",
     });
+
+    const { toast } = useToast();
+    const [modelsByBrand, setModelsByBrand] = useState<ModelsByBrandByType>({});
+    const [tiposDeEquipo, setTiposDeEquipo] = useState<string[]>([]);
+
+    useEffect(() => {
+        async function fetchModelsAndTypes() {
+            if (readOnly) return;
+            try {
+                const equipos = await fetchInventarioEquipos();
+                const groupedModels: ModelsByBrandByType = {};
+                const typesSet = new Set<string>();
+
+                equipos.forEach(equipo => {
+                    const processDevice = (tipo?: string, marca?: string, modelo?: string) => {
+                        if (!tipo || !marca || !modelo) return;
+
+                        const tipoKey = tipo.trim().toUpperCase();
+                        const marcaKey = marca.trim().toUpperCase();
+                        const modeloValue = modelo.trim().toUpperCase();
+
+                        typesSet.add(tipoKey);
+
+                        if (!groupedModels[tipoKey]) groupedModels[tipoKey] = {};
+                        if (!groupedModels[tipoKey][marcaKey]) groupedModels[tipoKey][marcaKey] = [];
+                        
+                        if (!groupedModels[tipoKey][marcaKey].includes(modeloValue)) {
+                            groupedModels[tipoKey][marcaKey].push(modeloValue);
+                        }
+                    };
+
+                    processDevice(equipo.tipo, equipo.marca, equipo.modelo);
+                    (equipo.dispositivosAdicionales || []).forEach(d => processDevice(d.tipo, d.marca, d.modelo));
+                });
+                
+                 for (const tipo in groupedModels) {
+                    for (const marca in groupedModels[tipo]) {
+                        groupedModels[tipo][marca].sort();
+                    }
+                }
+
+                setModelsByBrand(groupedModels);
+                setTiposDeEquipo(Array.from(typesSet).sort());
+
+            } catch (error) {
+                console.error("Failed to fetch inventory data for catalog:", error);
+                toast({ title: "Error", description: "No se pudieron cargar los datos del catálogo de inventario.", variant: "destructive" });
+            }
+        }
+        fetchModelsAndTypes();
+    }, [readOnly, toast]);
 
     return (
         <div className="space-y-4">
@@ -637,16 +688,22 @@ const Step3 = ({ form, readOnly }: { form: any, readOnly: boolean }) => {
             <Card>
                 <CardHeader><CardTitle>Dispositivos Adicionales</CardTitle></CardHeader>
                 <CardContent className="space-y-3">
-                    {fields.map((field, index) => (
-                        <div key={field.id} className="grid grid-cols-2 lg:grid-cols-12 gap-2 items-center border p-2 rounded-md">
-                            <FormField control={control} name={`dispositivosAdicionales.${index}.tipo`} render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel className="text-xs sr-only">Tipo</FormLabel><FormControl><Select onValueChange={field.onChange} value={field.value}><SelectTrigger><SelectValue placeholder="Tipo..." /></SelectTrigger><SelectContent>{equipoTipos.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent></Select></FormControl></FormItem> )}/>
-                            <FormField control={control} name={`dispositivosAdicionales.${index}.marca`} render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel className="text-xs sr-only">Marca</FormLabel><FormControl><Input placeholder="Marca" {...field} /></FormControl></FormItem> )}/>
-                            <FormField control={control} name={`dispositivosAdicionales.${index}.modelo`} render={({ field }) => ( <FormItem className="lg:col-span-3"><FormLabel className="text-xs sr-only">Modelo</FormLabel><FormControl><Input placeholder="Modelo" {...field} /></FormControl></FormItem> )}/>
-                            <FormField control={control} name={`dispositivosAdicionales.${index}.serial`} render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel className="text-xs sr-only">Serial</FormLabel><FormControl><Input placeholder="Serial" {...field} /></FormControl></FormItem> )}/>
-                            <FormField control={control} name={`dispositivosAdicionales.${index}.placa`} render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel className="text-xs sr-only">Placa</FormLabel><FormControl><Input placeholder="Placa" {...field} /></FormControl></FormItem> )}/>
-                            <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => remove(index)}><Trash2 className="h-4 w-4"/></Button>
-                        </div>
-                    ))}
+                    {fields.map((field, index) => {
+                        const tipoEquipoAdicional = watch(`dispositivosAdicionales.${index}.tipo`)?.toUpperCase() || '';
+                        const marcaEquipoAdicional = watch(`dispositivosAdicionales.${index}.marca`)?.toUpperCase() || '';
+                        const availableBrandsAdicional = tipoEquipoAdicional ? Object.keys(modelsByBrand[tipoEquipoAdicional] || {}) : [];
+                        const availableModelsAdicional = tipoEquipoAdicional && marcaEquipoAdicional ? modelsByBrand[tipoEquipoAdicional]?.[marcaEquipoAdicional] || [] : [];
+                        return (
+                            <div key={field.id} className="grid grid-cols-2 lg:grid-cols-12 gap-2 items-center border p-2 rounded-md">
+                                <FormField control={control} name={`dispositivosAdicionales.${index}.tipo`} render={({ field: tipoField }) => ( <FormItem className="lg:col-span-2"><FormLabel className="text-xs sr-only">Tipo</FormLabel><FormControl><Select onValueChange={(value) => { tipoField.onChange(value); setValue(`dispositivosAdicionales.${index}.marca`, ''); setValue(`dispositivosAdicionales.${index}.modelo`, ''); }} value={tipoField.value}><SelectTrigger className="h-9"><SelectValue placeholder="Tipo..." /></SelectTrigger><SelectContent>{tiposDeEquipo.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent></Select></FormControl></FormItem> )}/>
+                                <FormField control={control} name={`dispositivosAdicionales.${index}.marca`} render={({ field: marcaField }) => ( <FormItem className="lg:col-span-2"><FormLabel className="text-xs sr-only">Marca</FormLabel><FormControl><Select onValueChange={(value) => { marcaField.onChange(value); setValue(`dispositivosAdicionales.${index}.modelo`, ''); }} value={marcaField.value} disabled={!tipoEquipoAdicional}><SelectTrigger className="h-9"><SelectValue placeholder="Marca..." /></SelectTrigger><SelectContent>{availableBrandsAdicional.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select></FormControl></FormItem> )}/>
+                                <FormField control={control} name={`dispositivosAdicionales.${index}.modelo`} render={({ field: modeloField }) => ( <FormItem className="lg:col-span-3"><FormLabel className="text-xs sr-only">Modelo</FormLabel><FormControl><Select onValueChange={modeloField.onChange} value={modeloField.value} disabled={!marcaEquipoAdicional}><SelectTrigger className="h-9"><SelectValue placeholder="Modelo..." /></SelectTrigger><SelectContent>{availableModelsAdicional.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select></FormControl></FormItem> )}/>
+                                <FormField control={control} name={`dispositivosAdicionales.${index}.serial`} render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel className="text-xs sr-only">Serial</FormLabel><FormControl><Input placeholder="Serial" {...field} className="h-9"/></FormControl></FormItem> )}/>
+                                <FormField control={control} name={`dispositivosAdicionales.${index}.placa`} render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel className="text-xs sr-only">Placa</FormLabel><FormControl><Input placeholder="Placa" {...field} className="h-9"/></FormControl></FormItem> )}/>
+                                <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => remove(index)}><Trash2 className="h-4 w-4"/></Button>
+                            </div>
+                        );
+                    })}
                     {!readOnly && ( <Button type="button" variant="outline" size="sm" onClick={() => append({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })}><PlusCircle className="mr-2 h-4 w-4"/>Agregar Dispositivo</Button> )}
                 </CardContent>
             </Card>
@@ -726,26 +783,26 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false, onMod
                     <div className="grid grid-cols-1 md:grid-cols-4">
                         <aside className="md:col-span-1 border-r p-4">
                             <nav className="flex flex-col gap-2">
-                                {navItems.map((item, index) => (
-                                    <Button
-                                        key={item.id}
-                                        type="button"
-                                        variant={step === index ? 'secondary' : 'ghost'}
-                                        className="justify-start"
-                                        onClick={async () => {
-                                            if (index > step) {
-                                                const fieldsToValidate = stepsFields.slice(0, index).flat();
-                                                const isValid = await form.trigger(fieldsToValidate as any);
-                                                if (isValid) setStep(index);
-                                            } else {
-                                                setStep(index);
-                                            }
-                                        }}
-                                    >
-                                        <item.icon className="mr-2 h-4 w-4" />
-                                        {item.label}
-                                    </Button>
-                                ))}
+                               {navItems.map((item, index) => (
+                                   <Button
+                                       key={item.id}
+                                       type="button"
+                                       variant={step === index ? 'secondary' : 'ghost'}
+                                       className="justify-start"
+                                       onClick={async () => {
+                                           if (index > step) {
+                                               const fieldsToValidate = stepsFields.slice(0, index).flat();
+                                               const isValid = await form.trigger(fieldsToValidate as any);
+                                               if (isValid) setStep(index);
+                                           } else {
+                                               setStep(index);
+                                           }
+                                       }}
+                                   >
+                                       <item.icon className="mr-2 h-4 w-4" />
+                                       {item.label}
+                                   </Button>
+                               ))}
                             </nav>
                         </aside>
                         <main className="md:col-span-3 p-6">
@@ -767,3 +824,5 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false, onMod
         </FormProvider>
     );
 }
+
+    
