@@ -72,8 +72,8 @@ import { DateRange } from 'react-day-picker';
 import { Label } from './ui/label';
 
 const BarcodeScanner = dynamic(
-  () => import('@/components/barcode-scanner').then(mod => mod.BarcodeScanner),
-  { ssr: false }
+    () => import('@/components/barcode-scanner').then(mod => mod.BarcodeScanner),
+    { ssr: false }
 );
 
 
@@ -515,7 +515,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         <DropdownMenu>
           <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => handleOpenModal(row.original, 'edit')}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
+            <DropdownMenuItem asChild><Link href={`/inventario/${row.original.id}/edit`}><Pencil className="mr-2 h-4 w-4"/>Editar</Link></DropdownMenuItem>
             <DropdownMenuItem onClick={() => handleOpenActaForm(row.original)}><Wrench className="mr-2 h-4 w-4"/> Crear Acta de Mant.</DropdownMenuItem>
             <DropdownMenuItem onClick={() => setItemToDelete(row.original)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
           </DropdownMenuContent>
@@ -780,7 +780,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     {selectedCount > 0 && (
                         <Button variant="destructive" size="sm" onClick={() => setItemToDelete({ id: 'multiple' } as any)}><Trash2 className="mr-2 h-4 w-4"/>Eliminar ({selectedCount})</Button>
                     )}
-                    <Button onClick={() => { setIsAddFormVisible(true); setSelectedItem(null); }} size="sm"><PlusCircle className="mr-2 h-4 w-4" /> Nuevo Equipo</Button>
+                    <Button onClick={() => setIsAddFormVisible(true)} size="sm"><PlusCircle className="mr-2 h-4 w-4" /> Nuevo Equipo</Button>
                     <Button variant="outline" onClick={handleImportClick} size="sm"><FileUp className="mr-2 h-4 w-4" /> Importar</Button>
                     <Button variant="outline" onClick={handleExport} size="sm"><FileDown className="mr-2 h-4 w-4" /> Exportar</Button>
                     <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
@@ -804,7 +804,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 </Card>
             )}
 
-            <div className="flex-grow grid grid-cols-1 lg:grid-cols-3 gap-6 overflow-hidden">
+            <div className={cn("grid-cols-1 gap-6", selectedItem ? "lg:grid lg:grid-cols-3" : "grid")}>
                 <div className={cn("flex-grow flex flex-col transition-all duration-300", selectedItem ? "lg:col-span-2" : "lg:col-span-3")}>
                     <Tabs defaultValue="inventory" className="flex-grow flex flex-col">
                         <TabsList>
@@ -894,8 +894,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                 <ViewModeDisplay 
                                     item={selectedItem} 
                                     onModeChange={(mode) => {
-                                        setModalMode(mode);
-                                        // The form will now be handled inside the right panel
+                                        router.push(`/inventario/${selectedItem.id}/edit`);
                                     }} 
                                 />
                             </CardContent>
