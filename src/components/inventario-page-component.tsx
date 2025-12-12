@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -70,7 +69,6 @@ import { ScrollArea } from './ui/scroll-area';
 import { DateRange } from 'react-day-picker';
 import { Label } from './ui/label';
 import { ViewModeDisplay } from '@/components/inventario-form';
-
 
 const BarcodeScanner = dynamic(
   () => import('@/components/barcode-scanner'),
