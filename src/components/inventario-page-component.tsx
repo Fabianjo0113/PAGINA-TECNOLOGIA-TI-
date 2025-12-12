@@ -1,8 +1,8 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { deleteInventarioEquipo, importInventarioEquipos, getMantenimientosProgramados, updateMantenimientoProgramado, saveMantenimientosBatch, deleteMultipleInventarioEquipos, findActas, getInventarioEquipos, saveActa } from '@/lib/actions';
 import type { InventarioEquipoData, MantenimientoProgramadoData, DispositivoAdicionalData, ActaData } from '@/lib/schema';
@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, Map, CalendarPlus, ChevronLeft, ChevronDown, X } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, Map, CalendarPlus, ChevronLeft, ChevronDown, X, Barcode } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
 import { format, eachDayOfInterval, isSameDay, getDay, startOfMonth, endOfMonth, addDays, startOfWeek, endOfWeek, addMonths, subMonths, isSameMonth, differenceInMonths, startOfToday } from 'date-fns';
@@ -65,11 +65,16 @@ import {
 import { DataTableColumnHeader } from './data-table-column-header';
 import { DataTableViewOptions } from './data-table-view-options';
 import { equipoMarcas, equipoTipos } from '../lib/schema';
-import { BarcodeScanner } from "@/components/barcode-scanner";
 import { findInventarioBySerial } from "@/lib/actions";
 import { ScrollArea } from './ui/scroll-area';
 import { DateRange } from 'react-day-picker';
 import { Label } from './ui/label';
+
+const BarcodeScanner = dynamic(
+  () => import('@/components/barcode-scanner').then(mod => mod.BarcodeScanner),
+  { ssr: false }
+);
+
 
 const statusColors: Record<string, string> = {
   'Activo': 'bg-green-100 text-green-800',
@@ -432,6 +437,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const [isActaFormOpen, setIsActaFormOpen] = useState(false);
   const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
   const [isSavingActa, setIsSavingActa] = useState(false);
+  const [isScannerOpen, setIsScannerOpen] = useState(false);
+
 
   useEffect(() => {
     if (inventario) {

@@ -43,7 +43,7 @@
     "@hookform/resolvers": "^3.9.0",
     "tailwind-merge": "^2.4.0",
     "zod": "^3.23.8",
-    "firebase": "latest",
+    "firebase": "^10.12.4",
     "jspdf": "^2.5.1",
     "jspdf-autotable": "^3.8.2",
     "file-saver": "^2.0.5",

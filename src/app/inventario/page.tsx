@@ -3,15 +3,16 @@
 import React from 'react';
 import dynamic from 'next/dynamic';
 import { Skeleton } from '@/components/ui/skeleton';
+import { InventarioPageComponent } from '@/components/inventario-page-component';
 
 // Dynamically import the component that uses client-side hooks/state
-const InventarioPageComponent = dynamic(
-  () => import('@/components/inventario-page-component').then(mod => mod.InventarioPageComponent),
-  { 
-    ssr: false,
-    loading: () => <InventarioPageLoadingSkeleton />
-  }
-);
+// const InventarioPageComponent = dynamic(
+//   () => import('@/components/inventario-page-component').then(mod => mod.InventarioPageComponent),
+//   { 
+//     ssr: false,
+//     loading: () => <InventarioPageLoadingSkeleton />
+//   }
+// );
 
 function InventarioPageLoadingSkeleton() {
     return (
