@@ -52,93 +52,6 @@ export function ViewModeDisplay({ item, onModeChange }: ViewModeDisplayProps) {
         }
     };
     
-    const renderContent = () => {
-        switch(activeTab) {
-            case 'general':
-                return (
-                    <Card>
-                        <CardHeader><CardTitle className="text-base">Información del Equipo</CardTitle></CardHeader>
-                        <CardContent className="grid grid-cols-1 md:grid-cols-4 gap-x-6 gap-y-4 text-sm">
-                            <InfoRow label="Serial" value={item.serial} />
-                            <InfoRow label="Placa" value={item.placa} />
-                            <InfoRow label="Marca" value={item.marca} />
-                            <InfoRow label="Modelo" value={item.modelo} />
-                        </CardContent>
-                    </Card>
-                );
-            case 'asignacion':
-                return (
-                    <Card>
-                        <CardHeader><CardTitle className="text-base">Asignación y Ubicación</CardTitle></CardHeader>
-                        <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 text-sm">
-                            <InfoRow label="Usuario Asignado" value={item.usuarioAsignado} icon={User} className="md:col-span-2" />
-                            <InfoRow label="Cédula" value={item.cedula} />
-                            <InfoRow label="Regional" value={item.regional} icon={MapPin}/>
-                            <InfoRow label="Ubicación / Sede" value={item.ubicacion} icon={Building} />
-                            <InfoRow label="Área / Dependencia" value={item.area} />
-                        </CardContent>
-                    </Card>
-                );
-            case 'dispositivos':
-                 if (!item.dispositivosAdicionales || item.dispositivosAdicionales.length === 0) {
-                    return <Card><CardHeader><CardTitle>Dispositivos Adicionales</CardTitle></CardHeader><CardContent><p className="text-muted-foreground text-sm">Este equipo no tiene dispositivos adicionales registrados.</p></CardContent></Card>
-                 }
-                return (
-                    <Card>
-                        <CardHeader><CardTitle className="text-base">Dispositivos Adicionales</CardTitle></CardHeader>
-                        <CardContent className="space-y-4">
-                            {item.dispositivosAdicionales.map((device, index) => {
-                                const DeviceIcon = getIconForDeviceType(device.tipo);
-                                return (
-                                    <div key={index} className="p-4 border rounded-lg bg-muted/50">
-                                        <div className="flex items-center gap-3 font-semibold mb-3">
-                                            <DeviceIcon className="h-5 w-5 text-primary" />
-                                            <span className="text-lg">{device.tipo || 'Dispositivo'}</span>
-                                        </div>
-                                        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-2 text-sm">
-                                            <InfoRow label="Marca" value={device.marca} />
-                                            <InfoRow label="Modelo" value={device.modelo} />
-                                            <InfoRow label="Serial" value={device.serial} />
-                                            <InfoRow label="Placa" value={device.placa} />
-                                        </div>
-                                    </div>
-                                )
-                            })}
-                        </CardContent>
-                    </Card>
-                );
-            case 'especificaciones':
-                 return (
-                    <Card>
-                        <CardHeader><CardTitle className="text-base">Especificaciones y Fechas</CardTitle></CardHeader>
-                        <CardContent className="space-y-6">
-                            <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-4 text-sm">
-                                <InfoRow label="Sistema Operativo" value={item.sistemaOperativo} />
-                                <InfoRow label="Procesador" value={item.processorType} icon={Cpu}/>
-                                <InfoRow label="Memoria RAM" value={item.memoria} icon={MemoryStick} />
-                                <InfoRow label="Dirección IP" value={item.ip} />
-                                <InfoRow label="Fecha de Compra" value={formatDate(item.fechaCompra)} icon={Calendar}/>
-                                <InfoRow label="Vencimiento Garantía" value={formatDate(item.fechaGarantia)} icon={ShieldCheck}/>
-                            </div>
-                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-6 gap-y-4 text-sm">
-                                <InfoRow label="Observaciones" value={item.observaciones} icon={Info} className="lg:col-span-1"/>
-                                <InfoRow label="Notas Internas" value={item.notas} className="lg:col-span-1"/>
-                            </div>
-                        </CardContent>
-                    </Card>
-                 );
-            default:
-                return null;
-        }
-    }
-    
-    const navItems = [
-        { id: 'general', label: 'Info. General', icon: Package },
-        { id: 'asignacion', label: 'Asignación', icon: User },
-        { id: 'dispositivos', label: 'Dispositivos', icon: Cpu },
-        { id: 'especificaciones', label: 'Especificaciones', icon: Settings }
-    ];
-
     return (
         <div className="space-y-4">
             <header className="flex items-start gap-4">
@@ -162,26 +75,70 @@ export function ViewModeDisplay({ item, onModeChange }: ViewModeDisplayProps) {
                 )}
             </header>
             <Separator />
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-                <aside className="md:col-span-1">
-                     <nav className="flex flex-col gap-2">
-                        {navItems.map(navItem => (
-                            <Button
-                                key={navItem.id}
-                                variant={activeTab === navItem.id ? 'secondary' : 'ghost'}
-                                className="justify-start gap-2"
-                                onClick={() => setActiveTab(navItem.id)}
-                            >
-                                <navItem.icon className="h-4 w-4" />
-                                {navItem.label}
-                            </Button>
-                        ))}
-                    </nav>
-                </aside>
-                <main className="md:col-span-3">
-                    {renderContent()}
-                </main>
-            </div>
+
+             <Card>
+                <CardHeader><CardTitle className="text-base">Información del Equipo</CardTitle></CardHeader>
+                <CardContent className="grid grid-cols-1 md:grid-cols-4 gap-x-6 gap-y-4 text-sm">
+                    <InfoRow label="Serial" value={item.serial} />
+                    <InfoRow label="Placa" value={item.placa} />
+                    <InfoRow label="Marca" value={item.marca} />
+                    <InfoRow label="Modelo" value={item.modelo} />
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader><CardTitle className="text-base">Asignación y Ubicación</CardTitle></CardHeader>
+                <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 text-sm">
+                    <InfoRow label="Usuario Asignado" value={item.usuarioAsignado} icon={User} className="md:col-span-2" />
+                    <InfoRow label="Cédula" value={item.cedula} />
+                    <InfoRow label="Regional" value={item.regional} icon={MapPin}/>
+                    <InfoRow label="Ubicación / Sede" value={item.ubicacion} icon={Building} />
+                    <InfoRow label="Área / Dependencia" value={item.area} />
+                </CardContent>
+            </Card>
+
+            {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 && (
+                <Card>
+                    <CardHeader><CardTitle className="text-base">Dispositivos Adicionales</CardTitle></CardHeader>
+                    <CardContent className="space-y-4">
+                        {item.dispositivosAdicionales.map((device, index) => {
+                            const DeviceIcon = getIconForDeviceType(device.tipo);
+                            return (
+                                <div key={index} className="p-4 border rounded-lg bg-muted/50">
+                                    <div className="flex items-center gap-3 font-semibold mb-3">
+                                        <DeviceIcon className="h-5 w-5 text-primary" />
+                                        <span className="text-lg">{device.tipo || 'Dispositivo'}</span>
+                                    </div>
+                                    <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-2 text-sm">
+                                        <InfoRow label="Marca" value={device.marca} />
+                                        <InfoRow label="Modelo" value={device.modelo} />
+                                        <InfoRow label="Serial" value={device.serial} />
+                                        <InfoRow label="Placa" value={device.placa} />
+                                    </div>
+                                </div>
+                            )
+                        })}
+                    </CardContent>
+                </Card>
+            )}
+
+            <Card>
+                <CardHeader><CardTitle className="text-base">Especificaciones y Fechas</CardTitle></CardHeader>
+                <CardContent className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-4 text-sm">
+                        <InfoRow label="Sistema Operativo" value={item.sistemaOperativo} />
+                        <InfoRow label="Procesador" value={item.processorType} icon={Cpu}/>
+                        <InfoRow label="Memoria RAM" value={item.memoria} icon={MemoryStick} />
+                        <InfoRow label="Dirección IP" value={item.ip} />
+                        <InfoRow label="Fecha de Compra" value={formatDate(item.fechaCompra)} icon={Calendar}/>
+                        <InfoRow label="Vencimiento Garantía" value={formatDate(item.fechaGarantia)} icon={ShieldCheck}/>
+                    </div>
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-6 gap-y-4 text-sm">
+                        <InfoRow label="Observaciones" value={item.observaciones} icon={Info} className="lg:col-span-1"/>
+                        <InfoRow label="Notas Internas" value={item.notas} className="lg:col-span-1"/>
+                    </div>
+                </CardContent>
+            </Card>
         </div>
     )
 }
