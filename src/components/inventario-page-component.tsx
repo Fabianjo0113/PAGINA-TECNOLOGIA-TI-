@@ -460,6 +460,18 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         return categoryMatch;
     });
   }, [inventario, categoryFilter]);
+
+  const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
+    setIsSavingActa(true);
+    const result = await saveActa({ ...data, status });
+    setIsSavingActa(false);
+    if (result.id) {
+        toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}.`, description: `El acta ${result.consecutivoPlaceholder} ha sido creada.`});
+        setIsActaFormOpen(false);
+    } else {
+        toast({ title: "Error", description: result.error || "No se pudo guardar el acta.", variant: "destructive" });
+    }
+  };
   
   const columns: ColumnDef<InventarioEquipoData & { id: string }>[] = useMemo(() => [
     { id: 'select', header: ({ table }) => <Checkbox checked={table.getIsAllPageRowsSelected()} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} aria-label="Select all" />, cell: ({ row }) => <Checkbox checked={row.getIsSelected()} onCheckedChange={(value) => row.toggleSelected(!!value)} aria-label="Select row" />, enableSorting: false, enableHiding: false },
@@ -927,5 +939,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         </div>
     );
 }
-
-    
