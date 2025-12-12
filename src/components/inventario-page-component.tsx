@@ -9,7 +9,7 @@ import type { InventarioEquipoData, MantenimientoProgramadoData, DispositivoAdic
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, Map, CalendarPlus, ChevronLeft, ChevronDown, X, Barcode } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
@@ -72,7 +72,7 @@ import { DateRange } from 'react-day-picker';
 import { Label } from './ui/label';
 
 const BarcodeScanner = dynamic(
-  () => import('@/components/barcode-scanner').then(mod => mod.default),
+  () => import('@/components/barcode-scanner').then(mod => mod.BarcodeScanner),
   { ssr: false }
 );
 
@@ -273,7 +273,6 @@ const MaintenanceScheduler = () => {
                                         acc[municipio] = [];
                                     }
                                     acc[municipio].push(task);
-                                    return acc;
                                 }, {} as Record<string, MantenimientoProgramadoData[]>);
                                 
                                 return (
@@ -965,3 +964,4 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         </div>
     );
 }
+
