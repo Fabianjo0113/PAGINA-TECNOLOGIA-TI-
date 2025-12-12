@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -273,6 +272,7 @@ const MaintenanceScheduler = () => {
                                         acc[municipio] = [];
                                     }
                                     acc[municipio].push(task);
+                                    return acc;
                                 }, {} as Record<string, MantenimientoProgramadoData[]>);
                                 
                                 return (
@@ -288,7 +288,7 @@ const MaintenanceScheduler = () => {
                                     <span className={cn("font-medium self-start", isToday && "bg-primary text-primary-foreground rounded-full w-6 h-6 flex items-center justify-center", isHoliday && "text-red-500")}>
                                     {format(day, 'd')}
                                     </span>
-                                    {Object.entries(tasksByMunicipio).map(([municipio, tasks]) => {
+                                    {tasksByMunicipio && Object.entries(tasksByMunicipio).map(([municipio, tasks]) => {
                                         const earliestTaskDate = tasks.reduce((earliest, current) => new Date(current.date) < new Date(earliest.date) ? current : earliest).date;
                                         return(
                                             <Badge key={municipio} variant="secondary" className={cn("w-fit text-xs px-1.5 py-0.5", getTaskStatusColor(new Date(earliestTaskDate)))}>
@@ -780,7 +780,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 </Card>
             )}
 
-            <div className={cn("grid-cols-1 gap-6", selectedItem ? "lg:grid lg:grid-cols-3" : "grid")}>
+            <div className={cn("grid-cols-1 gap-6 flex-grow", selectedItem ? "lg:grid lg:grid-cols-3" : "grid")}>
                 <div className={cn("flex-grow flex flex-col transition-all duration-300", selectedItem ? "lg:col-span-2" : "lg:col-span-3")}>
                     <Tabs defaultValue="inventory" className="flex-grow flex flex-col">
                         <TabsList>
