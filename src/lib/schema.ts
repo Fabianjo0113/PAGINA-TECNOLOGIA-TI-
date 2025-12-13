@@ -403,6 +403,7 @@ export const ViaticosDataSchema = z.object({
   consecutivo: z.string().optional(),
   fecha: z.union([z.date(), z.string()]),
   fechaCreacion: z.union([z.date(), z.string()]).optional(),
+  equipoSerial: z.string().optional(),
   
   nombreTrabajador: z.string().min(1, "El nombre del trabajador es requerido."),
   documentoIdentidad: z.string().min(1, "El documento es requerido."),

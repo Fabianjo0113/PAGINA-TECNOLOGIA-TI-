@@ -64,7 +64,8 @@ const defaultFormValues: ViaticosData = {
     status: 'Pendiente',
     firmaSolicitanteFirma: '',
     firmaAutorizaFirma: '',
-    firmaAutorizaNombre: ''
+    firmaAutorizaNombre: '',
+    equipoSerial: '',
 };
 
 const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index: number; remove: (index: number) => void; readOnly: boolean; allLocationsOptions: { label: string, value: string }[] }) => {
@@ -494,6 +495,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                                             <FormField control={control} name="cargoSuperior" render={({ field }) => (<FormItem><FormLabel className="text-xs">Cargo del Superior</FormLabel><FormControl><Input {...field} readOnly className="bg-muted text-xs h-9"/></FormControl><FormMessage /></FormItem>)} />
                                         </div>
                                         <FormField control={control} name="descripcion" render={({ field }) => ( <FormItem><FormLabel className="text-xs">Descripción de la Actividad</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger className="text-xs h-9"><SelectValue placeholder="Seleccionar una descripción..." /></SelectTrigger></FormControl><SelectContent><ScrollArea className="h-[200px]">{viaticoDescriptionOptions.map(option => (<SelectItem key={option.label} value={option.value}>{option.label}</SelectItem>))}</ScrollArea></SelectContent></Select><FormMessage /></FormItem> )} />
+                                        <FormField control={control} name="equipoSerial" render={({ field }) => (<FormItem><FormLabel className="text-xs">Serial del Equipo Principal (Opcional)</FormLabel><FormControl><Input {...field} placeholder="Para vincular el viático a un equipo" disabled={readOnly} className="text-xs h-9"/></FormControl><FormMessage /></FormItem>)} />
                                     </CardContent>
                                 </Card>
                             )}

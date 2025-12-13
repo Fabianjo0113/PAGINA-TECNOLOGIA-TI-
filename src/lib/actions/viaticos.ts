@@ -65,6 +65,32 @@ export async function saveViatico(data: ViaticosData): Promise<{ id?: string; co
   }
 }
 
+export async function getViaticosBySerial(serial: string): Promise<(ViaticosData & { id: string })[]> {
+    if (!serial) return [];
+    try {
+        const q = query(collection(db, 'viaticos'), where('equipoSerial', '==', serial), orderBy('fecha', 'desc'));
+        const querySnapshot = await getDocs(q);
+        return querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            const toISOorNull = (date: any): string | null => {
+                if (!date) return null;
+                const d = date instanceof Timestamp ? date.toDate() : new Date(date);
+                return isNaN(d.getTime()) ? null : d.toISOString();
+            };
+            return {
+                id: doc.id,
+                ...data,
+                fecha: toISOorNull(data.fecha),
+                fechaCreacion: toISOorNull(data.fechaCreacion),
+            } as unknown as ViaticosData & { id: string };
+        });
+    } catch (error) {
+        console.error("Error fetching viaticos by serial:", error);
+        return [];
+    }
+}
+
+
 export async function getViaticos(
     filter?: { userId: string; userRoles: string[], userName: string }
 ): Promise<(ViaticosData & { id: string })[]> {
