@@ -26,6 +26,8 @@ import { ThemeToggle } from './theme-toggle';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { PendingApprovalPage } from './pending-approval-page';
 import './../app/(dashboard)/layout.css';
+import { FloatingChatButton } from './floating-chat-button';
+import { FloatingChat } from './floating-chat';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
@@ -82,6 +84,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [openMobile, setOpenMobile] = useState(false);
+    const [isChatOpen, setIsChatOpen] = useState(false);
   
     const hasPermission = useCallback((permissionId: string) => {
       if (!permissionId) return true; // Items without a permission are public within the shell
@@ -385,6 +388,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     {userProfile && <ProfileDialog user={userProfile} onClose={() => setIsProfileOpen(false)} />}
                 </DialogContent>
               </Dialog>
+              <FloatingChat isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} />
+              <FloatingChatButton onClick={() => setIsChatOpen(prev => !prev)} />
             </TooltipProvider>
         </div>
     );
