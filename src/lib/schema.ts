@@ -324,6 +324,7 @@ export const ProductSchema = z.object({
   servitag: z.string().optional().default(''),
   numeroActivo: z.string().optional().default(''),
   origen: z.enum(['Compra', 'Laboratorio', 'Otro']).optional().default('Compra'),
+  purchasePrice: z.coerce.number().optional(),
 });
 export type ProductData = z.infer<typeof ProductSchema>;
 
@@ -422,8 +423,9 @@ export const ViaticosDataSchema = z.object({
   firmaAutorizaNombre: z.string().optional(),
   firmaAutorizaFirma: z.string().optional(),
   
-  status: z.enum(['Pendiente', 'Aprobado por Lider', 'Aprobado por Gerencia', 'Rechazado', 'Pagado', 'Programado']),
+  status: z.enum(['Pendiente', 'Aprobado (Pendiente)', 'Aprobado por Lider', 'Aprobado por Gerencia', 'Rechazado', 'Pagado', 'Programado']),
   rejectionReason: z.string().optional(),
+  approvedAt: z.union([z.date(), z.string()]).optional().nullable(),
 });
 export type ViaticosData = z.infer<typeof ViaticosDataSchema>;
 

@@ -1,6 +1,5 @@
 
 
-
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -94,6 +93,7 @@ export async function getViaticos(
         ...data,
         fecha: toISOorNull(data.fecha),
         fechaCreacion: toISOorNull(data.fechaCreacion),
+        approvedAt: toISOorNull(data.approvedAt),
         items: (data.items || []).map((item: any) => ({
           ...item,
           fechaSalida: toISOorNull(item.fechaSalida),
@@ -113,7 +113,7 @@ export async function getPendingViaticos(): Promise<(ViaticosData & { id: string
   try {
     const q = query(
       collection(db, 'viaticos'), 
-      where('status', 'in', ['Pendiente', 'Aprobado por Líder'])
+      where('status', 'in', ['Pendiente', 'Aprobado por Lider', 'Aprobado (Pendiente)'])
     );
     const querySnapshot = await getDocs(q);
     const viaticos = querySnapshot.docs.map(doc => {
@@ -128,6 +128,7 @@ export async function getPendingViaticos(): Promise<(ViaticosData & { id: string
         ...data,
         fecha: toISOorNull(data.fecha),
         fechaCreacion: toISOorNull(data.fechaCreacion),
+        approvedAt: toISOorNull(data.approvedAt),
         items: (data.items || []).map((item: any) => ({
           ...item,
           fechaSalida: toISOorNull(item.fechaSalida),
@@ -184,12 +185,17 @@ export async function updateViaticoStatus(
   const docRef = doc(db, 'viaticos', id);
   try {
     const payload: any = { status };
-    if (status === 'Aprobado por Líder') {
+    if (status === 'Aprobado por Lider' || status === 'Aprobado por Gerencia') {
+      payload.status = 'Aprobado (Pendiente)'; // Set to pending approval state
+      payload.approvedAt = Timestamp.now();
       payload.firmaAutorizaNombre = autorizaNombre;
       payload.firmaAutorizaFirma = autorizaFirma;
-    }
-    if (status === 'Rechazado') {
+    } else if (status === 'Rechazado') {
       payload.rejectionReason = rejectionReason;
+    } else if (status === 'Pendiente') { // Undoing an approval
+        payload.approvedAt = null;
+        payload.firmaAutorizaNombre = '';
+        payload.firmaAutorizaFirma = '';
     }
     await updateDoc(docRef, payload);
     revalidatePath('/financiera/viaticos/historial');
@@ -199,6 +205,19 @@ export async function updateViaticoStatus(
   } catch (error: any) {
     console.error("Error updating viatico status:", error);
     return { success: false, error: `Failed to update status. Details: ${error.message}` };
+  }
+}
+
+export async function finalizeViaticoApproval(id: string): Promise<{ success: boolean; error?: string }> {
+  const docRef = doc(db, 'viaticos', id);
+  try {
+    // Here you can decide the final status, e.g., 'Aprobado por Gerencia'
+    // This logic might depend on who approved it, which can be stored during the initial approval step.
+    await updateDoc(docRef, { status: 'Aprobado por Lider' });
+    revalidatePath('/financiera/viaticos/gestion');
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
   }
 }
 

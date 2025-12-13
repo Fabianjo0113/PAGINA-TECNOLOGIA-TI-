@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { getPendingViaticos } from '@/lib/actions';
+import { getPendingViaticos, updateViaticoStatus, finalizeViaticoApproval } from '@/lib/actions';
 import type { ViaticosData } from '@/lib/schema';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -11,17 +11,20 @@ import { cn } from '@/lib/utils';
 import { formatCurrency } from '@/lib/utils';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Loader2, User, Calendar, Plane, MapPin, Check, X, ShieldCheck, Eye, List } from 'lucide-react';
+import { Loader2, User, Calendar, Plane, MapPin, Check, X, ShieldCheck, Eye, List, Undo, Clock } from 'lucide-react';
 import { ViaticoStatusActions } from '@/components/viatico-status-actions';
 import Link from 'next/link';
 import { PageHeader } from '@/components/page-header';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { ViaticosPreview } from '@/components/viaticos-preview';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Progress } from '@/components/ui/progress';
 
+const APPROVAL_TIMEOUT_MS = 20 * 60 * 1000; // 20 minutes
 
 const statusColors: { [key in NonNullable<ViaticosData['status']>]: string } = {
   'Pendiente': 'bg-yellow-100 text-yellow-800 border-yellow-200',
+  'Aprobado (Pendiente)': 'bg-orange-100 text-orange-800 border-orange-200',
   'Aprobado por Lider': 'bg-blue-100 text-blue-800 border-blue-200',
   'Aprobado por Gerencia': 'bg-sky-100 text-sky-800 border-sky-200',
   'Rechazado': 'bg-red-100 text-red-800 border-red-200',
@@ -39,6 +42,42 @@ const calculateTotal = (items: ViaticosData['items']) => {
         (Number(item.viaticosSinPernotar) || 0) +
         (Number(item.alimentacion) || 0);
     }, 0);
+};
+
+const ApprovalCountdown = ({ approvedAt, onFinalize }: { approvedAt: string | Date, onFinalize: () => void }) => {
+    const [timeLeft, setTimeLeft] = useState(APPROVAL_TIMEOUT_MS);
+
+    useEffect(() => {
+        const approvalTime = new Date(approvedAt).getTime();
+        const endTime = approvalTime + APPROVAL_TIMEOUT_MS;
+
+        const interval = setInterval(() => {
+            const now = new Date().getTime();
+            const remaining = endTime - now;
+            if (remaining <= 0) {
+                clearInterval(interval);
+                setTimeLeft(0);
+                onFinalize();
+            } else {
+                setTimeLeft(remaining);
+            }
+        }, 1000);
+
+        return () => clearInterval(interval);
+    }, [approvedAt, onFinalize]);
+
+    const progress = (timeLeft / APPROVAL_TIMEOUT_MS) * 100;
+    const minutes = Math.floor(timeLeft / 60000);
+    const seconds = Math.floor((timeLeft % 60000) / 1000);
+
+    return (
+        <div className="space-y-1 text-center">
+            <Progress value={progress} className="h-1" />
+            <p className="text-xs text-muted-foreground font-mono">
+                {minutes.toString().padStart(2, '0')}:{seconds.toString().padStart(2, '0')} para finalizar
+            </p>
+        </div>
+    );
 };
 
 export default function GestionViaticosPage() {
@@ -63,6 +102,16 @@ export default function GestionViaticosPage() {
         setSelectedViatico(viatico);
         setIsDetailViewOpen(true);
     }
+    
+    const handleUndoApproval = async (viaticoId: string) => {
+        await updateViaticoStatus(viaticoId, 'Pendiente', '', '');
+        fetchPendingViaticos();
+    };
+
+    const handleFinalize = useCallback(async (viaticoId: string) => {
+        await finalizeViaticoApproval(viaticoId);
+        fetchPendingViaticos();
+    }, [fetchPendingViaticos]);
 
     if (loading) {
         return (
@@ -90,6 +139,8 @@ export default function GestionViaticosPage() {
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                             {viaticos.map((v) => {
                                 const total = calculateTotal(v.items);
+                                const isPendingApproval = v.status === 'Aprobado (Pendiente)';
+
                                 return (
                                      <Card key={v.id} className="flex flex-col overflow-hidden shadow-sm hover:shadow-md transition-shadow">
                                         <CardHeader className="p-3">
@@ -113,7 +164,16 @@ export default function GestionViaticosPage() {
                                             </div>
                                         </CardContent>
                                         <CardFooter className="p-2 bg-muted/50 border-t flex flex-col items-stretch gap-1">
-                                            <ViaticoStatusActions viaticoId={v.id} currentStatus={v.status!} onActionSuccess={fetchPendingViaticos} />
+                                            {isPendingApproval && v.approvedAt ? (
+                                                <div className="w-full space-y-2">
+                                                    <ApprovalCountdown approvedAt={v.approvedAt!} onFinalize={() => handleFinalize(v.id)} />
+                                                    <Button variant="secondary" size="sm" className="w-full h-8 text-xs" onClick={() => handleUndoApproval(v.id)}>
+                                                        <Undo className="mr-2 h-3.5 w-3.5" /> Deshacer Aprobación
+                                                    </Button>
+                                                </div>
+                                            ) : (
+                                                <ViaticoStatusActions viaticoId={v.id} currentStatus={v.status!} onActionSuccess={fetchPendingViaticos} />
+                                            )}
                                              <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => handleViewDetails(v)}>
                                                 <Eye className="mr-2 h-3.5 w-3.5" /> Ver Detalles
                                             </Button>
