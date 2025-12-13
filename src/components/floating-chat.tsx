@@ -11,6 +11,13 @@ import { Send, Bot, User, Loader2, X, Paperclip, FileText } from 'lucide-react';
 import { queryKnowledgeBase, type KnowledgeBaseInput } from '@/ai/flows/knowledge-base-flow';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import * as pdfjs from 'pdfjs-dist';
+import mammoth from 'mammoth';
+
+if (typeof window !== 'undefined') {
+  pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
+}
+
 
 interface FloatingChatProps {
     isOpen: boolean;
@@ -59,27 +66,45 @@ export function FloatingChat({ isOpen, onClose }: FloatingChatProps) {
         }
     };
     
-    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         if (file) {
-            if (file.type === 'text/plain') {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    const content = e.target?.result as string;
-                    setDocumentContent(content);
-                    setDocumentName(file.name);
-                    toast({
-                        title: 'Archivo cargado',
-                        description: `"${file.name}" está listo para ser consultado.`,
-                    });
-                };
-                reader.readAsText(file);
-            } else {
-                toast({
-                    title: 'Formato no soportado',
-                    description: 'Por ahora solo se pueden subir archivos .txt',
-                    variant: 'destructive',
-                });
+            setIsLoading(true);
+            setDocumentName(file.name);
+            toast({ title: 'Procesando archivo...', description: `"${file.name}" se está cargando.` });
+
+            try {
+                let content = '';
+                if (file.type === 'application/pdf') {
+                    const arrayBuffer = await file.arrayBuffer();
+                    const pdf = await pdfjs.getDocument(arrayBuffer).promise;
+                    let text = '';
+                    for (let i = 1; i <= pdf.numPages; i++) {
+                        const page = await pdf.getPage(i);
+                        const textContent = await page.getTextContent();
+                        text += textContent.items.map(item => (item as any).str).join(' ');
+                    }
+                    content = text;
+                } else if (file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+                    const arrayBuffer = await file.arrayBuffer();
+                    const result = await mammoth.extractRawText({ arrayBuffer });
+                    content = result.value;
+                } else if (file.type === 'text/plain') {
+                    content = await file.text();
+                } else {
+                    toast({ title: 'Formato no soportado', description: 'Por favor, sube un archivo .txt, .pdf o .docx.', variant: 'destructive' });
+                    setDocumentName(null);
+                    setIsLoading(false);
+                    return;
+                }
+                setDocumentContent(content);
+                toast({ title: 'Archivo listo', description: `Ahora puedes hacer preguntas sobre "${file.name}".` });
+            } catch (error) {
+                console.error("Error processing file:", error);
+                toast({ title: 'Error al procesar archivo', description: 'No se pudo leer el contenido del documento.', variant: 'destructive' });
+                setDocumentName(null);
+            } finally {
+                setIsLoading(false);
             }
         }
     };
@@ -165,7 +190,7 @@ export function FloatingChat({ isOpen, onClose }: FloatingChatProps) {
                     </div>
                 )}
                 <div className="flex w-full items-center space-x-2">
-                    <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".txt" />
+                    <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".txt,.pdf,.docx" />
                     <Button variant="ghost" size="icon" onClick={() => fileInputRef.current?.click()}>
                         <Paperclip className="h-5 w-5"/>
                     </Button>
