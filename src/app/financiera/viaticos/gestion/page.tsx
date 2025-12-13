@@ -71,10 +71,13 @@ const ApprovalCountdown = ({ approvedAt, onFinalize }: { approvedAt: string | Da
     const seconds = Math.floor((timeLeft % 60000) / 1000);
 
     return (
-        <div className="space-y-1 text-center">
-            <Progress value={progress} className="h-1" />
-            <p className="text-xs text-muted-foreground font-mono">
-                {minutes.toString().padStart(2, '0')}:{seconds.toString().padStart(2, '0')} para finalizar
+        <div className="text-center p-4 space-y-2 flex flex-col items-center justify-center">
+             <p className="text-2xl font-bold font-mono text-orange-600">
+                {minutes.toString().padStart(2, '0')}:{seconds.toString().padStart(2, '0')}
+            </p>
+            <Progress value={progress} className="h-2 w-full max-w-xs" />
+            <p className="text-xs text-muted-foreground">
+                Tiempo restante para finalizar aprobación
             </p>
         </div>
     );
@@ -151,26 +154,29 @@ export default function GestionViaticosPage() {
                                             <CardDescription className="text-xxs pt-1">{v.fecha ? format(new Date(v.fecha), "dd 'de' MMM, yyyy", { locale: es }) : 'N/A'}</CardDescription>
                                         </CardHeader>
                                         <CardContent className="p-3 pt-0 text-sm space-y-1 flex-grow">
-                                            <div className="flex items-center gap-2 text-xs">
-                                                <User className="h-3.5 w-3.5 shrink-0" />
-                                                <span className="font-medium truncate">{v.nombreTrabajador}</span>
-                                            </div>
-                                             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                                                <MapPin className="h-3.5 w-3.5 shrink-0" />
-                                                <span className="truncate">{v.items?.map(i => i.destino).join(', ') || 'N/A'}</span>
-                                            </div>
-                                            <div className="pt-1">
-                                                <p className="text-base font-bold">{formatCurrency(total)}</p>
-                                            </div>
+                                            {isPendingApproval && v.approvedAt ? (
+                                                <ApprovalCountdown approvedAt={v.approvedAt!} onFinalize={() => handleFinalize(v.id)} />
+                                            ) : (
+                                                <>
+                                                    <div className="flex items-center gap-2 text-xs">
+                                                        <User className="h-3.5 w-3.5 shrink-0" />
+                                                        <span className="font-medium truncate">{v.nombreTrabajador}</span>
+                                                    </div>
+                                                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                                        <MapPin className="h-3.5 w-3.5 shrink-0" />
+                                                        <span className="truncate">{v.items?.map(i => i.destino).join(', ') || 'N/A'}</span>
+                                                    </div>
+                                                    <div className="pt-1">
+                                                        <p className="text-base font-bold">{formatCurrency(total)}</p>
+                                                    </div>
+                                                </>
+                                            )}
                                         </CardContent>
                                         <CardFooter className="p-2 bg-muted/50 border-t flex flex-col items-stretch gap-1">
-                                            {isPendingApproval && v.approvedAt ? (
-                                                <div className="w-full space-y-2">
-                                                    <ApprovalCountdown approvedAt={v.approvedAt!} onFinalize={() => handleFinalize(v.id)} />
-                                                    <Button variant="secondary" size="sm" className="w-full h-8 text-xs" onClick={() => handleUndoApproval(v.id)}>
-                                                        <Undo className="mr-2 h-3.5 w-3.5" /> Deshacer Aprobación
-                                                    </Button>
-                                                </div>
+                                            {isPendingApproval ? (
+                                                 <Button variant="secondary" size="sm" className="w-full h-8 text-xs" onClick={() => handleUndoApproval(v.id)}>
+                                                    <Undo className="mr-2 h-3.5 w-3.5" /> Deshacer Aprobación
+                                                </Button>
                                             ) : (
                                                 <ViaticoStatusActions viaticoId={v.id} currentStatus={v.status!} onActionSuccess={fetchPendingViaticos} />
                                             )}
