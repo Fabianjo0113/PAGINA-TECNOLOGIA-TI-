@@ -8,16 +8,7 @@
  */
 
 import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
-
-export const KnowledgeBaseInputSchema = z.object({
-  query: z.string(),
-  documentContent: z.string().optional(),
-});
-export type KnowledgeBaseInput = z.infer<typeof KnowledgeBaseInputSchema>;
-
-const KnowledgeBaseOutputSchema = z.string();
-export type KnowledgeBaseOutput = z.infer<typeof KnowledgeBaseOutputSchema>;
+import { KnowledgeBaseInputSchema, KnowledgeBaseOutputSchema, type KnowledgeBaseInput, type KnowledgeBaseOutput } from '@/lib/schema';
 
 const KNOWLEDGE_BASE_URLS = [
   'https://www.atlassian.com/es/itsm/knowledge-management/what-is-a-knowledge-base'

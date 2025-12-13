@@ -719,3 +719,12 @@ export const SedeDataSchema = z.object({
   codigo: z.string().optional(),
 });
 export type SedeData = z.infer<typeof SedeDataSchema>;
+
+export const KnowledgeBaseInputSchema = z.object({
+  query: z.string(),
+  documentContent: z.string().optional(),
+});
+export type KnowledgeBaseInput = z.infer<typeof KnowledgeBaseInputSchema>;
+
+export const KnowledgeBaseOutputSchema = z.string();
+export type KnowledgeBaseOutput = z.infer<typeof KnowledgeBaseOutputSchema>;
