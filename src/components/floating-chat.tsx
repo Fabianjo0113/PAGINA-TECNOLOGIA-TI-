@@ -11,7 +11,7 @@ import { Send, Bot, User, Loader2, X, Paperclip, FileText } from 'lucide-react';
 import { queryKnowledgeBase, type KnowledgeBaseInput } from '@/ai/flows/knowledge-base-flow';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
-import * as pdfjs from 'pdfjs-dist';
+import * as pdfjs from 'pdfjs-dist/build/pdf.mjs';
 import mammoth from 'mammoth';
 
 if (typeof window !== 'undefined') {
