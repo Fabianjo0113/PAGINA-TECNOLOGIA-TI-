@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useRef, useEffect } from 'react';
@@ -8,9 +7,10 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Send, Bot, User, Loader2, X } from 'lucide-react';
-import { queryKnowledgeBase } from '@/ai/flows/knowledge-base-flow';
+import { Send, Bot, User, Loader2, X, Paperclip, FileText } from 'lucide-react';
+import { queryKnowledgeBase, type KnowledgeBaseInput } from '@/ai/flows/knowledge-base-flow';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
 
 interface FloatingChatProps {
     isOpen: boolean;
@@ -23,7 +23,11 @@ export function FloatingChat({ isOpen, onClose }: FloatingChatProps) {
     ]);
     const [input, setInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+    const [documentContent, setDocumentContent] = useState<string | null>(null);
+    const [documentName, setDocumentName] = useState<string | null>(null);
     const scrollAreaRef = useRef<HTMLDivElement>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const { toast } = useToast();
 
     useEffect(() => {
         if (scrollAreaRef.current) {
@@ -40,7 +44,11 @@ export function FloatingChat({ isOpen, onClose }: FloatingChatProps) {
         setIsLoading(true);
 
         try {
-            const response = await queryKnowledgeBase(input);
+            const knowledgeInput: KnowledgeBaseInput = {
+                query: input,
+                ...(documentContent && { documentContent }),
+            };
+            const response = await queryKnowledgeBase(knowledgeInput);
             setMessages((prev) => [...prev, { role: 'model', content: response }]);
         } catch (error) {
             console.error("Error querying knowledge base:", error);
@@ -49,6 +57,43 @@ export function FloatingChat({ isOpen, onClose }: FloatingChatProps) {
         } finally {
             setIsLoading(false);
         }
+    };
+    
+    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (file) {
+            if (file.type === 'text/plain') {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const content = e.target?.result as string;
+                    setDocumentContent(content);
+                    setDocumentName(file.name);
+                    toast({
+                        title: 'Archivo cargado',
+                        description: `"${file.name}" está listo para ser consultado.`,
+                    });
+                };
+                reader.readAsText(file);
+            } else {
+                toast({
+                    title: 'Formato no soportado',
+                    description: 'Por ahora solo se pueden subir archivos .txt',
+                    variant: 'destructive',
+                });
+            }
+        }
+    };
+
+    const handleRemoveDocument = () => {
+        setDocumentContent(null);
+        setDocumentName(null);
+        if (fileInputRef.current) {
+            fileInputRef.current.value = '';
+        }
+        toast({
+            title: 'Archivo removido',
+            description: 'La conversación volverá a usar la base de conocimiento general.',
+        });
     };
     
     if (!isOpen) {
@@ -107,8 +152,23 @@ export function FloatingChat({ isOpen, onClose }: FloatingChatProps) {
                     </div>
                 </ScrollArea>
             </CardContent>
-            <CardFooter className="p-4 border-t">
+            <CardFooter className="p-2 border-t flex flex-col gap-2">
+                 {documentName && (
+                    <div className="flex items-center justify-between w-full p-2 text-xs bg-muted rounded-md">
+                        <div className="flex items-center gap-2 truncate">
+                            <FileText className="h-4 w-4 text-primary shrink-0" />
+                            <span className="truncate" title={documentName}>{documentName}</span>
+                        </div>
+                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={handleRemoveDocument}>
+                            <X className="h-4 w-4" />
+                        </Button>
+                    </div>
+                )}
                 <div className="flex w-full items-center space-x-2">
+                    <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".txt" />
+                    <Button variant="ghost" size="icon" onClick={() => fileInputRef.current?.click()}>
+                        <Paperclip className="h-5 w-5"/>
+                    </Button>
                     <Input
                         type="text"
                         placeholder="Escribe tu pregunta..."

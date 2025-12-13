@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useRef, useEffect } from 'react';
@@ -22,14 +21,15 @@ export function FloatingChatButton({ onClick }: FloatingChatButtonProps) {
                 drag
                 dragControls={controls}
                 dragConstraints={constraintsRef}
-                dragListener={false}
-                className="fixed bottom-6 right-6 z-50 cursor-grab active:cursor-grabbing"
+                dragMomentum={false} // Prevents button from being draggable while clicking
+                onPointerDown={(e) => controls.start(e)}
+                className="fixed bottom-6 right-6 z-50 cursor-grab"
+                style={{ touchAction: 'none' }}
             >
                 <Button
                     size="icon"
                     className="rounded-full w-16 h-16 bg-primary text-primary-foreground shadow-2xl hover:bg-primary/90 transition-transform hover:scale-110 active:scale-95"
                     onClick={onClick}
-                    onPointerDown={(e) => controls.start(e)}
                     aria-label="Abrir asistente de IA"
                 >
                     <Bot className="h-8 w-8" />
