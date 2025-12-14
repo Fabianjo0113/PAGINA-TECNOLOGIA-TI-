@@ -26,7 +26,6 @@ import { DateRangePicker } from '../ui/date-range-picker';
 import { useInventory } from '@/contexts/inventory-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useRouter } from 'next/navigation';
-import { MaintenanceForm } from '../maintenance-form';
 
 const getTaskStatusColor = (status: MantenimientoProgramadoData['status']): string => {
     switch (status) {
@@ -152,7 +151,7 @@ export function WeeklyPlanner() {
         }
 
         const tasksPerDay = Math.ceil(equipmentsToSchedule.length / businessDays.length);
-        const newTasks: Omit<MantenimientoProgramadoData, 'id'>[] = [];
+        const newTasks: Omit<MantenimientoProgramadoData, 'id' | 'createdAt'>[] = [];
         let dayIndex = 0;
         let taskCountForDay = 0;
 
@@ -341,5 +340,3 @@ export function WeeklyPlanner() {
         </Card>
     );
 }
-
-    
