@@ -444,15 +444,16 @@ export const SatisfaccionMantenimientoSchema = z.object({
 export type SatisfaccionMantenimientoData = z.infer<typeof SatisfaccionMantenimientoSchema>;
 
 export const MantenimientoProgramadoSchema = z.object({
-  id: z.string().optional().default(''),
+  id: z.string().optional(),
   title: z.string().min(1, "El título es requerido."),
   startDate: z.date({ required_error: "La fecha de inicio es requerida." }),
   endDate: z.date({ required_error: "La fecha de fin es requerida." }),
   municipio: z.string().min(1, "El municipio es requerido."),
   equipmentIds: z.array(z.string()).optional(),
   status: z.enum(["Pendiente", "Realizado", "Cancelado", "Reprogramado"]).default("Pendiente"),
-  observaciones: z.string().optional().default(""),
+  observaciones: z.string().optional().default(''),
   createdAt: z.union([z.date(), z.string()]).optional(),
+  viaticoId: z.string().optional(), // Link to the generated viatico request
 }).refine(data => data.endDate >= data.startDate, {
     message: "La fecha de fin no puede ser anterior a la de inicio.",
     path: ["endDate"],
@@ -735,3 +736,6 @@ export type KnowledgeBaseInput = z.infer<typeof KnowledgeBaseInputSchema>;
 
 export const KnowledgeBaseOutputSchema = z.string();
 export type KnowledgeBaseOutput = z.infer<typeof KnowledgeBaseOutputSchema>;
+
+
+    

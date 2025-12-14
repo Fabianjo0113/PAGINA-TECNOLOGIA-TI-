@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -43,7 +44,8 @@ export async function scheduleNextMaintenance(cargo: string, baseDate: Date, mun
 
     await saveMantenimientosBatch([{
         title: title,
-        date: nextMaintenanceDate,
+        startDate: nextMaintenanceDate,
+        endDate: nextMaintenanceDate,
         municipio: municipio,
         status: 'Pendiente',
         observaciones: 'Programado automáticamente por el sistema.'
@@ -73,7 +75,7 @@ export async function saveMantenimientosBatch(tasks: Omit<MantenimientoProgramad
 
     try {
         await batch.commit();
-        revalidatePath('/inventario');
+        revalidatePath('/operaciones/planeador');
         return { success: true, count };
     } catch (error: any) {
         console.error("Error saving maintenance batch:", error);
@@ -110,14 +112,15 @@ export async function saveMantenimientoProgramado(task: Omit<MantenimientoProgra
  */
 export async function getMantenimientosProgramados(): Promise<(MantenimientoProgramadoData & { id: string })[]> {
     try {
-        const q = query(collection(db, 'mantenimientosProgramados'), orderBy('date', 'asc'));
+        const q = query(collection(db, 'mantenimientosProgramados'), orderBy('startDate', 'asc'));
         const querySnapshot = await getDocs(q);
         return querySnapshot.docs.map(doc => {
             const data = doc.data();
             return {
                 id: doc.id,
                 ...data,
-                date: (data.date as Timestamp).toDate(),
+                startDate: (data.startDate as Timestamp).toDate(),
+                endDate: (data.endDate as Timestamp).toDate(),
                 createdAt: (data.createdAt as Timestamp)?.toDate(),
             } as MantenimientoProgramadoData & { id: string };
         });
@@ -138,8 +141,11 @@ export async function updateMantenimientoProgramado(id: string, data: Partial<Ma
         const docRef = doc(db, 'mantenimientosProgramados', id);
         
         const payload: any = { ...data };
-        if (data.date && !(data.date instanceof Timestamp)) {
-            payload.date = Timestamp.fromDate(new Date(data.date));
+        if (data.startDate && !(data.startDate instanceof Timestamp)) {
+            payload.startDate = Timestamp.fromDate(new Date(data.startDate));
+        }
+        if (data.endDate && !(data.endDate instanceof Timestamp)) {
+            payload.endDate = Timestamp.fromDate(new Date(data.endDate));
         }
 
         await updateDoc(docRef, payload);
@@ -167,3 +173,5 @@ export async function deleteMantenimientoProgramado(id: string): Promise<{ succe
         return { success: false, error: error.message };
     }
 }
+
+    

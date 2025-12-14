@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { format, addMonths, subMonths, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, getDay, startOfToday, differenceInCalendarDays, addDays } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { ChevronLeft, ChevronRight, PlusCircle, Calendar as CalendarIcon, Loader2, Edit, Trash2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, PlusCircle, Calendar as CalendarIcon, Loader2, Edit, Trash2, X, FilePlus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { useForm } from 'react-hook-form';
@@ -28,6 +28,7 @@ import { Label } from '../ui/label';
 import { DateRangePicker } from '../ui/date-range-picker';
 import { useInventory } from '@/contexts/inventory-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useRouter } from 'next/navigation';
 
 const getTaskStatusColor = (date: Date): string => {
     const today = startOfToday();
@@ -216,6 +217,7 @@ export function WeeklyPlanner() {
     const [selectedMunicipio, setSelectedMunicipio] = useState<string>('Todos');
     const [dateRange, setDateRange] = useState<DateRange | undefined>({ from: new Date(), to: addDays(new Date(), 7) });
     const { toast } = useToast();
+    const router = useRouter();
 
     const fetchTechnicians = async () => {
         const users = await getUsers();
@@ -241,11 +243,24 @@ export function WeeklyPlanner() {
             ? await updateMantenimientoProgramado(editingTask.id!, data)
             : await saveMantenimientoProgramado(data);
         
-        if (result.success) {
-            toast({ title: `Tarea ${editingTask ? 'actualizada' : 'creada'}.` });
+        if (result.success && result.id) {
+            toast({ title: `Tarea ${editingTask ? 'actualizada' : 'creada'}.`, description: 'Ahora puedes generar la solicitud de viáticos.' });
             setIsFormOpen(false);
             setEditingTask(null);
             fetchScheduledMaintenances();
+
+            // Redirect to pre-fill viáticos form
+            const params = new URLSearchParams();
+            params.set('ambito', 'interregional'); // Assume interregional for maintenance
+            params.set('aplicaHotel', 'true');
+            params.set('aplicaAlimentacion', 'true');
+            params.set('municipioDestino', data.municipio || '');
+            params.set('fechaInicio', data.startDate.toISOString());
+            params.set('fechaFin', data.endDate.toISOString());
+            params.set('descripcion', data.observaciones || `Mantenimiento para: ${data.title}`);
+            params.set('solicitante', data.title || ''); // Technician name
+            router.push(`/financiera/viaticos?${params.toString()}`);
+
         } else {
             toast({ title: "Error", description: result.error, variant: "destructive" });
         }
@@ -464,5 +479,7 @@ export function WeeklyPlanner() {
         </Card>
     );
 }
+
+    
 
     
