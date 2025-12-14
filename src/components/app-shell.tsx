@@ -25,7 +25,6 @@ import { useAuth } from '@/hooks/use-auth';
 import { ThemeToggle } from './theme-toggle';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { PendingApprovalPage } from './pending-approval-page';
-import './../app/(dashboard)/layout.css';
 import { FloatingChatButton } from './floating-chat-button';
 import { FloatingChat } from './floating-chat';
 
@@ -56,16 +55,10 @@ const NotificationItem = ({ href, icon: Icon, text, count }: { href: string, ico
 };
 
 const checkActive = (item: any, path: string): boolean => {
-    // Check if the item's direct href matches the start of the path.
-    // This handles nested routes correctly. e.g., /admin/users should activate the /admin parent.
     if (item.href && path.startsWith(item.href)) {
-        // Special case for the root path to avoid matching everything.
-        if (item.href === '/') {
-            return path === '/';
-        }
+        if (item.href === '/') return path === '/';
         return true;
     }
-    // If it has sub-items, recursively check if any of them are active.
     if (item.subItems && Array.isArray(item.subItems)) {
         return item.subItems.some((sub: any) => checkActive(sub, path));
     }
@@ -87,27 +80,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const [isChatOpen, setIsChatOpen] = useState(false);
   
     const hasPermission = useCallback((permissionId: string) => {
-      if (!permissionId) return true; // Items without a permission are public within the shell
-      if(userProfile?.role === 'admin') return true; // Admin sees everything
+      if (!permissionId) return true;
+      if(userProfile?.role === 'admin') return true;
       return userPermissions.has(permissionId);
     }, [userPermissions, userProfile]);
   
     const filterNavItems = useCallback((items: any[]): any[] => {
       return items.reduce((acc: any[], item: any) => {
-        // If the user has permission for the item itself
         const hasDirectPermission = !item.permissions || hasPermission(item.permissions);
   
         if (item.subItems) {
           const accessibleSubItems = filterNavItems(item.subItems);
           if (accessibleSubItems.length > 0) {
-            // If there are accessible sub-items, include the parent and its accessible children
             acc.push({ ...item, subItems: accessibleSubItems });
           } else if (hasDirectPermission && item.href) {
-              // Include parent if it has direct permission and a link, even with no accessible children
               acc.push({ ...item, subItems: [] });
           }
         } else if (hasDirectPermission) {
-          // If it's a direct link with permission, include it
           acc.push(item);
         }
         return acc;
@@ -243,7 +232,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Tooltip>
                 <TooltipTrigger asChild>
                     <Link href={item.href || '#'} passHref target={item.newTab ? '_blank' : '_self'} onClick={handleLinkClick}>
-                        <span className={cn("flex items-center gap-3 p-2 rounded-md w-full", isActive ? "text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-white/10", isCollapsed && "justify-center")}>
+                        <span className={cn("flex items-center gap-3 p-2 rounded-md w-full", isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-white/10", isCollapsed && "justify-center")}>
                            {content}
                         </span>
                     </Link>
@@ -256,7 +245,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
     const sidebarContent = (
       <div className="flex flex-col h-full bg-sidebar text-sidebar-foreground">
-           <div className={cn("p-2 flex items-center gap-2", isSidebarCollapsed && "justify-center p-2")}>
+           <div className={cn("p-4 flex items-center gap-4 border-b border-white/10", isSidebarCollapsed && "justify-center p-2")}>
                 <div className={cn("relative p-0.5 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-500 cursor-pointer transform transition-transform hover:scale-105 active:scale-110", isSidebarCollapsed ? "h-10 w-10" : "h-14 w-14")}>
                     <div className="p-0.5 bg-sidebar rounded-full h-full w-full">
                        <Avatar className={cn("h-full w-full cursor-pointer")} onClick={() => setIsProfileOpen(true)}>
@@ -272,7 +261,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <p className="text-[10px] text-sidebar-foreground/70 truncate">{userProfile?.cargo || 'Cargo no definido'}</p>
                 </div>
             </div>
-            <div className={cn("px-2", isSidebarCollapsed && "hidden")}>
+            <div className={cn("px-2 py-4", isSidebarCollapsed && "hidden")}>
                 <div className="relative">
                     <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input 
@@ -307,39 +296,37 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                  <img
                     src="https://i.ibb.co/vCGfnpGW/Recurso-7.png"
                     alt="Logo Gerencia de TI"
-                    className={cn("w-auto transition-all duration-300", isSidebarCollapsed ? "h-10" : "h-20")}
+                    className={cn("w-auto transition-all duration-300", isSidebarCollapsed ? "h-10" : "h-16")}
                 />
                  <div className={cn("text-[10px] text-white/60 mt-2", isSidebarCollapsed && "hidden")}>
                     <p>© 2025 Mutualser EPS.</p>
-                    <p>Todos los Derechos Reservados.</p>
-                    <p className="font-semibold">Desarrollado por Fabian Carbal & Jose Dominguez</p>
                  </div>
              </div>
         </div>
     );
   
     return (
-        <div data-layout="grid">
+        <div data-layout="grid" className="bg-muted">
             <TooltipProvider>
               <aside data-area="sidebar" data-state={isSidebarCollapsed ? 'collapsed' : 'expanded'} className="hidden lg:flex">
                 {sidebarContent}
               </aside>
-                <header data-area="topbar">
+                <header data-area="topbar" className="flex items-center justify-between p-2 h-[60px] bg-card border-b">
                   <div className="flex items-center gap-1 sm:gap-3">
                       <Sheet open={openMobile} onOpenChange={setOpenMobile}>
                           <SheetTrigger asChild>
-                              <Button size="icon" variant="ghost" className="lg:hidden text-sidebar-foreground hover:text-sidebar-foreground hover:bg-white/10">
+                              <Button size="icon" variant="ghost" className="lg:hidden text-muted-foreground">
                                   <PanelLeft className="h-6 w-6" />
                                   <span className="sr-only">Toggle Menu</span>
                               </Button>
                           </SheetTrigger>
-                          <SheetContent side="left" className="p-0 w-[200px] bg-sidebar text-sidebar-foreground">
+                          <SheetContent side="left" className="p-0 w-[250px] bg-sidebar text-sidebar-foreground">
                             <div className="sidebar-menu h-full">
                                 {sidebarContent}
                             </div>
                           </SheetContent>
                       </Sheet>
-                      <button className="toggle-btn hidden lg:block text-sidebar-foreground/70 hover:text-sidebar-foreground" onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}>
+                      <button className="toggle-btn hidden lg:block text-muted-foreground hover:text-foreground" onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}>
                           <PanelLeft className="h-6 w-6" />
                       </button>
                   </div>
@@ -348,10 +335,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       <ThemeToggle />
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="relative h-12 w-12 text-sidebar-foreground hover:text-sidebar-foreground hover:bg-white/10">
+                          <Button variant="ghost" size="icon" className="relative h-12 w-12 text-muted-foreground hover:text-foreground">
                             <Bell className="h-6 w-6" />
                             {!isNotifLoading && Object.values(notificationCounts).reduce((a, b) => a + b, 0) > 0 &&
-                              <Badge variant="destructive" className="absolute top-1 right-1 h-5 w-5 justify-center p-0 text-[10px]">
+                              <Badge variant="destructive" className="absolute top-2 right-2 h-5 w-5 justify-center p-0 text-[10px]">
                                 {Object.values(notificationCounts).reduce((a, b) => a + b, 0)}
                               </Badge>
                             }
@@ -367,7 +354,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       </DropdownMenu>
                       <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-12 w-12 text-sidebar-foreground hover:text-sidebar-foreground hover:bg-white/10">
+                              <Button variant="ghost" size="icon" className="h-12 w-12 text-muted-foreground hover:text-foreground">
                                 <Settings className="h-6 w-6" />
                               </Button>
                           </DropdownMenuTrigger>
@@ -394,5 +381,3 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
     );
   }
-
-    
