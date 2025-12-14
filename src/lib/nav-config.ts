@@ -15,6 +15,7 @@ export const navConfig = [
         icon: Wrench,
         permissions: 'view:gestion',
         subItems: [
+             { href: '/operaciones/planeador', label: 'Planeador Operativo', icon: Map, permissions: 'view:operaciones:planeador' },
             {
                 label: 'Actas y Reportes',
                 icon: FileText,

@@ -1,3 +1,4 @@
+
 'use server';
 
 import { db, auth } from '@/lib/firebase';
@@ -21,6 +22,9 @@ const defaultPermissions: Permission[] = [
     // General
     { id: "view:dashboard", name: "Ver Dashboard", description: "Acceso a la página principal del dashboard." },
     { id: "view:profile", name: "Ver Perfil", description: "Permite ver y editar su propio perfil." },
+
+    // Operaciones
+    { id: "view:operaciones:planeador", name: "Ver Planeador Operativo", description: "Acceso al planeador de rutas y actividades." },
 
     // Actas
     { id: "view:actas:historial", name: "Ver Historial de Mantenimientos", description: "Acceso al historial de actas de mantenimiento." },
