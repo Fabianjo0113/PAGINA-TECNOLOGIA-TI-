@@ -57,11 +57,9 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
                 {options.map((option) => (
                   <CommandItem
                     key={option.value}
-                    value={option.label} // Search by label
-                    onSelect={(currentLabel) => {
-                      // Find the option by label to pass the value to onChange
-                      const selected = options.find(opt => opt.label.toLowerCase() === currentLabel.toLowerCase());
-                      onChange(selected ? selected.value : "")
+                    value={option.value} // Use value for selection
+                    onSelect={(currentValue) => {
+                      onChange(currentValue === value ? "" : currentValue)
                       setOpen(false)
                     }}
                   >
