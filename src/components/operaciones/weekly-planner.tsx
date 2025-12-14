@@ -30,15 +30,21 @@ import { useInventory } from '@/contexts/inventory-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useRouter } from 'next/navigation';
 
-const getTaskStatusColor = (date: Date): string => {
-    const today = startOfToday();
-    const taskDate = startOfToday(date);
-    const daysUntilDue = differenceInCalendarDays(taskDate, today);
+const getTaskStatusColor = (status: MantenimientoProgramadoData['status']): string => {
+    switch (status) {
+        case 'Pendiente': return 'bg-yellow-500';
+        case 'En Progreso': return 'bg-blue-500';
+        case 'Realizado': return 'bg-green-500';
+        case 'Cancelado': return 'bg-red-500';
+        default: return 'bg-gray-400';
+    }
+};
 
-    if (daysUntilDue < 0) return 'bg-red-500'; // Overdue
-    if (daysUntilDue === 0) return 'bg-red-500'; // Due today
-    if (daysUntilDue <= 7) return 'bg-yellow-500'; // Due within a week
-    return 'bg-green-500'; // More than a week away
+const statusColors: { [key: string]: string } = {
+  'Pendiente': 'bg-yellow-100 text-yellow-800 border-yellow-300',
+  'En Progreso': 'bg-blue-100 text-blue-800 border-blue-300',
+  'Realizado': 'bg-green-100 text-green-800 border-green-300',
+  'Cancelado': 'bg-red-100 text-red-800 border-red-300',
 };
 
 
@@ -102,7 +108,7 @@ const MaintenanceForm = ({
                                         <FormLabel>Título / Técnico Asignado</FormLabel>
                                         <Combobox
                                             options={technicians}
-                                            value={field.value}
+                                            value={field.value || ''}
                                             onChange={field.onChange}
                                             placeholder="Seleccionar técnico..."
                                         />
@@ -117,6 +123,20 @@ const MaintenanceForm = ({
                                         <FormItem><FormLabel>Fecha Fin</FormLabel><DatePicker date={field.value} setDate={field.onChange} /><FormMessage /></FormItem>
                                      )} />
                                 </div>
+                                <FormField control={form.control} name="status" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Estado</FormLabel>
+                                        <Select onValueChange={field.onChange} value={field.value}>
+                                            <FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl>
+                                            <SelectContent>
+                                                {['Pendiente', 'En Progreso', 'Realizado', 'Cancelado'].map(s => (
+                                                    <SelectItem key={s} value={s}>{s}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
                             </CardContent>
                         </Card>
                          <Card>
@@ -130,7 +150,7 @@ const MaintenanceForm = ({
                                         <FormLabel>Municipio</FormLabel>
                                         <Combobox
                                             options={municipioOptions}
-                                            value={field.value}
+                                            value={field.value || ''}
                                             onChange={(value) => {
                                                 field.onChange(value);
                                                 form.setValue('equipmentIds', []); // Reset equipment on city change
@@ -146,36 +166,38 @@ const MaintenanceForm = ({
                                     render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>Asignar Equipos</FormLabel>
-                                             <Select onValueChange={(value) => {
-                                                if (value && !field.value?.includes(value)) {
-                                                    field.onChange([...(field.value || []), value]);
-                                                }
-                                            }} disabled={!selectedMunicipio}>
-                                                <SelectTrigger>
-                                                    <SelectValue placeholder={!selectedMunicipio ? "Seleccione municipio" : "Añadir equipo..."} />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    <ScrollArea className="h-60">
-                                                       {equipmentOptions.map(option => (
-                                                         <SelectItem key={option.value} value={option.value} disabled={field.value?.includes(option.value)}>
-                                                             {option.label}
-                                                         </SelectItem>
-                                                       ))}
-                                                    </ScrollArea>
-                                                </SelectContent>
-                                            </Select>
-                                            <div className="space-y-2 mt-2">
-                                                {field.value?.map(id => {
-                                                    const equipment = equipments.find(e => e.id === id);
-                                                    return (
-                                                        <Badge key={id} variant="secondary" className="flex items-center justify-between">
-                                                            <span className="truncate">{equipment?.nombreEquipo || id}</span>
-                                                            <button type="button" onClick={() => field.onChange(field.value?.filter(v => v !== id))} className="ml-2 rounded-full hover:bg-muted-foreground/20">
-                                                                <X className="h-3 w-3"/>
-                                                            </button>
-                                                        </Badge>
-                                                    )
-                                                })}
+                                            <div className="space-y-2">
+                                                <Select onValueChange={(value) => {
+                                                    if (value && !field.value?.includes(value)) {
+                                                        field.onChange([...(field.value || []), value]);
+                                                    }
+                                                }} disabled={!selectedMunicipio}>
+                                                    <SelectTrigger>
+                                                        <SelectValue placeholder={!selectedMunicipio ? "Seleccione municipio" : "Añadir equipo..."} />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        <ScrollArea className="h-60">
+                                                        {equipmentOptions.length > 0 ? equipmentOptions.map(option => (
+                                                            <SelectItem key={option.value} value={option.value} disabled={field.value?.includes(option.value)}>
+                                                                {option.label}
+                                                            </SelectItem>
+                                                        )) : <div className="p-2 text-center text-xs text-muted-foreground">No hay equipos para este municipio.</div>}
+                                                        </ScrollArea>
+                                                    </SelectContent>
+                                                </Select>
+                                                <div className="space-y-2 mt-2">
+                                                    {field.value?.map(id => {
+                                                        const equipment = equipments.find(e => e.id === id);
+                                                        return (
+                                                            <Badge key={id} variant="secondary" className="flex items-center justify-between">
+                                                                <span className="truncate">{equipment?.nombreEquipo || id}</span>
+                                                                <button type="button" onClick={() => field.onChange(field.value?.filter(v => v !== id))} className="ml-2 rounded-full hover:bg-muted-foreground/20">
+                                                                    <X className="h-3 w-3"/>
+                                                                </button>
+                                                            </Badge>
+                                                        )
+                                                    })}
+                                                </div>
                                             </div>
                                             <FormMessage />
                                         </FormItem>
@@ -187,7 +209,7 @@ const MaintenanceForm = ({
                         <FormField control={form.control} name="observaciones" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Observaciones</FormLabel>
-                                <FormControl><Textarea {...field} /></FormControl>
+                                <FormControl><Textarea {...field} value={field.value || ''} /></FormControl>
                                 <FormMessage />
                             </FormItem>
                          )} />
@@ -255,8 +277,8 @@ export function WeeklyPlanner() {
             params.set('aplicaHotel', 'true');
             params.set('aplicaAlimentacion', 'true');
             params.set('municipioDestino', data.municipio || '');
-            params.set('fechaInicio', data.startDate.toISOString());
-            params.set('fechaFin', data.endDate.toISOString());
+            if(data.startDate) params.set('fechaInicio', new Date(data.startDate).toISOString());
+            if(data.endDate) params.set('fechaFin', new Date(data.endDate).toISOString());
             params.set('descripcion', data.observaciones || `Mantenimiento para: ${data.title}`);
             params.set('solicitante', data.title || ''); // Technician name
             router.push(`/financiera/viaticos?${params.toString()}`);
@@ -432,7 +454,7 @@ export function WeeklyPlanner() {
                                 {tasksByMunicipio && Object.entries(tasksByMunicipio).map(([municipio, tasks]) => {
                                     const earliestTaskDate = tasks.reduce((earliest, current) => new Date(current.startDate) < new Date(earliest.startDate) ? current : earliest).startDate;
                                     return(
-                                        <Badge key={municipio} variant="secondary" className={cn("w-full text-left justify-start truncate px-1.5 py-0.5", getTaskStatusColor(new Date(earliestTaskDate)))}>
+                                        <Badge key={municipio} variant="secondary" className={cn("w-full text-left justify-start truncate px-1.5 py-0.5", getTaskStatusColor(tasks[0].status || 'Pendiente'))}>
                                             {municipio} ({tasks.length})
                                         </Badge>
                                     )
@@ -450,20 +472,22 @@ export function WeeklyPlanner() {
                             {tasksForSelectedDate.map(task => (
                                 <div key={task.id} className="flex justify-between items-center p-2 border rounded-md">
                                     <div className="flex items-center gap-2">
-                                        <div className={cn('w-2 h-2 rounded-full', getTaskStatusColor(new Date(task.startDate)))}></div>
+                                        <div className={cn('w-2 h-2 rounded-full', getTaskStatusColor(task.status || 'Pendiente'))}></div>
                                         <div>
                                             <p className="font-semibold text-sm">{task.title}</p>
-                                            <p className="text-xs text-muted-foreground">{task.municipio}</p>
-                                            {task.equipmentIds && task.equipmentIds.length > 0 && <p className="text-xs text-muted-foreground">Equipos: {task.equipmentIds.length}</p>}
+                                            <p className="text-xs text-muted-foreground">{task.municipio} - Equipos: {task.equipmentIds?.length || 0}</p>
                                         </div>
                                     </div>
-                                    <div className="flex gap-1">
-                                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setEditingTask(task); setIsFormOpen(true); }}>
-                                            <Edit className="h-4 w-4"/>
-                                        </Button>
-                                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleDeleteTask(task.id!)}>
-                                            <Trash2 className="h-4 w-4 text-destructive"/>
-                                        </Button>
+                                    <div className="flex items-center gap-2">
+                                        <Badge variant="outline" className={cn("text-xs", statusColors[task.status || 'Pendiente'])}>{task.status}</Badge>
+                                        <div className="flex gap-1">
+                                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setEditingTask(task); setIsFormOpen(true); }}>
+                                                <Edit className="h-4 w-4"/>
+                                            </Button>
+                                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleDeleteTask(task.id!)}>
+                                                <Trash2 className="h-4 w-4 text-destructive"/>
+                                            </Button>
+                                        </div>
                                     </div>
                                 </div>
                             ))}
@@ -479,7 +503,3 @@ export function WeeklyPlanner() {
         </Card>
     );
 }
-
-    
-
-    
