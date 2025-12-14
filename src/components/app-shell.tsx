@@ -172,14 +172,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
         );
     }
+
+    const publicRoutes = ['/login', '/signup', '/forgot-password'];
+    const isPublicRoute = publicRoutes.includes(pathname);
+
+    if (isPublicRoute) {
+        return <main className="flex h-screen items-center justify-center p-4">{children}</main>;
+    }
   
+    if (!user) {
+        return <div className="flex h-screen items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+    }
+
     if (userProfile?.role === 'usuario') {
         return <PendingApprovalPage />;
-    }
-    
-    if (!user) {
-        // This will be caught by the useEffect redirect, but it's a good guard
-        return null;
     }
     
     const handleLinkClick = () => {
