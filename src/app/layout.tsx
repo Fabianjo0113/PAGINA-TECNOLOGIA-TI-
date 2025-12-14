@@ -1,3 +1,4 @@
+
 "use client";
 
 import './globals.css';
@@ -12,42 +13,15 @@ import { Loader2 } from 'lucide-react';
 
 const inter = Inter({ subsets: ['latin'] });
 
-function RootContent({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
-  const { user, loading } = useAuth();
-  
-  const publicRoutes = ['/login', '/signup', '/forgot-password'];
-  const isPublicRoute = publicRoutes.includes(pathname);
-
-  if (loading) {
-    return (
-      <div className="flex h-screen items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin" />
-      </div>
-    );
-  }
-
-  if (isPublicRoute) {
-    return <>{children}</>;
-  }
-
-  if (!user && !loading) {
-     return (
-      <div className="flex h-screen items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin" />
-      </div>
-    );
-  }
-
-  return <AppShell>{children}</AppShell>;
-}
-
-
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
+  const publicRoutes = ['/login', '/signup', '/forgot-password'];
+  const isPublicRoute = publicRoutes.includes(pathname);
+
   return (
     <html lang="es" suppressHydrationWarning>
       <body className={inter.className}>
@@ -58,7 +32,13 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <AppProviders>
-            <RootContent>{children}</RootContent>
+             {isPublicRoute ? (
+              <main className="flex h-screen items-center justify-center p-4">
+                {children}
+              </main>
+            ) : (
+              <AppShell>{children}</AppShell>
+            )}
             <Toaster />
           </AppProviders>
         </ThemeProvider>
@@ -66,3 +46,4 @@ export default function RootLayout({
     </html>
   );
 }
+

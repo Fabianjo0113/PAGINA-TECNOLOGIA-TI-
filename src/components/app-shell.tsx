@@ -78,6 +78,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [openMobile, setOpenMobile] = useState(false);
     const [isChatOpen, setIsChatOpen] = useState(false);
+
+    useEffect(() => {
+        if (!loading && !user) {
+            router.replace('/login');
+        }
+    }, [user, loading, router]);
   
     const hasPermission = useCallback((permissionId: string) => {
       if (!permissionId) return true;
@@ -102,12 +108,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         return acc;
       }, []);
     }, [hasPermission]);
-
-    useEffect(() => {
-        if (!loading && !user) {
-            router.replace('/login');
-        }
-    }, [user, loading, router]);
 
     useEffect(() => {
         const fetchNotifications = async () => {
@@ -165,8 +165,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         return userProfile.role.replace(/_/g, ' ');
     }, [userProfile?.role]);
   
+    if (loading) {
+        return (
+            <div className="flex h-screen items-center justify-center">
+                <Loader2 className="h-8 w-8 animate-spin" />
+            </div>
+        );
+    }
+  
     if (userProfile?.role === 'usuario') {
         return <PendingApprovalPage />;
+    }
+    
+    if (!user) {
+        // This will be caught by the useEffect redirect, but it's a good guard
+        return null;
     }
     
     const handleLinkClick = () => {
