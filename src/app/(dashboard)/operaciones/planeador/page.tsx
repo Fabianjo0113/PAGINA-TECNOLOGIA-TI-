@@ -11,6 +11,8 @@ import { ViaticosManager } from "@/components/operaciones/viaticos-manager";
 import { Reports } from "@/components/operaciones/reports";
 import { PageHeader } from "@/components/page-header";
 import { Skeleton } from '@/components/ui/skeleton';
+import { GeolocationTracker } from '@/components/operaciones/geolocation-tracker';
+import { useAuth } from '@/hooks/use-auth';
 
 const MapSection = dynamic(() => import('@/components/operaciones/map-section'), {
   ssr: false,
@@ -18,12 +20,19 @@ const MapSection = dynamic(() => import('@/components/operaciones/map-section'),
 });
 
 export default function PlaneadorOperativoPage() {
+  const { userProfile } = useAuth();
+  const isTechnician = userProfile?.role?.includes('tecnico');
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Planeador Operativo"
         description="Vista integral para la gestión de técnicos, rutas, actividades y viáticos."
       />
+
+      {isTechnician && (
+        <GeolocationTracker />
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
           <KpiCard />

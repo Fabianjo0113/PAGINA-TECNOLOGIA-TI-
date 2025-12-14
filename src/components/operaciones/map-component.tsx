@@ -9,6 +9,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { collection, onSnapshot } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { useAuth } from '@/hooks/use-auth';
 
 // Fix for default icon issue with webpack
 import iconUrl from 'leaflet/dist/images/marker-icon.png';
@@ -23,6 +26,14 @@ if (typeof window !== 'undefined') {
         shadowUrl: shadowUrl.src,
     });
 }
+
+const technicianIcon = new L.Icon({
+    iconUrl: 'https://cdn-icons-png.flaticon.com/512/3447/3447596.png',
+    iconSize: [35, 35],
+    iconAnchor: [17, 35],
+    popupAnchor: [0, -35],
+});
+
 
 const MUNICIPIOS: { [key: string]: { lat: number; lon: number } } = {
   "El Carmen de Bolívar": { lat: 9.7206, lon: -75.1202 },
@@ -40,12 +51,40 @@ interface Assignment {
   lon: number;
 }
 
+interface TechnicianLocation {
+    id: string;
+    lat: number;
+    lng: number;
+    timestamp: any;
+    name?: string;
+}
+
 export default function MapComponent() {
+    const { userProfile } = useAuth();
     const [oficina, setOficina] = useState<[number, number]>([9.7206, -75.1202]);
     const [assignments, setAssignments] = useState<Assignment[]>([]);
     const [selectedTechnician, setSelectedTechnician] = useState('Fabian C.');
     const [selectedMunicipio, setSelectedMunicipio] = useState('El Carmen de Bolívar');
+    const [technicianLocations, setTechnicianLocations] = useState<TechnicianLocation[]>([]);
     const mapRef = useRef<L.Map>(null);
+
+    const isAdminOrLider = userProfile?.role?.includes('admin') || userProfile?.role?.includes('lider_proceso');
+
+    useEffect(() => {
+        if (!isAdminOrLider) return;
+
+        const q = collection(db, 'technicianLocations');
+        const unsubscribe = onSnapshot(q, (querySnapshot) => {
+            const locations: TechnicianLocation[] = [];
+            querySnapshot.forEach((doc) => {
+                locations.push({ id: doc.id, ...doc.data() } as TechnicianLocation);
+            });
+            setTechnicianLocations(locations);
+        });
+
+        return () => unsubscribe();
+    }, [isAdminOrLider]);
+
 
     const handleAssign = () => {
         const municipioData = MUNICIPIOS[selectedMunicipio];
@@ -111,6 +150,11 @@ export default function MapComponent() {
                          </Marker>
                          <Polyline positions={[oficina, [a.lat, a.lon]]} color="blue" />
                        </React.Fragment>
+                    ))}
+                    {isAdminOrLider && technicianLocations.map(loc => (
+                        <Marker key={loc.id} position={[loc.lat, loc.lng]} icon={technicianIcon}>
+                             <Tooltip>Técnico en Campo: {loc.name || loc.id}</Tooltip>
+                        </Marker>
                     ))}
                 </MapContainer>
             </div>
