@@ -20,14 +20,17 @@ import { ProfileDialog } from '@/components/profile-dialog';
 import { ScrollArea } from './ui/scroll-area';
 import * as CollapsiblePrimitive from "@radix-ui/react-collapsible"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
-import { useAuth } from '@/hooks/use-auth';
+import { useAuth, AuthProvider } from '@/hooks/use-auth';
+import { ThemeProvider } from './theme-provider';
 import { ThemeToggle } from './theme-toggle';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { PendingApprovalPage } from './pending-approval-page';
-import { FloatingChatButton } from './floating-chat-button';
+import { FirebaseProvider } from '@/firebase/provider';
+import { Toaster } from './ui/toaster';
+import { InventoryProvider } from '@/contexts/inventory-context';
+import { CartProvider } from '@/context/cart-context';
 import { FloatingChat } from './floating-chat';
-
-const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
+import { FloatingChatButton } from './floating-chat-button';
 
 const Collapsible = CollapsiblePrimitive.Root
 const CollapsibleTrigger = CollapsiblePrimitive.CollapsibleTrigger
@@ -64,11 +67,10 @@ const checkActive = (item: any, path: string): boolean => {
     return false;
 };
 
-export function AppShell({ children }: { children: ReactNode }) {
+function AppShellContent({ children }: { children: ReactNode }) {
     const { user, userProfile, loading, userPermissions, logout } = useAuth();
     const pathname = usePathname();
     const router = useRouter();
-    const { toast } = useToast();
   
     const [notificationCounts, setNotificationCounts] = useState({ pendingOrders: 0, upcomingMaintenance: 0, pendingRemisiones: 0 });
     const [isNotifLoading, setIsNotifLoading] = useState(true);
@@ -386,7 +388,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                   </div>
                 </header>
                 <main data-area="content">
-                    {children}
+                    <InventoryProvider>
+                        <CartProvider>
+                            {children}
+                        </CartProvider>
+                    </InventoryProvider>
                 </main>
               <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
                 <DialogContent className="max-w-4xl">
@@ -398,7 +404,20 @@ export function AppShell({ children }: { children: ReactNode }) {
             </TooltipProvider>
         </div>
     );
-  }
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+    return (
+        <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
+            <FirebaseProvider>
+                <AuthProvider>
+                    <AppShellContent>{children}</AppShellContent>
+                    <Toaster />
+                </AuthProvider>
+            </FirebaseProvider>
+        </ThemeProvider>
+    );
+}
 
 function MenuIcon(props: React.SVGProps<SVGSVGElement>) {
     return (

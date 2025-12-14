@@ -10,11 +10,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
     return (
         <FirebaseProvider>
             <AuthProvider>
-                <InventoryProvider>
-                    <CartProvider>
-                        {children}
-                    </CartProvider>
-                </InventoryProvider>
+                {children}
             </AuthProvider>
         </FirebaseProvider>
     );
