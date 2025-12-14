@@ -120,13 +120,15 @@ const MaintenanceForm = ({
                                         <FormMessage />
                                     </FormItem>
                                 )} />
-                                <div className="grid grid-cols-2 gap-4">
-                                    <FormField control={form.control} name="startDate" render={({ field }) => (
-                                        <FormItem><FormLabel>Fecha Inicio</FormLabel><DatePicker date={field.value} setDate={field.onChange} /><FormMessage /></FormItem>
-                                     )} />
-                                     <FormField control={form.control} name="endDate" render={({ field }) => (
-                                        <FormItem><FormLabel>Fecha Fin</FormLabel><DatePicker date={field.value} setDate={field.onChange} /><FormMessage /></FormItem>
-                                     )} />
+                                <div className="space-y-2">
+                                    <Label>Rango de Fechas</Label>
+                                    <DateRangePicker
+                                        date={{ from: form.watch('startDate'), to: form.watch('endDate') }}
+                                        setDate={(range) => {
+                                            if (range?.from) form.setValue('startDate', range.from);
+                                            if (range?.to) form.setValue('endDate', range.to);
+                                        }}
+                                    />
                                 </div>
                                 <FormField control={form.control} name="status" render={({ field }) => (
                                     <FormItem>
@@ -153,71 +155,54 @@ const MaintenanceForm = ({
                                  )}
                             </CardContent>
                         </Card>
-                         <Card>
-                            <CardHeader>
+                        <Card>
+                             <CardHeader>
                                 <CardTitle className="text-base">Detalles de la Visita</CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-4">
-                               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-                                 <FormField control={form.control} name="municipio" render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Municipio</FormLabel>
-                                        <Combobox
-                                            options={municipioOptions}
-                                            value={field.value || ''}
-                                            onChange={(value) => {
-                                                field.onChange(value);
-                                                form.setValue('equipmentIds', []); // Reset equipment on city change
-                                            }}
-                                            placeholder="Seleccionar municipio..."
-                                        />
-                                        <FormMessage />
-                                    </FormItem>
-                                 )} />
-                                  <FormField
+                                <FormField control={form.control} name="municipio" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Municipio</FormLabel>
+                                    <Combobox
+                                        options={municipioOptions}
+                                        value={field.value || ''}
+                                        onChange={(value) => {
+                                            field.onChange(value);
+                                            form.setValue('equipmentIds', []); // Reset equipment on city change
+                                        }}
+                                        placeholder="Seleccionar municipio..."
+                                    />
+                                    <FormMessage />
+                                </FormItem>
+                                )} />
+                                <FormField
                                     control={form.control}
                                     name="equipmentIds"
                                     render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Asignar Equipos</FormLabel>
-                                            <div className="space-y-2">
-                                                <Select onValueChange={(value) => {
-                                                    if (value && !field.value?.includes(value)) {
-                                                        field.onChange([...(field.value || []), value]);
-                                                    }
-                                                }} disabled={!selectedMunicipio}>
-                                                    <SelectTrigger>
-                                                        <SelectValue placeholder={!selectedMunicipio ? "Seleccione municipio" : "Añadir equipo..."} />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        <ScrollArea className="h-60">
-                                                        {equipmentOptions.length > 0 ? equipmentOptions.map(option => (
-                                                            <SelectItem key={option.value} value={option.value} disabled={field.value?.includes(option.value)}>
-                                                                {option.label}
-                                                            </SelectItem>
-                                                        )) : <div className="p-2 text-center text-xs text-muted-foreground">No hay equipos para este municipio.</div>}
-                                                        </ScrollArea>
-                                                    </SelectContent>
-                                                </Select>
-                                                <div className="space-y-2 mt-2">
-                                                    {field.value?.map(id => {
-                                                        const equipment = equipments.find(e => e.id === id);
-                                                        return (
-                                                            <Badge key={id} variant="secondary" className="flex items-center justify-between">
-                                                                <span className="truncate">{equipment?.nombreEquipo || id}</span>
-                                                                <button type="button" onClick={() => field.onChange(field.value?.filter(v => v !== id))} className="ml-2 rounded-full hover:bg-muted-foreground/20">
-                                                                    <X className="h-3 w-3"/>
-                                                                </button>
-                                                            </Badge>
-                                                        )
-                                                    })}
-                                                </div>
-                                            </div>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                 />
-                               </div>
+                                    <FormItem>
+                                        <FormLabel>Equipos Asignados</FormLabel>
+                                        <Select onValueChange={(value) => { if (value && !field.value?.includes(value)) { field.onChange([...(field.value || []), value]); } }} disabled={!selectedMunicipio}>
+                                            <SelectTrigger><SelectValue placeholder={!selectedMunicipio ? "Seleccione municipio" : "Añadir equipo a la lista..."} /></SelectTrigger>
+                                            <SelectContent>
+                                                <ScrollArea className="h-60">{equipmentOptions.length > 0 ? equipmentOptions.map(option => (<SelectItem key={option.value} value={option.value} disabled={field.value?.includes(option.value)}>{option.label}</SelectItem>)) : <div className="p-2 text-center text-xs text-muted-foreground">No hay equipos.</div>}</ScrollArea>
+                                            </SelectContent>
+                                        </Select>
+                                        <div className="space-y-1 pt-2">
+                                            {field.value?.map(id => {
+                                                const equipment = equipments.find(e => e.id === id);
+                                                return (
+                                                    <Badge key={id} variant="secondary" className="flex items-center justify-between">
+                                                        <span className="truncate">{equipment?.nombreEquipo || id}</span>
+                                                        <button type="button" onClick={() => field.onChange(field.value?.filter(v => v !== id))} className="ml-2 rounded-full hover:bg-muted-foreground/20">
+                                                            <X className="h-3 w-3"/>
+                                                        </button>
+                                                    </Badge>
+                                                )
+                                            })}
+                                        </div>
+                                        <FormMessage />
+                                    </FormItem>
+                                )} />
                             </CardContent>
                         </Card>
                         <FormField control={form.control} name="observaciones" render={({ field }) => (
@@ -454,9 +439,7 @@ export function WeeklyPlanner() {
                             <span className={cn("font-medium self-start text-xs", isToday && "bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center", isHoliday && "text-red-500")}>{format(day, 'd')}</span>
                             <div className="space-y-1">
                                 {dayTasks.map((task, index) => (
-                                    <Badge key={task.id} variant="secondary" className={cn("w-full text-left justify-start truncate px-1.5 py-0.5", getTaskStatusColor(task.status || 'Pendiente'))}>
-                                        {task.title}
-                                    </Badge>
+                                    <div key={task.id} className={cn("w-full h-2 rounded-full", getTaskStatusColor(task.status || 'Pendiente'))} title={`${task.title} - ${task.status}`}></div>
                                 ))}
                             </div>
                         </div>
