@@ -32,12 +32,12 @@ import { Checkbox } from '../ui/checkbox';
 
 const getTaskStatusColor = (status: MantenimientoProgramadoData['status']): string => {
     switch (status) {
-        case 'Pendiente': return 'bg-yellow-500';
-        case 'En Progreso': return 'bg-blue-500';
-        case 'Realizado': return 'bg-green-500';
-        case 'Cancelado': return 'bg-red-500';
-        case 'Reprogramado': return 'bg-orange-500';
-        default: return 'bg-gray-400';
+        case 'Pendiente': return 'bg-yellow-500 hover:bg-yellow-600';
+        case 'En Progreso': return 'bg-blue-500 hover:bg-blue-600';
+        case 'Realizado': return 'bg-green-500 hover:bg-green-600';
+        case 'Cancelado': return 'bg-red-500 hover:bg-red-600';
+        case 'Reprogramado': return 'bg-orange-500 hover:bg-orange-600';
+        default: return 'bg-gray-400 hover:bg-gray-500';
     }
 };
 
@@ -457,23 +457,28 @@ export function WeeklyPlanner() {
                         });
                         const isHoliday = holidays.some(h => isSameDay(h.date, day));
                         
-                         const tasksByMunicipio = dayTasks.reduce((acc, task) => {
-                            const municipio = task.municipio || 'Sin Municipio';
-                            if (!acc[municipio]) acc[municipio] = [];
-                            acc[municipio].push(task);
-                            return acc;
-                        }, {} as Record<string, MantenimientoProgramadoData[]>);
-
                         return (
-                        <div key={day.toString()} className={cn("h-24 border-b border-r p-1 flex flex-col gap-1 overflow-y-auto cursor-pointer hover:bg-muted/50", !isCurrentMonth && "bg-gray-50 text-muted-foreground", isSameDay(day, selectedDate) && "ring-2 ring-primary")} onClick={() => setSelectedDate(day)}>
+                        <div key={day.toString()} className={cn("h-24 border-b border-r p-1 flex flex-col gap-1 overflow-y-auto", !isCurrentMonth && "bg-gray-50 text-muted-foreground")} >
                             <span className={cn("font-medium self-start text-xs", isToday && "bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center", isHoliday && "text-red-500")}>{format(day, 'd')}</span>
                             <div className="space-y-1">
-                                {Object.entries(tasksByMunicipio).map(([municipio, tasks]) => {
-                                    const earliestTask = tasks.reduce((earliest, current) => new Date(current.startDate) < new Date(earliest.startDate) ? current : earliest);
+                                {dayTasks.map(task => {
+                                    const start = startOfToday(new Date(task.startDate));
+                                    const end = task.endDate ? startOfToday(new Date(task.endDate)) : start;
+                                    const isStart = isSameDay(day, start);
+                                    const isEnd = isSameDay(day, end);
+                                    
                                     return(
-                                        <Badge key={municipio} variant="secondary" className={cn("w-full justify-start text-xs px-1.5 py-0.5", getTaskStatusColor(earliestTask.status || 'Pendiente'))}>
-                                            <span className="truncate">{municipio} ({tasks.length})</span>
-                                        </Badge>
+                                        <div key={task.id} 
+                                            className={cn("w-full text-white px-1.5 py-0.5 text-[10px] truncate", 
+                                                getTaskStatusColor(task.status || 'Pendiente'),
+                                                isStart && "rounded-l-md",
+                                                isEnd && "rounded-r-md",
+                                                !isStart && "rounded-none",
+                                                !isEnd && "rounded-none",
+                                            )}
+                                            onClick={() => { setSelectedDate(day); setEditingTask(task); setIsFormOpen(true); }}>
+                                            {isStart || getDay(day) === 1 ? task.title : '...'}
+                                        </div>
                                     )
                                 })}
                             </div>
