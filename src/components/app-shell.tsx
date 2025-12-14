@@ -26,8 +26,6 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { PendingApprovalPage } from './pending-approval-page';
 import { FloatingChatButton } from './floating-chat-button';
 import { FloatingChat } from './floating-chat';
-import { CartProvider } from '@/context/cart-context';
-import { InventoryProvider } from '@/contexts/inventory-context';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
@@ -66,7 +64,7 @@ const checkActive = (item: any, path: string): boolean => {
     return false;
 };
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({ children }: { children: ReactNode }) {
     const { user, userProfile, loading, userPermissions, logout } = useAuth();
     const pathname = usePathname();
     const router = useRouter();
@@ -388,11 +386,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </div>
                 </header>
                 <main data-area="content">
-                  <InventoryProvider>
-                      <CartProvider>
-                        {children}
-                      </CartProvider>
-                  </InventoryProvider>
+                    {children}
                 </main>
               <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
                 <DialogContent className="max-w-4xl">
