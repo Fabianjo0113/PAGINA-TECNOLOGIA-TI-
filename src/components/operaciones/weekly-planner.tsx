@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -12,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { MantenimientoProgramadoSchema, type MantenimientoProgramadoData, type InventarioEquipoData } from '@/lib/schema';
-import { Form } from '@/components/ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { getMantenimientosProgramados, saveMantenimientoProgramado, updateMantenimientoProgramado, deleteMantenimientoProgramado, getUsers, saveMantenimientosBatch } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Combobox } from '../ui/combobox';
@@ -26,6 +25,9 @@ import { DateRangePicker } from '../ui/date-range-picker';
 import { useInventory } from '@/contexts/inventory-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useRouter } from 'next/navigation';
+import { Textarea } from '../ui/textarea';
+import { Input } from '../ui/input';
+import { Checkbox } from '../ui/checkbox';
 
 const getTaskStatusColor = (status: MantenimientoProgramadoData['status']): string => {
     switch (status) {
@@ -45,6 +47,183 @@ const statusColors: { [key: string]: string } = {
   'Cancelado': 'bg-red-100 text-red-800 border-red-300',
   'Reprogramado': 'bg-orange-100 text-orange-800 border-orange-300',
 };
+
+const MaintenanceForm = ({ task, onSave, onCancel, technicians, equipments }: { task?: MantenimientoProgramadoData, onSave: (data: MantenimientoProgramadoData) => Promise<void>, onCancel: () => void, technicians: { label: string, value: string }[], equipments: (InventarioEquipoData & {id: string})[] }) => {
+    const form = useForm<MantenimientoProgramadoData>({
+        resolver: zodResolver(MantenimientoProgramadoSchema),
+        defaultValues: {
+            title: '',
+            municipio: '',
+            startDate: new Date(),
+            endDate: new Date(),
+            status: 'Pendiente',
+            observaciones: '',
+            reprogramacionObservaciones: '',
+            equipmentIds: [],
+            ...task,
+        },
+    });
+
+    const { toast } = useToast();
+    const router = useRouter();
+
+    const selectedMunicipio = form.watch('municipio');
+    const [searchTerm, setSearchTerm] = useState('');
+
+    const availableEquipments = useMemo(() => {
+        if (!selectedMunicipio) return [];
+        return equipments
+            .filter(e => e.ubicacion?.toUpperCase() === selectedMunicipio.toUpperCase())
+            .filter(e => e.nombreEquipo?.toLowerCase().includes(searchTerm.toLowerCase()));
+    }, [equipments, selectedMunicipio, searchTerm]);
+
+    const handleSubmit = async (data: MantenimientoProgramadoData) => {
+        await onSave(data);
+    };
+
+    return (
+        <Form {...form}>
+            <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+                <ScrollArea className="h-[60vh] p-4">
+                    <div className="space-y-4">
+                        <FormField
+                            control={form.control}
+                            name="title"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Título / Técnico Asignado</FormLabel>
+                                    <Combobox
+                                        options={technicians}
+                                        value={field.value}
+                                        onChange={field.onChange}
+                                        placeholder="Seleccionar técnico..."
+                                    />
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+
+                        <FormField
+                            control={form.control}
+                            name="municipio"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Municipio</FormLabel>
+                                    <Combobox
+                                        options={[...new Set(equipments.map(e => e.ubicacion || ''))].filter(Boolean).sort().map(m => ({ label: m, value: m }))}
+                                        value={field.value}
+                                        onChange={(value) => {
+                                            field.onChange(value);
+                                            form.setValue('equipmentIds', []); // Reset equipment selection on municipio change
+                                        }}
+                                        placeholder="Seleccionar municipio..."
+                                    />
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                        
+                         <Card>
+                            <CardHeader><CardTitle className="text-sm">Asignar Equipos</CardTitle></CardHeader>
+                            <CardContent>
+                               <Input placeholder="Buscar equipo por nombre..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="mb-2"/>
+                                <ScrollArea className="h-40 border rounded-md">
+                                    <div className="p-2 space-y-2">
+                                        {availableEquipments.map(eq => (
+                                            <FormField key={eq.id} control={form.control} name="equipmentIds" render={({ field }) => (
+                                                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md p-2 hover:bg-muted/50">
+                                                    <FormControl>
+                                                        <Checkbox checked={field.value?.includes(eq.id)} onCheckedChange={(checked) => {
+                                                            return checked ? field.onChange([...(field.value || []), eq.id]) : field.onChange((field.value || []).filter(value => value !== eq.id))
+                                                        }}/>
+                                                    </FormControl>
+                                                    <FormLabel className="text-xs font-normal leading-tight">
+                                                        {eq.nombreEquipo} ({eq.usuarioAsignado})<br/>
+                                                        <span className="text-muted-foreground">{eq.serial}</span>
+                                                    </FormLabel>
+                                                </FormItem>
+                                            )} />
+                                        ))}
+                                    </div>
+                                </ScrollArea>
+                                <div className="mt-2 text-xs text-muted-foreground">Seleccionados: {form.watch('equipmentIds')?.length || 0}</div>
+                            </CardContent>
+                        </Card>
+
+                        <FormField
+                            control={form.control}
+                            name="startDate"
+                            render={({ field }) => (
+                                <FormItem className="flex flex-col">
+                                    <FormLabel>Rango de Fechas</FormLabel>
+                                    <DateRangePicker date={{from: field.value, to: form.getValues('endDate')}} setDate={(range) => {
+                                        if (range?.from) field.onChange(range.from);
+                                        if (range?.to) form.setValue('endDate', range.to);
+                                    }}/>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+
+                        <FormField
+                            control={form.control}
+                            name="status"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Estado</FormLabel>
+                                    <Select onValueChange={field.onChange} value={field.value}>
+                                        <FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl>
+                                        <SelectContent>
+                                            <SelectItem value="Pendiente">Pendiente</SelectItem>
+                                            <SelectItem value="En Progreso">En Progreso</SelectItem>
+                                            <SelectItem value="Realizado">Realizado</SelectItem>
+                                            <SelectItem value="Cancelado">Cancelado</SelectItem>
+                                            <SelectItem value="Reprogramado">Reprogramado</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+
+                        {form.watch('status') === 'Reprogramado' && (
+                             <FormField
+                                control={form.control}
+                                name="reprogramacionObservaciones"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Motivo de Reprogramación</FormLabel>
+                                        <FormControl><Textarea placeholder="Ej: El usuario no estaba disponible..." {...field} /></FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                        )}
+
+                        <FormField
+                            control={form.control}
+                            name="observaciones"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Observaciones</FormLabel>
+                                    <FormControl><Textarea {...field} /></FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                    </div>
+                </ScrollArea>
+                <DialogFooter className="pt-4">
+                    <Button type="button" variant="ghost" onClick={onCancel}>Cancelar</Button>
+                    <Button type="submit">
+                        <Save className="mr-2 h-4 w-4" /> Guardar Tarea
+                    </Button>
+                </DialogFooter>
+            </form>
+        </Form>
+    );
+};
+
 
 export function WeeklyPlanner() {
     const { products } = useInventory();
@@ -340,3 +519,4 @@ export function WeeklyPlanner() {
         </Card>
     );
 }
+
