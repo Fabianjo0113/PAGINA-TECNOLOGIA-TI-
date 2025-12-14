@@ -27,9 +27,7 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <AppProviders>
-            <AppShell>
-              {children}
-            </AppShell>
+            <AppShell>{children}</AppShell>
             <Toaster />
           </AppProviders>
         </ThemeProvider>

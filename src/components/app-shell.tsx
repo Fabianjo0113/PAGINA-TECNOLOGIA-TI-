@@ -26,6 +26,8 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { PendingApprovalPage } from './pending-approval-page';
 import { FloatingChatButton } from './floating-chat-button';
 import { FloatingChat } from './floating-chat';
+import { CartProvider } from '@/context/cart-context';
+import { InventoryProvider } from '@/contexts/inventory-context';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
@@ -78,11 +80,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const [openMobile, setOpenMobile] = useState(false);
     const [isChatOpen, setIsChatOpen] = useState(false);
 
+    const publicRoutes = ['/login', '/signup', '/forgot-password'];
+    const isPublicRoute = publicRoutes.includes(pathname);
+  
     useEffect(() => {
-        if (!loading && !user && !publicRoutes.includes(pathname)) {
+        if (!loading && !user && !isPublicRoute) {
             router.replace('/login');
         }
-    }, [user, loading, router, pathname]);
+    }, [user, loading, router, pathname, isPublicRoute]);
   
     const hasPermission = useCallback((permissionId: string) => {
       if (!permissionId) return true;
@@ -163,9 +168,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         }
         return userProfile.role.replace(/_/g, ' ');
     }, [userProfile?.role]);
-  
-    const publicRoutes = ['/login', '/signup', '/forgot-password'];
-    const isPublicRoute = publicRoutes.includes(pathname);
 
     if (loading) {
         return (
@@ -386,7 +388,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </div>
                 </header>
                 <main data-area="content">
-                    {children}
+                  <InventoryProvider>
+                      <CartProvider>
+                        {children}
+                      </CartProvider>
+                  </InventoryProvider>
                 </main>
               <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
                 <DialogContent className="max-w-4xl">
