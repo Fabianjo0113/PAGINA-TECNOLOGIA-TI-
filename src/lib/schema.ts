@@ -443,7 +443,7 @@ export const SatisfaccionMantenimientoSchema = z.object({
 });
 export type SatisfaccionMantenimientoData = z.infer<typeof SatisfaccionMantenimientoSchema>;
 
-export const MantenimientoProgramadoSchema = z.object({
+export const MantenimientoProgramadoObjectSchema = z.object({
   id: z.string().optional(),
   title: z.string().min(1, "El título es requerido."),
   startDate: z.date({ required_error: "La fecha de inicio es requerida." }),
@@ -453,11 +453,16 @@ export const MantenimientoProgramadoSchema = z.object({
   status: z.enum(["Pendiente", "Realizado", "Cancelado", "Reprogramado"]).default("Pendiente"),
   observaciones: z.string().optional().default(''),
   createdAt: z.union([z.date(), z.string()]).optional(),
-  viaticoId: z.string().optional(), // Link to the generated viatico request
-}).refine(data => data.endDate >= data.startDate, {
+  viaticoId: z.string().optional(),
+});
+
+export const MantenimientoProgramadoSchema = MantenimientoProgramadoObjectSchema.refine(
+  (data) => data.endDate >= data.startDate,
+  {
     message: "La fecha de fin no puede ser anterior a la de inicio.",
     path: ["endDate"],
-});
+  }
+);
 export type MantenimientoProgramadoData = z.infer<typeof MantenimientoProgramadoSchema>;
 
 export const InformeTecnicoDataSchema = z.object({

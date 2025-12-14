@@ -3,7 +3,7 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { MantenimientoProgramadoSchema, type MantenimientoProgramadoData } from '@/lib/schema';
+import { MantenimientoProgramadoObjectSchema, type MantenimientoProgramadoData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, updateDoc, deleteDoc, writeBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import { getColombianHolidays } from '../holidays';
@@ -63,7 +63,7 @@ export async function saveMantenimientosBatch(tasks: Omit<MantenimientoProgramad
     let count = 0;
 
     tasks.forEach(task => {
-        const validation = MantenimientoProgramadoSchema.omit({ id: true, createdAt: true }).safeParse(task);
+        const validation = MantenimientoProgramadoObjectSchema.omit({ id: true, createdAt: true }).safeParse(task);
         if (validation.success) {
             const docRef = doc(collection(db, 'mantenimientosProgramados'));
             batch.set(docRef, { ...validation.data, createdAt: Timestamp.now() });
@@ -89,7 +89,7 @@ export async function saveMantenimientosBatch(tasks: Omit<MantenimientoProgramad
  * @returns {Promise<{ success: boolean; error?: string; id?: string }>} An object indicating success and the new document ID, or an error.
  */
 export async function saveMantenimientoProgramado(task: Omit<MantenimientoProgramadoData, 'id' | 'createdAt'>): Promise<{ success: boolean; error?: string; id?: string }> {
-    const validation = MantenimientoProgramadoSchema.omit({ id: true, createdAt: true }).safeParse(task);
+    const validation = MantenimientoProgramadoObjectSchema.omit({ id: true, createdAt: true }).safeParse(task);
     if (!validation.success) {
         return { success: false, error: "Validation failed" };
     }
@@ -173,5 +173,3 @@ export async function deleteMantenimientoProgramado(id: string): Promise<{ succe
         return { success: false, error: error.message };
     }
 }
-
-    
