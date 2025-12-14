@@ -24,9 +24,6 @@ import { useAuth } from '@/hooks/use-auth';
 import { ThemeToggle } from './theme-toggle';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { PendingApprovalPage } from './pending-approval-page';
-import { Toaster } from './ui/toaster';
-import { InventoryProvider } from '@/contexts/inventory-context';
-import { CartProvider } from '@/context/cart-context';
 import { FloatingChat } from './floating-chat';
 import { FloatingChatButton } from './floating-chat-button';
 
@@ -176,7 +173,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   
     if (isPublicRoute) {
-        return <main className="flex h-screen items-center justify-center p-4">{children}</main>;
+        return <main className="h-screen">{children}</main>;
     }
     
     if (!user) {
@@ -324,8 +321,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
   
     return (
-        <InventoryProvider>
-        <CartProvider>
         <div data-layout="grid" className="bg-background">
             <TooltipProvider>
               <aside data-area="sidebar" data-state={isSidebarCollapsed ? 'collapsed' : 'expanded'} className="hidden lg:flex">
@@ -399,8 +394,6 @@ export function AppShell({ children }: { children: ReactNode }) {
               <FloatingChatButton onClick={() => setIsChatOpen(prev => !prev)} />
             </TooltipProvider>
         </div>
-        </CartProvider>
-        </InventoryProvider>
     );
 }
 

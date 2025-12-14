@@ -21,7 +21,6 @@ export default function RootLayout({
       <body className={inter.className}>
         <AppProviders>
           <AppShell>{children}</AppShell>
-          <Toaster />
         </AppProviders>
       </body>
     </html>
