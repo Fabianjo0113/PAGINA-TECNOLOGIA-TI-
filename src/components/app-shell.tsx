@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useEffect, useState, useMemo, useCallback, type ReactNode } from 'react';
@@ -80,10 +79,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const [isChatOpen, setIsChatOpen] = useState(false);
 
     useEffect(() => {
-        if (!loading && !user) {
+        if (!loading && !user && !publicRoutes.includes(pathname)) {
             router.replace('/login');
         }
-    }, [user, loading, router]);
+    }, [user, loading, router, pathname]);
   
     const hasPermission = useCallback((permissionId: string) => {
       if (!permissionId) return true;
@@ -165,6 +164,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         return userProfile.role.replace(/_/g, ' ');
     }, [userProfile?.role]);
   
+    const publicRoutes = ['/login', '/signup', '/forgot-password'];
+    const isPublicRoute = publicRoutes.includes(pathname);
+
     if (loading) {
         return (
             <div className="flex h-screen items-center justify-center">
@@ -172,14 +174,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
         );
     }
-
-    const publicRoutes = ['/login', '/signup', '/forgot-password'];
-    const isPublicRoute = publicRoutes.includes(pathname);
-
+  
     if (isPublicRoute) {
         return <main className="flex h-screen items-center justify-center p-4">{children}</main>;
     }
-  
+    
     if (!user) {
         return <div className="flex h-screen items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
     }
