@@ -4,7 +4,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { format, addMonths, subMonths, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, getDay, startOfToday, differenceInCalendarDays, addDays } from 'date-fns';
+import { format, addMonths, subMonths, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, getDay, startOfToday, differenceInCalendarDays, addDays, addWeeks, subWeeks } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight, PlusCircle, Calendar as CalendarIcon, Loader2, Edit, Trash2, X, FilePlus } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -12,10 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { MantenimientoProgramadoSchema, type MantenimientoProgramadoData, type InventarioEquipoData } from '@/lib/schema';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { DatePicker } from "@/components/ui/date-picker";
+import { Form } from '@/components/ui/form';
 import { getMantenimientosProgramados, saveMantenimientoProgramado, updateMantenimientoProgramado, deleteMantenimientoProgramado, getUsers, saveMantenimientosBatch } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Combobox } from '../ui/combobox';
@@ -29,6 +26,7 @@ import { DateRangePicker } from '../ui/date-range-picker';
 import { useInventory } from '@/contexts/inventory-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useRouter } from 'next/navigation';
+import { MaintenanceForm } from '../maintenance-form';
 
 const getTaskStatusColor = (status: MantenimientoProgramadoData['status']): string => {
     switch (status) {
@@ -49,180 +47,6 @@ const statusColors: { [key: string]: string } = {
   'Reprogramado': 'bg-orange-100 text-orange-800 border-orange-300',
 };
 
-
-const MaintenanceForm = ({ 
-    task, 
-    onSave, 
-    onCancel,
-    technicians,
-    equipments
-}: { 
-    task?: Partial<MantenimientoProgramadoData>, 
-    onSave: (data: MantenimientoProgramadoData) => void, 
-    onCancel: () => void,
-    technicians: { label: string; value: string }[],
-    equipments: (InventarioEquipoData & { id: string })[]
-}) => {
-    const form = useForm<MantenimientoProgramadoData>({
-        resolver: zodResolver(MantenimientoProgramadoSchema),
-        defaultValues: {
-            title: task?.title || '',
-            startDate: task?.startDate ? new Date(task.startDate) : new Date(),
-            endDate: task?.endDate ? new Date(task.endDate) : addDays(new Date(), 1),
-            municipio: task?.municipio || '',
-            equipmentIds: task?.equipmentIds || [],
-            status: task?.status || 'Pendiente',
-            observaciones: task?.observaciones || '',
-            reprogramacionObservaciones: task?.reprogramacionObservaciones || '',
-        }
-    });
-
-    const municipioOptions = useMemo(() => {
-      const uniqueMunicipios = [...new Set(regionalData.map(item => item.municipio.trim()))];
-      return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
-    }, []);
-
-    const selectedMunicipio = form.watch('municipio');
-
-    const equipmentOptions = useMemo(() => {
-        if (!selectedMunicipio) return [];
-        return equipments
-            .filter(eq => eq.ubicacion?.toLowerCase() === selectedMunicipio.toLowerCase())
-            .map(eq => ({ label: `${eq.nombreEquipo} (${eq.usuarioAsignado || 'Sin asignar'})`, value: eq.id }));
-    }, [equipments, selectedMunicipio]);
-
-
-    const handleSubmit = (data: MantenimientoProgramadoData) => {
-        onSave(data);
-    };
-    
-    const watchedStatus = form.watch('status');
-
-    return (
-        <Form {...form}>
-            <form onSubmit={form.handleSubmit(handleSubmit)}>
-                <ScrollArea className="h-[60vh] p-1">
-                    <div className="space-y-4 px-6">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="text-base">Información Básica</CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <FormField control={form.control} name="title" render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Título / Técnico Asignado</FormLabel>
-                                        <Combobox
-                                            options={technicians}
-                                            value={field.value || ''}
-                                            onChange={field.onChange}
-                                            placeholder="Seleccionar técnico..."
-                                        />
-                                        <FormMessage />
-                                    </FormItem>
-                                )} />
-                                <div className="space-y-2">
-                                    <Label>Rango de Fechas</Label>
-                                    <DateRangePicker
-                                        date={{ from: form.watch('startDate'), to: form.watch('endDate') }}
-                                        setDate={(range) => {
-                                            if (range?.from) form.setValue('startDate', range.from);
-                                            if (range?.to) form.setValue('endDate', range.to);
-                                        }}
-                                    />
-                                </div>
-                                <FormField control={form.control} name="status" render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Estado</FormLabel>
-                                        <Select onValueChange={field.onChange} value={field.value}>
-                                            <FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl>
-                                            <SelectContent>
-                                                {['Pendiente', 'En Progreso', 'Realizado', 'Cancelado', 'Reprogramado'].map(s => (
-                                                    <SelectItem key={s} value={s}>{s}</SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}/>
-                                 {watchedStatus === 'Reprogramado' && (
-                                     <FormField control={form.control} name="reprogramacionObservaciones" render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Motivo de la Reprogramación</FormLabel>
-                                            <FormControl><Textarea {...field} placeholder="Ej: Usuario no disponible..." value={field.value || ''} /></FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )} />
-                                 )}
-                            </CardContent>
-                        </Card>
-                        <Card>
-                             <CardHeader>
-                                <CardTitle className="text-base">Detalles de la Visita</CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <FormField control={form.control} name="municipio" render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Municipio</FormLabel>
-                                    <Combobox
-                                        options={municipioOptions}
-                                        value={field.value || ''}
-                                        onChange={(value) => {
-                                            field.onChange(value);
-                                            form.setValue('equipmentIds', []); // Reset equipment on city change
-                                        }}
-                                        placeholder="Seleccionar municipio..."
-                                    />
-                                    <FormMessage />
-                                </FormItem>
-                                )} />
-                                <FormField
-                                    control={form.control}
-                                    name="equipmentIds"
-                                    render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Equipos Asignados</FormLabel>
-                                        <Select onValueChange={(value) => { if (value && !field.value?.includes(value)) { field.onChange([...(field.value || []), value]); } }} disabled={!selectedMunicipio}>
-                                            <SelectTrigger><SelectValue placeholder={!selectedMunicipio ? "Seleccione municipio" : "Añadir equipo a la lista..."} /></SelectTrigger>
-                                            <SelectContent>
-                                                <ScrollArea className="h-60">{equipmentOptions.length > 0 ? equipmentOptions.map(option => (<SelectItem key={option.value} value={option.value} disabled={field.value?.includes(option.value)}>{option.label}</SelectItem>)) : <div className="p-2 text-center text-xs text-muted-foreground">No hay equipos.</div>}</ScrollArea>
-                                            </SelectContent>
-                                        </Select>
-                                        <div className="space-y-1 pt-2">
-                                            {field.value?.map(id => {
-                                                const equipment = equipments.find(e => e.id === id);
-                                                return (
-                                                    <Badge key={id} variant="secondary" className="flex items-center justify-between">
-                                                        <span className="truncate">{equipment?.nombreEquipo || id}</span>
-                                                        <button type="button" onClick={() => field.onChange(field.value?.filter(v => v !== id))} className="ml-1 rounded-full hover:bg-muted-foreground/20">
-                                                            <X className="h-3 w-3"/>
-                                                        </button>
-                                                    </Badge>
-                                                )
-                                            })}
-                                        </div>
-                                        <FormMessage />
-                                    </FormItem>
-                                )} />
-                            </CardContent>
-                        </Card>
-                        <FormField control={form.control} name="observaciones" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Observaciones</FormLabel>
-                                <FormControl><Textarea {...field} value={field.value || ''} /></FormControl>
-                                <FormMessage />
-                            </FormItem>
-                         )} />
-                     </div>
-                </ScrollArea>
-                 <DialogFooter className="px-6 pt-4 border-t">
-                    <Button type="button" variant="ghost" onClick={onCancel}>Cancelar</Button>
-                    <Button type="submit">Guardar Tarea</Button>
-                 </DialogFooter>
-            </form>
-        </Form>
-    );
-};
-
 export function WeeklyPlanner() {
     const { products } = useInventory();
     const [currentDate, setCurrentDate] = useState(new Date());
@@ -231,7 +55,6 @@ export function WeeklyPlanner() {
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [editingTask, setEditingTask] = useState<MantenimientoProgramadoData | null>(null);
     const [technicians, setTechnicians] = useState<{ label: string; value: string }[]>([]);
-
     const [holidays, setHolidays] = useState<{ date: Date; name: string }[]>([]);
     const [selectedDate, setSelectedDate] = useState<Date>(new Date());
     const [selectedRegional, setSelectedRegional] = useState<string>('Todos');
@@ -239,6 +62,7 @@ export function WeeklyPlanner() {
     const [dateRange, setDateRange] = useState<DateRange | undefined>({ from: new Date(), to: addDays(new Date(), 7) });
     const { toast } = useToast();
     const router = useRouter();
+    const [viewMode, setViewMode] = useState<'month' | 'week'>('month');
 
     const fetchTechnicians = async () => {
         const users = await getUsers();
@@ -270,16 +94,15 @@ export function WeeklyPlanner() {
             setEditingTask(null);
             fetchScheduledMaintenances();
 
-            // Redirect to pre-fill viáticos form
             const params = new URLSearchParams();
-            params.set('ambito', 'interregional'); // Assume interregional for maintenance
+            params.set('ambito', 'interregional');
             params.set('aplicaHotel', 'true');
             params.set('aplicaAlimentacion', 'true');
             params.set('municipioDestino', data.municipio || '');
             if(data.startDate) params.set('fechaInicio', new Date(data.startDate).toISOString());
             if(data.endDate) params.set('fechaFin', new Date(data.endDate).toISOString());
             params.set('descripcion', data.observaciones || `Mantenimiento para: ${data.title}`);
-            params.set('solicitante', data.title || ''); // Technician name
+            params.set('solicitante', data.title || '');
             router.push(`/financiera/viaticos?${params.toString()}`);
 
         } else {
@@ -312,7 +135,7 @@ export function WeeklyPlanner() {
         );
 
         if (equipmentsToSchedule.length === 0) {
-            toast({ title: "No hay equipos", description: "No se encontraron equipos activos (Laptop, Escritorio, Todo en Uno) para programar en la selección actual.", variant: "default" });
+            toast({ title: "No hay equipos", description: "No se encontraron equipos activos para programar en la selección actual.", variant: "default" });
             return;
         }
 
@@ -358,22 +181,28 @@ export function WeeklyPlanner() {
         }
     };
 
-
-    const changeMonth = (amount: number) => {
-        setCurrentDate(prev => addMonths(prev, amount));
+    const changeDate = (amount: number) => {
+      setCurrentDate(prev => {
+        if (viewMode === 'month') return addMonths(prev, amount);
+        return amount > 0 ? addDays(prev, 7) : subDays(prev, 7);
+      });
     };
 
     const calendarDays = useMemo(() => {
-        const start = startOfWeek(startOfMonth(currentDate), { weekStartsOn: 1 });
-        const end = endOfWeek(endOfMonth(currentDate), { weekStartsOn: 1 });
+        const start = viewMode === 'month'
+          ? startOfWeek(startOfMonth(currentDate), { weekStartsOn: 1 })
+          : startOfWeek(currentDate, { weekStartsOn: 1 });
+        const end = viewMode === 'month'
+          ? endOfWeek(endOfMonth(currentDate), { weekStartsOn: 1 })
+          : endOfWeek(currentDate, { weekStartsOn: 1 });
         return eachDayOfInterval({ start, end });
-    }, [currentDate]);
+    }, [currentDate, viewMode]);
 
     const weekdays = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
     const tasksForSelectedDate = useMemo(() => 
         scheduledMaintenances.filter(task => {
-            const start = new Date(task.startDate);
-            const end = task.endDate ? new Date(task.endDate) : start;
+            const start = startOfToday(new Date(task.startDate));
+            const end = task.endDate ? startOfToday(new Date(task.endDate)) : start;
             return selectedDate >= start && selectedDate <= end;
         })
     , [scheduledMaintenances, selectedDate]);
@@ -383,6 +212,15 @@ export function WeeklyPlanner() {
         if (!selectedRegional || selectedRegional === 'Todos') return ['Todos', ...Array.from(new Set(products.map(item => item.ubicacion).filter(Boolean)))];
         return ['Todos', ...Array.from(new Set(products.filter(p => p.regional === selectedRegional).map(item => item.ubicacion).filter(Boolean)))];
     }, [products, selectedRegional]);
+
+    const headerDateRange = useMemo(() => {
+        if (viewMode === 'month') {
+            return format(currentDate, 'MMMM yyyy', { locale: es });
+        }
+        const start = startOfWeek(currentDate, { weekStartsOn: 1 });
+        const end = endOfWeek(currentDate, { weekStartsOn: 1 });
+        return `${format(start, 'd MMM')} - ${format(end, 'd MMM, yyyy')}`;
+    }, [currentDate, viewMode]);
     
     return (
         <Card>
@@ -417,10 +255,16 @@ export function WeeklyPlanner() {
                 </div>
             </CardHeader>
             <CardContent>
-                <div className="flex justify-center items-center gap-2 mb-4">
-                    <Button variant="outline" size="icon" onClick={() => changeMonth(-1)}><ChevronLeft className="h-4 w-4" /></Button>
-                    <h2 className="text-lg font-semibold capitalize w-36 text-center">{format(currentDate, 'MMMM yyyy', { locale: es })}</h2>
-                    <Button variant="outline" size="icon" onClick={() => changeMonth(1)}><ChevronRight className="h-4 w-4" /></Button>
+                <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-4">
+                    <div className="flex items-center gap-2">
+                        <Button variant="outline" size="icon" onClick={() => changeDate(-1)}><ChevronLeft className="h-4 w-4" /></Button>
+                        <h2 className="text-lg font-semibold capitalize w-48 text-center">{headerDateRange}</h2>
+                        <Button variant="outline" size="icon" onClick={() => changeDate(1)}><ChevronRight className="h-4 w-4" /></Button>
+                    </div>
+                     <div className="flex items-center gap-1 bg-muted p-1 rounded-md">
+                        <Button variant={viewMode === 'month' ? 'secondary' : 'ghost'} size="sm" onClick={() => setViewMode('month')}>Mes</Button>
+                        <Button variant={viewMode === 'week' ? 'secondary' : 'ghost'} size="sm" onClick={() => setViewMode('week')}>Semana</Button>
+                     </div>
                 </div>
                 <div className="grid grid-cols-7 border-t border-l">
                     {weekdays.map(day => ( <div key={day} className="text-center font-semibold text-sm p-2 border-b border-r bg-muted">{day}</div> ))}
@@ -428,19 +272,31 @@ export function WeeklyPlanner() {
                         const isCurrentMonth = isSameMonth(day, currentDate);
                         const isToday = isSameDay(day, new Date());
                         const dayTasks = scheduledMaintenances.filter(task => {
-                            const start = new Date(task.startDate);
-                            const end = task.endDate ? new Date(task.endDate) : start;
+                            const start = startOfToday(new Date(task.startDate));
+                            const end = task.endDate ? startOfToday(new Date(task.endDate)) : start;
                             return day >= start && day <= end;
                         });
                         const isHoliday = holidays.some(h => isSameDay(h.date, day));
                         
+                         const tasksByMunicipio = dayTasks.reduce((acc, task) => {
+                            const municipio = task.municipio || 'Sin Municipio';
+                            if (!acc[municipio]) acc[municipio] = [];
+                            acc[municipio].push(task);
+                            return acc;
+                        }, {} as Record<string, MantenimientoProgramadoData[]>);
+
                         return (
                         <div key={day.toString()} className={cn("h-24 border-b border-r p-1 flex flex-col gap-1 overflow-y-auto cursor-pointer hover:bg-muted/50", !isCurrentMonth && "bg-gray-50 text-muted-foreground", isSameDay(day, selectedDate) && "ring-2 ring-primary")} onClick={() => setSelectedDate(day)}>
                             <span className={cn("font-medium self-start text-xs", isToday && "bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center", isHoliday && "text-red-500")}>{format(day, 'd')}</span>
                             <div className="space-y-1">
-                                {dayTasks.map((task) => (
-                                    <div key={task.id} className={cn("w-full h-2 rounded-full", getTaskStatusColor(task.status || 'Pendiente'))} title={`${task.title} - ${task.status}`}></div>
-                                ))}
+                                {Object.entries(tasksByMunicipio).map(([municipio, tasks]) => {
+                                    const earliestTask = tasks.reduce((earliest, current) => new Date(current.startDate) < new Date(earliest.startDate) ? current : earliest);
+                                    return(
+                                        <Badge key={municipio} variant="secondary" className={cn("w-full justify-start text-xs px-1.5 py-0.5", getTaskStatusColor(earliestTask.status || 'Pendiente'))}>
+                                            <span className="truncate">{municipio} ({tasks.length})</span>
+                                        </Badge>
+                                    )
+                                })}
                             </div>
                         </div>
                         );
