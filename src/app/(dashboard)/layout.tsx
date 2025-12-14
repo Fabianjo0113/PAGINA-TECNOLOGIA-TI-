@@ -5,7 +5,6 @@ import { AppShell } from '@/components/app-shell';
 import { useAuth } from '@/hooks/use-auth';
 import { Loader2 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
-import './layout.css';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
     const { user, loading } = useAuth();

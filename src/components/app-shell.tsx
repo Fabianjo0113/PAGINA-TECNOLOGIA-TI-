@@ -7,7 +7,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { signOut } from 'firebase/auth';
 import { useToast } from "@/hooks/use-toast";
 import { 
-    LogOut, Loader2, Package, Truck, User as UserIcon, Users, Settings, Bell, Wrench, BookOpen, BarChart, ChevronDown, MessageSquare, ShoppingBag, ShoppingCart, KeyRound, FileBarChart, LandPlot, Building, DollarSign, ClipboardCheck, Recycle, Shield, ArrowLeftRight, PackagePlus, PackageMinus, BookCopy, Home, Search, PanelLeft, Network, Handshake, Check } from 'lucide-react';
+    LogOut, Loader2, Package, Truck, User as UserIcon, Users, Settings, Bell, Wrench, BookOpen, BarChart, ChevronDown, MessageSquare, ShoppingBag, ShoppingCart, KeyRound, FileBarChart, LandPlot, Building, DollarSign, ClipboardCheck, Recycle, Shield, ArrowLeftRight, PackagePlus, PackageMinus, Handshake, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
@@ -316,7 +316,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       <Sheet open={openMobile} onOpenChange={setOpenMobile}>
                           <SheetTrigger asChild>
                               <Button size="icon" variant="ghost" className="lg:hidden text-muted-foreground">
-                                  <PanelLeft className="h-6 w-6" />
+                                  
                                   <span className="sr-only">Toggle Menu</span>
                               </Button>
                           </SheetTrigger>
@@ -327,7 +327,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           </SheetContent>
                       </Sheet>
                       <button className="toggle-btn hidden lg:block text-muted-foreground hover:text-foreground" onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}>
-                          <PanelLeft className="h-6 w-6" />
+                          
                       </button>
                   </div>
                   <img src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER Logo" className="h-10 sm:h-12 w-auto" />
