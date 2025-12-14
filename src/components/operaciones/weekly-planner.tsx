@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -126,7 +127,11 @@ const MaintenanceForm = ({
                     render={({ field }) => (
                         <FormItem>
                             <FormLabel>Asignar Equipos</FormLabel>
-                             <Select onValueChange={(value) => field.onChange([...(field.value || []), value])} disabled={!selectedMunicipio}>
+                             <Select onValueChange={(value) => {
+                                if (value && !field.value?.includes(value)) {
+                                    field.onChange([...(field.value || []), value]);
+                                }
+                            }} disabled={!selectedMunicipio}>
                                 <SelectTrigger>
                                     <SelectValue placeholder={!selectedMunicipio ? "Seleccione un municipio primero" : "Añadir equipo..."} />
                                 </SelectTrigger>
@@ -140,13 +145,13 @@ const MaintenanceForm = ({
                                     </ScrollArea>
                                 </SelectContent>
                             </Select>
-                            <div className="flex flex-wrap gap-2 mt-2">
+                             <div className="space-y-2 mt-2">
                                 {field.value?.map(id => {
                                     const equipment = equipments.find(e => e.id === id);
                                     return (
-                                        <Badge key={id} variant="secondary" className="flex items-center gap-1">
-                                            {equipment?.nombreEquipo || id}
-                                            <button type="button" onClick={() => field.onChange(field.value?.filter(v => v !== id))} className="ml-1 rounded-full hover:bg-muted-foreground/20">
+                                        <Badge key={id} variant="secondary" className="flex items-center justify-between">
+                                            <span className="truncate">{equipment?.nombreEquipo || id}</span>
+                                            <button type="button" onClick={() => field.onChange(field.value?.filter(v => v !== id))} className="ml-2 rounded-full hover:bg-muted-foreground/20">
                                                 <X className="h-3 w-3"/>
                                             </button>
                                         </Badge>
@@ -393,18 +398,34 @@ export function WeeklyPlanner() {
                 </div>
                  <div className="mt-4">
                     <h3 className="font-semibold mb-2">Tareas para el {format(selectedDate, 'PPP', {locale: es})}</h3>
-                    <ScrollArea className="h-40 border rounded-lg p-2">
+                    <ScrollArea className="h-48 border rounded-lg p-2">
                         {loadingSchedule ? <Loader2 className="animate-spin" /> : tasksForSelectedDate.length > 0 ? (
                         <div className="space-y-2 pr-4">
                             {tasksForSelectedDate.map(task => (
                                 <div key={task.id} className="flex justify-between items-center p-2 border rounded-md">
-                                    <div className="flex items-center gap-2"><div className={cn('w-2 h-2 rounded-full', getTaskStatusColor(new Date(task.startDate)))}></div><div><p className="font-semibold text-sm">{task.title}</p><p className="text-xs text-muted-foreground">{task.municipio}</p></div></div>
-                                    <div className="flex gap-1"><Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setEditingTask(task); setIsFormOpen(true); }}><Edit className="h-4 w-4"/></Button><Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleDeleteTask(task.id!)}><Trash2 className="h-4 w-4 text-destructive"/></Button></div>
+                                    <div className="flex items-center gap-2">
+                                        <div className={cn('w-2 h-2 rounded-full', getTaskStatusColor(new Date(task.startDate)))}></div>
+                                        <div>
+                                            <p className="font-semibold text-sm">{task.title}</p>
+                                            <p className="text-xs text-muted-foreground">{task.municipio}</p>
+                                            {task.equipmentIds && task.equipmentIds.length > 0 && <p className="text-xs text-muted-foreground">Equipos: {task.equipmentIds.length}</p>}
+                                        </div>
+                                    </div>
+                                    <div className="flex gap-1">
+                                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setEditingTask(task); setIsFormOpen(true); }}>
+                                            <Edit className="h-4 w-4"/>
+                                        </Button>
+                                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleDeleteTask(task.id!)}>
+                                            <Trash2 className="h-4 w-4 text-destructive"/>
+                                        </Button>
+                                    </div>
                                 </div>
                             ))}
                         </div>
                         ) : (
-                            <div className="flex items-center justify-center h-full"><p className="text-muted-foreground text-sm">No hay tareas programadas.</p></div>
+                            <div className="flex items-center justify-center h-full">
+                                <p className="text-muted-foreground text-sm">No hay tareas programadas.</p>
+                            </div>
                         )}
                     </ScrollArea>
                 </div>
@@ -413,4 +434,3 @@ export function WeeklyPlanner() {
     );
 }
 
-    
