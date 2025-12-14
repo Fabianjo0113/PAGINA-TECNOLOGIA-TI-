@@ -36,6 +36,7 @@ const getTaskStatusColor = (status: MantenimientoProgramadoData['status']): stri
         case 'En Progreso': return 'bg-blue-500';
         case 'Realizado': return 'bg-green-500';
         case 'Cancelado': return 'bg-red-500';
+        case 'Reprogramado': return 'bg-orange-500';
         default: return 'bg-gray-400';
     }
 };
@@ -45,6 +46,7 @@ const statusColors: { [key: string]: string } = {
   'En Progreso': 'bg-blue-100 text-blue-800 border-blue-300',
   'Realizado': 'bg-green-100 text-green-800 border-green-300',
   'Cancelado': 'bg-red-100 text-red-800 border-red-300',
+  'Reprogramado': 'bg-orange-100 text-orange-800 border-orange-300',
 };
 
 
@@ -70,7 +72,8 @@ const MaintenanceForm = ({
             municipio: task?.municipio || '',
             equipmentIds: task?.equipmentIds || [],
             status: task?.status || 'Pendiente',
-            observaciones: task?.observaciones || ''
+            observaciones: task?.observaciones || '',
+            reprogramacionObservaciones: task?.reprogramacionObservaciones || '',
         }
     });
 
@@ -92,6 +95,8 @@ const MaintenanceForm = ({
     const handleSubmit = (data: MantenimientoProgramadoData) => {
         onSave(data);
     };
+    
+    const watchedStatus = form.watch('status');
 
     return (
         <Form {...form}>
@@ -129,7 +134,7 @@ const MaintenanceForm = ({
                                         <Select onValueChange={field.onChange} value={field.value}>
                                             <FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl>
                                             <SelectContent>
-                                                {['Pendiente', 'En Progreso', 'Realizado', 'Cancelado'].map(s => (
+                                                {['Pendiente', 'En Progreso', 'Realizado', 'Cancelado', 'Reprogramado'].map(s => (
                                                     <SelectItem key={s} value={s}>{s}</SelectItem>
                                                 ))}
                                             </SelectContent>
@@ -137,6 +142,15 @@ const MaintenanceForm = ({
                                         <FormMessage />
                                     </FormItem>
                                 )}/>
+                                 {watchedStatus === 'Reprogramado' && (
+                                     <FormField control={form.control} name="reprogramacionObservaciones" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Motivo de la Reprogramación</FormLabel>
+                                            <FormControl><Textarea {...field} placeholder="Ej: Usuario no disponible..." value={field.value || ''} /></FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )} />
+                                 )}
                             </CardContent>
                         </Card>
                          <Card>
@@ -398,9 +412,6 @@ export function WeeklyPlanner() {
                             <Button onClick={() => setEditingTask(null)}><PlusCircle className="mr-2 h-4 w-4" /> Programar Mantenimiento</Button>
                         </DialogTrigger>
                         <DialogContent className="max-w-3xl">
-                             <DialogHeader>
-                                <DialogTitle>{editingTask ? 'Editar Tarea' : 'Nueva Tarea de Mantenimiento'}</DialogTitle>
-                            </DialogHeader>
                             <MaintenanceForm 
                                 task={editingTask || undefined} 
                                 onSave={handleSaveTask}
@@ -437,28 +448,16 @@ export function WeeklyPlanner() {
                             return day >= start && day <= end;
                         });
                         const isHoliday = holidays.some(h => isSameDay(h.date, day));
-
-                        const tasksByMunicipio = dayTasks.reduce((acc, task) => {
-                            const municipio = task.municipio || 'Sin Municipio';
-                            if (!acc[municipio]) {
-                                acc[municipio] = [];
-                            }
-                            acc[municipio].push(task);
-                            return acc;
-                        }, {} as Record<string, MantenimientoProgramadoData[]>);
                         
                         return (
                         <div key={day.toString()} className={cn("h-24 border-b border-r p-1 flex flex-col gap-1 overflow-y-auto cursor-pointer hover:bg-muted/50", !isCurrentMonth && "bg-gray-50 text-muted-foreground", isSameDay(day, selectedDate) && "ring-2 ring-primary")} onClick={() => setSelectedDate(day)}>
                             <span className={cn("font-medium self-start text-xs", isToday && "bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center", isHoliday && "text-red-500")}>{format(day, 'd')}</span>
                             <div className="space-y-1">
-                                {tasksByMunicipio && Object.entries(tasksByMunicipio).map(([municipio, tasks]) => {
-                                    const earliestTaskDate = tasks.reduce((earliest, current) => new Date(current.startDate) < new Date(earliest.startDate) ? current : earliest).startDate;
-                                    return(
-                                        <Badge key={municipio} variant="secondary" className={cn("w-full text-left justify-start truncate px-1.5 py-0.5", getTaskStatusColor(tasks[0].status || 'Pendiente'))}>
-                                            {municipio} ({tasks.length})
-                                        </Badge>
-                                    )
-                                })}
+                                {dayTasks.map((task, index) => (
+                                    <Badge key={task.id} variant="secondary" className={cn("w-full text-left justify-start truncate px-1.5 py-0.5", getTaskStatusColor(task.status || 'Pendiente'))}>
+                                        {task.title}
+                                    </Badge>
+                                ))}
                             </div>
                         </div>
                         );
