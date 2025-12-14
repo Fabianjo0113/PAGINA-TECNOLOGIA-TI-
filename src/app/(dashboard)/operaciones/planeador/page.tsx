@@ -10,11 +10,12 @@ import { ActivityLog } from "@/components/operaciones/activity-log";
 import { ViaticosManager } from "@/components/operaciones/viaticos-manager";
 import { Reports } from "@/components/operaciones/reports";
 import { PageHeader } from "@/components/page-header";
+import { Skeleton } from '@/components/ui/skeleton';
 
 // Dynamic import for the map component to avoid SSR issues with Leaflet
 const MapSection = dynamic(() => import('@/components/operaciones/map-section'), {
   ssr: false,
-  loading: () => <div className="h-[400px] bg-muted rounded-lg animate-pulse" />,
+  loading: () => <Skeleton className="h-[400px] w-full" />,
 });
 
 export default function PlaneadorOperativoPage() {
