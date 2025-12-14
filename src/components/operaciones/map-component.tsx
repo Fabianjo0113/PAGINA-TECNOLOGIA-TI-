@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { collection, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/hooks/use-auth';
+import { Trash2 } from 'lucide-react';
 
 // Fix for default icon issue with webpack
 import iconUrl from 'leaflet/dist/images/marker-icon.png';
@@ -159,7 +160,15 @@ export default function MapComponent() {
                 </MapContainer>
             </div>
              <div className="mt-4">
-                <h4 className="font-semibold mb-2">📋 Técnicos en Municipios</h4>
+                <div className="flex justify-between items-center mb-2">
+                    <h4 className="font-semibold">📋 Técnicos en Municipios</h4>
+                    {assignments.length > 0 && (
+                        <Button variant="outline" size="sm" onClick={() => setAssignments([])}>
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Limpiar
+                        </Button>
+                    )}
+                </div>
                 <div className="overflow-x-auto border rounded-lg max-h-40">
                     <Table>
                         <TableHeader>
@@ -170,13 +179,21 @@ export default function MapComponent() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {assignments.map((a, i) => (
-                                <TableRow key={i}>
-                                    <TableCell>{i + 1}</TableCell>
-                                    <TableCell>{a.tecnico}</TableCell>
-                                    <TableCell>{a.municipio}</TableCell>
+                            {assignments.length > 0 ? (
+                                assignments.map((a, i) => (
+                                    <TableRow key={i}>
+                                        <TableCell>{i + 1}</TableCell>
+                                        <TableCell>{a.tecnico}</TableCell>
+                                        <TableCell>{a.municipio}</TableCell>
+                                    </TableRow>
+                                ))
+                            ) : (
+                                <TableRow>
+                                    <TableCell colSpan={3} className="text-center h-24 text-muted-foreground">
+                                        No hay asignaciones de ruta para mostrar.
+                                    </TableCell>
                                 </TableRow>
-                            ))}
+                            )}
                         </TableBody>
                     </Table>
                 </div>
