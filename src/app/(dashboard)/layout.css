@@ -95,8 +95,9 @@ body {
         background: hsl(var(--card));
         border-radius: 0.75rem;
         box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-        overflow: auto; /* Changed from overflow-y: auto */
-        height: 100%; /* Ensure it takes full height of the grid area */
+        overflow-y: auto;
+        height: calc(100vh - 80px - 2rem);
     }
 }
 
+    
