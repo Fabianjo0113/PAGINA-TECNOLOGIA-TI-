@@ -57,10 +57,11 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
                 {options.map((option) => (
                   <CommandItem
                     key={option.value}
-                    value={option.value} // Use value for selection
-                    onSelect={(currentValue) => {
-                      onChange(currentValue === value ? "" : currentValue)
-                      setOpen(false)
+                    value={option.label} // Use label for filtering and display
+                    onSelect={(currentLabel) => {
+                      const selectedValue = options.find(opt => opt.label.toLowerCase() === currentLabel.toLowerCase())?.value || '';
+                      onChange(selectedValue === value ? "" : selectedValue);
+                      setOpen(false);
                     }}
                   >
                     <Check
