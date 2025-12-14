@@ -27,6 +27,7 @@ import { type DateRange } from 'react-day-picker';
 import { Label } from '../ui/label';
 import { DateRangePicker } from '../ui/date-range-picker';
 import { useInventory } from '@/contexts/inventory-context';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const getTaskStatusColor = (date: Date): string => {
     const today = startOfToday();
