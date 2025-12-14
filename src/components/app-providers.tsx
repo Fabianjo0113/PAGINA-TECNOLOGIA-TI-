@@ -2,16 +2,17 @@
 
 import { AuthProvider } from '@/hooks/use-auth';
 import { FirebaseProvider } from '@/firebase/provider';
-import { CartProvider } from '@/context/cart-context';
-import { InventoryProvider } from '@/contexts/inventory-context';
+import { ThemeProvider } from './theme-provider';
 import { type ReactNode } from 'react';
 
 export function AppProviders({ children }: { children: ReactNode }) {
     return (
-        <FirebaseProvider>
-            <AuthProvider>
-                {children}
-            </AuthProvider>
-        </FirebaseProvider>
+        <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
+            <FirebaseProvider>
+                <AuthProvider>
+                    {children}
+                </AuthProvider>
+            </FirebaseProvider>
+        </ThemeProvider>
     );
 }

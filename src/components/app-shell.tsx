@@ -20,12 +20,10 @@ import { ProfileDialog } from '@/components/profile-dialog';
 import { ScrollArea } from './ui/scroll-area';
 import * as CollapsiblePrimitive from "@radix-ui/react-collapsible"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
-import { useAuth, AuthProvider } from '@/hooks/use-auth';
-import { ThemeProvider } from './theme-provider';
+import { useAuth } from '@/hooks/use-auth';
 import { ThemeToggle } from './theme-toggle';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { PendingApprovalPage } from './pending-approval-page';
-import { FirebaseProvider } from '@/firebase/provider';
 import { Toaster } from './ui/toaster';
 import { InventoryProvider } from '@/contexts/inventory-context';
 import { CartProvider } from '@/context/cart-context';
@@ -67,7 +65,7 @@ const checkActive = (item: any, path: string): boolean => {
     return false;
 };
 
-function AppShellContent({ children }: { children: ReactNode }) {
+export function AppShell({ children }: { children: ReactNode }) {
     const { user, userProfile, loading, userPermissions, logout } = useAuth();
     const pathname = usePathname();
     const router = useRouter();
@@ -326,6 +324,8 @@ function AppShellContent({ children }: { children: ReactNode }) {
     );
   
     return (
+        <InventoryProvider>
+        <CartProvider>
         <div data-layout="grid" className="bg-background">
             <TooltipProvider>
               <aside data-area="sidebar" data-state={isSidebarCollapsed ? 'collapsed' : 'expanded'} className="hidden lg:flex">
@@ -388,11 +388,7 @@ function AppShellContent({ children }: { children: ReactNode }) {
                   </div>
                 </header>
                 <main data-area="content">
-                    <InventoryProvider>
-                        <CartProvider>
-                            {children}
-                        </CartProvider>
-                    </InventoryProvider>
+                    {children}
                 </main>
               <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
                 <DialogContent className="max-w-4xl">
@@ -403,19 +399,8 @@ function AppShellContent({ children }: { children: ReactNode }) {
               <FloatingChatButton onClick={() => setIsChatOpen(prev => !prev)} />
             </TooltipProvider>
         </div>
-    );
-}
-
-export function AppShell({ children }: { children: ReactNode }) {
-    return (
-        <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
-            <FirebaseProvider>
-                <AuthProvider>
-                    <AppShellContent>{children}</AppShellContent>
-                    <Toaster />
-                </AuthProvider>
-            </FirebaseProvider>
-        </ThemeProvider>
+        </CartProvider>
+        </InventoryProvider>
     );
 }
 
