@@ -3,7 +3,6 @@
 
 import React from 'react';
 import dynamic from 'next/dynamic';
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { KpiCard } from "@/components/operaciones/kpi-card";
 import { WeeklyPlanner } from "@/components/operaciones/weekly-planner";
 import { RouteManager } from "@/components/operaciones/route-manager";
