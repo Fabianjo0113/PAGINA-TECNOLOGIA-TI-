@@ -16,13 +16,17 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { DatePicker } from '@/components/ui/date-picker';
-import { getMantenimientosProgramados, saveMantenimientoProgramado, updateMantenimientoProgramado, deleteMantenimientoProgramado, getUsers } from '@/lib/actions';
+import { getMantenimientosProgramados, saveMantenimientoProgramado, updateMantenimientoProgramado, deleteMantenimientoProgramado, getUsers, saveMantenimientosBatch } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Combobox } from '../ui/combobox';
 import { regionalData } from '@/lib/nomenclatura-data';
 import { getColombianHolidays } from '@/lib/holidays';
 import { Badge } from '../ui/badge';
 import { ScrollArea } from '../ui/scroll-area';
+import { DateRange } from 'react-day-picker';
+import { Label } from '../ui/label';
+import { DateRangePicker } from '../ui/date-range-picker';
+import { useInventory } from '@/contexts/inventory-context';
 
 const getTaskStatusColor = (date: Date): string => {
     const today = startOfToday();
@@ -110,6 +114,7 @@ const MaintenanceForm = ({
 };
 
 export function WeeklyPlanner() {
+    const { products } = useInventory();
     const [currentDate, setCurrentDate] = useState(new Date());
     const [scheduledMaintenances, setScheduledMaintenances] = useState<MantenimientoProgramadoData[]>([]);
     const [loadingSchedule, setLoadingSchedule] = useState(true);
@@ -119,6 +124,9 @@ export function WeeklyPlanner() {
 
     const [holidays, setHolidays] = useState<{ date: Date; name: string }[]>([]);
     const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+    const [selectedRegional, setSelectedRegional] = useState<string>('Todos');
+    const [selectedMunicipio, setSelectedMunicipio] = useState<string>('Todos');
+    const [dateRange, setDateRange] = useState<DateRange | undefined>({ from: new Date(), to: addDays(new Date(), 7) });
     const { toast } = useToast();
 
     const fetchTechnicians = async () => {
@@ -165,6 +173,67 @@ export function WeeklyPlanner() {
         }
     }
 
+    const handleAddTask = async () => {
+        if (!selectedRegional || !selectedMunicipio || !dateRange?.from || !dateRange.to) {
+            toast({ title: "Datos incompletos", description: "Por favor, seleccione regional, municipio y un rango de fechas.", variant: "destructive" });
+            return;
+        }
+
+        const mainDeviceTypes = ["LAPTOP", "ESCRITORIO", "TODO EN UNO"];
+        const equipmentsToSchedule = products.filter(p => 
+            (selectedRegional === 'Todos' || p.regional === selectedRegional) && 
+            (selectedMunicipio === 'Todos' || p.ubicacion === selectedMunicipio) &&
+            p.estado === 'Activo' &&
+            mainDeviceTypes.includes(p.tipo?.toUpperCase() || '')
+        );
+
+        if (equipmentsToSchedule.length === 0) {
+            toast({ title: "No hay equipos", description: "No se encontraron equipos activos (Laptop, Escritorio, Todo en Uno) para programar en la selección actual.", variant: "default" });
+            return;
+        }
+
+        const intervalDays = eachDayOfInterval({ start: dateRange.from, end: dateRange.to });
+        const businessDays = intervalDays.filter(day => {
+            const dayOfWeek = getDay(day);
+            const isHoliday = holidays.some(h => isSameDay(h.date, day));
+            return dayOfWeek !== 0 && dayOfWeek !== 6 && !isHoliday;
+        });
+
+        if (businessDays.length === 0) {
+            toast({ title: "Sin días hábiles", description: "No hay días laborables en el rango de fechas seleccionado.", variant: "destructive" });
+            return;
+        }
+
+        const tasksPerDay = Math.ceil(equipmentsToSchedule.length / businessDays.length);
+        const newTasks: Omit<MantenimientoProgramadoData, 'id'>[] = [];
+        let dayIndex = 0;
+        let taskCountForDay = 0;
+
+        for (const equipment of equipmentsToSchedule) {
+            if (taskCountForDay >= tasksPerDay) {
+                dayIndex = (dayIndex + 1) % businessDays.length;
+                taskCountForDay = 0;
+            }
+            newTasks.push({
+                title: `${equipment.nombreEquipo} - ${equipment.usuarioAsignado}`,
+                date: businessDays[dayIndex],
+                municipio: equipment.ubicacion || 'N/A',
+                status: 'Pendiente',
+                observaciones: `Mantenimiento preventivo programado para serial: ${equipment.serial}`
+            });
+            taskCountForDay++;
+        }
+        
+        const result = await saveMantenimientosBatch(newTasks);
+        if(result.success) {
+            toast({ title: "Tareas Creadas", description: `${result.count} mantenimientos han sido programados.`});
+            fetchScheduledMaintenances();
+        } else {
+            toast({ title: "Error", description: result.error, variant: "destructive" });
+        }
+    };
+
+
     const changeMonth = (amount: number) => {
         setCurrentDate(prev => addMonths(prev, amount));
     };
@@ -179,6 +248,12 @@ export function WeeklyPlanner() {
     const tasksForSelectedDate = useMemo(() => 
         scheduledMaintenances.filter(task => isSameDay(new Date(task.date), selectedDate))
     , [scheduledMaintenances, selectedDate]);
+
+    const regionalOptions = useMemo(() => ['Todos', ...Array.from(new Set(products.map(item => item.regional).filter(Boolean)))], [products]);
+    const municipioOptions = useMemo(() => {
+        if (!selectedRegional || selectedRegional === 'Todos') return ['Todos', ...Array.from(new Set(products.map(item => item.ubicacion).filter(Boolean)))];
+        return ['Todos', ...Array.from(new Set(products.filter(p => p.regional === selectedRegional).map(item => item.ubicacion).filter(Boolean)))];
+    }, [products, selectedRegional]);
     
     return (
         <Card>
@@ -205,6 +280,14 @@ export function WeeklyPlanner() {
                         </DialogContent>
                     </Dialog>
                 </div>
+                 <div className="mt-4 border-t pt-4">
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                       <div className="space-y-1"><Label className="text-xs">Regional</Label><Select value={selectedRegional} onValueChange={setSelectedRegional}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{regionalOptions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent></Select></div>
+                       <div className="space-y-1"><Label className="text-xs">Municipio</Label><Select value={selectedMunicipio} onValueChange={setSelectedMunicipio} disabled={!selectedRegional}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{municipioOptions.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select></div>
+                       <div className="space-y-1"><Label className="text-xs">Rango de Fechas</Label><DateRangePicker date={dateRange} setDate={setDateRange} /></div>
+                       <Button onClick={handleAddTask}><CalendarIcon className="mr-2 h-4 w-4" />Programar Automáticamente</Button>
+                   </div>
+                </div>
             </CardHeader>
             <CardContent>
                 <div className="flex justify-center items-center gap-2 mb-4">
@@ -220,17 +303,27 @@ export function WeeklyPlanner() {
                         const dayTasks = scheduledMaintenances.filter(task => isSameDay(new Date(task.date), day));
                         const isHoliday = holidays.some(h => isSameDay(h.date, day));
 
+                        const tasksByMunicipio = dayTasks.reduce((acc, task) => {
+                            const municipio = task.municipio || 'Sin Municipio';
+                            if (!acc[municipio]) {
+                                acc[municipio] = [];
+                            }
+                            acc[municipio].push(task);
+                            return acc;
+                        }, {} as Record<string, MantenimientoProgramadoData[]>);
+                        
                         return (
                         <div key={day.toString()} className={cn("h-24 border-b border-r p-1 flex flex-col gap-1 overflow-y-auto cursor-pointer hover:bg-muted/50", !isCurrentMonth && "bg-gray-50 text-muted-foreground", isSameDay(day, selectedDate) && "ring-2 ring-primary")} onClick={() => setSelectedDate(day)}>
                             <span className={cn("font-medium self-start text-xs", isToday && "bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center", isHoliday && "text-red-500")}>{format(day, 'd')}</span>
                             <div className="space-y-1">
-                                {dayTasks.map(task => (
-                                    <div key={task.id} className="relative group">
-                                         <Badge variant="secondary" className={cn("w-full text-left justify-start truncate px-1.5 py-0.5", getTaskStatusColor(new Date(task.date)))}>
-                                            {task.title}
-                                         </Badge>
-                                    </div>
-                                ))}
+                                {tasksByMunicipio && Object.entries(tasksByMunicipio).map(([municipio, tasks]) => {
+                                    const earliestTaskDate = tasks.reduce((earliest, current) => new Date(current.date) < new Date(earliest.date) ? current : earliest).date;
+                                    return(
+                                        <Badge key={municipio} variant="secondary" className={cn("w-full text-left justify-start truncate px-1.5 py-0.5", getTaskStatusColor(new Date(earliestTaskDate)))}>
+                                            {municipio} ({tasks.length})
+                                        </Badge>
+                                    )
+                                })}
                             </div>
                         </div>
                         );
@@ -240,7 +333,7 @@ export function WeeklyPlanner() {
                     <h3 className="font-semibold mb-2">Tareas para el {format(selectedDate, 'PPP', {locale: es})}</h3>
                     <ScrollArea className="h-40 border rounded-lg p-2">
                         {loadingSchedule ? <Loader2 className="animate-spin" /> : tasksForSelectedDate.length > 0 ? (
-                        <div className="space-y-2">
+                        <div className="space-y-2 pr-4">
                             {tasksForSelectedDate.map(task => (
                                 <div key={task.id} className="flex justify-between items-center p-2 border rounded-md">
                                     <div className="flex items-center gap-2"><div className={cn('w-2 h-2 rounded-full', getTaskStatusColor(new Date(task.date)))}></div><div><p className="font-semibold text-sm">{task.title}</p><p className="text-xs text-muted-foreground">{task.municipio}</p></div></div>
@@ -257,4 +350,3 @@ export function WeeklyPlanner() {
         </Card>
     );
 }
-

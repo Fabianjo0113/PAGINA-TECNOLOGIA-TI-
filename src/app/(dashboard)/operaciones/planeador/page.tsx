@@ -25,7 +25,9 @@ export default function PlaneadorOperativoPage() {
         description="Vista integral para la gestión de técnicos, rutas, actividades y viáticos."
       />
 
-      <KpiCard />
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          <KpiCard />
+      </div>
 
       <WeeklyPlanner />
 

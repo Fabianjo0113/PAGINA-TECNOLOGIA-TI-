@@ -13,22 +13,18 @@ const kpiData = [
 
 export function KpiCard() {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>📊 Panel Operativo — Regional Bolívar Sur</CardTitle>
-        <CardDescription>Vista general de técnicos en campo, rutas y viáticos asociados.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {kpiData.map((kpi) => (
-            <div key={kpi.id} className="p-4 bg-muted/50 rounded-lg">
-              <div className="text-sm text-muted-foreground">{kpi.label}</div>
-              <div className="text-2xl font-bold">{kpi.value}</div>
-              <Badge variant={kpi.badgeVariant as any} className="mt-1">{kpi.badgeText}</Badge>
-            </div>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
+    <>
+      {kpiData.map((kpi) => (
+        <Card key={kpi.id}>
+            <CardHeader className="pb-2">
+              <CardDescription>{kpi.label}</CardDescription>
+              <CardTitle className="text-3xl">{kpi.value}</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <Badge variant={kpi.badgeVariant as any}>{kpi.badgeText}</Badge>
+            </CardContent>
+        </Card>
+      ))}
+    </>
   );
 }
