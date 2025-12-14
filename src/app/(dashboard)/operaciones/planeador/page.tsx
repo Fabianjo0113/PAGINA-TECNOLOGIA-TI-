@@ -12,7 +12,6 @@ import { Reports } from "@/components/operaciones/reports";
 import { PageHeader } from "@/components/page-header";
 import { Skeleton } from '@/components/ui/skeleton';
 
-// Dynamic import for the map component to avoid SSR issues with Leaflet
 const MapSection = dynamic(() => import('@/components/operaciones/map-section'), {
   ssr: false,
   loading: () => <Skeleton className="h-[400px] w-full" />,
@@ -20,7 +19,7 @@ const MapSection = dynamic(() => import('@/components/operaciones/map-section'),
 
 export default function PlaneadorOperativoPage() {
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader
         title="Planeador Operativo"
         description="Vista integral para la gestión de técnicos, rutas, actividades y viáticos."
@@ -28,14 +27,14 @@ export default function PlaneadorOperativoPage() {
 
       <KpiCard />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <WeeklyPlanner />
+      <WeeklyPlanner />
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <RouteManager />
+        <MapSection />
       </div>
 
-      <MapSection />
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <ActivityLog />
         <ViaticosManager />
       </div>

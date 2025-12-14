@@ -82,6 +82,29 @@ export async function saveMantenimientosBatch(tasks: Omit<MantenimientoProgramad
 }
 
 /**
+ * Saves a single scheduled maintenance task to Firestore.
+ * @param {Omit<MantenimientoProgramadoData, 'id' | 'createdAt'>} task - The task object to be saved.
+ * @returns {Promise<{ success: boolean; error?: string; id?: string }>} An object indicating success and the new document ID, or an error.
+ */
+export async function saveMantenimientoProgramado(task: Omit<MantenimientoProgramadoData, 'id' | 'createdAt'>): Promise<{ success: boolean; error?: string; id?: string }> {
+    const validation = MantenimientoProgramadoSchema.omit({ id: true, createdAt: true }).safeParse(task);
+    if (!validation.success) {
+        return { success: false, error: "Validation failed" };
+    }
+    try {
+        const docRef = await addDoc(collection(db, 'mantenimientosProgramados'), {
+            ...validation.data,
+            createdAt: Timestamp.now()
+        });
+        revalidatePath('/operaciones/planeador');
+        return { success: true, id: docRef.id };
+    } catch (error: any) {
+        console.error("Error saving scheduled maintenance:", error);
+        return { success: false, error: error.message };
+    }
+}
+
+/**
  * Retrieves all scheduled maintenance tasks from Firestore, sorted by date.
  * @returns {Promise<(MantenimientoProgramadoData & { id: string })[]>} A promise that resolves to an array of scheduled maintenance tasks.
  */
@@ -120,7 +143,7 @@ export async function updateMantenimientoProgramado(id: string, data: Partial<Ma
         }
 
         await updateDoc(docRef, payload);
-        revalidatePath('/inventario');
+        revalidatePath('/operaciones/planeador');
         return { success: true };
     } catch (error: any) {
         console.error("Error updating scheduled maintenance:", error);
@@ -137,7 +160,7 @@ export async function deleteMantenimientoProgramado(id: string): Promise<{ succe
     try {
         const docRef = doc(db, 'mantenimientosProgramados', id);
         await deleteDoc(docRef);
-        revalidatePath('/inventario');
+        revalidatePath('/operaciones/planeador');
         return { success: true };
     } catch (error: any) {
         console.error("Error deleting scheduled maintenance:", error);
