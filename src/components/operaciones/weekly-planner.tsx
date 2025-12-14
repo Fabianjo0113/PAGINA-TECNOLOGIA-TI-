@@ -13,9 +13,9 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { MantenimientoProgramadoSchema, type MantenimientoProgramadoData, type InventarioEquipoData } from '@/lib/schema';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { DatePicker } from '@/components/ui/date-picker';
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { DatePicker } from "@/components/ui/date-picker";
 import { getMantenimientosProgramados, saveMantenimientoProgramado, updateMantenimientoProgramado, deleteMantenimientoProgramado, getUsers, saveMantenimientosBatch } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Combobox } from '../ui/combobox';
@@ -193,7 +193,7 @@ const MaintenanceForm = ({
                                                 return (
                                                     <Badge key={id} variant="secondary" className="flex items-center justify-between">
                                                         <span className="truncate">{equipment?.nombreEquipo || id}</span>
-                                                        <button type="button" onClick={() => field.onChange(field.value?.filter(v => v !== id))} className="ml-2 rounded-full hover:bg-muted-foreground/20">
+                                                        <button type="button" onClick={() => field.onChange(field.value?.filter(v => v !== id))} className="ml-1 rounded-full hover:bg-muted-foreground/20">
                                                             <X className="h-3 w-3"/>
                                                         </button>
                                                     </Badge>
@@ -242,7 +242,7 @@ export function WeeklyPlanner() {
 
     const fetchTechnicians = async () => {
         const users = await getUsers();
-        const techUsers = users.filter(u => u.role === 'tecnico' || u.role === 'admin');
+        const techUsers = users.filter(u => Array.isArray(u.role) ? u.role.includes('tecnico') : u.role === 'tecnico');
         setTechnicians(techUsers.map(u => ({ label: u.displayName || u.email, value: u.displayName || u.email })));
     };
 
@@ -438,7 +438,7 @@ export function WeeklyPlanner() {
                         <div key={day.toString()} className={cn("h-24 border-b border-r p-1 flex flex-col gap-1 overflow-y-auto cursor-pointer hover:bg-muted/50", !isCurrentMonth && "bg-gray-50 text-muted-foreground", isSameDay(day, selectedDate) && "ring-2 ring-primary")} onClick={() => setSelectedDate(day)}>
                             <span className={cn("font-medium self-start text-xs", isToday && "bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center", isHoliday && "text-red-500")}>{format(day, 'd')}</span>
                             <div className="space-y-1">
-                                {dayTasks.map((task, index) => (
+                                {dayTasks.map((task) => (
                                     <div key={task.id} className={cn("w-full h-2 rounded-full", getTaskStatusColor(task.status || 'Pendiente'))} title={`${task.title} - ${task.status}`}></div>
                                 ))}
                             </div>
@@ -485,3 +485,5 @@ export function WeeklyPlanner() {
         </Card>
     );
 }
+
+    
