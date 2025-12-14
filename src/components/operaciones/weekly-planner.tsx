@@ -458,7 +458,7 @@ export function WeeklyPlanner() {
                         const isHoliday = holidays.some(h => isSameDay(h.date, day));
                         
                         return (
-                        <div key={day.toString()} className={cn("h-24 border-b border-r p-1 flex flex-col gap-1 overflow-y-auto", !isCurrentMonth && "bg-gray-50 text-muted-foreground")} >
+                        <div key={day.toString()} className={cn("h-24 border-b border-r p-1 flex flex-col gap-1 overflow-y-auto", !isCurrentMonth && "bg-gray-50 text-muted-foreground", isSameDay(day, selectedDate) && "bg-blue-50" )} onClick={() => setSelectedDate(day)}>
                             <span className={cn("font-medium self-start text-xs", isToday && "bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center", isHoliday && "text-red-500")}>{format(day, 'd')}</span>
                             <div className="space-y-1">
                                 {dayTasks.map(task => {
@@ -466,18 +466,17 @@ export function WeeklyPlanner() {
                                     const end = task.endDate ? startOfToday(new Date(task.endDate)) : start;
                                     const isStart = isSameDay(day, start);
                                     const isEnd = isSameDay(day, end);
-                                    
+                                    const dayOfWeek = getDay(day);
+
                                     return(
-                                        <div key={task.id} 
-                                            className={cn("w-full text-white px-1.5 py-0.5 text-[10px] truncate", 
+                                        <div key={task.id}
+                                            className={cn("w-full text-white px-1 py-0.5 text-[10px] truncate cursor-pointer", 
                                                 getTaskStatusColor(task.status || 'Pendiente'),
-                                                isStart && "rounded-l-md",
-                                                isEnd && "rounded-r-md",
-                                                !isStart && "rounded-none",
-                                                !isEnd && "rounded-none",
+                                                (isStart || dayOfWeek === 1) && "rounded-l-sm",
+                                                (isEnd || dayOfWeek === 0) && "rounded-r-sm",
                                             )}
-                                            onClick={() => { setSelectedDate(day); setEditingTask(task); setIsFormOpen(true); }}>
-                                            {isStart || getDay(day) === 1 ? task.title : '...'}
+                                            onClick={(e) => { e.stopPropagation(); setEditingTask(task); setIsFormOpen(true); }}>
+                                            {isStart || dayOfWeek === 1 ? task.title : '\u00A0'}
                                         </div>
                                     )
                                 })}
