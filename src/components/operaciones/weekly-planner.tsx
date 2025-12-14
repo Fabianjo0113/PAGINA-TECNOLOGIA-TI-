@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -11,7 +12,7 @@ import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { MantenimientoProgramadoSchema, type MantenimientoProgramadoData } from '@/lib/schema';
+import { MantenimientoProgramadoSchema, type MantenimientoProgramadoData, type InventarioEquipoData } from '@/lib/schema';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -45,19 +46,23 @@ const MaintenanceForm = ({
     task, 
     onSave, 
     onCancel,
-    technicians
+    technicians,
+    equipments
 }: { 
     task?: Partial<MantenimientoProgramadoData>, 
     onSave: (data: MantenimientoProgramadoData) => void, 
     onCancel: () => void,
-    technicians: { label: string; value: string }[]
+    technicians: { label: string; value: string }[],
+    equipments: (InventarioEquipoData & { id: string })[]
 }) => {
     const form = useForm<MantenimientoProgramadoData>({
         resolver: zodResolver(MantenimientoProgramadoSchema),
         defaultValues: {
             title: task?.title || '',
-            date: task?.date ? new Date(task.date) : new Date(),
+            startDate: task?.startDate ? new Date(task.startDate) : new Date(),
+            endDate: task?.endDate ? new Date(task.endDate) : addDays(new Date(), 1),
             municipio: task?.municipio || '',
+            equipmentIds: task?.equipmentIds || [],
             status: task?.status || 'Pendiente',
             observaciones: task?.observaciones || ''
         }
@@ -67,6 +72,16 @@ const MaintenanceForm = ({
       const uniqueMunicipios = [...new Set(regionalData.map(item => item.municipio.trim()))];
       return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
     }, []);
+
+    const selectedMunicipio = form.watch('municipio');
+
+    const equipmentOptions = useMemo(() => {
+        if (!selectedMunicipio) return [];
+        return equipments
+            .filter(eq => eq.ubicacion?.toLowerCase() === selectedMunicipio.toLowerCase())
+            .map(eq => ({ label: `${eq.nombreEquipo} (${eq.usuarioAsignado})`, value: eq.id }));
+    }, [equipments, selectedMunicipio]);
+
 
     const handleSubmit = (data: MantenimientoProgramadoData) => {
         onSave(data);
@@ -87,9 +102,14 @@ const MaintenanceForm = ({
                         <FormMessage />
                     </FormItem>
                 )} />
-                 <FormField control={form.control} name="date" render={({ field }) => (
-                    <FormItem><FormLabel>Fecha</FormLabel><DatePicker date={field.value} setDate={field.onChange} /><FormMessage /></FormItem>
-                 )} />
+                <div className="grid grid-cols-2 gap-4">
+                    <FormField control={form.control} name="startDate" render={({ field }) => (
+                        <FormItem><FormLabel>Fecha Inicio</FormLabel><DatePicker date={field.value} setDate={field.onChange} /><FormMessage /></FormItem>
+                     )} />
+                     <FormField control={form.control} name="endDate" render={({ field }) => (
+                        <FormItem><FormLabel>Fecha Fin</FormLabel><DatePicker date={field.value} setDate={field.onChange} /><FormMessage /></FormItem>
+                     )} />
+                </div>
                  <FormField control={form.control} name="municipio" render={({ field }) => (
                     <FormItem>
                         <FormLabel>Municipio</FormLabel>
@@ -102,6 +122,43 @@ const MaintenanceForm = ({
                         <FormMessage />
                     </FormItem>
                  )} />
+                 <FormField
+                    control={form.control}
+                    name="equipmentIds"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Asignar Equipos</FormLabel>
+                             <Select onValueChange={(value) => field.onChange([...(field.value || []), value])} disabled={!selectedMunicipio}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder={!selectedMunicipio ? "Seleccione un municipio primero" : "Añadir equipo..."} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <ScrollArea className="h-60">
+                                       {equipmentOptions.map(option => (
+                                         <SelectItem key={option.value} value={option.value} disabled={field.value?.includes(option.value)}>
+                                             {option.label}
+                                         </SelectItem>
+                                       ))}
+                                    </ScrollArea>
+                                </SelectContent>
+                            </Select>
+                            <div className="flex flex-wrap gap-2 mt-2">
+                                {field.value?.map(id => {
+                                    const equipment = equipments.find(e => e.id === id);
+                                    return (
+                                        <Badge key={id} variant="secondary" className="flex items-center gap-1">
+                                            {equipment?.nombreEquipo || id}
+                                            <button type="button" onClick={() => field.onChange(field.value?.filter(v => v !== id))} className="ml-1 rounded-full hover:bg-muted-foreground/20">
+                                                <X className="h-3 w-3"/>
+                                            </button>
+                                        </Badge>
+                                    )
+                                })}
+                            </div>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                 />
                  <FormField control={form.control} name="observaciones" render={({ field }) => (
                     <FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
                  )} />
@@ -217,7 +274,8 @@ export function WeeklyPlanner() {
             }
             newTasks.push({
                 title: `${equipment.nombreEquipo} - ${equipment.usuarioAsignado}`,
-                date: businessDays[dayIndex],
+                startDate: businessDays[dayIndex],
+                endDate: businessDays[dayIndex],
                 municipio: equipment.ubicacion || 'N/A',
                 status: 'Pendiente',
                 observaciones: `Mantenimiento preventivo programado para serial: ${equipment.serial}`
@@ -247,7 +305,7 @@ export function WeeklyPlanner() {
 
     const weekdays = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
     const tasksForSelectedDate = useMemo(() => 
-        scheduledMaintenances.filter(task => isSameDay(new Date(task.date), selectedDate))
+        scheduledMaintenances.filter(task => isSameDay(new Date(task.startDate), selectedDate))
     , [scheduledMaintenances, selectedDate]);
 
     const regionalOptions = useMemo(() => ['Todos', ...Array.from(new Set(products.map(item => item.regional).filter(Boolean)))], [products]);
@@ -277,6 +335,7 @@ export function WeeklyPlanner() {
                                 onSave={handleSaveTask}
                                 onCancel={() => setIsFormOpen(false)}
                                 technicians={technicians}
+                                equipments={products}
                             />
                         </DialogContent>
                     </Dialog>
@@ -301,7 +360,11 @@ export function WeeklyPlanner() {
                     {calendarDays.map(day => {
                         const isCurrentMonth = isSameMonth(day, currentDate);
                         const isToday = isSameDay(day, new Date());
-                        const dayTasks = scheduledMaintenances.filter(task => isSameDay(new Date(task.date), day));
+                        const dayTasks = scheduledMaintenances.filter(task => {
+                            const start = new Date(task.startDate);
+                            const end = task.endDate ? new Date(task.endDate) : start;
+                            return day >= start && day <= end;
+                        });
                         const isHoliday = holidays.some(h => isSameDay(h.date, day));
 
                         const tasksByMunicipio = dayTasks.reduce((acc, task) => {
@@ -318,7 +381,7 @@ export function WeeklyPlanner() {
                             <span className={cn("font-medium self-start text-xs", isToday && "bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center", isHoliday && "text-red-500")}>{format(day, 'd')}</span>
                             <div className="space-y-1">
                                 {tasksByMunicipio && Object.entries(tasksByMunicipio).map(([municipio, tasks]) => {
-                                    const earliestTaskDate = tasks.reduce((earliest, current) => new Date(current.date) < new Date(earliest.date) ? current : earliest).date;
+                                    const earliestTaskDate = tasks.reduce((earliest, current) => new Date(current.startDate) < new Date(earliest.startDate) ? current : earliest).startDate;
                                     return(
                                         <Badge key={municipio} variant="secondary" className={cn("w-full text-left justify-start truncate px-1.5 py-0.5", getTaskStatusColor(new Date(earliestTaskDate)))}>
                                             {municipio} ({tasks.length})
@@ -337,7 +400,7 @@ export function WeeklyPlanner() {
                         <div className="space-y-2 pr-4">
                             {tasksForSelectedDate.map(task => (
                                 <div key={task.id} className="flex justify-between items-center p-2 border rounded-md">
-                                    <div className="flex items-center gap-2"><div className={cn('w-2 h-2 rounded-full', getTaskStatusColor(new Date(task.date)))}></div><div><p className="font-semibold text-sm">{task.title}</p><p className="text-xs text-muted-foreground">{task.municipio}</p></div></div>
+                                    <div className="flex items-center gap-2"><div className={cn('w-2 h-2 rounded-full', getTaskStatusColor(new Date(task.startDate)))}></div><div><p className="font-semibold text-sm">{task.title}</p><p className="text-xs text-muted-foreground">{task.municipio}</p></div></div>
                                     <div className="flex gap-1"><Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setEditingTask(task); setIsFormOpen(true); }}><Edit className="h-4 w-4"/></Button><Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleDeleteTask(task.id!)}><Trash2 className="h-4 w-4 text-destructive"/></Button></div>
                                 </div>
                             ))}

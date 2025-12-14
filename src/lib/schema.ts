@@ -1,4 +1,5 @@
 
+
 import { z } from 'zod';
 
 // Schema para Planta de Personal
@@ -445,11 +446,16 @@ export type SatisfaccionMantenimientoData = z.infer<typeof SatisfaccionMantenimi
 export const MantenimientoProgramadoSchema = z.object({
   id: z.string().optional().default(''),
   title: z.string().min(1, "El título es requerido."),
-  date: z.date({ required_error: "La fecha es requerida." }),
+  startDate: z.date({ required_error: "La fecha de inicio es requerida." }),
+  endDate: z.date({ required_error: "La fecha de fin es requerida." }),
   municipio: z.string().min(1, "El municipio es requerido."),
+  equipmentIds: z.array(z.string()).optional(),
   status: z.enum(["Pendiente", "Realizado", "Cancelado", "Reprogramado"]).default("Pendiente"),
   observaciones: z.string().optional().default(""),
   createdAt: z.union([z.date(), z.string()]).optional(),
+}).refine(data => data.endDate >= data.startDate, {
+    message: "La fecha de fin no puede ser anterior a la de inicio.",
+    path: ["endDate"],
 });
 export type MantenimientoProgramadoData = z.infer<typeof MantenimientoProgramadoSchema>;
 
