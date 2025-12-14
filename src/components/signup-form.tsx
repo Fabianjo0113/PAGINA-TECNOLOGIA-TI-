@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -62,7 +63,7 @@ export function SignupForm({ onSignupSuccess }: SignupFormProps) {
       let userRole = 'usuario';
       if (isSuperAdmin) {
         userRole = 'admin';
-      } else if (personalData?.cargo?.toUpperCase().includes('AUXILIAR DE SERVICIO TI')) {
+      } else if (personalData?.descripcion_cargo?.toUpperCase().includes('AUXILIAR DE SERVICIO TI')) {
         userRole = 'tecnico';
       }
 
@@ -75,7 +76,7 @@ export function SignupForm({ onSignupSuccess }: SignupFormProps) {
         photoURL: user.photoURL || '',
         firstName: personalData?.nombres || '',
         lastName: personalData?.apellidos || '',
-        cargo: isSuperAdmin ? 'Administrador del Sistema' : (personalData?.cargo || "Sin Cargo"),
+        cargo: isSuperAdmin ? 'Administrador del Sistema' : (personalData?.descripcion_cargo || "Sin Cargo"),
         documentoIdentidad: personalData?.identificacion || '',
         role: userRole,
       });

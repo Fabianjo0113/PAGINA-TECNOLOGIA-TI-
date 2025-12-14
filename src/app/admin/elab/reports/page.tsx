@@ -1,7 +1,8 @@
+
 "use client";
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { getOrders, getProducts } from '@/lib/actions';
+import { getOrders, getProducts } from '@/lib/actions/elab-products';
 import type { OrderData, ProductData } from '@/lib/schema';
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';

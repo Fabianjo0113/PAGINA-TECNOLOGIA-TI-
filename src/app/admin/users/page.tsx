@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { UserPlus, Shield, Pencil } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { SignupForm } from '@/app/(auth)/signup/page';
+import { SignupForm } from '@/components/signup-form';
 import { RolesMatrix } from '@/components/admin/roles-matrix';
 
 export default function AdminUsersPage() {

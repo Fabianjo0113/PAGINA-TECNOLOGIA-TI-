@@ -1,7 +1,8 @@
+
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { getProducts, deleteProduct, saveProduct, updateProduct } from '@/lib/actions';
+import { getProducts, deleteProduct, saveProduct, updateProduct } from '@/lib/actions/elab-products';
 import type { ProductData } from '@/lib/schema';
 import {
   ColumnDef,

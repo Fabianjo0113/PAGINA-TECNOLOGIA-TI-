@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { ProductForm } from '@/components/product-form';
 import type { ProductData } from '@/lib/schema';
-import { saveProduct } from '@/lib/actions';
+import { saveProduct } from '@/lib/actions/elab-products';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';

@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import { ProductForm } from '@/components/product-form';
 import type { ProductData } from '@/lib/schema';
-import { getProduct, updateProduct } from '@/lib/actions';
+import { getProduct, updateProduct } from '@/lib/actions/elab-products';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, useParams, notFound } from 'next/navigation';
 import { Button } from '@/components/ui/button';

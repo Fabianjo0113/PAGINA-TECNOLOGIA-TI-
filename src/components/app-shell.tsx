@@ -7,7 +7,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { signOut } from 'firebase/auth';
 import { useToast } from "@/hooks/use-toast";
 import { 
-    LogOut, Loader2, Package, Truck, User as UserIcon, Users, Settings, Bell, Wrench, BookOpen, BarChart, ChevronDown, MessageSquare, ShoppingBag, ShoppingCart, KeyRound, FileBarChart, LandPlot, Building, DollarSign, ClipboardCheck, Recycle, Shield, ArrowLeftRight, PackagePlus, PackageMinus, Handshake, Check } from 'lucide-react';
+    LogOut, Loader2, Package, Truck, User as UserIcon, Users, Settings, Bell, Wrench, BookOpen, BarChart, ChevronDown, MessageSquare, ShoppingBag, ShoppingCart, KeyRound, FileBarChart, LandPlot, Building, DollarSign, ClipboardCheck, Recycle, Shield, ArrowLeftRight, PackagePlus, PackageMinus, Handshake, Check, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
@@ -306,7 +306,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   
     return (
-        <div data-layout="grid" className="bg-muted">
+        <div data-layout="grid" className="bg-background">
             <TooltipProvider>
               <aside data-area="sidebar" data-state={isSidebarCollapsed ? 'collapsed' : 'expanded'} className="hidden lg:flex">
                 {sidebarContent}
@@ -316,7 +316,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       <Sheet open={openMobile} onOpenChange={setOpenMobile}>
                           <SheetTrigger asChild>
                               <Button size="icon" variant="ghost" className="lg:hidden text-muted-foreground">
-                                  
+                                  <MenuIcon className="h-6 w-6" />
                                   <span className="sr-only">Toggle Menu</span>
                               </Button>
                           </SheetTrigger>
@@ -327,7 +327,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           </SheetContent>
                       </Sheet>
                       <button className="toggle-btn hidden lg:block text-muted-foreground hover:text-foreground" onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}>
-                          
+                          <MenuIcon className="h-6 w-6" />
                       </button>
                   </div>
                   <img src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER Logo" className="h-10 sm:h-12 w-auto" />
@@ -381,3 +381,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
     );
   }
+
+function MenuIcon(props: React.SVGProps<SVGSVGElement>) {
+    return (
+        <svg
+        {...props}
+        xmlns="http://www.w3.org/2000/svg"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        >
+        <line x1="4" x2="20" y1="12" y2="12" />
+        <line x1="4" x2="20" y1="6" y2="6" />
+        <line x1="4" x2="20" y1="18" y2="18" />
+        </svg>
+    )
+}

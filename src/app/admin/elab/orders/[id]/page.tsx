@@ -1,4 +1,3 @@
-
 import { getOrder } from '@/lib/actions/elab-orders';
 import { notFound } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -10,7 +9,7 @@ import { es } from 'date-fns/locale';
 import Image from 'next/image';
 import { OrderStatusActions } from '@/components/order-status-actions';
 import type { OrderData } from '@/lib/schema';
-import { AlertTriangle, Mail, ArrowLeft, Package } from 'lucide-react';
+import { AlertTriangle, Mail, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { formatCurrency } from '@/lib/utils';
@@ -63,7 +62,7 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
             <div>
               <CardTitle>Pedido #{order.orderNumber}</CardTitle>
               <CardDescription>
-                Realizado el {order.createdAt ? format(new Date(order.createdAt), "dd 'de' MMMM 'de' yyyy, h:mm a", { locale: es }) : 'N/A'}
+                Realizado el {format(new Date(order.createdAt!), "dd 'de' MMMM 'de' yyyy, h:mm a", { locale: es })}
               </CardDescription>
             </div>
             <div className="flex items-center gap-2">
@@ -156,12 +155,6 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
               <CardContent className="space-y-2 text-sm">
                  <p><strong>Email:</strong> {order.userEmail}</p>
                  <p><strong>Nº Caso Zonatic:</strong> {order.zonaticCaseNumber}</p>
-                 {order.shippingAddress.mainEquipmentSerial && (
-                    <p className="flex items-center gap-2 pt-2 border-t mt-2">
-                        <Package className="h-4 w-4"/>
-                        <strong>Equipo Asociado:</strong> {order.shippingAddress.mainEquipmentSerial}
-                    </p>
-                 )}
               </CardContent>
             </Card>
             <Card>
