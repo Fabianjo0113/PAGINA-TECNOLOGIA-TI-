@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -55,7 +54,7 @@ export async function saveViatico(data: ViaticosData): Promise<{ id?: string; co
     });
 
     revalidatePath('/financiera/viaticos/historial');
-    revalidatePath('/financiera/viaticos/gestion');
+    revalidatePath('/viaticos');
     revalidatePath(`/financiera/viaticos/${newViaticoId}`);
     return { id: newViaticoId, consecutivoPlaceholder };
 
@@ -364,4 +363,34 @@ export async function getViaticosForApi(request: Request) {
       console.error("Error in getViaticosForApi:", error);
       return [];
     }
-  }
+}
+
+const calculateTotal = (items: ViaticosData['items']) => {
+    if (!items) return 0;
+    return items.reduce((total, item) => total + (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0), 0);
+};
+
+export async function exportCsv(filters: { estado?: string, regional?: string, q?: string } = {}) {
+    const { estado, regional, q } = filters;
+    const allViaticos = await getViaticos(); // Fetch all data
+  
+    const filteredData = allViaticos.filter(v => {
+      const estadoMatch = !estado || estado === 'Todos' || v.status === estado;
+      const regionalMatch = !regional || regional === 'Todos' || v.regional === regional;
+      const queryMatch = !q || 
+          (v.consecutivo || '').toLowerCase().includes(q) ||
+          (v.nombreTrabajador || '').toLowerCase().includes(q);
+      return estadoMatch && regionalMatch && queryMatch;
+    });
+
+    const head = ['Consecutivo','Fecha','Solicitante','Regional','Total','Estado'];
+    const lines = filteredData.map(x => [
+      x.consecutivo, 
+      x.fecha, 
+      `"${x.nombreTrabajador}"`, 
+      x.regional, 
+      calculateTotal(x.items), 
+      x.status
+    ].join(','));
+    return [head.join(','), ...lines].join('\n');
+}

@@ -3,7 +3,6 @@
 
 import { NextResponse } from 'next/server';
 import { getViaticos, getViaticosForApi } from '@/lib/actions';
-import { formatCurrency } from '@/lib/utils';
 import type { ViaticosData } from '@/lib/schema';
 
 const calculateTotal = (items: ViaticosData['items']) => {
