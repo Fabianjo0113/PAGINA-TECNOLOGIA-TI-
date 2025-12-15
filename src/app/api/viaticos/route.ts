@@ -1,7 +1,8 @@
+
 'use server';
 
 import { NextResponse } from 'next/server';
-import { getViaticos } from '@/lib/actions';
+import { getViaticos, getViaticosForApi } from '@/lib/actions';
 import { formatCurrency } from '@/lib/utils';
 import type { ViaticosData } from '@/lib/schema';
 
@@ -19,23 +20,7 @@ const calculateTotal = (items: ViaticosData['items']) => {
 
 export async function GET(request: Request) {
   try {
-    const { searchParams } = new URL(request.url);
-    const estado = searchParams.get('estado') || undefined;
-    const regional = searchParams.get('regional') || undefined;
-    const q = searchParams.get('q')?.toLowerCase() || undefined;
-
-    const allViaticos = await getViaticos();
-
-    const filteredData = allViaticos.filter(v => {
-        const estadoMatch = !estado || v.status === estado;
-        const regionalMatch = !regional || v.regional === regional;
-        const queryMatch = !q || 
-            v.consecutivo?.toLowerCase().includes(q) ||
-            v.nombreTrabajador?.toLowerCase().includes(q) ||
-            v.items?.some(item => item.destino?.toLowerCase().includes(q));
-        
-        return estadoMatch && regionalMatch && queryMatch;
-    });
+    const filteredData = await getViaticosForApi(request);
 
     const responseData = filteredData.map(v => ({
       id: v.id,

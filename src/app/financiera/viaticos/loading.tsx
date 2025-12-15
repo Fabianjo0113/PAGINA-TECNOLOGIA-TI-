@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -6,7 +5,7 @@ import { getViaticos } from '@/lib/actions';
 import type { ViaticosData } from '@/lib/schema';
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Table } from 'recharts';
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { format, startOfDay, endOfDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { formatCurrency } from '@/lib/utils';
@@ -18,7 +17,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { DataTableViewOptions } from '@/components/data-table-view-options';
 import { DataTableColumnHeader } from '@/components/data-table-column-header';
-import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
   ColumnDef,
   flexRender,
@@ -319,9 +318,3 @@ export default function ViaticosDashboardPage() {
         </div>
     );
 }
-
-```></content>
-  </change>
-  <change>
-    <file>src/app/financiera/viaticos/reportes/page.tsx</file>
-    <content><
