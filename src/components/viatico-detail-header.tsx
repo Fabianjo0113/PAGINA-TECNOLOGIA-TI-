@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
@@ -65,7 +66,6 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         const pageHeight = pdf.internal.pageSize.getHeight();
         let y = 0; 
 
-        // --- Header Images ---
         const [headerImgBase64, footerImgBase64, supersaludImgBase64, firmaSolicitanteBase64, firmaAutorizaBase64] = await Promise.all([
             fetchImageAsBase64("https://i.ibb.co/gMPKRrc7/ECABEZADO-TABLA-DE-VIATICOS.png"),
             fetchImageAsBase64("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png"),
@@ -94,25 +94,12 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
             }
         };
         
-        const checkAndAddPageStuff = (docInstance: jsPDF, currentY: number) => {
-          const pageHeight = docInstance.internal.pageSize.getHeight();
-          if (currentY > pageHeight - 30) {
-            drawFooter(docInstance);
-            docInstance.addPage();
-            const newHeaderHeight = addHeaderAndFooter(docInstance);
-            return newHeaderHeight + 2;
-          }
-          return currentY;
-        };
-
-        // ---- PAGE 1 ----
         let headerHeight = addHeaderAndFooter(pdf);
         y = headerHeight + 2; 
 
-        const logoSectionWidth = 45; // Width reserved for the Supersalud logo
+        const logoSectionWidth = 30; // Adjusted width for the Supersalud logo space
         const tableWidth = pageWidth - margin * 2 - logoSectionWidth;
 
-        // --- Consecutivo ---
         pdf.setFontSize(10);
         pdf.setFont(undefined, 'bold');
         pdf.text(viatico.consecutivo || 'N/A', pageWidth - logoSectionWidth, y - 5, { align: 'center' });
@@ -124,7 +111,6 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
             pdf.addImage(supersaludImgBase64, 'PNG', pageWidth - w - 5, y, w, h);
         }
 
-        // --- Main Info Table ---
         (pdf as any).autoTable({
             startY: y,
             body: [
