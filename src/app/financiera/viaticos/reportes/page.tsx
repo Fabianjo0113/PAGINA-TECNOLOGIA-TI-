@@ -10,13 +10,16 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Eye, Search, Loader2, Download } from 'lucide-react';
+import { Eye, Search, Loader2, Download, FileDown, FileText } from 'lucide-react';
 import Link from 'next/link';
 import { format, startOfDay, endOfDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { formatCurrency } from '@/lib/utils';
 import Papa from 'papaparse';
 import { saveAs } from 'file-saver';
+import jsPDF from 'jspdf';
+import 'jspdf-autotable';
+import type { UserOptions } from 'jspdf-autotable';
 import {
   ColumnDef,
   flexRender,
@@ -68,6 +71,9 @@ const calculateTotal = (items: ViaticosData['items']) => {
 
 const uniqueRegionales = ['Todos', ...regions.flatMap(r => r.subRegions ? r.subRegions.map(s => s.name) : r.name).filter(name => name !== 'General')];
 
+interface jsPDFWithAutoTable extends jsPDF {
+  autoTable: (options: UserOptions) => jsPDF;
+}
 
 export default function ViaticosReportesPage() {
   const [viaticos, setViaticos] = useState<(ViaticosData & { id: string })[]>([]);
@@ -127,7 +133,7 @@ export default function ViaticosReportesPage() {
     state: { sorting, columnFilters, globalFilter, rowSelection, columnVisibility },
   });
 
-  const handleExport = () => {
+  const handleExportCsv = () => {
     const dataToExport = table.getFilteredRowModel().rows.map(row => ({
         Consecutivo: row.original.consecutivo,
         Fecha: row.original.fecha ? format(new Date(row.original.fecha), 'yyyy-MM-dd') : '',
@@ -150,6 +156,31 @@ export default function ViaticosReportesPage() {
     saveAs(blob, `reporte_viaticos_${format(new Date(), 'yyyy-MM-dd')}.csv`);
   };
 
+  const handleExportPdf = () => {
+    const doc = new jsPDF() as jsPDFWithAutoTable;
+    const tableData = table.getFilteredRowModel().rows.map(row => ({
+        consecutivo: row.original.consecutivo || '',
+        fecha: row.original.fecha ? format(new Date(row.original.fecha), 'yyyy-MM-dd') : '',
+        solicitante: row.original.nombreTrabajador || '',
+        regional: row.original.regional || '',
+        total: formatCurrency(calculateTotal(row.original.items)),
+        estado: row.original.status || '',
+    }));
+
+    if (tableData.length === 0) {
+      toast({ title: "Sin Datos", description: "No hay datos para exportar con los filtros actuales.", variant: "default" });
+      return;
+    }
+
+    doc.text("Reporte de Viáticos", 14, 15);
+    doc.autoTable({
+        startY: 20,
+        head: [['Consecutivo', 'Fecha', 'Solicitante', 'Regional', 'Total', 'Estado']],
+        body: tableData.map(Object.values),
+    });
+    doc.save(`reporte-viaticos-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+  };
+
   if (loading) {
     return <ViaticosReportesLoading />;
   }
@@ -157,9 +188,14 @@ export default function ViaticosReportesPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader title="Reporte de Viáticos" description="Filtra, analiza y exporta los datos de todas las solicitudes de viáticos.">
-          <Button onClick={handleExport} variant="outline">
-              <Download className="mr-2 h-4 w-4" /> Exportar a CSV
-          </Button>
+          <div className="flex gap-2">
+            <Button onClick={handleExportCsv} variant="outline">
+                <FileDown className="mr-2 h-4 w-4" /> Exportar a CSV
+            </Button>
+            <Button onClick={handleExportPdf} variant="outline">
+                <FileText className="mr-2 h-4 w-4" /> Exportar a PDF
+            </Button>
+          </div>
       </PageHeader>
       
       <Card>
