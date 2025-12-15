@@ -50,7 +50,6 @@ export async function savePrestamoEquipo(data: PrestamoEquipoData): Promise<{ id
         fechaFin: validation.data.fechaFin ? Timestamp.fromDate(new Date(validation.data.fechaFin as string)) : null,
       };
 
-      // Correctly generate a new document reference *within* the collection
       const newPrestamoRef = doc(prestamosCollectionRef); 
       
       transaction.set(newPrestamoRef, payload);
@@ -172,8 +171,13 @@ export async function updatePrestamoStatus(
   status: NonNullable<PrestamoEquipoData['status']>,
   details?: Partial<PrestamoEquipoData>
 ): Promise<{ success: boolean; error?: string }> {
-  const docRef = doc(db, 'prestamosEquipos', id);
+  if (!id) {
+    return { success: false, error: 'Loan ID is required.' };
+  }
+
   try {
+    const docRef = doc(db, 'prestamosEquipos', id);
+    
     const updatePayload: any = { status };
 
     if (details) {
@@ -197,6 +201,6 @@ export async function updatePrestamoStatus(
     return { success: true };
   } catch (error: any) {
     console.error("Error updating prestamo status:", error);
-    return { error: `Failed to update status. Details: ${error.message}` };
+    return { success: false, error: `Failed to update status. Details: ${error.message}` };
   }
 }
