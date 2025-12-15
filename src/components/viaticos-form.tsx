@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -390,12 +391,12 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
    const handleCalculateTotals = useCallback(() => {
         const items = getValues('items') || [];
         if (items.length === 0) return;
+        const originCity = getValues('ciudadMunicipio');
 
         const updatedItems = items.map((item, index) => {
             const newItem = { ...item };
             const rates = getViaticoRates(item.origen || '', item.destino || '');
-            const originCity = getValues('ciudadMunicipio');
-
+            
             let days = 0;
             if (item.fechaSalida && item.fechaRetorno) {
                 const start = new Date(item.fechaSalida);
@@ -405,17 +406,16 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                 }
             }
             
-            const isSameDayTrip = days === 0 || isSameDay(new Date(item.fechaSalida), new Date(item.fechaRetorno));
-
-            newItem.transporteIntermunicipal = (rates?.[2] || 0) / 2;
-
+            const isSameDayTrip = days === 0;
+            
+            newItem.transporteIntermunicipal = (rates?.[2] || 0) * (isSameDayTrip ? 2 : 1);
 
             if (isSameDayTrip) {
                 newItem.alimentacion = 0;
                 newItem.transporteUrbano = 0;
                 newItem.viaticoPernoctado = 0;
-                newItem.viaticosSinPernotar = rates?.[1] || 0;
-            } else { // Multi-day trips
+                newItem.viaticosSinPernotar = (rates?.[1] || 0);
+            } else {
                 const hubCity = item.destino?.toUpperCase() || '';
                 const isHubDestination = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(hubCity);
                 const dailyFoodRate = (alimentacionData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 30000);
