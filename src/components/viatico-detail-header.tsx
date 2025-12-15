@@ -1,4 +1,5 @@
 
+      
 
 "use client";
 
@@ -36,7 +37,7 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
             const reader = new FileReader();
             reader.onloadend = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error("Failed to read blob."));
             reader.onerror = reject;
-            reader.readAsDataURL(proxyBlob);
+            reader.readAsDataURL(blob);
         });
     } catch (error) {
         console.error("Error fetching or converting image:", error);
@@ -107,65 +108,33 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         pdf.setTextColor(0, 0, 0); // Reset color
         y += 5;
 
-        // --- Header Section with nested tables ---
-        const fechaTable = {
-            body: [
-                [{ content: 'FECHA', colSpan: 3, styles: { halign: 'center', fontStyle: 'bold' } }],
-                [format(new Date(viatico.fecha!), 'dd', { locale: es }), format(new Date(viatico.fecha!), 'MM', { locale: es }), format(new Date(viatico.fecha!), 'yyyy', { locale: es })],
+        // --- Main Info Table ---
+        const mainTableBody = [
+            [
+                { content: `REGIONAL: ${viatico.regional || ''}`, styles: { fontStyle: 'bold', fillColor: '#fbe0e7' } }, // Pinkish color from image
+                { content: `CIUDAD/MUNICIPIO: ${viatico.ciudadMunicipio || ''}`, styles: { fontStyle: 'bold', fillColor: '#fbe0e7' } },
+                { content: `FECHA: ${viatico.fecha ? format(new Date(viatico.fecha as string), 'dd/MM/yyyy', { locale: es }) : ''}`, styles: { fontStyle: 'bold', fillColor: '#fbe0e7' } },
             ],
-            theme: 'grid' as const,
-            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0, 0, 0] },
-        };
-        
-        const userInfoTable = {
-            body: [
-                [{ content: `REGIONAL:`, styles: { fontStyle: 'bold' } }, { content: viatico.regional || '', styles: { halign: 'left' } }],
-                [{ content: `CIUDAD/MUNICIPIO:`, styles: { fontStyle: 'bold' } }, { content: viatico.ciudadMunicipio || '', styles: { halign: 'left' } }],
-            ],
-            theme: 'grid' as const,
-            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0, 0, 0] },
-        };
-        
-        const mainHeaderTableY = y;
-        const mainTableWidth = pageWidth - margin * 2;
-        const firstColWidth = 50;
-        
-        (pdf as any).autoTable({
-            startY: mainHeaderTableY,
-            body: [[{table: fechaTable}, {table: userInfoTable, styles: {cellWidth: 'wrap'}}]],
-            theme: 'plain',
-            tableWidth: mainTableWidth,
-            styles: { cellPadding: 0, lineWidth: 0 },
-            margin: { left: margin, right: margin },
-            columnStyles: { 0: { cellWidth: firstColWidth } },
-        });
-
-        // This is a hacky way to position the logo correctly next to the table
-        if (supersaludImgBase64) {
-            const imgProps = pdf.getImageProperties(supersaludImgBase64);
-            const logoHeight = 20;
-            const logoWidth = (imgProps.width * logoHeight) / imgProps.height;
-            pdf.addImage(supersaludImgBase64, 'PNG', pageWidth - margin - logoWidth, mainHeaderTableY - 5, logoWidth, logoHeight);
-        }
-
-        y = (pdf as any).lastAutoTable.finalY + 2;
-
+            [{ content: `Nombre del trabajador: ${viatico.nombreTrabajador || ''}`, colSpan: 2 }, { content: `Documento de identidad: ${viatico.documentoIdentidad || ''}` }],
+            [{ content: `Cargo: ${viatico.cargo || ''}`, colSpan: 2 }, { content: `Dependencia/área: ${viatico.dependencia || ''}` }],
+            [{ content: `Nombre superior inmediato: ${viatico.nombreSuperior || ''}`, colSpan: 3 }],
+            [{ content: `Descripción:\n${viatico.descripcion || ''}`, colSpan: 3, styles: { minCellHeight: 15, valign: 'top' } }],
+        ];
 
         (pdf as any).autoTable({
             startY: y,
-            body: [
-                [{ content: `Nombre del trabajador:`, styles: { fontStyle: 'bold', cellWidth: 50 } }, { content: viatico.nombreTrabajador || '', colSpan: 5, styles: { halign: 'left' } }],
-                [{ content: `Documento de Identidad:`, styles: { fontStyle: 'bold' } }, { content: viatico.documentoIdentidad || '', colSpan: 5, styles: { halign: 'left' } }],
-                [{ content: `Cargo:`, styles: { fontStyle: 'bold' } }, { content: viatico.cargo || '', colSpan: 5, styles: { halign: 'left' } }],
-                [{ content: `Dependencia/area:`, styles: { fontStyle: 'bold' } }, { content: viatico.dependencia || '', colSpan: 5, styles: { halign: 'left' } }],
-                [{ content: `Nombre superior inmediato:`, styles: { fontStyle: 'bold' } }, { content: viatico.nombreSuperior || '', colSpan: 5, styles: { halign: 'left' } }],
-                [{ content: `Descripcion:`, styles: { fontStyle: 'bold', valign: 'middle' } }, { content: viatico.descripcion || '', colSpan: 5, styles: { minCellHeight: 15, halign: 'left' } }],
-            ],
+            body: mainTableBody,
             theme: 'grid',
-            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
+            styles: { fontSize: 8, cellPadding: 2, lineWidth: 0.1, lineColor: 0 },
+            columnStyles: {
+                0: { cellWidth: 90 },
+                1: { cellWidth: 90 },
+                2: { cellWidth: 'auto' },
+            },
             margin: { left: margin, right: margin }
         });
         y = (pdf as any).lastAutoTable.finalY + 2;
+
 
         const items = viatico.items || [];
         const itineraryBody = items.map(item => {
@@ -206,7 +175,7 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
 
         (pdf as any).autoTable({
             startY: y,
-            head: [['Fecha de salida', 'Fecha de retorno', 'Ciudad/ Municipio Origen', 'Ciudad/ Municipio Destino', 'Transporte Intermunicipal', 'Transporte Urbano', 'Viatico Pernoctado', 'Viaticos sin Pernotar', 'Alimentación', 'Total']],
+            head: [['Fecha de salida', 'Fecha de retorno', 'Origen', 'Destino', 'T. Intermunicipal', 'T. Urbano', 'V. Pernoctado', 'V. sin Pernotar', 'Alimentación', 'Total']],
             body: [...itineraryBody, footerRow],
             theme: 'grid',
             headStyles: { fontStyle: 'bold', fontSize: 7, halign: 'center', fillColor: '#FFFFFF', textColor: 0, lineWidth: 0.1, lineColor: 0 },
@@ -236,8 +205,8 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
                     { content: '', styles: { minCellHeight: 25, halign: 'center' } }
                 ],
                 [
-                    { content: `${viatico.firmaSolicitanteNombre || ''}\nNombre y Firma Solicitante`, styles: { halign: 'center', valign: 'top' } },
-                    { content: `${viatico.firmaAutorizaNombre || ''}\nNombre y Firma de quien autoriza`, styles: { halign: 'center', valign: 'top' } }
+                    { content: `${viatico.firmaSolicitanteNombre || ''}\nFirma Solicitante`, styles: { halign: 'center', valign: 'top' } },
+                    { content: `${viatico.firmaAutorizaNombre || ''}\nFirma de quien autoriza`, styles: { halign: 'center', valign: 'top' } }
                 ]
             ],
             theme: 'grid',
@@ -318,3 +287,5 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
     </>
   );
 }
+
+    
