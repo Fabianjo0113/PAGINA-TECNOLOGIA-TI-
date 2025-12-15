@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React from 'react';
@@ -49,7 +50,7 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
   }, [items]);
 
   return (
-    <div className="bg-white rounded-lg shadow-md p-4 sm:p-6 border border-gray-300 text-[8px]/[10px] w-full max-w-4xl mx-auto">
+    <div className="bg-white rounded-lg shadow-lg p-4 sm:p-6 border border-gray-300 text-[8px]/[10px] w-full max-w-4xl mx-auto">
         <table className="w-full border-collapse">
             <tbody>
                 <tr>

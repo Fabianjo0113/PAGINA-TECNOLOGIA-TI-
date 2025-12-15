@@ -60,7 +60,7 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
 
     try {
         const pdf = new jsPDF({ orientation: 'l', unit: 'mm', format: 'a4' });
-        const margin = 15;
+        const margin = 10;
         const footerHeight = 15;
         const pageWidth = pdf.internal.pageSize.getWidth();
         const pageHeight = pdf.internal.pageSize.getHeight();
@@ -98,35 +98,57 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         y = headerHeight + 2; 
 
         const logoSectionWidth = 30;
-        const tableWidth = pageWidth - margin * 2; // Make table full width within margins
-
+        const mainTableWidth = pageWidth - margin * 2 - logoSectionWidth - 5;
+        
         pdf.setFontSize(10);
         pdf.setFont(undefined, 'bold');
-        pdf.text(viatico.consecutivo || 'N/A', tableWidth - (logoSectionWidth / 2) - 5, y - 5, { align: 'center' });
+        pdf.text("SOLICITUD Y LEGALIZACIÓN DE VIATICOS Y GASTOS DE VIAJE", margin, y);
+        
+        pdf.setFontSize(12);
+        pdf.setTextColor(255, 0, 0); // Red color for the consecutive number
+        pdf.text(viatico.consecutivo || 'N/A', pageWidth - margin - logoSectionWidth, y, { align: 'left' });
+        pdf.setTextColor(0, 0, 0); // Reset color
+        y += 5;
 
-        if (supersaludImgBase64) {
-            const imgProps = pdf.getImageProperties(supersaludImgBase64);
-            const h = 50;
-            const w = (imgProps.width * h) / imgProps.height;
-            // Position the logo at the far right, inside the margin
-            pdf.addImage(supersaludImgBase64, 'PNG', pageWidth - w - 5, y, w, h);
-        }
+        // --- Header Section with nested tables ---
+        const fechaTable = {
+            body: [
+                [{ content: 'FECHA', colSpan: 3, styles: { halign: 'center', fontStyle: 'bold' } }],
+                [format(new Date(viatico.fecha!), 'dd', { locale: es }), format(new Date(viatico.fecha!), 'MM', { locale: es }), format(new Date(viatico.fecha!), 'yyyy', { locale: es })],
+            ],
+            theme: 'grid' as const,
+            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0, 0, 0] },
+        };
 
+        const userInfoTable = {
+            body: [
+                [{ content: `REGIONAL:`, styles: { fontStyle: 'bold' } }, { content: viatico.regional || '', styles: { halign: 'left' } }],
+                [{ content: `CIUDAD/MUNICIPIO:`, styles: { fontStyle: 'bold' } }, { content: viatico.ciudadMunicipio || '', styles: { halign: 'left' } }],
+            ],
+            theme: 'grid' as const,
+            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0, 0, 0] },
+        };
+        
         (pdf as any).autoTable({
             startY: y,
-            body: [
-                [
-                    { content: `REGIONAL:`, styles: { fontStyle: 'bold' } }, { content: viatico.regional || '', styles: { halign: 'center' } },
-                    { content: `CIUDAD/MUNICIPIO:`, styles: { fontStyle: 'bold' } }, { content: viatico.ciudadMunicipio || '', styles: { halign: 'center' } },
-                    { content: `FECHA:`, styles: { fontStyle: 'bold' } }, { content: viatico.fecha ? format(new Date(viatico.fecha as string), 'dd/MM/yyyy') : '', styles: { halign: 'center' } },
-                ],
-            ],
-            theme: 'grid',
-            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0, 0, 0] },
-            tableWidth: tableWidth - logoSectionWidth, // Adjust table width to not overlap with logo area
-            margin: { left: margin, right: margin + logoSectionWidth }
+            body: [[{table: fechaTable}, {table: userInfoTable, styles: {cellWidth: 'wrap'}}]],
+            theme: 'plain',
+            tableWidth: mainTableWidth,
+            styles: { cellPadding: 0, lineWidth: 0 },
+            margin: { left: margin },
+            columnStyles: { 0: { cellWidth: 50 } }
         });
-        y = (pdf as any).lastAutoTable.finalY;
+        
+        // This is a hacky way to position the logo correctly next to the table
+        if (supersaludImgBase64) {
+            const imgProps = pdf.getImageProperties(supersaludImgBase64);
+            const logoHeight = 20;
+            const logoWidth = (imgProps.width * logoHeight) / imgProps.height;
+            pdf.addImage(supersaludImgBase64, 'PNG', pageWidth - margin - logoWidth, y - 5, logoWidth, logoHeight);
+        }
+
+        y = (pdf as any).lastAutoTable.finalY + 2;
+
 
         (pdf as any).autoTable({
             startY: y,
@@ -140,8 +162,7 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
             ],
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0, 0, 0] },
-            tableWidth: tableWidth - logoSectionWidth, // Adjust table width
-            margin: { left: margin, right: margin + logoSectionWidth }
+            margin: { left: margin, right: margin }
         });
         y = (pdf as any).lastAutoTable.finalY + 2;
 
