@@ -103,7 +103,6 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         let headerHeight = addHeaderAndFooter(pdf);
         y = headerHeight + 5; 
 
-        // --- TITLE AND CONSECUTIVO ---
         pdf.setFontSize(10);
         pdf.setFont(undefined, 'bold');
         pdf.text('SOLICITUD Y LEGALIZACIÓN DE VIATICOS Y GASTOS DE VIAJE', pageWidth / 2, y, { align: 'center' });
@@ -113,7 +112,7 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
           const imgProps = pdf.getImageProperties(supersaludImgBase64);
           const imgWidth = 25;
           const imgHeight = (imgProps.height * imgWidth) / imgProps.width;
-          pdf.addImage(supersaludImgBase64, 'PNG', pageWidth - margin - imgWidth, headerHeight - 15, imgWidth, imgHeight);
+          pdf.addImage(supersaludImgBase64, 'PNG', pageWidth - margin - imgWidth, y, imgWidth, imgHeight);
         }
 
         if (viatico.consecutivo) {
@@ -131,11 +130,11 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
           }
         }
         
-        const mainTableBody = [
+        const headerTableBody = [
           [
-              { content: `REGIONAL: ${viatico.regional || ''}`, styles: { fontStyle: 'bold', fillColor: '#fbe0e7' } },
-              { content: `CIUDAD/MUNICIPIO: ${viatico.ciudadMunicipio || ''}`, styles: { fontStyle: 'bold', fillColor: '#fbe0e7' } },
-              { content: `FECHA: ${safeFormatDate(viatico.fecha, 'dd/MM/yyyy')}`, styles: { fontStyle: 'bold', fillColor: '#fbe0e7' } },
+              { content: `REGIONAL: ${viatico.regional || ''}`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } },
+              { content: `CIUDAD/MUNICIPIO: ${viatico.ciudadMunicipio || ''}`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } },
+              { content: `FECHA: ${safeFormatDate(viatico.fecha, 'dd/MM/yyyy')}`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } },
           ],
           [{ content: `Nombre del trabajador: ${viatico.nombreTrabajador || ''}`, colSpan: 2 }, { content: `Documento de identidad: ${viatico.documentoIdentidad || ''}` }],
           [{ content: `Cargo: ${viatico.cargo || ''}`, colSpan: 2 }, { content: `Dependencia/área: ${viatico.dependencia || ''}` }],
@@ -145,7 +144,7 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
 
         (pdf as any).autoTable({
             startY: y,
-            body: mainTableBody,
+            body: headerTableBody,
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 2, lineWidth: 0.1, lineColor: 0 },
             columnStyles: {
@@ -200,7 +199,7 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
             head: [['Fecha de salida', 'Fecha de retorno', 'Origen', 'Destino', 'T. Intermunicipal', 'T. Urbano', 'V. Pernoctado', 'V. sin Pernotar', 'Alimentación', 'Total']],
             body: [...itineraryBody, footerRow],
             theme: 'grid',
-            headStyles: { fontStyle: 'bold', fontSize: 7, halign: 'center', fillColor: '#fbe0e7', textColor: 0, lineWidth: 0.1, lineColor: 0 },
+            headStyles: { fontStyle: 'bold', fontSize: 7, halign: 'center', fillColor: '#f3f4f6', textColor: 0, lineWidth: 0.1, lineColor: 0 },
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0, halign: 'center' },
             columnStyles: {
                 4: { halign: 'right' }, 5: { halign: 'right' }, 6: { halign: 'right' },
