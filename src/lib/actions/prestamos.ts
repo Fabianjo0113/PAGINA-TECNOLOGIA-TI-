@@ -43,10 +43,10 @@ export async function savePrestamoEquipo(data: PrestamoEquipoData): Promise<{ id
           ...validation.data,
           consecutivo: consecutivo,
           fechaSolicitud: Timestamp.now(),
-          fechaPrestamo: validation.data.fechaPrestamo ? Timestamp.fromDate(new Date(validation.data.fechaPrestamo)) : null,
-          fechaDevolucion: validation.data.fechaDevolucion ? Timestamp.fromDate(new Date(validation.data.fechaDevolucion)) : null,
-          fechaInicio: validation.data.fechaInicio ? Timestamp.fromDate(new Date(validation.data.fechaInicio)) : null,
-          fechaFin: validation.data.fechaFin ? Timestamp.fromDate(new Date(validation.data.fechaFin)) : null,
+          fechaPrestamo: validation.data.fechaPrestamo ? Timestamp.fromDate(new Date(validation.data.fechaPrestamo as string)) : null,
+          fechaDevolucion: validation.data.fechaDevolucion ? Timestamp.fromDate(new Date(validation.data.fechaDevolucion as string)) : null,
+          fechaInicio: validation.data.fechaInicio ? Timestamp.fromDate(new Date(validation.data.fechaInicio as string)) : null,
+          fechaFin: validation.data.fechaFin ? Timestamp.fromDate(new Date(validation.data.fechaFin as string)) : null,
         };
   
         const newPrestamoRef = doc(collection(db, 'prestamosEquipos'));
