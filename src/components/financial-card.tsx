@@ -1,9 +1,8 @@
 
 "use client";
 
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { DollarSign, BarChart, Truck, ShoppingCart } from "lucide-react";
+import { BarChart } from "lucide-react";
 import Link from 'next/link';
 
 export function FinancialCard() {
@@ -28,4 +27,3 @@ export function FinancialCard() {
         </Card>
     );
 }
-

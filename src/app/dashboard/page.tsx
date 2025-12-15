@@ -1,18 +1,13 @@
 
 "use client";
 
-import { WelcomeCard } from "@/components/welcome-card";
-import { QuickAccessCard } from "@/components/quick-access-card";
-import { TeamMembersCard } from "@/components/team-members-card";
 import { AdminCard } from "@/components/admin-card";
 import { FinancialCard } from "@/components/financial-card";
 import { PageHeader } from "@/components/page-header";
-import { useAuth } from "@/hooks/use-auth";
 import { PendingApprovalPage } from "@/components/pending-approval-page";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { TeamMembersCard } from "@/components/team-members-card";
+import { useAuth } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
-
 
 export default function DashboardPage() {
   const { userProfile, loading } = useAuth();
