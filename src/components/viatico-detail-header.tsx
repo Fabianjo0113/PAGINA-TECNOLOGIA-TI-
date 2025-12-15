@@ -108,33 +108,14 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         pdf.text('SOLICITUD Y LEGALIZACIÓN DE VIATICOS Y GASTOS DE VIAJE', pageWidth / 2, y, { align: 'center' });
         y += 5;
 
-        if (supersaludImgBase64) {
-          const imgProps = pdf.getImageProperties(supersaludImgBase64);
-          const imgWidth = 25;
-          const imgHeight = (imgProps.height * imgWidth) / imgProps.width;
-          pdf.addImage(supersaludImgBase64, 'PNG', pageWidth - margin - imgWidth, y, imgWidth, imgHeight);
-        }
-
-        if (viatico.consecutivo) {
-          pdf.setFontSize(10);
-          pdf.setTextColor(255, 0, 0);
-          pdf.text(viatico.consecutivo, pageWidth - margin, y - 5, { align: 'right' });
-          pdf.setTextColor(0, 0, 0); // Reset color
-        }
-        
-        const safeFormatDate = (date: any, formatString: string) => {
-          try {
-            return date ? format(new Date(date), formatString, { locale: es }) : '';
-          } catch {
-            return '';
-          }
-        }
+        // --- Header Table ---
+        const tableStartY = y;
         
         const headerTableBody = [
           [
               { content: `REGIONAL: ${viatico.regional || ''}`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } },
               { content: `CIUDAD/MUNICIPIO: ${viatico.ciudadMunicipio || ''}`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } },
-              { content: `FECHA: ${safeFormatDate(viatico.fecha, 'dd/MM/yyyy')}`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } },
+              { content: `FECHA: ${viatico.fecha ? format(new Date(viatico.fecha), 'dd/MM/yyyy', { locale: es }) : ''}`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } },
           ],
           [{ content: `Nombre del trabajador: ${viatico.nombreTrabajador || ''}`, colSpan: 2 }, { content: `Documento de identidad: ${viatico.documentoIdentidad || ''}` }],
           [{ content: `Cargo: ${viatico.cargo || ''}`, colSpan: 2 }, { content: `Dependencia/área: ${viatico.dependencia || ''}` }],
@@ -154,15 +135,33 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
             },
             margin: { left: margin, right: margin }
         });
-        y = (pdf as any).lastAutoTable.finalY + 2;
+        const mainTableHeight = (pdf as any).lastAutoTable.finalY - tableStartY;
+        y = (pdf as any).lastAutoTable.finalY;
 
+        if (supersaludImgBase64) {
+          const logoHeight = 15; // Set a fixed height for the logo
+          const imgProps = pdf.getImageProperties(supersaludImgBase64);
+          const logoWidth = (imgProps.width * logoHeight) / imgProps.height;
+          const logoX = pageWidth - margin - logoWidth - 5; 
+          const logoY = tableStartY - (logoHeight / 2) + 5; // Center it vertically relative to the top part of the header
+          pdf.addImage(supersaludImgBase64, 'PNG', logoX, logoY, logoWidth, logoHeight);
+        }
+
+        if (viatico.consecutivo) {
+          pdf.setFontSize(10);
+          pdf.setTextColor(255, 0, 0);
+          pdf.text(viatico.consecutivo, pageWidth - margin, tableStartY - 5, { align: 'right' });
+          pdf.setTextColor(0, 0, 0); // Reset color
+        }
+        
+        y += 2;
 
         const items = viatico.items || [];
         const itineraryBody = items.map(item => {
             const rowTotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0);
             return [
-                safeFormatDate(item.fechaSalida, 'dd/MM/yyyy'),
-                safeFormatDate(item.fechaRetorno, 'dd/MM/yyyy'),
+                item.fechaSalida ? format(new Date(item.fechaSalida), 'P', { locale: es }) : '',
+                item.fechaRetorno ? format(new Date(item.fechaRetorno), 'P', { locale: es }) : '',
                 item.origen,
                 item.destino,
                 formatCurrencyForPdf(item.transporteIntermunicipal),
