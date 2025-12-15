@@ -34,68 +34,69 @@ export function SignatureField({
   isRequired = false,
   control, // Destructure control
 }: SignatureFieldProps) {
-  const { setValue, watch, formState } = useFormContext() || { formState: { errors: {} } };
-  const errors = formState?.errors || {};
-
-  const signatureCanvasRef = useRef<SignatureCanvasRef>(null);
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [signatureMethod, setSignatureMethod] = useState<'draw' | 'upload'>('draw');
-  const [uploadedSignature, setUploadedSignature] = useState<string | null>(initialSignature);
-  
-  const nameFieldNameForWatch = nameField?.name || '';
-  const ccFieldNameForWatch = ccField?.name || '';
-  
-  const nameValue = watch ? watch(nameFieldNameForWatch) : '';
-  const ccValue = ccFieldNameForWatch && watch ? watch(ccFieldNameForWatch) : undefined;
-
-  const watchedSignature = watch ? watch(signatureFieldName) : initialSignature;
-
-  useEffect(() => {
-    if (watchedSignature) {
-      setUploadedSignature(watchedSignature);
-    }
-  }, [watchedSignature]);
-
-
-  const handleSaveSignature = () => {
-    let firmaFinal = '';
-    if (signatureMethod === 'draw') {
-      firmaFinal = signatureCanvasRef.current?.toDataURL() || '';
-    } else {
-      firmaFinal = uploadedSignature || '';
+    const context = useFormContext();
+    if (!context) {
+        // This can happen if the component is rendered outside a FormProvider.
+        // We can either throw an error or provide a fallback. For now, let's log and degrade gracefully.
+        console.error("SignatureField must be used within a FormProvider.");
+        return null; 
     }
 
-    if (firmaFinal) {
-      if (setValue) {
-        setValue(signatureFieldName, firmaFinal, { shouldValidate: true });
+    const { setValue, watch, formState: { errors } } = context;
+
+    const signatureCanvasRef = useRef<SignatureCanvasRef>(null);
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const [signatureMethod, setSignatureMethod] = useState<'draw' | 'upload'>('draw');
+    const [uploadedSignature, setUploadedSignature] = useState<string | null>(initialSignature);
+  
+    const nameFieldNameForWatch = nameField?.name || '';
+    const ccFieldNameForWatch = ccField?.name || '';
+  
+    const nameValue = watch ? watch(nameFieldNameForWatch) : '';
+    const ccValue = ccFieldNameForWatch && watch ? watch(ccFieldNameForWatch) : undefined;
+
+    const watchedSignature = watch ? watch(signatureFieldName) : initialSignature;
+
+    useEffect(() => {
+      if (watchedSignature) {
+        setUploadedSignature(watchedSignature);
       }
-    }
-    setIsDialogOpen(false);
-  };
+    }, [watchedSignature]);
 
-  const handleClear = () => {
-    if (setValue) {
-      setValue(signatureFieldName, '', { shouldValidate: true });
-    }
-    setUploadedSignature(null);
-    signatureCanvasRef.current?.clear();
-  };
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const result = reader.result as string;
-        setUploadedSignature(result);
-        if (setValue) {
-          setValue(signatureFieldName, result, { shouldValidate: true });
+    const handleSaveSignature = () => {
+        let firmaFinal = '';
+        if (signatureMethod === 'draw') {
+        firmaFinal = signatureCanvasRef.current?.toDataURL() || '';
+        } else {
+        firmaFinal = uploadedSignature || '';
         }
-      };
-      reader.readAsDataURL(file);
-    }
-  };
+
+        if (firmaFinal) {
+            setValue(signatureFieldName, firmaFinal, { shouldValidate: true });
+        }
+        setIsDialogOpen(false);
+    };
+
+    const handleClear = () => {
+        setValue(signatureFieldName, '', { shouldValidate: true });
+        setUploadedSignature(null);
+        signatureCanvasRef.current?.clear();
+    };
+
+    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (file) {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+            const result = reader.result as string;
+            setUploadedSignature(result);
+            setValue(signatureFieldName, result, { shouldValidate: true });
+        };
+        reader.readAsDataURL(file);
+        }
+    };
 
   if (isReadOnly) {
     return (

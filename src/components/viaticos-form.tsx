@@ -168,8 +168,7 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
                                        <SelectContent>
                                            <ScrollArea className="h-[200px]">{allLocationsOptions.map(option => (
                                                <SelectItem key={`${option.value}-destino-${index}`} value={option.value}>{option.label}</SelectItem>
-                                           ))}
-                                           </ScrollArea>
+                                           ))}</ScrollArea>
                                        </SelectContent>
                                    </Select>
                                  <FormMessage />
@@ -276,48 +275,48 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     }, [allViaticosData]);
     
      useEffect(() => {
-        if (plantaPersonal.length === 0 || allViaticosData.length === 0) return;
+      if (plantaPersonal.length === 0 || allViaticosData.length === 0) return;
 
-        async function loadInitialData() {
-            setStep(0);
-            let initialValues = { ...defaultFormValues };
-    
-            const user = auth.currentUser;
-            if (user && !initialData) {
-                const profile = await getUserProfile(user.uid);
-                if (profile) {
-                    initialValues = {
-                        ...initialValues,
-                        nombreTrabajador: profile.displayName || '',
-                        documentoIdentidad: profile.documentoIdentidad || '',
-                        cargo: profile.cargo || '',
-                        dependencia: profile.dependencia || '',
-                        regional: profile.regional?.toUpperCase() || '',
-                        nombreSuperior: profile.nombreSuperior || '',
-                        cargoSuperior: profile.cargoSuperior || '',
-                        ciudadMunicipio: profile.location?.toUpperCase() || '',
-                        firmaSolicitanteNombre: profile.displayName || '',
-                    };
-                }
-            }
-            
-            if (initialData) {
-                 initialValues = { ...initialValues, ...initialData };
-            }
-    
-            if (!initialValues.items || initialValues.items.length === 0) {
-                 initialValues.items = [{
-                    ...defaultFormValues.items[0],
-                }];
-            }
-            
-            initialValues.items[0].origen = initialValues.ciudadMunicipio || '';
-            initialValues.items[0].destino = municipioDestino?.toUpperCase() || '';
-    
-            reset(initialValues);
-        }
-        loadInitialData();
-    }, [initialData, reset, municipioDestino, plantaPersonal, allViaticosData]);
+      let baseData = initialData ? { ...defaultFormValues, ...initialData } : { ...defaultFormValues };
+      
+      const user = auth.currentUser;
+      if (user && !initialData) {
+        // This runs only on form creation, not edit
+        const profilePromise = getUserProfile(user.uid);
+        profilePromise.then(profile => {
+          if (profile) {
+            form.reset({
+              ...baseData,
+              nombreTrabajador: profile.displayName || '',
+              documentoIdentidad: profile.documentoIdentidad || '',
+              cargo: profile.cargo || '',
+              dependencia: profile.dependencia || '',
+              regional: profile.regional?.toUpperCase() || '',
+              nombreSuperior: profile.nombreSuperior || '',
+              cargoSuperior: profile.cargoSuperior || '',
+              ciudadMunicipio: profile.location?.toUpperCase() || '',
+              firmaSolicitanteNombre: profile.displayName || '',
+              items: [{
+                ...defaultFormValues.items[0],
+                origen: profile.location?.toUpperCase() || '',
+                destino: municipioDestino?.toUpperCase() || '',
+              }]
+            });
+          }
+        });
+      } else if (initialData) {
+         form.reset({
+          ...initialData,
+          fecha: initialData.fecha ? new Date(initialData.fecha) : new Date(),
+          items: initialData.items?.map(item => ({
+            ...item,
+            fechaSalida: item.fechaSalida ? new Date(item.fechaSalida) : new Date(),
+            fechaRetorno: item.fechaRetorno ? new Date(item.fechaRetorno) : new Date(),
+          })) || []
+        });
+      }
+    }, [initialData, plantaPersonal, allViaticosData, municipioDestino, form]);
+
 
      useEffect(() => {
         const subscription = watch((value, { name }) => {
@@ -576,5 +575,3 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
   );
 }
-
-```
