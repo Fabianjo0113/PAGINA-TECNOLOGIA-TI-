@@ -131,7 +131,7 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         
         (pdf as any).autoTable({
             startY: y,
-            body: [[{table: fechaTable}, {table: userInfoTable, styles: {cellWidth: 'wrap'}}]],
+            body: [[{table: fechaTable, styles: {cellWidth: 'auto'}}, {table: userInfoTable, styles: {cellWidth: 'wrap'}}]],
             theme: 'plain',
             tableWidth: mainTableWidth,
             styles: { cellPadding: 0, lineWidth: 0 },
@@ -161,7 +161,7 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
                 [{ content: `Descripcion:`, styles: { fontStyle: 'bold', valign: 'middle' } }, { content: viatico.descripcion || '', colSpan: 5, styles: { minCellHeight: 15, halign: 'left' } }],
             ],
             theme: 'grid',
-            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0, 0, 0] },
+            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
             margin: { left: margin, right: margin }
         });
         y = (pdf as any).lastAutoTable.finalY + 2;
