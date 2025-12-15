@@ -1,4 +1,5 @@
 
+
       
 
 "use client";
@@ -16,6 +17,8 @@ import 'jspdf-autotable';
 import type { UserOptions } from 'jspdf-autotable';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { Packer } from 'docx';
+import { saveAs } from 'file-saver';
 
 interface ViaticoDetailHeaderProps {
   viatico: ViaticosData & { id: string };
@@ -37,7 +40,7 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
             const reader = new FileReader();
             reader.onloadend = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error("Failed to read blob."));
             reader.onerror = reject;
-            reader.readAsDataURL(blob);
+            reader.readAsDataURL(proxyBlob);
         });
     } catch (error) {
         console.error("Error fetching or converting image:", error);
@@ -100,7 +103,7 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         };
         
         let headerHeight = addHeaderAndFooter(pdf);
-        y = headerHeight - 12;
+        y = headerHeight - 20;
 
         const safeFormatDate = (date: any, formatString: string) => {
           try {
@@ -242,8 +245,14 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         drawFooter(pdf);
             
         const safeConsecutivo = viatico.consecutivo ? viatico.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : 'viatico';
-        pdf.save(`viatico-${safeConsecutivo}.pdf`);
-        toast({ title: "PDF Generado", description: "El viático se ha descargado." });
+        const blob = pdf.output('blob');
+        if (blob) {
+            saveAs(blob, `viatico-${safeConsecutivo}.pdf`);
+            toast({ title: "PDF Generado", description: "El viático se ha descargado." });
+        } else {
+            throw new Error("Failed to generate PDF blob.");
+        }
+
 
     } catch (error) {
         console.error("Error generating PDF:", error);
