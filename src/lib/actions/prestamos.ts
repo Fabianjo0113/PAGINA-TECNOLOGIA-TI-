@@ -26,7 +26,6 @@ export async function savePrestamoEquipo(data: PrestamoEquipoData): Promise<{ id
   }
 
   const counterRef = doc(db, 'counters', 'prestamosConsecutivo');
-  const prestamosCollectionRef = collection(db, 'prestamosEquipos');
   let consecutivoFormattedForToast = 'N/A';
 
   try {
@@ -50,7 +49,7 @@ export async function savePrestamoEquipo(data: PrestamoEquipoData): Promise<{ id
         fechaFin: validation.data.fechaFin ? Timestamp.fromDate(new Date(validation.data.fechaFin as string)) : null,
       };
 
-      const newPrestamoRef = doc(prestamosCollectionRef); 
+      const newPrestamoRef = doc(collection(db, 'prestamosEquipos'));
       
       transaction.set(newPrestamoRef, payload);
 

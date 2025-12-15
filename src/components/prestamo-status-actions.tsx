@@ -16,7 +16,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+} from "@/components/ui/alert-dialog"
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Input } from './ui/input';
@@ -75,16 +75,14 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
         setUser(currentUser);
         if (currentUser) {
             const profile = await getUserProfile(currentUser.uid);
-            if(profile && (dialogContent === 'approve' || dialogContent === 'return')) {
+            if(profile) {
                 setValue('recibidoPorNombre', profile.displayName || currentUser.displayName || '');
-            }
-             if(profile && dialogContent === 'approve') {
                 setValue('aprobadoPorNombre', profile.displayName || currentUser.displayName || '');
             }
         }
     });
     return () => unsubscribe();
-  }, [dialogContent, setValue]);
+  }, [setValue]);
 
   useEffect(() => {
     async function fetchPrestamoDetails() {
@@ -172,7 +170,7 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
   const nextStatus = nextStatusIndex < statusOrder.length ? statusOrder[nextStatusIndex] : null;
 
   return (
-    <>
+    <FormProvider {...form}>
       <Card>
         <CardHeader>
           <CardTitle>Acciones de Gestión</CardTitle>
@@ -225,45 +223,39 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
                 )}
                 
                 {dialogContent === 'deliver' && (
-                    <FormProvider {...form}>
-                        <div className="space-y-4">
-                            <Label className="font-semibold">Detallar Equipos a Entregar</Label>
-                            {fields.map((field, index) => (
-                                <div key={field.id} className="border p-3 rounded-lg space-y-2 relative">
-                                     <Button type="button" variant="ghost" size="icon" className="absolute top-1 right-1 h-6 w-6" onClick={() => remove(index)}>
-                                        <Trash2 className="h-4 w-4 text-destructive" />
-                                    </Button>
-                                     <p className="font-medium text-sm">Equipo #{index + 1}: {field.tipo}</p>
-                                     <div className="grid grid-cols-2 gap-2">
-                                         <FormField control={control} name={`equiposEntregados.${index}.marca`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Marca</FormLabel><FormControl><Input {...field}/></FormControl></FormItem>)} />
-                                         <FormField control={control} name={`equiposEntregados.${index}.modelo`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Modelo</FormLabel><FormControl><Input {...field}/></FormControl></FormItem>)} />
-                                         <FormField control={control} name={`equiposEntregados.${index}.serial`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...field}/></FormControl></FormItem>)} />
-                                         <FormField control={control} name={`equiposEntregados.${index}.placa`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...field}/></FormControl></FormItem>)} />
-                                     </div>
-                                </div>
-                            ))}
-                            <Button type="button" variant="outline" size="sm" onClick={() => append({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })}>
-                                <PlusCircle className="mr-2 h-4 w-4" /> Agregar Otro Equipo
-                            </Button>
-                        </div>
-                         <SignatureField label="Firma de quien recibe" nameField={null} signatureFieldName="recibidoPorFirma" control={control} />
-                    </FormProvider>
+                    <div className="space-y-4">
+                        <Label className="font-semibold">Detallar Equipos a Entregar</Label>
+                        {fields.map((field, index) => (
+                            <div key={field.id} className="border p-3 rounded-lg space-y-2 relative">
+                                 <Button type="button" variant="ghost" size="icon" className="absolute top-1 right-1 h-6 w-6" onClick={() => remove(index)}>
+                                    <Trash2 className="h-4 w-4 text-destructive" />
+                                </Button>
+                                 <p className="font-medium text-sm">Equipo #{index + 1}: {field.tipo}</p>
+                                 <div className="grid grid-cols-2 gap-2">
+                                     <FormField control={control} name={`equiposEntregados.${index}.marca`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Marca</FormLabel><FormControl><Input {...field}/></FormControl></FormItem>)} />
+                                     <FormField control={control} name={`equiposEntregados.${index}.modelo`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Modelo</FormLabel><FormControl><Input {...field}/></FormControl></FormItem>)} />
+                                     <FormField control={control} name={`equiposEntregados.${index}.serial`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...field}/></FormControl></FormItem>)} />
+                                     <FormField control={control} name={`equiposEntregados.${index}.placa`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...field}/></FormControl></FormItem>)} />
+                                 </div>
+                            </div>
+                        ))}
+                        <Button type="button" variant="outline" size="sm" onClick={() => append({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })}>
+                            <PlusCircle className="mr-2 h-4 w-4" /> Agregar Otro Equipo
+                        </Button>
+                        <SignatureField label="Firma de quien recibe" nameFieldName="recibidoPorNombre" signatureFieldName="recibidoPorFirma" control={control} />
+                    </div>
                 )}
 
                 {dialogContent === 'return' && (
-                  <FormProvider {...form}>
                     <div className="space-y-4">
                         <FormField control={control} name="observacionesDevolucion" render={({ field }) => (<FormItem><Label>Observaciones de Devolución</Label><FormControl><Textarea {...field} /></FormControl></FormItem>)}/>
                         <SignatureField label="Firma de quien devuelve" nameFieldName="devueltoPorNombre" ccFieldName="devueltoPorCedula" signatureFieldName="devueltoPorFirma" control={control}/>
                         <SignatureField label="Firma de quien recibe en TI" nameFieldName="recibidoPorNombre" signatureFieldName="recibidoPorFirma" control={control} />
                     </div>
-                  </FormProvider>
                 )}
                 
                 {dialogContent === 'approve' && (
-                     <FormProvider {...form}>
-                        <SignatureField label="Firma de quien autoriza" nameFieldName="aprobadoPorNombre" signatureFieldName="aprobadoPorFirma" control={control}/>
-                     </FormProvider>
+                     <SignatureField label="Firma de quien autoriza" nameFieldName="aprobadoPorNombre" signatureFieldName="aprobadoPorFirma" control={control}/>
                 )}
                 
               </div>
@@ -276,6 +268,6 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
               </AlertDialogFooter>
           </AlertDialogContent>
       </AlertDialog>
-    </>
+    </FormProvider>
   );
 }

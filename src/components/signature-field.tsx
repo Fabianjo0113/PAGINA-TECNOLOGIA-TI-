@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useRef, useState, useEffect } from 'react';
-import { useController, type Control } from 'react-hook-form';
+import { useController, type Control, useFormContext } from 'react-hook-form';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,12 +15,13 @@ import { FormItem, FormLabel, FormControl, FormMessage } from './ui/form';
 
 interface SignatureFieldProps {
   label: string;
-  nameFieldName: string | null;
+  nameFieldName?: string | null;
   ccFieldName?: string | null;
   signatureFieldName: string;
   isReadOnly?: boolean;
   isRequired?: boolean;
   control: Control<any>; 
+  initialSignature?: string;
 }
 
 export function SignatureField({
@@ -31,9 +32,10 @@ export function SignatureField({
   isReadOnly = false,
   isRequired = false,
   control,
+  initialSignature,
 }: SignatureFieldProps) {
     if (!control) {
-        return null; 
+        return null;
     }
 
     const { field: signatureField } = useController({
@@ -59,7 +61,7 @@ export function SignatureField({
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [signatureMethod, setSignatureMethod] = useState<'draw' | 'upload'>('draw');
-    const [uploadedSignature, setUploadedSignature] = useState<string | null>(null);
+    const [uploadedSignature, setUploadedSignature] = useState<string | null>(initialSignature || null);
     
     useEffect(() => {
         if (signatureField.value) {
@@ -95,7 +97,7 @@ export function SignatureField({
         reader.onloadend = () => {
             const result = reader.result as string;
             setUploadedSignature(result);
-            signatureField.onChange(result);
+            signatureField.onChange(result); // Update the form state as well
         };
         reader.readAsDataURL(file);
         }
@@ -188,7 +190,7 @@ export function SignatureField({
           </Tabs>
           <DialogFooter>
             <DialogClose asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose>
-            <Button type="button" onClick={handleSaveSignature}>Guardar Firma</Button>
+            <Button type="button" onClick={handleSaveSignature}>Guardar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
