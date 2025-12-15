@@ -47,18 +47,22 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
   const [prestamoDetails, setPrestamoDetails] = useState<PrestamoEquipoData | null>(null);
 
   const [rejectionReason, setRejectionReason] = useState('');
-  const [signature, setSignature] = useState('');
-  const [nombre, setNombre] = useState('');
-  const [cedula, setCedula] = useState('');
   const [observacionesDevolucion, setObservacionesDevolucion] = useState('');
   
   const form = useForm({
     defaultValues: {
-      equiposEntregados: [] as { tipo: string; marca: string; modelo: string; serial: string; placa: string }[]
+      equiposEntregados: [] as { tipo: string; marca: string; modelo: string; serial: string; placa: string }[],
+      recibidoPorNombre: '',
+      recibidoPorFirma: '',
+      devueltoPorNombre: '',
+      devueltoPorCedula: '',
+      devueltoPorFirma: '',
+      aprobadoPorNombre: '',
+      aprobadoPorFirma: '',
     }
   });
 
-  const { control, getValues, register } = form;
+  const { control, getValues, setValue } = form;
   const { fields, append, remove } = useFieldArray({
       control,
       name: "equiposEntregados"
@@ -72,12 +76,15 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
         if (currentUser) {
             const profile = await getUserProfile(currentUser.uid);
             if(profile && (dialogContent === 'approve' || dialogContent === 'return')) {
-                setNombre(profile.displayName || currentUser.displayName || '');
+                setValue('recibidoPorNombre', profile.displayName || currentUser.displayName || '');
+            }
+             if(profile && dialogContent === 'approve') {
+                setValue('aprobadoPorNombre', profile.displayName || currentUser.displayName || '');
             }
         }
     });
     return () => unsubscribe();
-  }, [dialogContent]);
+  }, [dialogContent, setValue]);
 
   useEffect(() => {
     async function fetchPrestamoDetails() {
@@ -94,7 +101,7 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
                         serial: '',
                         placa: ''
                     }));
-                form.reset({ equiposEntregados: equiposParaEntregar });
+                form.reset({ ...form.getValues(), equiposEntregados: equiposParaEntregar });
             }
         }
     }
@@ -109,19 +116,15 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
   
   const resetDialogState = () => {
     setRejectionReason('');
-    setSignature('');
-    setNombre('');
-    setCedula('');
     setObservacionesDevolucion('');
-    form.reset({ equiposEntregados: [] });
+    form.reset();
   };
 
   const openDialog = (type: 'approve' | 'deliver' | 'return' | 'reject') => {
     resetDialogState();
     if (user?.displayName) {
-        if (type === 'approve' || type === 'return') {
-            setNombre(user.displayName);
-        }
+        if (type === 'approve') setValue('aprobadoPorNombre', user.displayName);
+        if (type === 'return') setValue('recibidoPorNombre', user.displayName);
     }
     setDialogContent(type);
     setIsDialogOpen(true);
@@ -133,13 +136,13 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
     
     switch (dialogContent) {
         case 'approve':
-            result = await updatePrestamoStatus(prestamoId, 'Aprobado', { aprobadoPorNombre: nombre, aprobadoPorFirma: signature, fechaAprobacion: new Date() });
+            result = await updatePrestamoStatus(prestamoId, 'Aprobado', { aprobadoPorNombre: getValues('aprobadoPorNombre'), aprobadoPorFirma: getValues('aprobadoPorFirma'), fechaAprobacion: new Date() });
             break;
         case 'deliver':
-            result = await updatePrestamoStatus(prestamoId, 'Entregado', { entregaFirma: signature, equiposEntregados: getValues('equiposEntregados') });
+            result = await updatePrestamoStatus(prestamoId, 'Entregado', { entregaFirma: getValues('recibidoPorFirma'), equiposEntregados: getValues('equiposEntregados') });
             break;
         case 'return':
-            result = await updatePrestamoStatus(prestamoId, 'Devuelto', { devolucionFirma: signature, devueltoPorNombre: nombre, devueltoPorCedula: cedula, recibidoPorNombre: user?.displayName, recibidoPorFirma: signature, fechaDevolucion: new Date(), observacionesDevolucion });
+            result = await updatePrestamoStatus(prestamoId, 'Devuelto', { devolucionFirma: getValues('devueltoPorFirma'), devueltoPorNombre: getValues('devueltoPorNombre'), devueltoPorCedula: getValues('devueltoPorCedula'), recibidoPorNombre: getValues('recibidoPorNombre'), recibidoPorFirma: getValues('recibidoPorFirma'), fechaDevolucion: new Date(), observacionesDevolucion });
             break;
         case 'reject':
              if (!rejectionReason.trim()) {
@@ -243,39 +246,26 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
                                 <PlusCircle className="mr-2 h-4 w-4" /> Agregar Otro Equipo
                             </Button>
                         </div>
+                         <SignatureField label="Firma de quien recibe" nameField={null} signatureFieldName="recibidoPorFirma" control={control} />
                     </FormProvider>
                 )}
 
-
-                {(dialogContent === 'approve' || dialogContent === 'return') && (
-                     <div className="space-y-2">
-                        <Label htmlFor="nombre">Nombre</Label>
-                        <Input id="nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+                {dialogContent === 'return' && (
+                  <FormProvider {...form}>
+                    <div className="space-y-4">
+                        <FormField control={control} name="observacionesDevolucion" render={({ field }) => (<FormItem><Label>Observaciones de Devolución</Label><FormControl><Textarea {...field} /></FormControl></FormItem>)}/>
+                        <SignatureField label="Firma de quien devuelve" nameFieldName="devueltoPorNombre" ccFieldName="devueltoPorCedula" signatureFieldName="devueltoPorFirma" control={control}/>
+                        <SignatureField label="Firma de quien recibe en TI" nameFieldName="recibidoPorNombre" signatureFieldName="recibidoPorFirma" control={control} />
                     </div>
+                  </FormProvider>
                 )}
-                 {dialogContent === 'return' && (
-                    <>
-                        <div className="space-y-2">
-                            <Label htmlFor="cedula">Cédula</Label>
-                            <Input id="cedula" value={cedula} onChange={(e) => setCedula(e.target.value)} />
-                        </div>
-                         <div className="space-y-2">
-                            <Label htmlFor="observacionesDevolucion">Observaciones de Devolución</Label>
-                            <Textarea id="observacionesDevolucion" value={observacionesDevolucion} onChange={(e) => setObservacionesDevolucion(e.target.value)} placeholder="Ej: El equipo se devuelve en perfectas condiciones."/>
-                        </div>
-                    </>
+                
+                {dialogContent === 'approve' && (
+                     <FormProvider {...form}>
+                        <SignatureField label="Firma de quien autoriza" nameFieldName="aprobadoPorNombre" signatureFieldName="aprobadoPorFirma" control={control}/>
+                     </FormProvider>
                 )}
-
-                {(dialogContent === 'approve' || dialogContent === 'deliver' || dialogContent === 'return') && (
-                    <SignatureField
-                        label={`Firma de quien ${dialogContent === 'approve' ? 'autoriza' : dialogContent === 'deliver' ? 'recibe' : 'devuelve'}`}
-                        nameField={null}
-                        signatureField={null}
-                        setSignatureValue={setSignature}
-                        isReadOnly={false}
-                        initialSignature={signature}
-                    />
-                )}
+                
               </div>
               <AlertDialogFooter>
                   <AlertDialogCancel>Cancelar</AlertDialogCancel>

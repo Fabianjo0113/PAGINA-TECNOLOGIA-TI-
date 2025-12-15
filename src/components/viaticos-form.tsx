@@ -275,46 +275,42 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     }, [allViaticosData]);
     
      useEffect(() => {
-      if (plantaPersonal.length === 0 || allViaticosData.length === 0) return;
-
-      let baseData = initialData ? { ...defaultFormValues, ...initialData } : { ...defaultFormValues };
-      
-      const user = auth.currentUser;
-      if (user && !initialData) {
-        // This runs only on form creation, not edit
-        const profilePromise = getUserProfile(user.uid);
-        profilePromise.then(profile => {
-          if (profile) {
+        if (!initialData && plantaPersonal.length > 0 && allViaticosData.length > 0) {
+            const user = auth.currentUser;
+            if (user) {
+                getUserProfile(user.uid).then(profile => {
+                    if (profile) {
+                        form.reset({
+                            ...defaultFormValues,
+                            nombreTrabajador: profile.displayName || '',
+                            documentoIdentidad: profile.documentoIdentidad || '',
+                            cargo: profile.cargo || '',
+                            dependencia: profile.dependencia || '',
+                            regional: profile.regional?.toUpperCase() || '',
+                            nombreSuperior: profile.nombreSuperior || '',
+                            cargoSuperior: profile.cargoSuperior || '',
+                            ciudadMunicipio: profile.location?.toUpperCase() || '',
+                            firmaSolicitanteNombre: profile.displayName || '',
+                            items: [{
+                                ...defaultFormValues.items[0],
+                                origen: profile.location?.toUpperCase() || '',
+                                destino: municipioDestino?.toUpperCase() || '',
+                            }]
+                        });
+                    }
+                });
+            }
+        } else if (initialData) {
             form.reset({
-              ...baseData,
-              nombreTrabajador: profile.displayName || '',
-              documentoIdentidad: profile.documentoIdentidad || '',
-              cargo: profile.cargo || '',
-              dependencia: profile.dependencia || '',
-              regional: profile.regional?.toUpperCase() || '',
-              nombreSuperior: profile.nombreSuperior || '',
-              cargoSuperior: profile.cargoSuperior || '',
-              ciudadMunicipio: profile.location?.toUpperCase() || '',
-              firmaSolicitanteNombre: profile.displayName || '',
-              items: [{
-                ...defaultFormValues.items[0],
-                origen: profile.location?.toUpperCase() || '',
-                destino: municipioDestino?.toUpperCase() || '',
-              }]
+                ...initialData,
+                fecha: initialData.fecha ? new Date(initialData.fecha) : new Date(),
+                items: initialData.items?.map(item => ({
+                    ...item,
+                    fechaSalida: item.fechaSalida ? new Date(item.fechaSalida) : new Date(),
+                    fechaRetorno: item.fechaRetorno ? new Date(item.fechaRetorno) : new Date(),
+                })) || []
             });
-          }
-        });
-      } else if (initialData) {
-         form.reset({
-          ...initialData,
-          fecha: initialData.fecha ? new Date(initialData.fecha) : new Date(),
-          items: initialData.items?.map(item => ({
-            ...item,
-            fechaSalida: item.fechaSalida ? new Date(item.fechaSalida) : new Date(),
-            fechaRetorno: item.fechaRetorno ? new Date(item.fechaRetorno) : new Date(),
-          })) || []
-        });
-      }
+        }
     }, [initialData, plantaPersonal, allViaticosData, municipioDestino, form]);
 
 
@@ -408,10 +404,8 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         
         const isReturnToOrigin = item.destino?.toUpperCase() === originCity?.toUpperCase();
 
-        // Transporte Intermunicipal: Apply half for there, half for back if round trip
         newItem.transporteIntermunicipal = (rates?.[2] || 0) * (isReturnToOrigin ? 1 : 1);
         
-        // Viáticos sin pernoctar: only on the way back.
         if (isReturnToOrigin && days === 0) {
              newItem.viaticosSinPernotar = rates?.[1] || 0;
         } else {
@@ -529,14 +523,13 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                                         <CardDescription className="text-xs">Confirma la información de la solicitud con tu firma.</CardDescription>
                                     </CardHeader>
                                     <CardContent>
-                                        <SignatureField 
+                                        <SignatureField
                                             label="Firma del Solicitante"
-                                            nameField={register('firmaSolicitanteNombre')}
+                                            nameFieldName="firmaSolicitanteNombre"
                                             signatureFieldName="firmaSolicitanteFirma"
                                             control={control}
                                             isReadOnly={readOnly}
                                             isRequired
-                                            ccField={null}
                                         />
                                     </CardContent>
                                 </Card>

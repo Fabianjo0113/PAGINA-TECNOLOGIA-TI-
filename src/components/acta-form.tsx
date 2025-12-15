@@ -493,7 +493,6 @@ const Step2 = ({ form, readOnly }: { form: UseFormReturn<ActaData>, readOnly?: b
 }
 
 const Step3 = ({ readOnly, control }: { readOnly?: boolean, control: UseFormReturn<ActaData>['control'] }) => {
-    const { getValues } = useFormContext<ActaData>();
     return (
         <div className="space-y-6">
             <Card>
@@ -507,21 +506,19 @@ const Step3 = ({ readOnly, control }: { readOnly?: boolean, control: UseFormRetu
                 <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <SignatureField
                         label="Recibí a conformidad:"
-                        nameField={null}
+                        nameFieldName="firmaRecibiNombre"
                         ccField={null}
                         signatureFieldName="firmaRecibiFirma"
                         isReadOnly={readOnly}
                         control={control}
-                        initialSignature={getValues('firmaRecibiFirma')}
                     />
                     <SignatureField
                         label="Entregué a conformidad:"
-                        nameField={null}
+                        nameFieldName="firmaEntregaNombre"
                         ccField={null}
                         signatureFieldName="firmaEntregaFirma"
                         isReadOnly={readOnly}
                         control={control}
-                        initialSignature={getValues('firmaEntregaFirma')}
                     />
                 </CardContent>
             </Card>

@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useRef, useState, useEffect } from 'react';
-import { useFormContext, type UseFormRegisterReturn, type Control, useController } from 'react-hook-form';
+import { useController, type Control } from 'react-hook-form';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,15 +11,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import Image from 'next/image';
 import { Upload, Trash2, Pencil } from 'lucide-react';
-import { FormField, FormItem, FormLabel, FormControl, FormMessage } from './ui/form';
+import { FormItem, FormLabel, FormControl, FormMessage } from './ui/form';
 
 interface SignatureFieldProps {
   label: string;
-  nameFieldName?: string | null;
+  nameFieldName: string | null;
   ccFieldName?: string | null;
   signatureFieldName: string;
   isReadOnly?: boolean;
-  initialSignature?: string | null;
   isRequired?: boolean;
   control: Control<any>; 
 }
@@ -30,10 +29,13 @@ export function SignatureField({
   ccFieldName,
   signatureFieldName,
   isReadOnly = false,
-  initialSignature = null,
   isRequired = false,
   control,
 }: SignatureFieldProps) {
+    if (!control) {
+        return null; 
+    }
+
     const { field: signatureField } = useController({
         name: signatureFieldName,
         control,
@@ -47,7 +49,7 @@ export function SignatureField({
         defaultValue: ''
     });
 
-    const { field: ccFieldState } = useController({
+    const { field: ccField } = useController({
         name: ccFieldName || 'no-cc-field',
         control,
         defaultValue: ''
@@ -57,15 +59,13 @@ export function SignatureField({
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [signatureMethod, setSignatureMethod] = useState<'draw' | 'upload'>('draw');
-    const [uploadedSignature, setUploadedSignature] = useState<string | null>(initialSignature);
+    const [uploadedSignature, setUploadedSignature] = useState<string | null>(null);
     
     useEffect(() => {
         if (signatureField.value) {
             setUploadedSignature(signatureField.value);
-        } else {
-            setUploadedSignature(initialSignature);
         }
-    }, [signatureField.value, initialSignature]);
+    }, [signatureField.value]);
 
 
     const handleSaveSignature = () => {
@@ -111,7 +111,7 @@ export function SignatureField({
           </div>
         ) : <div className="border rounded-md p-2 bg-muted text-center text-xs text-muted-foreground h-[100px] flex items-center justify-center">No hay firma.</div>}
         <p className="h-8 text-xs p-1 border-t text-center">{nameField.value || 'N/A'}</p>
-        {ccField && <p className="h-8 text-xs p-1 border-t text-center">{ccFieldState.value || 'N/A'}</p>}
+        {ccFieldName && <p className="h-8 text-xs p-1 border-t text-center">{ccField.value || 'N/A'}</p>}
       </div>
     );
   }
@@ -132,7 +132,7 @@ export function SignatureField({
         <FormItem>
           <FormLabel className="text-xs">Cargo/Cédula</FormLabel>
           <FormControl>
-            <Input id={ccFieldName} {...ccFieldState} placeholder="Cargo o C.C." />
+            <Input id={ccFieldName} {...ccField} placeholder="Cargo o C.C." />
           </FormControl>
         </FormItem>
       )}
@@ -151,7 +151,7 @@ export function SignatureField({
             </Button>
             )}
         </div>
-        <FormMessage>{(control.getFieldState(signatureFieldName).error as any)?.message}</FormMessage>
+         <FormMessage>{(control.getFieldState(signatureFieldName).error as any)?.message}</FormMessage>
       </FormItem>
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent>
