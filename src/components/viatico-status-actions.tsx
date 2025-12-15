@@ -81,7 +81,11 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
       setUser(currentUser);
       if (currentUser) {
         const profile = await getUserProfile(currentUser.uid);
-        setUserRole(profile?.role || '');
+        if (Array.isArray(profile?.role)) {
+            setUserRole(profile?.role.join(', ') || '');
+        } else {
+            setUserRole(profile?.role || '');
+        }
         setIsAdmin(profile?.role === 'admin');
         if (dialogType === 'approve') {
           setAutorizaNombre(profile?.displayName || currentUser.displayName || '');
@@ -94,7 +98,7 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
   const canManage = useMemo(() => {
     if (!user) return false;
     if (isAdmin) return true;
-    if (userRole === COORDINADOR_SOPORTE_ROLE) return true;
+    if (userRole && (userRole.includes('lider_proceso') || userRole.includes('financiero'))) return true;
     return false;
   }, [user, userRole, isAdmin]);
 
@@ -310,3 +314,5 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
     </>
   );
 }
+
+    
