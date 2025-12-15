@@ -20,56 +20,59 @@ const toISOorNull = (date: any): string | null => {
 
 
 export async function savePrestamoEquipo(data: PrestamoEquipoData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
-    const validation = PrestamoEquipoDataSchema.safeParse(data);
-    if (!validation.success) {
-      return { error: "Validation failed", issues: validation.error.issues };
-    }
-  
-    const counterRef = doc(db, 'counters', 'prestamosConsecutivo');
-    let consecutivoFormattedForToast = 'N/A';
-  
-    try {
-      const newPrestamoId = await runTransaction(db, async (transaction) => {
-        const counterSnap = await transaction.get(counterRef);
-        let nextValue = 1;
-        if (counterSnap.exists()) {
-          nextValue = (counterSnap.data().currentValue || 0) + 1;
-        }
-  
-        const consecutivo = `PREST-${String(nextValue).padStart(5, '0')}`;
-        consecutivoFormattedForToast = consecutivo;
-        
-        const payload = {
-          ...validation.data,
-          consecutivo: consecutivo,
-          fechaSolicitud: Timestamp.now(),
-          fechaPrestamo: validation.data.fechaPrestamo ? Timestamp.fromDate(new Date(validation.data.fechaPrestamo as string)) : null,
-          fechaDevolucion: validation.data.fechaDevolucion ? Timestamp.fromDate(new Date(validation.data.fechaDevolucion as string)) : null,
-          fechaInicio: validation.data.fechaInicio ? Timestamp.fromDate(new Date(validation.data.fechaInicio as string)) : null,
-          fechaFin: validation.data.fechaFin ? Timestamp.fromDate(new Date(validation.data.fechaFin as string)) : null,
-        };
-  
-        const newPrestamoRef = doc(collection(db, 'prestamosEquipos'));
-        transaction.set(newPrestamoRef, payload);
-  
-        if (counterSnap.exists()) {
-          transaction.update(counterRef, { currentValue: nextValue });
-        } else {
-          transaction.set(counterRef, { currentValue: nextValue });
-        }
-  
-        return newPrestamoRef.id;
-      });
-  
-      revalidatePath('/prestamos/historial');
-      revalidatePath(`/prestamos/${newPrestamoId}`);
-      revalidatePath('/prestamos/entregas');
-      return { id: newPrestamoId, consecutivoPlaceholder: consecutivoFormattedForToast };
-  
-    } catch (error: any) {
-      console.error("Error saving prestamo:", error);
-      return { error: `Failed to save prestamo. Details: ${error.message}` };
-    }
+  const validation = PrestamoEquipoDataSchema.safeParse(data);
+  if (!validation.success) {
+    return { error: "Validation failed", issues: validation.error.issues };
+  }
+
+  const counterRef = doc(db, 'counters', 'prestamosConsecutivo');
+  const prestamosCollectionRef = collection(db, 'prestamosEquipos');
+  let consecutivoFormattedForToast = 'N/A';
+
+  try {
+    const newPrestamoId = await runTransaction(db, async (transaction) => {
+      const counterSnap = await transaction.get(counterRef);
+      let nextValue = 1;
+      if (counterSnap.exists()) {
+        nextValue = (counterSnap.data().currentValue || 0) + 1;
+      }
+
+      const consecutivo = `PREST-${String(nextValue).padStart(5, '0')}`;
+      consecutivoFormattedForToast = consecutivo;
+      
+      const payload = {
+        ...validation.data,
+        consecutivo: consecutivo,
+        fechaSolicitud: Timestamp.now(),
+        fechaPrestamo: validation.data.fechaPrestamo ? Timestamp.fromDate(new Date(validation.data.fechaPrestamo as string)) : null,
+        fechaDevolucion: validation.data.fechaDevolucion ? Timestamp.fromDate(new Date(validation.data.fechaDevolucion as string)) : null,
+        fechaInicio: validation.data.fechaInicio ? Timestamp.fromDate(new Date(validation.data.fechaInicio as string)) : null,
+        fechaFin: validation.data.fechaFin ? Timestamp.fromDate(new Date(validation.data.fechaFin as string)) : null,
+      };
+
+      // Correctly generate a new document reference *within* the collection
+      const newPrestamoRef = doc(prestamosCollectionRef); 
+      
+      transaction.set(newPrestamoRef, payload);
+
+      if (counterSnap.exists()) {
+        transaction.update(counterRef, { currentValue: nextValue });
+      } else {
+        transaction.set(counterRef, { currentValue: nextValue });
+      }
+
+      return newPrestamoRef.id;
+    });
+
+    revalidatePath('/prestamos/historial');
+    revalidatePath(`/prestamos/${newPrestamoId}`);
+    revalidatePath('/prestamos/entregas');
+    return { id: newPrestamoId, consecutivoPlaceholder: consecutivoFormattedForToast };
+
+  } catch (error: any) {
+    console.error("Error saving prestamo:", error);
+    return { error: `Failed to save prestamo. Details: ${error.message}` };
+  }
 }
 
 
