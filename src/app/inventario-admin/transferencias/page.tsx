@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { Suspense } from 'react';
@@ -5,7 +6,7 @@ import dynamic from 'next/dynamic';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const TransferenciasComponent = dynamic(
-  () => import("@/components/inventario-admin/transfer-stock-component").then(mod => mod.TransferenciasComponent),
+  () => import("@/components/inventario-admin/transfer-stock-component"),
   { 
     ssr: false,
     loading: () => <TransferenciasLoadingSkeleton />
@@ -29,3 +30,4 @@ export default function TransferenciasPage() {
         </Suspense>
     );
 }
+

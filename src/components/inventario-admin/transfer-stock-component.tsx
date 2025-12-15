@@ -231,15 +231,7 @@ function NewTransferDialogContent({ onClose }: { onClose: () => void }) {
     );
 }
 
-export default function TransferenciasPage() {
-    return (
-        <InventoryProvider>
-            <TransferenciasComponent />
-        </InventoryProvider>
-    );
-}
-
-function TransferenciasComponent() {
+export function TransferenciasComponent() {
     const { products, movements } = useInventory();
     const [isModalOpen, setIsModalOpen] = useState(false);
     
@@ -352,4 +344,5 @@ function TransferenciasComponent() {
     );
 }
 
-```
+export default TransferenciasComponent;
+
