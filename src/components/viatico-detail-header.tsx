@@ -97,16 +97,13 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         let headerHeight = addHeaderAndFooter(pdf);
         y = headerHeight + 2; 
 
-        const logoSectionWidth = 30;
-        const mainTableWidth = pageWidth - margin * 2 - logoSectionWidth - 5;
-        
         pdf.setFontSize(10);
         pdf.setFont(undefined, 'bold');
         pdf.text("SOLICITUD Y LEGALIZACIÓN DE VIATICOS Y GASTOS DE VIAJE", margin, y);
         
         pdf.setFontSize(12);
         pdf.setTextColor(255, 0, 0); // Red color for the consecutive number
-        pdf.text(viatico.consecutivo || 'N/A', pageWidth - margin - logoSectionWidth, y, { align: 'left' });
+        pdf.text(viatico.consecutivo || 'N/A', pageWidth - margin, y, { align: 'right' });
         pdf.setTextColor(0, 0, 0); // Reset color
         y += 5;
 
@@ -119,7 +116,7 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
             theme: 'grid' as const,
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0, 0, 0] },
         };
-
+        
         const userInfoTable = {
             body: [
                 [{ content: `REGIONAL:`, styles: { fontStyle: 'bold' } }, { content: viatico.regional || '', styles: { halign: 'left' } }],
@@ -129,22 +126,26 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0, 0, 0] },
         };
         
+        const mainHeaderTableY = y;
+        const mainTableWidth = pageWidth - margin * 2;
+        const firstColWidth = 50;
+        
         (pdf as any).autoTable({
-            startY: y,
-            body: [[{table: fechaTable, styles: {cellWidth: 'auto'}}, {table: userInfoTable, styles: {cellWidth: 'wrap'}}]],
+            startY: mainHeaderTableY,
+            body: [[{table: fechaTable}, {table: userInfoTable, styles: {cellWidth: 'wrap'}}]],
             theme: 'plain',
             tableWidth: mainTableWidth,
             styles: { cellPadding: 0, lineWidth: 0 },
-            margin: { left: margin },
-            columnStyles: { 0: { cellWidth: 50 } }
+            margin: { left: margin, right: margin },
+            columnStyles: { 0: { cellWidth: firstColWidth } },
         });
-        
+
         // This is a hacky way to position the logo correctly next to the table
         if (supersaludImgBase64) {
             const imgProps = pdf.getImageProperties(supersaludImgBase64);
             const logoHeight = 20;
             const logoWidth = (imgProps.width * logoHeight) / imgProps.height;
-            pdf.addImage(supersaludImgBase64, 'PNG', pageWidth - margin - logoWidth, y - 5, logoWidth, logoHeight);
+            pdf.addImage(supersaludImgBase64, 'PNG', pageWidth - margin - logoWidth, mainHeaderTableY - 5, logoWidth, logoHeight);
         }
 
         y = (pdf as any).lastAutoTable.finalY + 2;
