@@ -276,6 +276,8 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     }, [allViaticosData]);
     
      useEffect(() => {
+        if (plantaPersonal.length === 0 || allViaticosData.length === 0) return;
+
         async function loadInitialData() {
             setStep(0);
             let initialValues = { ...defaultFormValues };
@@ -315,7 +317,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
             reset(initialValues);
         }
         loadInitialData();
-    }, [initialData, reset, municipioDestino]);
+    }, [initialData, reset, municipioDestino, plantaPersonal, allViaticosData]);
 
      useEffect(() => {
         const subscription = watch((value, { name }) => {
@@ -448,7 +450,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
   };
 
   const handleFinalSubmit = (data: ViaticosData) => {
-    if (readOnly) return;
+    if (readOnly || !onSubmit) return;
     onSubmit(data);
   };
   
@@ -574,3 +576,5 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
   );
 }
+
+```
