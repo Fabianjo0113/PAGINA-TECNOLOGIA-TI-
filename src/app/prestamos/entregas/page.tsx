@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { getPrestamosEquipos, updatePrestamoStatus } from '@/lib/actions';
 import type { PrestamoEquipoData } from '@/lib/schema';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,13 +12,12 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { PackageCheck, Clock, AlertTriangle, Wrench, Package, Loader2, Laptop, Monitor, Printer, Scan, User } from 'lucide-react';
-import { PrestamoReturnDialog } from '@/components/prestamo-return-dialog';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
 import PrestamosEntregasLoading from './loading';
 import Link from 'next/link';
 import { PrestamoStatusActions } from '@/components/prestamo-status-actions';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 
 const statusColors: { [key in NonNullable<PrestamoEquipoData['status']>]: string } = {
   Pendiente: 'bg-yellow-100 text-yellow-800 border-yellow-300',
@@ -49,21 +48,10 @@ const getReturnStatus = (returnDate: Date | null): { text: string; color: string
 };
 
 
-const getEquipoIcon = (equipo: string) => {
-    const lowerCaseEquipo = equipo.toLowerCase();
-    if (lowerCaseEquipo.includes('portatil')) return Laptop;
-    if (lowerCaseEquipo.includes('desktop')) return Monitor;
-    if (lowerCaseEquipo.includes('impresora')) return Printer;
-    if (lowerCaseEquipo.includes('escaner')) return Scan;
-    return Package;
-}
-
 export default function GestionEntregasPage() {
     const [prestamos, setPrestamos] = useState<(PrestamoEquipoData & { id: string })[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedPrestamo, setSelectedPrestamo] = useState<(PrestamoEquipoData & { id: string }) | null>(null);
-    const [isManagementDialogOpen, setIsManagementDialogOpen] = useState(false);
-    
     const { toast } = useToast();
     const router = useRouter();
 
@@ -78,14 +66,9 @@ export default function GestionEntregasPage() {
         fetchPrestamos();
     }, []);
 
-    const handleOpenManagementDialog = (prestamo: PrestamoEquipoData & { id: string }) => {
-        setSelectedPrestamo(prestamo);
-        setIsManagementDialogOpen(true);
-    };
-    
     const handleActionSuccess = () => {
         fetchPrestamos();
-        setIsManagementDialogOpen(false);
+        setSelectedPrestamo(null); // Close dialog on success
     };
 
     if (loading) {
@@ -142,7 +125,7 @@ export default function GestionEntregasPage() {
                                             )}
                                        </CardContent>
                                        <div className="p-2 bg-primary">
-                                            <Button size="sm" className="w-full bg-transparent hover:bg-primary/80 text-white shadow-none" onClick={() => handleOpenManagementDialog(prestamo)}>
+                                            <Button size="sm" className="w-full bg-transparent hover:bg-primary/80 text-white shadow-none" onClick={() => setSelectedPrestamo(prestamo)}>
                                                    <Wrench className="mr-2 h-4 w-4" />
                                                    Gestionar
                                             </Button>
@@ -155,7 +138,7 @@ export default function GestionEntregasPage() {
                 </CardContent>
             </Card>
 
-            <Dialog open={isManagementDialogOpen} onOpenChange={setIsManagementDialogOpen}>
+            <Dialog open={!!selectedPrestamo} onOpenChange={(isOpen) => !isOpen && setSelectedPrestamo(null)}>
                 <DialogContent className="sm:max-w-xl">
                     <DialogHeader>
                         <DialogTitle>Gestionar Préstamo #{selectedPrestamo?.consecutivo}</DialogTitle>
