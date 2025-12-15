@@ -63,25 +63,29 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         const footerHeight = 15;
         const pageWidth = pdf.internal.pageSize.getWidth();
         const pageHeight = pdf.internal.pageSize.getHeight();
-        let y = margin;
+        let y = 0; 
 
         // --- Header Images ---
         const [headerImgBase64, footerImgBase64, supersaludImgBase64, firmaSolicitanteBase64, firmaAutorizaBase64] = await Promise.all([
             fetchImageAsBase64("https://i.ibb.co/gMPKRrc7/ECABEZADO-TABLA-DE-VIATICOS.png"),
-            fetchImageAsBase64("https://i.ibb.co/3yZHWdwP/PIE-DE-PAGINA-VIATICOS.png"),
+            fetchImageAsBase64("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png"),
             fetchImageAsBase64("https://i.ibb.co/1fjd4ccX/logo-supersalud.png"),
             fetchImageAsBase64(viatico.firmaSolicitanteFirma || ''),
             fetchImageAsBase64(viatico.firmaAutorizaFirma || ''),
         ]);
         
-        const addHeaderAndFooter = (doc: jsPDF) => {
-            if (headerImgBase64) {
+         const addHeaderAndFooter = (doc: jsPDF) => {
+             if (headerImgBase64) {
                 const imgProps = doc.getImageProperties(headerImgBase64);
                 const imgWidth = pageWidth;
                 const imgHeight = (imgProps.height * imgWidth) / imgProps.width;
                 doc.addImage(headerImgBase64, 'PNG', 0, 0, imgWidth, imgHeight);
-                y += imgHeight; // Update y position after adding header
+                return imgHeight;
             }
+            return 20;
+        };
+
+        const drawFooter = (doc: jsPDF) => {
             if (footerImgBase64) {
                 const footerProps = doc.getImageProperties(footerImgBase64);
                 const footerWidth = pageWidth;
@@ -90,33 +94,50 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
             }
         };
         
-        addHeaderAndFooter(pdf);
+        const checkAndAddPageStuff = (docInstance: jsPDF, currentY: number) => {
+          const pageHeight = docInstance.internal.pageSize.getHeight();
+          if (currentY > pageHeight - 30) {
+            drawFooter(docInstance);
+            docInstance.addPage();
+            const newHeaderHeight = addHeaderAndFooter(docInstance);
+            return newHeaderHeight + 2;
+          }
+          return currentY;
+        };
+
+        // ---- PAGE 1 ----
+        let headerHeight = addHeaderAndFooter(pdf);
+        y = headerHeight + 2; 
+
+        const logoSectionWidth = 45; // Width reserved for the Supersalud logo
+        const tableWidth = pageWidth - margin * 2 - logoSectionWidth;
+
+        // --- Consecutivo ---
+        pdf.setFontSize(10);
+        pdf.setFont(undefined, 'bold');
+        pdf.text(viatico.consecutivo || 'N/A', pageWidth - logoSectionWidth, y - 5, { align: 'center' });
 
         if (supersaludImgBase64) {
             const imgProps = pdf.getImageProperties(supersaludImgBase64);
             const h = 50;
             const w = (imgProps.width * h) / imgProps.height;
-            pdf.addImage(supersaludImgBase64, 'PNG', pageWidth - w - 5, y + 5, w, h);
+            pdf.addImage(supersaludImgBase64, 'PNG', pageWidth - w - 5, y, w, h);
         }
 
-        // --- Consecutivo ---
-        pdf.setFontSize(10);
-        pdf.setFont(undefined, 'bold');
-        pdf.text(viatico.consecutivo || 'N/A', pageWidth - margin - 15, y - 5, { align: 'right' });
-
-
+        // --- Main Info Table ---
         (pdf as any).autoTable({
             startY: y,
             body: [
                 [
                     { content: `REGIONAL:`, styles: { fontStyle: 'bold' } }, { content: viatico.regional || '', styles: { halign: 'center' } },
                     { content: `CIUDAD/MUNICIPIO:`, styles: { fontStyle: 'bold' } }, { content: viatico.ciudadMunicipio || '', styles: { halign: 'center' } },
-                    { content: `FECHA:`, styles: { fontStyle: 'bold' } }, { content: viatico.fecha ? format(new Date(viatico.fecha), 'dd/MM/yyyy') : '', styles: { halign: 'center' } },
+                    { content: `FECHA:`, styles: { fontStyle: 'bold' } }, { content: viatico.fecha ? format(new Date(viatico.fecha as string), 'dd/MM/yyyy') : '', styles: { halign: 'center' } },
                 ],
             ],
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0, 0, 0] },
-            margin: { left: margin, right: margin + 15 }
+            tableWidth: tableWidth,
+            margin: { left: margin, right: pageWidth - margin - tableWidth }
         });
         y = (pdf as any).lastAutoTable.finalY;
 
@@ -132,7 +153,8 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
             ],
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0, 0, 0] },
-            margin: { left: margin, right: margin + 15 }
+            tableWidth: tableWidth,
+            margin: { left: margin, right: pageWidth - margin - tableWidth }
         });
         y = (pdf as any).lastAutoTable.finalY + 2;
 
@@ -233,8 +255,9 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
               }
             }
         });
-        y = (pdf as any).lastAutoTable.finalY;
-
+        
+        drawFooter(pdf);
+            
         const safeConsecutivo = viatico.consecutivo ? viatico.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : 'viatico';
         pdf.save(`viatico-${safeConsecutivo}.pdf`);
         toast({ title: "PDF Generado", description: "El viático se ha descargado." });
