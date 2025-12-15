@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useRef, useState, useEffect } from 'react';
-import { useFormContext, type UseFormRegisterReturn, type Control } from 'react-hook-form';
+import { useFormContext, type UseFormRegisterReturn, type Control, useController } from 'react-hook-form';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,7 +21,7 @@ interface SignatureFieldProps {
   isReadOnly?: boolean;
   initialSignature?: string | null;
   isRequired?: boolean;
-  control: Control<any>; // Add control prop
+  control: Control<any>; 
 }
 
 export function SignatureField({
@@ -32,17 +32,14 @@ export function SignatureField({
   isReadOnly = false,
   initialSignature = null,
   isRequired = false,
-  control, // Destructure control
+  control,
 }: SignatureFieldProps) {
-    const context = useFormContext();
-    if (!context) {
-        // This can happen if the component is rendered outside a FormProvider.
-        // We can either throw an error or provide a fallback. For now, let's log and degrade gracefully.
-        console.error("SignatureField must be used within a FormProvider.");
-        return null; 
-    }
+    const { register, watch, setValue, formState: { errors } } = useFormContext();
 
-    const { setValue, watch, formState: { errors } } = context;
+    const { field: signatureField } = useController({
+        name: signatureFieldName,
+        control,
+    });
 
     const signatureCanvasRef = useRef<SignatureCanvasRef>(null);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -53,34 +50,34 @@ export function SignatureField({
     const nameFieldNameForWatch = nameField?.name || '';
     const ccFieldNameForWatch = ccField?.name || '';
   
-    const nameValue = watch ? watch(nameFieldNameForWatch) : '';
-    const ccValue = ccFieldNameForWatch && watch ? watch(ccFieldNameForWatch) : undefined;
-
-    const watchedSignature = watch ? watch(signatureFieldName) : initialSignature;
-
+    const nameValue = watch(nameFieldNameForWatch);
+    const ccValue = ccFieldNameForWatch ? watch(ccFieldNameForWatch) : undefined;
+    
     useEffect(() => {
-      if (watchedSignature) {
-        setUploadedSignature(watchedSignature);
-      }
-    }, [watchedSignature]);
+        if (signatureField.value) {
+            setUploadedSignature(signatureField.value);
+        } else {
+            setUploadedSignature(initialSignature);
+        }
+    }, [signatureField.value, initialSignature]);
 
 
     const handleSaveSignature = () => {
         let firmaFinal = '';
         if (signatureMethod === 'draw') {
-        firmaFinal = signatureCanvasRef.current?.toDataURL() || '';
+            firmaFinal = signatureCanvasRef.current?.toDataURL() || '';
         } else {
-        firmaFinal = uploadedSignature || '';
+            firmaFinal = uploadedSignature || '';
         }
 
         if (firmaFinal) {
-            setValue(signatureFieldName, firmaFinal, { shouldValidate: true });
+            signatureField.onChange(firmaFinal);
         }
         setIsDialogOpen(false);
     };
 
     const handleClear = () => {
-        setValue(signatureFieldName, '', { shouldValidate: true });
+        signatureField.onChange('');
         setUploadedSignature(null);
         signatureCanvasRef.current?.clear();
     };
@@ -92,7 +89,7 @@ export function SignatureField({
         reader.onloadend = () => {
             const result = reader.result as string;
             setUploadedSignature(result);
-            setValue(signatureFieldName, result, { shouldValidate: true });
+            signatureField.onChange(result);
         };
         reader.readAsDataURL(file);
         }
@@ -102,9 +99,9 @@ export function SignatureField({
     return (
       <div className="space-y-1">
         <p className="font-semibold text-center text-gray-700 text-sm">{label}</p>
-        {(watchedSignature && typeof watchedSignature === 'string' && watchedSignature.length > 0) ? (
+        {(signatureField.value && typeof signatureField.value === 'string' && signatureField.value.length > 0) ? (
           <div className="border rounded-md p-2 bg-muted flex justify-center h-[100px]">
-            <Image src={watchedSignature} alt={`Firma de ${label}`} width={200} height={100} className="object-contain" />
+            <Image src={signatureField.value} alt={`Firma de ${label}`} width={200} height={100} className="object-contain" />
           </div>
         ) : <div className="border rounded-md p-2 bg-muted text-center text-xs text-muted-foreground h-[100px] flex items-center justify-center">No hay firma.</div>}
         <p className="h-8 text-xs p-1 border-t text-center">{nameValue || 'N/A'}</p>
@@ -116,45 +113,35 @@ export function SignatureField({
   return (
     <div className="space-y-4 p-4 border rounded-lg bg-background">
       <h3 className="font-semibold text-center text-foreground text-sm">{label}</h3>
-      {nameField && control && (
+      {nameField && (
         <div className="space-y-2">
-          <Label htmlFor={nameFieldNameForWatch} className="text-xs">Nombre {isRequired && <span className="text-red-500">*</span>}</Label>
-          <Input id={nameFieldNameForWatch} {...nameField} placeholder="Nombre completo" />
-          {errors[nameFieldNameForWatch] && <p className="text-xs text-red-500">{(errors[nameFieldNameForWatch] as any).message}</p>}
+          <Label htmlFor={nameField.name} className="text-xs">Nombre {isRequired && <span className="text-red-500">*</span>}</Label>
+          <Input id={nameField.name} {...register(nameField.name)} placeholder="Nombre completo" />
+          {errors[nameField.name] && <p className="text-xs text-red-500">{(errors[nameField.name] as any).message}</p>}
         </div>
       )}
       {ccField && (
         <div className="space-y-2">
-          <Label htmlFor={ccFieldNameForWatch} className="text-xs">Cargo/Cédula</Label>
-          <Input id={ccFieldNameForWatch} {...ccField} placeholder="Cargo o C.C." />
+          <Label htmlFor={ccField.name} className="text-xs">Cargo/Cédula</Label>
+          <Input id={ccField.name} {...register(ccField.name)} placeholder="Cargo o C.C." />
         </div>
       )}
       <div className="space-y-2">
         <Label className="text-xs">Firma</Label>
-        <FormField
-          control={control}
-          name={signatureFieldName}
-          render={({ field }) => (
-            <FormItem>
-              <FormControl>
-                <div className="border rounded-md p-2 min-h-[120px] flex items-center justify-center bg-muted">
-                  {field.value ? (
-                    <div className="relative">
-                      <Image src={field.value} alt="Firma" width={200} height={100} className="object-contain" />
-                      <Button type="button" variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={handleClear}><Trash2 className="h-3 w-3" /></Button>
-                      <Button type="button" variant="outline" size="icon" className="absolute -bottom-2 -right-2 h-6 w-6 rounded-full" onClick={() => setIsDialogOpen(true)}><Pencil className="h-3 w-3" /></Button>
-                    </div>
-                  ) : (
-                    <Button type="button" variant="outline" onClick={() => setIsDialogOpen(true)}>
-                      Agregar Firma
-                    </Button>
-                  )}
-                </div>
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        <div className="border rounded-md p-2 min-h-[120px] flex items-center justify-center bg-muted">
+            {signatureField.value ? (
+            <div className="relative">
+                <Image src={signatureField.value} alt="Firma" width={200} height={100} className="object-contain" />
+                <Button type="button" variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={handleClear}><Trash2 className="h-3 w-3" /></Button>
+                <Button type="button" variant="outline" size="icon" className="absolute -bottom-2 -right-2 h-6 w-6 rounded-full" onClick={() => setIsDialogOpen(true)}><Pencil className="h-3 w-3" /></Button>
+            </div>
+            ) : (
+            <Button type="button" variant="outline" onClick={() => setIsDialogOpen(true)}>
+                Agregar Firma
+            </Button>
+            )}
+        </div>
+        <FormMessage>{(errors[signatureFieldName] as any)?.message}</FormMessage>
       </div>
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent>
@@ -169,7 +156,7 @@ export function SignatureField({
             </TabsList>
             <TabsContent value="draw">
               <div className="bg-muted border rounded-md p-1 mt-1">
-                <SignatureCanvas ref={signatureCanvasRef} className="w-full h-[150px] bg-white rounded-md" initialDataURL={signatureMethod === 'draw' ? watchedSignature : undefined} />
+                <SignatureCanvas ref={signatureCanvasRef} className="w-full h-[150px] bg-white rounded-md" initialDataURL={signatureMethod === 'draw' ? signatureField.value : undefined} />
               </div>
               <Button type="button" variant="ghost" size="sm" onClick={() => signatureCanvasRef.current?.clear()} className="mt-1">Limpiar</Button>
             </TabsContent>
@@ -178,7 +165,7 @@ export function SignatureField({
                 {uploadedSignature && signatureMethod === 'upload' ? (
                   <div className="relative">
                     <Image src={uploadedSignature} alt="Firma cargada" width={200} height={100} className="object-contain" />
-                    <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={() => { setUploadedSignature(null); setValue(signatureFieldName, ''); }}><Trash2 className="h-3 w-3" /></Button>
+                    <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={() => {setUploadedSignature(null); signatureField.onChange('');}}><Trash2 className="h-3 w-3"/></Button>
                   </div>
                 ) : (
                   <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="h-full">
