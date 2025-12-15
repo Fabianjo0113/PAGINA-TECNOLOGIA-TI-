@@ -405,24 +405,23 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
             }
         }
         
-        const isRoundTrip = item.destino?.toUpperCase() === originCity?.toUpperCase();
-        const isOneWay = !items[index + 1];
+        const isReturnToOrigin = item.destino?.toUpperCase() === originCity?.toUpperCase();
 
-        // Transporte Intermunicipal
-        newItem.transporteIntermunicipal = (rates?.[2] || 0) * (isRoundTrip ? 2 : 1);
-
-        // Viáticos sin pernoctar solo en el regreso a la ciudad de origen
-        if(isRoundTrip) {
-            newItem.viaticosSinPernotar = rates?.[1] || 0;
+        // Transporte Intermunicipal: Apply half for there, half for back if round trip
+        newItem.transporteIntermunicipal = (rates?.[2] || 0) * (isReturnToOrigin ? 1 : 1);
+        
+        // Viáticos sin pernoctar: only on the way back.
+        if (isReturnToOrigin && days === 0) {
+             newItem.viaticosSinPernotar = rates?.[1] || 0;
         } else {
             newItem.viaticosSinPernotar = 0;
         }
 
-        if (days === 0) { // Viaje de un solo día
+        if (days === 0) { // Same-day trip
             newItem.alimentacion = 0;
             newItem.transporteUrbano = 0;
             newItem.viaticoPernoctado = 0;
-        } else { // Viaje de más de un día
+        } else { // Multi-day trip
             const hubCity = item.destino?.toUpperCase() || '';
             const isHubDestination = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(hubCity);
             const dailyFoodRate = (alimentacionData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 30000);
@@ -431,7 +430,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
             const stayDays = Math.max(1, days);
             newItem.alimentacion = aplicaAlimentacion ? dailyFoodRate * stayDays : 0;
             newItem.transporteUrbano = dailyUrbanTransportRate * stayDays;
-            newItem.viaticoPernoctado = aplicaHotel ? (rates?.[0] || 0) * days : 0; 
+            newItem.viaticoPernoctado = aplicaHotel ? (rates?.[0] || 0) * days : 0;
         }
         return newItem;
     });
