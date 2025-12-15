@@ -15,8 +15,8 @@ import { FormField, FormItem, FormLabel, FormControl, FormMessage } from './ui/f
 
 interface SignatureFieldProps {
   label: string;
-  nameField: UseFormRegisterReturn<string> | null;
-  ccField?: UseFormRegisterReturn<string> | null;
+  nameFieldName?: string | null;
+  ccFieldName?: string | null;
   signatureFieldName: string;
   isReadOnly?: boolean;
   initialSignature?: string | null;
@@ -26,19 +26,31 @@ interface SignatureFieldProps {
 
 export function SignatureField({
   label,
-  nameField,
-  ccField,
+  nameFieldName,
+  ccFieldName,
   signatureFieldName,
   isReadOnly = false,
   initialSignature = null,
   isRequired = false,
   control,
 }: SignatureFieldProps) {
-    const { register, watch, setValue, formState: { errors } } = useFormContext();
-
     const { field: signatureField } = useController({
         name: signatureFieldName,
         control,
+        rules: { required: isRequired ? 'La firma es requerida.' : false },
+    });
+
+    const { field: nameField, fieldState: nameFieldState } = useController({
+        name: nameFieldName || 'no-name-field',
+        control,
+        rules: { required: isRequired && !!nameFieldName ? 'El nombre es requerido.' : false },
+        defaultValue: ''
+    });
+
+    const { field: ccFieldState } = useController({
+        name: ccFieldName || 'no-cc-field',
+        control,
+        defaultValue: ''
     });
 
     const signatureCanvasRef = useRef<SignatureCanvasRef>(null);
@@ -46,12 +58,6 @@ export function SignatureField({
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [signatureMethod, setSignatureMethod] = useState<'draw' | 'upload'>('draw');
     const [uploadedSignature, setUploadedSignature] = useState<string | null>(initialSignature);
-  
-    const nameFieldNameForWatch = nameField?.name || '';
-    const ccFieldNameForWatch = ccField?.name || '';
-  
-    const nameValue = watch(nameFieldNameForWatch);
-    const ccValue = ccFieldNameForWatch ? watch(ccFieldNameForWatch) : undefined;
     
     useEffect(() => {
         if (signatureField.value) {
@@ -104,8 +110,8 @@ export function SignatureField({
             <Image src={signatureField.value} alt={`Firma de ${label}`} width={200} height={100} className="object-contain" />
           </div>
         ) : <div className="border rounded-md p-2 bg-muted text-center text-xs text-muted-foreground h-[100px] flex items-center justify-center">No hay firma.</div>}
-        <p className="h-8 text-xs p-1 border-t text-center">{nameValue || 'N/A'}</p>
-        {ccField && <p className="h-8 text-xs p-1 border-t text-center">{ccValue || 'N/A'}</p>}
+        <p className="h-8 text-xs p-1 border-t text-center">{nameField.value || 'N/A'}</p>
+        {ccField && <p className="h-8 text-xs p-1 border-t text-center">{ccFieldState.value || 'N/A'}</p>}
       </div>
     );
   }
@@ -113,21 +119,25 @@ export function SignatureField({
   return (
     <div className="space-y-4 p-4 border rounded-lg bg-background">
       <h3 className="font-semibold text-center text-foreground text-sm">{label}</h3>
-      {nameField && (
-        <div className="space-y-2">
-          <Label htmlFor={nameField.name} className="text-xs">Nombre {isRequired && <span className="text-red-500">*</span>}</Label>
-          <Input id={nameField.name} {...register(nameField.name)} placeholder="Nombre completo" />
-          {errors[nameField.name] && <p className="text-xs text-red-500">{(errors[nameField.name] as any).message}</p>}
-        </div>
+      {nameFieldName && (
+        <FormItem>
+          <FormLabel className="text-xs">Nombre {isRequired && <span className="text-red-500">*</span>}</FormLabel>
+          <FormControl>
+            <Input id={nameFieldName} {...nameField} placeholder="Nombre completo" />
+          </FormControl>
+          <FormMessage>{nameFieldState.error?.message}</FormMessage>
+        </FormItem>
       )}
-      {ccField && (
-        <div className="space-y-2">
-          <Label htmlFor={ccField.name} className="text-xs">Cargo/Cédula</Label>
-          <Input id={ccField.name} {...register(ccField.name)} placeholder="Cargo o C.C." />
-        </div>
+      {ccFieldName && (
+        <FormItem>
+          <FormLabel className="text-xs">Cargo/Cédula</FormLabel>
+          <FormControl>
+            <Input id={ccFieldName} {...ccFieldState} placeholder="Cargo o C.C." />
+          </FormControl>
+        </FormItem>
       )}
-      <div className="space-y-2">
-        <Label className="text-xs">Firma</Label>
+      <FormItem>
+        <FormLabel className="text-xs">Firma</FormLabel>
         <div className="border rounded-md p-2 min-h-[120px] flex items-center justify-center bg-muted">
             {signatureField.value ? (
             <div className="relative">
@@ -141,8 +151,8 @@ export function SignatureField({
             </Button>
             )}
         </div>
-        <FormMessage>{(errors[signatureFieldName] as any)?.message}</FormMessage>
-      </div>
+        <FormMessage>{(control.getFieldState(signatureFieldName).error as any)?.message}</FormMessage>
+      </FormItem>
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent>
           <DialogHeader>
