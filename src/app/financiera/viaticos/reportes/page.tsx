@@ -16,6 +16,7 @@ import { format, startOfDay, endOfDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { formatCurrency } from '@/lib/utils';
 import Papa from 'papaparse';
+import { saveAs } from 'file-saver';
 import {
   ColumnDef,
   flexRender,
@@ -37,6 +38,8 @@ import type { DateRange } from 'react-day-picker';
 import ViaticosReportesLoading from './loading';
 import { regions } from '@/lib/regional-data';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
+
 
 const statusColors: { [key in NonNullable<ViaticosData['status']>]: string } = {
   'Pendiente': 'bg-yellow-100 text-yellow-800 border-yellow-200',
@@ -75,6 +78,7 @@ export default function ViaticosReportesPage() {
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
+  const { toast } = useToast();
 
   useEffect(() => {
     async function fetchData() {
@@ -135,7 +139,13 @@ export default function ViaticosReportesPage() {
         Total: calculateTotal(row.original.items),
         Estado: row.original.status,
     }));
-    const csv = Papa.unparse(dataToExport, { header: true });
+    
+    if(dataToExport.length === 0){
+        toast({ title: "Sin Datos", description: "No hay datos para exportar con los filtros actuales.", variant: "default" });
+        return;
+    }
+
+    const csv = Papa.unparse(dataToExport, { header: true, delimiter: ";" });
     const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
     saveAs(blob, `reporte_viaticos_${format(new Date(), 'yyyy-MM-dd')}.csv`);
   };
@@ -165,9 +175,8 @@ export default function ViaticosReportesPage() {
         <CardContent className="p-0">
           <div className="rounded-b-lg border-t"><Table><TableHeader>{table.getHeaderGroups().map((headerGroup) => (<TableRow key={headerGroup.id}>{headerGroup.headers.map((header) => (<TableHead key={header.id}>{header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}</TableHead>))}</TableRow>))}</TableHeader><TableBody>{table.getRowModel().rows?.length ? (table.getRowModel().rows.map((row) => (<TableRow key={row.id}>{row.getVisibleCells().map((cell) => (<TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>))}</TableRow>))) : (<TableRow><TableCell colSpan={columns.length} className="h-24 text-center">No se encontraron solicitudes.</TableCell></TableRow>)}</TableBody></Table></div>
         </CardContent>
-        <CardFooter className="flex items-center justify-between py-4"><div className="text-sm text-muted-foreground">{table.getFilteredSelectedRowModel().rows.length} de {table.getFilteredRowModel().rows.length} fila(s) seleccionadas.</div><div className="flex items-center space-x-2"><Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => table.setPageSize(Number(value))}><SelectTrigger className="h-8 w-[70px]"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100].map((pageSize) => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent></Select><div className="text-sm text-muted-foreground">Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()}</div><Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>Anterior</Button><Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>Siguiente</Button></div></CardFooter>
+        <CardFooter className="flex items-center justify-between py-4"><div className="text-sm text-muted-foreground">{table.getFilteredSelectedRowModel().rows.length} de {table.getFilteredRowModel().rows.length} fila(s) seleccionadas.</div><div className="flex items-center space-x-2"><Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px]"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100].map((pageSize) => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent></Select><div className="text-sm text-muted-foreground">Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()}</div><Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>Anterior</Button><Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>Siguiente</Button></div></CardFooter>
       </Card>
     </div>
   );
 }
-
