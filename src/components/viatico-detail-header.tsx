@@ -97,17 +97,18 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         let headerHeight = addHeaderAndFooter(pdf);
         y = headerHeight + 2; 
 
-        const logoSectionWidth = 30; // Adjusted width for the Supersalud logo space
-        const tableWidth = pageWidth - margin * 2 - logoSectionWidth;
+        const logoSectionWidth = 30;
+        const tableWidth = pageWidth - margin * 2; // Make table full width within margins
 
         pdf.setFontSize(10);
         pdf.setFont(undefined, 'bold');
-        pdf.text(viatico.consecutivo || 'N/A', pageWidth - logoSectionWidth, y - 5, { align: 'center' });
+        pdf.text(viatico.consecutivo || 'N/A', tableWidth - (logoSectionWidth / 2) - 5, y - 5, { align: 'center' });
 
         if (supersaludImgBase64) {
             const imgProps = pdf.getImageProperties(supersaludImgBase64);
             const h = 50;
             const w = (imgProps.width * h) / imgProps.height;
+            // Position the logo at the far right, inside the margin
             pdf.addImage(supersaludImgBase64, 'PNG', pageWidth - w - 5, y, w, h);
         }
 
@@ -122,25 +123,25 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
             ],
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0, 0, 0] },
-            tableWidth: tableWidth,
-            margin: { left: margin, right: pageWidth - margin - tableWidth }
+            tableWidth: tableWidth - logoSectionWidth, // Adjust table width to not overlap with logo area
+            margin: { left: margin, right: margin + logoSectionWidth }
         });
         y = (pdf as any).lastAutoTable.finalY;
 
         (pdf as any).autoTable({
             startY: y,
             body: [
-                [{ content: `Nombre del trabajador:`, styles: { fontStyle: 'bold', cellWidth: 50 } }, { content: viatico.nombreTrabajador || '', styles: { halign: 'center' } }],
-                [{ content: `Documento de Identidad:`, styles: { fontStyle: 'bold' } }, { content: viatico.documentoIdentidad || '', styles: { halign: 'center' } }],
-                [{ content: `Cargo:`, styles: { fontStyle: 'bold' } }, { content: viatico.cargo || '', styles: { halign: 'center' } }],
-                [{ content: `Dependencia/area:`, styles: { fontStyle: 'bold' } }, { content: viatico.dependencia || '', styles: { halign: 'center' } }],
-                [{ content: `Nombre superior inmediato:`, styles: { fontStyle: 'bold' } }, { content: viatico.nombreSuperior || '', styles: { halign: 'center' } }],
-                [{ content: `Descripcion:`, styles: { fontStyle: 'bold', valign: 'middle' } }, { content: viatico.descripcion || '', styles: { minCellHeight: 15, halign: 'center' } }],
+                [{ content: `Nombre del trabajador:`, styles: { fontStyle: 'bold', cellWidth: 50 } }, { content: viatico.nombreTrabajador || '', colSpan: 5, styles: { halign: 'left' } }],
+                [{ content: `Documento de Identidad:`, styles: { fontStyle: 'bold' } }, { content: viatico.documentoIdentidad || '', colSpan: 5, styles: { halign: 'left' } }],
+                [{ content: `Cargo:`, styles: { fontStyle: 'bold' } }, { content: viatico.cargo || '', colSpan: 5, styles: { halign: 'left' } }],
+                [{ content: `Dependencia/area:`, styles: { fontStyle: 'bold' } }, { content: viatico.dependencia || '', colSpan: 5, styles: { halign: 'left' } }],
+                [{ content: `Nombre superior inmediato:`, styles: { fontStyle: 'bold' } }, { content: viatico.nombreSuperior || '', colSpan: 5, styles: { halign: 'left' } }],
+                [{ content: `Descripcion:`, styles: { fontStyle: 'bold', valign: 'middle' } }, { content: viatico.descripcion || '', colSpan: 5, styles: { minCellHeight: 15, halign: 'left' } }],
             ],
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0, 0, 0] },
-            tableWidth: tableWidth,
-            margin: { left: margin, right: pageWidth - margin - tableWidth }
+            tableWidth: tableWidth - logoSectionWidth, // Adjust table width
+            margin: { left: margin, right: margin + logoSectionWidth }
         });
         y = (pdf as any).lastAutoTable.finalY + 2;
 
