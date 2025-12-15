@@ -34,7 +34,8 @@ export function SignatureField({
   isRequired = false,
   control, // Destructure control
 }: SignatureFieldProps) {
-  const { setValue, watch, formState: { errors } } = useFormContext() || {};
+  const { setValue, watch, formState } = useFormContext() || { formState: { errors: {} } };
+  const errors = formState?.errors || {};
 
   const signatureCanvasRef = useRef<SignatureCanvasRef>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
