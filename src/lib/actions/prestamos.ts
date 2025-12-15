@@ -39,6 +39,8 @@ export async function savePrestamoEquipo(data: PrestamoEquipoData): Promise<{ id
       const consecutivo = `PREST-${String(nextValue).padStart(5, '0')}`;
       consecutivoFormattedForToast = consecutivo;
       
+      const newPrestamoRef = doc(collection(db, 'prestamosEquipos'));
+      
       const payload = {
         ...validation.data,
         consecutivo: consecutivo,
@@ -49,8 +51,6 @@ export async function savePrestamoEquipo(data: PrestamoEquipoData): Promise<{ id
         fechaFin: validation.data.fechaFin ? Timestamp.fromDate(new Date(validation.data.fechaFin as string)) : null,
       };
 
-      const newPrestamoRef = doc(collection(db, 'prestamosEquipos'));
-      
       transaction.set(newPrestamoRef, payload);
 
       if (counterSnap.exists()) {

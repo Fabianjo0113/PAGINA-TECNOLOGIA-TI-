@@ -39,7 +39,7 @@ const getReturnStatus = (returnDate: Date | null): { text: string; color: string
         return { text: "Vencido", color: 'bg-red-500 text-white', daysLeft, icon: AlertTriangle };
     }
     if (daysLeft === 0) {
-        return { text: "Vence Hoy", color: 'bg-red-500 text-white', daysLeft, icon: AlertTriangle };
+        return { text: "Vence Hoy", color: 'bg-red-500 text-white', daysLeft };
     }
     if (daysLeft < 3) {
         return { text: "Próximo", color: 'bg-yellow-400 text-yellow-900', daysLeft, icon: Clock };
