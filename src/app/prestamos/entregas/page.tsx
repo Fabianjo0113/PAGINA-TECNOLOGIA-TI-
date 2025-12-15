@@ -37,15 +37,15 @@ const getReturnStatus = (returnDate: Date | null): { text: string; color: string
     const daysLeft = differenceInCalendarDays(endDate, today);
 
     if (daysLeft < 0) {
-        return { text: "Vencido", color: 'bg-red-500 text-white', daysLeft };
+        return { text: "Vencido", color: 'bg-red-500 text-white', daysLeft, icon: AlertTriangle };
     }
     if (daysLeft === 0) {
-        return { text: "Vence Hoy", color: 'bg-red-500 text-white', daysLeft };
+        return { text: "Vence Hoy", color: 'bg-red-500 text-white', daysLeft, icon: AlertTriangle };
     }
-    if (daysLeft < 3) { // Changed from <= 3 to < 3
-        return { text: "Próximo", color: 'bg-yellow-400 text-yellow-900', daysLeft };
+    if (daysLeft < 3) {
+        return { text: "Próximo", color: 'bg-yellow-400 text-yellow-900', daysLeft, icon: Clock };
     }
-    return { text: "En Tiempo", color: 'bg-green-500 text-white', daysLeft };
+    return { text: "En Tiempo", color: 'bg-green-500 text-white', daysLeft, icon: PackageCheck };
 };
 
 
