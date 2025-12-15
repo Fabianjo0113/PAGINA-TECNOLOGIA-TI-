@@ -7,6 +7,7 @@ import { type ReactNode } from 'react';
 import { Toaster } from './ui/toaster';
 import { CartProvider } from '@/context/cart-context';
 import { InventoryProvider } from '@/contexts/inventory-context';
+import { AppShell } from './app-shell';
 
 
 export function AppProviders({ children }: { children: ReactNode }) {
@@ -16,8 +17,10 @@ export function AppProviders({ children }: { children: ReactNode }) {
                 <AuthProvider>
                     <CartProvider>
                         <InventoryProvider>
-                            {children}
-                            <Toaster />
+                           <AppShell>
+                              {children}
+                           </AppShell>
+                           <Toaster />
                         </InventoryProvider>
                     </CartProvider>
                 </AuthProvider>

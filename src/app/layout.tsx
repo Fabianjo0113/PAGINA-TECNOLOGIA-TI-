@@ -1,8 +1,6 @@
 import './globals.css';
 import { Inter } from 'next/font/google';
 import { AppProviders } from '@/components/app-providers';
-import { AppShell } from '@/components/app-shell';
-import { Toaster } from '@/components/ui/toaster';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -11,6 +9,7 @@ export const metadata = {
   description: 'Portal de Soporte y Operaciones de TI',
 };
 
+// This is now a pure server component.
 export default function RootLayout({
   children,
 }: {
@@ -19,9 +18,7 @@ export default function RootLayout({
   return (
     <html lang="es" suppressHydrationWarning>
       <body className={inter.className}>
-        <AppProviders>
-          <AppShell>{children}</AppShell>
-        </AppProviders>
+        <AppProviders>{children}</AppProviders>
       </body>
     </html>
   );
