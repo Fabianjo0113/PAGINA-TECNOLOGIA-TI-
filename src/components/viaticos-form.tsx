@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -389,50 +388,57 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => { if (event.key === 'Enter') { event.preventDefault(); handleSearchByCedula(); } };
   
    const handleCalculateTotals = useCallback(() => {
-        const items = getValues('items') || [];
-        if (items.length === 0) return;
+    const items = getValues('items') || [];
+    if (items.length === 0) return;
+
+    const updatedItems = items.map((item, index) => {
+        const newItem = { ...item };
+        const rates = getViaticoRates(item.origen || '', item.destino || '');
         const originCity = getValues('ciudadMunicipio');
 
-        const updatedItems = items.map((item, index) => {
-            const newItem = { ...item };
-            const rates = getViaticoRates(item.origen || '', item.destino || '');
-            
-            let days = 0;
-            if (item.fechaSalida && item.fechaRetorno) {
-                const start = new Date(item.fechaSalida);
-                const end = new Date(item.fechaRetorno);
-                if (isValid(start) && isValid(end) && end >= start) {
-                    days = differenceInCalendarDays(end, start);
-                }
+        let days = 0;
+        if (item.fechaSalida && item.fechaRetorno) {
+            const start = new Date(item.fechaSalida);
+            const end = new Date(item.fechaRetorno);
+            if (isValid(start) && isValid(end) && end >= start) {
+                days = differenceInCalendarDays(end, start);
             }
-            
-            const isSameDayTrip = days === 0;
-            
-            newItem.transporteIntermunicipal = (rates?.[2] || 0) * (isSameDayTrip ? 2 : 1);
+        }
+        
+        const isRoundTrip = item.destino?.toUpperCase() === originCity?.toUpperCase();
+        const isOneWay = !items[index + 1];
 
-            if (isSameDayTrip) {
-                newItem.alimentacion = 0;
-                newItem.transporteUrbano = 0;
-                newItem.viaticoPernoctado = 0;
-                newItem.viaticosSinPernotar = (rates?.[1] || 0);
-            } else {
-                const hubCity = item.destino?.toUpperCase() || '';
-                const isHubDestination = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(hubCity);
-                const dailyFoodRate = (alimentacionData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 30000);
-                const dailyUrbanTransportRate = (transporteUrbanoData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 10000);
-                
-                const stayDays = Math.max(1, days);
-                newItem.alimentacion = aplicaAlimentacion ? dailyFoodRate * stayDays : 0;
-                newItem.transporteUrbano = dailyUrbanTransportRate * stayDays;
-                newItem.viaticoPernoctado = aplicaHotel ? (rates?.[0] || 0) * days : 0; 
-                newItem.viaticosSinPernotar = 0;
-            }
-            return newItem;
-        });
+        // Transporte Intermunicipal
+        newItem.transporteIntermunicipal = (rates?.[2] || 0) * (isRoundTrip ? 2 : 1);
 
-        setValue('items', updatedItems, { shouldDirty: true });
-        toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
-    }, [getValues, setValue, toast, aplicaAlimentacion, aplicaHotel]);
+        // Viáticos sin pernoctar solo en el regreso a la ciudad de origen
+        if(isRoundTrip) {
+            newItem.viaticosSinPernotar = rates?.[1] || 0;
+        } else {
+            newItem.viaticosSinPernotar = 0;
+        }
+
+        if (days === 0) { // Viaje de un solo día
+            newItem.alimentacion = 0;
+            newItem.transporteUrbano = 0;
+            newItem.viaticoPernoctado = 0;
+        } else { // Viaje de más de un día
+            const hubCity = item.destino?.toUpperCase() || '';
+            const isHubDestination = ["CARTAGENA", "BARRANQUILLA", "SANTA MARTA", "MONTERIA", "SINCELEJO", "EL CARMEN DE BOLIVAR", "MAGANGUE"].includes(hubCity);
+            const dailyFoodRate = (alimentacionData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 30000);
+            const dailyUrbanTransportRate = (transporteUrbanoData.find(d => d.ciudad === (isHubDestination ? hubCity : 'MUNICIPIOS'))?.valorDiario || 10000);
+            
+            const stayDays = Math.max(1, days);
+            newItem.alimentacion = aplicaAlimentacion ? dailyFoodRate * stayDays : 0;
+            newItem.transporteUrbano = dailyUrbanTransportRate * stayDays;
+            newItem.viaticoPernoctado = aplicaHotel ? (rates?.[0] || 0) * days : 0; 
+        }
+        return newItem;
+    });
+
+    setValue('items', updatedItems, { shouldDirty: true });
+    toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
+  }, [getValues, setValue, toast, aplicaAlimentacion, aplicaHotel]);
 
   const handleAddTramo = () => {
       const lastItem = fields.length > 0 ? getValues(`items.${fields.length - 1}`) : null;
