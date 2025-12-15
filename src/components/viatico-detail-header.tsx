@@ -1,12 +1,10 @@
 
 
-      
-
 "use client";
 
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Download, ArrowLeft, Loader2 } from 'lucide-react';
+import { Download, ArrowLeft, Loader2, Printer } from 'lucide-react';
 import type { ViaticosData } from '@/lib/schema';
 import { ViaticoStatusActions } from '@/components/viatico-status-actions';
 import Link from 'next/link';
@@ -103,8 +101,28 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         };
         
         let headerHeight = addHeaderAndFooter(pdf);
-        y = headerHeight - 20;
+        y = headerHeight + 5; 
 
+        // --- TITLE AND CONSECUTIVO ---
+        pdf.setFontSize(10);
+        pdf.setFont(undefined, 'bold');
+        pdf.text('SOLICITUD Y LEGALIZACIÓN DE VIATICOS Y GASTOS DE VIAJE', pageWidth / 2, y, { align: 'center' });
+        y += 5;
+
+        if (supersaludImgBase64) {
+          const imgProps = pdf.getImageProperties(supersaludImgBase64);
+          const imgWidth = 25;
+          const imgHeight = (imgProps.height * imgWidth) / imgProps.width;
+          pdf.addImage(supersaludImgBase64, 'PNG', pageWidth - margin - imgWidth, headerHeight - 15, imgWidth, imgHeight);
+        }
+
+        if (viatico.consecutivo) {
+          pdf.setFontSize(10);
+          pdf.setTextColor(255, 0, 0);
+          pdf.text(viatico.consecutivo, pageWidth - margin, y - 5, { align: 'right' });
+          pdf.setTextColor(0, 0, 0); // Reset color
+        }
+        
         const safeFormatDate = (date: any, formatString: string) => {
           try {
             return date ? format(new Date(date), formatString, { locale: es }) : '';
@@ -182,7 +200,7 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
             head: [['Fecha de salida', 'Fecha de retorno', 'Origen', 'Destino', 'T. Intermunicipal', 'T. Urbano', 'V. Pernoctado', 'V. sin Pernotar', 'Alimentación', 'Total']],
             body: [...itineraryBody, footerRow],
             theme: 'grid',
-            headStyles: { fontStyle: 'bold', fontSize: 7, halign: 'center', fillColor: '#FFFFFF', textColor: 0, lineWidth: 0.1, lineColor: 0 },
+            headStyles: { fontStyle: 'bold', fontSize: 7, halign: 'center', fillColor: '#fbe0e7', textColor: 0, lineWidth: 0.1, lineColor: 0 },
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0, halign: 'center' },
             columnStyles: {
                 4: { halign: 'right' }, 5: { halign: 'right' }, 6: { halign: 'right' },
@@ -246,13 +264,8 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
             
         const safeConsecutivo = viatico.consecutivo ? viatico.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : 'viatico';
         const blob = pdf.output('blob');
-        if (blob) {
-            saveAs(blob, `viatico-${safeConsecutivo}.pdf`);
-            toast({ title: "PDF Generado", description: "El viático se ha descargado." });
-        } else {
-            throw new Error("Failed to generate PDF blob.");
-        }
-
+        saveAs(blob, `viatico-${safeConsecutivo}.pdf`);
+        toast({ title: "PDF Generado", description: "El viático se ha descargado." });
 
     } catch (error) {
         console.error("Error generating PDF:", error);
@@ -278,7 +291,7 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
                 </>
             ) : (
                 <>
-                    <Download className="mr-2 h-4 w-4" /> Descargar PDF
+                    <Printer className="mr-2 h-4 w-4" /> Imprimir
                 </>
             )}
         </Button>
