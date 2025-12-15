@@ -20,9 +20,9 @@ const calculateTotal = (items: ViaticosData['items']) => {
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const estado = searchParams.get('estado') || '';
-    const regional = searchParams.get('regional') || '';
-    const q = searchParams.get('q')?.toLowerCase() || '';
+    const estado = searchParams.get('estado') || undefined;
+    const regional = searchParams.get('regional') || undefined;
+    const q = searchParams.get('q')?.toLowerCase() || undefined;
 
     const allViaticos = await getViaticos();
 
@@ -32,7 +32,7 @@ export async function GET(request: Request) {
         const queryMatch = !q || 
             v.consecutivo?.toLowerCase().includes(q) ||
             v.nombreTrabajador?.toLowerCase().includes(q) ||
-            v.destino?.toLowerCase().includes(q);
+            v.items?.some(item => item.destino?.toLowerCase().includes(q));
         
         return estadoMatch && regionalMatch && queryMatch;
     });

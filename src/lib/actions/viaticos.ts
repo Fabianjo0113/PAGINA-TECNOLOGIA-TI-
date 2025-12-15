@@ -7,7 +7,7 @@ import { ViaticosDataSchema, type ViaticosData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, updateDoc, where, deleteDoc, setDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
-import { viaticosData as staticViaticosData } from '@/lib/viaticos-data';
+import { viaticosData as staticViaticosData } from '../viaticos-data';
 
 
 export async function saveViatico(data: ViaticosData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
@@ -92,13 +92,13 @@ export async function getViaticosBySerial(serial: string): Promise<(ViaticosData
 
 
 export async function getViaticos(
-    filter?: { userId: string; userRoles: string[], userName: string }
+    filter?: { userId?: string; userRoles?: string[], userName?: string }
 ): Promise<(ViaticosData & { id: string })[]> {
   try {
     const collectionRef = collection(db, 'viaticos');
     let q;
 
-    const isAdminOrFinanciero = filter?.userRoles.includes('admin') || filter?.userRoles.includes('financiero');
+    const isAdminOrFinanciero = filter?.userRoles?.includes('admin') || filter?.userRoles?.includes('financiero');
 
     if (filter && !isAdminOrFinanciero) {
       q = query(collectionRef, where('nombreTrabajador', '==', filter.userName), orderBy('fechaCreacion', 'desc'));
@@ -110,9 +110,9 @@ export async function getViaticos(
     const allViaticos = querySnapshot.docs.map(doc => {
       const data = doc.data();
       const toISOorNull = (date: any): string | null => {
-        if (!date) return null;
-        const d = date instanceof Timestamp ? date.toDate() : new Date(date);
-        return isNaN(d.getTime()) ? null : d.toISOString();
+          if (!date) return null;
+          const d = date instanceof Timestamp ? date.toDate() : new Date(date);
+          return isNaN(d.getTime()) ? null : d.toISOString();
       };
       return {
         id: doc.id,
@@ -337,4 +337,64 @@ export async function deleteViaticoMunicipio(id: string): Promise<{ success: boo
         console.error("Error deleting viatico municipio:", error);
         return { success: false, error: error.message };
     }
+}
+
+```></content>
+  </change>
+  <change>
+    <file>src/app/api/viaticos/route.ts</file>
+    <content><![CDATA[
+'use server';
+
+import { NextResponse } from 'next/server';
+import { getViaticos } from '@/lib/actions';
+import { formatCurrency } from '@/lib/utils';
+import type { ViaticosData } from '@/lib/schema';
+
+const calculateTotal = (items: ViaticosData['items']) => {
+    if (!items) return 0;
+    return items.reduce((total, item) => {
+      return total + 
+        (Number(item.transporteIntermunicipal) || 0) +
+        (Number(item.transporteUrbano) || 0) +
+        (Number(item.viaticoPernoctado) || 0) +
+        (Number(item.viaticosSinPernotar) || 0) +
+        (Number(item.alimentacion) || 0);
+    }, 0);
+};
+
+export async function GET(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const estado = searchParams.get('estado') || undefined;
+    const regional = searchParams.get('regional') || undefined;
+    const q = searchParams.get('q')?.toLowerCase() || undefined;
+
+    const allViaticos = await getViaticos();
+
+    const filteredData = allViaticos.filter(v => {
+        const estadoMatch = !estado || v.status === estado;
+        const regionalMatch = !regional || v.regional === regional;
+        const queryMatch = !q || 
+            v.consecutivo?.toLowerCase().includes(q) ||
+            v.nombreTrabajador?.toLowerCase().includes(q) ||
+            v.items?.some(item => item.destino?.toLowerCase().includes(q));
+        
+        return estadoMatch && regionalMatch && queryMatch;
+    });
+
+    const responseData = filteredData.map(v => ({
+      id: v.id,
+      fecha: v.fecha,
+      solicitante: v.nombreTrabajador,
+      regional: v.regional,
+      total: calculateTotal(v.items),
+      estado: v.status
+    }));
+
+    return NextResponse.json(responseData);
+  } catch (error) {
+    console.error("Error in viaticos API route:", error);
+    return NextResponse.json({ error: 'Failed to fetch viaticos data' }, { status: 500 });
+  }
 }
