@@ -43,7 +43,7 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [dialogContent, setDialogContent] = useState<'approve' | 'deliver' | 'return' | 'reject' | null>(null);
+  const [dialogType, setDialogType] = useState<'approve' | 'deliver' | 'return' | 'reject' | null>(null);
   const [prestamoDetails, setPrestamoDetails] = useState<PrestamoEquipoData | null>(null);
 
   const [rejectionReason, setRejectionReason] = useState('');
@@ -89,7 +89,7 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
         if (isDialogOpen && prestamoId) {
             const details = await getPrestamoEquipo(prestamoId);
             setPrestamoDetails(details as PrestamoEquipoData);
-            if (details && details.equipos && dialogContent === 'deliver') {
+            if (details && details.equipos && dialogType === 'deliver') {
                 const equiposParaEntregar = details.equipos
                     .filter(e => e.selected)
                     .flatMap(e => Array(e.cantidad || 1).fill({
@@ -104,7 +104,7 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
         }
     }
     fetchPrestamoDetails();
-  }, [isDialogOpen, prestamoId, dialogContent, form]);
+  }, [isDialogOpen, prestamoId, dialogType, form]);
 
   const isAdmin = useMemo(() => user?.email?.trim().toLowerCase() === 'soporteti.mutualser@gmail.com', [user]);
 
@@ -124,7 +124,7 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
         if (type === 'approve') setValue('aprobadoPorNombre', user.displayName);
         if (type === 'return') setValue('recibidoPorNombre', user.displayName);
     }
-    setDialogContent(type);
+    setDialogType(type);
     setIsDialogOpen(true);
   };
   
@@ -209,20 +209,20 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
       <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <AlertDialogContent className="max-w-3xl">
               <AlertDialogHeader>
-                  <AlertDialogTitle>Confirmar Acción: {dialogContent?.charAt(0).toUpperCase() + (dialogContent?.slice(1) || '')}</AlertDialogTitle>
+                  <AlertDialogTitle>Confirmar Acción: {dialogType?.charAt(0).toUpperCase() + (dialogType?.slice(1) || '')}</AlertDialogTitle>
                   <AlertDialogDescription>
-                    {dialogContent === 'reject' ? 'Por favor, especifica el motivo del rechazo.' : 'Se requiere firma y datos de la persona correspondiente.'}
+                    {dialogType === 'reject' ? 'Por favor, especifica el motivo del rechazo.' : 'Se requiere firma y datos de la persona correspondiente.'}
                   </AlertDialogDescription>
               </AlertDialogHeader>
               <div className="py-4 space-y-4 max-h-[60vh] overflow-y-auto pr-2">
-                {dialogContent === 'reject' && (
+                {dialogType === 'reject' && (
                     <div className="space-y-2">
                         <Label htmlFor="rejection-reason">Motivo del Rechazo</Label>
                         <Textarea id="rejection-reason" value={rejectionReason} onChange={(e) => setRejectionReason(e.target.value)} />
                     </div>
                 )}
                 
-                {dialogContent === 'deliver' && (
+                {dialogType === 'deliver' && (
                     <div className="space-y-4">
                         <Label className="font-semibold">Detallar Equipos a Entregar</Label>
                         {fields.map((field, index) => (
@@ -246,7 +246,7 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
                     </div>
                 )}
 
-                {dialogContent === 'return' && (
+                {dialogType === 'return' && (
                     <div className="space-y-4">
                         <FormField control={control} name="observacionesDevolucion" render={({ field }) => (<FormItem><Label>Observaciones de Devolución</Label><FormControl><Textarea {...field} /></FormControl></FormItem>)}/>
                         <SignatureField label="Firma de quien devuelve" nameFieldName="devueltoPorNombre" ccFieldName="devueltoPorCedula" signatureFieldName="devueltoPorFirma" control={control}/>
@@ -254,7 +254,7 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
                     </div>
                 )}
                 
-                {dialogContent === 'approve' && (
+                {dialogType === 'approve' && (
                      <SignatureField label="Firma de quien autoriza" nameFieldName="aprobadoPorNombre" signatureFieldName="aprobadoPorFirma" control={control}/>
                 )}
                 
@@ -271,3 +271,5 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
     </FormProvider>
   );
 }
+
+    

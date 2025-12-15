@@ -11,20 +11,21 @@ import { es } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { PackageCheck, Clock, AlertTriangle, Wrench, Package, Loader2, Laptop, Monitor, Printer, Scan, User } from 'lucide-react';
+import { PackageCheck, Clock, AlertTriangle, Wrench, Package, Loader2, Laptop, Monitor, Printer, Scan, User, Check, ShieldX, Save } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
 import PrestamosEntregasLoading from './loading';
 import Link from 'next/link';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { PrestamoStatusActions } from '@/components/prestamo-status-actions';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+
 
 const statusColors: { [key in NonNullable<PrestamoEquipoData['status']>]: string } = {
-  Pendiente: 'bg-yellow-100 text-yellow-800 border-yellow-300',
-  Aprobado: 'bg-blue-100 text-blue-800 border-blue-300',
-  Rechazado: 'bg-red-100 text-red-800 border-red-300',
-  Entregado: 'bg-purple-100 text-purple-800 border-purple-300',
-  Devuelto: 'bg-green-100 text-green-800 border-green-300',
+  'Pendiente': 'bg-yellow-100 text-yellow-800 border-yellow-300',
+  'Aprobado': 'bg-blue-100 text-blue-800 border-blue-300',
+  'Rechazado': 'bg-red-100 text-red-800 border-red-300',
+  'Entregado': 'bg-purple-100 text-purple-800 border-purple-300',
+  'Devuelto': 'bg-green-100 text-green-800 border-green-300',
 };
 
 const getReturnStatus = (returnDate: Date | null): { text: string; color: string; daysLeft: number; icon: React.ElementType } => {
@@ -140,13 +141,7 @@ export default function GestionEntregasPage() {
 
             <Dialog open={!!selectedPrestamo} onOpenChange={(isOpen) => !isOpen && setSelectedPrestamo(null)}>
                 <DialogContent className="sm:max-w-xl">
-                    <DialogHeader>
-                        <DialogTitle>Gestionar Préstamo #{selectedPrestamo?.consecutivo}</DialogTitle>
-                        <DialogDescription>
-                            Realiza la acción correspondiente para esta solicitud.
-                        </DialogDescription>
-                    </DialogHeader>
-                    {selectedPrestamo && (
+                     {selectedPrestamo && (
                          <PrestamoStatusActions 
                             prestamoId={selectedPrestamo.id} 
                             currentStatus={selectedPrestamo.status}
@@ -159,3 +154,5 @@ export default function GestionEntregasPage() {
         </div>
     );
 }
+
+    
