@@ -46,9 +46,9 @@ export const memoryOptions = ["4GB", "8GB", "16GB", "32GB", "64GB", "Otro"] as c
 export const DispositivoAdicionalSchema = z.object({
   tipo: z.string().optional().default(''),
   marca: z.string().optional().default(''),
-  modelo: z.string().optional().default(''),
-  serial: z.string().optional().default(''),
-  placa: z.string().optional().default(''),
+  modelo: z.string().trim().optional().default(''),
+  serial: z.string().trim().optional().default(''),
+  placa: z.string().trim().optional().default(''),
 });
 export type DispositivoAdicionalData = z.infer<typeof DispositivoAdicionalSchema>;
 
@@ -56,9 +56,9 @@ export const InventarioEquipoSchema = z.object({
   id: z.string().optional(),
   tipo: z.string().optional().default(''),
   marca: z.string().optional().default(''),
-  modelo: z.string().optional().default(''),
-  serial: z.string().optional().default(''),
-  placa: z.string().optional().default(''),
+  modelo: z.string().trim().optional().default(''),
+  serial: z.string().trim().optional().default(''),
+  placa: z.string().trim().optional().default(''),
   nombreEquipo: z.string().optional().default(''),
   usuarioAsignado: z.string().optional().default(''),
   cedula: z.string().optional().default(''),
@@ -749,3 +749,28 @@ export type AnalyzeEquipmentInput = z.infer<typeof AnalyzeEquipmentInputSchema>;
 
 export const AnalyzeEquipmentOutputSchema = z.string();
 export type AnalyzeEquipmentOutput = z.infer<typeof AnalyzeEquipmentOutputSchema>;
+
+// Knowledge Base AI Flow
+export const KnowledgeBaseInputSchema = z.object({
+  query: z.string(),
+  documentContent: z.string().optional(), // Make document content optional
+});
+export type KnowledgeBaseInput = z.infer<typeof KnowledgeBaseInputSchema>;
+export const KnowledgeBaseOutputSchema = z.string();
+export type KnowledgeBaseOutput = z.infer<typeof KnowledgeBaseOutputSchema>;
+
+// Redactar Solicitud Support Flow
+export const RedactarSolicitudInputSchema = z.object({
+  nombreEquipo: z.string().optional(),
+  serial: z.string().optional(),
+  usuarioAsignado: z.string().optional(),
+  ubicacion: z.string().optional(),
+  analisisIA: z.string(),
+});
+export type RedactarSolicitudInput = z.infer<typeof RedactarSolicitudInputSchema>;
+
+export const RedactarSolicitudOutputSchema = z.object({
+  asunto: z.string().describe("El asunto conciso y descriptivo para un correo electrónico de solicitud de soporte."),
+  cuerpo: z.string().describe("El cuerpo del correo electrónico, redactado de forma profesional y detallada, solicitando el mantenimiento o revisión del equipo."),
+});
+export type RedactarSolicitudOutput = z.infer<typeof RedactarSolicitudOutputSchema>;

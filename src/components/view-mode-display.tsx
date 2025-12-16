@@ -7,19 +7,22 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil } from 'lucide-react';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { findActas } from '@/lib/actions';
 import Link from 'next/link';
 import { es } from 'date-fns/locale';
 import QRCode from 'qrcode.react';
 import Barcode from 'react-barcode';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 import { ScrollArea } from './ui/scroll-area';
 import { InventarioForm } from './inventario-form';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
-import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
+import { analyzeEquipment, redactarSolicitudSoporte } from '@/lib/ai/flows';
 import { Skeleton } from './ui/skeleton';
+import { useToast } from '@/hooks/use-toast';
+import { Textarea } from './ui/textarea';
+import { Label } from './ui/label';
 
 interface ViewModeDisplayProps {
     item: Partial<InventarioEquipoData & { id: string }>;
@@ -55,6 +58,9 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
     const [isEditing, setIsEditing] = useState(false);
     const [aiAnalysis, setAiAnalysis] = useState<string>('');
     const [loadingAnalysis, setLoadingAnalysis] = useState(true);
+    const [solicitudGenerada, setSolicitudGenerada] = useState<{asunto: string; cuerpo: string} | null>(null);
+    const [isGeneratingSolicitud, setIsGeneratingSolicitud] = useState(false);
+    const { toast } = useToast();
     
     useEffect(() => {
         async function fetchDetails() {
@@ -85,6 +91,29 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
         fetchDetails();
     }, [item]);
 
+    const redactarSolicitudMantenimiento = async () => {
+        setIsGeneratingSolicitud(true);
+        try {
+            const result = await redactarSolicitudSoporte({
+                nombreEquipo: item.nombreEquipo,
+                serial: item.serial,
+                usuarioAsignado: item.usuarioAsignado,
+                ubicacion: item.ubicacion,
+                analisisIA: aiAnalysis,
+            });
+            setSolicitudGenerada(result);
+        } catch (error) {
+            console.error("Failed to generate support request:", error);
+            toast({
+                title: "Error",
+                description: "No se pudo generar la solicitud de soporte.",
+                variant: "destructive",
+            });
+        } finally {
+            setIsGeneratingSolicitud(false);
+        }
+    };
+
 
     const formatDate = (date: any) => {
         if (!date) return null;
@@ -101,11 +130,26 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
         setIsEditing(false); 
         onSuccess(); 
     }
+    
+    const [hasCopiedSubject, setHasCopiedSubject] = useState(false);
+    const [hasCopiedBody, setHasCopiedBody] = useState(false);
+
+    const copyToClipboard = (text: string, type: 'subject' | 'body') => {
+        navigator.clipboard.writeText(text);
+        if(type === 'subject') {
+            setHasCopiedSubject(true);
+            setTimeout(() => setHasCopiedSubject(false), 2000);
+        } else {
+            setHasCopiedBody(true);
+            setTimeout(() => setHasCopiedBody(false), 2000);
+        }
+    };
+
 
     if (isEditing) {
         return (
             <div className="flex flex-col h-full bg-background rounded-lg">
-                <header className="p-6 border-b">
+                <header className="p-4 border-b">
                     <div className="flex justify-between items-center">
                         <h2 className="text-xl font-bold">Editando Equipo</h2>
                         <Button variant="ghost" size="icon" onClick={() => setIsEditing(false)}>
@@ -114,7 +158,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                     </div>
                 </header>
                 <ScrollArea className="flex-grow">
-                    <div className="p-6">
+                    <div className="p-4">
                         <InventarioForm
                             initialData={item as InventarioEquipoData & { id: string }}
                             onSuccess={handleSuccess}
@@ -129,20 +173,8 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
     return (
         <div className="flex flex-col h-full">
              <header className="p-4 border-b flex justify-between items-center bg-muted/30">
-                <h2 className="text-lg font-semibold">Detalles del Equipo</h2>
+                <h2 className="text-lg font-semibold truncate pr-2">{item.nombreEquipo || 'Detalles del Equipo'}</h2>
                 <div className="flex items-center gap-2">
-                    <Dialog>
-                        <DialogTrigger asChild>
-                            <Button variant="outline" size="sm"><QrCode className="mr-2 h-4 w-4"/>Generar Códigos</Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                            <DialogHeader><DialogTitle>Códigos del Equipo</DialogTitle></DialogHeader>
-                            <div className="flex flex-col items-center gap-6 py-4">
-                                <QRCode value={qrValue} size={128} />
-                                {item.serial && <Barcode value={item.serial} width={1.5} height={50} fontSize={14} />}
-                            </div>
-                        </DialogContent>
-                    </Dialog>
                     <Button variant="default" size="sm" onClick={() => setIsEditing(true)}>
                         <Pencil className="h-3 w-3 mr-2" />
                         Editar
@@ -151,15 +183,21 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
              </header>
              <ScrollArea className="flex-grow">
                 <div className="p-4 space-y-4">
-                    <div className="flex flex-col items-center p-6 rounded-xl">
-                        <div className="p-3 bg-muted rounded-md border text-primary">
-                            <DeviceIcon className="h-8 w-8" />
+                    <div className="p-4 rounded-xl border space-y-4">
+                        <div className="flex items-center gap-4">
+                            <div className="p-2 bg-muted rounded-md border text-primary">
+                                <DeviceIcon className="h-6 w-6" />
+                            </div>
+                            <div>
+                                <h3 className="font-semibold text-base text-foreground">{item.serial || 'Sin Serial'}</h3>
+                                <p className="text-xs text-muted-foreground">{item.tipo}</p>
+                            </div>
+                            <Badge variant={item.estado === 'Activo' ? 'default' : 'destructive'} className={`ml-auto ${item.estado === 'Activo' ? 'bg-green-100 text-green-700' : ''}`}>{item.estado}</Badge>
                         </div>
-                        <h3 className="font-bold text-lg text-center mt-3">{item.nombreEquipo}</h3>
-                        <div className="flex items-center gap-2 mt-1">
-                            <Badge variant={item.estado === 'Activo' ? 'default' : 'destructive'} className={item.estado === 'Activo' ? 'bg-green-100 text-green-700' : ''}>{item.estado}</Badge>
-                            <Badge variant="outline">{item.tipo}</Badge>
-                        </div>
+                         <div className="grid grid-cols-2 gap-4 text-xs">
+                             <div className="flex items-start gap-2 text-muted-foreground"><User className="h-4 w-4 shrink-0 mt-0.5" /><span>{item.usuarioAsignado || 'Sin asignar'}</span></div>
+                             <div className="flex items-start gap-2 text-muted-foreground"><MapPin className="h-4 w-4 shrink-0 mt-0.5" /><span>{item.ubicacion || 'Sin ubicación'}</span></div>
+                         </div>
                     </div>
                     
                     <div className="ai-insight-card p-4">
@@ -179,26 +217,73 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                         )}
                     </div>
                     
-                    <Accordion type="single" collapsible className="w-full" defaultValue="item-1">
-                        <AccordionItem value="item-1">
-                            <AccordionTrigger>Asignación y Ubicación</AccordionTrigger>
-                            <AccordionContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 text-sm pt-4">
-                                <InfoRow label="Usuario Asignado" value={item.usuarioAsignado} icon={User} className="md:col-span-2" />
-                                <InfoRow label="Cédula" value={item.cedula} />
-                                <InfoRow label="Regional" value={item.regional} icon={MapPin}/>
-                                <InfoRow label="Ubicación / Sede" value={item.ubicacion} icon={Building} />
-                                <InfoRow label="Área / Dependencia" value={item.area} />
-                            </AccordionContent>
-                        </AccordionItem>
-                        {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 && (
-                            <AccordionItem value="item-2">
-                                <AccordionTrigger>Dispositivos Adicionales</AccordionTrigger>
-                                <AccordionContent className="pt-4 space-y-3">
-                                    {item.dispositivosAdicionales.map((device, index) => {
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <Dialog>
+                            <DialogTrigger asChild>
+                                <Button variant="outline"><QrCode className="mr-2 h-4 w-4"/>Generar Códigos</Button>
+                            </DialogTrigger>
+                            <DialogContent>
+                                <DialogHeader><DialogTitle>Códigos del Equipo</DialogTitle></DialogHeader>
+                                <div className="flex flex-col items-center gap-6 py-4">
+                                    <QRCode value={qrValue} size={128} />
+                                    {item.serial && <Barcode value={item.serial} width={1.5} height={50} fontSize={14} />}
+                                </div>
+                            </DialogContent>
+                        </Dialog>
+
+                         <Dialog open={!!solicitudGenerada} onOpenChange={() => setSolicitudGenerada(null)}>
+                            <DialogTrigger asChild>
+                                <Button onClick={redactarSolicitudMantenimiento} variant="outline" className="border-primary text-primary hover:bg-primary/10 hover:text-primary" disabled={isGeneratingSolicitud}>
+                                    {isGeneratingSolicitud ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Mail className="mr-2 h-4 w-4"/>}
+                                    {isGeneratingSolicitud ? 'Redactando...' : 'Redactar Solicitud'}
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent className="max-w-2xl">
+                                <DialogHeader>
+                                    <DialogTitle>Borrador de Solicitud de Soporte</DialogTitle>
+                                    <DialogDescription>Copia el contenido o ábrelo en tu cliente de correo.</DialogDescription>
+                                </DialogHeader>
+                                <div className="space-y-4 py-4">
+                                    <div className="space-y-1">
+                                        <Label htmlFor="email-subject">Asunto</Label>
+                                        <div className="flex items-center gap-2">
+                                            <Input id="email-subject" value={solicitudGenerada?.asunto} readOnly/>
+                                            <Button size="sm" variant="ghost" onClick={() => copyToClipboard(solicitudGenerada?.asunto || '', 'subject')}>
+                                                {hasCopiedSubject ? <Check className="h-4 w-4"/> : <Copy className="h-4 w-4"/>}
+                                            </Button>
+                                        </div>
+                                    </div>
+                                     <div className="space-y-1">
+                                        <Label htmlFor="email-body">Cuerpo del correo</Label>
+                                        <div className="flex items-start gap-2">
+                                            <Textarea id="email-body" value={solicitudGenerada?.cuerpo} readOnly rows={8}/>
+                                             <Button size="sm" variant="ghost" onClick={() => copyToClipboard(solicitudGenerada?.cuerpo || '', 'body')}>
+                                                {hasCopiedBody ? <Check className="h-4 w-4"/> : <Copy className="h-4 w-4"/>}
+                                            </Button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <DialogFooter>
+                                    <Button variant="outline" asChild>
+                                        <a href={`mailto:?subject=${encodeURIComponent(solicitudGenerada?.asunto || '')}&body=${encodeURIComponent(solicitudGenerada?.cuerpo || '')}`} target="_blank">
+                                            Abrir en Cliente de Correo
+                                        </a>
+                                    </Button>
+                                </DialogFooter>
+                            </DialogContent>
+                        </Dialog>
+                    </div>
+
+                    <Accordion type="single" collapsible className="w-full">
+                         <AccordionItem value="item-2">
+                            <AccordionTrigger>Dispositivos Adicionales</AccordionTrigger>
+                            <AccordionContent className="pt-4 space-y-3">
+                                {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 ? (
+                                    item.dispositivosAdicionales.map((device, index) => {
                                         const DeviceIcon = getIconForDeviceType(device.tipo);
                                         return (
                                             <div key={index} className="p-3 border rounded-md bg-muted/50">
-                                                <div className="flex items-center gap-2 font-semibold mb-2">
+                                                <div className="flex items-center gap-2 font-semibold mb-2 text-sm">
                                                     <DeviceIcon className="h-4 w-4 text-primary" />
                                                     <span>{device.tipo || 'Dispositivo'}</span>
                                                 </div>
@@ -210,13 +295,13 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                                                 </div>
                                             </div>
                                         )
-                                    })}
-                                </AccordionContent>
-                            </AccordionItem>
-                        )}
+                                    })
+                                ) : <p className="text-sm text-muted-foreground p-4 text-center">No hay dispositivos adicionales registrados.</p>}
+                            </AccordionContent>
+                        </AccordionItem>
                          <AccordionItem value="item-3">
                             <AccordionTrigger>Especificaciones y Fechas</AccordionTrigger>
-                             <AccordionContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 text-sm pt-4">
+                             <AccordionContent className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm pt-4">
                                 <InfoRow label="Sistema Operativo" value={item.sistemaOperativo} />
                                 <InfoRow label="Procesador" value={item.processorType} icon={Cpu}/>
                                 <InfoRow label="Memoria RAM" value={item.memoria} icon={MemoryStick} />
@@ -249,12 +334,8 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                     </Accordion>
                 </div>
              </ScrollArea>
-              <div className="p-4 border-t">
-                  <Button className="w-full bg-primary hover:bg-primary/90">
-                      <FileText className="mr-2 h-4 w-4" />
-                      Generar Reporte Técnico
-                  </Button>
-              </div>
         </div>
     )
 }
+
+    
