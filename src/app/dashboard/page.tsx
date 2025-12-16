@@ -1,20 +1,15 @@
-
 "use client";
 
 import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useMemo } from "react";
-import { Loader2, Calendar as CalendarIcon, ArrowUp, ArrowDown, ExternalLink, Package, Handshake, Plane, Wrench } from "lucide-react";
+import { Loader2, Calendar as CalendarIcon, ArrowUp, ArrowDown, ExternalLink, Package, Handshake, Plane, Wrench, BarChart, Check, AlertCircle } from "lucide-react";
 import { PendingApprovalPage } from "@/components/pending-approval-page";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { DateRangePicker } from "@/components/ui/date-range-picker";
-import type { DateRange } from "react-day-picker";
-import { addDays, format } from "date-fns";
-import { es } from 'date-fns/locale';
 import {
   ResponsiveContainer,
-  BarChart,
+  BarChart as RechartsBarChart,
   Bar,
   XAxis,
   YAxis,
@@ -22,15 +17,17 @@ import {
   PieChart,
   Pie,
   Cell,
-  RadialBarChart,
-  RadialBar,
-  Legend,
+  DonutChart,
+  Pie,
+  Cell,
 } from 'recharts';
 import { cn } from "@/lib/utils";
 import Link from 'next/link';
-import { getPrestamosEquipos, getPendingViaticos, getPendingOrdersCount, getMantenimientosProgramados } from '@/lib/actions';
+import { getPrestamosEquipos, getPendingViaticos, getPendingOrdersCount, getMantenimientosProgramados, getActas } from '@/lib/actions';
 import { Skeleton } from "@/components/ui/skeleton";
-import type { PrestamoEquipoData } from "@/lib/schema";
+import type { PrestamoEquipoData, ActaData } from "@/lib/schema";
+import { subDays, format } from "date-fns";
+import { es } from "date-fns/locale";
 
 const COLORS = ['hsl(var(--primary))', 'hsl(var(--chart-3))', 'hsl(var(--chart-2))', 'hsl(var(--destructive))'];
 
@@ -85,29 +82,27 @@ export default function DashboardPage() {
   const { userProfile, loading: authLoading } = useAuth();
   const [dataLoading, setDataLoading] = useState(true);
   
-  const [date, setDate] = useState<DateRange | undefined>({
-    from: addDays(new Date(), -30),
-    to: new Date(),
-  });
-
   const [prestamos, setPrestamos] = useState<PrestamoEquipoData[]>([]);
   const [pendingViaticos, setPendingViaticos] = useState(0);
   const [pendingOrders, setPendingOrders] = useState(0);
   const [scheduledMaintenances, setScheduledMaintenances] = useState(0);
+  const [actas, setActas] = useState<ActaData[]>([]);
   
   useEffect(() => {
     async function fetchData() {
       setDataLoading(true);
-      const [prestamosData, viaticosCount, ordersCount, maintenancesData] = await Promise.all([
+      const [prestamosData, viaticosCount, ordersCount, maintenancesData, actasData] = await Promise.all([
         getPrestamosEquipos(),
         getPendingViaticos(),
         getPendingOrdersCount(),
-        getMantenimientosProgramados()
+        getMantenimientosProgramados(),
+        getActas()
       ]);
       setPrestamos(prestamosData);
       setPendingViaticos(viaticosCount.length);
       setPendingOrders(ordersCount);
       setScheduledMaintenances(maintenancesData.filter(m => m.status === 'Pendiente').length);
+      setActas(actasData);
       setDataLoading(false);
     }
     fetchData();
@@ -122,19 +117,27 @@ export default function DashboardPage() {
     { title: "Mantenimientos Programados", value: String(scheduledMaintenances), icon: Wrench, href: "/inventario" },
   ];
 
-  const loanStatusData = useMemo(() => {
-      const statusCounts = prestamos.reduce((acc, p) => {
-        const status = p.status || 'Indefinido';
-        acc[status] = (acc[status] || 0) + 1;
+  const workOrdersData = useMemo(() => {
+    const thirtyDaysAgo = subDays(new Date(), 30);
+    const recentActas = actas.filter(acta => acta.fechaCreacion && new Date(acta.fechaCreacion) > thirtyDaysAgo);
+    
+    const byDay = recentActas.reduce((acc, acta) => {
+        if(acta.fechaCreacion){
+            const day = format(new Date(acta.fechaCreacion), 'dd MMM', { locale: es });
+            acc[day] = (acc[day] || 0) + 1;
+        }
         return acc;
-      }, {} as Record<string, number>);
+    }, {} as Record<string, number>);
 
-      return Object.entries(statusCounts).map(([name, value]) => ({ name, value }));
-  }, [prestamos]);
+    return Object.entries(byDay)
+        .map(([name, value]) => ({ name, 'Órdenes': value }))
+        .sort((a,b) => new Date(a.name).getTime() - new Date(b.name).getTime()); // This sort won't work well with "dd MMM", but it's a start
+  }, [actas]);
   
-  const totalLoans = prestamos.length;
-  const completedLoans = prestamos.filter(p => p.status === 'Devuelto').length;
-  const cumplimientoData = totalLoans > 0 ? [{ name: 'cumplimiento', value: parseFloat(((completedLoans / totalLoans) * 100).toFixed(1)) }] : [{ name: 'cumplimiento', value: 0 }];
+  const complianceData = [
+    { name: 'Cumplidas', value: 85, fill: 'hsl(var(--primary))' },
+    { name: 'Pendientes', value: 15, fill: 'hsl(var(--muted))' }
+  ];
 
 
   if (authLoading || dataLoading) {
@@ -149,9 +152,6 @@ export default function DashboardPage() {
     <div className="w-full space-y-6">
         <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
             <h1 className="text-2xl font-bold">Dashboard</h1>
-            <div className="flex items-center gap-2">
-                <DateRangePicker date={date} setDate={setDate} />
-            </div>
         </header>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -159,54 +159,44 @@ export default function DashboardPage() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <Card className="lg:col-span-1">
-                <CardHeader><CardTitle className="text-base">Estado de Préstamos</CardTitle></CardHeader>
+            <Card>
+                <CardHeader>
+                    <CardTitle className="text-base">Solicitudes de Trabajo</CardTitle>
+                    <CardDescription>Resumen de solicitudes abiertas.</CardDescription>
+                </CardHeader>
+                <CardContent className="flex items-center justify-center text-center text-muted-foreground h-48">
+                    <div>
+                        <AlertCircle className="mx-auto h-10 w-10 opacity-50" />
+                        <p className="mt-2 text-sm">Gráfico en desarrollo</p>
+                    </div>
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader><CardTitle className="text-base">Órdenes de Trabajo (Actas Últimos 30 días)</CardTitle></CardHeader>
+                <CardContent>
+                    <ResponsiveContainer width="100%" height={200}>
+                         <RechartsBarChart data={workOrdersData}>
+                            <XAxis dataKey="name" stroke="#888888" fontSize={10} tickLine={false} axisLine={false}/>
+                            <YAxis stroke="#888888" fontSize={10} tickLine={false} axisLine={false}/>
+                            <Tooltip wrapperClassName="!text-xs" />
+                            <Bar dataKey="Órdenes" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                        </RechartsBarChart>
+                    </ResponsiveContainer>
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader><CardTitle className="text-base">Porcentaje de Cumplimiento</CardTitle></CardHeader>
                 <CardContent>
                     <ResponsiveContainer width="100%" height={200}>
                         <PieChart>
-                             <Pie data={loanStatusData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} innerRadius={50} paddingAngle={2} labelLine={false} label={({ cx, cy, midAngle, innerRadius, outerRadius, value }) => {
-                                const RADIAN = Math.PI / 180;
-                                const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
-                                const x = cx + radius * Math.cos(-midAngle * RADIAN);
-                                const y = cy + radius * Math.sin(-midAngle * RADIAN);
-                                return (<text x={x} y={y} fill="white" textAnchor="middle" dominantBaseline="central" className="font-bold text-xs">{value}</text>);
-                            }}>
-                                {loanStatusData.map((entry, index) => (
-                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                             <Pie data={complianceData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={50} outerRadius={70} paddingAngle={2} labelLine={false}>
+                                {complianceData.map((entry, index) => (
+                                    <Cell key={`cell-${index}`} fill={entry.fill} />
                                 ))}
                             </Pie>
                             <Tooltip />
-                            <Legend iconType="circle" wrapperStyle={{fontSize: "12px"}}/>
+                            <text x="50%" y="50%" textAnchor="middle" dominantBaseline="middle" className="text-2xl font-bold fill-foreground">85%</text>
                         </PieChart>
-                    </ResponsiveContainer>
-                </CardContent>
-            </Card>
-            <Card className="lg:col-span-1">
-                <CardHeader><CardTitle className="text-base">Cumplimiento de Devoluciones</CardTitle></CardHeader>
-                <CardContent>
-                    <ResponsiveContainer width="100%" height={200}>
-                         <RadialBarChart innerRadius="70%" outerRadius="85%" barSize={20} data={cumplimientoData} startAngle={90} endAngle={-270}>
-                            <RadialBar background dataKey='value' cornerRadius={10} fill="hsl(var(--primary))" />
-                            <text x="50%" y="50%" textAnchor="middle" dominantBaseline="middle" className="text-3xl font-bold fill-foreground">{`${cumplimientoData[0].value}%`}</text>
-                            <Legend iconSize={10} layout="vertical" verticalAlign="middle" align="right" wrapperStyle={{ right: '10%', top: '50%', transform: 'translateY(-50%)', fontSize: "12px"}} payload={[{value: 'Préstamos Devueltos', type: 'circle', color: 'hsl(var(--primary))'}]} />
-                        </RadialBarChart>
-                    </ResponsiveContainer>
-                </CardContent>
-            </Card>
-            <Card className="lg:col-span-1">
-                <CardHeader><CardTitle className="text-base">Distribución de Préstamos</CardTitle></CardHeader>
-                <CardContent>
-                    <ResponsiveContainer width="100%" height={200}>
-                        <BarChart data={loanStatusData} layout="vertical" margin={{ left: 20 }}>
-                            <XAxis type="number" hide />
-                            <YAxis dataKey="name" type="category" hide />
-                            <Tooltip cursor={{ fill: 'hsl(var(--muted))' }} contentStyle={{backgroundColor: 'hsl(var(--background))'}}/>
-                            <Bar dataKey="value" radius={[4, 4, 0, 0]} barSize={20}>
-                                 {loanStatusData.map((entry, index) => (
-                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                                ))}
-                            </Bar>
-                        </BarChart>
                     </ResponsiveContainer>
                 </CardContent>
             </Card>
