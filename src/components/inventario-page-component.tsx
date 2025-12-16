@@ -516,17 +516,19 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 </CardHeader>
                 <CardContent className="p-0 flex-grow relative">
                    <ScrollArea className="absolute inset-0">
-                        <ScrollBar orientation="horizontal" />
                         <Table className="text-xs">
                             <TableHeader className="sticky top-0 bg-background z-10">
                                 {table.getHeaderGroups().map(headerGroup => (
                                     <TableRow key={headerGroup.id}>
                                         {headerGroup.headers.map(header => (
                                             <TableHead key={header.id} className="text-xs px-2 py-2 h-10">
-                                                {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                                                {header.isPlaceholder ? null : (
+                                                    header.id === 'actions' ? 
+                                                    <DataTableViewOptions table={table} /> :
+                                                    flexRender(header.column.columnDef.header, header.getContext())
+                                                )}
                                             </TableHead>
                                         ))}
-                                        <TableHead className="text-right px-2 py-2 h-10"><DataTableViewOptions table={table} /></TableHead>
                                     </TableRow>
                                 ))}
                             </TableHeader>
@@ -543,7 +545,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                             {row.getVisibleCells().map(cell => (
                                                 <TableCell key={cell.id} className="px-2 py-1">{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
                                             ))}
-                                            <TableCell className="px-2 py-1"></TableCell>
                                         </TableRow>
                                     ))
                                 ) : (
@@ -567,7 +568,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             </Card>
 
             <Dialog open={!!selectedItem} onOpenChange={(isOpen) => { if (!isOpen) setSelectedItem(null) }}>
-                <DialogContent className="max-w-4xl h-[90vh] p-0 flex flex-col">
+                <DialogContent className="max-w-4xl h-[90vh] p-0 flex flex-col bg-card/80 backdrop-blur-xl border-white/20 shadow-2xl rounded-2xl">
                     {selectedItem && (
                         <ViewModeDisplay 
                             item={selectedItem} 
@@ -596,7 +597,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
-            </AlertDialog>
+            </Dialog>
             <Dialog open={isImporting}>
                 <DialogContent hideCloseButton>
                   <DialogHeader>

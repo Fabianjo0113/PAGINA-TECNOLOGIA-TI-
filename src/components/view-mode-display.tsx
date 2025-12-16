@@ -93,7 +93,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
 
     if (isEditing) {
         return (
-            <div className="flex flex-col h-full">
+            <div className="flex flex-col h-full bg-background rounded-lg">
                 <header className="p-6 border-b">
                     <div className="flex justify-between items-center">
                         <h2 className="text-xl font-bold">Editando Equipo</h2>
@@ -116,8 +116,8 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
     }
 
     return (
-        <div className="flex flex-col h-full">
-            <header className="sticky top-0 bg-background/95 backdrop-blur-sm z-10 p-6 border-b">
+        <div className="flex flex-col h-full bg-transparent">
+            <header className="sticky top-0 bg-background/80 backdrop-blur-sm z-10 p-4 border-b">
                 <div className="flex items-start gap-4">
                     <Avatar className="h-16 w-16 rounded-md border bg-muted">
                         <AvatarFallback className="rounded-md bg-primary/10 text-primary">
@@ -168,10 +168,10 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
             </header>
 
             <ScrollArea className="flex-grow">
-                <div className="p-6">
+                <div className="p-4">
                     <Tabs defaultValue="general" className="w-full">
                         <TabsContent value="general" className="mt-0 space-y-4">
-                            <Card>
+                            <Card className="bg-transparent border-none shadow-none">
                                 <CardHeader><CardTitle className="text-base">Información del Equipo</CardTitle></CardHeader>
                                 <CardContent className="grid grid-cols-1 md:grid-cols-4 gap-x-6 gap-y-4 text-sm">
                                     <InfoRow label="Serial" value={item.serial} />
@@ -181,7 +181,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                                 </CardContent>
                             </Card>
 
-                            <Card>
+                            <Card className="bg-transparent border-none shadow-none">
                                 <CardHeader><CardTitle className="text-base">Asignación y Ubicación</CardTitle></CardHeader>
                                 <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 text-sm">
                                     <InfoRow label="Usuario Asignado" value={item.usuarioAsignado} icon={User} className="md:col-span-2" />
@@ -193,7 +193,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                             </Card>
 
                             {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 && (
-                                <Card>
+                                <Card className="bg-transparent border-none shadow-none">
                                     <CardHeader><CardTitle className="text-base">Dispositivos Adicionales</CardTitle></CardHeader>
                                     <CardContent className="space-y-4">
                                         {item.dispositivosAdicionales.map((device, index) => {
@@ -217,7 +217,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                                 </Card>
                             )}
 
-                            <Card>
+                            <Card className="bg-transparent border-none shadow-none">
                                 <CardHeader><CardTitle className="text-base">Especificaciones y Fechas</CardTitle></CardHeader>
                                 <CardContent className="space-y-6">
                                     <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-4 text-sm">
@@ -236,7 +236,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                             </Card>
                         </TabsContent>
                         <TabsContent value="history">
-                            <Card>
+                            <Card className="bg-transparent border-none shadow-none">
                                 <CardHeader>
                                     <CardTitle className="flex items-center gap-2 text-base"><History/> Historial de Mantenimientos</CardTitle>
                                 </CardHeader>
