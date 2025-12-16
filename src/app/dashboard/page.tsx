@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useAuth } from "@/hooks/use-auth";
@@ -15,9 +16,6 @@ import {
   YAxis,
   Tooltip,
   PieChart,
-  Pie,
-  Cell,
-  DonutChart,
   Pie,
   Cell,
 } from 'recharts';
@@ -131,7 +129,7 @@ export default function DashboardPage() {
 
     return Object.entries(byDay)
         .map(([name, value]) => ({ name, 'Órdenes': value }))
-        .sort((a,b) => new Date(a.name).getTime() - new Date(b.name).getTime()); // This sort won't work well with "dd MMM", but it's a start
+        .sort((a,b) => new Date(a.name).getTime() - new Date(b.name).getTime());
   }, [actas]);
   
   const complianceData = [
