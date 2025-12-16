@@ -29,7 +29,7 @@ import Link from 'next/link';
 import { getPrestamosEquipos, getPendingViaticos, getPendingOrdersCount, getMantenimientosProgramados, getActas } from '@/lib/actions';
 import { Skeleton } from "@/components/ui/skeleton";
 import type { PrestamoEquipoData, ActaData, MantenimientoProgramadoData } from "@/lib/schema";
-import { subDays, format, startOfToday } from "date-fns";
+import { subDays, format, startOfToday, addDays } from "date-fns";
 import { es } from "date-fns/locale";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { type DateRange } from "react-day-picker";
@@ -155,7 +155,7 @@ export default function DashboardPage() {
     const finalizadas = mantenimientos.filter(t => t.status === 'Realizado').length;
     const enProceso = mantenimientos.filter(t => t.status === 'En Progreso').length;
     const pendientes = mantenimientos.filter(t => t.status === 'Pendiente').length;
-    const atrasadas = mantenimientos.filter(t => t.status === 'Pendiente' && new Date(t.startDate) < today).length;
+    const atrasadas = mantenimientos.filter(t => t.status === 'Pendiente' && new Date(t.date) < today).length;
     const totalTareas = mantenimientos.length;
 
     const prestamosActivos = prestamos.filter(p => p.status === 'Entregado').length;
@@ -168,7 +168,7 @@ export default function DashboardPage() {
         otsPendientes: pendientes,
         tareasAtrasadas: atrasadas,
         
-        tareasPlanificadas: totalTareas, // Asumiendo que todas son planificadas por ahora
+        tareasPlanificadas: totalTareas,
         tareasNoPlanificadas: 0,
         
         cumplimiento: totalPrestamos > 0 ? (prestamosDevueltos / totalPrestamos) * 100 : 0,
@@ -205,6 +205,13 @@ export default function DashboardPage() {
   
   return (
     <div className="w-full space-y-6">
+        <style jsx global>{`
+            :root {
+                --color-creadas: hsl(var(--chart-1));
+                --color-finalizadas: hsl(var(--chart-2));
+                --color-pendientes: hsl(var(--chart-3));
+            }
+        `}</style>
         <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
             <h1 className="text-2xl font-bold">Dashboard</h1>
             <div className="flex items-center gap-2">
