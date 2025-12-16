@@ -509,7 +509,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 </Card>
             )}
 
-            <div className="flex-grow grid grid-cols-1 lg:grid-cols-3 gap-6 h-[calc(100%-120px)]">
+            <div className="flex-grow grid grid-cols-1 lg:grid-cols-3 gap-6 overflow-hidden">
                 {/* Main Content Area */}
                 <div className={cn("flex flex-col transition-all duration-300", selectedItem ? "lg:col-span-2" : "lg:col-span-3")}>
                     <Card className="flex-grow flex flex-col">
@@ -526,12 +526,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         </CardHeader>
                         <CardContent className="p-0 flex-grow relative">
                             <ScrollArea className="absolute inset-0">
-                                <Table>
+                                <Table className="text-xs">
                                     <TableHeader className="sticky top-0 bg-background z-10">
                                         {table.getHeaderGroups().map(headerGroup => (
                                             <TableRow key={headerGroup.id}>
                                                 {headerGroup.headers.map(header => (
-                                                    <TableHead key={header.id}>
+                                                    <TableHead key={header.id} className="text-xs px-2 py-2 h-10">
                                                         {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
                                                     </TableHead>
                                                 ))}
@@ -547,9 +547,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                             ))
                                         ) : table.getRowModel().rows.length > 0 ? (
                                             table.getRowModel().rows.map(row => (
-                                                <TableRow key={row.id} data-state={row.getIsSelected() && "selected"} onClick={() => handleOpenModal(row.original, 'view')} className="cursor-pointer">
+                                                <TableRow key={row.id} data-state={row.getIsSelected() && "selected"} onClick={() => handleOpenModal(row.original, 'view')} className="cursor-pointer h-12">
                                                     {row.getVisibleCells().map(cell => (
-                                                        <TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
+                                                        <TableCell key={cell.id} className="px-2 py-1">{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
                                                     ))}
                                                 </TableRow>
                                             ))
@@ -565,7 +565,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         <CardFooter className="flex items-center justify-between border-t p-2">
                             <div className="text-xs text-muted-foreground">{table.getFilteredSelectedRowModel().rows.length} de {table.getFilteredRowModel().rows.length} fila(s) seleccionadas.</div>
                             <div className="flex items-center space-x-2">
-                                <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px]"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent></Select>
+                                <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px] text-xs"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent></Select>
                                 <p className="text-xs">Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()}</p>
                                 <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>Anterior</Button>
                                 <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>Siguiente</Button>
@@ -574,7 +574,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     </Card>
                 </div>
                  {/* Sidebar for details */}
-                <aside className={cn("flex-col gap-4 transition-all duration-300 ease-in-out h-full", selectedItem ? "flex" : "hidden")}>
+                <aside className={cn("flex flex-col gap-4 transition-all duration-300 ease-in-out h-full", selectedItem ? "lg:col-span-1" : "hidden")}>
                     {selectedItem && (
                          <Card className="h-full flex flex-col">
                              <CardHeader className="flex flex-row items-start justify-between">
@@ -583,14 +583,16 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                      <X className="h-4 w-4" />
                                  </Button>
                              </CardHeader>
-                            <CardContent className="flex-grow overflow-y-auto">
+                            <ScrollArea className="flex-grow">
+                               <CardContent>
                                 <ViewModeDisplay 
                                     item={selectedItem} 
                                     onModeChange={(mode) => {
                                         router.push(`/inventario/${selectedItem.id}/edit`);
                                     }} 
                                 />
-                            </CardContent>
+                               </CardContent>
+                            </ScrollArea>
                         </Card>
                     )}
                 </aside>
@@ -656,3 +658,4 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         </div>
     );
 }
+
