@@ -509,14 +509,14 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 </Card>
             )}
 
-            <div className="flex-grow grid grid-cols-1 lg:grid-cols-3 gap-6 overflow-hidden">
+            <div className="flex-grow grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className={cn("flex flex-col transition-all duration-300", selectedItem ? "lg:col-span-2" : "lg:col-span-3")}>
                     <Card className="flex-grow flex flex-col">
                         <CardHeader className="p-4 border-b">
                              <div className="flex flex-col md:flex-row gap-2 justify-between">
                                 <div className="flex gap-2">
-                                  <div className="relative flex-grow md:max-w-xs"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar..." value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} className="pl-8" /></div>
-                                  <Button size="icon" variant="outline" onClick={() => setIsScannerOpen(true)}><Barcode className="h-5 w-5" /></Button>
+                                  <div className="relative flex-grow md:max-w-xs"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar..." value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} className="pl-8 text-xs h-9" /></div>
+                                  <Button size="icon" variant="outline" onClick={() => setIsScannerOpen(true)} className="h-9 w-9"><Barcode className="h-4 w-4" /></Button>
                                 </div>
                                 <div className="grid grid-cols-2 sm:flex gap-2">
                                     <DataTableViewOptions table={table} />
@@ -572,7 +572,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         </CardFooter>
                     </Card>
                 </div>
-                <aside className={cn("flex flex-col gap-4 transition-all duration-300 h-full", selectedItem ? "lg:col-span-1" : "hidden")}>
+                <aside className={cn("flex flex-col gap-4 transition-all duration-300", selectedItem ? "lg:col-span-1" : "hidden")}>
                     {selectedItem && (
                         <Card className="h-full flex flex-col">
                              <CardHeader className="flex flex-row items-start justify-between">
@@ -581,8 +581,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                      <X className="h-4 w-4" />
                                  </Button>
                              </CardHeader>
-                            <ScrollArea className="flex-grow">
-                               <CardContent>
+                             <CardContent className="flex-grow overflow-y-auto">
                                 <ViewModeDisplay 
                                     item={selectedItem} 
                                     onModeChange={(mode) => {
@@ -590,7 +589,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                     }} 
                                 />
                                </CardContent>
-                            </ScrollArea>
                         </Card>
                     )}
                 </aside>
