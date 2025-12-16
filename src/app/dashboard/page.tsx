@@ -35,8 +35,9 @@ import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { type DateRange } from "react-day-picker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PendingApprovalPage } from "@/components/pending-approval-page";
+import { regions } from "@/lib/regional-data";
 
-const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042"];
+const COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
 const RADIAN = Math.PI / 180;
 
 const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent }: any) => {
@@ -51,7 +52,6 @@ const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, per
     </text>
   );
 };
-
 
 const StatCard = ({ title, value, icon: Icon, href }: { title: string; value: string | number; icon: React.ElementType; href?: string; }) => {
     const cardContent = (
@@ -125,6 +125,14 @@ export default function DashboardPage() {
   const [actas, setActas] = useState<ActaData[]>([]);
   const [prestamos, setPrestamos] = useState<PrestamoEquipoData[]>([]);
   const [mantenimientos, setMantenimientos] = useState<MantenimientoProgramadoData[]>([]);
+
+  const regionalOptions = useMemo(() => {
+    return regions.flatMap(region => 
+      region.subRegions 
+        ? region.subRegions.map(sub => ({ label: sub.name, value: sub.name }))
+        : (region.slug !== 'general' ? [{ label: region.name, value: region.name }] : [])
+    ).sort((a,b) => a.label.localeCompare(b.label));
+  }, []);
 
   useEffect(() => {
     async function fetchData() {
@@ -201,7 +209,17 @@ export default function DashboardPage() {
             <h1 className="text-2xl font-bold">Dashboard</h1>
             <div className="flex items-center gap-2">
                 <DateRangePicker date={dateRange} setDate={setDateRange} />
-                <Select defaultValue="todos"><SelectTrigger className="w-[180px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Todas las Regionales</SelectItem></SelectContent></Select>
+                 <Select defaultValue="todos">
+                    <SelectTrigger className="w-[180px]">
+                        <SelectValue placeholder="Todas las Regionales" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="todos">Todas las Regionales</SelectItem>
+                        {regionalOptions.map(region => (
+                            <SelectItem key={region.value} value={region.value}>{region.label}</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
             </div>
         </header>
 
