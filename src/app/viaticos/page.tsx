@@ -1,0 +1,51 @@
+"use client";
+
+import { useEffect, useState } from 'react';
+import { getViaticos, exportCsv } from '@/lib/actions';
+import type { ViaticosData } from '@/lib/schema';
+import { WidgetsBoard } from '@/components/viaticos/WidgetsBoard';
+import { DashboardTable } from '@/components/viaticos/DashboardTable';
+import { ReportBuilder } from '@/components/viaticos/ReportBuilder';
+import { useToast } from '@/hooks/use-toast';
+import { PageHeader } from '@/components/page-header';
+
+export default function ViaticosPage(){
+  const [rows, setRows] = useState<(ViaticosData & { id: string })[]>([]);
+  const [filters, setFilters] = useState({estado:'', regional:'', q:''});
+  const [openReport, setOpenReport] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const { toast } = useToast();
+
+  useEffect(()=>{ 
+    (async ()=> {
+      setLoading(true);
+      const data = await getViaticos();
+      setRows(data);
+      setLoading(false);
+    })(); 
+  }, []);
+
+  const handleExport = async ()=>{
+    toast({ title: "Exportando...", description: "Generando archivo CSV." });
+    const csv = await exportCsv(filters);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'reporte_viaticos.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="space-y-6">
+        <PageHeader 
+            title="Dashboard de Viáticos"
+            description="Analiza y gestiona todas las solicitudes de viáticos desde un solo lugar."
+        />
+        <WidgetsBoard rows={rows} />
+        <DashboardTable rows={rows} onFilterChange={setFilters} onExportCsv={handleExport} onOpenReport={()=>setOpenReport(true)} />
+        {openReport && <ReportBuilder rows={rows} onClose={()=>setOpenReport(false)} />}
+    </div>
+  );
+}

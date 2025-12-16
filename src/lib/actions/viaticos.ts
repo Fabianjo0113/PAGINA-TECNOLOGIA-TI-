@@ -372,21 +372,36 @@ const calculateTotal = (items: ViaticosData['items']) => {
 
 export async function exportCsv(filters: { estado?: string, regional?: string, q?: string } = {}) {
     const { estado, regional, q } = filters;
-    const allViaticos = await getViaticos(); // Fetch all data
-  
-    const filteredData = allViaticos.filter(v => {
-      const estadoMatch = !estado || estado === 'Todos' || v.status === estado;
-      const regionalMatch = !regional || regional === 'Todos' || v.regional === regional;
-      const queryMatch = !q || 
-          (v.consecutivo || '').toLowerCase().includes(q) ||
-          (v.nombreTrabajador || '').toLowerCase().includes(q);
-      return estadoMatch && regionalMatch && queryMatch;
-    });
+    
+    // Construct a query based on filters
+    let viaticosQuery;
+    const collectionRef = collection(db, 'viaticos');
+    const conditions = [];
+
+    if (estado && estado !== 'Todos') conditions.push(where('status', '==', estado));
+    if (regional && regional !== 'Todos') conditions.push(where('regional', '==', regional));
+    
+    if (conditions.length > 0) {
+        viaticosQuery = query(collectionRef, ...conditions, orderBy('fechaCreacion', 'desc'));
+    } else {
+        viaticosQuery = query(collectionRef, orderBy('fechaCreacion', 'desc'));
+    }
+
+    const querySnapshot = await getDocs(viaticosQuery);
+    let allViaticos = querySnapshot.docs.map(doc => doc.data() as ViaticosData);
+
+    // Apply text search filter after fetching
+    if (q) {
+        allViaticos = allViaticos.filter(v => 
+            (v.consecutivo || '').toLowerCase().includes(q) ||
+            (v.nombreTrabajador || '').toLowerCase().includes(q)
+        );
+    }
 
     const head = ['Consecutivo','Fecha','Solicitante','Regional','Total','Estado'];
-    const lines = filteredData.map(x => [
+    const lines = allViaticos.map(x => [
       x.consecutivo, 
-      x.fecha, 
+      x.fecha ? format(new Date(x.fecha as any), 'yyyy-MM-dd') : '', 
       `"${x.nombreTrabajador}"`, 
       x.regional, 
       calculateTotal(x.items), 
