@@ -85,44 +85,45 @@ export function ViewModeDisplay({ item, onModeChange }: ViewModeDisplayProps) {
 
     return (
         <div className="space-y-4">
-            <header className="flex items-start gap-4">
-                 <Avatar className="h-16 w-16 rounded-md border bg-muted">
-                    <AvatarFallback className="rounded-md bg-primary/10 text-primary">
-                        <DeviceIcon className="h-8 w-8" />
-                    </AvatarFallback>
-                </Avatar>
-                <div className="flex-1">
-                    <h2 className="text-2xl font-bold">{item.nombreEquipo}</h2>
-                    <div className="flex items-center gap-2">
-                        <Badge variant="outline">{item.tipo}</Badge>
-                        <Badge variant="secondary">{item.estado}</Badge>
+            <header className="sticky top-0 bg-background/95 backdrop-blur-sm z-10 py-4 -mx-6 px-6 border-b">
+                <div className="flex items-start gap-4">
+                    <Avatar className="h-16 w-16 rounded-md border bg-muted">
+                        <AvatarFallback className="rounded-md bg-primary/10 text-primary">
+                            <DeviceIcon className="h-8 w-8" />
+                        </AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1">
+                        <h2 className="text-2xl font-bold">{item.nombreEquipo}</h2>
+                        <div className="flex items-center gap-2">
+                            <Badge variant="outline">{item.tipo}</Badge>
+                            <Badge variant="secondary">{item.estado}</Badge>
+                        </div>
+                    </div>
+                    <div className="flex gap-2">
+                    <Dialog>
+                        <DialogTrigger asChild>
+                        <Button variant="outline" size="icon">
+                            <QrCode className="h-4 w-4" />
+                        </Button>
+                        </DialogTrigger>
+                        <DialogContent className="sm:max-w-xs">
+                        <DialogHeader>
+                            <DialogTitle className="text-center">Código QR del Equipo</DialogTitle>
+                        </DialogHeader>
+                        <div className="flex items-center justify-center p-4">
+                            <QRCode value={qrValue} size={256} level="H" />
+                        </div>
+                        <p className="text-xs text-center text-muted-foreground break-all">{qrValue}</p>
+                        </DialogContent>
+                    </Dialog>
+                    {onModeChange && (
+                        <Button onClick={() => onModeChange('edit')} size="icon">
+                            <Pencil className="h-4 w-4"/>
+                        </Button>
+                    )}
                     </div>
                 </div>
-                <div className="flex gap-2">
-                 <Dialog>
-                    <DialogTrigger asChild>
-                      <Button variant="outline" size="icon">
-                        <QrCode className="h-4 w-4" />
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent className="sm:max-w-xs">
-                      <DialogHeader>
-                        <DialogTitle className="text-center">Código QR del Equipo</DialogTitle>
-                      </DialogHeader>
-                      <div className="flex items-center justify-center p-4">
-                        <QRCode value={qrValue} size={256} level="H" />
-                      </div>
-                      <p className="text-xs text-center text-muted-foreground break-all">{qrValue}</p>
-                    </DialogContent>
-                  </Dialog>
-                 {onModeChange && (
-                    <Button onClick={() => onModeChange('edit')} size="icon">
-                        <Pencil className="h-4 w-4"/>
-                    </Button>
-                )}
-                </div>
             </header>
-            <Separator />
 
             <Tabs defaultValue="general">
                 <TabsList className="grid w-full grid-cols-2">
