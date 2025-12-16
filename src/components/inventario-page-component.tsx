@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, ChevronDown, X } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, ChevronDown, X, Eye } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -510,7 +510,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             )}
 
             <div className="flex-grow grid grid-cols-1 lg:grid-cols-3 gap-6 overflow-hidden">
-                {/* Main Content Area */}
                 <div className={cn("flex flex-col transition-all duration-300", selectedItem ? "lg:col-span-2" : "lg:col-span-3")}>
                     <Card className="flex-grow flex flex-col">
                         <CardHeader className="p-4 border-b">
@@ -573,10 +572,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         </CardFooter>
                     </Card>
                 </div>
-                 {/* Sidebar for details */}
-                <aside className={cn("flex flex-col gap-4 transition-all duration-300 ease-in-out h-full", selectedItem ? "lg:col-span-1" : "hidden")}>
+                <aside className={cn("flex flex-col gap-4 transition-all duration-300 h-full", selectedItem ? "lg:col-span-1" : "hidden")}>
                     {selectedItem && (
-                         <Card className="h-full flex flex-col">
+                        <Card className="h-full flex flex-col">
                              <CardHeader className="flex flex-row items-start justify-between">
                                  <CardTitle>Detalles</CardTitle>
                                  <Button variant="ghost" size="icon" onClick={() => setSelectedItem(null)}>
@@ -659,3 +657,4 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     );
 }
 
+    
