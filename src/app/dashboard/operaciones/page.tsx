@@ -1,10 +1,11 @@
+
 "use client";
 
 import { useEffect, useState, useMemo } from 'react';
 import { getActas, getPrestamosEquipos } from '@/lib/actions';
 import type { ActaData, PrestamoEquipoData } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell } from 'recharts';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell, Legend } from 'recharts';
 import { format, subDays, startOfMonth, endOfMonth, eachDayOfInterval } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { PageHeader } from '@/components/page-header';
