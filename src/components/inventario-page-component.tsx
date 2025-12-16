@@ -497,9 +497,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                             <div className="relative flex-grow md:max-w-xs"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar..." value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} className="pl-8 text-xs h-9" /></div>
                             <Button size="icon" variant="outline" onClick={() => setIsScannerOpen(true)} className="h-9 w-9"><Barcode className="h-4 w-4" /></Button>
                         </div>
-                        <div className="grid grid-cols-2 sm:flex gap-2">
-                            <DataTableViewOptions table={table} />
-                        </div>
                     </div>
                 </CardHeader>
                 <CardContent className="p-0 flex-grow relative">
@@ -514,6 +511,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                                 {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
                                             </TableHead>
                                         ))}
+                                        <TableHead className="text-right px-2 py-2 h-10"><DataTableViewOptions table={table} /></TableHead>
                                     </TableRow>
                                 ))}
                             </TableHeader>
@@ -521,7 +519,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                 {tableLoading ? (
                                     Array.from({ length: 10 }).map((_, i) => (
                                         <TableRow key={i}>
-                                            <TableCell colSpan={columns.length}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell>
+                                            <TableCell colSpan={columns.length + 1}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell>
                                         </TableRow>
                                     ))
                                 ) : table.getRowModel().rows.length > 0 ? (
@@ -530,11 +528,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                             {row.getVisibleCells().map(cell => (
                                                 <TableCell key={cell.id} className="px-2 py-1">{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
                                             ))}
+                                            <TableCell className="px-2 py-1"></TableCell>
                                         </TableRow>
                                     ))
                                 ) : (
                                     <TableRow>
-                                        <TableCell colSpan={columns.length} className="h-24 text-center">No se encontraron equipos.</TableCell>
+                                        <TableCell colSpan={columns.length + 1} className="h-24 text-center">No se encontraron equipos.</TableCell>
                                     </TableRow>
                                 )}
                             </TableBody>
