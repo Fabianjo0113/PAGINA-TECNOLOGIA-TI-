@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Settings, Users, LayoutDashboard, Briefcase, ChevronDown, BarChart, Database, Server } from "lucide-react";
+import { Settings, Users, LayoutDashboard, Briefcase, ChevronDown, BarChart, Database, Server, Shield, Map } from "lucide-react";
 import Image from "next/image";
 import Link from 'next/link';
 
@@ -31,11 +31,13 @@ export function AdminCard() {
                 </div>
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
-                <Link href="/admin/users" className="block p-2 rounded-md hover:bg-muted">Gestión de Usuarios y Roles</Link>
+                <Link href="/admin/users" className="block p-2 rounded-md hover:bg-muted">Gestión de Usuarios</Link>
+                <Link href="/admin/roles" className="block p-2 rounded-md hover:bg-muted">Permisos y Roles</Link>
                 <Link href="/admin/planta-personal" className="block p-2 rounded-md hover:bg-muted">Planta de Personal</Link>
+                <Link href="/admin/sedes" className="block p-2 rounded-md hover:bg-muted">Sedes</Link>
                 <Link href="/admin/database-info" className="block p-2 rounded-md hover:bg-muted">Información de la Base de Datos</Link>
-                <Link href="/admin/database-test" className="block p-2 rounded-md hover:bg-muted">Prueba de Conexión a BD</Link>
             </CardContent>
         </Card>
     );
 }
+
