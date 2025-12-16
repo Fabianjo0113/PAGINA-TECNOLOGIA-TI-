@@ -55,6 +55,7 @@ import {
 import { DataTableColumnHeader } from './data-table-column-header';
 import { DataTableViewOptions } from './data-table-view-options';
 import { ScrollArea, ScrollBar } from './ui/scroll-area';
+import { InventarioForm } from './inventario-form';
 
 const BarcodeScanner = dynamic(
     () => import('@/components/barcode-scanner').then(mod => mod.BarcodeScanner),
@@ -526,6 +527,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                             {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
                                         </TableHead>
                                     ))}
+                                    <TableHead className="text-right w-20 px-2 py-2 h-10"><DataTableViewOptions table={table} /></TableHead>
                                 </TableRow>
                             ))}
                         </TableHeader>
@@ -565,7 +567,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           </Card>
 
           <Dialog open={!!selectedItem} onOpenChange={(isOpen) => { if (!isOpen) setSelectedItem(null) }}>
-            <DialogContent className="max-w-4xl h-[90vh] p-0 flex flex-col bg-transparent border-none shadow-none">
+            <DialogContent className="max-w-4xl h-[90vh] p-0 flex flex-col bg-card/80 backdrop-blur-xl border rounded-lg">
               {selectedItem && <ViewModeDisplay item={selectedItem} onSuccess={handleFormSuccess} />}
             </DialogContent>
           </Dialog>
