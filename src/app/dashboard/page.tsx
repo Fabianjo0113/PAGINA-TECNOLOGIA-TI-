@@ -4,9 +4,14 @@
 import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useMemo } from "react";
-import { Loader2, Calendar as CalendarIcon, ArrowUp, ArrowDown, ExternalLink, Package, Handshake, Plane, Wrench, BarChart, Check, AlertCircle } from "lucide-react";
-import { PendingApprovalPage } from "@/components/pending-approval-page";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Loader2, Calendar as CalendarIcon, ArrowUp, ArrowDown, ExternalLink, Package, Handshake, Plane, Wrench, BarChart, Check, AlertCircle, TrendingUp, TrendingDown, Clock, XCircle, ListTodo, WrenchIcon, Zap, CheckCircle, PieChart as PieChartIcon } from "lucide-react";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
   ResponsiveContainer,
@@ -23,39 +28,68 @@ import { cn } from "@/lib/utils";
 import Link from 'next/link';
 import { getPrestamosEquipos, getPendingViaticos, getPendingOrdersCount, getMantenimientosProgramados, getActas } from '@/lib/actions';
 import { Skeleton } from "@/components/ui/skeleton";
-import type { PrestamoEquipoData, ActaData } from "@/lib/schema";
-import { subDays, format } from "date-fns";
+import type { PrestamoEquipoData, ActaData, MantenimientoProgramadoData } from "@/lib/schema";
+import { subDays, format, startOfToday } from "date-fns";
 import { es } from "date-fns/locale";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
+import { type DateRange } from "react-day-picker";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { PendingApprovalPage } from "@/components/pending-approval-page";
 
-const COLORS = ['hsl(var(--primary))', 'hsl(var(--chart-3))', 'hsl(var(--chart-2))', 'hsl(var(--destructive))'];
+const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042"];
+const RADIAN = Math.PI / 180;
 
-const KpiCard = ({ title, value, change, changeType, icon: Icon, href }: { title: string; value: string; change?: string, changeType?: 'increase' | 'decrease' | 'neutral', icon: React.ElementType, href: string }) => {
-    const ChangeIcon = changeType === 'increase' ? ArrowUp : ArrowDown;
-    const colorClass = changeType === 'increase' ? 'text-green-500' : changeType === 'decrease' ? 'text-red-500' : 'text-muted-foreground';
+const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent }: any) => {
+  if (percent < 0.1) return null;
+  const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
+  const x = cx + radius * Math.cos(-midAngle * RADIAN);
+  const y = cy + radius * Math.sin(-midAngle * RADIAN);
 
-    return (
-        <Card className="hover:border-primary/50 transition-all">
-            <Link href={href}>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">{title}</CardTitle>
-                    <Icon className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                    <div className="text-4xl font-bold">{value}</div>
-                    {change && (
-                        <p className="text-xs text-muted-foreground flex items-center">
-                            <span className={cn("flex items-center", colorClass)}>
-                                {changeType !== 'neutral' && <ChangeIcon className="h-4 w-4 mr-1" />}
-                                {change}
-                            </span>
-                            <span className="ml-1">en el último mes</span>
-                        </p>
-                    )}
-                </CardContent>
-            </Link>
-        </Card>
-    );
+  return (
+    <text x={x} y={y} fill="white" textAnchor={x > cx ? 'start' : 'end'} dominantBaseline="central" className="text-xs font-bold">
+      {`${(percent * 100).toFixed(0)}%`}
+    </text>
+  );
 };
+
+
+const StatCard = ({ title, value, icon: Icon, href }: { title: string; value: string | number; icon: React.ElementType; href?: string; }) => {
+    const cardContent = (
+      <Card className="hover:border-primary/50 transition-all shadow-sm h-full">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardTitle className="text-sm font-medium">{title}</CardTitle>
+          <Icon className="h-4 w-4 text-muted-foreground" />
+        </CardHeader>
+        <CardContent>
+          <div className="text-4xl font-bold">{value}</div>
+        </CardContent>
+      </Card>
+    );
+    
+    return href ? <Link href={href}>{cardContent}</Link> : cardContent;
+};
+
+const ChartCard = ({ title, children, isLoading }: { title: string, children: React.ReactNode, isLoading: boolean }) => (
+    <Card className="col-span-1 md:col-span-2 lg:col-span-1">
+        <CardHeader>
+            <CardTitle className="text-base font-semibold">{title}</CardTitle>
+        </CardHeader>
+        <CardContent className="h-[200px]">
+            {isLoading ? <Skeleton className="w-full h-full" /> : children}
+        </CardContent>
+    </Card>
+);
+
+const PlaceholderCard = ({ title }: { title: string }) => (
+    <Card className="col-span-1 md:col-span-2 lg:col-span-1">
+        <CardHeader><CardTitle className="text-base font-semibold">{title}</CardTitle></CardHeader>
+        <CardContent className="h-[200px] flex flex-col items-center justify-center text-center text-muted-foreground">
+            <BarChart className="h-10 w-10 opacity-50 mb-2" />
+            <p className="text-sm">Sin datos para mostrar</p>
+        </CardContent>
+    </Card>
+);
+
 
 function DashboardLoadingSkeleton() {
     return (
@@ -64,13 +98,20 @@ function DashboardLoadingSkeleton() {
                 <Skeleton className="h-8 w-48" />
                 <Skeleton className="h-10 w-64" />
             </header>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-28" />)}
+             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-24" />)}
             </div>
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                  <Skeleton className="h-72 lg:col-span-1" />
                  <Skeleton className="h-72 lg:col-span-1" />
                  <Skeleton className="h-72 lg:col-span-1" />
+            </div>
+             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-24" />)}
+            </div>
+             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                 <Skeleton className="h-72 lg:col-span-1" />
+                 <Skeleton className="h-72 lg:col-span-2" />
             </div>
         </div>
     );
@@ -79,69 +120,77 @@ function DashboardLoadingSkeleton() {
 export default function DashboardPage() {
   const { userProfile, loading: authLoading } = useAuth();
   const [dataLoading, setDataLoading] = useState(true);
+  const [dateRange, setDateRange] = useState<DateRange | undefined>({ from: subDays(new Date(), 30), to: new Date() });
   
-  const [prestamos, setPrestamos] = useState<PrestamoEquipoData[]>([]);
-  const [pendingViaticos, setPendingViaticos] = useState(0);
-  const [pendingOrders, setPendingOrders] = useState(0);
-  const [scheduledMaintenances, setScheduledMaintenances] = useState(0);
   const [actas, setActas] = useState<ActaData[]>([]);
-  
+  const [prestamos, setPrestamos] = useState<PrestamoEquipoData[]>([]);
+  const [mantenimientos, setMantenimientos] = useState<MantenimientoProgramadoData[]>([]);
+
   useEffect(() => {
     async function fetchData() {
       setDataLoading(true);
-      const [prestamosData, viaticosCount, ordersCount, maintenancesData, actasData] = await Promise.all([
+      const [actasData, prestamosData, mantenimientosData] = await Promise.all([
+        getActas(),
         getPrestamosEquipos(),
-        getPendingViaticos(),
-        getPendingOrdersCount(),
         getMantenimientosProgramados(),
-        getActas()
       ]);
-      setPrestamos(prestamosData);
-      setPendingViaticos(viaticosCount.length);
-      setPendingOrders(ordersCount);
-      setScheduledMaintenances(maintenancesData.filter(m => m.status === 'Pendiente').length);
       setActas(actasData);
+      setPrestamos(prestamosData);
+      setMantenimientos(mantenimientosData);
       setDataLoading(false);
     }
     fetchData();
   }, []);
-  
-  const prestamosActivos = useMemo(() => prestamos.filter(p => p.status === 'Entregado').length, [prestamos]);
 
-  const kpiData = [
-    { title: "Préstamos Activos", value: String(prestamosActivos), icon: Handshake, href: "/prestamos/entregas" },
-    { title: "Viáticos Pendientes", value: String(pendingViaticos), icon: Plane, href: "/financiera/viaticos/gestion" },
-    { title: "Pedidos por Procesar", value: String(pendingOrders), icon: Package, href: "/admin/elab/orders" },
-    { title: "Mantenimientos Programados", value: String(scheduledMaintenances), icon: Wrench, href: "/inventario" },
+  const stats = useMemo(() => {
+    const today = startOfToday();
+    const finalizadas = mantenimientos.filter(t => t.status === 'Realizado').length;
+    const enProceso = mantenimientos.filter(t => t.status === 'En Progreso').length;
+    const pendientes = mantenimientos.filter(t => t.status === 'Pendiente').length;
+    const atrasadas = mantenimientos.filter(t => t.status === 'Pendiente' && new Date(t.startDate) < today).length;
+    const totalTareas = mantenimientos.length;
+
+    const prestamosActivos = prestamos.filter(p => p.status === 'Entregado').length;
+    const prestamosDevueltos = prestamos.filter(p => p.status === 'Devuelto').length;
+    const totalPrestamos = prestamosActivos + prestamosDevueltos;
+
+    return {
+        otsEnProceso: enProceso,
+        otsFinalizadas: finalizadas,
+        otsPendientes: pendientes,
+        tareasAtrasadas: atrasadas,
+        
+        tareasPlanificadas: totalTareas, // Asumiendo que todas son planificadas por ahora
+        tareasNoPlanificadas: 0,
+        
+        cumplimiento: totalPrestamos > 0 ? (prestamosDevueltos / totalPrestamos) * 100 : 0,
+        
+        actasCreadas: actas.length,
+        actasFinalizadas: actas.filter(a => a.status === 'Finalizado').length,
+        actasPendientes: actas.filter(a => a.status === 'Borrador').length,
+
+        fallas: 0,
+        equiposDetenidos: 0,
+        paradasPlanificadas: 0,
+        paradasNoPlanificadas: 0,
+    };
+  }, [actas, prestamos, mantenimientos]);
+
+  const ordenesDeTrabajoData = [
+      { name: 'OTs Creadas', value: stats.actasCreadas, fill: 'var(--color-creadas)'},
+      { name: 'OTs Finalizadas', value: stats.actasFinalizadas, fill: 'var(--color-finalizadas)' },
+      { name: 'OTs Pendientes', value: stats.actasPendientes, fill: 'var(--color-pendientes)' },
   ];
 
-  const workOrdersData = useMemo(() => {
-    const thirtyDaysAgo = subDays(new Date(), 30);
-    const recentActas = actas.filter(acta => acta.fechaCreacion && new Date(acta.fechaCreacion) > thirtyDaysAgo);
-    
-    const byDay = recentActas.reduce((acc, acta) => {
-        if(acta.fechaCreacion){
-            const day = format(new Date(acta.fechaCreacion), 'dd MMM', { locale: es });
-            acc[day] = (acc[day] || 0) + 1;
-        }
-        return acc;
-    }, {} as Record<string, number>);
-
-    return Object.entries(byDay)
-        .map(([name, value]) => ({ name, 'Órdenes': value }))
-        .sort((a,b) => new Date(a.name).getTime() - new Date(b.name).getTime());
-  }, [actas]);
-  
-  const complianceData = [
-    { name: 'Cumplidas', value: 85, fill: 'hsl(var(--primary))' },
-    { name: 'Pendientes', value: 15, fill: 'hsl(var(--muted))' }
+  const cumplimientoData = [
+      { name: 'Cumplido', value: stats.cumplimiento },
+      { name: 'Pendiente', value: 100 - stats.cumplimiento },
   ];
-
 
   if (authLoading || dataLoading) {
     return <DashboardLoadingSkeleton />;
   }
-
+  
   if (userProfile?.role === 'usuario') {
     return <PendingApprovalPage />;
   }
@@ -150,55 +199,64 @@ export default function DashboardPage() {
     <div className="w-full space-y-6">
         <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
             <h1 className="text-2xl font-bold">Dashboard</h1>
+            <div className="flex items-center gap-2">
+                <DateRangePicker date={dateRange} setDate={setDateRange} />
+                <Select defaultValue="todos"><SelectTrigger className="w-[180px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Todas las Regionales</SelectItem></SelectContent></Select>
+            </div>
         </header>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {kpiData.map(item => <KpiCard key={item.title} {...item} />)}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <StatCard title="OTs en Proceso" value={stats.otsEnProceso} icon={Clock} href="/inventario" />
+            <StatCard title="OTs en Revisión" value={0} icon={ListTodo} />
+            <StatCard title="OTs Finalizadas" value={stats.otsFinalizadas} icon={CheckCircle} href="/inventario" />
+            <StatCard title="Tareas Pendientes con Atraso" value={stats.tareasAtrasadas} icon={AlertCircle} href="/inventario" />
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-base">Solicitudes de Trabajo</CardTitle>
-                    <CardDescription>Resumen de solicitudes abiertas.</CardDescription>
-                </CardHeader>
-                <CardContent className="flex items-center justify-center text-center text-muted-foreground h-48">
-                    <div>
-                        <AlertCircle className="mx-auto h-10 w-10 opacity-50" />
-                        <p className="mt-2 text-sm">Gráfico en desarrollo</p>
-                    </div>
-                </CardContent>
-            </Card>
-            <Card>
-                <CardHeader><CardTitle className="text-base">Órdenes de Trabajo (Actas Últimos 30 días)</CardTitle></CardHeader>
-                <CardContent>
-                    <ResponsiveContainer width="100%" height={200}>
-                         <RechartsBarChart data={workOrdersData}>
-                            <XAxis dataKey="name" stroke="#888888" fontSize={10} tickLine={false} axisLine={false}/>
-                            <YAxis stroke="#888888" fontSize={10} tickLine={false} axisLine={false}/>
-                            <Tooltip wrapperClassName="!text-xs" />
-                            <Bar dataKey="Órdenes" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-                        </RechartsBarChart>
-                    </ResponsiveContainer>
-                </CardContent>
-            </Card>
-            <Card>
-                <CardHeader><CardTitle className="text-base">Porcentaje de Cumplimiento</CardTitle></CardHeader>
-                <CardContent>
-                    <ResponsiveContainer width="100%" height={200}>
-                        <PieChart>
-                             <Pie data={complianceData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={50} outerRadius={70} paddingAngle={2} labelLine={false}>
-                                {complianceData.map((entry, index) => (
-                                    <Cell key={`cell-${index}`} fill={entry.fill} />
-                                ))}
-                            </Pie>
-                            <Tooltip />
-                            <text x="50%" y="50%" textAnchor="middle" dominantBaseline="middle" className="text-2xl font-bold fill-foreground">85%</text>
-                        </PieChart>
-                    </ResponsiveContainer>
-                </CardContent>
-            </Card>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+           <ChartCard title="Tareas Planificadas vs No Planificadas" isLoading={dataLoading}>
+             <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={[{name: 'Planificadas', value: 100}]} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={80} startAngle={90} endAngle={450}><Cell fill="hsl(var(--primary))"/></Pie><Tooltip/></PieChart></ResponsiveContainer>
+           </ChartCard>
+            <ChartCard title="Porcentaje de Cumplimiento" isLoading={dataLoading}>
+                <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                        <text x="50%" y="50%" textAnchor="middle" dominantBaseline="middle" className="text-2xl font-bold fill-foreground">{stats.cumplimiento.toFixed(1)}%</text>
+                        <Pie data={cumplimientoData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={80} startAngle={90} endAngle={450}>
+                            <Cell fill="hsl(var(--primary))" />
+                            <Cell fill="hsl(var(--muted))" />
+                        </Pie>
+                        <Tooltip />
+                    </PieChart>
+                </ResponsiveContainer>
+           </ChartCard>
+            <ChartCard title="Órdenes de Trabajo" isLoading={dataLoading}>
+                <ResponsiveContainer width="100%" height="100%">
+                    <RechartsBarChart data={ordenesDeTrabajoData} layout="vertical" margin={{ left: 10 }}>
+                        <XAxis type="number" hide />
+                        <YAxis type="category" dataKey="name" hide />
+                        <Tooltip cursor={{ fill: 'hsl(var(--muted))' }} />
+                        <Bar dataKey="value" radius={[0, 4, 4, 0]} >
+                           {ordenesDeTrabajoData.map((entry) => <Cell key={entry.name} fill={entry.fill} />)}
+                        </Bar>
+                    </RechartsBarChart>
+                </ResponsiveContainer>
+            </ChartCard>
         </div>
+        
+         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <StatCard title="Fallas Causaron Daños" value={stats.fallas} icon={Zap} />
+            <StatCard title="Equipos Detenidos" value={stats.equiposDetenidos} icon={XCircle} />
+            <StatCard title="Paradas Planificadas" value={stats.paradasPlanificadas} icon={Clock} />
+            <StatCard title="Paradas no planificadas" value={stats.paradasNoPlanificadas} icon={AlertCircle} />
+        </div>
+        
+         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+             <ChartCard title="Prioridades en Tareas" isLoading={dataLoading}>
+                <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={[{name: 'Alta', value: 97.7}]} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={80}><Cell fill="#ef4444" /></Pie><Tooltip/></PieChart></ResponsiveContainer>
+             </ChartCard>
+             <PlaceholderCard title="Solicitudes de Trabajo" />
+             <PlaceholderCard title="Severidad de las Fallas" />
+        </div>
+
     </div>
   );
 }
