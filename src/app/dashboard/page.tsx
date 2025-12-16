@@ -3,7 +3,7 @@
 
 import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useCallback } from "react";
 import { Loader2, Calendar as CalendarIcon, ArrowUp, ArrowDown, ExternalLink, Package, Handshake, Plane, Wrench, BarChart, Check, AlertCircle, TrendingUp, TrendingDown, Clock, XCircle, ListTodo, WrenchIcon, Zap, CheckCircle, PieChart as PieChartIcon } from "lucide-react";
 import {
   Card,
@@ -125,6 +125,9 @@ export default function DashboardPage() {
   const [actas, setActas] = useState<ActaData[]>([]);
   const [prestamos, setPrestamos] = useState<PrestamoEquipoData[]>([]);
   const [mantenimientos, setMantenimientos] = useState<MantenimientoProgramadoData[]>([]);
+  const [pendingViaticos, setPendingViaticos] = useState(0);
+  const [pendingOrders, setPendingOrders] = useState(0);
+
 
   const regionalOptions = useMemo(() => {
     return regions.flatMap(region => 
@@ -134,60 +137,67 @@ export default function DashboardPage() {
     ).sort((a,b) => a.label.localeCompare(b.label));
   }, []);
 
-  useEffect(() => {
-    async function fetchData() {
-      setDataLoading(true);
-      const [actasData, prestamosData, mantenimientosData] = await Promise.all([
-        getActas(),
-        getPrestamosEquipos(),
-        getMantenimientosProgramados(),
-      ]);
-      setActas(actasData);
-      setPrestamos(prestamosData);
-      setMantenimientos(mantenimientosData);
-      setDataLoading(false);
-    }
-    fetchData();
+  const fetchData = useCallback(async () => {
+    setDataLoading(true);
+    const [actasData, prestamosData, mantenimientosData, viaticosCount, ordersCount] = await Promise.all([
+      getActas(),
+      getPrestamosEquipos(),
+      getMantenimientosProgramados(),
+      getPendingViaticos(),
+      getPendingOrdersCount(),
+    ]);
+    setActas(actasData);
+    setPrestamos(prestamosData);
+    setMantenimientos(mantenimientosData);
+    setPendingViaticos(Array.isArray(viaticosCount) ? viaticosCount.length : 0);
+    setPendingOrders(ordersCount);
+    setDataLoading(false);
   }, []);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
   const stats = useMemo(() => {
     const today = startOfToday();
-    const finalizadas = mantenimientos.filter(t => t.status === 'Realizado').length;
+    const finalizadas = actas.filter(a => a.status === 'Finalizado').length;
     const enProceso = mantenimientos.filter(t => t.status === 'En Progreso').length;
-    const pendientes = mantenimientos.filter(t => t.status === 'Pendiente').length;
+    const pendientesBorrador = actas.filter(a => a.status === 'Borrador').length;
     const atrasadas = mantenimientos.filter(t => t.status === 'Pendiente' && new Date(t.date) < today).length;
     const totalTareas = mantenimientos.length;
 
     const prestamosActivos = prestamos.filter(p => p.status === 'Entregado').length;
     const prestamosDevueltos = prestamos.filter(p => p.status === 'Devuelto').length;
-    const totalPrestamos = prestamosActivos + prestamosDevueltos;
+    const totalPrestamosConcluidos = prestamosActivos + prestamosDevueltos;
+    const cumplimiento = totalPrestamosConcluidos > 0 ? (prestamosDevueltos / totalPrestamosConcluidos) * 100 : 0;
 
     return {
         otsEnProceso: enProceso,
         otsFinalizadas: finalizadas,
-        otsPendientes: pendientes,
+        otsPendientes: pendientesBorrador,
         tareasAtrasadas: atrasadas,
         
         tareasPlanificadas: totalTareas,
-        tareasNoPlanificadas: 0,
+        tareasNoPlanificadas: 0, 
         
-        cumplimiento: totalPrestamos > 0 ? (prestamosDevueltos / totalPrestamos) * 100 : 0,
+        cumplimiento,
         
         actasCreadas: actas.length,
-        actasFinalizadas: actas.filter(a => a.status === 'Finalizado').length,
-        actasPendientes: actas.filter(a => a.status === 'Borrador').length,
 
         fallas: 0,
         equiposDetenidos: 0,
         paradasPlanificadas: 0,
         paradasNoPlanificadas: 0,
+        
+        viaticosPendientes: pendingViaticos,
+        pedidosPendientes: pendingOrders,
     };
-  }, [actas, prestamos, mantenimientos]);
+  }, [actas, prestamos, mantenimientos, pendingViaticos, pendingOrders]);
 
   const ordenesDeTrabajoData = [
       { name: 'OTs Creadas', value: stats.actasCreadas, fill: 'var(--color-creadas)'},
-      { name: 'OTs Finalizadas', value: stats.actasFinalizadas, fill: 'var(--color-finalizadas)' },
-      { name: 'OTs Pendientes', value: stats.actasPendientes, fill: 'var(--color-pendientes)' },
+      { name: 'OTs Finalizadas', value: stats.otsFinalizadas, fill: 'var(--color-finalizadas)' },
+      { name: 'OTs Pendientes', value: stats.otsPendientes, fill: 'var(--color-pendientes)' },
   ];
 
   const cumplimientoData = [
@@ -231,17 +241,17 @@ export default function DashboardPage() {
         </header>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <StatCard title="OTs en Proceso" value={stats.otsEnProceso} icon={Clock} href="/inventario" />
-            <StatCard title="OTs en Revisión" value={0} icon={ListTodo} />
-            <StatCard title="OTs Finalizadas" value={stats.otsFinalizadas} icon={CheckCircle} href="/inventario" />
-            <StatCard title="Tareas Pendientes con Atraso" value={stats.tareasAtrasadas} icon={AlertCircle} href="/inventario" />
+            <StatCard title="Viáticos Pendientes" value={stats.viaticosPendientes} icon={Clock} href="/financiera/viaticos/gestion" />
+            <StatCard title="Pedidos e-lab" value={stats.pedidosPendientes} icon={ListTodo} href="/admin/elab/orders" />
+            <StatCard title="OTs Finalizadas" value={stats.otsFinalizadas} icon={CheckCircle} href="/actas/historial" />
+            <StatCard title="Tareas Atrasadas" value={stats.tareasAtrasadas} icon={AlertCircle} href="/inventario" />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
            <ChartCard title="Tareas Planificadas vs No Planificadas" isLoading={dataLoading}>
-             <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={[{name: 'Planificadas', value: 100}]} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={80} startAngle={90} endAngle={450}><Cell fill="hsl(var(--primary))"/></Pie><Tooltip/></PieChart></ResponsiveContainer>
+             <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={[{name: 'Planificadas', value: stats.tareasPlanificadas}, {name: 'No Planificadas', value: stats.tareasNoPlanificadas}]} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={80} startAngle={90} endAngle={450} label={renderCustomizedLabel}><Cell fill="hsl(var(--primary))"/><Cell fill="hsl(var(--muted))"/></Pie><Tooltip/></PieChart></ResponsiveContainer>
            </ChartCard>
-            <ChartCard title="Porcentaje de Cumplimiento" isLoading={dataLoading}>
+            <ChartCard title="Porcentaje de Cumplimiento (Préstamos)" isLoading={dataLoading}>
                 <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                         <text x="50%" y="50%" textAnchor="middle" dominantBaseline="middle" className="text-2xl font-bold fill-foreground">{stats.cumplimiento.toFixed(1)}%</text>
@@ -253,7 +263,7 @@ export default function DashboardPage() {
                     </PieChart>
                 </ResponsiveContainer>
            </ChartCard>
-            <ChartCard title="Órdenes de Trabajo" isLoading={dataLoading}>
+            <ChartCard title="Órdenes de Trabajo (Actas)" isLoading={dataLoading}>
                 <ResponsiveContainer width="100%" height="100%">
                     <RechartsBarChart data={ordenesDeTrabajoData} layout="vertical" margin={{ left: 10 }}>
                         <XAxis type="number" hide />
@@ -276,7 +286,7 @@ export default function DashboardPage() {
         
          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
              <ChartCard title="Prioridades en Tareas" isLoading={dataLoading}>
-                <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={[{name: 'Alta', value: 97.7}]} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={80}><Cell fill="#ef4444" /></Pie><Tooltip/></PieChart></ResponsiveContainer>
+                <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={[{name: 'Alta', value: 97.7}]} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={80} label={renderCustomizedLabel}><Cell fill="#ef4444" /></Pie><Tooltip/></PieChart></ResponsiveContainer>
              </ChartCard>
              <PlaceholderCard title="Solicitudes de Trabajo" />
              <PlaceholderCard title="Severidad de las Fallas" />
