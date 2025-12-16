@@ -199,7 +199,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   };
   
   const columns: ColumnDef<InventarioEquipoData & { id: string }>[] = useMemo(() => [
-    { id: 'select', header: ({ table }) => <Checkbox checked={table.getIsAllPageRowsSelected()} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} aria-label="Select all" />, cell: ({ row }) => <Checkbox checked={row.getIsSelected()} onCheckedChange={(value) => row.toggleSelected(!!value)} aria-label="Select row" />, enableSorting: false, enableHiding: false },
+    { id: 'select', header: ({ table }) => <Checkbox checked={table.getIsAllPageRowsSelected()} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} aria-label="Select all" />, cell: ({ row }) => <Checkbox checked={row.getIsSelected()} onCheckedChange={(value) => row.toggleSelected(!!value)} aria-label="Select row" onClick={(e) => e.stopPropagation()} />, enableSorting: false, enableHiding: false },
     { accessorKey: 'usuarioAsignado', header: ({ column }) => <DataTableColumnHeader column={column} title="Usuario" /> },
     { accessorKey: 'nombreEquipo', header: ({ column }) => <DataTableColumnHeader column={column} title="Nombre Equipo" />, cell: ({ row }) => <span className="font-semibold">{row.original.nombreEquipo}</span> },
     { accessorKey: 'cedula', header: ({ column }) => <DataTableColumnHeader column={column} title="Cédula" /> },
@@ -495,7 +495,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 </Card>
             )}
 
-           <div className="flex-grow grid grid-cols-1 lg:grid-cols-3 gap-6 overflow-hidden">
+            <div className="flex-grow grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <Card className={cn("lg:col-span-2 flex flex-col", selectedItem && "lg:col-span-2")}>
                     <CardHeader className="p-4 border-b">
                         <div className="flex flex-col md:flex-row gap-2 justify-between">
@@ -509,7 +509,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         </div>
                     </CardHeader>
                     <CardContent className="p-0 flex-grow relative">
-                        <ScrollArea className="absolute inset-0">
+                       <ScrollArea className="absolute inset-0">
                             <Table className="text-xs">
                                 <TableHeader className="sticky top-0 bg-background z-10">
                                     {table.getHeaderGroups().map(headerGroup => (
@@ -556,24 +556,22 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         </div>
                     </CardFooter>
                 </Card>
-                {selectedItem && (
+                 {selectedItem && (
                     <aside className="lg:col-span-1 flex flex-col h-full">
                          <Card className="flex-grow flex flex-col">
                             <CardHeader className="flex flex-row items-center justify-between p-4">
-                                <CardTitle className="text-lg">Detalles</CardTitle>
+                                <CardTitle className="text-base">Detalles</CardTitle>
                                 <Button variant="ghost" size="icon" onClick={() => setSelectedItem(null)}>
                                     <X className="h-4 w-4" />
                                 </Button>
                             </CardHeader>
                             <CardContent className="flex-grow overflow-y-auto">
-                                <ScrollArea className="h-full pr-4">
-                                    <ViewModeDisplay 
-                                        item={selectedItem} 
-                                        onModeChange={(mode) => {
-                                            router.push(`/inventario/${selectedItem.id}/edit`);
-                                        }} 
-                                    />
-                                </ScrollArea>
+                                <ViewModeDisplay 
+                                    item={selectedItem} 
+                                    onModeChange={(mode) => {
+                                        router.push(`/inventario/${selectedItem.id}/edit`);
+                                    }} 
+                                />
                             </CardContent>
                          </Card>
                     </aside>
