@@ -88,7 +88,9 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                 setLoadingAnalysis(false);
             }
         }
-        fetchDetails();
+        if (item) {
+            fetchDetails();
+        }
     }, [item]);
 
     const redactarSolicitudMantenimiento = async () => {
@@ -129,7 +131,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
     const handleSuccess = () => {
         setIsEditing(false); 
         onSuccess(); 
-    }
+    };
     
     const [hasCopiedSubject, setHasCopiedSubject] = useState(false);
     const [hasCopiedBody, setHasCopiedBody] = useState(false);
@@ -145,197 +147,167 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
         }
     };
 
-
-    if (isEditing) {
-        return (
-            <div className="flex flex-col h-full bg-background rounded-lg">
-                <header className="p-4 border-b">
-                    <div className="flex justify-between items-center">
-                        <h2 className="text-xl font-bold">Editando Equipo</h2>
-                        <Button variant="ghost" size="icon" onClick={() => setIsEditing(false)}>
-                            <X className="h-5 w-5" />
-                        </Button>
-                    </div>
-                </header>
-                <ScrollArea className="flex-grow">
-                    <div className="p-4">
-                        <InventarioForm
-                            initialData={item as InventarioEquipoData & { id: string }}
-                            onSuccess={handleSuccess}
-                            onCancel={() => setIsEditing(false)}
-                        />
-                    </div>
-                </ScrollArea>
-            </div>
-        )
-    }
-
     return (
-        <div className="flex flex-col h-full">
-             <header className="p-4 border-b flex justify-between items-center bg-muted/30">
-                <h2 className="text-lg font-semibold truncate pr-2">{item.nombreEquipo || 'Detalles del Equipo'}</h2>
-                <div className="flex items-center gap-2">
-                    <Button variant="default" size="sm" onClick={() => setIsEditing(true)}>
-                        <Pencil className="h-3 w-3 mr-2" />
-                        Editar
-                    </Button>
+        <div className="flex flex-col h-full bg-background rounded-lg p-6 space-y-6">
+            <div className="flex flex-col items-center bg-muted/50 p-6 rounded-xl border-2 border-dashed border-primary/20">
+                <div className="text-5xl mb-2 text-primary">
+                    <DeviceIcon size={48} />
                 </div>
-             </header>
-             <ScrollArea className="flex-grow">
-                <div className="p-4 space-y-4">
-                    <div className="p-4 rounded-xl border space-y-4">
-                        <div className="flex items-center gap-4">
-                            <div className="p-2 bg-muted rounded-md border text-primary">
-                                <DeviceIcon className="h-6 w-6" />
-                            </div>
-                            <div>
-                                <h3 className="font-semibold text-base text-foreground">{item.serial || 'Sin Serial'}</h3>
-                                <p className="text-xs text-muted-foreground">{item.tipo}</p>
-                            </div>
-                            <Badge variant={item.estado === 'Activo' ? 'default' : 'destructive'} className={`ml-auto ${item.estado === 'Activo' ? 'bg-green-100 text-green-700' : ''}`}>{item.estado}</Badge>
-                        </div>
-                         <div className="grid grid-cols-2 gap-4 text-xs">
-                             <div className="flex items-start gap-2 text-muted-foreground"><User className="h-4 w-4 shrink-0 mt-0.5" /><span>{item.usuarioAsignado || 'Sin asignar'}</span></div>
-                             <div className="flex items-start gap-2 text-muted-foreground"><MapPin className="h-4 w-4 shrink-0 mt-0.5" /><span>{item.ubicacion || 'Sin ubicación'}</span></div>
-                         </div>
+                <h2 className="text-xl font-bold text-foreground">{item.nombreEquipo}</h2>
+                <Badge variant={item.estado === 'Activo' ? 'default' : 'destructive'} className={cn("mt-2", item.estado === 'Activo' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700')}>
+                    ● {item.estado}
+                </Badge>
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4">
+                <div className="bg-background p-3 border rounded-lg">
+                    <p className="text-gray-500 text-xs uppercase">Serial</p>
+                    <p className="font-semibold font-mono text-primary">{item.serial}</p>
+                </div>
+                <div className="bg-background p-3 border rounded-lg">
+                    <p className="text-gray-500 text-xs uppercase">Sede</p>
+                    <p className="font-semibold">{item.ubicacion}</p>
+                </div>
+            </div>
+
+            <div className="ai-insight-card p-5">
+                <div className="flex items-center gap-2 mb-2">
+                    <span className="text-lg">✨</span>
+                    <span className="text-xs font-bold text-primary uppercase tracking-tighter">Análisis de Mutualser IA</span>
+                </div>
+                 {loadingAnalysis ? (
+                    <div className="space-y-2">
+                        <div className="h-3 w-full shimmer rounded"></div>
+                        <div className="h-3 w-4/5 shimmer rounded"></div>
                     </div>
-                    
-                    <div className="ai-insight-card p-4">
-                        <div className="flex items-center gap-2 mb-2">
-                            <span className="text-lg">✨</span>
-                            <span className="text-xs font-bold text-primary uppercase tracking-wider">Análisis del Asistente</span>
-                        </div>
-                        {loadingAnalysis ? (
-                            <div className="space-y-2">
-                                <div className="h-3 w-full shimmer rounded"></div>
-                                <div className="h-3 w-4/5 shimmer rounded"></div>
-                            </div>
+                ) : (
+                     <p className="text-sm text-foreground/90 leading-relaxed typing-text" style={{'--animation-duration': `${Math.max(1, aiAnalysis.length / 50)}s`} as React.CSSProperties}>
+                        {aiAnalysis}
+                    </p>
+                )}
+            </div>
+             <Accordion type="single" collapsible className="w-full">
+                 <AccordionItem value="item-2">
+                    <AccordionTrigger>Dispositivos Adicionales</AccordionTrigger>
+                    <AccordionContent className="pt-4 space-y-3">
+                        {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 ? (
+                            item.dispositivosAdicionales.map((device, index) => {
+                                const DeviceIcon = getIconForDeviceType(device.tipo);
+                                return (
+                                    <div key={index} className="p-3 border rounded-md bg-muted/50">
+                                        <div className="flex items-center gap-2 font-semibold mb-2 text-sm">
+                                            <DeviceIcon className="h-4 w-4 text-primary" />
+                                            <span>{device.tipo || 'Dispositivo'}</span>
+                                        </div>
+                                        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-1 text-xs">
+                                            <InfoRow label="Marca" value={device.marca} />
+                                            <InfoRow label="Modelo" value={device.modelo} />
+                                            <InfoRow label="Serial" value={device.serial} />
+                                            <InfoRow label="Placa" value={device.placa} />
+                                        </div>
+                                    </div>
+                                )
+                            })
+                        ) : <p className="text-sm text-muted-foreground p-4 text-center">No hay dispositivos adicionales registrados.</p>}
+                    </AccordionContent>
+                 </AccordionItem>
+                 <AccordionItem value="item-3">
+                    <AccordionTrigger>Especificaciones y Fechas</AccordionTrigger>
+                     <AccordionContent className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm pt-4">
+                        <InfoRow label="Sistema Operativo" value={item.sistemaOperativo} />
+                        <InfoRow label="Procesador" value={item.processorType} icon={Cpu}/>
+                        <InfoRow label="Memoria RAM" value={item.memoria} icon={MemoryStick} />
+                        <InfoRow label="Dirección IP" value={item.ip} />
+                        <InfoRow label="Fecha de Compra" value={formatDate(item.fechaCompra)} icon={Calendar}/>
+                        <InfoRow label="Vencimiento Garantía" value={formatDate(item.fechaGarantia)} icon={ShieldCheck}/>
+                        <InfoRow label="Observaciones" value={item.observaciones} icon={Info} fullWidth />
+                        <InfoRow label="Notas Internas" value={item.notas} fullWidth />
+                    </AccordionContent>
+                 </AccordionItem>
+                 <AccordionItem value="item-4">
+                    <AccordionTrigger>Historial de Mantenimientos</AccordionTrigger>
+                    <AccordionContent className="pt-2">
+                        {loadingHistory ? (
+                            <p>Cargando historial...</p>
+                        ) : maintenanceHistory.length > 0 ? (
+                            <Table>
+                                <TableHeader><TableRow><TableHead>Acta</TableHead><TableHead>Fecha</TableHead><TableHead>Técnico</TableHead><TableHead className="text-right">Acción</TableHead></TableRow></TableHeader>
+                                <TableBody>
+                                    {maintenanceHistory.map(acta => (
+                                        <TableRow key={acta.id}><TableCell>{acta.consecutivo}</TableCell><TableCell>{acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento), 'dd/MM/yyyy', { locale: es }) : 'N/A'}</TableCell><TableCell>{acta.firmaEntregaNombre}</TableCell><TableCell className="text-right"><Button variant="ghost" size="icon" asChild><Link href={`/actas/${acta.id}`}><Eye className="h-4 w-4"/></Link></Button></TableCell></TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
                         ) : (
-                             <p className="text-sm text-foreground/90 leading-relaxed typing-text" style={{'--animation-duration': `${Math.max(1, aiAnalysis.length / 50)}s`} as React.CSSProperties}>
-                                {aiAnalysis}
-                            </p>
+                            <p className="text-sm text-muted-foreground p-4 text-center">No se ha encontrado historial de mantenimiento.</p>
                         )}
-                    </div>
-                    
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <Dialog>
-                            <DialogTrigger asChild>
-                                <Button variant="outline"><QrCode className="mr-2 h-4 w-4"/>Generar Códigos</Button>
-                            </DialogTrigger>
-                            <DialogContent>
-                                <DialogHeader><DialogTitle>Códigos del Equipo</DialogTitle></DialogHeader>
-                                <div className="flex flex-col items-center gap-6 py-4">
-                                    <QRCode value={qrValue} size={128} />
-                                    {item.serial && <Barcode value={item.serial} width={1.5} height={50} fontSize={14} />}
-                                </div>
-                            </DialogContent>
-                        </Dialog>
-
-                         <Dialog open={!!solicitudGenerada} onOpenChange={() => setSolicitudGenerada(null)}>
-                            <DialogTrigger asChild>
-                                <Button onClick={redactarSolicitudMantenimiento} variant="outline" className="border-primary text-primary hover:bg-primary/10 hover:text-primary" disabled={isGeneratingSolicitud}>
-                                    {isGeneratingSolicitud ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Mail className="mr-2 h-4 w-4"/>}
-                                    {isGeneratingSolicitud ? 'Redactando...' : 'Redactar Solicitud'}
-                                </Button>
-                            </DialogTrigger>
-                            <DialogContent className="max-w-2xl">
-                                <DialogHeader>
-                                    <DialogTitle>Borrador de Solicitud de Soporte</DialogTitle>
-                                    <DialogDescription>Copia el contenido o ábrelo en tu cliente de correo.</DialogDescription>
-                                </DialogHeader>
-                                <div className="space-y-4 py-4">
-                                    <div className="space-y-1">
-                                        <Label htmlFor="email-subject">Asunto</Label>
-                                        <div className="flex items-center gap-2">
-                                            <Input id="email-subject" value={solicitudGenerada?.asunto} readOnly/>
-                                            <Button size="sm" variant="ghost" onClick={() => copyToClipboard(solicitudGenerada?.asunto || '', 'subject')}>
-                                                {hasCopiedSubject ? <Check className="h-4 w-4"/> : <Copy className="h-4 w-4"/>}
-                                            </Button>
-                                        </div>
-                                    </div>
-                                     <div className="space-y-1">
-                                        <Label htmlFor="email-body">Cuerpo del correo</Label>
-                                        <div className="flex items-start gap-2">
-                                            <Textarea id="email-body" value={solicitudGenerada?.cuerpo} readOnly rows={8}/>
-                                             <Button size="sm" variant="ghost" onClick={() => copyToClipboard(solicitudGenerada?.cuerpo || '', 'body')}>
-                                                {hasCopiedBody ? <Check className="h-4 w-4"/> : <Copy className="h-4 w-4"/>}
-                                            </Button>
-                                        </div>
-                                    </div>
-                                </div>
-                                <DialogFooter>
-                                    <Button variant="outline" asChild>
-                                        <a href={`mailto:?subject=${encodeURIComponent(solicitudGenerada?.asunto || '')}&body=${encodeURIComponent(solicitudGenerada?.cuerpo || '')}`} target="_blank">
-                                            Abrir en Cliente de Correo
-                                        </a>
+                    </AccordionContent>
+                 </AccordionItem>
+            </Accordion>
+            
+            <div className="flex flex-col space-y-2 mt-4">
+                <Button onClick={() => {
+                  const actaData = {
+                    nombreUsuario: item.usuarioAsignado,
+                    cedula: item.cedula,
+                    cargo: item.cargo,
+                    sede: item.ubicacion,
+                    equipos: [{
+                        tipo: item.tipo || '',
+                        marca: item.marca || '',
+                        modelo: item.modelo || '',
+                        serial: item.serial || '',
+                        placa: item.placa || '',
+                    }, ...(item.dispositivosAdicionales || [])],
+                  };
+                  //router.push(`/crear-acta?inventarioId=${item.id}`);
+                }}>
+                    <FileText className="mr-2 h-4 w-4" />
+                    Generar Acta de Mantenimiento
+                </Button>
+                
+                 <Dialog open={!!solicitudGenerada} onOpenChange={() => setSolicitudGenerada(null)}>
+                    <DialogTrigger asChild>
+                        <Button onClick={redactarSolicitudMantenimiento} variant="outline" className="border-primary text-primary hover:bg-primary/10 hover:text-primary" disabled={isGeneratingSolicitud}>
+                            {isGeneratingSolicitud ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Mail className="mr-2 h-4 w-4"/>}
+                            {isGeneratingSolicitud ? 'Redactando...' : 'Redactar Solicitud de Soporte'}
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-2xl">
+                        <DialogHeader>
+                            <DialogTitle>Borrador de Solicitud de Soporte</DialogTitle>
+                            <DialogDescription>Copia el contenido o ábrelo en tu cliente de correo.</DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-4 py-4">
+                            <div className="space-y-1">
+                                <Label htmlFor="email-subject">Asunto</Label>
+                                <div className="flex items-center gap-2">
+                                    <Input id="email-subject" value={solicitudGenerada?.asunto} readOnly/>
+                                    <Button size="sm" variant="ghost" onClick={() => copyToClipboard(solicitudGenerada?.asunto || '', 'subject')}>
+                                        {hasCopiedSubject ? <Check className="h-4 w-4"/> : <Copy className="h-4 w-4"/>}
                                     </Button>
-                                </DialogFooter>
-                            </DialogContent>
-                        </Dialog>
-                    </div>
-
-                    <Accordion type="single" collapsible className="w-full">
-                         <AccordionItem value="item-2">
-                            <AccordionTrigger>Dispositivos Adicionales</AccordionTrigger>
-                            <AccordionContent className="pt-4 space-y-3">
-                                {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 ? (
-                                    item.dispositivosAdicionales.map((device, index) => {
-                                        const DeviceIcon = getIconForDeviceType(device.tipo);
-                                        return (
-                                            <div key={index} className="p-3 border rounded-md bg-muted/50">
-                                                <div className="flex items-center gap-2 font-semibold mb-2 text-sm">
-                                                    <DeviceIcon className="h-4 w-4 text-primary" />
-                                                    <span>{device.tipo || 'Dispositivo'}</span>
-                                                </div>
-                                                <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-1 text-xs">
-                                                    <InfoRow label="Marca" value={device.marca} />
-                                                    <InfoRow label="Modelo" value={device.modelo} />
-                                                    <InfoRow label="Serial" value={device.serial} />
-                                                    <InfoRow label="Placa" value={device.placa} />
-                                                </div>
-                                            </div>
-                                        )
-                                    })
-                                ) : <p className="text-sm text-muted-foreground p-4 text-center">No hay dispositivos adicionales registrados.</p>}
-                            </AccordionContent>
-                        </AccordionItem>
-                         <AccordionItem value="item-3">
-                            <AccordionTrigger>Especificaciones y Fechas</AccordionTrigger>
-                             <AccordionContent className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm pt-4">
-                                <InfoRow label="Sistema Operativo" value={item.sistemaOperativo} />
-                                <InfoRow label="Procesador" value={item.processorType} icon={Cpu}/>
-                                <InfoRow label="Memoria RAM" value={item.memoria} icon={MemoryStick} />
-                                <InfoRow label="Dirección IP" value={item.ip} />
-                                <InfoRow label="Fecha de Compra" value={formatDate(item.fechaCompra)} icon={Calendar}/>
-                                <InfoRow label="Vencimiento Garantía" value={formatDate(item.fechaGarantia)} icon={ShieldCheck}/>
-                                <InfoRow label="Observaciones" value={item.observaciones} icon={Info} fullWidth />
-                                <InfoRow label="Notas Internas" value={item.notas} fullWidth />
-                            </AccordionContent>
-                         </AccordionItem>
-                         <AccordionItem value="item-4">
-                            <AccordionTrigger>Historial de Mantenimientos</AccordionTrigger>
-                            <AccordionContent className="pt-2">
-                                {loadingHistory ? (
-                                    <p>Cargando historial...</p>
-                                ) : maintenanceHistory.length > 0 ? (
-                                    <Table>
-                                        <TableHeader><TableRow><TableHead>Acta</TableHead><TableHead>Fecha</TableHead><TableHead>Técnico</TableHead><TableHead className="text-right">Acción</TableHead></TableRow></TableHeader>
-                                        <TableBody>
-                                            {maintenanceHistory.map(acta => (
-                                                <TableRow key={acta.id}><TableCell>{acta.consecutivo}</TableCell><TableCell>{acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento), 'dd/MM/yyyy', { locale: es }) : 'N/A'}</TableCell><TableCell>{acta.firmaEntregaNombre}</TableCell><TableCell className="text-right"><Button variant="ghost" size="icon" asChild><Link href={`/actas/${acta.id}`}><Eye className="h-4 w-4"/></Link></Button></TableCell></TableRow>
-                                            ))}
-                                        </TableBody>
-                                    </Table>
-                                ) : (
-                                    <p className="text-sm text-muted-foreground p-4 text-center">No se ha encontrado historial de mantenimiento.</p>
-                                )}
-                            </AccordionContent>
-                         </AccordionItem>
-                    </Accordion>
-                </div>
-             </ScrollArea>
+                                </div>
+                            </div>
+                            <div className="space-y-1">
+                                <Label htmlFor="email-body">Cuerpo del correo</Label>
+                                <div className="flex items-start gap-2">
+                                    <Textarea id="email-body" value={solicitudGenerada?.cuerpo} readOnly rows={8}/>
+                                     <Button size="sm" variant="ghost" onClick={() => copyToClipboard(solicitudGenerada?.cuerpo || '', 'body')}>
+                                        {hasCopiedBody ? <Check className="h-4 w-4"/> : <Copy className="h-4 w-4"/>}
+                                    </Button>
+                                </div>
+                            </div>
+                        </div>
+                        <DialogFooter>
+                            <Button variant="outline" asChild>
+                                <a href={`mailto:?subject=${encodeURIComponent(solicitudGenerada?.asunto || '')}&body=${encodeURIComponent(solicitudGenerada?.cuerpo || '')}`} target="_blank">
+                                    Abrir en Cliente de Correo
+                                </a>
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+            </div>
         </div>
-    )
+    );
 }
-
-    

@@ -142,7 +142,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     area: true,
     ubicacion: false,
   });
-  const [isAddFormVisible, setIsAddFormVisible] = useState(false);
+  const [isFormModalOpen, setIsFormModalOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<(InventarioEquipoData & { id: string }) | null>(null);
+  
   const [globalFilter, setGlobalFilter] = useState('');
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
 
@@ -207,22 +209,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
               <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onSelect={() => handleOpenModal(row.original)}><Eye className="mr-2 h-4 w-4"/>Ver Detalles</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => {
-                  setActaInitialData({
-                    nombreUsuario: row.original.usuarioAsignado,
-                    cedula: row.original.cedula,
-                    cargo: row.original.cargo,
-                    sede: row.original.ubicacion,
-                    equipos: [{
-                        tipo: row.original.tipo || '',
-                        marca: row.original.marca || '',
-                        modelo: row.original.modelo || '',
-                        serial: row.original.serial || '',
-                        placa: row.original.placa || '',
-                    }, ...row.original.dispositivosAdicionales || []],
-                  });
-                  setIsActaFormOpen(true);
-                }}><Wrench className="mr-2 h-4 w-4"/> Crear Acta de Mant.</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => openEditModal(row.original)}><Pencil className="mr-2 h-4 w-4"/>Editar</DropdownMenuItem>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => setItemToDelete(row.original)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -275,6 +263,16 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       setIsDeleting(false);
       setItemToDelete(null);
   };
+  
+  const openEditModal = (item: InventarioEquipoData & { id: string }) => {
+    setEditingItem(item);
+    setIsFormModalOpen(true);
+  }
+
+  const openNewModal = () => {
+    setEditingItem(null);
+    setIsFormModalOpen(true);
+  }
 
   const handleOpenModal = (item: (InventarioEquipoData & { id: string }) | null) => {
     const itemWithExtras = item ? { ...item, dispositivosAdicionales: item.dispositivosAdicionales || [] } : null;
@@ -282,8 +280,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   };
   
   const handleFormSuccess = () => {
-    setIsAddFormVisible(false);
-    setSelectedItem(null); // Close the detail view
+    setIsFormModalOpen(false);
+    setEditingItem(null);
     refreshProducts();
   };
 
@@ -468,168 +466,194 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const selectedCount = Object.keys(rowSelection).length;
     
   return (
-      <div className="h-full flex flex-col space-y-4">
-          <PageHeader 
-              title={pageTitle || "Inventario General de Equipos"}
-              description={pageDescription || "Visualiza, gestiona y exporta todos los activos de TI de la organización."}
-          >
-              <div className="flex items-center gap-2">
-                  {selectedCount > 0 && (
-                      <Button variant="destructive" size="sm" onClick={() => setItemToDelete({ id: 'multiple' } as any)}><Trash2 className="mr-2 h-4 w-4"/>Eliminar ({selectedCount})</Button>
-                  )}
-                  <Button onClick={() => setIsAddFormVisible(true)} size="sm"><PlusCircle className="mr-2 h-4 w-4" /> Nuevo Equipo</Button>
-                  <Button variant="outline" onClick={handleImportClick} size="sm"><FileUp className="mr-2 h-4 w-4" /> Importar</Button>
-                  <Button variant="outline" onClick={handleExport} size="sm"><FileDown className="mr-2 h-4 w-4" /> Exportar</Button>
-                  <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
-              </div>
-          </PageHeader>
-          
-          <Dialog open={isAddFormVisible} onOpenChange={setIsAddFormVisible}>
-              <DialogContent className="max-w-4xl">
-                   <DialogHeader>
-                      <DialogTitle>Añadir Nuevo Equipo al Inventario</DialogTitle>
-                   </DialogHeader>
-                  <InventarioForm
-                      onSuccess={handleFormSuccess}
-                      onCancel={() => setIsAddFormVisible(false)}
-                  />
-              </DialogContent>
-          </Dialog>
-
-          <Card className="flex-grow flex flex-col">
-            <CardHeader className="p-4 border-b">
-                <div className="flex flex-col md:flex-row gap-2 justify-between">
-                    <div className="flex gap-2">
-                        <div className="relative flex-grow md:max-w-xs"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar..." value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} className="pl-8 text-xs h-9" /></div>
-                        <Button size="icon" variant="outline" onClick={() => setIsScannerOpen(true)} className="h-9 w-9"><Barcode className="h-4 w-4" /></Button>
-                    </div>
-                     <div className="flex items-center gap-2">
-                        <Button variant={viewMode === 'grid' ? 'secondary' : 'ghost'} size="icon" onClick={() => setViewMode('grid')}><LayoutGrid className="h-4 w-4"/></Button>
-                        <Button variant={viewMode === 'table' ? 'secondary' : 'ghost'} size="icon" onClick={() => setViewMode('table')}><List className="h-4 w-4"/></Button>
-                    </div>
-                </div>
-            </CardHeader>
-            <CardContent className="flex-grow p-0 overflow-hidden">
-                {viewMode === 'table' ? (
-                     <ScrollArea className="h-full">
-                        <Table className="text-xs">
-                            <TableHeader className="sticky top-0 bg-background z-10">
-                                {table.getHeaderGroups().map(headerGroup => (
-                                    <TableRow key={headerGroup.id}>
-                                        {headerGroup.headers.map(header => (
-                                            <TableHead key={header.id} className="text-xs px-2 py-2 h-10">
-                                                {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                                            </TableHead>
-                                        ))}
-                                        <TableHead className="text-right w-20 px-2 py-2 h-10"><DataTableViewOptions table={table} /></TableHead>
-                                    </TableRow>
-                                ))}
-                            </TableHeader>
-                            <TableBody>
-                                {tableLoading ? (
-                                    Array.from({ length: 10 }).map((_, i) => (
-                                        <TableRow key={i}>
-                                            <TableCell colSpan={columns.length + 1}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell>
-                                        </TableRow>
-                                    ))
-                                ) : table.getRowModel().rows.length > 0 ? (
-                                    table.getRowModel().rows.map(row => (
-                                        <TableRow key={row.id} data-state={row.getIsSelected() && "selected"} onClick={() => handleOpenModal(row.original)} className="cursor-pointer h-12">
-                                            {row.getVisibleCells().map(cell => (
-                                                <TableCell key={cell.id} className="px-2 py-1">{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
-                                            ))}
-                                        </TableRow>
-                                    ))
-                                ) : (
-                                    <TableRow>
-                                        <TableCell colSpan={columns.length + 1} className="h-24 text-center">No se encontraron equipos.</TableCell>
-                                    </TableRow>
-                                )}
-                            </TableBody>
-                        </Table>
-                        <ScrollBar orientation="horizontal" />
-                    </ScrollArea>
-                ) : (
-                    <ScrollArea className="h-full p-4">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                            {tableLoading ? Array.from({length: 8}).map((_, i) => <Card key={i}><CardContent className="h-48 animate-pulse bg-muted"></CardContent></Card>)
-                             : table.getRowModel().rows.map(row => (
-                                 <EquipoCard 
-                                    key={row.id} 
-                                    equipo={row.original} 
-                                    onSelect={() => handleOpenModal(row.original)}
-                                 />
-                            ))}
+    <div className="flex h-[calc(100vh-140px)]">
+      {/* Main Content Area */}
+      <main className={cn("flex-1 transition-all duration-300", selectedItem ? 'lg:mr-[30rem]' : '')}>
+          <div className="h-full flex flex-col space-y-4">
+              <PageHeader 
+                  title={pageTitle || "Inventario General de Equipos"}
+                  description={pageDescription || "Visualiza, gestiona y exporta todos los activos de TI de la organización."}
+              >
+                  <div className="flex items-center gap-2">
+                      {selectedCount > 0 && (
+                          <Button variant="destructive" size="sm" onClick={() => setItemToDelete({ id: 'multiple' } as any)}><Trash2 className="mr-2 h-4 w-4"/>Eliminar ({selectedCount})</Button>
+                      )}
+                      <Button onClick={openNewModal} size="sm"><PlusCircle className="mr-2 h-4 w-4" /> Nuevo Equipo</Button>
+                      <Button variant="outline" onClick={handleImportClick} size="sm"><FileUp className="mr-2 h-4 w-4" /> Importar</Button>
+                      <Button variant="outline" onClick={handleExport} size="sm"><FileDown className="mr-2 h-4 w-4" /> Exportar</Button>
+                      <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
+                  </div>
+              </PageHeader>
+              
+              <Card className="flex-grow flex flex-col">
+                <CardHeader className="p-4 border-b">
+                    <div className="flex flex-col md:flex-row gap-2 justify-between">
+                        <div className="flex gap-2">
+                            <div className="relative flex-grow md:max-w-xs"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar..." value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} className="pl-8 text-xs h-9" /></div>
+                            <Button size="icon" variant="outline" onClick={() => setIsScannerOpen(true)} className="h-9 w-9"><Barcode className="h-4 w-4" /></Button>
                         </div>
-                    </ScrollArea>
-                )}
-            </CardContent>
-            <CardFooter className="flex items-center justify-between border-t p-2">
-                <div className="text-xs text-muted-foreground">{table.getFilteredSelectedRowModel().rows.length} de {table.getFilteredRowModel().rows.length} fila(s) seleccionadas.</div>
-                <div className="flex items-center space-x-2">
-                    <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px] text-xs"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent></Select>
-                    <p className="text-xs">Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()}</p>
-                    <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>Anterior</Button>
-                    <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>Siguiente</Button>
-                </div>
-            </CardFooter>
-          </Card>
+                        <div className="flex items-center gap-2">
+                            <Button variant={viewMode === 'grid' ? 'secondary' : 'ghost'} size="icon" onClick={() => setViewMode('grid')}><LayoutGrid className="h-4 w-4"/></Button>
+                            <Button variant={viewMode === 'table' ? 'secondary' : 'ghost'} size="icon" onClick={() => setViewMode('table')}><List className="h-4 w-4"/></Button>
+                        </div>
+                    </div>
+                </CardHeader>
+                <CardContent className="flex-grow p-0 overflow-hidden">
+                    {viewMode === 'table' ? (
+                        <ScrollArea className="h-full">
+                            <Table className="text-xs">
+                                <TableHeader className="sticky top-0 bg-background z-10">
+                                    {table.getHeaderGroups().map(headerGroup => (
+                                        <TableRow key={headerGroup.id}>
+                                            {headerGroup.headers.map(header => (
+                                                <TableHead key={header.id} className="text-xs px-2 py-2 h-10">
+                                                    {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                                                </TableHead>
+                                            ))}
+                                            <TableHead className="text-right w-20 px-2 py-2 h-10"><DataTableViewOptions table={table} /></TableHead>
+                                        </TableRow>
+                                    ))}
+                                </TableHeader>
+                                <TableBody>
+                                    {tableLoading ? (
+                                        Array.from({ length: 10 }).map((_, i) => (
+                                            <TableRow key={i}>
+                                                <TableCell colSpan={columns.length + 1}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell>
+                                            </TableRow>
+                                        ))
+                                    ) : table.getRowModel().rows.length > 0 ? (
+                                        table.getRowModel().rows.map(row => (
+                                            <TableRow key={row.id} data-state={row.getIsSelected() && "selected"} onClick={() => handleOpenModal(row.original)} className="cursor-pointer h-12">
+                                                {row.getVisibleCells().map(cell => (
+                                                    <TableCell key={cell.id} className="px-2 py-1">{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
+                                                ))}
+                                            </TableRow>
+                                        ))
+                                    ) : (
+                                        <TableRow>
+                                            <TableCell colSpan={columns.length + 1} className="h-24 text-center">No se encontraron equipos.</TableCell>
+                                        </TableRow>
+                                    )}
+                                </TableBody>
+                            </Table>
+                            <ScrollBar orientation="horizontal" />
+                        </ScrollArea>
+                    ) : (
+                        <ScrollArea className="h-full p-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                                {tableLoading ? Array.from({length: 10}).map((_, i) => <Card key={i}><CardContent className="h-48 animate-pulse bg-muted"></CardContent></Card>)
+                                : table.getRowModel().rows.map(row => (
+                                    <EquipoCard 
+                                        key={row.id} 
+                                        equipo={row.original} 
+                                        onSelect={() => handleOpenModal(row.original)}
+                                    />
+                                ))}
+                            </div>
+                        </ScrollArea>
+                    )}
+                </CardContent>
+                <CardFooter className="flex items-center justify-between border-t p-2">
+                    <div className="text-xs text-muted-foreground">{table.getFilteredSelectedRowModel().rows.length} de {table.getFilteredRowModel().rows.length} fila(s) seleccionadas.</div>
+                    <div className="flex items-center space-x-2">
+                        <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px] text-xs"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent></Select>
+                        <p className="text-xs">Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()}</p>
+                        <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>Anterior</Button>
+                        <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>Siguiente</Button>
+                    </div>
+                </CardFooter>
+              </Card>
+          </div>
+      </main>
 
-          <Dialog open={!!selectedItem} onOpenChange={(isOpen) => { if (!isOpen) setSelectedItem(null) }}>
-              <DialogContent className="max-w-4xl h-[90vh] p-0 flex flex-col bg-card/80 backdrop-blur-xl border rounded-lg">
-                  {selectedItem && <ViewModeDisplay item={selectedItem} onSuccess={handleFormSuccess} />}
-              </DialogContent>
-          </Dialog>
+      {/* Details Sidebar */}
+      <aside className={cn(
+        "fixed top-0 right-0 h-full w-[30rem] bg-white border-l shadow-2xl transition-transform duration-300 ease-in-out z-40 transform translate-x-full",
+        selectedItem && 'translate-x-0'
+      )}>
+        {selectedItem && (
+            <div className="h-full flex flex-col">
+              <div className="p-4 border-b">
+                 <Button variant="ghost" size="icon" onClick={() => setSelectedItem(null)} className="absolute top-2 right-2 h-8 w-8 rounded-full">
+                    <X className="h-4 w-4" />
+                </Button>
+                <h2 className="text-lg font-bold">Detalles del Equipo</h2>
+              </div>
+              <ScrollArea className="flex-grow">
+                <ViewModeDisplay item={selectedItem} onSuccess={handleFormSuccess} />
+              </ScrollArea>
+            </div>
+        )}
+      </aside>
 
-          <AlertDialog open={itemToDelete !== null} onOpenChange={() => setItemToDelete(null)}>
-              <AlertDialogContent>
-                  <AlertDialogHeader>
-                      <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
-                       <AlertDialogDescription>
-                          {itemToDelete?.id === 'multiple'
-                              ? `Esta acción eliminará permanentemente ${Object.keys(rowSelection).length} registros.`
-                              : `Esta acción eliminará permanentemente el equipo "${itemToDelete?.nombreEquipo}".`
-                          }
-                      </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                      <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                      <AlertDialogAction onClick={itemToDelete?.id === 'multiple' ? handleDeleteMultiple : handleDelete} className="bg-destructive hover:bg-destructive/90" disabled={isDeleting}>
-                          {isDeleting && <Loader2 className="animate-spin mr-2"/>}
-                          Eliminar
-                      </AlertDialogAction>
-                  </AlertDialogFooter>
-              </AlertDialogContent>
-          </AlertDialog>
-          <Dialog open={isImporting}>
-              <DialogContent hideCloseButton>
-                <DialogHeader>
-                  <DialogTitle>Importando Archivo</DialogTitle>
-                  <DialogDescription>
-                    Procesando <span className="font-semibold text-primary">{importFileName}</span>... por favor espere.
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="space-y-2 py-4">
-                  <Progress value={importProgress} className="w-full" />
-                  <p className="text-sm text-muted-foreground text-center">{Math.round(importProgress)}%</p>
-                </div>
-              </DialogContent>
-          </Dialog>
-          <Dialog open={isScannerOpen} onOpenChange={setIsScannerOpen}>
-              <DialogContent>
-                  <DialogHeader><DialogTitle>Escanear Código de Barras</DialogTitle></DialogHeader>
-                  <BarcodeScanner onScan={(code) => { console.log(code); }} />
-              </DialogContent>
-          </Dialog>
-          <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
-              <DialogContent className="max-w-5xl">
-                  <DialogHeader>
-                      <DialogTitle>Nueva Acta de Mantenimiento</DialogTitle>
-                      <DialogDescription>Diligencia la información para el equipo seleccionado.</DialogDescription>
-                  </DialogHeader>
-                  <ActaForm initialData={actaInitialData || {}} onSaveDraft={handleSaveActa} onFinalize={handleSaveActa} isLoading={isSavingActa} />
-              </DialogContent>
-          </Dialog>
-      </div>
+      {/* Dialogs */}
+      <Dialog open={isFormModalOpen} onOpenChange={setIsFormModalOpen}>
+        <DialogContent className="max-w-4xl">
+           <DialogHeader>
+              <DialogTitle>{editingItem ? 'Editar Equipo' : 'Nuevo Equipo'}</DialogTitle>
+              <DialogDescription>{editingItem ? 'Modifica los detalles del equipo.' : 'Añade un nuevo equipo al inventario.'}</DialogDescription>
+           </DialogHeader>
+          <InventarioForm
+              initialData={editingItem || {}}
+              onSuccess={handleFormSuccess}
+              onCancel={() => setIsFormModalOpen(false)}
+          />
+        </DialogContent>
+      </Dialog>
+      
+      <AlertDialog open={itemToDelete !== null} onOpenChange={() => setItemToDelete(null)}>
+        <AlertDialogContent>
+            <AlertDialogHeader>
+                <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    {itemToDelete?.id === 'multiple'
+                        ? `Esta acción eliminará permanentemente ${Object.keys(rowSelection).length} registros.`
+                        : `Esta acción eliminará permanentemente el equipo "${itemToDelete?.nombreEquipo}".`
+                    }
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction onClick={itemToDelete?.id === 'multiple' ? handleDeleteMultiple : handleDelete} className="bg-destructive hover:bg-destructive/90" disabled={isDeleting}>
+                    {isDeleting && <Loader2 className="animate-spin mr-2"/>}
+                    Eliminar
+                </AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      
+      <Dialog open={isImporting}>
+        <DialogContent hideCloseButton>
+          <DialogHeader>
+            <DialogTitle>Importando Archivo</DialogTitle>
+            <DialogDescription>
+              Procesando <span className="font-semibold text-primary">{importFileName}</span>... por favor espere.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2 py-4">
+            <Progress value={importProgress} className="w-full" />
+            <p className="text-sm text-muted-foreground text-center">{Math.round(importProgress)}%</p>
+          </div>
+        </DialogContent>
+      </Dialog>
+      
+      <Dialog open={isScannerOpen} onOpenChange={setIsScannerOpen}>
+        <DialogContent>
+            <DialogHeader><DialogTitle>Escanear Código de Barras</DialogTitle></DialogHeader>
+            <BarcodeScanner onScan={(code) => { console.log(code); }} />
+        </DialogContent>
+      </Dialog>
+      
+      <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
+        <DialogContent className="max-w-5xl">
+            <DialogHeader>
+                <DialogTitle>Nueva Acta de Mantenimiento</DialogTitle>
+                <DialogDescription>Diligencia la información para el equipo seleccionado.</DialogDescription>
+            </DialogHeader>
+            <ActaForm initialData={actaInitialData || {}} onSaveDraft={handleSaveActa} onFinalize={handleSaveActa} isLoading={isSavingActa} />
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 }
+
