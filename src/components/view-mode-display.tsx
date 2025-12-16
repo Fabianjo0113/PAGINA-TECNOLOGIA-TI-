@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -10,9 +9,10 @@ import { Separator } from '@/components/ui/separator';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, Pencil, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X } from 'lucide-react';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, Pencil, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2 } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { findActas } from '@/lib/actions';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import Link from 'next/link';
 import { es } from 'date-fns/locale';
 import QRCode from 'qrcode.react';
@@ -27,6 +27,7 @@ import {
 import { ScrollArea } from './ui/scroll-area';
 import { InventarioForm } from './inventario-form';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
+import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
 
 interface ViewModeDisplayProps {
     item: Partial<InventarioEquipoData & { id: string }>;
@@ -60,18 +61,38 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
     const [maintenanceHistory, setMaintenanceHistory] = useState<ActaData[]>([]);
     const [loadingHistory, setLoadingHistory] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
+    const [aiAnalysis, setAiAnalysis] = useState<string>('');
+    const [loadingAnalysis, setLoadingAnalysis] = useState(true);
     
     useEffect(() => {
-        async function fetchHistory() {
+        async function fetchDetails() {
             if (item.serial) {
                 setLoadingHistory(true);
                 const history = await findActas(item.serial);
                 setMaintenanceHistory(history as ActaData[]);
                 setLoadingHistory(false);
             }
+            
+            setLoadingAnalysis(true);
+            try {
+                const analysis = await analyzeEquipment({
+                    nombre: item.nombreEquipo,
+                    serial: item.serial,
+                    sede: item.ubicacion,
+                    area: item.area,
+                    usuario: item.usuarioAsignado
+                });
+                setAiAnalysis(analysis);
+            } catch (error) {
+                console.error("AI Analysis failed:", error);
+                setAiAnalysis("No se pudo generar el análisis en este momento.");
+            } finally {
+                setLoadingAnalysis(false);
+            }
         }
-        fetchHistory();
-    }, [item.serial]);
+        fetchDetails();
+    }, [item]);
+
 
     const formatDate = (date: any) => {
         if (!date) return null;
@@ -171,12 +192,19 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                     
                     <div className="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-lg">
                         <div className="flex items-center mb-2">
-                          <span className="text-xl mr-2">💡</span>
+                          <Bot className="text-blue-800 h-5 w-5 mr-2"/>
                           <h4 className="font-bold text-blue-800 text-sm">Análisis del Asistente</h4>
                         </div>
-                        <p className="text-sm text-blue-900 italic">
-                            Este equipo asignado a {item.usuarioAsignado || 'N/A'} en el área de {item.area || 'N/A'} tiene el serial {item.serial}. Se recomienda verificar la vigencia de la garantía.
-                        </p>
+                        {loadingAnalysis ? (
+                            <div className="flex items-center gap-2 text-sm text-blue-900 italic">
+                                <Loader2 className="h-4 w-4 animate-spin"/>
+                                <span>Analizando...</span>
+                            </div>
+                        ) : (
+                            <p className="text-sm text-blue-900 italic">
+                                {aiAnalysis}
+                            </p>
+                        )}
                     </div>
 
                     <Accordion type="single" collapsible className="w-full" defaultValue="item-1">

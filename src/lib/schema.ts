@@ -747,5 +747,14 @@ export type KnowledgeBaseInput = z.infer<typeof KnowledgeBaseInputSchema>;
 export const KnowledgeBaseOutputSchema = z.string();
 export type KnowledgeBaseOutput = z.infer<typeof KnowledgeBaseOutputSchema>;
 
+export const AnalyzeEquipmentInputSchema = z.object({
+    nombre: z.string().optional(),
+    serial: z.string().optional(),
+    sede: z.string().optional(),
+    area: z.string().optional(),
+    usuario: z.string().optional(),
+});
+export type AnalyzeEquipmentInput = z.infer<typeof AnalyzeEquipmentInputSchema>;
 
-    
+export const AnalyzeEquipmentOutputSchema = z.string();
+export type AnalyzeEquipmentOutput = z.infer<typeof AnalyzeEquipmentOutputSchema>;
