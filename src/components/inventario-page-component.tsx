@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -135,16 +136,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const [itemToDelete, setItemToDelete] = useState<(InventarioEquipoData & { id: string }) | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   
-  const [modalMode, setModalMode] = useState<'view' | 'edit' | 'add'>('add');
   const [selectedItem, setSelectedItem] = useState<(InventarioEquipoData & { id: string; dispositivosAdicionales: any[] }) | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   const [isImporting, setIsImporting] = useState(false);
   const [importProgress, setImportProgress] = useState(0);
   const [importFileName, setImportFileName] = useState("");
-
-  const [maintenanceHistory, setMaintenanceHistory] = useState<ActaData[]>([]);
-  const [loadingHistory, setLoadingHistory] = useState(false);
   
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
@@ -273,21 +270,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       setItemToDelete(null);
   };
 
-  const handleOpenModal = async (item: (InventarioEquipoData & { id: string }) | null, mode: 'view' | 'edit' | 'add') => {
+  const handleOpenModal = (item: (InventarioEquipoData & { id: string }) | null) => {
     const itemWithExtras = item ? { ...item, dispositivosAdicionales: item.dispositivosAdicionales || [] } : null;
     setSelectedItem(itemWithExtras);
-    setModalMode(mode);
-    
-    if (item && item.serial) {
-      setLoadingHistory(true);
-      const history = await findActas(item.serial);
-      setMaintenanceHistory(history as ActaData[]);
-      setLoadingHistory(false);
-    } else {
-      setMaintenanceHistory([]);
-    }
   };
-
+  
   const handleFormSuccess = () => {
     setIsAddFormVisible(false);
     setSelectedItem(null); // Close the detail view
@@ -508,103 +495,90 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 </Card>
             )}
 
-            <Card className="flex-grow flex flex-col">
-                <CardHeader className="p-4 border-b">
-                     <div className="flex flex-col md:flex-row gap-2 justify-between">
-                        <div className="flex gap-2">
-                          <div className="relative flex-grow md:max-w-xs"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar..." value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} className="pl-8 text-xs h-9" /></div>
-                          <Button size="icon" variant="outline" onClick={() => setIsScannerOpen(true)} className="h-9 w-9"><Barcode className="h-4 w-4" /></Button>
+           <div className="flex-grow grid grid-cols-1 lg:grid-cols-3 gap-6 overflow-hidden">
+                <Card className={cn("lg:col-span-2 flex flex-col", selectedItem && "lg:col-span-2")}>
+                    <CardHeader className="p-4 border-b">
+                        <div className="flex flex-col md:flex-row gap-2 justify-between">
+                            <div className="flex gap-2">
+                              <div className="relative flex-grow md:max-w-xs"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar..." value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} className="pl-8 text-xs h-9" /></div>
+                              <Button size="icon" variant="outline" onClick={() => setIsScannerOpen(true)} className="h-9 w-9"><Barcode className="h-4 w-4" /></Button>
+                            </div>
+                            <div className="grid grid-cols-2 sm:flex gap-2">
+                                <DataTableViewOptions table={table} />
+                            </div>
                         </div>
-                        <div className="grid grid-cols-2 sm:flex gap-2">
-                            <DataTableViewOptions table={table} />
-                        </div>
-                    </div>
-                </CardHeader>
-                <CardContent className="p-0 flex-grow relative">
-                    <ScrollArea className="absolute inset-0">
-                        <Table className="text-xs">
-                            <TableHeader className="sticky top-0 bg-background z-10">
-                                {table.getHeaderGroups().map(headerGroup => (
-                                    <TableRow key={headerGroup.id}>
-                                        {headerGroup.headers.map(header => (
-                                            <TableHead key={header.id} className="text-xs px-2 py-2 h-10">
-                                                {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                                            </TableHead>
-                                        ))}
-                                    </TableRow>
-                                ))}
-                            </TableHeader>
-                            <TableBody>
-                                {tableLoading ? (
-                                    Array.from({ length: 10 }).map((_, i) => (
-                                        <TableRow key={i}>
-                                            <TableCell colSpan={columns.length}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell>
-                                        </TableRow>
-                                    ))
-                                ) : table.getRowModel().rows.length > 0 ? (
-                                    table.getRowModel().rows.map(row => (
-                                        <TableRow key={row.id} data-state={row.getIsSelected() && "selected"} onClick={() => handleOpenModal(row.original, 'view')} className="cursor-pointer h-12">
-                                            {row.getVisibleCells().map(cell => (
-                                                <TableCell key={cell.id} className="px-2 py-1">{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
+                    </CardHeader>
+                    <CardContent className="p-0 flex-grow relative">
+                        <ScrollArea className="absolute inset-0">
+                            <Table className="text-xs">
+                                <TableHeader className="sticky top-0 bg-background z-10">
+                                    {table.getHeaderGroups().map(headerGroup => (
+                                        <TableRow key={headerGroup.id}>
+                                            {headerGroup.headers.map(header => (
+                                                <TableHead key={header.id} className="text-xs px-2 py-2 h-10">
+                                                    {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                                                </TableHead>
                                             ))}
                                         </TableRow>
-                                    ))
-                                ) : (
-                                    <TableRow>
-                                        <TableCell colSpan={columns.length} className="h-24 text-center">No se encontraron equipos.</TableCell>
-                                    </TableRow>
-                                )}
-                            </TableBody>
-                        </Table>
-                    </ScrollArea>
-                </CardContent>
-                <CardFooter className="flex items-center justify-between border-t p-2">
-                    <div className="text-xs text-muted-foreground">{table.getFilteredSelectedRowModel().rows.length} de {table.getFilteredRowModel().rows.length} fila(s) seleccionadas.</div>
-                    <div className="flex items-center space-x-2">
-                        <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px] text-xs"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent></Select>
-                        <p className="text-xs">Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()}</p>
-                        <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>Anterior</Button>
-                        <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>Siguiente</Button>
-                    </div>
-                </CardFooter>
-            </Card>
-
-            <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
-                <DialogContent className="max-w-5xl">
-                    <DialogHeader>
-                        <DialogTitle>Nueva Acta de Mantenimiento</DialogTitle>
-                        <DialogDescription>
-                            Completando el acta para el equipo seleccionado.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <ActaForm
-                        initialData={actaInitialData || undefined}
-                        onSaveDraft={handleSaveActa}
-                        onFinalize={handleSaveActa}
-                        isLoading={isSavingActa}
-                    />
-                </DialogContent>
-            </Dialog>
-
-            <Dialog open={selectedItem !== null} onOpenChange={() => setSelectedItem(null)}>
-                <DialogContent className="max-w-4xl p-0">
-                    {selectedItem && (
-                        <Card className="h-full flex flex-col border-0 shadow-none">
-                            <CardHeader className="flex flex-row items-start justify-between">
-                                 <CardTitle>Detalles del Equipo</CardTitle>
+                                    ))}
+                                </TableHeader>
+                                <TableBody>
+                                    {tableLoading ? (
+                                        Array.from({ length: 10 }).map((_, i) => (
+                                            <TableRow key={i}>
+                                                <TableCell colSpan={columns.length}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell>
+                                            </TableRow>
+                                        ))
+                                    ) : table.getRowModel().rows.length > 0 ? (
+                                        table.getRowModel().rows.map(row => (
+                                            <TableRow key={row.id} data-state={row.getIsSelected() && "selected"} onClick={() => handleOpenModal(row.original)} className="cursor-pointer h-12">
+                                                {row.getVisibleCells().map(cell => (
+                                                    <TableCell key={cell.id} className="px-2 py-1">{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
+                                                ))}
+                                            </TableRow>
+                                        ))
+                                    ) : (
+                                        <TableRow>
+                                            <TableCell colSpan={columns.length} className="h-24 text-center">No se encontraron equipos.</TableCell>
+                                        </TableRow>
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </ScrollArea>
+                    </CardContent>
+                    <CardFooter className="flex items-center justify-between border-t p-2">
+                        <div className="text-xs text-muted-foreground">{table.getFilteredSelectedRowModel().rows.length} de {table.getFilteredRowModel().rows.length} fila(s) seleccionadas.</div>
+                        <div className="flex items-center space-x-2">
+                            <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px] text-xs"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent></Select>
+                            <p className="text-xs">Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()}</p>
+                            <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>Anterior</Button>
+                            <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>Siguiente</Button>
+                        </div>
+                    </CardFooter>
+                </Card>
+                {selectedItem && (
+                    <aside className="lg:col-span-1 flex flex-col h-full">
+                         <Card className="flex-grow flex flex-col">
+                            <CardHeader className="flex flex-row items-center justify-between p-4">
+                                <CardTitle className="text-lg">Detalles</CardTitle>
+                                <Button variant="ghost" size="icon" onClick={() => setSelectedItem(null)}>
+                                    <X className="h-4 w-4" />
+                                </Button>
                             </CardHeader>
                             <CardContent className="flex-grow overflow-y-auto">
-                                <ViewModeDisplay 
-                                    item={selectedItem} 
-                                    onModeChange={(mode) => {
-                                        router.push(`/inventario/${selectedItem.id}/edit`);
-                                    }} 
-                                />
+                                <ScrollArea className="h-full pr-4">
+                                    <ViewModeDisplay 
+                                        item={selectedItem} 
+                                        onModeChange={(mode) => {
+                                            router.push(`/inventario/${selectedItem.id}/edit`);
+                                        }} 
+                                    />
+                                </ScrollArea>
                             </CardContent>
-                        </Card>
-                    )}
-                </DialogContent>
-            </Dialog>
+                         </Card>
+                    </aside>
+                )}
+           </div>
 
             <AlertDialog open={itemToDelete !== null} onOpenChange={() => setItemToDelete(null)}>
                 <AlertDialogContent>
@@ -643,7 +617,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             <Dialog open={isScannerOpen} onOpenChange={setIsScannerOpen}>
                 <DialogContent>
                     <DialogHeader><DialogTitle>Escanear Código de Barras</DialogTitle></DialogHeader>
-                    <BarcodeScanner onScan={() => {}} />
+                    <BarcodeScanner onScan={(code) => { console.log(code); }} />
                 </DialogContent>
             </Dialog>
         </div>
