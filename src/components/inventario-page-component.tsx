@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, ChevronDown, X, Eye, QrCode } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, ChevronDown, Eye, QrCode } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -99,7 +99,7 @@ function DataTableColumnHeaderFilter<TData, TValue>({ column, title, className, 
     <div className={cn("flex items-center space-x-2", className)}>
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="-ml-3 h-8 data-[state=open]:bg-accent">
+                <Button variant="ghost" size="sm" className="-ml-3 h-8 data-[state=open]:bg-accent text-xs">
                     <span>{title}</span>
                     {selectedValue ? <Badge variant="secondary" className="ml-2">{selectedValue}</Badge> : <ChevronDown className="ml-2 h-4 w-4" />}
                 </Button>
@@ -509,7 +509,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 </Card>
             )}
 
-            <div className="flex-grow grid grid-cols-1 lg:grid-cols-3 gap-6 overflow-hidden">
+            <div className="flex-grow grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className={cn("flex flex-col transition-all duration-300", selectedItem ? "lg:col-span-2" : "lg:col-span-3")}>
                     <Card className="flex-grow flex flex-col">
                         <CardHeader className="p-4 border-b">
@@ -581,14 +581,16 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                      <X className="h-4 w-4" />
                                  </Button>
                              </CardHeader>
-                             <CardContent className="flex-grow overflow-y-auto">
-                                <ViewModeDisplay 
-                                    item={selectedItem} 
-                                    onModeChange={(mode) => {
-                                        router.push(`/inventario/${selectedItem.id}/edit`);
-                                    }} 
-                                />
-                               </CardContent>
+                             <ScrollArea className="flex-grow">
+                                <CardContent>
+                                    <ViewModeDisplay 
+                                        item={selectedItem} 
+                                        onModeChange={(mode) => {
+                                            router.push(`/inventario/${selectedItem.id}/edit`);
+                                        }} 
+                                    />
+                                </CardContent>
+                             </ScrollArea>
                         </Card>
                     )}
                 </aside>
@@ -654,5 +656,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         </div>
     );
 }
-
-    
