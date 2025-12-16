@@ -110,7 +110,7 @@ export function ViewModeDisplay({ item, onModeChange }: ViewModeDisplayProps) {
                         <DialogTitle className="text-center">Código QR del Equipo</DialogTitle>
                       </DialogHeader>
                       <div className="flex items-center justify-center p-4">
-                        <QRCode value={qrValue} size={200} level="H" />
+                        <QRCode value={qrValue} size={256} level="H" />
                       </div>
                       <p className="text-xs text-center text-muted-foreground break-all">{qrValue}</p>
                     </DialogContent>
