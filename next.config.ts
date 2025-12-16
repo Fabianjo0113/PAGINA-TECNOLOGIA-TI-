@@ -33,11 +33,6 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  webpack: (config, { isServer }) => {
-    // This is to prevent a webpack error with pdfjs-dist
-    config.resolve.alias.canvas = false;
-    return config;
-  },
 };
 
 export default nextConfig;
