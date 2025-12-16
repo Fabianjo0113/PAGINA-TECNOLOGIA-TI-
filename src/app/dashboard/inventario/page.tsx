@@ -1,0 +1,131 @@
+"use client";
+
+import { useEffect, useMemo } from 'react';
+import { useInventory } from '@/contexts/inventory-context';
+import type { InventarioEquipoData } from '@/lib/schema';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
+import { PageHeader } from '@/components/page-header';
+import { Package, Boxes, AlertTriangle, DollarSign } from 'lucide-react';
+import { formatCurrency } from '@/lib/utils';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useElabInventory } from '@/hooks/use-elab-inventory';
+
+const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042"];
+const LOW_STOCK_THRESHOLD = 5;
+
+const StatCard = ({ title, value, icon: Icon, description }: { title: string; value: string | number; icon: React.ElementType; description: string; }) => (
+    <Card>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">{title}</CardTitle>
+            <Icon className="h-4 w-4 text-muted-foreground" />
+        </CardHeader>
+        <CardContent>
+            <div className="text-2xl font-bold">{value}</div>
+            <p className="text-xs text-muted-foreground">{description}</p>
+        </CardContent>
+    </Card>
+);
+
+export default function InventarioDashboardPage() {
+    const { products: inventoryProducts, loading: inventoryLoading } = useInventory();
+    const { products: elabProducts, orders, loading: elabLoading } = useElabInventory();
+
+    const stats = useMemo(() => {
+        const totalStockValue = inventoryProducts.reduce((sum, p) => sum + ((p.stock || 0) * (p.precioCompra || 0)), 0);
+        const lowStockCount = inventoryProducts.filter(p => (p.stock || 0) > 0 && (p.stock || 0) <= LOW_STOCK_THRESHOLD).length;
+        const totalElabOrders = orders.length;
+        const pendingElabOrders = orders.filter(o => o.status === 'pending').length;
+        return { totalStockValue, lowStockCount, totalElabOrders, pendingElabOrders };
+    }, [inventoryProducts, orders]);
+
+    const stockByCategory = useMemo(() => {
+        const categoryMap: { [key: string]: number } = {};
+        inventoryProducts.forEach(p => {
+            const category = p.category || 'Sin Categoría';
+            categoryMap[category] = (categoryMap[category] || 0) + (p.stock || 0);
+        });
+        return Object.entries(categoryMap).map(([name, value]) => ({ name, value }));
+    }, [inventoryProducts]);
+
+    const topSoldProducts = useMemo(() => {
+        const productCount: { [key: string]: number } = {};
+        orders.forEach(order => {
+            order.items.forEach(item => {
+                productCount[item.name] = (productCount[item.name] || 0) + item.quantity;
+            });
+        });
+        return Object.entries(productCount)
+            .map(([name, value]) => ({ name, value }))
+            .sort((a, b) => b.value - a.value)
+            .slice(0, 5);
+    }, [orders]);
+    
+    if (inventoryLoading || elabLoading) {
+        return (
+            <div className="space-y-6">
+                <Skeleton className="h-10 w-1/3" />
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                    <Skeleton className="h-28" />
+                    <Skeleton className="h-28" />
+                    <Skeleton className="h-28" />
+                    <Skeleton className="h-28" />
+                </div>
+                <div className="grid gap-4 lg:grid-cols-2">
+                    <Skeleton className="h-80" />
+                    <Skeleton className="h-80" />
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <div className="space-y-6">
+            <PageHeader title="Dashboard de Inventario" description="Resumen del estado del inventario de repuestos y la tienda e-lab." />
+            
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                <StatCard title="Valor Total del Inventario" value={formatCurrency(stats.totalStockValue)} icon={DollarSign} description="Estimación del valor de todo el stock." />
+                <StatCard title="Productos con Bajo Stock" value={stats.lowStockCount} icon={AlertTriangle} description={`Con ${LOW_STOCK_THRESHOLD} o menos unidades.`} />
+                <StatCard title="Total Pedidos e-lab" value={stats.totalElabOrders} icon={Package} description="Pedidos realizados en la tienda." />
+                <StatCard title="Pedidos e-lab Pendientes" value={stats.pendingElabOrders} icon={Boxes} description="Pedidos que requieren procesamiento." />
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Stock por Categoría</CardTitle>
+                    </CardHeader>
+                    <CardContent className="h-[300px]">
+                         <ResponsiveContainer width="100%" height="100%">
+                            <PieChart>
+                                <Pie data={stockByCategory} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
+                                    {stockByCategory.map((entry, index) => (
+                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                    ))}
+                                </Pie>
+                                <Tooltip formatter={(value) => `${value} unidades`} />
+                                <Legend />
+                            </PieChart>
+                        </ResponsiveContainer>
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Top 5 Productos Vendidos (e-lab)</CardTitle>
+                    </CardHeader>
+                    <CardContent className="h-[300px]">
+                         <ResponsiveContainer width="100%" height="100%">
+                            <BarChart data={topSoldProducts} layout="vertical" margin={{ left: 100 }}>
+                                <CartesianGrid strokeDasharray="3 3" />
+                                <XAxis type="number" fontSize={12} />
+                                <YAxis type="category" dataKey="name" fontSize={10} width={100} />
+                                <Tooltip />
+                                <Bar dataKey="value" name="Unidades Vendidas" fill="#82ca9d" />
+                            </BarChart>
+                        </ResponsiveContainer>
+                    </CardContent>
+                </Card>
+            </div>
+        </div>
+    );
+}

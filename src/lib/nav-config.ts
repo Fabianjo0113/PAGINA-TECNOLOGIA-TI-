@@ -136,7 +136,17 @@ export const navConfig = [
         icon: Settings,
         permissions: 'view:admin',
         subItems: [
-            { href: '/dashboard', label: 'Dashboard y Reportes', icon: LayoutDashboard, permissions: 'view:dashboard' },
+            { 
+                label: 'Dashboards y Reportes',
+                icon: LayoutDashboard,
+                permissions: 'view:dashboard',
+                subItems: [
+                    { href: '/dashboard', label: 'Dashboard Principal', icon: Home, permissions: 'view:dashboard' },
+                    { href: '/dashboard/operaciones', label: 'Reporte de Operaciones', icon: Wrench, permissions: 'view:dashboard' },
+                    { href: '/dashboard/financiero', label: 'Reporte Financiero', icon: DollarSign, permissions: 'view:dashboard' },
+                    { href: '/dashboard/inventario', label: 'Reporte de Inventario', icon: Archive, permissions: 'view:dashboard' },
+                ]
+            },
             {
                 label: 'Talento y Roles',
                 icon: Users,

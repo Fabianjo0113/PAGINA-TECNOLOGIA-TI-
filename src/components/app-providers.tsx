@@ -8,6 +8,7 @@ import { Toaster } from './ui/toaster';
 import { CartProvider } from '@/context/cart-context';
 import { InventoryProvider } from '@/contexts/inventory-context';
 import { AppShell } from './app-shell';
+import { ElabInventoryProvider } from '@/hooks/use-elab-inventory';
 
 
 export function AppProviders({ children }: { children: ReactNode }) {
@@ -17,9 +18,11 @@ export function AppProviders({ children }: { children: ReactNode }) {
                 <AuthProvider>
                     <CartProvider>
                         <InventoryProvider>
-                           <AppShell>
-                              {children}
-                           </AppShell>
+                           <ElabInventoryProvider>
+                               <AppShell>
+                                  {children}
+                               </AppShell>
+                           </ElabInventoryProvider>
                            <Toaster />
                         </InventoryProvider>
                     </CartProvider>
