@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, X, ChevronDown } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, X, ChevronDown, List, LayoutGrid } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -56,25 +56,13 @@ import { DataTableColumnHeader } from './data-table-column-header';
 import { DataTableViewOptions } from './data-table-view-options';
 import { ScrollArea, ScrollBar } from './ui/scroll-area';
 import { InventarioForm } from './inventario-form';
+import { EquipoCard } from './equipo-card';
+
 
 const BarcodeScanner = dynamic(
     () => import('@/components/barcode-scanner').then(mod => mod.BarcodeScanner),
     { ssr: false }
 );
-
-const statusColors: Record<string, string> = {
-  'Activo': 'bg-green-100 text-green-800',
-  'En bodega': 'bg-blue-100 text-blue-800',
-  'En reparación': 'bg-yellow-100 text-yellow-800',
-  'Baja': 'bg-red-100 text-red-800',
-};
-
-const statusIcons: Record<string, React.ElementType> = {
-  'Activo': CheckCircle,
-  'En bodega': Package,
-  'En reparación': Wrench,
-  'Baja': XCircle,
-};
 
 interface InventarioPageComponentProps {
     categoryFilter?: string;
@@ -156,6 +144,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   });
   const [isAddFormVisible, setIsAddFormVisible] = useState(false);
   const [globalFilter, setGlobalFilter] = useState('');
+  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
 
   const { toast } = useToast();
   const router = useRouter();
@@ -514,46 +503,66 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         <div className="relative flex-grow md:max-w-xs"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar..." value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} className="pl-8 text-xs h-9" /></div>
                         <Button size="icon" variant="outline" onClick={() => setIsScannerOpen(true)} className="h-9 w-9"><Barcode className="h-4 w-4" /></Button>
                     </div>
+                     <div className="flex items-center gap-2">
+                        <Button variant={viewMode === 'grid' ? 'secondary' : 'ghost'} size="icon" onClick={() => setViewMode('grid')}><LayoutGrid className="h-4 w-4"/></Button>
+                        <Button variant={viewMode === 'table' ? 'secondary' : 'ghost'} size="icon" onClick={() => setViewMode('table')}><List className="h-4 w-4"/></Button>
+                    </div>
                 </div>
             </CardHeader>
             <CardContent className="flex-grow p-0 overflow-hidden">
-                <ScrollArea className="h-full">
-                    <Table className="text-xs">
-                        <TableHeader className="sticky top-0 bg-background z-10">
-                            {table.getHeaderGroups().map(headerGroup => (
-                                <TableRow key={headerGroup.id}>
-                                    {headerGroup.headers.map(header => (
-                                        <TableHead key={header.id} className="text-xs px-2 py-2 h-10">
-                                            {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                                        </TableHead>
-                                    ))}
-                                    <TableHead className="text-right w-20 px-2 py-2 h-10"><DataTableViewOptions table={table} /></TableHead>
-                                </TableRow>
-                            ))}
-                        </TableHeader>
-                        <TableBody>
-                            {tableLoading ? (
-                                Array.from({ length: 10 }).map((_, i) => (
-                                    <TableRow key={i}>
-                                        <TableCell colSpan={columns.length + 1}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell>
-                                    </TableRow>
-                                ))
-                            ) : table.getRowModel().rows.length > 0 ? (
-                                table.getRowModel().rows.map(row => (
-                                    <TableRow key={row.id} data-state={row.getIsSelected() && "selected"} onClick={() => handleOpenModal(row.original)} className="cursor-pointer h-12">
-                                        {row.getVisibleCells().map(cell => (
-                                            <TableCell key={cell.id} className="px-2 py-1">{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
+                {viewMode === 'table' ? (
+                     <ScrollArea className="h-full">
+                        <Table className="text-xs">
+                            <TableHeader className="sticky top-0 bg-background z-10">
+                                {table.getHeaderGroups().map(headerGroup => (
+                                    <TableRow key={headerGroup.id}>
+                                        {headerGroup.headers.map(header => (
+                                            <TableHead key={header.id} className="text-xs px-2 py-2 h-10">
+                                                {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                                            </TableHead>
                                         ))}
+                                        <TableHead className="text-right w-20 px-2 py-2 h-10"><DataTableViewOptions table={table} /></TableHead>
                                     </TableRow>
-                                ))
-                            ) : (
-                                <TableRow>
-                                    <TableCell colSpan={columns.length + 1} className="h-24 text-center">No se encontraron equipos.</TableCell>
-                                </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
-                </ScrollArea>
+                                ))}
+                            </TableHeader>
+                            <TableBody>
+                                {tableLoading ? (
+                                    Array.from({ length: 10 }).map((_, i) => (
+                                        <TableRow key={i}>
+                                            <TableCell colSpan={columns.length + 1}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell>
+                                        </TableRow>
+                                    ))
+                                ) : table.getRowModel().rows.length > 0 ? (
+                                    table.getRowModel().rows.map(row => (
+                                        <TableRow key={row.id} data-state={row.getIsSelected() && "selected"} onClick={() => handleOpenModal(row.original)} className="cursor-pointer h-12">
+                                            {row.getVisibleCells().map(cell => (
+                                                <TableCell key={cell.id} className="px-2 py-1">{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
+                                            ))}
+                                        </TableRow>
+                                    ))
+                                ) : (
+                                    <TableRow>
+                                        <TableCell colSpan={columns.length + 1} className="h-24 text-center">No se encontraron equipos.</TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                        <ScrollBar orientation="horizontal" />
+                    </ScrollArea>
+                ) : (
+                    <ScrollArea className="h-full p-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                            {tableLoading ? Array.from({length: 8}).map((_, i) => <Card key={i}><CardContent className="h-48 animate-pulse bg-muted"></CardContent></Card>)
+                             : table.getRowModel().rows.map(row => (
+                                 <EquipoCard 
+                                    key={row.id} 
+                                    equipo={row.original} 
+                                    onSelect={() => handleOpenModal(row.original)}
+                                 />
+                            ))}
+                        </div>
+                    </ScrollArea>
+                )}
             </CardContent>
             <CardFooter className="flex items-center justify-between border-t p-2">
                 <div className="text-xs text-muted-foreground">{table.getFilteredSelectedRowModel().rows.length} de {table.getFilteredRowModel().rows.length} fila(s) seleccionadas.</div>
