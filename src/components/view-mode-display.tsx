@@ -13,7 +13,6 @@ import { format } from 'date-fns';
 import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, Pencil, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { findActas } from '@/lib/actions';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import Link from 'next/link';
 import { es } from 'date-fns/locale';
 import QRCode from 'qrcode.react';
@@ -27,6 +26,7 @@ import {
 } from "@/components/ui/dialog"
 import { ScrollArea } from './ui/scroll-area';
 import { InventarioForm } from './inventario-form';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 
 interface ViewModeDisplayProps {
     item: Partial<InventarioEquipoData & { id: string }>;
@@ -73,7 +73,6 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
         fetchHistory();
     }, [item.serial]);
 
-
     const formatDate = (date: any) => {
         if (!date) return null;
         try {
@@ -86,10 +85,9 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
     const qrValue = item.id ? `${window.location.origin}/inventario/${item.id}` : 'No ID';
 
     const handleSuccess = () => {
-        setIsEditing(false); // Switch back to view mode
-        onSuccess(); // Call parent's success handler to refresh data
+        setIsEditing(false); 
+        onSuccess(); 
     }
-
 
     if (isEditing) {
         return (
@@ -119,16 +117,14 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
         <div className="flex flex-col h-full bg-transparent">
             <header className="sticky top-0 bg-background/80 backdrop-blur-sm z-10 p-4 border-b">
                 <div className="flex items-start gap-4">
-                    <Avatar className="h-16 w-16 rounded-md border bg-muted">
-                        <AvatarFallback className="rounded-md bg-primary/10 text-primary">
-                            <DeviceIcon className="h-8 w-8" />
-                        </AvatarFallback>
-                    </Avatar>
+                    <div className="p-3 bg-muted rounded-md border">
+                        <DeviceIcon className="h-8 w-8 text-primary" />
+                    </div>
                     <div className="flex-1">
-                        <h2 className="text-2xl font-bold">{item.nombreEquipo}</h2>
+                        <h2 className="text-xl font-bold">{item.nombreEquipo}</h2>
                         <div className="flex items-center gap-2">
                             <Badge variant="outline">{item.tipo}</Badge>
-                            <Badge variant="secondary">{item.estado}</Badge>
+                            <Badge variant={item.estado === 'Activo' ? 'default' : 'destructive'} className={item.estado === 'Activo' ? 'bg-green-100 text-green-700' : ''}>{item.estado}</Badge>
                         </div>
                     </div>
                     <div className="flex gap-2">
@@ -159,118 +155,109 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                         </Button>
                     </div>
                 </div>
-                 <Tabs defaultValue="general" className="mt-4">
-                    <TabsList className="grid w-full grid-cols-2">
-                        <TabsTrigger value="general">Información General</TabsTrigger>
-                        <TabsTrigger value="history">Historial y Actividad</TabsTrigger>
-                    </TabsList>
-                </Tabs>
             </header>
+             <ScrollArea className="flex-grow">
+                <div className="p-4 space-y-4">
+                   <div className="grid grid-cols-2 gap-4">
+                        <div className="bg-white p-3 border rounded-lg">
+                          <p className="text-gray-500 text-xs uppercase">Serial</p>
+                          <p className="font-semibold">{item.serial || 'N/A'}</p>
+                        </div>
+                        <div className="bg-white p-3 border rounded-lg">
+                          <p className="text-gray-500 text-xs uppercase">Sede</p>
+                          <p className="font-semibold">{item.ubicacion || 'N/A'}</p>
+                        </div>
+                    </div>
+                    
+                    <div className="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-lg">
+                        <div className="flex items-center mb-2">
+                          <span className="text-xl mr-2">💡</span>
+                          <h4 className="font-bold text-blue-800 text-sm">Análisis del Asistente</h4>
+                        </div>
+                        <p className="text-sm text-blue-900 italic">
+                            Este equipo asignado a {item.usuarioAsignado || 'N/A'} en el área de {item.area || 'N/A'} tiene el serial {item.serial}. Se recomienda verificar la vigencia de la garantía.
+                        </p>
+                    </div>
 
-            <ScrollArea className="flex-grow">
-                <div className="p-4">
-                    <Tabs defaultValue="general" className="w-full">
-                        <TabsContent value="general" className="mt-0 space-y-4">
-                            <Card className="bg-transparent border-none shadow-none">
-                                <CardHeader><CardTitle className="text-base">Información del Equipo</CardTitle></CardHeader>
-                                <CardContent className="grid grid-cols-1 md:grid-cols-4 gap-x-6 gap-y-4 text-sm">
-                                    <InfoRow label="Serial" value={item.serial} />
-                                    <InfoRow label="Placa" value={item.placa} />
-                                    <InfoRow label="Marca" value={item.marca} />
-                                    <InfoRow label="Modelo" value={item.modelo} />
-                                </CardContent>
-                            </Card>
-
-                            <Card className="bg-transparent border-none shadow-none">
-                                <CardHeader><CardTitle className="text-base">Asignación y Ubicación</CardTitle></CardHeader>
-                                <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 text-sm">
-                                    <InfoRow label="Usuario Asignado" value={item.usuarioAsignado} icon={User} className="md:col-span-2" />
-                                    <InfoRow label="Cédula" value={item.cedula} />
-                                    <InfoRow label="Regional" value={item.regional} icon={MapPin}/>
-                                    <InfoRow label="Ubicación / Sede" value={item.ubicacion} icon={Building} />
-                                    <InfoRow label="Área / Dependencia" value={item.area} />
-                                </CardContent>
-                            </Card>
-
-                            {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 && (
-                                <Card className="bg-transparent border-none shadow-none">
-                                    <CardHeader><CardTitle className="text-base">Dispositivos Adicionales</CardTitle></CardHeader>
-                                    <CardContent className="space-y-4">
-                                        {item.dispositivosAdicionales.map((device, index) => {
-                                            const DeviceIcon = getIconForDeviceType(device.tipo);
-                                            return (
-                                                <div key={index} className="p-4 border rounded-lg bg-muted/50">
-                                                    <div className="flex items-center gap-3 font-semibold mb-3">
-                                                        <DeviceIcon className="h-5 w-5 text-primary" />
-                                                        <span className="text-lg">{device.tipo || 'Dispositivo'}</span>
-                                                    </div>
-                                                    <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-2 text-sm">
-                                                        <InfoRow label="Marca" value={device.marca} />
-                                                        <InfoRow label="Modelo" value={device.modelo} />
-                                                        <InfoRow label="Serial" value={device.serial} />
-                                                        <InfoRow label="Placa" value={device.placa} />
-                                                    </div>
+                    <Accordion type="single" collapsible className="w-full" defaultValue="item-1">
+                        <AccordionItem value="item-1">
+                            <AccordionTrigger>Asignación y Ubicación</AccordionTrigger>
+                            <AccordionContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 text-sm pt-4">
+                                <InfoRow label="Usuario Asignado" value={item.usuarioAsignado} icon={User} className="md:col-span-2" />
+                                <InfoRow label="Cédula" value={item.cedula} />
+                                <InfoRow label="Regional" value={item.regional} icon={MapPin}/>
+                                <InfoRow label="Ubicación / Sede" value={item.ubicacion} icon={Building} />
+                                <InfoRow label="Área / Dependencia" value={item.area} />
+                            </AccordionContent>
+                        </AccordionItem>
+                        {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 && (
+                            <AccordionItem value="item-2">
+                                <AccordionTrigger>Dispositivos Adicionales</AccordionTrigger>
+                                <AccordionContent className="pt-4 space-y-3">
+                                    {item.dispositivosAdicionales.map((device, index) => {
+                                        const DeviceIcon = getIconForDeviceType(device.tipo);
+                                        return (
+                                            <div key={index} className="p-3 border rounded-md bg-muted/50">
+                                                <div className="flex items-center gap-2 font-semibold mb-2">
+                                                    <DeviceIcon className="h-4 w-4 text-primary" />
+                                                    <span>{device.tipo || 'Dispositivo'}</span>
                                                 </div>
-                                            )
-                                        })}
-                                    </CardContent>
-                                </Card>
-                            )}
-
-                            <Card className="bg-transparent border-none shadow-none">
-                                <CardHeader><CardTitle className="text-base">Especificaciones y Fechas</CardTitle></CardHeader>
-                                <CardContent className="space-y-6">
-                                    <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-4 text-sm">
-                                        <InfoRow label="Sistema Operativo" value={item.sistemaOperativo} />
-                                        <InfoRow label="Procesador" value={item.processorType} icon={Cpu}/>
-                                        <InfoRow label="Memoria RAM" value={item.memoria} icon={MemoryStick} />
-                                        <InfoRow label="Dirección IP" value={item.ip} />
-                                        <InfoRow label="Fecha de Compra" value={formatDate(item.fechaCompra)} icon={Calendar}/>
-                                        <InfoRow label="Vencimiento Garantía" value={formatDate(item.fechaGarantia)} icon={ShieldCheck}/>
-                                    </div>
-                                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-6 gap-y-4 text-sm">
-                                        <InfoRow label="Observaciones" value={item.observaciones} icon={Info} className="lg:col-span-1"/>
-                                        <InfoRow label="Notas Internas" value={item.notas} className="lg:col-span-1"/>
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        </TabsContent>
-                        <TabsContent value="history">
-                            <Card className="bg-transparent border-none shadow-none">
-                                <CardHeader>
-                                    <CardTitle className="flex items-center gap-2 text-base"><History/> Historial de Mantenimientos</CardTitle>
-                                </CardHeader>
-                                <CardContent>
-                                    {loadingHistory ? (
-                                        <p>Cargando historial...</p>
-                                    ) : maintenanceHistory.length > 0 ? (
-                                        <Table>
-                                            <TableHeader>
-                                                <TableRow>
-                                                    <TableHead>Acta</TableHead>
-                                                    <TableHead>Fecha</TableHead>
-                                                    <TableHead>Técnico</TableHead>
-                                                    <TableHead>Acción</TableHead>
-                                                </TableRow>
-                                            </TableHeader>
-                                            <TableBody>
-                                                {maintenanceHistory.map(acta => (
-                                                    <TableRow key={acta.id}>
-                                                        <TableCell>{acta.consecutivo}</TableCell>
-                                                        <TableCell>{acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento), 'dd/MM/yyyy', { locale: es }) : 'N/A'}</TableCell>
-                                                        <TableCell>{acta.firmaEntregaNombre}</TableCell>
-                                                        <TableCell><Button variant="outline" size="sm" asChild><Link href={`/actas/${acta.id}`}><Eye className="h-4 w-4"/></Link></Button></TableCell>
-                                                    </TableRow>
-                                                ))}
-                                            </TableBody>
-                                        </Table>
-                                    ) : (
-                                        <p className="text-sm text-muted-foreground">No se ha encontrado historial de mantenimiento para este equipo.</p>
-                                    )}
-                                </CardContent>
-                            </Card>
-                        </TabsContent>
-                    </Tabs>
+                                                <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-1 text-xs">
+                                                    <InfoRow label="Marca" value={device.marca} />
+                                                    <InfoRow label="Modelo" value={device.modelo} />
+                                                    <InfoRow label="Serial" value={device.serial} />
+                                                    <InfoRow label="Placa" value={device.placa} />
+                                                </div>
+                                            </div>
+                                        )
+                                    })}
+                                </AccordionContent>
+                            </AccordionItem>
+                        )}
+                         <AccordionItem value="item-3">
+                            <AccordionTrigger>Especificaciones y Fechas</AccordionTrigger>
+                             <AccordionContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 text-sm pt-4">
+                                <InfoRow label="Sistema Operativo" value={item.sistemaOperativo} />
+                                <InfoRow label="Procesador" value={item.processorType} icon={Cpu}/>
+                                <InfoRow label="Memoria RAM" value={item.memoria} icon={MemoryStick} />
+                                <InfoRow label="Dirección IP" value={item.ip} />
+                                <InfoRow label="Fecha de Compra" value={formatDate(item.fechaCompra)} icon={Calendar}/>
+                                <InfoRow label="Vencimiento Garantía" value={formatDate(item.fechaGarantia)} icon={ShieldCheck}/>
+                                <InfoRow label="Observaciones" value={item.observaciones} icon={Info} fullWidth />
+                                <InfoRow label="Notas Internas" value={item.notas} fullWidth />
+                            </AccordionContent>
+                         </AccordionItem>
+                    </Accordion>
+                    
+                    <div>
+                        <h3 className="font-semibold text-lg mt-6 mb-2 flex items-center gap-2"><History className="h-5 w-5"/> Historial de Mantenimientos</h3>
+                        {loadingHistory ? (
+                            <p>Cargando historial...</p>
+                        ) : maintenanceHistory.length > 0 ? (
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Acta</TableHead>
+                                        <TableHead>Fecha</TableHead>
+                                        <TableHead>Técnico</TableHead>
+                                        <TableHead className="text-right">Acción</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {maintenanceHistory.map(acta => (
+                                        <TableRow key={acta.id}>
+                                            <TableCell>{acta.consecutivo}</TableCell>
+                                            <TableCell>{acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento), 'dd/MM/yyyy', { locale: es }) : 'N/A'}</TableCell>
+                                            <TableCell>{acta.firmaEntregaNombre}</TableCell>
+                                            <TableCell className="text-right"><Button variant="outline" size="sm" asChild><Link href={`/actas/${acta.id}`}><Eye className="h-4 w-4"/></Link></Button></TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        ) : (
+                            <p className="text-sm text-muted-foreground">No se ha encontrado historial de mantenimiento para este equipo.</p>
+                        )}
+                    </div>
                 </div>
             </ScrollArea>
         </div>
