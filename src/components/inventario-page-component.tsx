@@ -574,9 +574,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     </Card>
                 </div>
                  {/* Sidebar for details */}
-                <aside className={cn("flex-col gap-4 overflow-y-auto transition-all duration-300 ease-in-out", selectedItem ? "flex" : "hidden")}>
+                <aside className={cn("flex-col gap-4 transition-all duration-300 ease-in-out", selectedItem ? "flex" : "hidden")}>
                     {selectedItem && (
-                         <Card className="h-full flex flex-col">
+                         <Card className="h-full flex flex-col overflow-y-auto">
                              <CardHeader className="flex flex-row items-start justify-between">
                                  <CardTitle>Detalles</CardTitle>
                                  <Button variant="ghost" size="icon" onClick={() => setSelectedItem(null)}>
