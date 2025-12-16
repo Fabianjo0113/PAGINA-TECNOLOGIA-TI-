@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, X } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, X, ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -490,8 +490,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 </DialogContent>
             </Dialog>
 
-            <div className={cn("grid grid-cols-1 gap-6 flex-grow", selectedItem ? "lg:grid-cols-3" : "lg:grid-cols-1")}>
-                <Card className="lg:col-span-2 flex flex-col">
+            <div className={cn("grid grid-cols-1 flex-grow overflow-hidden", selectedItem ? "lg:grid-cols-3 gap-6" : "lg:grid-cols-1")}>
+                <Card className="lg:col-span-2 flex flex-col h-full">
                     <CardHeader className="p-4 border-b">
                         <div className="flex flex-col md:flex-row gap-2 justify-between">
                             <div className="flex gap-2">
@@ -503,8 +503,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                             </div>
                         </div>
                     </CardHeader>
-                    <CardContent className="p-0 flex-grow overflow-hidden">
-                       <ScrollArea className="h-full">
+                    <CardContent className="p-0 flex-grow relative">
+                       <ScrollArea className="absolute inset-0">
                             <Table className="text-xs">
                                 <TableHeader className="sticky top-0 bg-background z-10">
                                     {table.getHeaderGroups().map(headerGroup => (
@@ -553,8 +553,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     </CardFooter>
                 </Card>
                 {selectedItem && (
-                    <aside className="lg:col-span-1 flex flex-col">
-                        <Card className="flex-grow flex flex-col h-full">
+                    <aside className="lg:col-span-1 flex flex-col h-full">
+                        <Card className="flex-grow flex flex-col">
                             <CardHeader className="flex flex-row items-center justify-between p-4">
                                 <CardTitle className="text-base">Detalles</CardTitle>
                                 <Button variant="ghost" size="icon" onClick={() => setSelectedItem(null)}>
