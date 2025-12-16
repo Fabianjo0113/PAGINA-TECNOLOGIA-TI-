@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -16,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import Link from 'next/link';
 import { es } from 'date-fns/locale';
 import QRCode from 'qrcode.react';
+import Barcode from 'react-barcode';
 import {
   Dialog,
   DialogContent,
@@ -136,14 +138,20 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                                     <QrCode className="h-4 w-4" />
                                 </Button>
                             </DialogTrigger>
-                            <DialogContent className="sm:max-w-xs">
-                            <DialogHeader>
-                                <DialogTitle className="text-center">Código QR del Equipo</DialogTitle>
-                            </DialogHeader>
-                            <div className="flex items-center justify-center p-4">
-                                <QRCode value={qrValue} size={256} level="H" />
-                            </div>
-                            <p className="text-xs text-center text-muted-foreground break-all">{qrValue}</p>
+                            <DialogContent className="sm:max-w-md">
+                                <DialogHeader>
+                                    <DialogTitle className="text-center">Códigos de Identificación</DialogTitle>
+                                </DialogHeader>
+                                <div className="flex flex-col items-center justify-center p-4 gap-6">
+                                    <QRCode value={qrValue} size={256} level="H" />
+                                    {item.serial && (
+                                        <div className="flex flex-col items-center">
+                                            <Barcode value={item.serial} height={50} width={1.5} fontSize={12} />
+                                            <p className="text-xs text-muted-foreground mt-1">Serial: {item.serial}</p>
+                                        </div>
+                                    )}
+                                </div>
+                                <p className="text-xs text-center text-muted-foreground break-all">{qrValue}</p>
                             </DialogContent>
                         </Dialog>
                         <Button onClick={() => setIsEditing(true)} size="icon">
