@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -9,11 +10,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, Map, CalendarPlus, ChevronLeft, ChevronDown, X, Barcode } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
-import { format, eachDayOfInterval, isSameDay, getDay, startOfMonth, endOfMonth, addDays, startOfWeek, endOfWeek, addMonths, subMonths, isSameMonth, differenceInMonths, startOfToday } from 'date-fns';
-import { es } from 'date-fns/locale';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -33,18 +32,10 @@ import { InventarioForm } from '@/components/inventario-form';
 import { ViewModeDisplay } from '@/components/view-mode-display';
 import { ActaForm } from '@/components/acta-form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { regions } from '@/lib/regional-data';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { Search } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { DatePicker } from '@/components/ui/date-picker';
-import { useForm } from "react-hook-form";
-import { zodResolver } from '@hookform/resolvers/zod';
-import { MantenimientoProgramadoSchema } from '@/lib/schema';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Textarea } from '@/components/ui/textarea';
-import { getColombianHolidays } from '@/lib/holidays';
 import { useInventory } from '@/contexts/inventory-context';
 import { Checkbox } from '@/components/ui/checkbox';
 import { PageHeader } from './page-header';
@@ -64,17 +55,12 @@ import {
 } from '@tanstack/react-table';
 import { DataTableColumnHeader } from './data-table-column-header';
 import { DataTableViewOptions } from './data-table-view-options';
-import { equipoMarcas, equipoTipos } from '../lib/schema';
-import { findInventarioBySerial } from "@/lib/actions";
 import { ScrollArea } from './ui/scroll-area';
-import { DateRange } from 'react-day-picker';
-import { Label } from './ui/label';
 
 const BarcodeScanner = dynamic(
     () => import('@/components/barcode-scanner').then(mod => mod.BarcodeScanner),
     { ssr: false }
 );
-
 
 const statusColors: Record<string, string> = {
   'Activo': 'bg-green-100 text-green-800',
@@ -95,263 +81,6 @@ interface InventarioPageComponentProps {
     pageTitle?: string;
     pageDescription?: string;
 }
-
-const StatCard = ({ title, value, icon: Icon, onClick, isSelected }: { title: string; value: string | number; icon: React.ElementType, onClick: () => void, isSelected: boolean }) => (
-    <Card onClick={onClick} className={cn("cursor-pointer transition-all hover:shadow-md", isSelected && "ring-2 ring-primary border-primary")}>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 px-3 pt-3">
-        <CardTitle className="text-xs font-medium">{title}</CardTitle>
-        <Icon className={cn("h-4 w-4 text-muted-foreground", isSelected && "text-primary")} />
-      </CardHeader>
-      <CardContent className="px-3 pb-3">
-        <div className="text-xl font-bold">{value}</div>
-      </CardContent>
-    </Card>
-);
-
-
-const getTaskStatusColor = (date: Date): string => {
-    const today = startOfToday();
-    const monthsUntilDue = differenceInMonths(date, today);
-
-    if (monthsUntilDue < 1) {
-        return 'bg-red-500'; // Less than 1 month or overdue
-    }
-    if (monthsUntilDue < 2) {
-        return 'bg-yellow-500'; // Between 1 and 2 months
-    }
-    return 'bg-green-500'; // More than 2 months away
-};
-
-
-const MaintenanceScheduler = () => {
-    const { products } = useInventory();
-    const { toast } = useToast();
-    const [scheduledMaintenances, setScheduledMaintenances] = useState<MantenimientoProgramadoData[]>([]);
-    const [loadingSchedule, setLoadingSchedule] = useState(true);
-
-    const [selectedRegional, setSelectedRegional] = useState<string>('Todos');
-    const [selectedMunicipio, setSelectedMunicipio] = useState<string>('Todos');
-    const [dateRange, setDateRange] = useState<DateRange | undefined>({ from: new Date(), to: addDays(new Date(), 7) });
-    
-    const [currentDate, setCurrentDate] = useState(new Date());
-    const [selectedDate, setSelectedDate] = useState<Date>(new Date());
-    
-    const [holidays, setHolidays] = useState<{ date: Date; name: string }[]>([]);
-
-    useEffect(() => {
-        setHolidays(getColombianHolidays(currentDate.getFullYear()));
-    }, [currentDate]);
-
-    const fetchScheduledMaintenances = useCallback(async () => {
-        setLoadingSchedule(true);
-        const data = await getMantenimientosProgramados();
-        setScheduledMaintenances(data);
-        setLoadingSchedule(false);
-    }, []);
-
-    useEffect(() => {
-        fetchScheduledMaintenances();
-    }, [fetchScheduledMaintenances]);
-
-    const regionalOptions = useMemo(() => ['Todos', ...Array.from(new Set(products.map(item => item.regional).filter(Boolean)))], [products]);
-    const municipioOptions = useMemo(() => {
-        if (!selectedRegional || selectedRegional === 'Todos') return ['Todos', ...Array.from(new Set(products.map(item => item.ubicacion).filter(Boolean)))];
-        return ['Todos', ...Array.from(new Set(products.filter(p => p.regional === selectedRegional).map(item => item.ubicacion).filter(Boolean)))];
-    }, [products, selectedRegional]);
-
-    const handleAddTask = async () => {
-        if (!selectedRegional || !selectedMunicipio || !dateRange?.from || !dateRange.to) {
-            toast({ title: "Datos incompletos", description: "Por favor, seleccione regional, municipio y un rango de fechas.", variant: "destructive" });
-            return;
-        }
-
-        const mainDeviceTypes = ["LAPTOP", "ESCRITORIO", "TODO EN UNO"];
-        const equipmentsToSchedule = products.filter(p => 
-            (selectedRegional === 'Todos' || p.regional === selectedRegional) && 
-            (selectedMunicipio === 'Todos' || p.ubicacion === selectedMunicipio) &&
-            p.estado === 'Activo' &&
-            mainDeviceTypes.includes(p.tipo?.toUpperCase() || '')
-        );
-
-        if (equipmentsToSchedule.length === 0) {
-            toast({ title: "No hay equipos", description: "No se encontraron equipos activos (Laptop, Escritorio, Todo en Uno) para programar en la selección actual.", variant: "default" });
-            return;
-        }
-
-        const intervalDays = eachDayOfInterval({ start: dateRange.from, end: dateRange.to });
-        const businessDays = intervalDays.filter(day => {
-            const dayOfWeek = getDay(day);
-            const isHoliday = holidays.some(h => isSameDay(h.date, day));
-            return dayOfWeek !== 0 && dayOfWeek !== 6 && !isHoliday;
-        });
-
-        if (businessDays.length === 0) {
-            toast({ title: "Sin días hábiles", description: "No hay días laborables en el rango de fechas seleccionado.", variant: "destructive" });
-            return;
-        }
-
-        const tasksPerDay = Math.ceil(equipmentsToSchedule.length / businessDays.length);
-        const newTasks: Omit<MantenimientoProgramadoData, 'id'>[] = [];
-        let dayIndex = 0;
-        let taskCountForDay = 0;
-
-        for (const equipment of equipmentsToSchedule) {
-            if (taskCountForDay >= tasksPerDay) {
-                dayIndex = (dayIndex + 1) % businessDays.length;
-                taskCountForDay = 0;
-            }
-            newTasks.push({
-                title: `${equipment.nombreEquipo} - ${equipment.usuarioAsignado}`,
-                date: businessDays[dayIndex],
-                municipio: equipment.ubicacion || 'N/A',
-                status: 'Pendiente',
-                observaciones: `Mantenimiento preventivo programado para serial: ${equipment.serial}`
-            });
-            taskCountForDay++;
-        }
-        
-        const result = await saveMantenimientosBatch(newTasks);
-        if(result.success) {
-            toast({ title: "Tareas Creadas", description: `${result.count} mantenimientos han sido programados.`});
-            fetchScheduledMaintenances();
-        } else {
-            toast({ title: "Error", description: result.error, variant: "destructive" });
-        }
-    };
-    
-    const changeMonth = (amount: number) => {
-        setCurrentDate(prev => {
-            const newDate = amount > 0 ? addMonths(prev, 1) : subMonths(prev, 1);
-            return newDate;
-        });
-    };
-
-    const calendarDays = useMemo(() => {
-        const start = startOfWeek(startOfMonth(currentDate), { weekStartsOn: 1 });
-        const end = endOfWeek(endOfMonth(currentDate), { weekStartsOn: 1 });
-        return eachDayOfInterval({ start, end });
-    }, [currentDate]);
-
-    const tasksForSelectedDate = useMemo(() => 
-        scheduledMaintenances.filter(task => isSameDay(new Date(task.date), selectedDate))
-    , [scheduledMaintenances, selectedDate]);
-
-    const weekdays = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
-    
-    return (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2">
-                <Card>
-                    <CardHeader>
-                        <div className="flex justify-between items-center">
-                            <div>
-                                <CardTitle>Calendario de Mantenimientos</CardTitle>
-                                <CardDescription>Visualización de equipos programados por fecha.</CardDescription>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <Button variant="outline" size="icon" onClick={() => changeMonth(-1)}><ChevronLeft className="h-4 w-4" /></Button>
-                                <h2 className="text-lg font-semibold capitalize w-36 text-center">{format(currentDate, 'MMMM yyyy', { locale: es })}</h2>
-                                <Button variant="outline" size="icon" onClick={() => changeMonth(1)}><ChevronRight className="h-4 w-4" /></Button>
-                            </div>
-                        </div>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="grid grid-cols-7 border-t border-l">
-                            {weekdays.map(day => (
-                                <div key={day} className="text-center font-semibold text-sm p-2 border-b border-r bg-muted">{day}</div>
-                            ))}
-                            {calendarDays.map(day => {
-                                const isCurrentMonth = isSameMonth(day, currentDate);
-                                const isToday = isSameDay(day, new Date());
-                                const dayTasks = scheduledMaintenances.filter(task => isSameDay(new Date(task.date), day));
-                                const isHoliday = holidays.some(h => isSameDay(h.date, day));
-
-                                const tasksByMunicipio = dayTasks.reduce((acc, task) => {
-                                    const municipio = task.municipio || 'Sin Municipio';
-                                    if (!acc[municipio]) {
-                                        acc[municipio] = [];
-                                    }
-                                    acc[municipio].push(task);
-                                    return acc;
-                                }, {} as Record<string, MantenimientoProgramadoData[]>);
-                                
-                                return (
-                                <div
-                                    key={day.toString()}
-                                    className={cn(
-                                        "h-24 border-b border-r p-1 flex flex-col gap-1 overflow-y-auto cursor-pointer hover:bg-muted/50",
-                                        !isCurrentMonth && "bg-gray-50 text-muted-foreground",
-                                        isSameDay(day, selectedDate) && "ring-2 ring-primary"
-                                    )}
-                                    onClick={() => setSelectedDate(day)}
-                                >
-                                    <span className={cn("font-medium self-start", isToday && "bg-primary text-primary-foreground rounded-full w-6 h-6 flex items-center justify-center", isHoliday && "text-red-500")}>
-                                    {format(day, 'd')}
-                                    </span>
-                                    {tasksByMunicipio && Object.entries(tasksByMunicipio).map(([municipio, tasks]) => {
-                                        const earliestTaskDate = tasks.reduce((earliest, current) => new Date(current.date) < new Date(earliest.date) ? current : earliest).date;
-                                        return(
-                                            <Badge key={municipio} variant="secondary" className={cn("w-fit text-xs px-1.5 py-0.5", getTaskStatusColor(new Date(earliestTaskDate)))}>
-                                                {municipio} ({tasks.length})
-                                            </Badge>
-                                        )
-                                    })}
-                                </div>
-                                );
-                            })}
-                        </div>
-                    </CardContent>
-                </Card>
-            </div>
-            <div className="space-y-6">
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Programar Mantenimientos</CardTitle>
-                        <CardDescription>Selecciona filtros y fechas para agregar tareas.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <div className="space-y-1"><Label>Regional</Label><Select value={selectedRegional} onValueChange={setSelectedRegional}><SelectTrigger><SelectValue placeholder="Seleccionar regional..."/></SelectTrigger><SelectContent>{regionalOptions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent></Select></div>
-                        <div className="space-y-1"><Label>Municipio</Label><Select value={selectedMunicipio} onValueChange={setSelectedMunicipio} disabled={!selectedRegional}><SelectTrigger><SelectValue placeholder="Seleccione regional primero..."/></SelectTrigger><SelectContent>{municipioOptions.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select></div>
-                        <div className="grid grid-cols-2 gap-2">
-                          <div className="space-y-1"><Label>Fecha de Inicio</Label><DatePicker date={dateRange?.from} setDate={(d) => setDateRange(prev => ({...prev, from: d}))} /></div>
-                          <div className="space-y-1"><Label>Fecha de Salida</Label><DatePicker date={dateRange?.to} setDate={(d) => setDateRange(prev => ({...prev, to: d}))} /></div>
-                        </div>
-                        <Button onClick={handleAddTask} className="w-full"><CalendarPlus className="mr-2 h-4 w-4" />Agregar Tarea</Button>
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Tareas para el {format(selectedDate, 'PPP', {locale: es})}</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <ScrollArea className="h-48">
-                             {loadingSchedule ? <Loader2 className="animate-spin" /> : tasksForSelectedDate.length > 0 ? (
-                               <div className="space-y-2 pr-4">
-                                    {tasksForSelectedDate.map(task => (
-                                      <div key={task.id} className="flex justify-between items-center p-2 border rounded-md">
-                                        <div className="flex items-center gap-2">
-                                          <div className={cn('w-2 h-2 rounded-full', getTaskStatusColor(new Date(task.date)))}></div>
-                                          <div>
-                                            <p className="font-semibold text-sm">{task.title}</p>
-                                            <p className="text-xs text-muted-foreground">{task.municipio}</p>
-                                          </div>
-                                        </div>
-                                        <Badge variant={task.status === 'Pendiente' ? 'default' : 'secondary'}>{task.status}</Badge>
-                                      </div>
-                                    ))}
-                               </div>
-                             ) : (
-                                <div className="flex items-center justify-center h-full">
-                                    <p className="text-muted-foreground text-sm">No hay tareas programadas.</p>
-                                </div>
-                             )}
-                         </ScrollArea>
-                    </CardContent>
-                </Card>
-            </div>
-        </div>
-    );
-};
 
 interface DataTableColumnHeaderFilterProps<TData, TValue> extends React.HTMLAttributes<HTMLDivElement> {
   column: Column<TData, TValue>;
@@ -782,80 +511,69 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
             <div className={cn("grid-cols-1 gap-6 flex-grow", selectedItem ? "lg:grid lg:grid-cols-3" : "grid")}>
                 <div className={cn("flex-grow flex flex-col transition-all duration-300", selectedItem ? "lg:col-span-2" : "lg:col-span-3")}>
-                    <Tabs defaultValue="inventory" className="flex-grow flex flex-col">
-                        <TabsList>
-                            <TabsTrigger value="inventory">Inventario de Equipos</TabsTrigger>
-                            <TabsTrigger value="schedule">Cronograma de Mantenimiento</TabsTrigger>
-                        </TabsList>
-                        <TabsContent value="inventory" className="flex-grow flex flex-col pt-4">
-                            <Card className="flex-grow flex flex-col">
-                                <CardHeader className="p-4 border-b">
-                                    <div className="flex flex-col md:flex-row gap-2 justify-between">
-                                        <div className="flex gap-2">
-                                          <div className="relative flex-grow md:max-w-xs"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar..." value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} className="pl-8" /></div>
-                                          <Button size="icon" variant="outline" onClick={() => setIsScannerOpen(true)}><Barcode className="h-5 w-5" /></Button>
-                                        </div>
-                                        <div className="grid grid-cols-2 sm:flex gap-2">
-                                            <DataTableViewOptions table={table} />
-                                        </div>
-                                    </div>
-                                </CardHeader>
-                                <CardContent className="p-0 flex-grow flex flex-col">
-                                    <ScrollArea className="h-full">
-                                        <Table>
-                                            <TableHeader className="sticky top-0 bg-background z-10">
-                                                {table.getHeaderGroups().map(headerGroup => (
-                                                    <TableRow key={headerGroup.id}>
-                                                        {headerGroup.headers.map(header => (
-                                                            <TableHead key={header.id}>
-                                                                {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                                                            </TableHead>
-                                                        ))}
-                                                    </TableRow>
+                    <Card className="flex-grow flex flex-col">
+                        <CardHeader className="p-4 border-b">
+                            <div className="flex flex-col md:flex-row gap-2 justify-between">
+                                <div className="flex gap-2">
+                                  <div className="relative flex-grow md:max-w-xs"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar..." value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} className="pl-8" /></div>
+                                  <Button size="icon" variant="outline" onClick={() => setIsScannerOpen(true)}><Barcode className="h-5 w-5" /></Button>
+                                </div>
+                                <div className="grid grid-cols-2 sm:flex gap-2">
+                                    <DataTableViewOptions table={table} />
+                                </div>
+                            </div>
+                        </CardHeader>
+                        <CardContent className="p-0 flex-grow flex flex-col">
+                            <ScrollArea className="h-full">
+                                <Table>
+                                    <TableHeader className="sticky top-0 bg-background z-10">
+                                        {table.getHeaderGroups().map(headerGroup => (
+                                            <TableRow key={headerGroup.id}>
+                                                {headerGroup.headers.map(header => (
+                                                    <TableHead key={header.id}>
+                                                        {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                                                    </TableHead>
                                                 ))}
-                                            </TableHeader>
-                                            <TableBody>
-                                                {tableLoading ? (
-                                                    Array.from({ length: 10 }).map((_, i) => (
-                                                        <TableRow key={i}>
-                                                            <TableCell colSpan={columns.length}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell>
-                                                        </TableRow>
-                                                    ))
-                                                ) : table.getRowModel().rows.length > 0 ? (
-                                                    table.getRowModel().rows.map(row => (
-                                                        <TableRow key={row.id} data-state={row.getIsSelected() && "selected"} onClick={() => handleOpenModal(row.original, 'view')} className="cursor-pointer">
-                                                            {row.getVisibleCells().map(cell => (
-                                                                <TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
-                                                            ))}
-                                                        </TableRow>
-                                                    ))
-                                                ) : (
-                                                    <TableRow>
-                                                        <TableCell colSpan={columns.length} className="h-24 text-center">No se encontraron equipos.</TableCell>
-                                                    </TableRow>
-                                                )}
-                                            </TableBody>
-                                        </Table>
-                                    </ScrollArea>
-                                </CardContent>
-                                <CardFooter className="flex items-center justify-between border-t p-2">
-                                    <div className="text-xs text-muted-foreground">{table.getFilteredSelectedRowModel().rows.length} de {table.getFilteredRowModel().rows.length} fila(s) seleccionadas.</div>
-                                    <div className="flex items-center space-x-2">
-                                        <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}>
-                                            <SelectTrigger className="h-8 w-[70px]"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger>
-                                            <SelectContent side="top">{[10, 25, 50, 100].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent>
-                                        </Select>
-                                        <p className="text-xs">Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()}</p>
-                                        <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>Anterior</Button>
-                                        <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>Siguiente</Button>
-                                    </div>
-                                </CardFooter>
-                            </Card>
-                        </TabsContent>
-                        <TabsContent value="schedule">
-                            <MaintenanceScheduler />
-                        </TabsContent>
-                    </Tabs>
+                                            </TableRow>
+                                        ))}
+                                    </TableHeader>
+                                    <TableBody>
+                                        {tableLoading ? (
+                                            Array.from({ length: 10 }).map((_, i) => (
+                                                <TableRow key={i}>
+                                                    <TableCell colSpan={columns.length}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell>
+                                                </TableRow>
+                                            ))
+                                        ) : table.getRowModel().rows.length > 0 ? (
+                                            table.getRowModel().rows.map(row => (
+                                                <TableRow key={row.id} data-state={row.getIsSelected() && "selected"} onClick={() => handleOpenModal(row.original, 'view')} className="cursor-pointer">
+                                                    {row.getVisibleCells().map(cell => (
+                                                        <TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
+                                                    ))}
+                                                </TableRow>
+                                            ))
+                                        ) : (
+                                            <TableRow>
+                                                <TableCell colSpan={columns.length} className="h-24 text-center">No se encontraron equipos.</TableCell>
+                                            </TableRow>
+                                        )}
+                                    </TableBody>
+                                </Table>
+                            </ScrollArea>
+                        </CardContent>
+                        <CardFooter className="flex items-center justify-between border-t p-2">
+                            <div className="text-xs text-muted-foreground">{table.getFilteredSelectedRowModel().rows.length} de {table.getFilteredRowModel().rows.length} fila(s) seleccionadas.</div>
+                            <div className="flex items-center space-x-2">
+                                <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}>
+                                    <SelectTrigger className="h-8 w-[70px]"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger>
+                                    <SelectContent side="top">{[10, 25, 50, 100].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent>
+                                </Select>
+                                <p className="text-xs">Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()}</p>
+                                <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>Anterior</Button>
+                                <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>Siguiente</Button>
+                            </div>
+                        </CardFooter>
+                    </Card>
                 </div>
                  {selectedItem && (
                     <div className={cn("transition-all duration-300", selectedItem ? 'lg:col-span-1' : 'hidden')}>
