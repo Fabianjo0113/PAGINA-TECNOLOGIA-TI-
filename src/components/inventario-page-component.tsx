@@ -509,7 +509,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 </Card>
             )}
 
-            <div className="flex-grow grid grid-cols-1 lg:grid-cols-3 gap-6 overflow-hidden">
+            <div className="flex-grow grid grid-cols-1 lg:grid-cols-3 gap-6 h-[calc(100%-120px)]">
                 {/* Main Content Area */}
                 <div className={cn("flex flex-col transition-all duration-300", selectedItem ? "lg:col-span-2" : "lg:col-span-3")}>
                     <Card className="flex-grow flex flex-col">
@@ -524,8 +524,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                 </div>
                             </div>
                         </CardHeader>
-                        <CardContent className="p-0 flex-grow">
-                            <ScrollArea className="h-full">
+                        <CardContent className="p-0 flex-grow relative">
+                            <ScrollArea className="absolute inset-0">
                                 <Table>
                                     <TableHeader className="sticky top-0 bg-background z-10">
                                         {table.getHeaderGroups().map(headerGroup => (
@@ -574,9 +574,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     </Card>
                 </div>
                  {/* Sidebar for details */}
-                <aside className={cn("flex-col gap-4 transition-all duration-300 ease-in-out", selectedItem ? "flex" : "hidden")}>
+                <aside className={cn("flex-col gap-4 transition-all duration-300 ease-in-out h-full", selectedItem ? "flex" : "hidden")}>
                     {selectedItem && (
-                         <Card className="h-full flex flex-col overflow-y-auto">
+                         <Card className="h-full flex flex-col">
                              <CardHeader className="flex flex-row items-start justify-between">
                                  <CardTitle>Detalles</CardTitle>
                                  <Button variant="ghost" size="icon" onClick={() => setSelectedItem(null)}>
@@ -656,5 +656,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         </div>
     );
 }
-
-    
