@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, ChevronDown, X } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, X } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -216,8 +216,23 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         <DropdownMenu>
           <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem asChild><Link href={`/inventario/${row.original.id}/edit`}><Pencil className="mr-2 h-4 w-4"/>Editar</Link></DropdownMenuItem>
-            <DropdownMenuItem asChild><Link href={`/crear-acta?inventarioId=${row.original.id}`}><Wrench className="mr-2 h-4 w-4"/> Crear Acta de Mant.</Link></DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => handleOpenModal(row.original)}><Eye className="mr-2 h-4 w-4"/>Ver Detalles</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => {
+              setActaInitialData({
+                nombreUsuario: row.original.usuarioAsignado,
+                cedula: row.original.cedula,
+                cargo: row.original.cargo,
+                sede: row.original.ubicacion,
+                equipos: [{
+                    tipo: row.original.tipo || '',
+                    marca: row.original.marca || '',
+                    modelo: row.original.modelo || '',
+                    serial: row.original.serial || '',
+                    placa: row.original.placa || '',
+                }, ...row.original.dispositivosAdicionales || []],
+              });
+              setIsActaFormOpen(true);
+            }}><Wrench className="mr-2 h-4 w-4"/> Crear Acta de Mant.</DropdownMenuItem>
             <DropdownMenuItem onClick={() => setItemToDelete(row.original)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -551,20 +566,14 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 </CardFooter>
             </Card>
 
-            <Dialog open={!!selectedItem} onOpenChange={() => setSelectedItem(null)}>
-                <DialogContent className="max-w-4xl h-[90vh]">
-                    <ScrollArea className="h-full">
-                        <div className="p-1">
-                            {selectedItem && (
-                                <ViewModeDisplay 
-                                    item={selectedItem} 
-                                    onModeChange={(mode) => {
-                                        if (selectedItem) router.push(`/inventario/${selectedItem.id}/edit`);
-                                    }} 
-                                />
-                            )}
-                        </div>
-                    </ScrollArea>
+            <Dialog open={!!selectedItem} onOpenChange={(isOpen) => { if (!isOpen) setSelectedItem(null) }}>
+                <DialogContent className="max-w-4xl h-[90vh] p-0 flex flex-col">
+                    {selectedItem && (
+                        <ViewModeDisplay 
+                            item={selectedItem} 
+                            onSuccess={handleFormSuccess}
+                        />
+                    )}
                 </DialogContent>
             </Dialog>
 
@@ -611,5 +620,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         </div>
     );
 }
-
-    

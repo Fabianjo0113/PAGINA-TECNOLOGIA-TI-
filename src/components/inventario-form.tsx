@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -12,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from "@/hooks/use-toast";
 import { saveInventarioEquipo, updateInventarioEquipo, getInventarioEquipos as fetchInventarioEquipos } from '@/lib/actions/inventory';
-import { Loader2, Save, PlusCircle, Trash2, ArrowLeft, ArrowRight, Edit, Settings, Pencil, Laptop, Monitor, Printer, Scan, Cpu, Server, HardDrive, MemoryStick, MapPin, Building, User, Calendar, ShieldCheck, Info, Package } from 'lucide-react';
+import { Loader2, Save, PlusCircle, Trash2, Settings, Pencil, Laptop, Monitor, Printer, Scan, Cpu, HardDrive, MemoryStick, MapPin, Building, User, Calendar, ShieldCheck, Info, Package } from 'lucide-react';
 import { regions } from '@/lib/regional-data';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from './ui/card';
@@ -22,18 +21,14 @@ import { ScrollArea } from './ui/scroll-area';
 import { equipoTipos, equipoMarcas, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions } from '@/lib/schema';
 import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from './ui/dialog';
 import { cn } from '@/lib/utils';
-import { Badge } from './ui/badge';
-import { format } from 'date-fns';
-import { Separator } from './ui/separator';
-import { Avatar, AvatarFallback } from './ui/avatar';
-import { ViewModeDisplay } from './view-mode-display';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 
 
 interface InventarioFormProps {
     initialData?: Partial<InventarioEquipoData> & { id?: string };
     onSuccess: () => void;
+    onCancel?: () => void; // Make cancel optional
     readOnly?: boolean;
-    onModeChange?: (mode: 'view' | 'edit' | 'add') => void;
 }
 
 type ModelsByBrandByType = Record<string, Record<string, string[]>>;
@@ -295,7 +290,7 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
 };
 
 
-const Step1 = ({ form, readOnly }: { form: any, readOnly: boolean }) => {
+const Step1 = ({ form }: { form: any }) => {
     const { toast } = useToast();
     const [modelsByBrand, setModelsByBrand] = useState<ModelsByBrandByType>({});
     const [tiposDeEquipo, setTiposDeEquipo] = useState<string[]>([]);
@@ -303,7 +298,6 @@ const Step1 = ({ form, readOnly }: { form: any, readOnly: boolean }) => {
 
     useEffect(() => {
         async function fetchModelsAndTypes() {
-            if (readOnly) return;
             try {
                 const equipos = await fetchInventarioEquipos();
                 const groupedModels: ModelsByBrandByType = {};
@@ -346,7 +340,7 @@ const Step1 = ({ form, readOnly }: { form: any, readOnly: boolean }) => {
             }
         }
         fetchModelsAndTypes();
-    }, [readOnly, toast]);
+    }, [toast]);
 
 
     const handleSaveCatalog = (newTipos: string[], newModels: ModelsByBrandByType) => {
@@ -367,33 +361,31 @@ const Step1 = ({ form, readOnly }: { form: any, readOnly: boolean }) => {
     <Card>
         <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>Información del Equipo Principal</CardTitle>
-            {!readOnly && (
-                <Dialog open={isCatalogManagerOpen} onOpenChange={setIsCatalogManagerOpen}>
-                    <DialogTrigger asChild>
-                        <Button type="button" variant="outline" size="sm">
-                            <Settings className="mr-2 h-4 w-4" />
-                            Gestionar Catálogo
-                        </Button>
-                    </DialogTrigger>
-                    <DialogContent className="max-w-4xl">
-                        <CatalogManager 
-                            tiposDeEquipo={tiposDeEquipo} 
-                            modelsByBrand={modelsByBrand} 
-                            onSave={handleSaveCatalog}
-                            onCancel={() => setIsCatalogManagerOpen(false)}
-                        />
-                    </DialogContent>
-                </Dialog>
-            )}
+            <Dialog open={isCatalogManagerOpen} onOpenChange={setIsCatalogManagerOpen}>
+                <DialogTrigger asChild>
+                    <Button type="button" variant="outline" size="sm">
+                        <Settings className="mr-2 h-4 w-4" />
+                        Gestionar Catálogo
+                    </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-4xl">
+                    <CatalogManager 
+                        tiposDeEquipo={tiposDeEquipo} 
+                        modelsByBrand={modelsByBrand} 
+                        onSave={handleSaveCatalog}
+                        onCancel={() => setIsCatalogManagerOpen(false)}
+                    />
+                </DialogContent>
+            </Dialog>
         </CardHeader>
         <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <FormField control={form.control} name="nombreEquipo" render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel>Nombre del Equipo</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )} />
-            <FormField control={form.control} name="placa" render={({ field }) => ( <FormItem><FormLabel>Placa</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )} />
-            <FormField control={form.control} name="serial" render={({ field }) => ( <FormItem><FormLabel>Serial</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )} />
+            <FormField control={form.control} name="nombreEquipo" render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel>Nombre del Equipo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem> )} />
+            <FormField control={form.control} name="placa" render={({ field }) => ( <FormItem><FormLabel>Placa</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem> )} />
+            <FormField control={form.control} name="serial" render={({ field }) => ( <FormItem><FormLabel>Serial</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem> )} />
             <FormField control={control} name={`tipo`} render={({ field: tipoField }) => ( 
                 <FormItem>
                     <FormLabel>Tipo de Equipo</FormLabel>
-                    <Select onValueChange={(value) => { tipoField.onChange(value); setValue(`marca`, ''); setValue(`modelo`, ''); }} value={tipoField.value} disabled={readOnly}>
+                    <Select onValueChange={(value) => { tipoField.onChange(value); setValue(`marca`, ''); setValue(`modelo`, ''); }} value={tipoField.value}>
                         <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
                         <SelectContent>{tiposDeEquipo.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
                     </Select>
@@ -403,7 +395,7 @@ const Step1 = ({ form, readOnly }: { form: any, readOnly: boolean }) => {
             <FormField control={control} name={`marca`} render={({ field: marcaField }) => ( 
                 <FormItem>
                     <FormLabel>Marca</FormLabel>
-                    <Select onValueChange={(value) => { marcaField.onChange(value); setValue(`modelo`, ''); }} value={marcaField.value} disabled={readOnly || !tipoEquipo}>
+                    <Select onValueChange={(value) => { marcaField.onChange(value); setValue(`modelo`, ''); }} value={marcaField.value} disabled={!tipoEquipo}>
                         <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
                         <SelectContent>{availableBrands.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
                     </Select>
@@ -413,7 +405,7 @@ const Step1 = ({ form, readOnly }: { form: any, readOnly: boolean }) => {
             <FormField control={control} name={`modelo`} render={({ field: modeloField }) => (
                 <FormItem className="lg:col-span-2">
                     <FormLabel>Modelo</FormLabel>
-                    <Select onValueChange={modeloField.onChange} value={modeloField.value} disabled={readOnly || !marcaEquipo}>
+                    <Select onValueChange={modeloField.onChange} value={modeloField.value} disabled={!marcaEquipo}>
                         <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
                         <SelectContent>{availableModels.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
                     </Select>
@@ -425,24 +417,24 @@ const Step1 = ({ form, readOnly }: { form: any, readOnly: boolean }) => {
   );
 };
 
-const Step2 = ({ form, readOnly }: { form: any, readOnly: boolean }) => {
+const Step2 = ({ form }: { form: any }) => {
     const municipioOptions = useMemo(() => [...new Set(regionalData.map(item => item.municipio.trim()))].sort().map(m => ({ label: m, value: m })), []);
     const regionOptions = useMemo(() => regions.filter(r => r.slug !== 'general').flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ label: sub.name, value: sub.name })) : { label: region.name, value: region.name }), []);
     return(
         <Card>
             <CardHeader><CardTitle>Asignación y Ubicación</CardTitle></CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                <FormField control={form.control} name="usuarioAsignado" render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel>Usuario Asignado</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )}/>
-                <FormField control={form.control} name="cedula" render={({ field }) => ( <FormItem><FormLabel>Cédula</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )}/>
-                <FormField control={form.control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{regionOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
-                <FormField control={form.control} name="ubicacion" render={({ field }) => (<FormItem><FormLabel>Ubicación (Sede/Municipio)</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent><ScrollArea className="h-[200px]">{municipioOptions.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</ScrollArea></SelectContent></Select><FormMessage /></FormItem>)} />
-                <FormField control={form.control} name="area" render={({ field }) => (<FormItem><FormLabel>Área</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{dependenciaOptions.map((option) => (<SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)}/>
+                <FormField control={form.control} name="usuarioAsignado" render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel>Usuario Asignado</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem> )}/>
+                <FormField control={form.control} name="cedula" render={({ field }) => ( <FormItem><FormLabel>Cédula</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem> )}/>
+                <FormField control={form.control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{regionOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
+                <FormField control={form.control} name="ubicacion" render={({ field }) => (<FormItem><FormLabel>Ubicación (Sede/Municipio)</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent><ScrollArea className="h-[200px]">{municipioOptions.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</ScrollArea></SelectContent></Select><FormMessage /></FormItem>)} />
+                <FormField control={form.control} name="area" render={({ field }) => (<FormItem><FormLabel>Área</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{dependenciaOptions.map((option) => (<SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)}/>
             </CardContent>
         </Card>
     );
 };
 
-const Step3 = ({ form, readOnly }: { form: any, readOnly: boolean }) => {
+const Step3 = ({ form }: { form: any }) => {
     const { control, watch, setValue } = form;
     const { fields, append, remove } = useFieldArray({
       control,
@@ -455,7 +447,6 @@ const Step3 = ({ form, readOnly }: { form: any, readOnly: boolean }) => {
 
     useEffect(() => {
         async function fetchModelsAndTypes() {
-            if (readOnly) return;
             try {
                 const equipos = await fetchInventarioEquipos();
                 const groupedModels: ModelsByBrandByType = {};
@@ -498,7 +489,7 @@ const Step3 = ({ form, readOnly }: { form: any, readOnly: boolean }) => {
             }
         }
         fetchModelsAndTypes();
-    }, [readOnly, toast]);
+    }, [toast]);
 
     return (
         <div className="space-y-4">
@@ -506,13 +497,13 @@ const Step3 = ({ form, readOnly }: { form: any, readOnly: boolean }) => {
                 <CardHeader><CardTitle>Especificaciones y Fechas</CardTitle></CardHeader>
                 <CardContent className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <FormField control={form.control} name="estado" render={({ field }) => ( <FormItem><FormLabel>Estado</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{equipoEstados.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
-                        <FormField control={form.control} name="sistemaOperativo" render={({ field }) => ( <FormItem><FormLabel>Sistema Operativo</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{sistemaOperativoOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
-                        <FormField control={form.control} name="processorType" render={({ field }) => ( <FormItem><FormLabel>Procesador</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{processorOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
-                        <FormField control={form.control} name="memoria" render={({ field }) => ( <FormItem><FormLabel>Memoria RAM</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{memoryOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
-                        <FormField control={form.control} name="fechaCompra" render={({ field }) => ( <FormItem><FormLabel>Fecha de Compra</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} disabled={readOnly} /><FormMessage /></FormItem> )} />
-                        <FormField control={form.control} name="fechaGarantia" render={({ field }) => ( <FormItem><FormLabel>Vencimiento de Garantía</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} disabled={readOnly} /><FormMessage /></FormItem> )} />
-                        <FormField control={form.control} name="ip" render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel>Dirección IP</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )} />
+                        <FormField control={form.control} name="estado" render={({ field }) => ( <FormItem><FormLabel>Estado</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{equipoEstados.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
+                        <FormField control={form.control} name="sistemaOperativo" render={({ field }) => ( <FormItem><FormLabel>Sistema Operativo</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{sistemaOperativoOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
+                        <FormField control={form.control} name="processorType" render={({ field }) => ( <FormItem><FormLabel>Procesador</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{processorOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
+                        <FormField control={form.control} name="memoria" render={({ field }) => ( <FormItem><FormLabel>Memoria RAM</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{memoryOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
+                        <FormField control={form.control} name="fechaCompra" render={({ field }) => ( <FormItem><FormLabel>Fecha de Compra</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} /><FormMessage /></FormItem> )} />
+                        <FormField control={form.control} name="fechaGarantia" render={({ field }) => ( <FormItem><FormLabel>Vencimiento de Garantía</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} /><FormMessage /></FormItem> )} />
+                        <FormField control={form.control} name="ip" render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel>Dirección IP</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem> )} />
                     </div>
                 </CardContent>
             </Card>
@@ -535,14 +526,14 @@ const Step3 = ({ form, readOnly }: { form: any, readOnly: boolean }) => {
                             </div>
                         );
                     })}
-                    {!readOnly && ( <Button type="button" variant="outline" size="sm" onClick={() => append({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })}><PlusCircle className="mr-2 h-4 w-4"/>Agregar Dispositivo</Button> )}
+                    <Button type="button" variant="outline" size="sm" onClick={() => append({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })}><PlusCircle className="mr-2 h-4 w-4"/>Agregar Dispositivo</Button>
                 </CardContent>
             </Card>
              <Card>
                 <CardHeader><CardTitle>Notas y Observaciones</CardTitle></CardHeader>
                 <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <FormField control={form.control} name="observaciones" render={({ field }) => ( <FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} disabled={readOnly} /></FormControl></FormItem> )}/>
-                    <FormField control={form.control} name="notas" render={({ field }) => ( <FormItem><FormLabel>Notas</FormLabel><FormControl><Textarea {...field} disabled={readOnly} /></FormControl></FormItem> )}/>
+                    <FormField control={form.control} name="observaciones" render={({ field }) => ( <FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} /></FormControl></FormItem> )}/>
+                    <FormField control={form.control} name="notas" render={({ field }) => ( <FormItem><FormLabel>Notas</FormLabel><FormControl><Textarea {...field} /></FormControl></FormItem> )}/>
                 </CardContent>
             </Card>
         </div>
@@ -550,10 +541,10 @@ const Step3 = ({ form, readOnly }: { form: any, readOnly: boolean }) => {
 };
 
 
-export function InventarioForm({ initialData, onSuccess, readOnly = false, onModeChange }: InventarioFormProps) {
+export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = false }: InventarioFormProps) {
     const { toast } = useToast();
     const [isLoading, setIsLoading] = React.useState(false);
-    const [step, setStep] = useState(0);
+    const [currentTab, setCurrentTab] = useState('general');
     const isEditing = !!initialData?.id;
 
     const form = useForm<InventarioEquipoData>({
@@ -590,67 +581,29 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false, onMod
         }
         setIsLoading(false);
     };
-
-    const stepsFields: (keyof InventarioEquipoData)[][] = [
-        ['nombreEquipo', 'tipo', 'marca', 'serial', 'placa'],
-        ['usuarioAsignado', 'cedula', 'regional', 'ubicacion', 'area'],
-        ['estado', 'sistemaOperativo', 'processorType', 'memoria', 'fechaCompra', 'fechaGarantia', 'ip', 'observaciones', 'notas']
-    ];
     
-    const navItems = [
-      { id: 0, label: "Equipo Principal", icon: Package },
-      { id: 1, label: "Asignación", icon: User },
-      { id: 2, label: "Especificaciones", icon: Settings },
-    ];
-
-    if (readOnly && initialData) {
-        return <ViewModeDisplay item={initialData} onModeChange={onModeChange} />;
-    }
-
     return (
         <FormProvider {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-0">
-                <Card>
-                    <div className="grid grid-cols-1 md:grid-cols-4">
-                        <aside className="md:col-span-1 border-r p-4">
-                            <nav className="flex flex-col gap-2">
-                               {navItems.map((item, index) => (
-                                   <Button
-                                       key={item.id}
-                                       type="button"
-                                       variant={step === index ? 'secondary' : 'ghost'}
-                                       className="justify-start gap-2 h-10"
-                                       onClick={async () => {
-                                           if (index > step) {
-                                               const fieldsToValidate = stepsFields.slice(0, index).flat();
-                                               const isValid = await form.trigger(fieldsToValidate as any);
-                                               if (isValid) setStep(index);
-                                           } else {
-                                               setStep(index);
-                                           }
-                                       }}
-                                   >
-                                       <item.icon className={cn("h-4 w-4", step === index ? "text-primary" : "text-muted-foreground")} />
-                                       {item.label}
-                                   </Button>
-                               ))}
-                            </nav>
-                        </aside>
-                        <main className="md:col-span-3 p-6">
-                            <div className="mt-4">
-                                {step === 0 && <Step1 form={form} readOnly={readOnly} />}
-                                {step === 1 && <Step2 form={form} readOnly={readOnly} />}
-                                {step === 2 && <Step3 form={form} readOnly={readOnly} />}
-                            </div>
-                        </main>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <Tabs value={currentTab} onValueChange={setCurrentTab} className="w-full">
+                    <TabsList className="grid w-full grid-cols-3">
+                        <TabsTrigger value="general">Equipo Principal</TabsTrigger>
+                        <TabsTrigger value="asignacion">Asignación</TabsTrigger>
+                        <TabsTrigger value="especificaciones">Especificaciones</TabsTrigger>
+                    </TabsList>
+                    <div className="py-4">
+                        <TabsContent value="general"><Step1 form={form} readOnly={readOnly} /></TabsContent>
+                        <TabsContent value="asignacion"><Step2 form={form} readOnly={readOnly} /></TabsContent>
+                        <TabsContent value="especificaciones"><Step3 form={form} readOnly={readOnly} /></TabsContent>
                     </div>
-                    <CardFooter className="flex justify-end p-4 border-t">
-                        <Button type="submit" disabled={isLoading}>
-                            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                            {isEditing ? 'Guardar Cambios' : 'Registrar Equipo'}
-                        </Button>
-                    </CardFooter>
-                </Card>
+                </Tabs>
+                <div className="flex justify-end gap-2">
+                    {onCancel && <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>}
+                    <Button type="submit" disabled={isLoading}>
+                        {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                        {isEditing ? 'Guardar Cambios' : 'Registrar Equipo'}
+                    </Button>
+                </div>
             </form>
         </FormProvider>
     );

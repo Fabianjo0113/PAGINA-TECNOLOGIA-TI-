@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -10,7 +9,7 @@ import { Separator } from '@/components/ui/separator';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, Pencil, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode } from 'lucide-react';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, Pencil, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { findActas } from '@/lib/actions';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
@@ -25,11 +24,11 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { ScrollArea } from './ui/scroll-area';
-
+import { InventarioForm } from './inventario-form';
 
 interface ViewModeDisplayProps {
     item: Partial<InventarioEquipoData & { id: string }>;
-    onModeChange?: (mode: 'edit') => void;
+    onSuccess: () => void;
 }
 
 const getIconForDeviceType = (type?: string) => {
@@ -54,10 +53,11 @@ const InfoRow = ({ label, value, icon: Icon, fullWidth = false, className }: { l
     </div>
 );
 
-export function ViewModeDisplay({ item, onModeChange }: ViewModeDisplayProps) {
+export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
     const DeviceIcon = getIconForDeviceType(item.tipo);
     const [maintenanceHistory, setMaintenanceHistory] = useState<ActaData[]>([]);
     const [loadingHistory, setLoadingHistory] = useState(false);
+    const [isEditing, setIsEditing] = useState(false);
     
     useEffect(() => {
         async function fetchHistory() {
@@ -83,56 +83,85 @@ export function ViewModeDisplay({ item, onModeChange }: ViewModeDisplayProps) {
     
     const qrValue = item.id ? `${window.location.origin}/inventario/${item.id}` : 'No ID';
 
+    const handleSuccess = () => {
+        setIsEditing(false); // Switch back to view mode
+        onSuccess(); // Call parent's success handler to refresh data
+    }
+
+
+    if (isEditing) {
+        return (
+            <div className="flex flex-col h-full">
+                <header className="p-6 border-b">
+                    <div className="flex justify-between items-center">
+                        <h2 className="text-xl font-bold">Editando Equipo</h2>
+                        <Button variant="ghost" size="icon" onClick={() => setIsEditing(false)}>
+                            <X className="h-5 w-5" />
+                        </Button>
+                    </div>
+                </header>
+                <ScrollArea className="flex-grow">
+                    <div className="p-6">
+                        <InventarioForm
+                            initialData={item as InventarioEquipoData & { id: string }}
+                            onSuccess={handleSuccess}
+                            onCancel={() => setIsEditing(false)}
+                        />
+                    </div>
+                </ScrollArea>
+            </div>
+        )
+    }
 
     return (
         <div className="flex flex-col h-full">
-            <Tabs defaultValue="general" className="flex flex-col h-full">
-                <header className="sticky top-0 bg-background/95 backdrop-blur-sm z-10 pt-4 px-6 border-b">
-                    <div className="flex items-start gap-4">
-                        <Avatar className="h-16 w-16 rounded-md border bg-muted">
-                            <AvatarFallback className="rounded-md bg-primary/10 text-primary">
-                                <DeviceIcon className="h-8 w-8" />
-                            </AvatarFallback>
-                        </Avatar>
-                        <div className="flex-1">
-                            <h2 className="text-2xl font-bold">{item.nombreEquipo}</h2>
-                            <div className="flex items-center gap-2">
-                                <Badge variant="outline">{item.tipo}</Badge>
-                                <Badge variant="secondary">{item.estado}</Badge>
-                            </div>
-                        </div>
-                        <div className="flex gap-2">
-                            <Dialog>
-                                <DialogTrigger asChild>
-                                    <Button variant="outline" size="icon">
-                                        <QrCode className="h-4 w-4" />
-                                    </Button>
-                                </DialogTrigger>
-                                <DialogContent className="sm:max-w-xs">
-                                <DialogHeader>
-                                    <DialogTitle className="text-center">Código QR del Equipo</DialogTitle>
-                                </DialogHeader>
-                                <div className="flex items-center justify-center p-4">
-                                    <QRCode value={qrValue} size={256} level="H" />
-                                </div>
-                                <p className="text-xs text-center text-muted-foreground break-all">{qrValue}</p>
-                                </DialogContent>
-                            </Dialog>
-                            {onModeChange && (
-                                <Button onClick={() => onModeChange('edit')} size="icon">
-                                    <Pencil className="h-4 w-4"/>
-                                </Button>
-                            )}
+            <header className="sticky top-0 bg-background/95 backdrop-blur-sm z-10 p-6 border-b">
+                <div className="flex items-start gap-4">
+                    <Avatar className="h-16 w-16 rounded-md border bg-muted">
+                        <AvatarFallback className="rounded-md bg-primary/10 text-primary">
+                            <DeviceIcon className="h-8 w-8" />
+                        </AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1">
+                        <h2 className="text-2xl font-bold">{item.nombreEquipo}</h2>
+                        <div className="flex items-center gap-2">
+                            <Badge variant="outline">{item.tipo}</Badge>
+                            <Badge variant="secondary">{item.estado}</Badge>
                         </div>
                     </div>
-                    <TabsList className="grid w-full grid-cols-2 mt-4">
+                    <div className="flex gap-2">
+                        <Dialog>
+                            <DialogTrigger asChild>
+                                <Button variant="outline" size="icon">
+                                    <QrCode className="h-4 w-4" />
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent className="sm:max-w-xs">
+                            <DialogHeader>
+                                <DialogTitle className="text-center">Código QR del Equipo</DialogTitle>
+                            </DialogHeader>
+                            <div className="flex items-center justify-center p-4">
+                                <QRCode value={qrValue} size={256} level="H" />
+                            </div>
+                            <p className="text-xs text-center text-muted-foreground break-all">{qrValue}</p>
+                            </DialogContent>
+                        </Dialog>
+                        <Button onClick={() => setIsEditing(true)} size="icon">
+                            <Pencil className="h-4 w-4"/>
+                        </Button>
+                    </div>
+                </div>
+                 <Tabs defaultValue="general" className="mt-4">
+                    <TabsList className="grid w-full grid-cols-2">
                         <TabsTrigger value="general">Información General</TabsTrigger>
                         <TabsTrigger value="history">Historial y Actividad</TabsTrigger>
                     </TabsList>
-                </header>
+                </Tabs>
+            </header>
 
-                <ScrollArea className="flex-grow">
-                    <div className="p-6">
+            <ScrollArea className="flex-grow">
+                <div className="p-6">
+                    <Tabs defaultValue="general" className="w-full">
                         <TabsContent value="general" className="mt-0 space-y-4">
                             <Card>
                                 <CardHeader><CardTitle className="text-base">Información del Equipo</CardTitle></CardHeader>
@@ -233,9 +262,9 @@ export function ViewModeDisplay({ item, onModeChange }: ViewModeDisplayProps) {
                                 </CardContent>
                             </Card>
                         </TabsContent>
-                    </div>
-                </ScrollArea>
-            </Tabs>
+                    </Tabs>
+                </div>
+            </ScrollArea>
         </div>
     )
 }
