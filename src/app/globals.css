@@ -178,3 +178,50 @@
         height: calc(100vh - 60px);
     }
 }
+
+/* Burbuja de IA con efecto de resplandor */
+.ai-insight-card {
+  background: linear-gradient(135deg, hsl(var(--primary)/0.05) 0%, hsl(var(--background)) 100%);
+  border-left: 4px solid hsl(var(--primary));
+  border-radius: 12px;
+  box-shadow: 0 4px 15px hsla(var(--primary)/0.1);
+  overflow: hidden;
+  transition: all 0.3s ease;
+}
+
+/* Efecto de escritura para el texto de la IA */
+.typing-text {
+  display: inline-block;
+  overflow: hidden;
+  border-right: .15em solid hsl(var(--primary)); /* Cursor */
+  white-space: normal; /* Allow wrapping */
+  margin: 0 auto;
+  letter-spacing: .05em;
+  animation: 
+    typing-animation 2s steps(40, end),
+    blink-caret .75s step-end infinite;
+}
+
+/* Animación del cursor parpadeante */
+@keyframes blink-caret {
+  from, to { border-color: transparent }
+  50% { border-color: hsl(var(--primary)); }
+}
+
+/* Animación de escritura */
+@keyframes typing-animation {
+  from { width: 0 }
+  to { width: 100% }
+}
+
+/* Shimmer (brillo) para cuando está cargando */
+.shimmer {
+  background: linear-gradient(90deg, transparent 25%, hsl(var(--muted)/0.5) 50%, transparent 75%);
+  background-size: 200% 100%;
+  animation: loading-shimmer 1.5s infinite;
+}
+
+@keyframes loading-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}

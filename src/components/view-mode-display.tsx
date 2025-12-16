@@ -13,7 +13,6 @@ import { format } from 'date-fns';
 import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, Pencil, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2 } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { findActas } from '@/lib/actions';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import Link from 'next/link';
 import { es } from 'date-fns/locale';
 import QRCode from 'qrcode.react';
@@ -29,6 +28,7 @@ import { ScrollArea } from './ui/scroll-area';
 import { InventarioForm } from './inventario-form';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
+import { Skeleton } from './ui/skeleton';
 
 interface ViewModeDisplayProps {
     item: Partial<InventarioEquipoData & { id: string }>;
@@ -137,7 +137,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
 
     return (
         <div className="flex flex-col h-full bg-transparent">
-            <header className="sticky top-0 bg-background/80 backdrop-blur-sm z-10 p-4 border-b">
+            <header className="sticky top-0 bg-transparent/80 backdrop-blur-sm z-10 p-4 border-b">
                 <div className="flex items-start gap-4">
                     <div className="p-3 bg-muted rounded-md border">
                         <DeviceIcon className="h-8 w-8 text-primary" />
@@ -191,18 +191,15 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                         </div>
                     </div>
                     
-                    <div className="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-lg">
+                    <div className="ai-insight-card p-4">
                         <div className="flex items-center mb-2">
-                          <Bot className="text-blue-800 h-5 w-5 mr-2"/>
-                          <h4 className="font-bold text-blue-800 text-sm">Análisis del Asistente</h4>
+                          <Bot className="text-primary h-5 w-5 mr-2"/>
+                          <h4 className="font-bold text-primary text-sm">Análisis del Asistente</h4>
                         </div>
                         {loadingAnalysis ? (
-                            <div className="flex items-center gap-2 text-sm text-blue-900 italic">
-                                <Loader2 className="h-4 w-4 animate-spin"/>
-                                <span>Analizando...</span>
-                            </div>
+                            <div className="h-10 shimmer rounded-md" />
                         ) : (
-                            <p className="text-sm text-blue-900 italic">
+                            <p className="text-sm text-foreground italic typing-text" style={{'--animation-duration': `${Math.max(1, aiAnalysis.length / 50)}s`} as React.CSSProperties}>
                                 {aiAnalysis}
                             </p>
                         )}
