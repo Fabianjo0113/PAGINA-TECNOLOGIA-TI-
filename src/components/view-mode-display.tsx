@@ -3,27 +3,19 @@
 
 import React, { useState, useEffect } from 'react';
 import type { InventarioEquipoData, ActaData } from '@/lib/schema';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, Pencil, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2 } from 'lucide-react';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { findActas } from '@/lib/actions';
 import Link from 'next/link';
 import { es } from 'date-fns/locale';
 import QRCode from 'qrcode.react';
 import Barcode from 'react-barcode';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { ScrollArea } from './ui/scroll-area';
 import { InventarioForm } from './inventario-form';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
@@ -136,76 +128,58 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
     }
 
     return (
-        <div className="flex flex-col h-full bg-transparent">
-            <header className="sticky top-0 bg-transparent/80 backdrop-blur-sm z-10 p-4 border-b">
-                <div className="flex items-start gap-4">
-                    <div className="p-3 bg-muted rounded-md border">
-                        <DeviceIcon className="h-8 w-8 text-primary" />
-                    </div>
-                    <div className="flex-1">
-                        <h2 className="text-xl font-bold">{item.nombreEquipo}</h2>
-                        <div className="flex items-center gap-2">
-                            <Badge variant="outline">{item.tipo}</Badge>
-                            <Badge variant={item.estado === 'Activo' ? 'default' : 'destructive'} className={item.estado === 'Activo' ? 'bg-green-100 text-green-700' : ''}>{item.estado}</Badge>
-                        </div>
-                    </div>
-                    <div className="flex gap-2">
-                        <Dialog>
-                            <DialogTrigger asChild>
-                                <Button variant="outline" size="icon">
-                                    <QrCode className="h-4 w-4" />
-                                </Button>
-                            </DialogTrigger>
-                            <DialogContent className="sm:max-w-md">
-                                <DialogHeader>
-                                    <DialogTitle className="text-center">Códigos de Identificación</DialogTitle>
-                                </DialogHeader>
-                                <div className="flex flex-col items-center justify-center p-4 gap-6">
-                                    <QRCode value={qrValue} size={256} level="H" />
-                                    {item.serial && (
-                                        <div className="flex flex-col items-center">
-                                            <Barcode value={item.serial} height={50} width={1.5} fontSize={12} />
-                                            <p className="text-xs text-muted-foreground mt-1">Serial: {item.serial}</p>
-                                        </div>
-                                    )}
-                                </div>
-                                <p className="text-xs text-center text-muted-foreground break-all">{qrValue}</p>
-                            </DialogContent>
-                        </Dialog>
-                        <Button onClick={() => setIsEditing(true)} size="icon">
-                            <Pencil className="h-4 w-4"/>
-                        </Button>
-                    </div>
-                </div>
-            </header>
+        <div className="flex flex-col h-full">
+             <header className="p-4 border-b flex justify-between items-center bg-muted/30">
+                <h2 className="text-lg font-semibold">Detalles del Equipo</h2>
+                <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}>
+                    <Pencil className="h-3 w-3 mr-2" />
+                    Editar
+                </Button>
+             </header>
              <ScrollArea className="flex-grow">
                 <div className="p-4 space-y-4">
-                   <div className="grid grid-cols-2 gap-4">
-                        <div className="bg-white p-3 border rounded-lg">
-                          <p className="text-gray-500 text-xs uppercase">Serial</p>
-                          <p className="font-semibold">{item.serial || 'N/A'}</p>
+                    <div className="flex items-center gap-4">
+                        <div className="p-3 bg-muted rounded-md border">
+                            <DeviceIcon className="h-6 w-6 text-primary" />
                         </div>
-                        <div className="bg-white p-3 border rounded-lg">
-                          <p className="text-gray-500 text-xs uppercase">Sede</p>
+                        <div>
+                            <h3 className="font-bold text-base">{item.nombreEquipo}</h3>
+                            <div className="flex items-center gap-2">
+                                <Badge variant="outline">{item.tipo}</Badge>
+                                <Badge variant={item.estado === 'Activo' ? 'default' : 'destructive'} className={item.estado === 'Activo' ? 'bg-green-100 text-green-700' : ''}>{item.estado}</Badge>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 text-xs">
+                        <div className="bg-muted p-2 rounded-md">
+                          <p className="text-muted-foreground uppercase text-[10px]">Serial</p>
+                          <p className="font-semibold font-mono">{item.serial || 'N/A'}</p>
+                        </div>
+                        <div className="bg-muted p-2 rounded-md">
+                          <p className="text-muted-foreground uppercase text-[10px]">Sede</p>
                           <p className="font-semibold">{item.ubicacion || 'N/A'}</p>
                         </div>
                     </div>
-                    
+
                     <div className="ai-insight-card p-4">
-                        <div className="flex items-center mb-2">
-                          <Bot className="text-primary h-5 w-5 mr-2"/>
-                          <h4 className="font-bold text-primary text-sm">Análisis del Asistente</h4>
+                        <div className="flex items-center gap-2 mb-2">
+                            <span className="text-lg">✨</span>
+                            <span className="text-xs font-bold text-primary uppercase tracking-wider">Análisis del Asistente</span>
                         </div>
                         {loadingAnalysis ? (
-                            <div className="h-10 shimmer rounded-md" />
+                            <div className="space-y-2">
+                                <div className="h-3 w-full shimmer rounded"></div>
+                                <div className="h-3 w-4/5 shimmer rounded"></div>
+                            </div>
                         ) : (
-                            <p className="text-sm text-foreground italic typing-text" style={{'--animation-duration': `${Math.max(1, aiAnalysis.length / 50)}s`} as React.CSSProperties}>
+                            <p className="text-sm text-foreground/90 leading-relaxed typing-text" style={{'--animation-duration': `${Math.max(1, aiAnalysis.length / 50)}s`} as React.CSSProperties}>
                                 {aiAnalysis}
                             </p>
                         )}
                     </div>
-
-                    <Accordion type="single" collapsible className="w-full" defaultValue="item-1">
+                    
+                    <Accordion type="single" collapsible className="w-full">
                         <AccordionItem value="item-1">
                             <AccordionTrigger>Asignación y Ubicación</AccordionTrigger>
                             <AccordionContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 text-sm pt-4">
@@ -253,39 +227,34 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                                 <InfoRow label="Notas Internas" value={item.notas} fullWidth />
                             </AccordionContent>
                          </AccordionItem>
+                         <AccordionItem value="item-4">
+                            <AccordionTrigger>Historial de Mantenimientos</AccordionTrigger>
+                            <AccordionContent className="pt-2">
+                                {loadingHistory ? (
+                                    <p>Cargando historial...</p>
+                                ) : maintenanceHistory.length > 0 ? (
+                                    <Table>
+                                        <TableHeader><TableRow><TableHead>Acta</TableHead><TableHead>Fecha</TableHead><TableHead>Técnico</TableHead><TableHead className="text-right">Acción</TableHead></TableRow></TableHeader>
+                                        <TableBody>
+                                            {maintenanceHistory.map(acta => (
+                                                <TableRow key={acta.id}><TableCell>{acta.consecutivo}</TableCell><TableCell>{acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento), 'dd/MM/yyyy', { locale: es }) : 'N/A'}</TableCell><TableCell>{acta.firmaEntregaNombre}</TableCell><TableCell className="text-right"><Button variant="ghost" size="icon" asChild><Link href={`/actas/${acta.id}`}><Eye className="h-4 w-4"/></Link></Button></TableCell></TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                ) : (
+                                    <p className="text-sm text-muted-foreground p-4 text-center">No se ha encontrado historial de mantenimiento.</p>
+                                )}
+                            </AccordionContent>
+                         </AccordionItem>
                     </Accordion>
-                    
-                    <div>
-                        <h3 className="font-semibold text-lg mt-6 mb-2 flex items-center gap-2"><History className="h-5 w-5"/> Historial de Mantenimientos</h3>
-                        {loadingHistory ? (
-                            <p>Cargando historial...</p>
-                        ) : maintenanceHistory.length > 0 ? (
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Acta</TableHead>
-                                        <TableHead>Fecha</TableHead>
-                                        <TableHead>Técnico</TableHead>
-                                        <TableHead className="text-right">Acción</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {maintenanceHistory.map(acta => (
-                                        <TableRow key={acta.id}>
-                                            <TableCell>{acta.consecutivo}</TableCell>
-                                            <TableCell>{acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento), 'dd/MM/yyyy', { locale: es }) : 'N/A'}</TableCell>
-                                            <TableCell>{acta.firmaEntregaNombre}</TableCell>
-                                            <TableCell className="text-right"><Button variant="outline" size="sm" asChild><Link href={`/actas/${acta.id}`}><Eye className="h-4 w-4"/></Link></Button></TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        ) : (
-                            <p className="text-sm text-muted-foreground">No se ha encontrado historial de mantenimiento para este equipo.</p>
-                        )}
-                    </div>
                 </div>
-            </ScrollArea>
+             </ScrollArea>
+              <div className="p-4 border-t">
+                  <Button className="w-full bg-primary hover:bg-primary/90">
+                      <FileText className="mr-2 h-4 w-4" />
+                      Generar Reporte Técnico
+                  </Button>
+              </div>
         </div>
     )
 }
