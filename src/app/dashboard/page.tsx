@@ -26,6 +26,7 @@ import {
   RadialBar,
   Legend,
 } from 'recharts';
+import { cn } from "@/lib/utils";
 
 const kpiData = [
     { title: "OTs en Proceso", value: "2", change: "+1", changeType: "increase" },
