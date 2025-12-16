@@ -576,9 +576,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           </Card>
 
           <Dialog open={!!selectedItem} onOpenChange={(isOpen) => { if (!isOpen) setSelectedItem(null) }}>
-            <DialogContent className="max-w-4xl h-[90vh] p-0 flex flex-col bg-card/80 backdrop-blur-xl border rounded-lg">
-              {selectedItem && <ViewModeDisplay item={selectedItem} onSuccess={handleFormSuccess} />}
-            </DialogContent>
+              <DialogContent className="max-w-4xl h-[90vh] p-0 flex flex-col bg-card/80 backdrop-blur-xl border rounded-lg">
+                  {selectedItem && <ViewModeDisplay item={selectedItem} onSuccess={handleFormSuccess} />}
+              </DialogContent>
           </Dialog>
 
           <AlertDialog open={itemToDelete !== null} onOpenChange={() => setItemToDelete(null)}>

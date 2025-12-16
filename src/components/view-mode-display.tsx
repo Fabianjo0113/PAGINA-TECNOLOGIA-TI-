@@ -5,7 +5,6 @@ import React, { useState, useEffect } from 'react';
 import type { InventarioEquipoData, ActaData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil } from 'lucide-react';
@@ -131,37 +130,38 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
         <div className="flex flex-col h-full">
              <header className="p-4 border-b flex justify-between items-center bg-muted/30">
                 <h2 className="text-lg font-semibold">Detalles del Equipo</h2>
-                <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}>
-                    <Pencil className="h-3 w-3 mr-2" />
-                    Editar
-                </Button>
+                <div className="flex items-center gap-2">
+                    <Dialog>
+                        <DialogTrigger asChild>
+                            <Button variant="outline" size="sm"><QrCode className="mr-2 h-4 w-4"/>Generar Códigos</Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                            <DialogHeader><DialogTitle>Códigos del Equipo</DialogTitle></DialogHeader>
+                            <div className="flex flex-col items-center gap-6 py-4">
+                                <QRCode value={qrValue} size={128} />
+                                {item.serial && <Barcode value={item.serial} width={1.5} height={50} fontSize={14} />}
+                            </div>
+                        </DialogContent>
+                    </Dialog>
+                    <Button variant="default" size="sm" onClick={() => setIsEditing(true)}>
+                        <Pencil className="h-3 w-3 mr-2" />
+                        Editar
+                    </Button>
+                </div>
              </header>
              <ScrollArea className="flex-grow">
                 <div className="p-4 space-y-4">
-                    <div className="flex items-center gap-4">
-                        <div className="p-3 bg-muted rounded-md border">
-                            <DeviceIcon className="h-6 w-6 text-primary" />
+                    <div className="flex flex-col items-center p-6 rounded-xl">
+                        <div className="p-3 bg-muted rounded-md border text-primary">
+                            <DeviceIcon className="h-8 w-8" />
                         </div>
-                        <div>
-                            <h3 className="font-bold text-base">{item.nombreEquipo}</h3>
-                            <div className="flex items-center gap-2">
-                                <Badge variant="outline">{item.tipo}</Badge>
-                                <Badge variant={item.estado === 'Activo' ? 'default' : 'destructive'} className={item.estado === 'Activo' ? 'bg-green-100 text-green-700' : ''}>{item.estado}</Badge>
-                            </div>
+                        <h3 className="font-bold text-lg text-center mt-3">{item.nombreEquipo}</h3>
+                        <div className="flex items-center gap-2 mt-1">
+                            <Badge variant={item.estado === 'Activo' ? 'default' : 'destructive'} className={item.estado === 'Activo' ? 'bg-green-100 text-green-700' : ''}>{item.estado}</Badge>
+                            <Badge variant="outline">{item.tipo}</Badge>
                         </div>
                     </div>
-
-                    <div className="grid grid-cols-2 gap-3 text-xs">
-                        <div className="bg-muted p-2 rounded-md">
-                          <p className="text-muted-foreground uppercase text-[10px]">Serial</p>
-                          <p className="font-semibold font-mono">{item.serial || 'N/A'}</p>
-                        </div>
-                        <div className="bg-muted p-2 rounded-md">
-                          <p className="text-muted-foreground uppercase text-[10px]">Sede</p>
-                          <p className="font-semibold">{item.ubicacion || 'N/A'}</p>
-                        </div>
-                    </div>
-
+                    
                     <div className="ai-insight-card p-4">
                         <div className="flex items-center gap-2 mb-2">
                             <span className="text-lg">✨</span>
@@ -173,13 +173,13 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                                 <div className="h-3 w-4/5 shimmer rounded"></div>
                             </div>
                         ) : (
-                            <p className="text-sm text-foreground/90 leading-relaxed typing-text" style={{'--animation-duration': `${Math.max(1, aiAnalysis.length / 50)}s`} as React.CSSProperties}>
+                             <p className="text-sm text-foreground/90 leading-relaxed typing-text" style={{'--animation-duration': `${Math.max(1, aiAnalysis.length / 50)}s`} as React.CSSProperties}>
                                 {aiAnalysis}
                             </p>
                         )}
                     </div>
                     
-                    <Accordion type="single" collapsible className="w-full">
+                    <Accordion type="single" collapsible className="w-full" defaultValue="item-1">
                         <AccordionItem value="item-1">
                             <AccordionTrigger>Asignación y Ubicación</AccordionTrigger>
                             <AccordionContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 text-sm pt-4">
