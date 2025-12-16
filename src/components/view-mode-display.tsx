@@ -10,15 +10,24 @@ import { Separator } from '@/components/ui/separator';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, Pencil, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye } from 'lucide-react';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, Pencil, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { findActas } from '@/lib/actions';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import Link from 'next/link';
 import { es } from 'date-fns/locale';
+import QRCode from 'qrcode.react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
+
 
 interface ViewModeDisplayProps {
-    item: Partial<InventarioEquipoData>;
+    item: Partial<InventarioEquipoData & { id: string }>;
     onModeChange?: (mode: 'edit') => void;
 }
 
@@ -71,6 +80,9 @@ export function ViewModeDisplay({ item, onModeChange }: ViewModeDisplayProps) {
         }
     };
     
+    const qrValue = item.id ? `${window.location.origin}/inventario/${item.id}` : 'No ID';
+
+
     return (
         <div className="space-y-4">
             <header className="flex items-start gap-4">
@@ -79,19 +91,36 @@ export function ViewModeDisplay({ item, onModeChange }: ViewModeDisplayProps) {
                         <DeviceIcon className="h-8 w-8" />
                     </AvatarFallback>
                 </Avatar>
-                <div>
+                <div className="flex-1">
                     <h2 className="text-2xl font-bold">{item.nombreEquipo}</h2>
                     <div className="flex items-center gap-2">
                         <Badge variant="outline">{item.tipo}</Badge>
                         <Badge variant="secondary">{item.estado}</Badge>
                     </div>
                 </div>
+                <div className="flex gap-2">
+                 <Dialog>
+                    <DialogTrigger asChild>
+                      <Button variant="outline" size="icon">
+                        <QrCode className="h-4 w-4" />
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-xs">
+                      <DialogHeader>
+                        <DialogTitle className="text-center">Código QR del Equipo</DialogTitle>
+                      </DialogHeader>
+                      <div className="flex items-center justify-center p-4">
+                        <QRCode value={qrValue} size={200} level="H" />
+                      </div>
+                      <p className="text-xs text-center text-muted-foreground break-all">{qrValue}</p>
+                    </DialogContent>
+                  </Dialog>
                  {onModeChange && (
-                    <Button onClick={() => onModeChange('edit')} size="sm" className="ml-auto">
-                        <Pencil className="mr-2 h-4 w-4"/>
-                        Editar
+                    <Button onClick={() => onModeChange('edit')} size="icon">
+                        <Pencil className="h-4 w-4"/>
                     </Button>
                 )}
+                </div>
             </header>
             <Separator />
 
