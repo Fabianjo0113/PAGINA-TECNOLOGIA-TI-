@@ -74,37 +74,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     const [openMobile, setOpenMobile] = useState(false);
     const [isChatOpen, setIsChatOpen] = useState(false);
     const [openSubMenus, setOpenSubMenus] = useState<Set<string>>(new Set());
-    const [isNavigating, setIsNavigating] = useState(false);
 
     const publicRoutes = ['/login', '/signup', '/forgot-password'];
     const isPublicRoute = publicRoutes.includes(pathname);
     
-    // START: Robust navigation loading indicator logic
-    useEffect(() => {
-      const handleStart = (url: string) => (url !== pathname) && setIsNavigating(true);
-      const handleComplete = () => setIsNavigating(false);
-
-      // We can't use next/navigation events directly in app router yet,
-      // so we monkey-patch pushState to detect navigation.
-      const originalPushState = history.pushState;
-      history.pushState = function(...args) {
-          handleStart(args[2].toString());
-          return originalPushState.apply(history, args);
-      }
-
-      // We also need to listen to popstate for back/forward browser buttons
-      window.addEventListener('popstate', handleComplete);
-      
-      // The `useEffect` for pathname is our primary way to detect when navigation is complete.
-      handleComplete();
-
-      return () => {
-          history.pushState = originalPushState;
-          window.removeEventListener('popstate', handleComplete);
-      };
-    }, [pathname]);
-    // END: Robust navigation loading indicator logic
-  
     useEffect(() => {
         if (!loading && !user && !isPublicRoute) {
             router.replace('/login');
@@ -196,9 +169,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     }, [userProfile?.role]);
 
     const handleLinkClick = (href: string) => {
-        if (pathname !== href) {
-            // Loading state is now handled by the useEffect above
-        }
         setOpenMobile(false);
     };
     
@@ -235,7 +205,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     
         const toggleSubMenu = (e: React.MouseEvent) => {
             e.stopPropagation();
-            e.preventDefault(); // Prevent navigation on chevron click
             setOpenSubMenus(prev => {
                 const newSet = new Set(prev);
                 if (newSet.has(item.label)) {
@@ -247,28 +216,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             });
         };
         
-        const handleCategoryClick = (e: React.MouseEvent) => {
-            if (hasSubItems) {
-                const firstSubItem = item.subItems[0];
-                if(firstSubItem.href){
-                   router.push(firstSubItem.href);
-                   handleLinkClick(firstSubItem.href);
-                }
-            } else if (item.href) {
-                router.push(item.href);
-                handleLinkClick(item.href);
-            }
-        };
-    
         if (hasSubItems) {
             return (
                 <div className="menu-group">
-                    <div className={cn("category-btn", isActive && "active")} onClick={handleCategoryClick}>
+                    <div className={cn("category-btn", isActive && "active")} onClick={toggleSubMenu}>
                         <div className="flex items-center gap-4 flex-grow cursor-pointer">
                            {item.icon && <item.icon className="h-5 w-5 shrink-0" />}
                            <span>{item.label}</span>
                         </div>
-                        <ChevronDown onClick={toggleSubMenu} className={cn("h-4 w-4 shrink-0 transition-transform cursor-pointer", isOpen && "rotate-180")} />
+                        <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform cursor-pointer", isOpen && "rotate-180")} />
                     </div>
                     <div className={cn("submenu", isOpen && "open")}>
                         <ul>
@@ -386,7 +342,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                                     {sidebarContent}
                                 </SheetContent>
                             </Sheet>
-                            {isNavigating && <Loader2 className="h-5 w-5 animate-spin text-primary" />}
                         </div>
                         <img src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER Logo" className="h-10 sm:h-12 w-auto" />
                         <div className="flex items-center gap-1">
