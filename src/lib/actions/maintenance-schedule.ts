@@ -188,6 +188,9 @@ export async function checkOverdueMaintenance(): Promise<{ success: boolean; ove
         const now = new Date();
         
         const overdueItems = allEquipment.filter(equipo => {
+            if (equipo.estado !== 'Activo') {
+                return false;
+            }
             if (!equipo.ultimoEscaneo) {
                 // If it has never been scanned, consider it overdue if it was created long ago
                 const createdAt = equipo.createdAt ? new Date(equipo.createdAt) : new Date(0);
