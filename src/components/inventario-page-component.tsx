@@ -566,17 +566,20 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       {/* Main Content Area */}
       <main className={cn("flex-1 transition-all duration-300", selectedItem ? 'lg:mr-[30rem]' : '')}>
           <div className="h-full flex flex-col space-y-4">
-              <PageHeader 
+              <PageHeader
                   title={pageTitle || "Inventario General de Equipos"}
                   description={pageDescription || "Visualiza, gestiona y exporta todos los activos de TI de la organización."}
               >
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-3">
                       {selectedCount > 0 && (
                           <button className="btn-mutualser btn-danger" onClick={() => setItemToDelete({ id: 'multiple' } as any)}><Trash2 className="mr-2 h-4 w-4"/>Eliminar ({selectedCount})</button>
                       )}
+                      <div className="hidden sm:flex items-center gap-3">
+                         <button className="btn-mutualser btn-secondary" onClick={handleImportClick}><FileUp className="mr-2 h-4 w-4" /> Importar</button>
+                         <button className="btn-mutualser btn-secondary" onClick={handleExport}><FileDown className="mr-2 h-4 w-4" /> Exportar</button>
+                      </div>
+                       <div className="h-8 w-[1px] bg-gray-200 mx-2 hidden sm:block"></div>
                       <button className="btn-mutualser btn-primary" onClick={openNewModal}><PlusCircle className="mr-2 h-4 w-4" /> Nuevo Equipo</button>
-                      <button className="btn-mutualser btn-secondary" onClick={handleImportClick}><FileUp className="mr-2 h-4 w-4" /> Importar</button>
-                      <button className="btn-mutualser btn-secondary" onClick={handleExport}><FileDown className="mr-2 h-4 w-4" /> Exportar</button>
                       <button className="btn-mutualser btn-danger" onClick={handleExportPdf}><FileText className="mr-2 h-4 w-4"/>Reporte PDF</button>
                       <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
                   </div>
