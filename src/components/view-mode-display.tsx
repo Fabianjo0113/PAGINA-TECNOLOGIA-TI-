@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
-import { findActas } from '@/lib/actions';
+import { findActas, analyzeEquipment, redactarSolicitudSoporte } from '@/lib/actions';
 import Link from 'next/link';
 import { es } from 'date-fns/locale';
 import QRCode from 'qrcode.react';
@@ -18,7 +18,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { ScrollArea } from './ui/scroll-area';
 import { InventarioForm } from './inventario-form';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
-import { analyzeEquipment, redactarSolicitudSoporte } from '@/lib/ai/flows';
 import { Skeleton } from './ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from './ui/textarea';
@@ -147,6 +146,14 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
         }
     };
 
+    if (isEditing) {
+        return (
+            <div className="p-4">
+                <InventarioForm initialData={item} onSuccess={handleSuccess} onCancel={() => setIsEditing(false)} />
+            </div>
+        );
+    }
+    
     return (
         <div className="flex flex-col h-full bg-background rounded-lg p-6 space-y-6">
             <div className="flex flex-col items-center bg-muted/50 p-6 rounded-xl border-2 border-dashed border-primary/20">
@@ -246,6 +253,10 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
             </Accordion>
             
             <div className="flex flex-col space-y-2 mt-4">
+                <Button onClick={() => setIsEditing(true)}>
+                    <Pencil className="mr-2 h-4 w-4" />
+                    Editar Equipo
+                </Button>
                 <Button onClick={() => {
                   const actaData = {
                     nombreUsuario: item.usuarioAsignado,
@@ -260,7 +271,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                         placa: item.placa || '',
                     }, ...(item.dispositivosAdicionales || [])],
                   };
-                  //router.push(`/crear-acta?inventarioId=${item.id}`);
+                  router.push(`/crear-acta?inventarioId=${item.id}`);
                 }}>
                     <FileText className="mr-2 h-4 w-4" />
                     Generar Acta de Mantenimiento

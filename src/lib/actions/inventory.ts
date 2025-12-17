@@ -7,6 +7,23 @@ import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, updateDoc,
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { scheduleNextMaintenance } from './maintenance-schedule';
+import { auth } from '@/lib/firebase'; // Import auth to get current user
+
+// Helper function to compare old and new data to find changes
+function getChanges(oldData: Partial<InventarioEquipoData>, newData: Partial<InventarioEquipoData>): Record<string, { from: any; to: any }> {
+    const changes: Record<string, { from: any; to: any }> = {};
+    const allKeys = new Set([...Object.keys(oldData), ...Object.keys(newData)]);
+
+    allKeys.forEach(key => {
+        const oldValue = oldData[key as keyof typeof oldData];
+        const newValue = newData[key as keyof typeof newData];
+        if (JSON.stringify(oldValue) !== JSON.stringify(newValue)) {
+            changes[key] = { from: oldValue, to: newValue };
+        }
+    });
+
+    return changes;
+}
 
 export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { id: string })[]> {
   try {
@@ -93,12 +110,39 @@ export async function updateInventarioEquipo(id: string, data: InventarioEquipoD
     }
     const docRef = doc(db, 'inventario', id);
     try {
-        await updateDoc(docRef, {
+        const docSnap = await getDoc(docRef);
+        if (!docSnap.exists()) {
+            return { success: false, error: "El equipo no existe." };
+        }
+        const oldData = docSnap.data();
+
+        const dataToUpdate = {
             ...validation.data,
             fechaCompra: validation.data.fechaCompra ? Timestamp.fromDate(new Date(validation.data.fechaCompra)) : null,
             fechaGarantia: validation.data.fechaGarantia ? Timestamp.fromDate(new Date(validation.data.fechaGarantia)) : null,
             ultimoLogin: new Date().toISOString(), // Update ultimoLogin on every edit
-        } as any);
+        };
+
+        const changes = getChanges(oldData, dataToUpdate);
+        
+        // Use a batch to ensure atomicity
+        const batch = writeBatch(db);
+
+        // 1. Update the main document
+        batch.update(docRef, dataToUpdate as any);
+
+        // 2. Add a record to the history subcollection
+        if (Object.keys(changes).length > 0) {
+            const historyRef = doc(collection(docRef, "historial"));
+            batch.set(historyRef, {
+                usuario_cambio: auth.currentUser?.email || 'Sistema', // Best effort to get user
+                fecha: Timestamp.now(),
+                cambios: changes
+            });
+        }
+        
+        await batch.commit();
+
         revalidatePath('/inventario');
         return { success: true };
     } catch (error: any) {
@@ -106,6 +150,7 @@ export async function updateInventarioEquipo(id: string, data: InventarioEquipoD
         return { success: false, error: error.message };
     }
 }
+
 
 export async function deleteInventarioEquipo(id: string): Promise<{ success: boolean; error?: string }> {
     try {
