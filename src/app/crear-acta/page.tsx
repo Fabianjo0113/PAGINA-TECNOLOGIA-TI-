@@ -113,7 +113,7 @@ function CreateActaPageContent() {
         if (status === 'Finalizado' && newId) {
              toast({
                 title: "Acta Finalizada",
-                description: `El acta ${result.consecutivoPlaceholder || 'N/A'} ha sido guardada. Redirigiendo...`,
+                description: `El acta ${result.consecutivoPlaceholder || 'N/A'} ha sido guardada. Redirigiendo para notificar...`,
             });
             router.push(`/actas/${newId}`);
         } else if (newId) {
