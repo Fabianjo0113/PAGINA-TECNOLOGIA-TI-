@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -9,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, X, ChevronDown, List, LayoutGrid, Mail, Copy, Check } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, X, ChevronDown, List, LayoutGrid, Mail, Copy, Check, HeartPulse } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -56,6 +57,7 @@ import { DataTableViewOptions } from '@/components/ui/data-table-view-options';
 import { ScrollArea, ScrollBar } from './ui/scroll-area';
 import { InventarioForm } from './inventario-form';
 import { EquipoCard } from './equipo-card';
+import { differenceInDays } from 'date-fns';
 
 
 const BarcodeScanner = dynamic(
@@ -69,52 +71,51 @@ interface InventarioPageComponentProps {
     pageDescription?: string;
 }
 
-interface DataTableColumnHeaderFilterProps<TData, TValue> extends React.HTMLAttributes<HTMLDivElement> {
-  column: Column<TData, TValue>;
-  title: string;
-  options: string[];
-}
+const MaintenanceSchedule = ({ equipos }: { equipos: (InventarioEquipoData & { id: string })[] }) => {
+    const equiposPendientes = useMemo(() => {
+        const ahora = new Date();
+        return equipos.reduce((acc, eq) => {
+            if (eq.estado === 'Activo' && eq.ultimoEscaneo) {
+                const diasDesdeScan = differenceInDays(ahora, new Date(eq.ultimoEscaneo));
+                if (diasDesdeScan > 150) { // Cerca de los 6 meses (180 días)
+                    const sede = eq.ubicacion || 'Sin Ubicación';
+                    acc[sede] = (acc[sede] || 0) + 1;
+                }
+            }
+            return acc;
+        }, {} as Record<string, number>);
+    }, [equipos]);
 
-function DataTableColumnHeaderFilter<TData, TValue>({ column, title, className, options }: DataTableColumnHeaderFilterProps<TData, TValue>) {
-  if (!column) {
-    return null;
-  }
-  
-  const selectedValue = column.getFilterValue() as string;
+    const sedesOrdenadas = Object.entries(equiposPendientes).sort((a, b) => b[1] - a[1]);
 
-  return (
-    <div className={cn("flex items-center space-x-2", className)}>
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="-ml-3 h-8 data-[state=open]:bg-accent text-xs">
-                    <span>{title}</span>
-                    {selectedValue ? <Badge variant="secondary" className="ml-2">{selectedValue}</Badge> : <ChevronDown className="ml-2 h-4 w-4" />}
-                </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-                <DropdownMenuLabel>Filtrar por {title}</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => column.setFilterValue(undefined)}>
-                    <XCircle className="mr-2 h-4 w-4" />
-                    Limpiar Filtro
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <ScrollArea className="h-60">
-                    {options.map(option => (
-                        <DropdownMenuCheckboxItem
-                            key={option}
-                            checked={selectedValue === option}
-                            onSelect={() => column.setFilterValue(selectedValue === option ? undefined : option)}
-                        >
-                            {option}
-                        </DropdownMenuCheckboxItem>
-                    ))}
-                </ScrollArea>
-            </DropdownMenuContent>
-        </DropdownMenu>
-    </div>
-  )
-}
+    if (sedesOrdenadas.length === 0) {
+        return (
+            <div className="flex flex-col items-center justify-center h-64 text-center border-2 border-dashed rounded-lg">
+                <CheckCircle className="w-12 h-12 text-green-500 mb-4" />
+                <h3 className="text-xl font-semibold">¡Todo al día!</h3>
+                <p className="text-muted-foreground">No hay mantenimientos preventivos próximos o vencidos.</p>
+            </div>
+        );
+    }
+    
+    return (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {sedesOrdenadas.map(([sede, count]) => (
+                <Card key={sede}>
+                    <CardHeader>
+                        <CardTitle className="text-base flex items-center gap-2">
+                           <MapPin className="h-4 w-4 text-primary"/> {sede}
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <p className="text-2xl font-bold">{count}</p>
+                        <p className="text-xs text-muted-foreground">equipo(s) requiere(n) mantenimiento.</p>
+                    </CardContent>
+                </Card>
+            ))}
+        </div>
+    );
+};
 
 export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription }: InventarioPageComponentProps) {
   const { products: inventario, refreshProducts } = useInventory();
@@ -196,15 +197,15 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     { accessorKey: 'usuarioAsignado', header: ({ column }) => <DataTableColumnHeader column={column} title="Usuario" /> },
     { accessorKey: 'nombreEquipo', header: ({ column }) => <DataTableColumnHeader column={column} title="Nombre Equipo" />, cell: ({ row }) => <span className="font-semibold">{row.original.nombreEquipo}</span> },
     { accessorKey: 'cedula', header: ({ column }) => <DataTableColumnHeader column={column} title="Cédula" /> },
-    { id: 'tipo', accessorKey: 'tipo', header: ({ column }) => <DataTableColumnHeaderFilter column={column} title="Tipo" options={uniqueTipos} /> },
-    { id: 'marca', accessorKey: 'marca', header: ({ column }) => <DataTableColumnHeaderFilter column={column} title="Marca" options={uniqueMarcas} /> },
+    { id: 'tipo', accessorKey: 'tipo', header: ({ column }) => <DataTableViewOptions table={table} column={column} title="Tipo" options={uniqueTipos} /> },
+    { id: 'marca', accessorKey: 'marca', header: ({ column }) => <DataTableViewOptions table={table} column={column} title="Marca" options={uniqueMarcas} /> },
     { accessorKey: 'modelo', header: ({ column }) => <DataTableColumnHeader column={column} title="Modelo" /> },
     { accessorKey: 'placa', header: ({ column }) => <DataTableColumnHeader column={column} title="Placa" /> },
     { accessorKey: 'serial', header: ({ column }) => <DataTableColumnHeader column={column} title="Serial" /> },
-    { id: 'estado', accessorKey: 'estado', header: ({ column }) => <DataTableColumnHeaderFilter column={column} title="Estado" options={uniqueEstados} /> },
-    { id: 'regional', accessorKey: 'regional', header: ({ column }) => <DataTableColumnHeaderFilter column={column} title="Regional" options={uniqueRegionales} /> },
-    { id: 'area', accessorKey: 'area', header: ({ column }) => <DataTableColumnHeaderFilter column={column} title="Área" options={uniqueAreas} /> },
-    { id: 'ubicacion', accessorKey: 'ubicacion', header: ({ column }) => <DataTableColumnHeaderFilter column={column} title="Ubicación" options={uniqueUbicaciones} /> },
+    { id: 'estado', accessorKey: 'estado', header: ({ column }) => <DataTableViewOptions table={table} column={column} title="Estado" options={uniqueEstados} /> },
+    { id: 'regional', accessorKey: 'regional', header: ({ column }) => <DataTableViewOptions table={table} column={column} title="Regional" options={uniqueRegionales} /> },
+    { id: 'area', accessorKey: 'area', header: ({ column }) => <DataTableViewOptions table={table} column={column} title="Área" options={uniqueAreas} /> },
+    { id: 'ubicacion', accessorKey: 'ubicacion', header: ({ column }) => <DataTableViewOptions table={table} column={column} title="Ubicación" options={uniqueUbicaciones} /> },
      { accessorKey: 'fechaCompra', header: ({ column }) => <DataTableColumnHeader column={column} title="Fecha Compra" />, cell: ({row}) => row.original.fechaCompra ? format(new Date(row.original.fechaCompra), 'dd/MM/yyyy') : '-' },
     { accessorKey: 'fechaGarantia', header: ({ column }) => <DataTableColumnHeader column={column} title="Vence Garantía" />, cell: ({row}) => row.original.fechaGarantia ? format(new Date(row.original.fechaGarantia), 'dd/MM/yyyy') : '-' },
     { accessorKey: 'ip', header: ({ column }) => <DataTableColumnHeader column={column} title="Dirección IP" /> },
@@ -469,24 +470,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   };
     
   const selectedCount = Object.keys(rowSelection).length;
-  
-  const columnNames = {
-    usuarioAsignado: 'Usuario',
-    nombreEquipo: 'Nombre Equipo',
-    cedula: 'Cédula',
-    tipo: 'Tipo',
-    marca: 'Marca',
-    modelo: 'Modelo',
-    placa: 'Placa',
-    serial: 'Serial',
-    estado: 'Estado',
-    regional: 'Regional',
-    area: 'Área',
-    ubicacion: 'Ubicación',
-    fechaCompra: 'Fecha Compra',
-    fechaGarantia: 'Vence Garantía',
-    ip: 'Dirección IP',
-  };
 
   return (
     <div className="flex h-[calc(100vh-140px)]">
@@ -508,23 +491,52 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                   </div>
               </PageHeader>
               
-              <Card className="flex-grow flex flex-col">
-                <CardHeader className="p-4 border-b">
-                    <div className="flex flex-col md:flex-row gap-2 justify-between">
-                        <div className="flex gap-2">
-                            <div className="relative flex-grow md:max-w-xs"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar..." value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} className="pl-8 text-xs h-9" /></div>
-                            <Button size="icon" variant="outline" onClick={() => setIsScannerOpen(true)} className="h-9 w-9"><Barcode className="h-4 w-4" /></Button>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <DataTableViewOptions table={table} columnNames={columnNames} />
-                            <Button variant={viewMode === 'grid' ? 'secondary' : 'ghost'} size="icon" onClick={() => setViewMode('grid')}><LayoutGrid className="h-4 w-4"/></Button>
-                            <Button variant={viewMode === 'table' ? 'secondary' : 'ghost'} size="icon" onClick={() => setViewMode('table')}><List className="h-4 w-4"/></Button>
+               <Tabs defaultValue="grid" onValueChange={(value) => setViewMode(value as any)}>
+                    <div className="flex justify-between items-center px-4">
+                        <TabsList>
+                          <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4" /></TabsTrigger>
+                          <TabsTrigger value="table"><List className="h-4 w-4" /></TabsTrigger>
+                          <TabsTrigger value="schedule"><Calendar className="h-4 w-4" /></TabsTrigger>
+                        </TabsList>
+                        <div className="flex items-center gap-4">
+                            <div className="flex-1 md:grow-0">
+                                <Input placeholder="Buscar..." value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} className="h-9 w-full md:w-[250px] lg:w-[300px]" />
+                            </div>
+                            <DataTableViewOptions table={table} columnNames={{
+                                usuarioAsignado: "Usuario",
+                                nombreEquipo: "Nombre Equipo",
+                                cedula: "Cédula",
+                                tipo: "Tipo",
+                                marca: "Marca",
+                                modelo: "Modelo",
+                                placa: "Placa",
+                                serial: "Serial",
+                                estado: "Estado",
+                                regional: "Regional",
+                                area: "Área",
+                                ubicacion: "Ubicación",
+                                fechaCompra: "Fecha Compra",
+                                fechaGarantia: "Vence Garantía",
+                                ip: "Dirección IP",
+                            }}/>
                         </div>
                     </div>
-                </CardHeader>
-                <CardContent className="flex-grow p-0 overflow-hidden">
-                    {viewMode === 'table' ? (
-                        <ScrollArea className="h-full">
+                    <TabsContent value="grid" className="mt-0">
+                         <ScrollArea className="h-[calc(100vh-320px)] p-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                                {tableLoading ? Array.from({length: 10}).map((_, i) => <Card key={i}><CardContent className="h-48 animate-pulse bg-muted"></CardContent></Card>)
+                                : table.getRowModel().rows.map(row => (
+                                    <EquipoCard 
+                                        key={row.id} 
+                                        equipo={row.original} 
+                                        onSelect={() => handleOpenModal(row.original)}
+                                    />
+                                ))}
+                            </div>
+                        </ScrollArea>
+                    </TabsContent>
+                    <TabsContent value="table" className="mt-0">
+                         <ScrollArea className="h-[calc(100vh-320px)]">
                             <Table className="text-xs">
                                 <TableHeader className="sticky top-0 bg-background z-10">
                                     {table.getHeaderGroups().map(headerGroup => (
@@ -559,23 +571,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                     )}
                                 </TableBody>
                             </Table>
-                            <ScrollBar orientation="horizontal" />
                         </ScrollArea>
-                    ) : (
-                        <ScrollArea className="h-full p-4">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
-                                {tableLoading ? Array.from({length: 10}).map((_, i) => <Card key={i}><CardContent className="h-48 animate-pulse bg-muted"></CardContent></Card>)
-                                : table.getRowModel().rows.map(row => (
-                                    <EquipoCard 
-                                        key={row.id} 
-                                        equipo={row.original} 
-                                        onSelect={() => handleOpenModal(row.original)}
-                                    />
-                                ))}
-                            </div>
-                        </ScrollArea>
-                    )}
-                </CardContent>
+                    </TabsContent>
+                    <TabsContent value="schedule" className="mt-4 p-4">
+                        <MaintenanceSchedule equipos={inventario} />
+                    </TabsContent>
+                </Tabs>
                 <CardFooter className="flex items-center justify-between border-t p-2">
                     <div className="text-xs text-muted-foreground">{table.getFilteredSelectedRowModel().rows.length} de {table.getFilteredRowModel().rows.length} fila(s) seleccionadas.</div>
                     <div className="flex items-center space-x-2">
@@ -585,7 +586,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>Siguiente</Button>
                     </div>
                 </CardFooter>
-              </Card>
+              
           </div>
       </main>
 
