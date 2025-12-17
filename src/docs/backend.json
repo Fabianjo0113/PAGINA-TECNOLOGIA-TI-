@@ -154,17 +154,21 @@
         },
         "required": ["municipio", "section"]
     },
-    "TechnicianLocation": {
-      "title": "Technician Location",
+    "MaintenanceVisit": {
+      "title": "Maintenance Visit",
       "type": "object",
-      "description": "Represents a technician's real-time geographical location.",
+      "description": "Represents a scheduled maintenance visit to a municipality for a specific cycle.",
       "properties": {
-        "lat": { "type": "number" },
-        "lng": { "type": "number" },
-        "timestamp": { "type": "string", "format": "date-time" },
-        "name": { "type": "string" }
+        "municipio": { "type": "string" },
+        "ciclo": { "type": "number" },
+        "mes_tentativo": { "type": "string" },
+        "fecha_programada": { "type": "string", "format": "date-time" },
+        "estado": { "type": "string", "enum": ["Programado", "Realizado", "Aplazado", "Cancelado"] },
+        "equipos_pendientes": { "type": "number" },
+        "observaciones": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["lat", "lng", "timestamp"]
+      "required": ["municipio", "ciclo", "mes_tentativo", "estado"]
     }
   },
   "auth": {
@@ -203,11 +207,9 @@
       },
       "description": "Stores travel expense rates between municipalities."
     },
-    "/technicianLocations/{userId}": {
-      "schema": {
-        "$ref": "#/entities/TechnicianLocation"
-      },
-      "description": "Stores the last known location of a technician."
+     "/maintenanceVisits/{visitId}": {
+      "schema": { "$ref": "#/entities/MaintenanceVisit" },
+      "description": "Stores scheduled maintenance visits to municipalities."
     }
   }
 }
