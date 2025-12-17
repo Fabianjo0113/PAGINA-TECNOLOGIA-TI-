@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -60,6 +61,7 @@ import { differenceInDays, format } from 'date-fns';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import type { UserOptions } from 'jspdf-autotable';
+import html2canvas from 'html2canvas';
 
 interface jsPDFWithAutoTable extends jsPDF {
   autoTable: (options: UserOptions) => jsPDF;
@@ -335,28 +337,50 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     refreshProducts();
   };
 
-  const handleExportPdf = () => {
-    const doc = new jsPDF() as jsPDFWithAutoTable;
+  const handleExportPdf = async () => {
+    toast({ title: "Generando Reporte...", description: "Esto puede tardar un momento." });
+    
+    const doc = new jsPDF('l', 'mm', 'a4') as jsPDFWithAutoTable;
+    const busquedaActual = globalFilter || "General";
+
+    // Header
+    doc.setFillColor(0, 86, 179);
+    doc.rect(0, 0, 297, 35, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(20);
+    doc.text("MUTUALSER - REPORTE DE INVENTARIO TI", 15, 18);
+    doc.setFontSize(10);
+    doc.text(`Filtro aplicado: ${busquedaActual.toUpperCase()}`, 15, 28);
+    doc.text(`Fecha de emisión: ${new Date().toLocaleDateString()}`, 282, 28, { align: 'right' });
+    
+    doc.setTextColor(0, 0, 0);
+
     const tableData = table.getFilteredRowModel().rows.map(row => ({
         nombreEquipo: row.original.nombreEquipo || '',
         serial: row.original.serial || '',
         usuario: row.original.usuarioAsignado || '',
         estado: row.original.estado || '',
         ubicacion: row.original.ubicacion || '',
+        ultimoEscaneo: row.original.ultimoEscaneo ? format(new Date(row.original.ultimoEscaneo), 'dd/MM/yyyy') : 'N/A',
     }));
 
-    if (tableData.length === 0) {
-      toast({ title: "Sin Datos", description: "No hay datos para exportar con los filtros actuales.", variant: "default" });
-      return;
+    doc.autoTable({
+        startY: 45,
+        head: [['Equipo', 'Serial', 'Usuario', 'Estado', 'Ubicación', 'Último Escaneo']],
+        body: tableData.map(Object.values),
+        theme: 'striped',
+        headStyles: { fillColor: [0, 86, 179] },
+        styles: { fontSize: 8 }
+    });
+
+    const totalPaginas = (doc as any).internal.getNumberOfPages();
+    for(let i = 1; i <= totalPaginas; i++) {
+        doc.setPage(i);
+        doc.setFontSize(8);
+        doc.text(`Página ${i} de ${totalPaginas}`, 282, 200, { align: 'right' });
     }
 
-    doc.text(`Reporte de Inventario Filtrado - ${format(new Date(), 'dd/MM/yyyy')}`, 14, 15);
-    doc.autoTable({
-        startY: 20,
-        head: [['Nombre Equipo', 'Serial', 'Usuario', 'Estado', 'Ubicación']],
-        body: tableData.map(Object.values),
-    });
-    doc.save(`reporte-inventario-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+    doc.save(`Reporte_Inventario_${busquedaActual}.pdf`);
   };
 
   const handleExport = () => {
@@ -759,3 +783,5 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </div>
   );
 }
+
+    
