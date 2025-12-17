@@ -4,7 +4,6 @@
 import React, { useEffect, useState, useMemo, useCallback, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { signOut } from 'firebase/auth';
 import { useToast } from "@/hooks/use-toast";
 import { 
     LogOut, Loader2, Package, Truck, User as UserIcon, Users, Settings, Bell, Wrench, BookOpen, BarChart, ChevronDown, MessageSquare, ShoppingBag, ShoppingCart, KeyRound, FileBarChart, LandPlot, Building, DollarSign, ClipboardCheck, Recycle, Shield, ArrowLeftRight, PackagePlus, PackageMinus, Handshake, Check, Search } from 'lucide-react';
@@ -207,6 +206,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     
         const toggleSubMenu = (e: React.MouseEvent) => {
             e.stopPropagation();
+            e.preventDefault();
             setOpenSubMenus(prev => {
                 const newSet = new Set(prev);
                 if (newSet.has(item.label)) {
@@ -217,13 +217,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                 return newSet;
             });
         };
-
+        
         const handleCategoryClick = (e: React.MouseEvent) => {
-          if (hasSubItems && item.href && item.href !== '#') {
-             // If it has a link, navigate
+          if (item.href && item.href !== '#') {
              router.push(item.href);
           } else if (hasSubItems) {
-            // If it's just a category, toggle it
             toggleSubMenu(e);
           }
         }
