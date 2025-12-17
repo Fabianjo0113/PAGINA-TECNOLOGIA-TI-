@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { MoreHorizontal, Edit, Trash2, PlusCircle, Search, Loader2, ArrowUp, ArrowDown, FileDown } from 'lucide-react';
+import { MoreHorizontal, Edit, Trash2, PlusCircle, Search, Loader2, ArrowUp, ArrowDown, FileDown, Phone, MapPin, Building, Hash } from 'lucide-react';
 import { PageHeader } from '@/components/page-header';
 import { type SedeData, saveSede, getSedes, deleteSede, seedSedesFromViaticosData } from '@/lib/actions';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -16,17 +16,12 @@ import { SedeForm } from '@/components/sede-form';
 import Papa from 'papaparse';
 import { saveAs } from 'file-saver';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-
-type SortConfig = {
-    key: keyof Omit<SedeData, 'id'>;
-    direction: 'ascending' | 'descending';
-} | null;
+import { cn } from '@/lib/utils';
 
 export default function GestionSedesPage() {
     const [sedes, setSedes] = useState<(SedeData & { id: string })[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
-    const [sortConfig, setSortConfig] = useState<SortConfig>(null);
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [editingSede, setEditingSede] = useState<(SedeData & { id: string }) | null>(null);
@@ -55,47 +50,16 @@ export default function GestionSedesPage() {
         fetchSedes();
     }, [fetchSedes]);
 
-    const sortedAndFilteredSedes = useMemo(() => {
-        let sortableItems = [...sedes];
-
-        if (searchTerm) {
-            const lowercasedTerm = searchTerm.toLowerCase();
-            sortableItems = sortableItems.filter(s =>
-                s.regional.toLowerCase().includes(lowercasedTerm) ||
-                s.municipio.toLowerCase().includes(lowercasedTerm)
-            );
-        }
-
-        if (sortConfig !== null && sortConfig.key !== 'celular' && sortConfig.key !== 'direccion' && sortConfig.key !== 'telefono' && sortConfig.key !== 'codigo') {
-            sortableItems.sort((a, b) => {
-                const aValue = a[sortConfig.key] || '';
-                const bValue = b[sortConfig.key] || '';
-                if (aValue < bValue) {
-                    return sortConfig.direction === 'ascending' ? -1 : 1;
-                }
-                if (aValue > bValue) {
-                    return sortConfig.direction === 'ascending' ? 1 : -1;
-                }
-                return 0;
-            });
-        }
-        return sortableItems;
-    }, [sedes, searchTerm, sortConfig]);
-    
-    const requestSort = (key: keyof Omit<SedeData, 'id'>) => {
-        let direction: 'ascending' | 'descending' = 'ascending';
-        if (sortConfig && sortConfig.key === key && sortConfig.direction === 'ascending') {
-            direction = 'descending';
-        }
-        setSortConfig({ key, direction });
-    };
-
-    const getSortIcon = (key: keyof Omit<SedeData, 'id'>) => {
-        if (!sortConfig || sortConfig.key !== key) {
-            return null;
-        }
-        return sortConfig.direction === 'ascending' ? <ArrowUp className="ml-2 h-4 w-4" /> : <ArrowDown className="ml-2 h-4 w-4" />;
-    };
+    const filteredSedes = useMemo(() => {
+        if (!searchTerm) return sedes;
+        const lowercasedTerm = searchTerm.toLowerCase();
+        return sedes.filter(s =>
+            s.regional.toLowerCase().includes(lowercasedTerm) ||
+            s.municipio.toLowerCase().includes(lowercasedTerm) ||
+            s.direccion?.toLowerCase().includes(lowercasedTerm) ||
+            s.codigo?.toLowerCase().includes(lowercasedTerm)
+        );
+    }, [sedes, searchTerm]);
 
     const handleSave = async (data: SedeData) => {
         setIsSaving(true);
@@ -134,7 +98,7 @@ export default function GestionSedesPage() {
     };
 
     const handleExport = () => {
-        const dataToExport = sortedAndFilteredSedes.map(s => ({
+        const dataToExport = filteredSedes.map(s => ({
             Municipio: s.municipio,
             Regional: s.regional,
             Direccion: s.direccion || '',
@@ -193,82 +157,53 @@ export default function GestionSedesPage() {
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
                 </div>
-
-
-                <Card>
-                    <CardContent className="pt-6">
-                        {loading ? (
-                            <div className="flex justify-center items-center h-48">
-                                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                            </div>
-                        ) : (
-                           <div className="overflow-auto max-h-[60vh] border rounded-lg">
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow>
-                                            <TableHead>
-                                                <Button variant="ghost" onClick={() => requestSort('municipio')}>
-                                                    Municipio {getSortIcon('municipio')}
-                                                </Button>
-                                            </TableHead>
-                                            <TableHead>
-                                                <Button variant="ghost" onClick={() => requestSort('regional')}>
-                                                    Regional {getSortIcon('regional')}
-                                                </Button>
-                                            </TableHead>
-                                            <TableHead>Dirección</TableHead>
-                                            <TableHead>Teléfono</TableHead>
-                                            <TableHead>Celular</TableHead>
-                                            <TableHead className="text-right">Acciones</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {sortedAndFilteredSedes.length > 0 ? sortedAndFilteredSedes.map(sede => (
-                                            <TableRow key={sede.id}>
-                                                <TableCell className="font-medium uppercase">{sede.municipio}</TableCell>
-                                                <TableCell className="uppercase">{sede.regional}</TableCell>
-                                                <TableCell>{sede.direccion || 'N/A'}</TableCell>
-                                                <TableCell>{sede.telefono || 'N/A'}</TableCell>
-                                                <TableCell>{sede.celular || 'N/A'}</TableCell>
-                                                <TableCell className="text-right">
-                                                    <DropdownMenu>
-                                                        <DropdownMenuTrigger asChild>
-                                                            <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
-                                                        </DropdownMenuTrigger>
-                                                        <DropdownMenuContent>
-                                                            <DropdownMenuItem onClick={() => handleOpenForm(sede)}>
-                                                                <Edit className="mr-2 h-4 w-4" /> Editar
-                                                            </DropdownMenuItem>
-                                                            <DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10" onClick={() => setSedeToDelete(sede)}>
-                                                                <Trash2 className="mr-2 h-4 w-4" /> Eliminar
-                                                            </DropdownMenuItem>
-                                                        </DropdownMenuContent>
-                                                    </DropdownMenu>
-                                                </TableCell>
-                                            </TableRow>
-                                        )) : (
-                                            <TableRow>
-                                                <TableCell colSpan={6} className="text-center h-24">No se encontraron sedes.</TableCell>
-                                            </TableRow>
-                                        )}
-                                    </TableBody>
-                                </Table>
+                
+                 {loading ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {Array.from({ length: 6 }).map((_, i) => (
+                             <Card key={i} className="animate-pulse h-48">
+                                <CardHeader><Skeleton className="h-6 w-3/4" /></CardHeader>
+                                <CardContent><Skeleton className="h-16 w-full" /></CardContent>
+                            </Card>
+                        ))}
+                    </div>
+                ) : filteredSedes.length > 0 ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                       {filteredSedes.map(sede => (
+                           <div key={sede.id} className="sede-card flex flex-col">
+                               <div className="flex justify-between items-start">
+                                 <div>
+                                     <h3 className="font-bold text-lg uppercase text-gray-800">{sede.municipio}</h3>
+                                     <p className="text-sm text-gray-500 uppercase">{sede.regional}</p>
+                                 </div>
+                                  <DropdownMenu>
+                                      <DropdownMenuTrigger asChild>
+                                          <Button variant="ghost" size="icon" className="h-8 w-8 -mt-2 -mr-2"><MoreHorizontal className="h-4 w-4" /></Button>
+                                      </DropdownMenuTrigger>
+                                      <DropdownMenuContent>
+                                          <DropdownMenuItem onClick={() => handleOpenForm(sede)}><Edit className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
+                                          <DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10" onClick={() => setSedeToDelete(sede)}><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
+                                      </DropdownMenuContent>
+                                  </DropdownMenu>
+                               </div>
+                                <div className="mt-4 space-y-3 text-sm text-gray-600 flex-grow">
+                                  <div className="flex items-start gap-2"><MapPin className="h-4 w-4 mt-0.5 text-gray-400"/><p>{sede.direccion || 'N/A'}</p></div>
+                                  <div className="flex items-start gap-2"><Phone className="h-4 w-4 mt-0.5 text-gray-400"/><p>{sede.telefono || 'N/A'}</p></div>
+                                </div>
+                                {sede.codigo && <div className="mt-4 pt-4 border-t border-gray-100 flex items-center gap-2 text-xs font-mono text-gray-400"><Hash className="h-3 w-3"/>{sede.codigo}</div>}
                            </div>
-                        )}
-                    </CardContent>
-                    <CardFooter>
-                        <div className="text-xs text-muted-foreground">
-                            Mostrando <strong>{sortedAndFilteredSedes.length}</strong> de <strong>{sedes.length}</strong> sedes.
-                        </div>
-                    </CardFooter>
-                </Card>
+                       ))}
+                    </div>
+                ) : (
+                    <div className="text-center py-16 text-gray-500">
+                        <p>No se encontraron sedes que coincidan con la búsqueda.</p>
+                    </div>
+                )}
+                <div className="mt-4 text-xs text-muted-foreground">Mostrando <strong>{filteredSedes.length}</strong> de <strong>{sedes.length}</strong> sedes.</div>
+
 
                 <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
                     <DialogContent>
-                        <DialogHeader>
-                            <DialogTitle>{editingSede ? 'Editar Sede' : 'Agregar Nueva Sede'}</DialogTitle>
-                            <DialogDescription>Complete la información de la sede.</DialogDescription>
-                        </DialogHeader>
                         <SedeForm
                             sede={editingSede}
                             onSave={handleSave}

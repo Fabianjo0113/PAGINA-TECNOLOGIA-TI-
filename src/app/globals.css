@@ -276,3 +276,38 @@
   transform: translateY(-1px);
   filter: brightness(1.1);
 }
+
+/* Estilo Base de las Tarjetas de Sede */
+.sede-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0; /* Borde gris suave inicial */
+  border-radius: 16px;
+  padding: 20px;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Efecto de Iluminación al pasar el Mouse */
+.sede-card:hover {
+  transform: translateY(-5px); /* Elevación sutil */
+  border-color: #2563eb; /* Cambio al Azul Mutualser */
+  box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.1), 
+              0 8px 10px -6px rgba(37, 99, 235, 0.1); /* Sombra azulada tenue */
+}
+
+/* Indicador lateral interno que se activa en Hover */
+.sede-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  width: 0;
+  background-color: #2563eb;
+  transition: width 0.2s ease;
+}
+
+.sede-card:hover::before {
+  width: 4px; /* Aparece una línea azul a la izquierda al resaltar */
+}
