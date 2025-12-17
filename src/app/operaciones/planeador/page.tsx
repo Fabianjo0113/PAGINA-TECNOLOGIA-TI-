@@ -1,5 +1,4 @@
 
-      
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -22,7 +21,7 @@ import { Input } from '@/components/ui/input';
 import { Combobox } from '@/components/ui/combobox';
 import { PageHeader } from '@/components/page-header';
 import { DatePicker } from '@/components/ui/date-picker';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter as ShadcnAlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Badge } from '@/components/ui/badge';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
@@ -135,6 +134,11 @@ export default function PlaneadorPage() {
         }
     }, [products, fetchVisits]);
 
+    const handleOpenForm = (visit: MaintenanceVisitData | null) => {
+        setEditingVisit(visit);
+        setIsFormOpen(true);
+    };
+
     const handleSaveVisit = async (data: MaintenanceVisitData) => {
         setIsSaving(true);
         const result = await saveMaintenanceVisit(data, editingVisit?.id);
@@ -153,8 +157,7 @@ export default function PlaneadorPage() {
         toast({ title: 'Generando Orden de Trabajo...', description: 'Por favor, espera un momento.' });
         const doc = new jsPDF() as jsPDFWithAutoTable;
     
-        // 1. Encabezado
-        doc.setFillColor(0, 86, 179); // Azul Mutualser
+        doc.setFillColor(0, 86, 179); 
         doc.rect(0, 0, 210, 40, 'F');
         doc.setTextColor(255, 255, 255);
         doc.setFontSize(18);
@@ -163,7 +166,6 @@ export default function PlaneadorPage() {
         const fechaFormateada = visit.fecha_programada && isValid(new Date(visit.fecha_programada)) ? format(new Date(visit.fecha_programada), 'dd/MM/yyyy') : 'No definida';
         doc.text(`Municipio: ${visit.municipio} | Fecha Programada: ${fechaFormateada}`, 15, 30);
     
-        // 2. Cuerpo y Tabla de Equipos
         doc.setTextColor(0, 0, 0);
         doc.setFontSize(12);
         doc.text("Listado de Activos a Intervenir:", 15, 50);
@@ -186,7 +188,6 @@ export default function PlaneadorPage() {
             styles: { fontSize: 8 }
         });
     
-        // 3. Espacio para Observaciones y Firmas
         const finalY = (doc as any).lastAutoTable.finalY + 20;
         doc.text("Observaciones Generales:", 15, finalY);
         doc.line(15, finalY + 5, 195, finalY + 5);
@@ -198,7 +199,6 @@ export default function PlaneadorPage() {
         doc.text("__________________________", 130, finalY + 40);
         doc.text("Recibido (Sello/Firma Sede)", 130, finalY + 45);
     
-        // 4. Descargar PDF
         doc.save(`OT_${visit.municipio}_${fechaFormateada.replace(/\//g, '-')}.pdf`);
         toast({ title: '¡Éxito!', description: 'La Orden de Trabajo ha sido generada y descargada.' });
     };
@@ -236,7 +236,7 @@ export default function PlaneadorPage() {
                             {[year - 2, year - 1, year, year + 1].map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
                         </SelectContent>
                     </Select>
-                     <Button onClick={() => { setEditingVisit(null); setIsFormOpen(true); }}>
+                     <Button onClick={() => handleOpenForm(null)}>
                         <PlusCircle className="mr-2 h-4 w-4" /> Programar Visita
                     </Button>
                 </div>
@@ -248,7 +248,7 @@ export default function PlaneadorPage() {
                     <h3 className="text-xl font-bold text-blue-800 mb-2">Ciclo 1: Enero - Junio</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4">
                         {primerSemestre.map((month, index) => (
-                            <MonthCard key={month} monthName={month} visits={groupedVisitsByMonth[index] || []} onCardClick={(v) => {setEditingVisit(v); setIsFormOpen(true);}} onGenerateWorkOrder={handleGenerateWorkOrder} />
+                            <MonthCard key={month} monthName={month} visits={groupedVisitsByMonth[index] || []} onCardClick={handleOpenForm} onGenerateWorkOrder={handleGenerateWorkOrder} />
                         ))}
                     </div>
                 </div>
@@ -256,7 +256,7 @@ export default function PlaneadorPage() {
                     <h3 className="text-xl font-bold text-green-800 mb-2">Ciclo 2: Julio - Diciembre</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4">
                         {segundoSemestre.map((month, index) => (
-                           <MonthCard key={month} monthName={month} visits={groupedVisitsByMonth[index + 6] || []} onCardClick={(v) => {setEditingVisit(v); setIsFormOpen(true);}} onGenerateWorkOrder={handleGenerateWorkOrder} />
+                           <MonthCard key={month} monthName={month} visits={groupedVisitsByMonth[index + 6] || []} onCardClick={handleOpenForm} onGenerateWorkOrder={handleGenerateWorkOrder} />
                         ))}
                     </div>
                 </div>
