@@ -4,7 +4,7 @@
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import dynamic from 'next/dynamic';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { deleteInventarioEquipo, importInventarioEquipos, getMantenimientosProgramados, updateMantenimientoProgramado, saveMantenimientosBatch, deleteMultipleInventarioEquipos, findActas, getInventarioEquipos, saveActa, analyzeEquipment, redactarSolicitudSoporte, checkOverdueMaintenance } from '@/lib/actions';
 import type { InventarioEquipoData, MantenimientoProgramadoData, DispositivoAdicionalData, ActaData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
@@ -119,7 +119,7 @@ const MaintenanceSchedule = ({ equipos, onItemClick, onSedeClick }: { equipos: (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {sedesOrdenadas.map(sede => {
                 const pendientes = equiposPendientesPorSede[sede]?.length || 0;
-                const total = totalEquiposPorSede[sede] || pendientes;
+                const total = totalPorSede[sede] || pendientes;
                 const completados = total - pendientes;
                 const progress = total > 0 ? (completados / total) * 100 : 100;
                 const hasNoPendenting = pendientes === 0;
@@ -187,6 +187,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   const { toast } = useToast();
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   const [isActaFormOpen, setIsActaFormOpen] = useState(false);
   const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
@@ -201,6 +202,13 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     return inventario.filter(eq => eq.ubicacion === sedeGestion && ["en falla", "de baja", "en reparacion", "en revisión"].includes(eq.estado?.toLowerCase() || ''));
   }, [inventario, sedeGestion]);
 
+
+  useEffect(() => {
+      const search = searchParams.get('search');
+      if (search) {
+          setGlobalFilter(search);
+      }
+  }, [searchParams]);
 
   useEffect(() => {
     if (inventario) {
@@ -368,14 +376,17 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     
     doc.setTextColor(0, 0, 0);
 
-    const tableData = table.getFilteredRowModel().rows.map(row => ({
-        nombreEquipo: row.original.nombreEquipo || '',
-        serial: row.original.serial || '',
-        usuario: row.original.usuarioAsignado || '',
-        estado: row.original.estado || '',
-        ubicacion: row.original.ubicacion || '',
-        ultimoEscaneo: row.original.ultimoEscaneo && isValid(new Date(row.original.ultimoEscaneo)) ? format(new Date(row.original.ultimoEscaneo), 'dd/MM/yyyy') : 'N/A',
-    }));
+    const tableData = table.getFilteredRowModel().rows.map(row => {
+        const ultimoEscaneo = row.original.ultimoEscaneo;
+        return {
+            nombreEquipo: row.original.nombreEquipo || '',
+            serial: row.original.serial || '',
+            usuario: row.original.usuarioAsignado || '',
+            estado: row.original.estado || '',
+            ubicacion: row.original.ubicacion || '',
+            ultimoEscaneo: ultimoEscaneo && isValid(new Date(ultimoEscaneo)) ? format(new Date(ultimoEscaneo), 'dd/MM/yyyy') : 'N/A',
+        };
+    });
 
     doc.autoTable({
         startY: 45,

@@ -124,13 +124,22 @@ export function AppShell({ children }: { children: ReactNode }) {
         }
       }, [user]);
 
+    const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const query = e.target.value;
+        setSearchTerm(query);
+
+        if (!isNaN(Number(query)) && query.length > 5) {
+            router.push(`/inventario?search=${query}`);
+        }
+    };
+    
     const itemsToRender = useMemo(() => {
         if (!userProfile || (userPermissions.size === 0 && userProfile.role !== 'admin')) return [];
         
         const filteredByPermissions = filterNavItems(navConfig);
         
         const searchFilter = (items: any[], term: string): any[] => {
-          if (!term) return items;
+          if (!term || (!isNaN(Number(term)) && term.length > 5)) return items;
           const lowercasedTerm = term.toLowerCase();
           
           return items.reduce((acc: any[], item: any) => {
@@ -186,7 +195,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         </div>
                         <ChevronDown className={cn("ml-auto h-4 w-4 shrink-0 transition-transform", isOpen && "rotate-180")} />
                     </button>
-                    <div className={cn("submenu", isOpen && 'open')}>
+                    <div className={cn("submenu", isOpen && "open")} style={{ maxHeight: isOpen ? '500px' : '0' }}>
                         <ul>
                             {item.subItems.map((subItem: any, subIndex: number) => (
                                 <li key={subIndex}>
@@ -240,7 +249,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         placeholder="Buscar en el menú..." 
                         className="bg-card/80 h-8 pl-8 text-foreground rounded-full text-xs"
                         value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
+                        onChange={handleSearchChange}
                     />
                 </div>
             </div>
@@ -299,7 +308,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <aside className="sidebar-mutualser hidden lg:flex">
                     {sidebarContent}
                 </aside>
-                 <main className="main-content flex flex-col">
+                 <main className="main-content">
                     <header className="top-header header-mutualser flex items-center justify-between p-2 h-[60px] sticky top-0 z-30">
                         <div className="flex items-center gap-1 sm:gap-3">
                             <Sheet open={openMobile} onOpenChange={setOpenMobile}>
