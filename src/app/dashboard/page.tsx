@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useAuth } from "@/hooks/use-auth";
@@ -26,9 +27,9 @@ import {
 } from 'recharts';
 import { cn } from "@/lib/utils";
 import Link from 'next/link';
-import { getPrestamosEquipos, getPendingViaticos, getPendingOrdersCount, getMantenimientosProgramados, getActas } from '@/lib/actions';
+import { getPrestamosEquipos, getPendingViaticos, getPendingOrdersCount, getMantenimientosProgramados, getActas, checkOverdueMaintenance } from '@/lib/actions';
 import { Skeleton } from "@/components/ui/skeleton";
-import type { PrestamoEquipoData, ActaData, MantenimientoProgramadoData } from "@/lib/schema";
+import type { PrestamoEquipoData, ActaData, MantenimientoProgramadoData, InventarioEquipoData } from "@/lib/schema";
 import { subDays, format, startOfToday, addDays } from "date-fns";
 import { es } from "date-fns/locale";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
@@ -127,6 +128,7 @@ export default function DashboardPage() {
   const [mantenimientos, setMantenimientos] = useState<MantenimientoProgramadoData[]>([]);
   const [pendingViaticos, setPendingViaticos] = useState(0);
   const [pendingOrders, setPendingOrders] = useState(0);
+  const [overdueMaintenance, setOverdueMaintenance] = useState<InventarioEquipoData[]>([]);
 
 
   const regionalOptions = useMemo(() => {
@@ -139,18 +141,22 @@ export default function DashboardPage() {
 
   const fetchData = useCallback(async () => {
     setDataLoading(true);
-    const [actasData, prestamosData, mantenimientosData, viaticosCount, ordersCount] = await Promise.all([
+    const [actasData, prestamosData, mantenimientosData, viaticosCount, ordersCount, overdueResult] = await Promise.all([
       getActas(),
       getPrestamosEquipos(),
       getMantenimientosProgramados(),
       getPendingViaticos(),
       getPendingOrdersCount(),
+      checkOverdueMaintenance(),
     ]);
     setActas(actasData);
     setPrestamos(prestamosData);
     setMantenimientos(mantenimientosData);
     setPendingViaticos(Array.isArray(viaticosCount) ? viaticosCount.length : 0);
     setPendingOrders(ordersCount);
+    if(overdueResult.success){
+        setOverdueMaintenance(overdueResult.overdueItems);
+    }
     setDataLoading(false);
   }, []);
 
@@ -244,7 +250,7 @@ export default function DashboardPage() {
             <StatCard title="Viáticos Pendientes" value={stats.viaticosPendientes} icon={Clock} href="/financiera/viaticos/gestion" />
             <StatCard title="Pedidos e-lab" value={stats.pedidosPendientes} icon={ListTodo} href="/admin/elab/orders" />
             <StatCard title="OTs Finalizadas" value={stats.otsFinalizadas} icon={CheckCircle} href="/actas/historial" />
-            <StatCard title="Tareas Atrasadas" value={stats.tareasAtrasadas} icon={AlertCircle} href="/inventario" />
+            <StatCard title="Mantenimientos Atrasados" value={overdueMaintenance.length} icon={AlertCircle} href="/inventario" />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -292,6 +298,29 @@ export default function DashboardPage() {
              <PlaceholderCard title="Severidad de las Fallas" />
         </div>
 
+        {overdueMaintenance.length > 0 && (
+            <Card className="border-destructive">
+                <CardHeader>
+                    <CardTitle className="text-destructive flex items-center gap-2">
+                        <AlertCircle /> Alertas de Mantenimiento Vencido
+                    </CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <p className="text-sm mb-4">Los siguientes equipos tienen más de 180 días sin un mantenimiento preventivo registrado:</p>
+                    <ul className="list-disc pl-5 space-y-1 text-sm">
+                        {overdueMaintenance.slice(0, 5).map(item => (
+                            <li key={item.id}>
+                                <Link href={`/inventario/${item.id}`} className="font-semibold hover:underline">{item.nombreEquipo}</Link>
+                                <span className="text-muted-foreground"> (Usuario: {item.usuarioAsignado}, Sede: {item.ubicacion})</span>
+                            </li>
+                        ))}
+                    </ul>
+                    {overdueMaintenance.length > 5 && (
+                        <p className="text-sm text-muted-foreground mt-2">... y {overdueMaintenance.length - 5} más.</p>
+                    )}
+                </CardContent>
+            </Card>
+        )}
     </div>
   );
 }

@@ -3,12 +3,14 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { MantenimientoProgramadoObjectSchema, type MantenimientoProgramadoData } from '@/lib/schema';
+import { MantenimientoProgramadoObjectSchema, type MantenimientoProgramadoData, type InventarioEquipoData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, updateDoc, deleteDoc, writeBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import { getColombianHolidays } from '../holidays';
-import { addMonths, getDay, addDays } from 'date-fns';
+import { addMonths, getDay, addDays, isPast, differenceInDays } from 'date-fns';
 import { nomenclatureData } from '../nomenclatura-data';
+import { getInventarioEquipos } from './inventory';
+
 
 /**
  * Schedules the next maintenance for a given equipment.
@@ -171,5 +173,34 @@ export async function deleteMantenimientoProgramado(id: string): Promise<{ succe
     } catch (error: any) {
         console.error("Error deleting scheduled maintenance:", error);
         return { success: false, error: error.message };
+    }
+}
+
+
+/**
+ * Checks for equipment with overdue preventive maintenance.
+ * @returns {Promise<{ success: boolean; overdueItems: (InventarioEquipoData & { id: string })[]; error?: string; }>} An object with the list of overdue items.
+ */
+export async function checkOverdueMaintenance(): Promise<{ success: boolean; overdueItems: (InventarioEquipoData & { id: string })[]; error?: string; }> {
+    const OVERDUE_DAYS = 180; // 6 months
+    try {
+        const allEquipment = await getInventarioEquipos();
+        const now = new Date();
+        
+        const overdueItems = allEquipment.filter(equipo => {
+            if (!equipo.ultimoEscaneo) {
+                // If it has never been scanned, consider it overdue if it was created long ago
+                const createdAt = equipo.createdAt ? new Date(equipo.createdAt) : new Date(0);
+                return differenceInDays(now, createdAt) > OVERDUE_DAYS;
+            }
+            const lastScanDate = new Date(equipo.ultimoEscaneo);
+            const daysSinceLastScan = differenceInDays(now, lastScanDate);
+            return daysSinceLastScan > OVERDUE_DAYS;
+        });
+
+        return { success: true, overdueItems };
+    } catch (error: any) {
+        console.error("Error checking overdue maintenance:", error);
+        return { success: false, overdueItems: [], error: error.message };
     }
 }
