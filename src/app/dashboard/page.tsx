@@ -168,7 +168,7 @@ export default function DashboardPage() {
     const finalizadas = actas.filter(a => a.status === 'Finalizado').length;
     const enProceso = mantenimientos.filter(t => t.status === 'En Progreso').length;
     const pendientesBorrador = actas.filter(a => a.status === 'Borrador').length;
-    const atrasadas = mantenimientos.filter(t => t.status === 'Pendiente' && new Date(t.date) < today).length;
+    const atrasadas = mantenimientos.filter(t => t.status === 'Pendiente' && t.startDate && new Date(t.startDate) < today).length;
     const totalTareas = mantenimientos.length;
 
     const prestamosActivos = prestamos.filter(p => p.status === 'Entregado').length;
@@ -301,7 +301,7 @@ export default function DashboardPage() {
             <Card className="border-destructive">
                 <CardHeader>
                     <CardTitle className="text-destructive flex items-center gap-2">
-                        <AlertCircle /> Alertas de Mantenimiento Vencido
+                        <AlertTriangle /> Alertas de Mantenimiento Vencido
                     </CardTitle>
                 </CardHeader>
                 <CardContent>

@@ -192,12 +192,23 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set(inventario.map(item => item.estado).filter(Boolean))).sort()], [inventario]);
 
   const filteredInventario = useMemo(() => {
-    return inventario.filter(item => {
-        const categoryMatch = !categoryFilter || item.category === categoryFilter;
-        return categoryMatch;
-    });
-  }, [inventario, categoryFilter]);
-  
+    let data = inventario;
+
+    if (categoryFilter) {
+      data = data.filter(item => item.category === categoryFilter);
+    }
+
+    if (globalFilter) {
+      const lowercasedFilter = globalFilter.toLowerCase();
+      data = data.filter(item =>
+        Object.values(item).some(val =>
+          String(val).toLowerCase().includes(lowercasedFilter)
+        )
+      );
+    }
+    return data;
+  }, [inventario, categoryFilter, globalFilter]);
+
   const overdueMaintenance = useMemo(() => {
     const now = new Date();
     return filteredInventario.filter(equipo => {
@@ -265,7 +276,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     onRowSelectionChange: setRowSelection,
     onColumnVisibilityChange: setColumnVisibility,
     state: { sorting, columnFilters, rowSelection, columnVisibility, globalFilter: globalFilter },
-    globalFilterFn: 'includesString',
     onGlobalFilterChange: setGlobalFilter,
   });
 
@@ -527,20 +537,15 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                           <TabsTrigger value="schedule"><Calendar className="h-4 w-4" /></TabsTrigger>
                         </TabsList>
                         <div className="flex items-center gap-4">
-                            <div className="flex-1 md:grow-0">
-                                <div className="relative mb-6">
-                                    <span className="absolute inset-y-0 left-0 flex items-center pl-3">
-                                        <Search className="h-4 w-4 text-gray-400"/>
-                                    </span>
-                                    <Input
-                                        type="text" 
-                                        id="buscador-global"
-                                        value={globalFilter}
-                                        onChange={(e) => setGlobalFilter(e.target.value)}
-                                        placeholder="Buscar por Sede, Usuario, Serial o Área..."
-                                        className="w-full pl-10 pr-4 py-3 rounded-xl border-2 border-gray-200 focus:border-blue-500 outline-none transition-all shadow-sm h-10"
-                                    />
-                                </div>
+                            <div className="relative flex-1 md:grow-0">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/>
+                                <Input
+                                    type="text" 
+                                    value={globalFilter}
+                                    onChange={(e) => setGlobalFilter(e.target.value)}
+                                    placeholder="Buscar en todo el inventario..."
+                                    className="w-full pl-10 pr-4 py-2 rounded-lg border focus:border-primary outline-none transition-all shadow-sm h-9"
+                                />
                             </div>
                             <DataTableViewOptions table={table} />
                         </div>
@@ -715,5 +720,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </div>
   );
 }
-
-    
