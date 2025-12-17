@@ -22,6 +22,7 @@ import { Skeleton } from './ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from './ui/textarea';
 import { Label } from './ui/label';
+import { Input } from './ui/input';
 
 interface ViewModeDisplayProps {
     item: Partial<InventarioEquipoData & { id: string }>;
@@ -280,6 +281,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                         placa: item.placa || '',
                     }, ...(item.dispositivosAdicionales || [])],
                   };
+                  // This is a simplified way to pass data. A more robust solution might involve state management.
                   router.push(`/crear-acta?inventarioId=${item.id}`);
                 }}>
                     <FileText className="mr-2 h-4 w-4" />
@@ -331,3 +333,5 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
         </div>
     );
 }
+
+    
