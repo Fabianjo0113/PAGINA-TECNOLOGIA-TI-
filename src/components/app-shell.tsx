@@ -217,10 +217,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Tooltip>
                     <TooltipTrigger asChild>
                         <CollapsibleTrigger asChild>
-                            <button className={cn(
-                                "flex items-center gap-3 p-3 w-full",
-                                isCollapsed && "justify-center"
-                            )}>
+                            <button className={cn("menu-item w-full", isCollapsed && "justify-center", isActive && 'active')}>
                                {content}
                             </button>
                         </CollapsibleTrigger>
@@ -249,7 +246,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Tooltip>
                 <TooltipTrigger asChild>
                     <Link href={item.href || '#'} passHref target={item.newTab ? '_blank' : '_self'} onClick={handleLinkClick}>
-                        <span className={cn("flex items-center gap-3 p-3 w-full", isActive && "active font-semibold", isCollapsed && "justify-center")}>
+                        <span className={cn("menu-item w-full", isActive && "active font-semibold", isCollapsed && "justify-center")}>
                            {content}
                         </span>
                     </Link>
@@ -290,7 +287,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </div>
             </div>
             <ScrollArea className="flex-1 mt-2">
-                <nav className="sidebar-menu w-full p-2">
+                <nav className="sidebar-menu w-full">
                      <ul className="flex flex-col gap-1">
                         {itemsToRender.length > 0 ? (
                            itemsToRender.map((item, index) => (

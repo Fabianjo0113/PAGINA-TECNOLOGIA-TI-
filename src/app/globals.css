@@ -47,10 +47,10 @@
     --radius: 0.75rem;
 
     /* Custom Variables */
-    --sidebar-background: var(--mutual-blue);
-    --sidebar-foreground: #94a3b8;
-    --sidebar-accent: #334155;
-    --sidebar-accent-foreground: #f8fafc;
+    --sidebar-background: #003366; /* Azul profundo del logo */
+    --sidebar-foreground: rgba(255, 255, 255, 0.8);
+    --sidebar-accent: rgba(122, 185, 41, 0.1);
+    --sidebar-accent-foreground: #ffffff;
     --chart-1: 221 83% 53%;
     --chart-2: 0 72% 51%;
     --chart-3: 46 92% 55%;
@@ -142,9 +142,13 @@
 .status-n_a { background-color: #f3f4f6; color: #6b7280; }
 
 /* --- SIDEBAR Y HEADER (INMUTABLES) --- */
+.sidebar {
+    background-color: var(--sidebar-background); /* Azul profundo del logo */
+    padding: 20px 0;
+}
+
 .sidebar-mutualser {
-    background-color: var(--primary-blue) !important;
-    color: white !important;
+    background-color: var(--sidebar-background) !important;
 }
 
 .header-mutualser {
@@ -152,7 +156,37 @@
     border-bottom: 1px solid #e2e8f0;
 }
 
-/* --- BOTONES UNIFICADOS --- */
+.sidebar-menu {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.menu-item {
+    color: var(--sidebar-foreground);
+    display: flex;
+    align-items: center;
+    padding: 12px 24px;
+    border-left: 4px solid transparent; /* Para el estado activo */
+    transition: background-color 0.2s, color 0.2s;
+}
+
+.menu-item:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+}
+
+.menu-item.active {
+    border-left-color: #7AB929; /* Verde Mutualser */
+    background-color: var(--sidebar-accent);
+    color: var(--sidebar-accent-foreground);
+}
+
+.dark .menu-item.active {
+   background-color: hsl(var(--accent));
+   color: hsl(var(--accent-foreground));
+}
+
 .btn-mutual {
   display: inline-flex;
   align-items: center;
@@ -187,7 +221,6 @@
     box-shadow: 0 10px 20px rgba(0, 82, 204, 0.1);
 }
 
-
 #main-workspace.dark-mode-active {
     background-color: var(--bg-workspace) !important;
     color: var(--text-color);
@@ -200,7 +233,7 @@
     color: var(--text-color);
 }
 
-.dark .sidebar-item svg {
+.dark #main-workspace .sidebar-mutualser i {
     color: #60a5fa !important;
     filter: drop-shadow(0 0 5px rgba(96, 165, 250, 0.6));
     transition: all 0.3s ease;
@@ -210,7 +243,7 @@
     text-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
 }
 
-.dark .header-mutualser .btn-ui {
-    border: 1.5px solid rgba(0, 0, 0, 0.1);
+.dark .header-mutualser button, .dark .header-mutualser [role=button] {
+    border: 1.5px solid rgba(255, 255, 255, 0.1);
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 }
