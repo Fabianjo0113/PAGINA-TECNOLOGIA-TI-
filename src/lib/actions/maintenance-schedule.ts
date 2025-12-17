@@ -86,17 +86,17 @@ export async function saveMantenimientosBatch(tasks: Omit<MantenimientoProgramad
 }
 
 /**
- * Saves a single scheduled maintenance task to Firestore.
- * @param {Omit<MantenimientoProgramadoData, 'id' | 'createdAt'>} task - The task object to be saved.
+ * Saves a single scheduled maintenance visit to Firestore.
+ * @param {Omit<MaintenanceVisitData, 'id' | 'createdAt'>} task - The task object to be saved.
  * @returns {Promise<{ success: boolean; error?: string; id?: string }>} An object indicating success and the new document ID, or an error.
  */
-export async function saveMantenimientoProgramado(task: Omit<MantenimientoProgramadoData, 'id' | 'createdAt'>): Promise<{ success: boolean; error?: string; id?: string }> {
+export async function saveMaintenanceVisit(task: Omit<MaintenanceVisitData, 'id' | 'createdAt'>): Promise<{ success: boolean; error?: string; id?: string }> {
     const validation = MantenimientoProgramadoObjectSchema.omit({ id: true, createdAt: true }).safeParse(task);
     if (!validation.success) {
         return { success: false, error: "Validation failed" };
     }
     try {
-        const docRef = await addDoc(collection(db, 'mantenimientosProgramados'), {
+        const docRef = await addDoc(collection(db, 'maintenanceVisits'), {
             ...validation.data,
             createdAt: Timestamp.now()
         });
@@ -112,9 +112,9 @@ export async function saveMantenimientoProgramado(task: Omit<MantenimientoProgra
  * Retrieves all scheduled maintenance tasks from Firestore, sorted by date.
  * @returns {Promise<(MantenimientoProgramadoData & { id: string })[]>} A promise that resolves to an array of scheduled maintenance tasks.
  */
-export async function getMantenimientosProgramados(): Promise<(MantenimientoProgramadoData & { id: string })[]> {
+export async function getMaintenanceVisits(): Promise<(MantenimientoProgramadoData & { id: string })[]> {
     try {
-        const q = query(collection(db, 'mantenimientosProgramados'), orderBy('startDate', 'asc'));
+        const q = query(collection(db, 'maintenanceVisits'), orderBy('startDate', 'asc'));
         const querySnapshot = await getDocs(q);
         return querySnapshot.docs.map(doc => {
             const data = doc.data();
@@ -140,7 +140,7 @@ export async function getMantenimientosProgramados(): Promise<(MantenimientoProg
  */
 export async function updateMantenimientoProgramado(id: string, data: Partial<MantenimientoProgramadoData>): Promise<{ success: boolean, error?: string }> {
     try {
-        const docRef = doc(db, 'mantenimientosProgramados', id);
+        const docRef = doc(db, 'maintenanceVisits', id);
         
         const payload: any = { ...data };
         if (data.startDate && !(data.startDate instanceof Timestamp)) {
@@ -164,9 +164,9 @@ export async function updateMantenimientoProgramado(id: string, data: Partial<Ma
  * @param {string} id - The ID of the task to delete.
  * @returns {Promise<{ success: boolean, error?: string }>} An object indicating success or failure.
  */
-export async function deleteMantenimientoProgramado(id: string): Promise<{ success: boolean, error?: string }> {
+export async function deleteMaintenanceVisit(id: string): Promise<{ success: boolean, error?: string }> {
     try {
-        const docRef = doc(db, 'mantenimientosProgramados', id);
+        const docRef = doc(db, 'maintenanceVisits', id);
         await deleteDoc(docRef);
         revalidatePath('/operaciones/planeador');
         return { success: true };
