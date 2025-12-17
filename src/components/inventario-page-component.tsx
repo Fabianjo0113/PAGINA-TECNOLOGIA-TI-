@@ -509,6 +509,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                   </div>
               </PageHeader>
               
+              <div className="p-4 bg-gray-50 border rounded-xl">
+                  <h4 className="text-sm font-bold mb-2">Personalizar Columnas:</h4>
+                  <DataTableViewOptions table={table} columnNames={columnNames} />
+              </div>
+              
               <Card className="flex-grow flex flex-col">
                 <CardHeader className="p-4 border-b">
                     <div className="flex flex-col md:flex-row gap-2 justify-between">
@@ -521,11 +526,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                             <Button variant={viewMode === 'table' ? 'secondary' : 'ghost'} size="icon" onClick={() => setViewMode('table')}><List className="h-4 w-4"/></Button>
                         </div>
                     </div>
-                    {viewMode === 'table' && (
-                        <div className="pt-2">
-                            <DataTableViewOptions table={table} columnNames={columnNames} />
-                        </div>
-                    )}
                 </CardHeader>
                 <CardContent className="flex-grow p-0 overflow-hidden">
                     {viewMode === 'table' ? (

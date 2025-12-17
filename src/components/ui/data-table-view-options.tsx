@@ -4,7 +4,7 @@
 import { type Table } from "@tanstack/react-table"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
 interface DataTableViewOptionsProps<TData> {
   table: Table<TData>
@@ -16,9 +16,9 @@ export function DataTableViewOptions<TData>({
   columnNames = {},
 }: DataTableViewOptionsProps<TData>) {
   return (
-    <div className="w-full">
-        <ScrollArea className="w-full whitespace-nowrap rounded-md">
-            <div className="flex items-center gap-2 p-1">
+    <div className="p-4 bg-gray-50 border rounded-xl">
+        <h4 className="text-sm font-bold mb-2">Seleccionar campos para mostrar:</h4>
+        <div className="flex flex-wrap gap-2">
             {table
             .getAllColumns()
             .filter(
@@ -30,11 +30,10 @@ export function DataTableViewOptions<TData>({
                 return (
                 <Label
                     key={column.id}
-                    className="flex items-center gap-1.5 cursor-pointer select-none rounded-full border bg-background px-3 py-1.5 text-xs font-medium transition-colors hover:bg-muted/50 data-[state=checked]:bg-primary/10 data-[state=checked]:text-primary data-[state=checked]:border-primary"
-                    data-state={column.getIsVisible() ? "checked" : "unchecked"}
+                    className="flex items-center gap-2 bg-white px-3 py-1 rounded-full border text-xs cursor-pointer hover:bg-blue-50 transition"
                 >
                     <Checkbox
-                        className="h-3.5 w-3.5"
+                        className="h-4 w-4"
                         checked={column.getIsVisible()}
                         onCheckedChange={(value) => column.toggleVisibility(!!value)}
                         aria-label={`Toggle column ${displayName}`}
@@ -43,9 +42,7 @@ export function DataTableViewOptions<TData>({
                 </Label>
                 )
             })}
-            </div>
-            <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+        </div>
     </div>
   )
 }
