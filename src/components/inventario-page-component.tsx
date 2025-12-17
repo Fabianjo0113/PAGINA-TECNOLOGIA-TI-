@@ -70,7 +70,7 @@ interface jsPDFWithAutoTable extends jsPDF {
 
 const BarcodeScanner = dynamic(
     () => import('@/components/barcode-scanner').then(mod => mod.BarcodeScanner),
-    { ssr: false }
+    { ssr: false, loading: () => <div className="flex items-center justify-center h-48"><Loader2 className="h-8 w-8 animate-spin"/></div> }
 );
 
 interface InventarioPageComponentProps {
@@ -79,31 +79,29 @@ interface InventarioPageComponentProps {
     pageDescription?: string;
 }
 
-const MaintenanceSchedule = ({ equipos, onItemClick }: { equipos: (InventarioEquipoData & { id: string })[], onItemClick: (item: InventarioEquipoData & { id: string }) => void }) => {
-    const equiposPendientes = useMemo(() => {
+const MaintenanceSchedule = ({ equipos, onItemClick, onSedeClick }: { equipos: (InventarioEquipoData & { id: string })[], onItemClick: (item: InventarioEquipoData & { id: string }) => void, onSedeClick: (sede: string) => void }) => {
+    const { totalEquiposPorSede, equiposPendientesPorSede } = useMemo(() => {
         const ahora = new Date();
-        return equipos.reduce((acc, eq) => {
-            if (eq.estado === 'Activo' && eq.ultimoEscaneo) {
-                const diasDesdeScan = differenceInDays(ahora, new Date(eq.ultimoEscaneo));
-                if (diasDesdeScan > 180) { // Overdue
-                    const sede = eq.ubicacion || 'Sin Ubicación';
-                    if (!acc[sede]) {
-                        acc[sede] = [];
-                    }
-                    acc[sede].push(eq);
-                }
-            } else if (eq.estado === 'Activo' && !eq.ultimoEscaneo) {
-                 const sede = eq.ubicacion || 'Sin Ubicación';
-                 if (!acc[sede]) {
-                        acc[sede] = [];
-                 }
-                 acc[sede].push(eq);
+        const equiposPorSede: Record<string, (InventarioEquipoData & { id: string })[]> = {};
+        const totalPorSede: Record<string, number> = {};
+
+        equipos.forEach(eq => {
+            const sede = eq.ubicacion || 'Sin Ubicación';
+            if (!totalPorSede[sede]) totalPorSede[sede] = 0;
+            totalPorSede[sede]++;
+
+            const esPendiente = (eq.estado === 'Activo' && !eq.ultimoEscaneo && differenceInDays(ahora, new Date(eq.createdAt || 0)) > 180) ||
+                                (eq.estado === 'Activo' && eq.ultimoEscaneo && differenceInDays(ahora, new Date(eq.ultimoEscaneo)) > 180);
+
+            if (esPendiente) {
+                if (!equiposPorSede[sede]) equiposPorSede[sede] = [];
+                equiposPorSede[sede].push(eq);
             }
-            return acc;
-        }, {} as Record<string, (InventarioEquipoData & { id: string })[]>);
+        });
+        return { totalEquiposPorSede: totalPorSede, equiposPendientesPorSede: equiposPorSede };
     }, [equipos]);
 
-    const sedesOrdenadas = Object.entries(equiposPendientes).sort((a, b) => b[1].length - a[1].length);
+    const sedesOrdenadas = Object.keys(equiposPendientesPorSede).sort((a, b) => equiposPendientesPorSede[b].length - equiposPendientesPorSede[a].length);
 
     if (sedesOrdenadas.length === 0) {
         return (
@@ -117,31 +115,37 @@ const MaintenanceSchedule = ({ equipos, onItemClick }: { equipos: (InventarioEqu
     
     return (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {sedesOrdenadas.map(([sede, equiposSede]) => (
-                <Card key={sede} className="flex flex-col">
-                    <CardHeader className="p-4">
-                        <CardTitle className="text-base flex items-center gap-2">
-                           <MapPin className="h-4 w-4 text-primary"/> {sede}
-                        </CardTitle>
-                        <CardDescription>{equiposSede.length} equipo(s) pendiente(s)</CardDescription>
-                    </CardHeader>
-                    <CardContent className="p-4 pt-0 flex-grow">
-                         <ScrollArea className="h-40">
-                             <div className="space-y-2">
-                                {equiposSede.map(eq => (
-                                    <div key={eq.id} className="text-xs p-2 rounded-md border bg-card hover:bg-muted/50 cursor-pointer" onClick={() => onItemClick(eq)}>
-                                        <p className="font-semibold truncate">{eq.nombreEquipo}</p>
-                                        <p className="text-muted-foreground truncate">{eq.usuarioAsignado}</p>
-                                    </div>
-                                ))}
-                            </div>
-                         </ScrollArea>
-                    </CardContent>
-                </Card>
-            ))}
+            {sedesOrdenadas.map(sede => {
+                const pendientes = equiposPendientesPorSede[sede].length;
+                const total = totalEquiposPorSede[sede] || pendientes;
+                const progress = total > 0 ? ((total - pendientes) / total) * 100 : 100;
+                
+                return (
+                    <div key={sede} className="sede-card group">
+                        <div className="flex items-center justify-between mb-2">
+                            <h3 className="font-bold text-slate-800 uppercase tracking-wide">{sede}</h3>
+                            <span className="text-[10px] font-bold text-blue-600">{Math.round(progress)}%</span>
+                        </div>
+                        <div className="w-full bg-slate-100 rounded-full h-1.5 mb-2 overflow-hidden">
+                           <div className="bg-blue-600 h-1.5 rounded-full transition-all duration-500" style={{ width: `${progress}%` }}></div>
+                        </div>
+                        <div className="text-[11px] text-slate-500 mb-3">
+                           <p>{pendientes} equipo(s) pendiente(s) de {total} totales</p>
+                        </div>
+                        <Button
+                            className="btn-ui btn-data-mgmt w-full justify-center text-[10px] h-8"
+                            onClick={() => onSedeClick(sede)}
+                        >
+                            <Eye className="mr-2 h-3 w-3" />
+                            Gestionar Sede
+                        </Button>
+                    </div>
+                );
+            })}
         </div>
     );
 };
+
 
 export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription }: InventarioPageComponentProps) {
   const { products: inventario, refreshProducts } = useInventory();
@@ -175,7 +179,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const [editingItem, setEditingItem] = useState<(InventarioEquipoData & { id: string }) | null>(null);
   
   const [globalFilter, setGlobalFilter] = useState('');
-  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
+  const [viewMode, setViewMode] = useState<'grid' | 'table' | 'schedule'>('grid');
 
   const { toast } = useToast();
   const router = useRouter();
@@ -560,6 +564,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   };
     
   const selectedCount = Object.keys(rowSelection).length;
+  
+  const handleScan = (code: string) => {
+    setGlobalFilter(code);
+    setIsScannerOpen(false);
+    toast({ title: "Código Escaneado", description: `Buscando activo con serial/placa: ${code}`});
+  }
 
   return (
     <div className="flex h-[calc(100vh-140px)]">
@@ -570,22 +580,26 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                   title={pageTitle || "Inventario General de Equipos"}
                   description={pageDescription || "Visualiza, gestiona y exporta todos los activos de TI de la organización."}
               >
-                 <div className="flex items-center gap-3">
+                 <div className="flex items-center gap-2">
                     {selectedCount > 0 && (
-                        <button className="btn-ui btn-danger" onClick={() => setItemToDelete({ id: 'multiple' } as any)}><Trash2 className="mr-2 h-4 w-4"/>Eliminar ({selectedCount})</button>
+                        <Button variant="destructive" size="sm" onClick={() => setItemToDelete({ id: 'multiple' } as any)}>
+                            <Trash2 className="mr-2 h-4 w-4" />Eliminar ({selectedCount})
+                        </Button>
                     )}
-                    <div className="hidden sm:flex items-center gap-3">
-                        <button className="btn-ui btn-data-mgmt" onClick={handleImportClick}><FileUp className="mr-2 h-4 w-4" /> Importar</button>
-                        <button className="btn-ui btn-data-mgmt" onClick={handleExport}><FileDown className="mr-2 h-4 w-4" /> Exportar</button>
+                    <div className="hidden sm:flex items-center gap-2">
+                        <Button variant="outline" size="sm" onClick={handleImportClick}><FileUp className="mr-2 h-4 w-4" /> Importar</Button>
+                        <Button variant="outline" size="sm" onClick={handleExport}><FileDown className="mr-2 h-4 w-4" /> Exportar</Button>
                     </div>
-                    <div className="h-8 w-[1.5px] bg-gray-200 mx-1 hidden sm:block"></div>
-                    <button className="btn-ui btn-new-asset" onClick={openNewModal}><PlusCircle className="mr-2 h-4 w-4" /> Nuevo Equipo</button>
-                    <button className="btn-ui btn-report-pdf" onClick={handleExportPdf}><FileText className="mr-2 h-4 w-4"/>Reporte PDF</button>
-                    <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
+                     <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => setIsScannerOpen(true)}>
+                        <BarcodeIcon className="h-5 w-5" />
+                        <span className="sr-only">Escanear</span>
+                    </Button>
+                    <div className="h-8 w-px bg-border mx-1 hidden sm:block"></div>
+                    <Button onClick={openNewModal}><PlusCircle className="mr-2 h-4 w-4" /> Nuevo Equipo</Button>
                 </div>
               </PageHeader>
               
-               <Tabs defaultValue="grid" onValueChange={(value) => setViewMode(value as any)}>
+               <Tabs defaultValue={viewMode} onValueChange={(value) => setViewMode(value as any)}>
                     <div className="flex justify-between items-center px-4">
                         <TabsList>
                           <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4" /></TabsTrigger>
@@ -606,9 +620,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                             <DataTableViewOptions table={table} />
                         </div>
                     </div>
-                     {overdueMaintenance.length > 0 && (
+                     {overdueMaintenance.length > 0 && viewMode !== 'schedule' && (
                         <div className="px-4 mt-2">
-                           <Card className="border-destructive">
+                           <Card className="border-destructive cursor-pointer hover:bg-destructive/10" onClick={() => setViewMode('schedule')}>
                                 <CardHeader className="p-3">
                                     <CardTitle className="text-sm text-destructive flex items-center gap-2">
                                         <AlertTriangle /> {overdueMaintenance.length} Alertas de Mantenimiento Vencido
@@ -670,7 +684,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         </ScrollArea>
                     </TabsContent>
                     <TabsContent value="schedule" className="mt-4 p-4">
-                        <MaintenanceSchedule equipos={inventario} onItemClick={handleOpenModal} />
+                        <MaintenanceSchedule equipos={inventario} onItemClick={handleOpenModal} onSedeClick={(sede) => {setGlobalFilter(sede); setViewMode('grid')}}/>
                     </TabsContent>
                 </Tabs>
                 <CardFooter className="flex items-center justify-between border-t p-2">
@@ -759,8 +773,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       
       <Dialog open={isScannerOpen} onOpenChange={setIsScannerOpen}>
         <DialogContent>
-            <DialogHeader><DialogTitle>Escanear Código de Barras</DialogTitle></DialogHeader>
-            <BarcodeScanner onScan={(code) => { console.log(code); }} />
+            <DialogHeader><DialogTitle>Escanear Código de Barras / QR</DialogTitle></DialogHeader>
+            <BarcodeScanner onScan={handleScan} />
         </DialogContent>
       </Dialog>
       
