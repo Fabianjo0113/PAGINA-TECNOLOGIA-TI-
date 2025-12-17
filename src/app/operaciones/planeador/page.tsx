@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { format, getMonth, getYear, differenceInDays, isValid } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText } from 'lucide-react';
+import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { saveMaintenanceVisit, getMaintenanceVisits, deleteMaintenanceVisit, updateMantenimientoProgramado } from '@/lib/actions';
@@ -32,7 +32,6 @@ import { Label } from '@/components/ui/label';
 interface jsPDFWithAutoTable extends jsPDF {
   autoTable: (options: any) => jsPDF;
 }
-
 
 interface VisitFormProps {
     visit?: MaintenanceVisitData | null;
@@ -102,6 +101,12 @@ function VisitForm({ visit, onSave, onClose, isLoading, allMunicipios }: VisitFo
     );
 }
 
+const QuickTaskSchema = z.object({
+    titulo: z.string().min(3, "El título es requerido."),
+    municipio: z.string().min(1, "Debe seleccionar un municipio."),
+});
+type QuickTaskValues = z.infer<typeof QuickTaskSchema>;
+
 export default function PlaneadorPage() {
     const { products } = useInventory();
     const [visits, setVisits] = useState<(MaintenanceVisitData & {equipos_pendientes: number})[]>([]);
@@ -111,6 +116,11 @@ export default function PlaneadorPage() {
     const [isSaving, setIsSaving] = useState(false);
     const [year, setYear] = useState(new Date().getFullYear());
     const { toast } = useToast();
+
+    const quickTaskForm = useForm<QuickTaskValues>({
+        resolver: zodResolver(QuickTaskSchema),
+        defaultValues: { titulo: '', municipio: '' },
+    });
 
     const fetchVisits = useCallback(async () => {
         setLoading(true);
@@ -149,6 +159,26 @@ export default function PlaneadorPage() {
             await fetchVisits();
         } else {
             toast({ title: "Error", description: result.error, variant: "destructive" });
+        }
+        setIsSaving(false);
+    };
+
+    const handleCreateQuickTask = async (data: QuickTaskValues) => {
+        setIsSaving(true);
+        const result = await saveMaintenanceVisit({
+            title: data.titulo,
+            municipio: data.municipio,
+            estado: 'Pendiente',
+            startDate: new Date(),
+            endDate: new Date(),
+        });
+
+        if (result.success) {
+            toast({ title: "Tarea Creada", description: "La nueva acción de soporte ha sido programada." });
+            quickTaskForm.reset();
+            await fetchVisits();
+        } else {
+             toast({ title: "Error", description: result.error || "No se pudo crear la tarea.", variant: "destructive" });
         }
         setIsSaving(false);
     };
@@ -211,9 +241,9 @@ export default function PlaneadorPage() {
     const groupedVisitsByMonth = useMemo(() => {
         const groups: Record<number, (MaintenanceVisitData & {equipos_pendientes: number})[]> = Array.from({length: 12}, () => []);
         visits
-            .filter(v => v.fecha_programada && getYear(new Date(v.fecha_programada)) === year)
+            .filter(v => v.startDate && getYear(new Date(v.startDate)) === year)
             .forEach(v => {
-                const month = getMonth(new Date(v.fecha_programada!));
+                const month = getMonth(new Date(v.startDate!));
                 groups[month].push(v);
             });
         return groups;
@@ -226,7 +256,7 @@ export default function PlaneadorPage() {
     return (
         <div className="space-y-6">
             <PageHeader 
-                title="Planificador de Mantenimiento"
+                title="Planeador de Mantenimiento"
                 description="Organiza y da seguimiento a las visitas semestrales a las diferentes sedes."
             >
                 <div className="flex items-center gap-2">
@@ -244,18 +274,24 @@ export default function PlaneadorPage() {
                     <CardTitle className="text-lg font-bold text-blue-800">🔧 Programar Acción de Soporte</CardTitle>
                 </CardHeader>
                 <CardContent className="p-0">
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <Input type="text" id="tarea-titulo" placeholder="Ej: Cambio de Disco Duro" className="border-2 p-2 rounded-xl outline-none focus:border-blue-500" />
-                        <Select>
-                            <SelectTrigger className="border-2 p-2 rounded-xl outline-none focus:border-blue-500"><SelectValue placeholder="Seleccionar Municipio..." /></SelectTrigger>
-                            <SelectContent>
-                                {allMunicipios.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
-                        <Button onClick={() => handleOpenForm(null)} className="bg-blue-600 text-white font-bold py-2 rounded-xl hover:bg-blue-700 transition">
-                            <PlusCircle className="mr-2 h-4 w-4" /> Agregar Tarea
-                        </Button>
-                    </div>
+                    <Form {...quickTaskForm}>
+                        <form onSubmit={quickTaskForm.handleSubmit(handleCreateQuickTask)} className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <FormField control={quickTaskForm.control} name="titulo" render={({ field }) => (
+                                <FormItem><FormControl><Input {...field} placeholder="Ej: Cambio de Disco Duro" className="border-2 p-2 rounded-xl outline-none focus:border-blue-500" /></FormControl><FormMessage /></FormItem>
+                            )}/>
+                             <FormField control={quickTaskForm.control} name="municipio" render={({ field }) => (
+                                <FormItem>
+                                     <Select onValueChange={field.onChange} value={field.value}>
+                                        <FormControl><SelectTrigger className="border-2 p-2 rounded-xl outline-none focus:border-blue-500 h-full"><SelectValue placeholder="Seleccionar Municipio..." /></SelectTrigger></FormControl>
+                                        <SelectContent>{allMunicipios.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
+                                    </Select>
+                                <FormMessage /></FormItem>
+                            )}/>
+                            <Button type="submit" disabled={isSaving} className="bg-blue-600 text-white font-bold py-2 rounded-xl hover:bg-blue-700 transition">
+                                {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <PlusCircle className="mr-2 h-4 w-4" />} Agregar Tarea
+                            </Button>
+                        </form>
+                    </Form>
                 </CardContent>
             </Card>
 
@@ -305,10 +341,10 @@ const MonthCard = ({ monthName, visits, onCardClick, onGenerateWorkOrder }: { mo
                 {visits.length > 0 ? visits.map(v => (
                     <div key={v.id} className="p-2 bg-blue-50 rounded-xl border border-blue-100 hover:shadow-lg transition-shadow cursor-pointer group">
                         <div onClick={() => onCardClick(v)}>
-                            <p className="font-bold text-blue-900 text-sm">{v.municipio}</p>
+                            <p className="font-bold text-blue-900 text-sm">{v.title || v.municipio}</p>
                             <div className="flex justify-between items-center mt-1">
                                  <span className="text-[10px] text-gray-500 italic">
-                                    {v.fecha_programada && isValid(new Date(v.fecha_programada)) ? format(new Date(v.fecha_programada), 'dd/MM/yyyy') : 'Sin fecha'}
+                                    {v.startDate && isValid(new Date(v.startDate)) ? format(new Date(v.startDate), 'dd/MM/yyyy') : 'Sin fecha'}
                                  </span>
                             </div>
                         </div>
@@ -326,8 +362,4 @@ const MonthCard = ({ monthName, visits, onCardClick, onGenerateWorkOrder }: { mo
         </Card>
     );
 };
-    
-
-    
-
     
