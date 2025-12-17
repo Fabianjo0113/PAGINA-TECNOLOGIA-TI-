@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -57,7 +58,7 @@ import { DataTableViewOptions } from '@/components/ui/data-table-view-options';
 import { ScrollArea, ScrollBar } from './ui/scroll-area';
 import { InventarioForm } from './inventario-form';
 import { EquipoCard } from './equipo-card';
-import { differenceInDays, format, isToday } from 'date-fns';
+import { differenceInDays, format, isToday, isValid } from 'date-fns';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import type { UserOptions } from 'jspdf-autotable';
@@ -373,7 +374,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         usuario: row.original.usuarioAsignado || '',
         estado: row.original.estado || '',
         ubicacion: row.original.ubicacion || '',
-        ultimoEscaneo: row.original.ultimoEscaneo ? format(new Date(row.original.ultimoEscaneo), 'dd/MM/yyyy') : 'N/A',
+        ultimoEscaneo: row.original.ultimoEscaneo && isValid(new Date(row.original.ultimoEscaneo)) ? format(new Date(row.original.ultimoEscaneo), 'dd/MM/yyyy') : 'N/A',
     }));
 
     doc.autoTable({
