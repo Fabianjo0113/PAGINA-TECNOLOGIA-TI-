@@ -142,8 +142,6 @@
 
 [data-area="sidebar"] {
     grid-area: sidebar;
-    background-color: hsl(var(--sidebar-background));
-    color: hsl(var(--sidebar-foreground));
     display: flex;
     flex-direction: column;
     width: 250px;
@@ -245,24 +243,20 @@
   gap: 8px;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
-
 .btn-new-asset {
   background-color: #2563eb;
   color: white;
   box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
 }
-
 .btn-data-mgmt {
   background-color: #ffffff;
   border: 1.5px solid #e2e8f0;
   color: #475569;
 }
-
 .btn-report-pdf {
   background-color: #ef4444;
   color: white;
 }
-
 .btn-ui:hover {
   transform: translateY(-1px);
   filter: brightness(1.1);
@@ -270,63 +264,80 @@
 
 .sede-card {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e2e8f0; /* Borde gris suave inicial */
   border-radius: 16px;
   padding: 20px;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
   overflow: hidden;
 }
-
 .sede-card:hover {
-  transform: translateY(-5px);
-  border-color: #2563eb;
+  transform: translateY(-5px); /* Elevación sutil */
+  border-color: #2563eb; /* Cambio al Azul Mutualser */
   box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.1), 
-              0 8px 10px -6px rgba(37, 99, 235, 0.1);
+              0 8px 10px -6px rgba(37, 99, 235, 0.1); /* Sombra azulada tenue */
 }
-
+.sede-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  width: 0;
+  background-color: #2563eb;
+  transition: width 0.2s ease;
+}
 .sede-card:hover::before {
-  width: 4px;
+  width: 4px; /* Aparece una línea azul a la izquierda al resaltar */
 }
 
-/* --- ESTILOS QUE NO CAMBIAN (ORIGINALES) --- */
+/* Sidebar Estilo Profesional */
+.sidebar {
+  background-color: #1e293b; /* Azul Medianoche / Slate 800 */
+  color: #f1f5f9;
+  transition: width 0.3s ease;
+}
+.sidebar-item {
+  color: #94a3b8; /* Gris azulado para ítems inactivos */
+  border-radius: 8px;
+  margin: 4px 12px;
+  transition: all 0.2s;
+}
+.sidebar-item:hover, .sidebar-item .active {
+  background-color: #334155; /* Resalte suave */
+  color: #ffffff;
+}
+.sidebar-item i {
+  color: #3b82f6; /* Los iconos mantienen un toque de azul Mutualser */
+}
+
 .sidebar-mutualser {
-  background-color: #0052cc !important; /* Azul corporativo constante */
-  color: white;
+    background-color: #0052cc !important; /* Azul corporativo constante */
+    color: white;
 }
-
 .header-mutualser {
-  background-color: white !important; /* Mantiene la limpieza superior */
-  border-bottom: 1px solid #e2e8f0;
+    background-color: white !important; /* Mantiene la limpieza superior */
+    border-bottom: 1px solid #e2e8f0;
 }
-
-/* --- MODO OSCURO (SOLO PARA EL CONTENIDO CENTRAL) --- */
 .dark-mode-content {
     background-color: #0f172a !important; /* Gris Oxford Profundo */
 }
-
 .dark-mode-content .sede-card {
     background-color: #1e293b; /* Slate Dark para las tarjetas */
     border: 1px solid #334155;
     color: #f8fafc;
 }
-
 .dark-mode-content h3, .dark-mode-content h2, .dark-mode-content .text-slate-800 {
     color: #ffffff;
 }
-
-/* Las tarjetas de usuario dentro de la sede */
 .dark-mode-content .user-card-small {
     background-color: #0f172a;
     border: 1px solid #334155;
     color: #cbd5e1;
 }
-
 .dark-mode-content .text-slate-500 {
     color: #94a3b8;
 }
-
-/* Efecto de resplandor para la barra de progreso en modo oscuro */
 .dark-mode-content .progress-bar-fill {
     box-shadow: 0 0 8px rgba(37, 99, 235, 0.5);
 }

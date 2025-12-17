@@ -204,7 +204,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     
       const content = (
         <>
-          {item.icon && <item.icon className="h-5 w-5 shrink-0 text-primary" />}
+          {item.icon && <item.icon className="h-5 w-5 shrink-0 text-blue-400" />}
           <span className={cn("whitespace-nowrap truncate", isCollapsed && "hidden")}>{item.label}</span>
           {hasSubItems && !isCollapsed && <ChevronDown className={cn("ml-auto h-4 w-4 shrink-0 transition-transform", isOpen && "rotate-180")} />}
         </>
@@ -218,7 +218,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <TooltipTrigger asChild>
                         <CollapsibleTrigger asChild>
                             <button className={cn(
-                                "flex items-center gap-3 p-3 rounded-lg w-full",
+                                "flex items-center gap-3 p-3 w-full",
                                 isCollapsed && "justify-center"
                             )}>
                                {content}
@@ -249,7 +249,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Tooltip>
                 <TooltipTrigger asChild>
                     <Link href={item.href || '#'} passHref target={item.newTab ? '_blank' : '_self'} onClick={handleLinkClick}>
-                        <span className={cn("flex items-center gap-3 p-3 rounded-lg w-full", isActive && "bg-sidebar-accent text-sidebar-accent-foreground font-semibold", isCollapsed && "justify-center")}>
+                        <span className={cn("flex items-center gap-3 p-3 w-full", isActive && "active font-semibold", isCollapsed && "justify-center")}>
                            {content}
                         </span>
                     </Link>
@@ -261,10 +261,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
 
     const sidebarContent = (
-      <div className="flex flex-col h-full sidebar-mutualser text-white">
+      <div className="flex flex-col h-full sidebar text-white">
            <div className={cn("p-4 flex items-center gap-4 border-b border-white/10", isSidebarCollapsed && "justify-center p-2")}>
                 <div className={cn("relative p-0.5 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-500 cursor-pointer transform transition-transform hover:scale-105 active:scale-110", isSidebarCollapsed ? "h-10 w-10" : "h-14 w-14")}>
-                    <div className="p-0.5 bg-[#0052cc] rounded-full h-full w-full">
+                    <div className="p-0.5 bg-[#1e293b] rounded-full h-full w-full">
                        <Avatar className={cn("h-full w-full cursor-pointer")} onClick={() => setIsProfileOpen(true)}>
                             <AvatarImage src={userProfile?.photoURL || user?.photoURL || undefined} />
                             <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
@@ -337,7 +337,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                                   <span className="sr-only">Toggle Menu</span>
                               </Button>
                           </SheetTrigger>
-                          <SheetContent side="left" className="p-0 w-[250px] bg-sidebar text-sidebar-foreground">
+                          <SheetContent side="left" className="p-0 w-[250px]">
                             <div className="sidebar-menu h-full">
                                 {sidebarContent}
                             </div>
