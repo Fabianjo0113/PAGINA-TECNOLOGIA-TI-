@@ -193,9 +193,32 @@ export function AppShell({ children }: { children: ReactNode }) {
         const hasSubItems = item.subItems && item.subItems.length > 0;
         const isActive = useMemo(() => checkActive(item, pathname), [item, pathname]);
         const isOpen = openSubMenu === item.label;
+        const router = useRouter();
+    
+        const findFirstLink = (item: any): string | null => {
+            if (item.href) {
+                return item.href;
+            }
+            if (item.subItems) {
+                for (const sub of item.subItems) {
+                    const link = findFirstLink(sub);
+                    if (link) return link;
+                }
+            }
+            return null;
+        };
 
         const toggleSubMenu = (e: React.MouseEvent) => {
             e.preventDefault();
+            
+            // If it's a category header, find the first available link and navigate
+            if (item.subItems && !item.href) {
+                const firstLink = findFirstLink(item);
+                if (firstLink) {
+                    router.push(firstLink);
+                }
+            }
+            
             setOpenSubMenu(isOpen ? null : item.label);
         };
         
