@@ -19,7 +19,6 @@ import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetTrigger } from './ui/sheet';
 import { ProfileDialog } from '@/components/profile-dialog';
 import { ScrollArea } from './ui/scroll-area';
-import * as CollapsiblePrimitive from "@radix-ui/react-collapsible"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
 import { useAuth } from '@/hooks/use-auth';
 import { ThemeToggle } from './theme-toggle';
@@ -28,10 +27,6 @@ import { PendingApprovalPage } from './pending-approval-page';
 import { FloatingChat } from './floating-chat';
 import { FloatingChatButton } from './floating-chat-button';
 import { useTheme } from 'next-themes';
-
-const Collapsible = CollapsiblePrimitive.Root
-const CollapsibleTrigger = CollapsiblePrimitive.CollapsibleTrigger
-const CollapsibleContent = CollapsiblePrimitive.CollapsibleContent
 
 const getInitials = (name?: string | null): string => {
   if (!name) return 'U';
@@ -77,6 +72,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [openMobile, setOpenMobile] = useState(false);
     const [isChatOpen, setIsChatOpen] = useState(false);
+    const [openSubMenus, setOpenSubMenus] = useState<Set<string>>(new Set());
 
     const publicRoutes = ['/login', '/signup', '/forgot-password'];
     const isPublicRoute = publicRoutes.includes(pathname);
@@ -191,70 +187,54 @@ export function AppShell({ children }: { children: ReactNode }) {
         setOpenMobile(false);
     };
 
-    const NavLink = ({ item, pathname, isCollapsed }: { item: any; pathname: string; isCollapsed: boolean; }) => {
-      const hasSubItems = item.subItems && item.subItems.length > 0;
-      const isActive = useMemo(() => checkActive(item, pathname), [item, pathname]);
-      const [isOpen, setIsOpen] = React.useState(isActive);
-      
-      useEffect(() => {
-        if (isActive) {
-            setIsOpen(true);
-        }
-      }, [isActive]);
-    
-      const content = (
-        <>
-          {item.icon && <item.icon className="h-5 w-5 shrink-0" />}
-          <span className={cn("whitespace-nowrap truncate", isCollapsed && "hidden")}>{item.label}</span>
-          {hasSubItems && !isCollapsed && <ChevronDown className={cn("ml-auto h-4 w-4 shrink-0 transition-transform", isOpen && "rotate-180")} />}
-        </>
-      );
-    
-      if (hasSubItems) {
-        return (
-          <Collapsible asChild open={!isCollapsed && isOpen} onOpenChange={setIsOpen}>
-              <li className="sidebar-item">
-                <Tooltip>
-                    <TooltipTrigger asChild>
-                        <CollapsibleTrigger asChild>
-                            <button className={cn("menu-item w-full", isCollapsed && "justify-center", isActive && 'active')}>
-                               {content}
-                            </button>
-                        </CollapsibleTrigger>
-                    </TooltipTrigger>
-                    {isCollapsed && <TooltipContent side="right"><p>{item.label}</p></TooltipContent>}
-                </Tooltip>
-                <CollapsibleContent>
-                    <ul className="pl-6 pt-1 space-y-1">
-                      {item.subItems.map((subItem: any, subIndex: number) => (
-                        <NavLink 
-                          key={subIndex} 
-                          item={subItem}
-                          pathname={pathname}
-                          isCollapsed={isCollapsed}
-                        />
-                      ))}
+    const NavLink = ({ item, isCollapsed }: { item: any; isCollapsed: boolean; }) => {
+        const hasSubItems = item.subItems && item.subItems.length > 0;
+        const isActive = useMemo(() => checkActive(item, pathname), [item, pathname]);
+        const [isOpen, setIsOpen] = useState(isActive);
+
+        useEffect(() => {
+            if (isActive) {
+                setIsOpen(true);
+            }
+        }, [isActive]);
+        
+        const toggleSubMenu = () => {
+            if (hasSubItems) {
+                setIsOpen(!isOpen);
+            }
+        };
+
+        if (hasSubItems) {
+            return (
+                <li className="sidebar-item">
+                    <div onClick={toggleSubMenu} className={cn("menu-category", isOpen && 'active')}>
+                        <div className="flex items-center gap-4">
+                           {item.icon && <item.icon className="h-5 w-5 shrink-0" />}
+                           <span className={cn("whitespace-nowrap truncate", isCollapsed && "hidden")}>{item.label}</span>
+                        </div>
+                        {!isCollapsed && <ChevronDown className={cn("ml-auto h-4 w-4 shrink-0 transition-transform", isOpen && "rotate-180")} />}
+                    </div>
+                    <ul className={cn("submenu-items", isOpen && 'active')}>
+                        {item.subItems.map((subItem: any, subIndex: number) => (
+                            <li key={subIndex}>
+                                <NavLink item={subItem} isCollapsed={isCollapsed} />
+                            </li>
+                        ))}
                     </ul>
-                </CollapsibleContent>
-              </li>
-          </Collapsible>
+                </li>
+            );
+        }
+
+        return (
+            <li>
+                 <Link href={item.href || '#'} passHref target={item.newTab ? '_blank' : '_self'} onClick={handleLinkClick}>
+                    <span className={cn("submenu-item", isActive && "active")}>
+                       {item.icon && <item.icon className="h-4 w-4 shrink-0" />}
+                       {item.label}
+                    </span>
+                 </Link>
+            </li>
         );
-      }
-    
-      return (
-        <li className="sidebar-item">
-            <Tooltip>
-                <TooltipTrigger asChild>
-                    <Link href={item.href || '#'} passHref target={item.newTab ? '_blank' : '_self'} onClick={handleLinkClick}>
-                        <span className={cn("menu-item w-full", isActive && "active font-semibold", isCollapsed && "justify-center")}>
-                           {content}
-                        </span>
-                    </Link>
-                </TooltipTrigger>
-                 {isCollapsed && <TooltipContent side="right"><p>{item.label}</p></TooltipContent>}
-            </Tooltip>
-        </li>
-      );
     };
 
     const sidebarContent = (
@@ -287,14 +267,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </div>
             </div>
             <ScrollArea className="flex-1 mt-2">
-                <nav className="sidebar-menu w-full">
+                <nav className="w-full">
                      <ul className="flex flex-col gap-1">
                         {itemsToRender.length > 0 ? (
                            itemsToRender.map((item, index) => (
                             <NavLink 
                                 key={index} 
                                 item={item} 
-                                pathname={pathname}
                                 isCollapsed={isSidebarCollapsed}
                             />
                         ))
@@ -379,7 +358,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       </DropdownMenu>
                   </div>
                 </header>
-                <main data-area="content" id="main-workspace" className={cn(theme === 'dark' && 'dark')}>
+                <main data-area="content" id="main-workspace" className={cn(theme === 'dark' && 'dark-mode-active')}>
                     {children}
                 </main>
               <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
