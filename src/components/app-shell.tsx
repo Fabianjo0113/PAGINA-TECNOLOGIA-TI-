@@ -105,6 +105,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         return acc;
       }, []);
     }, [hasPermission]);
+    
+    const itemsToRender = useMemo(() => {
+        if (!userProfile || (userPermissions.size === 0 && userProfile.role !== 'admin')) return [];
+        return filterNavItems(navConfig);
+    }, [userProfile, userPermissions, filterNavItems]);
 
     useEffect(() => {
         const fetchNotifications = async () => {
@@ -133,36 +138,19 @@ export function AppShell({ children }: { children: ReactNode }) {
         }
     };
     
-    const itemsToRender = useMemo(() => {
-        if (!userProfile || (userPermissions.size === 0 && userProfile.role !== 'admin')) return [];
-        
-        const filteredByPermissions = filterNavItems(navConfig);
-        
-        const searchFilter = (items: any[], term: string): any[] => {
-          if (!term || (!isNaN(Number(term)) && term.length > 5)) return items;
-          const lowercasedTerm = term.toLowerCase();
-          
-          return items.reduce((acc: any[], item: any) => {
-            const matchesSearch = item.label.toLowerCase().includes(lowercasedTerm);
-            
-            if (item.subItems) {
-              const filteredChildren = searchFilter(item.subItems, term);
-              if (filteredChildren.length > 0) {
-                acc.push({ ...item, subItems: filteredChildren });
-              } else if (matchesSearch) {
-                acc.push({ ...item, subItems: [] });
-              }
-            } else if (matchesSearch) {
-              acc.push(item);
+    useEffect(() => {
+        const findActiveParent = (items: any[], currentPath: string): string | null => {
+            for (const item of items) {
+                if (item.subItems && item.subItems.some((sub: any) => checkActive(sub, currentPath))) {
+                    return item.label;
+                }
             }
-            
-            return acc;
-          }, []);
+            return null;
         };
-        
-        return searchFilter(filteredByPermissions, searchTerm);
-      }, [searchTerm, userProfile, userPermissions, filterNavItems]);
-    
+        const activeParent = findActiveParent(itemsToRender, pathname);
+        setOpenSubMenu(activeParent);
+    }, [pathname, itemsToRender]);
+
     const displayRole = useMemo(() => {
         if (!userProfile?.role) return 'Rol no definido';
         if (Array.isArray(userProfile.role)) {
@@ -174,6 +162,32 @@ export function AppShell({ children }: { children: ReactNode }) {
     const handleLinkClick = () => {
         setOpenMobile(false);
     };
+    
+    const searchedItems = useMemo(() => {
+        const searchFilter = (items: any[], term: string): any[] => {
+            if (!term || (!isNaN(Number(term)) && term.length > 5)) return items;
+            const lowercasedTerm = term.toLowerCase();
+            
+            return items.reduce((acc: any[], item: any) => {
+              const matchesSearch = item.label.toLowerCase().includes(lowercasedTerm);
+              
+              if (item.subItems) {
+                const filteredChildren = searchFilter(item.subItems, term);
+                if (filteredChildren.length > 0) {
+                  acc.push({ ...item, subItems: filteredChildren });
+                } else if (matchesSearch) {
+                  acc.push({ ...item, subItems: [] });
+                }
+              } else if (matchesSearch) {
+                acc.push(item);
+              }
+              
+              return acc;
+            }, []);
+        };
+        return searchFilter(itemsToRender, searchTerm);
+    }, [searchTerm, itemsToRender]);
+
 
     const NavLink = ({ item }: { item: any; }) => {
         const hasSubItems = item.subItems && item.subItems.length > 0;
@@ -184,18 +198,18 @@ export function AppShell({ children }: { children: ReactNode }) {
             e.preventDefault();
             setOpenSubMenu(isOpen ? null : item.label);
         };
-
+        
         if (hasSubItems) {
             return (
                 <div className="menu-group">
-                    <button onClick={toggleSubMenu} className={cn("category-btn", isOpen && "active")}>
+                    <button onClick={toggleSubMenu} className={cn("category-btn", isActive && "active")}>
                         <div className="flex items-center gap-4">
                            {item.icon && <item.icon className="h-5 w-5 shrink-0" />}
                            <span className="whitespace-nowrap truncate">{item.label}</span>
                         </div>
                         <ChevronDown className={cn("ml-auto h-4 w-4 shrink-0 transition-transform", isOpen && "rotate-180")} />
                     </button>
-                    <div className={cn("submenu", isOpen && "open")} style={{ maxHeight: isOpen ? '500px' : '0' }}>
+                    <div className={cn("submenu", isOpen && "open")}>
                         <ul>
                             {item.subItems.map((subItem: any, subIndex: number) => (
                                 <li key={subIndex}>
@@ -226,7 +240,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     const sidebarContent = (
       <>
            <div className="user-profile">
-                <Avatar className="h-10 w-10 mx-auto mb-1.5" onClick={() => setIsProfileOpen(true)}>
+                <Avatar className="h-10 w-10 mx-auto mb-1.5 cursor-pointer" onClick={() => setIsProfileOpen(true)}>
                     <AvatarImage src={userProfile?.photoURL || user?.photoURL || undefined} />
                     <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
                 </Avatar>
@@ -246,8 +260,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
             <ScrollArea className="flex-1">
                 <nav className="accordion-menu">
-                    {itemsToRender.length > 0 ? (
-                       itemsToRender.map((item, index) => (
+                    {searchedItems.length > 0 ? (
+                       searchedItems.map((item, index) => (
                         <NavLink 
                             key={index} 
                             item={item} 

@@ -124,28 +124,20 @@
 }
 
 .sidebar-mutualser {
-    position: fixed;
-    width: 220px; /* Ancho reducido para mayor elegancia */
-    height: 100vh;
-    background-color: #003366; /* Azul profundo corporativo */
+    width: 220px;
+    background-color: #003366;
     color: white;
-    padding: 15px 10px;
+    flex-shrink: 0;
     display: flex;
     flex-direction: column;
-    gap: 15px;
-    transition: width 0.3s ease; /* Transición suave */
-    z-index: 1000;
+    overflow-y: auto;
 }
 
 .main-content {
-    margin-left: 220px; /* Debe coincidir con el ancho del sidebar */
-    width: calc(100% - 220px);
-    background-color: #f8fafc;
-    min-height: 100vh;
-}
-
-.dark .main-content {
-    background-color: var(--dark-bg);
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
 }
 
 
@@ -170,6 +162,19 @@
     background-color: var(--dark-bg);
     color: var(--dark-text);
 }
+
+.user-profile {
+    padding: 15px 10px;
+    text-align: center;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+.user-profile .user-name {
+    font-size: 11px;
+    font-weight: 600;
+    display: block;
+    margin-top: 5px;
+}
+
 
 /* Acordeón */
 .menu-group {
@@ -198,14 +203,14 @@
 }
 
 .submenu.open {
-    max-height: 500px;
+    max-height: 500px; /* Adjust as needed */
 }
 
 .menu-item {
     display: flex;
     align-items: center;
     gap: 1rem;
-    padding: 12px 16px 12px 24px;
+    padding: 12px 16px;
     font-size: 13px;
     color: rgba(255,255,255,0.7);
     border-left: 4px solid transparent;
