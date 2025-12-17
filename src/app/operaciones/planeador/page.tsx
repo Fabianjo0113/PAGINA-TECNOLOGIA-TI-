@@ -36,6 +36,7 @@ interface jsPDFWithAutoTable extends jsPDF {
 const QuickTaskSchema = z.object({
     titulo: z.string().min(3, "El título es requerido."),
     municipio: z.string().min(1, "Debe seleccionar un municipio."),
+    equipmentIds: z.array(z.string()).optional(),
     startDate: z.date({ required_error: "La fecha de inicio es requerida." }),
     endDate: z.date({ required_error: "La fecha de fin es requerida." }),
 }).refine(data => {
@@ -77,7 +78,7 @@ const MaintenanceSchedule = ({ equipos, onItemClick, onSedeClick }: { equipos: (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {sedesOrdenadas.map(sede => {
                 const pendientes = equiposPendientesPorSede[sede]?.length || 0;
-                const total = totalEquiposPorSede[sede] || pendientes;
+                const total = totalPorSede[sede] || pendientes;
                 const completados = total - pendientes;
                 const progress = total > 0 ? (completados / total) * 100 : 100;
                 
@@ -117,7 +118,7 @@ export default function PlaneadorPage() {
 
     const quickTaskForm = useForm<QuickTaskValues>({
         resolver: zodResolver(QuickTaskSchema),
-        defaultValues: { titulo: '', municipio: '', startDate: new Date(), endDate: new Date() },
+        defaultValues: { titulo: '', municipio: '', equipmentIds: [], startDate: new Date(), endDate: new Date() },
     });
 
     const fetchVisits = useCallback(async () => {
@@ -138,6 +139,7 @@ export default function PlaneadorPage() {
         const result = await saveMaintenanceVisit({
             title: data.titulo,
             municipio: data.municipio,
+            equipmentIds: data.equipmentIds,
             estado: 'Pendiente',
             startDate: data.startDate,
             endDate: data.endDate,
@@ -145,7 +147,7 @@ export default function PlaneadorPage() {
 
         if (result.id) {
             toast({ title: "Tarea Creada", description: "La nueva acción de soporte ha sido programada." });
-            quickTaskForm.reset({ titulo: '', municipio: '', startDate: new Date(), endDate: new Date() });
+            quickTaskForm.reset({ titulo: '', municipio: '', equipmentIds: [], startDate: new Date(), endDate: new Date() });
             await fetchVisits();
         } else {
              toast({ title: "Error", description: result.error || "No se pudo crear la tarea.", variant: "destructive" });
@@ -168,6 +170,10 @@ export default function PlaneadorPage() {
       return unique.map(m => ({label: m, value: m}));
     }, [products]);
     
+    const equiposOptions = useMemo(() => 
+        products.map(p => ({ label: `${p.nombreEquipo} (S/N: ${p.serial || 'N/A'})`, value: p.id! }))
+    , [products]);
+
     const { pendientes, enProgreso, finalizadas } = useMemo(() => {
         return visits.reduce((acc, visit) => {
             if (visit.estado === 'Pendiente' || visit.estado === 'Programado' || visit.estado === 'Aplazado') {
@@ -197,7 +203,7 @@ export default function PlaneadorPage() {
                         <form onSubmit={quickTaskForm.handleSubmit(handleCreateQuickTask)} className="space-y-4">
                              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                                 <FormField control={quickTaskForm.control} name="titulo" render={({ field }) => (
-                                    <FormItem className="lg:col-span-2"><FormLabel>Título de la Tarea</FormLabel><FormControl><Input {...field} placeholder="Ej: Cambio de Disco Duro" className="border-2 p-2 rounded-xl outline-none focus:border-blue-500 h-10" /></FormControl><FormMessage /></FormItem>
+                                    <FormItem className="lg:col-span-1"><FormLabel>Título de la Tarea</FormLabel><FormControl><Input {...field} placeholder="Ej: Cambio de Disco Duro" className="border-2 p-2 rounded-xl outline-none focus:border-blue-500 h-10" /></FormControl><FormMessage /></FormItem>
                                 )}/>
                                  <FormField control={quickTaskForm.control} name="municipio" render={({ field }) => (
                                     <FormItem>
@@ -205,6 +211,15 @@ export default function PlaneadorPage() {
                                          <Select onValueChange={field.onChange} value={field.value}>
                                             <FormControl><SelectTrigger className="border-2 p-2 rounded-xl outline-none focus:border-blue-500 h-10"><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
                                             <SelectContent>{allMunicipios.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
+                                        </Select>
+                                    <FormMessage /></FormItem>
+                                )}/>
+                                <FormField control={quickTaskForm.control} name="equipmentIds" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Equipo (Opcional)</FormLabel>
+                                         <Select onValueChange={(value) => field.onChange([value])} value={field.value?.[0]}>
+                                            <FormControl><SelectTrigger className="border-2 p-2 rounded-xl outline-none focus:border-blue-500 h-10"><SelectValue placeholder="Seleccionar equipo..." /></SelectTrigger></FormControl>
+                                            <SelectContent><ScrollArea className="h-60">{equiposOptions.map(e => <SelectItem key={e.value} value={e.value}>{e.label}</SelectItem>)}</ScrollArea></SelectContent>
                                         </Select>
                                     <FormMessage /></FormItem>
                                 )}/>
