@@ -48,10 +48,7 @@ const NotificationItem = ({ href, icon: Icon, text, count }: { href: string, ico
 };
 
 const checkActive = (item: any, path: string): boolean => {
-    if (item.href && item.href !== '/' && path.startsWith(item.href)) {
-        return true;
-    }
-    if (item.href === '/' && path === '/') {
+    if (item.href && path.startsWith(item.href) && (item.href !== '/' || path === '/')) {
         return true;
     }
     if (item.subItems && Array.isArray(item.subItems)) {
@@ -68,10 +65,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   
     const [notificationCounts, setNotificationCounts] = useState({ pendingOrders: 0, upcomingMaintenance: 0, pendingRemisiones: 0 });
     const [isNotifLoading, setIsNotifLoading] = useState(true);
-    const [searchTerm, setSearchTerm] = useState('');
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [openMobile, setOpenMobile] = useState(false);
     const [isChatOpen, setIsChatOpen] = useState(false);
+    const [openCategories, setOpenCategories] = useState<Set<string>>(new Set());
 
     const publicRoutes = ['/login', '/signup', '/forgot-password'];
     const isPublicRoute = publicRoutes.includes(pathname);
@@ -112,6 +109,21 @@ export function AppShell({ children }: { children: ReactNode }) {
     }, [userProfile, userPermissions, filterNavItems]);
 
     useEffect(() => {
+        const activeCategories = new Set<string>();
+        const findActive = (items: any[], parentKey: string = '') => {
+            items.forEach(item => {
+                const currentKey = parentKey ? `${parentKey}-${item.label}` : item.label;
+                if (item.subItems && checkActive(item, pathname)) {
+                    activeCategories.add(currentKey);
+                    findActive(item.subItems, currentKey);
+                }
+            });
+        };
+        findActive(itemsToRender);
+        setOpenCategories(activeCategories);
+    }, [pathname, itemsToRender]);
+
+    useEffect(() => {
         const fetchNotifications = async () => {
           setIsNotifLoading(true);
           const [orders, maintenance, remisiones] = await Promise.all([
@@ -129,83 +141,67 @@ export function AppShell({ children }: { children: ReactNode }) {
         }
       }, [user]);
 
-    const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const query = e.target.value;
-        setSearchTerm(query);
+    const handleCategoryClick = (categoryKey: string) => {
+        setOpenCategories(prev => {
+            const newSet = new Set(prev);
+            if (newSet.has(categoryKey)) {
+                newSet.delete(categoryKey);
+            } else {
+                newSet.add(categoryKey);
+            }
+            return newSet;
+        });
     };
 
-    const handleLinkClick = (href: string) => {
-        setOpenMobile(false);
-        router.push(href);
-    };
-
-    const NavLink = ({ item, isMobile }: { item: any, isMobile?: boolean }) => {
-      const hasSubItems = item.subItems && item.subItems.length > 0;
-      const isActive = useMemo(() => checkActive(item, pathname), [item, pathname]);
+    const renderNavItems = (items: any[], parentKey: string = '', level: number = 0) => {
+      return items.map((item, index) => {
+        const currentKey = parentKey ? `${parentKey}-${item.label}` : item.label;
+        const isActive = checkActive(item, pathname);
+        const hasSubItems = item.subItems && item.subItems.length > 0;
+        const isExpanded = openCategories.has(currentKey);
   
-      if (hasSubItems) {
         return (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant={isActive ? "secondary" : "ghost"} className={cn("w-full justify-start gap-2", isMobile && 'text-base h-12')}>
-                {item.icon && <item.icon className="h-5 w-5" />}
-                <span className="truncate">{item.label}</span>
-                <ChevronDown className="ml-auto h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-56" align="start">
-              {item.subItems.map((subItem: any, index: number) => (
-                <DropdownMenuItem key={index} asChild>
-                  <Link href={subItem.href || '#'} onClick={() => handleLinkClick(subItem.href || '#')} className="flex items-center gap-2 cursor-pointer">
-                    {subItem.icon && <subItem.icon className="h-4 w-4" />}
-                    <span>{subItem.label}</span>
-                  </Link>
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <div key={currentKey}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div
+                  className={cn(
+                    'menu-item',
+                    isActive && 'active',
+                    level > 0 && 'submenu-item'
+                  )}
+                  onClick={hasSubItems ? () => handleCategoryClick(currentKey) : undefined}
+                >
+                  {item.href && !hasSubItems ? (
+                    <Link href={item.href} className="flex items-center gap-4 w-full">
+                      {item.icon && <item.icon className="h-5 w-5 shrink-0" />}
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  ) : (
+                    <div className="flex items-center gap-4 w-full cursor-pointer">
+                      {item.icon && <item.icon className="h-5 w-5 shrink-0" />}
+                      <span className="truncate flex-grow">{item.label}</span>
+                      {hasSubItems && (
+                        <ChevronDown className={cn('h-4 w-4 shrink-0 transition-transform', isExpanded && 'rotate-180')} />
+                      )}
+                    </div>
+                  )}
+                </div>
+              </TooltipTrigger>
+              <TooltipContent side="right" sideOffset={5} className="lg:hidden">
+                <p>{item.label}</p>
+              </TooltipContent>
+            </Tooltip>
+            {hasSubItems && (
+              <div className={cn("submenu", isExpanded && "open")}>
+                {renderNavItems(item.subItems, currentKey, level + 1)}
+              </div>
+            )}
+          </div>
         );
-      }
-  
-      return (
-        <Button asChild variant={isActive ? "secondary" : "ghost"} className={cn("w-full justify-start gap-2", isMobile && 'text-base h-12')}>
-          <Link href={item.href || '#'} onClick={() => handleLinkClick(item.href || '#')}>
-            {item.icon && <item.icon className="h-5 w-5" />}
-            <span className="truncate">{item.label}</span>
-          </Link>
-        </Button>
-      );
+      });
     };
     
-    const sidebarContent = (
-      <div className="flex flex-col h-full">
-           <div className="p-4 border-b">
-                <div className="flex items-center gap-3">
-                     <Avatar className="h-10 w-10 cursor-pointer" onClick={() => { setIsProfileOpen(true); setOpenMobile(false); }}>
-                        <AvatarImage src={userProfile?.photoURL || user?.photoURL || undefined} />
-                        <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 overflow-hidden">
-                        <p className="text-sm font-semibold truncate">{userProfile?.displayName}</p>
-                        <p className="text-xs text-muted-foreground capitalize truncate">{userProfile?.role}</p>
-                    </div>
-                </div>
-            </div>
-            <ScrollArea className="flex-1">
-                <nav className="p-2 space-y-1">
-                    {itemsToRender.map((item, index) => <NavLink key={index} item={item} isMobile={openMobile}/>)}
-                </nav>
-            </ScrollArea>
-             <div className="p-4 border-t">
-                 <img
-                    src="https://i.ibb.co/vCGfnpGW/Recurso-7.png"
-                    alt="Logo Gerencia de TI"
-                    className="h-12 w-auto mx-auto"
-                />
-             </div>
-        </div>
-    );
-  
     if (loading) {
         return (
             <div className="flex h-screen items-center justify-center">
@@ -226,74 +222,94 @@ export function AppShell({ children }: { children: ReactNode }) {
         return <PendingApprovalPage />;
     }
     
+    const sidebarContent = (
+      <TooltipProvider>
+        <div className="sidebar-mutualser">
+          <div className="user-profile">
+            <Avatar className="avatar mx-auto cursor-pointer" onClick={() => { setIsProfileOpen(true); setOpenMobile(false); }}>
+              <AvatarImage src={userProfile?.photoURL || user?.photoURL || undefined} alt={user?.displayName || 'Avatar'} />
+              <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
+            </Avatar>
+            <span className="user-name truncate">{userProfile?.displayName}</span>
+          </div>
+          <ScrollArea className="h-[calc(100vh-80px)]">
+            <nav className="accordion-menu flex-grow overflow-y-auto">
+              {renderNavItems(itemsToRender)}
+            </nav>
+          </ScrollArea>
+        </div>
+      </TooltipProvider>
+    );
+
     return (
-        <div className="flex h-screen bg-muted/40">
-            <aside className="hidden lg:flex lg:flex-col w-64 border-r bg-background">
-                {sidebarContent}
-            </aside>
-            <div className="flex flex-col flex-1 overflow-hidden">
-                <header className="flex h-14 items-center gap-4 border-b bg-background px-4 lg:px-6 sticky top-0 z-30">
+        <div className="app-container">
+            <aside className="hidden lg:block">{sidebarContent}</aside>
+            <div className="main-content">
+                <header className="top-header h-16 flex items-center justify-between px-6">
                     <Sheet open={openMobile} onOpenChange={setOpenMobile}>
                         <SheetTrigger asChild>
                             <Button size="icon" variant="outline" className="lg:hidden">
                                 <MenuIcon className="h-6 w-6" />
-                                <span className="sr-only">Toggle Menu</span>
                             </Button>
                         </SheetTrigger>
-                        <SheetContent side="left" className="p-0 w-64 flex flex-col">
-                            {sidebarContent}
+                        <SheetContent side="left" className="p-0 w-64 flex flex-col bg-[#003366] text-white border-r-0">
+                           {sidebarContent}
                         </SheetContent>
                     </Sheet>
-                    <div className="w-full flex-1">
-                        <img src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER Logo" className="h-9 sm:h-10 w-auto hidden sm:block" />
+                    <div className="hidden lg:block">
+                        <img src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER Logo" className="h-10 w-auto" />
                     </div>
-                     <div className="flex items-center gap-1">
-                            <ThemeToggle />
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <Button variant="ghost" size="icon" className="relative h-10 w-10 text-muted-foreground hover:text-foreground">
-                                        <Bell className="h-5 w-5" />
-                                        {!isNotifLoading && Object.values(notificationCounts).reduce((a, b) => a + b, 0) > 0 &&
-                                        <Badge variant="destructive" className="absolute top-1.5 right-1.5 h-5 w-5 justify-center p-0 text-[10px]">
-                                            {Object.values(notificationCounts).reduce((a, b) => a + b, 0)}
-                                        </Badge>
-                                        }
-                                    </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" className="w-80">
+                     <div className="flex items-center gap-2">
+                        <ThemeToggle />
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon" className="relative h-10 w-10 text-muted-foreground hover:text-foreground">
+                                    <Bell className="h-5 w-5" />
+                                    {!isNotifLoading && Object.values(notificationCounts).reduce((a, b) => a + b, 0) > 0 &&
+                                    <Badge variant="destructive" className="absolute top-1.5 right-1.5 h-5 w-5 justify-center p-0 text-[10px]">
+                                        {Object.values(notificationCounts).reduce((a, b) => a + b, 0)}
+                                    </Badge>
+                                    }
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-80">
                                 <DropdownMenuLabel>Notificaciones</DropdownMenuLabel>
                                 <DropdownMenuSeparator />
                                 <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} />
                                 <NotificationItem href="/inventario" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
                                 <NotificationItem href="/remisiones/gestion" icon={Truck} text="Remisiones Pendientes" count={notificationCounts.pendingRemisiones} />
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-foreground">
-                                        <Settings className="h-5 w-5" />
-                                    </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                    <DropdownMenuLabel>{userProfile?.displayName}</DropdownMenuLabel>
-                                    <DropdownMenuSeparator />
-                                    <DropdownMenuItem onSelect={() => setIsProfileOpen(true)}>Mi Perfil</DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => logout()}>Cerrar Sesión</DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        </div>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                 <Button variant="ghost" className="flex items-center gap-2">
+                                    <Avatar className="h-8 w-8">
+                                        <AvatarImage src={userProfile?.photoURL || user?.photoURL || undefined} alt={user?.displayName || 'Avatar'} />
+                                        <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
+                                    </Avatar>
+                                     <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <DropdownMenuLabel>{userProfile?.displayName}</DropdownMenuLabel>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onSelect={() => setIsProfileOpen(true)}>Mi Perfil</DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => logout()}>Cerrar Sesión</DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
                 </header>
-                <main className="flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6">
+                <main id="workspace" className="p-6 overflow-y-auto h-[calc(100vh-64px)]">
                     {children}
                 </main>
-                 <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
-                    <DialogContent className="max-w-4xl">
-                        {userProfile && <ProfileDialog user={userProfile} onClose={() => setIsProfileOpen(false)} />}
-                    </DialogContent>
-                </Dialog>
-                <FloatingChat isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} />
-                <FloatingChatButton onClick={() => setIsChatOpen(prev => !prev)} />
             </div>
+             <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
+                <DialogContent className="max-w-4xl">
+                    {userProfile && <ProfileDialog user={userProfile} onClose={() => setIsProfileOpen(false)} />}
+                </DialogContent>
+            </Dialog>
+            <FloatingChat isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} />
+            <FloatingChatButton onClick={() => setIsChatOpen(prev => !prev)} />
         </div>
     );
 }
