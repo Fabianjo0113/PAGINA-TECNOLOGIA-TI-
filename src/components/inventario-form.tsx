@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -289,262 +290,12 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
     );
 };
 
-
-const Step1 = ({ form }: { form: any }) => {
-    const { toast } = useToast();
-    const [modelsByBrand, setModelsByBrand] = useState<ModelsByBrandByType>({});
-    const [tiposDeEquipo, setTiposDeEquipo] = useState<string[]>([]);
-    const [isCatalogManagerOpen, setIsCatalogManagerOpen] = useState(false);
-
-    useEffect(() => {
-        async function fetchModelsAndTypes() {
-            try {
-                const equipos = await fetchInventarioEquipos();
-                const groupedModels: ModelsByBrandByType = {};
-                const typesSet = new Set<string>();
-
-                 equipos.forEach(equipo => {
-                    const processDevice = (tipo?: string, marca?: string, modelo?: string) => {
-                        if (!tipo || !marca || !modelo) return;
-
-                        const tipoKey = tipo.trim().toUpperCase();
-                        const marcaKey = marca.trim().toUpperCase();
-                        const modeloValue = modelo.trim().toUpperCase();
-
-                        typesSet.add(tipoKey);
-
-                        if (!groupedModels[tipoKey]) groupedModels[tipoKey] = {};
-                        if (!groupedModels[tipoKey][marcaKey]) groupedModels[tipoKey][marcaKey] = [];
-                        
-                        if (!groupedModels[tipoKey][marcaKey].includes(modeloValue)) {
-                            groupedModels[tipoKey][marcaKey].push(modeloValue);
-                        }
-                    };
-
-                    processDevice(equipo.tipo, equipo.marca, equipo.modelo);
-                    (equipo.dispositivosAdicionales || []).forEach(d => processDevice(d.tipo, d.marca, d.modelo));
-                });
-                
-                 for (const tipo in groupedModels) {
-                    for (const marca in groupedModels[tipo]) {
-                        groupedModels[tipo][marca].sort();
-                    }
-                }
-
-                setModelsByBrand(groupedModels);
-                setTiposDeEquipo(Array.from(typesSet).sort());
-
-            } catch (error) {
-                console.error("Failed to fetch inventory data for catalog:", error);
-                toast({ title: "Error", description: "No se pudieron cargar los datos del catálogo de inventario.", variant: "destructive" });
-            }
-        }
-        fetchModelsAndTypes();
-    }, [toast]);
-
-
-    const handleSaveCatalog = (newTipos: string[], newModels: ModelsByBrandByType) => {
-        setTiposDeEquipo(newTipos);
-        setModelsByBrand(newModels);
-        toast({ title: 'Catálogo Actualizado', description: 'Los cambios se han guardado temporalmente.'});
-        setIsCatalogManagerOpen(false);
-    };
-
-    const { control, watch, setValue } = form;
-
-    const tipoEquipo = watch(`tipo`)?.toUpperCase() || '';
-    const marcaEquipo = watch(`marca`)?.toUpperCase() || '';
-    const availableBrands = tipoEquipo ? Object.keys(modelsByBrand[tipoEquipo] || {}) : [];
-    const availableModels = tipoEquipo && marcaEquipo ? modelsByBrand[tipoEquipo]?.[marcaEquipo] || [] : [];
-    
-    return (
-    <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Información del Equipo Principal</CardTitle>
-            <Dialog open={isCatalogManagerOpen} onOpenChange={setIsCatalogManagerOpen}>
-                <DialogTrigger asChild>
-                    <Button type="button" variant="outline" size="sm">
-                        <Settings className="mr-2 h-4 w-4" />
-                        Gestionar Catálogo
-                    </Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-4xl">
-                    <CatalogManager 
-                        tiposDeEquipo={tiposDeEquipo} 
-                        modelsByBrand={modelsByBrand} 
-                        onSave={handleSaveCatalog}
-                        onCancel={() => setIsCatalogManagerOpen(false)}
-                    />
-                </DialogContent>
-            </Dialog>
-        </CardHeader>
-        <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <FormField control={form.control} name="nombreEquipo" render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel>Nombre del Equipo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem> )} />
-            <FormField control={form.control} name="placa" render={({ field }) => ( <FormItem><FormLabel>Placa</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem> )} />
-            <FormField control={form.control} name="serial" render={({ field }) => ( <FormItem><FormLabel>Serial</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem> )} />
-            <FormField control={control} name={`tipo`} render={({ field: tipoField }) => ( 
-                <FormItem>
-                    <FormLabel>Tipo de Equipo</FormLabel>
-                    <Select onValueChange={(value) => { tipoField.onChange(value); setValue(`marca`, ''); setValue(`modelo`, ''); }} value={tipoField.value}>
-                        <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
-                        <SelectContent>{tiposDeEquipo.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
-                    </Select>
-                    <FormMessage />
-                </FormItem> 
-            )}/>
-            <FormField control={control} name={`marca`} render={({ field: marcaField }) => ( 
-                <FormItem>
-                    <FormLabel>Marca</FormLabel>
-                    <Select onValueChange={(value) => { marcaField.onChange(value); setValue(`modelo`, ''); }} value={marcaField.value} disabled={!tipoEquipo}>
-                        <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
-                        <SelectContent>{availableBrands.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
-                    </Select>
-                    <FormMessage />
-                </FormItem> 
-            )}/>
-            <FormField control={control} name={`modelo`} render={({ field: modeloField }) => (
-                <FormItem className="lg:col-span-2">
-                    <FormLabel>Modelo</FormLabel>
-                    <Select onValueChange={modeloField.onChange} value={modeloField.value} disabled={!marcaEquipo}>
-                        <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
-                        <SelectContent>{availableModels.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
-                    </Select>
-                    <FormMessage />
-                </FormItem>
-            )}/>
-        </CardContent>
-    </Card>
-  );
-};
-
-const Step2 = ({ form }: { form: any }) => {
-    const municipioOptions = useMemo(() => [...new Set(regionalData.map(item => item.municipio.trim()))].sort().map(m => ({ label: m, value: m })), []);
-    const regionOptions = useMemo(() => regions.filter(r => r.slug !== 'general').flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ label: sub.name, value: sub.name })) : { label: region.name, value: region.name }), []);
-    return(
-        <Card>
-            <CardHeader><CardTitle>Asignación y Ubicación</CardTitle></CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                <FormField control={form.control} name="usuarioAsignado" render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel>Usuario Asignado</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem> )}/>
-                <FormField control={form.control} name="cedula" render={({ field }) => ( <FormItem><FormLabel>Cédula</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem> )}/>
-                <FormField control={form.control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{regionOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
-                <FormField control={form.control} name="ubicacion" render={({ field }) => (<FormItem><FormLabel>Ubicación (Sede/Municipio)</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent><ScrollArea className="h-[200px]">{municipioOptions.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</ScrollArea></SelectContent></Select><FormMessage /></FormItem>)} />
-                <FormField control={form.control} name="area" render={({ field }) => (<FormItem><FormLabel>Área</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{dependenciaOptions.map((option) => (<SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)}/>
-            </CardContent>
-        </Card>
-    );
-};
-
-const Step3 = ({ form }: { form: any }) => {
-    const { control, watch, setValue } = form;
-    const { fields, append, remove } = useFieldArray({
-      control,
-      name: "dispositivosAdicionales",
-    });
-
-    const { toast } = useToast();
-    const [modelsByBrand, setModelsByBrand] = useState<ModelsByBrandByType>({});
-    const [tiposDeEquipo, setTiposDeEquipo] = useState<string[]>([]);
-
-    useEffect(() => {
-        async function fetchModelsAndTypes() {
-            try {
-                const equipos = await fetchInventarioEquipos();
-                const groupedModels: ModelsByBrandByType = {};
-                const typesSet = new Set<string>();
-
-                equipos.forEach(equipo => {
-                    const processDevice = (tipo?: string, marca?: string, modelo?: string) => {
-                        if (!tipo || !marca || !modelo) return;
-
-                        const tipoKey = tipo.trim().toUpperCase();
-                        const marcaKey = marca.trim().toUpperCase();
-                        const modeloValue = modelo.trim().toUpperCase();
-
-                        typesSet.add(tipoKey);
-
-                        if (!groupedModels[tipoKey]) groupedModels[tipoKey] = {};
-                        if (!groupedModels[tipoKey][marcaKey]) groupedModels[tipoKey][marcaKey] = [];
-                        
-                        if (!groupedModels[tipoKey][marcaKey].includes(modeloValue)) {
-                            groupedModels[tipoKey][marcaKey].push(modeloValue);
-                        }
-                    };
-
-                    processDevice(equipo.tipo, equipo.marca, equipo.modelo);
-                    (equipo.dispositivosAdicionales || []).forEach(d => processDevice(d.tipo, d.marca, d.modelo));
-                });
-                
-                 for (const tipo in groupedModels) {
-                    for (const marca in groupedModels[tipo]) {
-                        groupedModels[tipo][marca].sort();
-                    }
-                }
-
-                setModelsByBrand(groupedModels);
-                setTiposDeEquipo(Array.from(typesSet).sort());
-
-            } catch (error) {
-                console.error("Failed to fetch inventory data for catalog:", error);
-                toast({ title: "Error", description: "No se pudieron cargar los datos del catálogo de inventario.", variant: "destructive" });
-            }
-        }
-        fetchModelsAndTypes();
-    }, [toast]);
-
-    return (
-        <div className="space-y-4">
-            <Card>
-                <CardHeader><CardTitle>Especificaciones y Fechas</CardTitle></CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <FormField control={form.control} name="estado" render={({ field }) => ( <FormItem><FormLabel>Estado</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{equipoEstados.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
-                        <FormField control={form.control} name="sistemaOperativo" render={({ field }) => ( <FormItem><FormLabel>Sistema Operativo</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{sistemaOperativoOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
-                        <FormField control={form.control} name="processorType" render={({ field }) => ( <FormItem><FormLabel>Procesador</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{processorOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
-                        <FormField control={form.control} name="memoria" render={({ field }) => ( <FormItem><FormLabel>Memoria RAM</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{memoryOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
-                        <FormField control={form.control} name="fechaCompra" render={({ field }) => ( <FormItem><FormLabel>Fecha de Compra</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} /><FormMessage /></FormItem> )} />
-                        <FormField control={form.control} name="fechaGarantia" render={({ field }) => ( <FormItem><FormLabel>Vencimiento de Garantía</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} /><FormMessage /></FormItem> )} />
-                        <FormField control={form.control} name="ip" render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel>Dirección IP</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem> )} />
-                    </div>
-                </CardContent>
-            </Card>
-            <Card>
-                <CardHeader><CardTitle>Dispositivos Adicionales</CardTitle></CardHeader>
-                <CardContent className="space-y-3">
-                    {fields.map((field, index) => {
-                        const tipoEquipoAdicional = watch(`dispositivosAdicionales.${index}.tipo`)?.toUpperCase() || '';
-                        const marcaEquipoAdicional = watch(`dispositivosAdicionales.${index}.marca`)?.toUpperCase() || '';
-                        const availableBrandsAdicional = tipoEquipoAdicional ? Object.keys(modelsByBrand[tipoEquipoAdicional] || {}) : [];
-                        const availableModelsAdicional = tipoEquipoAdicional && marcaEquipoAdicional ? modelsByBrand[tipoEquipoAdicional]?.[marcaEquipoAdicional] || [] : [];
-                        return (
-                            <div key={field.id} className="grid grid-cols-2 lg:grid-cols-12 gap-2 items-center border p-2 rounded-md">
-                                <FormField control={control} name={`dispositivosAdicionales.${index}.tipo`} render={({ field: tipoField }) => ( <FormItem className="lg:col-span-2"><FormLabel className="text-xs sr-only">Tipo</FormLabel><FormControl><Select onValueChange={(value) => { tipoField.onChange(value); setValue(`dispositivosAdicionales.${index}.marca`, ''); setValue(`dispositivosAdicionales.${index}.modelo`, ''); }} value={tipoField.value}><SelectTrigger className="h-9"><SelectValue placeholder="Tipo..." /></SelectTrigger><SelectContent>{tiposDeEquipo.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent></Select></FormControl></FormItem> )}/>
-                                <FormField control={control} name={`dispositivosAdicionales.${index}.marca`} render={({ field: marcaField }) => ( <FormItem className="lg:col-span-2"><FormLabel className="text-xs sr-only">Marca</FormLabel><FormControl><Select onValueChange={(value) => { marcaField.onChange(value); setValue(`dispositivosAdicionales.${index}.modelo`, ''); }} value={marcaField.value} disabled={!tipoEquipoAdicional}><SelectTrigger className="h-9"><SelectValue placeholder="Marca..." /></SelectTrigger><SelectContent>{availableBrandsAdicional.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select></FormControl></FormItem> )}/>
-                                <FormField control={control} name={`dispositivosAdicionales.${index}.modelo`} render={({ field: modeloField }) => ( <FormItem className="lg:col-span-3"><FormLabel className="text-xs sr-only">Modelo</FormLabel><FormControl><Select onValueChange={modeloField.onChange} value={modeloField.value} disabled={!marcaEquipoAdicional}><SelectTrigger className="h-9"><SelectValue placeholder="Modelo..." /></SelectTrigger><SelectContent>{availableModelsAdicional.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select></FormControl></FormItem> )}/>
-                                <FormField control={control} name={`dispositivosAdicionales.${index}.serial`} render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel className="text-xs sr-only">Serial</FormLabel><FormControl><Input placeholder="Serial" {...field} className="h-9"/></FormControl></FormItem> )}/>
-                                <FormField control={control} name={`dispositivosAdicionales.${index}.placa`} render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel className="text-xs sr-only">Placa</FormLabel><FormControl><Input placeholder="Placa" {...field} className="h-9"/></FormControl></FormItem> )}/>
-                                <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => remove(index)}><Trash2 className="h-4 w-4"/></Button>
-                            </div>
-                        );
-                    })}
-                    <Button type="button" variant="outline" size="sm" onClick={() => append({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })}><PlusCircle className="mr-2 h-4 w-4"/>Agregar Dispositivo</Button>
-                </CardContent>
-            </Card>
-             <Card>
-                <CardHeader><CardTitle>Notas y Observaciones</CardTitle></CardHeader>
-                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <FormField control={form.control} name="observaciones" render={({ field }) => ( <FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} /></FormControl></FormItem> )}/>
-                    <FormField control={form.control} name="notas" render={({ field }) => ( <FormItem><FormLabel>Notas</FormLabel><FormControl><Textarea {...field} /></FormControl></FormItem> )}/>
-                </CardContent>
-            </Card>
-        </div>
-    );
-};
-
-
 export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = false }: InventarioFormProps) {
     const { toast } = useToast();
     const [isLoading, setIsLoading] = React.useState(false);
-    const [currentTab, setCurrentTab] = useState('general');
+    const [isCatalogManagerOpen, setIsCatalogManagerOpen] = useState(false);
+    const [modelsByBrand, setModelsByBrand] = useState<ModelsByBrandByType>({});
+    const [tiposDeEquipo, setTiposDeEquipo] = useState<string[]>([]);
     const isEditing = !!initialData?.id;
 
     const form = useForm<InventarioEquipoData>({
@@ -567,6 +318,56 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
         form.reset(defaultValues as any);
     }, [initialData, form]);
 
+    useEffect(() => {
+        async function fetchModelsAndTypes() {
+             try {
+                const equipos = await fetchInventarioEquipos();
+                const groupedModels: ModelsByBrandByType = {};
+                const typesSet = new Set<string>();
+
+                equipos.forEach(equipo => {
+                    const processDevice = (tipo?: string, marca?: string, modelo?: string) => {
+                        if (!tipo || !marca || !modelo) return;
+                        const tipoKey = tipo.trim().toUpperCase();
+                        const marcaKey = marca.trim().toUpperCase();
+                        const modeloValue = modelo.trim().toUpperCase();
+                        typesSet.add(tipoKey);
+                        if (!groupedModels[tipoKey]) groupedModels[tipoKey] = {};
+                        if (!groupedModels[tipoKey][marcaKey]) groupedModels[tipoKey][marcaKey] = [];
+                        if (!groupedModels[tipoKey][marcaKey].includes(modeloValue)) {
+                            groupedModels[tipoKey][marcaKey].push(modeloValue);
+                        }
+                    };
+                    processDevice(equipo.tipo, equipo.marca, equipo.modelo);
+                    (equipo.dispositivosAdicionales || []).forEach(d => processDevice(d.tipo, d.marca, d.modelo));
+                });
+                setModelsByBrand(groupedModels);
+                setTiposDeEquipo(Array.from(typesSet).sort());
+            } catch (error) {
+                console.error("Failed to fetch inventory data for catalog:", error);
+            }
+        }
+        fetchModelsAndTypes();
+    }, []);
+
+    const { control, watch, setValue } = form;
+    const { fields, append, remove } = useFieldArray({ control, name: "dispositivosAdicionales" });
+
+    const municipioOptions = useMemo(() => [...new Set(regionalData.map(item => item.municipio.trim()))].sort().map(m => ({ label: m, value: m })), []);
+    const regionOptions = useMemo(() => regions.filter(r => r.slug !== 'general').flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ label: sub.name, value: sub.name })) : { label: region.name, value: region.name }), []);
+    
+    const tipoEquipo = watch(`tipo`)?.toUpperCase() || '';
+    const marcaEquipo = watch(`marca`)?.toUpperCase() || '';
+    const availableBrands = tipoEquipo ? Object.keys(modelsByBrand[tipoEquipo] || {}) : [];
+    const availableModels = tipoEquipo && marcaEquipo ? modelsByBrand[tipoEquipo]?.[marcaEquipo] || [] : [];
+    
+    const handleSaveCatalog = (newTipos: string[], newModels: ModelsByBrandByType) => {
+        setTiposDeEquipo(newTipos);
+        setModelsByBrand(newModels);
+        toast({ title: 'Catálogo Actualizado', description: 'Los cambios se han guardado temporalmente.' });
+        setIsCatalogManagerOpen(false);
+    };
+
     const onSubmit = async (data: InventarioEquipoData) => {
         setIsLoading(true);
         const result = isEditing 
@@ -584,20 +385,40 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
     
     return (
         <FormProvider {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <Tabs value={currentTab} onValueChange={setCurrentTab} className="w-full">
-                    <TabsList className="grid w-full grid-cols-3">
-                        <TabsTrigger value="general">Equipo Principal</TabsTrigger>
-                        <TabsTrigger value="asignacion">Asignación</TabsTrigger>
-                        <TabsTrigger value="especificaciones">Especificaciones</TabsTrigger>
-                    </TabsList>
-                    <div className="py-4">
-                        <TabsContent value="general"><Step1 form={form} readOnly={readOnly} /></TabsContent>
-                        <TabsContent value="asignacion"><Step2 form={form} readOnly={readOnly} /></TabsContent>
-                        <TabsContent value="especificaciones"><Step3 form={form} readOnly={readOnly} /></TabsContent>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    {/* Columna 1: Identificación y Usuario */}
+                    <div className="space-y-4 md:border-r md:pr-4">
+                        <h4 className="font-bold text-primary border-b pb-2 flex items-center gap-2"><User />Identificación y Usuario</h4>
+                        <FormField control={control} name="usuarioAsignado" render={({ field }) => ( <FormItem><FormLabel>Usuario Asignado</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )} />
+                        <FormField control={control} name="cedula" render={({ field }) => ( <FormItem><FormLabel>Cédula</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )} />
+                        <FormField control={control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{regionOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select></FormItem> )} />
+                        <FormField control={control} name="ubicacion" render={({ field }) => ( <FormItem><FormLabel>Sede/Municipio</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent><ScrollArea className="h-[200px]">{municipioOptions.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</ScrollArea></SelectContent></Select></FormItem> )} />
+                        <FormField control={control} name="area" render={({ field }) => ( <FormItem><FormLabel>Área/Dependencia</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{dependenciaOptions.map((option) => (<SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}</SelectContent></Select></FormItem> )} />
                     </div>
-                </Tabs>
-                <div className="flex justify-end gap-2">
+
+                    {/* Columna 2: Hardware Principal */}
+                    <div className="space-y-4 md:border-r md:pr-4">
+                        <h4 className="font-bold text-primary border-b pb-2 flex items-center gap-2"><Package/>Hardware Principal</h4>
+                        <FormField control={control} name="nombreEquipo" render={({ field }) => ( <FormItem><FormLabel>Nombre Equipo</FormLabel><FormControl><Input {...field} className="font-bold"/></FormControl></FormItem> )} />
+                        <div className="grid grid-cols-2 gap-2"><FormField control={control} name="placa" render={({ field }) => ( <FormItem><FormLabel>Placa</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )}/><FormField control={control} name="serial" render={({ field }) => ( <FormItem><FormLabel>Serial</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )}/></div>
+                        <FormField control={control} name="tipo" render={({ field: tipoField }) => ( <FormItem><FormLabel>Tipo</FormLabel><Select onValueChange={(value) => { tipoField.onChange(value); setValue(`marca`, ''); setValue(`modelo`, ''); }} value={tipoField.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{tiposDeEquipo.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
+                        <FormField control={control} name="marca" render={({ field: marcaField }) => ( <FormItem><FormLabel>Marca</FormLabel><Select onValueChange={(value) => { marcaField.onChange(value); setValue(`modelo`, ''); }} value={marcaField.value} disabled={!tipoEquipo}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{availableBrands.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
+                        <FormField control={control} name="modelo" render={({ field: modeloField }) => ( <FormItem><FormLabel>Modelo</FormLabel><Select onValueChange={modeloField.onChange} value={modeloField.value} disabled={!marcaEquipo}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{availableModels.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
+                        <FormField control={form.control} name="ip" render={({ field }) => ( <FormItem><FormLabel>Dirección IP</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )}/>
+                    </div>
+
+                    {/* Columna 3: Periféricos y Otros */}
+                    <div className="space-y-4">
+                        <h4 className="font-bold text-primary border-b pb-2 flex items-center gap-2"><Info/>Otros Detalles</h4>
+                        <FormField control={form.control} name="estado" render={({ field }) => ( <FormItem><FormLabel>Estado</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{equipoEstados.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )} />
+                        <FormField control={control} name="fechaCompra" render={({ field }) => ( <FormItem><FormLabel>Fecha de Compra</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} /></FormItem> )} />
+                        <FormField control={control} name="fechaGarantia" render={({ field }) => ( <FormItem><FormLabel>Vencimiento Garantía</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} /></FormItem> )} />
+                        <FormField control={form.control} name="observaciones" render={({ field }) => ( <FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} /></FormControl></FormItem> )}/>
+                    </div>
+                </div>
+
+                <div className="flex justify-end gap-2 mt-6">
                     {onCancel && <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>}
                     <Button type="submit" disabled={isLoading}>
                         {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
