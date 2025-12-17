@@ -124,21 +124,30 @@
 }
 
 .sidebar-mutualser {
-    width: 260px;
-    flex-shrink: 0;
-    background-color: var(--primary-blue);
+    position: fixed;
+    width: 220px; /* Ancho reducido para mayor elegancia */
+    height: 100vh;
+    background-color: #003366; /* Azul profundo corporativo */
     color: white;
+    padding: 15px 10px;
     display: flex;
     flex-direction: column;
+    gap: 15px;
+    transition: width 0.3s ease; /* Transición suave */
+    z-index: 1000;
 }
 
 .main-content {
-    flex-grow: 1;
-    display: flex;
-    flex-direction: column;
-    overflow-y: auto;
-    background-color: var(--bg-workspace);
+    margin-left: 220px; /* Debe coincidir con el ancho del sidebar */
+    width: calc(100% - 220px);
+    background-color: #f8fafc;
+    min-height: 100vh;
 }
+
+.dark .main-content {
+    background-color: var(--dark-bg);
+}
+
 
 .top-header {
     background-color: var(--card-bg);
