@@ -239,3 +239,26 @@
 .status-falla { background-color: #fee2e2; color: #b91c1c; }  /* Rojo */
 .status-mantenimiento { background-color: #fef9c3; color: #a16207; } /* Amarillo */
 .status-n_a { background-color: #f3f4f6; color: #6b7280; }   /* Gris */
+
+/* Clase base para todos los botones */
+.btn-mutualser {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 14px;
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+
+/* Variaciones de Color */
+.btn-primary { background-color: #2563eb; color: white; border: none; } /* Nuevo Equipo */
+.btn-primary:hover { background-color: #1d4ed8; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2); }
+
+.btn-secondary { background-color: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; } /* Importar/Exportar */
+.btn-secondary:hover { background-color: #e2e8f0; }
+
+.btn-danger { background-color: #ef4444; color: white; border: none; } /* Reportes */
+.btn-danger:hover { background-color: #dc2626; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2); }

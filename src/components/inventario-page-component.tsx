@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -9,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, X, ChevronDown, List, LayoutGrid, Mail, Copy, Check, HeartPulse, FileText } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, X, ChevronDown, List, LayoutGrid, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -571,12 +572,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
               >
                   <div className="flex items-center gap-2">
                       {selectedCount > 0 && (
-                          <Button variant="destructive" size="sm" onClick={() => setItemToDelete({ id: 'multiple' } as any)}><Trash2 className="mr-2 h-4 w-4"/>Eliminar ({selectedCount})</Button>
+                          <button className="btn-mutualser btn-danger" onClick={() => setItemToDelete({ id: 'multiple' } as any)}><Trash2 className="mr-2 h-4 w-4"/>Eliminar ({selectedCount})</button>
                       )}
-                      <Button onClick={openNewModal} size="sm"><PlusCircle className="mr-2 h-4 w-4" /> Nuevo Equipo</Button>
-                      <Button variant="outline" onClick={handleImportClick} size="sm"><FileUp className="mr-2 h-4 w-4" /> Importar</Button>
-                      <Button variant="outline" onClick={handleExport} size="sm"><FileDown className="mr-2 h-4 w-4" /> Exportar</Button>
-                      <Button onClick={handleExportPdf} variant="destructive" size="sm"><FileText className="mr-2 h-4 w-4"/>Reporte PDF</Button>
+                      <button className="btn-mutualser btn-primary" onClick={openNewModal}><PlusCircle className="mr-2 h-4 w-4" /> Nuevo Equipo</button>
+                      <button className="btn-mutualser btn-secondary" onClick={handleImportClick}><FileUp className="mr-2 h-4 w-4" /> Importar</button>
+                      <button className="btn-mutualser btn-secondary" onClick={handleExport}><FileDown className="mr-2 h-4 w-4" /> Exportar</button>
+                      <button className="btn-mutualser btn-danger" onClick={handleExportPdf}><FileText className="mr-2 h-4 w-4"/>Reporte PDF</button>
                       <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
                   </div>
               </PageHeader>
