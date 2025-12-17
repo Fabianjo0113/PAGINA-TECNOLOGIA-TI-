@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { format, getMonth, getYear, differenceInDays, isValid, addDays } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin } from 'lucide-react';
+import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { saveMaintenanceVisit, getMaintenanceVisits, updateMantenimientoProgramado } from '@/lib/actions';
@@ -49,31 +49,60 @@ const QuickTaskSchema = z.object({
 });
 type QuickTaskValues = z.infer<typeof QuickTaskSchema>;
 
-const TaskCard = ({ task, onStatusChange, onItemClick }: { task: MaintenanceVisitData & { id: string }, onStatusChange: (id: string, status: "En Progreso" | "Realizado") => void, onItemClick: (task: MaintenanceVisitData) => void }) => {
+const MaintenanceSchedule = ({ equipos, onItemClick, onSedeClick }: { equipos: (InventarioEquipoData & { id: string })[], onItemClick: (item: InventarioEquipoData & { id: string }) => void, onSedeClick: (sede: string) => void }) => {
+    const { totalEquiposPorSede, equiposPendientesPorSede } = useMemo(() => {
+        const porSede: Record<string, (InventarioEquipoData & { id: string })[]> = {};
+        const totalPorSede: Record<string, number> = {};
+        const estadosCriticos = ["en falla", "de baja", "en reparacion", "en revisión"];
+
+        equipos.forEach(eq => {
+            const sede = eq.ubicacion || 'Sin Ubicación';
+            if (!totalPorSede[sede]) totalPorSede[sede] = 0;
+            totalPorSede[sede]++;
+
+            const estadoActual = eq.estado?.toLowerCase() || '';
+            const esPendiente = estadosCriticos.includes(estadoActual);
+
+            if (esPendiente) {
+                if (!porSede[sede]) porSede[sede] = [];
+                porSede[sede].push(eq);
+            }
+        });
+        return { totalEquiposPorSede: totalPorSede, equiposPendientesPorSede: porSede };
+    }, [equipos]);
+
+    const sedesOrdenadas = Object.keys(totalEquiposPorSede).sort((a, b) => (equiposPendientesPorSede[b]?.length || 0) - (equiposPendientesPorSede[a]?.length || 0));
+
     return (
-        <div className="bg-white p-4 rounded-xl shadow-sm border-l-4 border-red-400 cursor-pointer" onClick={() => onItemClick(task)}>
-            <p className="text-xs font-bold text-blue-600">{task.municipio}</p>
-            <p className="text-sm font-medium">{task.title}</p>
-            <div className="mt-3 flex justify-end">
-                {task.estado === "Pendiente" && (
-                    <Button
-                        size="sm"
-                        className="text-[10px] bg-blue-50 text-blue-600 px-2 py-1 rounded h-auto hover:bg-blue-100"
-                        onClick={(e) => { e.stopPropagation(); onStatusChange(task.id, 'En Progreso')}}
-                    >
-                        Mover a Proceso <ArrowRight className="ml-1 h-3 w-3" />
-                    </Button>
-                )}
-                {task.estado === "En Progreso" && (
-                     <Button
-                        size="sm"
-                        className="text-[10px] bg-green-50 text-green-600 px-2 py-1 rounded h-auto hover:bg-green-100"
-                        onClick={(e) => { e.stopPropagation(); onStatusChange(task.id, 'Realizado')}}
-                    >
-                        Mover a Finalizado <ArrowRight className="ml-1 h-3 w-3" />
-                    </Button>
-                )}
-            </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {sedesOrdenadas.map(sede => {
+                const pendientes = equiposPendientesPorSede[sede]?.length || 0;
+                const total = totalEquiposPorSede[sede] || pendientes;
+                const completados = total - pendientes;
+                const progress = total > 0 ? (completados / total) * 100 : 100;
+                
+                return (
+                    <div key={sede} className="sede-card group">
+                        <div className="flex items-center justify-between mb-2">
+                          <h3 className="font-bold text-slate-800">{sede}</h3>
+                          <span className="text-[10px] font-bold text-blue-600">{Math.round(progress)}%</span>
+                        </div>
+                        <div className="w-full bg-slate-100 rounded-full h-1.5 mb-4 overflow-hidden">
+                          <div className="bg-blue-600 h-1.5 rounded-full transition-all duration-500 progress-bar-fill" style={{ width: `${progress}%` }}></div>
+                        </div>
+                        <div className="text-[11px] text-slate-500 mb-4">
+                          <p>{pendientes} equipo(s) pendiente(s) de {total} totales</p>
+                        </div>
+                        <Button
+                            className="btn-ui btn-data-mgmt w-full justify-center text-[10px]"
+                            onClick={() => onSedeClick(sede)}
+                        >
+                            <Eye className="mr-2 h-3 w-3" />
+                            Gestionar Sede
+                        </Button>
+                    </div>
+                );
+            })}
         </div>
     );
 };
@@ -166,26 +195,30 @@ export default function PlaneadorPage() {
                 <CardContent className="p-0">
                     <Form {...quickTaskForm}>
                         <form onSubmit={quickTaskForm.handleSubmit(handleCreateQuickTask)} className="space-y-4">
-                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                                 <FormField control={quickTaskForm.control} name="titulo" render={({ field }) => (
-                                    <FormItem className="lg:col-span-2"><FormLabel className="sr-only">Título</FormLabel><FormControl><Input {...field} placeholder="Ej: Cambio de Disco Duro" className="border-2 p-2 rounded-xl outline-none focus:border-blue-500 h-10" /></FormControl><FormMessage /></FormItem>
+                                    <FormItem className="lg:col-span-2"><FormLabel>Título de la Tarea</FormLabel><FormControl><Input {...field} placeholder="Ej: Cambio de Disco Duro" className="border-2 p-2 rounded-xl outline-none focus:border-blue-500 h-10" /></FormControl><FormMessage /></FormItem>
                                 )}/>
                                  <FormField control={quickTaskForm.control} name="municipio" render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel className="sr-only">Municipio</FormLabel>
+                                        <FormLabel>Municipio</FormLabel>
                                          <Select onValueChange={field.onChange} value={field.value}>
-                                            <FormControl><SelectTrigger className="border-2 p-2 rounded-xl outline-none focus:border-blue-500 h-10"><SelectValue placeholder="Seleccionar Municipio..." /></SelectTrigger></FormControl>
+                                            <FormControl><SelectTrigger className="border-2 p-2 rounded-xl outline-none focus:border-blue-500 h-10"><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
                                             <SelectContent>{allMunicipios.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
                                         </Select>
                                     <FormMessage /></FormItem>
                                 )}/>
-                                 <FormField control={quickTaskForm.control} name="startDate" render={({ field }) => (
-                                    <FormItem className="flex flex-col"><FormLabel className="sr-only">Fecha de Inicio</FormLabel><DatePicker date={field.value} setDate={field.onChange} /></FormItem>
-                                )} />
-                                <FormField control={quickTaskForm.control} name="endDate" render={({ field }) => (
-                                    <FormItem className="flex flex-col"><FormLabel className="sr-only">Fecha de Fin</FormLabel><DatePicker date={field.value} setDate={field.onChange} /></FormItem>
-                                )} />
-                                <Button type="submit" disabled={isSaving} className="bg-blue-600 text-white font-bold py-2 rounded-xl hover:bg-blue-700 transition h-10 lg:col-start-5">
+                                <div className="flex gap-2">
+                                     <FormField control={quickTaskForm.control} name="startDate" render={({ field }) => (
+                                        <FormItem className="flex flex-col flex-1"><FormLabel>Inicio</FormLabel><DatePicker date={field.value} setDate={field.onChange} /></FormItem>
+                                    )} />
+                                    <FormField control={quickTaskForm.control} name="endDate" render={({ field }) => (
+                                        <FormItem className="flex flex-col flex-1"><FormLabel>Fin</FormLabel><DatePicker date={field.value} setDate={field.onChange} /></FormItem>
+                                    )} />
+                                </div>
+                            </div>
+                            <div className="flex justify-end">
+                                <Button type="submit" disabled={isSaving} className="bg-blue-600 text-white font-bold py-2 rounded-xl hover:bg-blue-700 transition h-10">
                                     {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <PlusCircle className="mr-2 h-4 w-4" />} Agregar Tarea
                                 </Button>
                             </div>
@@ -199,19 +232,44 @@ export default function PlaneadorPage() {
                     <div className="bg-gray-100 p-4 rounded-2xl border-t-4 border-red-500">
                         <h4 className="font-bold mb-4 flex justify-between">Pendientes <span className="bg-red-200 text-red-700 px-2 rounded-full text-xs font-bold">{pendientes.length}</span></h4>
                         <div className="space-y-4">
-                            {pendientes.map(task => <TaskCard key={task.id} task={task} onStatusChange={handleStatusChange} onItemClick={() => setSelectedTask(task)} />)}
+                            {pendientes.map(task => (
+                                <div key={task.id} className="bg-white p-4 rounded-xl shadow-sm border-l-4 border-red-400 cursor-pointer" onClick={() => setSelectedTask(task)}>
+                                    <p className="text-xs font-bold text-blue-600">{task.municipio}</p>
+                                    <p className="text-sm font-medium">{task.title}</p>
+                                    <div className="mt-3 flex justify-end">
+                                        <Button size="sm" className="text-[10px] bg-blue-50 text-blue-600 px-2 py-1 rounded h-auto hover:bg-blue-100" onClick={(e) => { e.stopPropagation(); handleStatusChange(task.id, 'En Progreso')}}>
+                                            Mover a Proceso <ArrowRight className="ml-1 h-3 w-3" />
+                                        </Button>
+                                    </div>
+                                </div>
+                            ))}
                         </div>
                     </div>
                     <div className="bg-gray-100 p-4 rounded-2xl border-t-4 border-yellow-500">
                         <h4 className="font-bold mb-4 flex justify-between">En Ejecución <span className="bg-yellow-200 text-yellow-700 px-2 rounded-full text-xs font-bold">{enProgreso.length}</span></h4>
                          <div className="space-y-4">
-                            {enProgreso.map(task => <TaskCard key={task.id} task={task} onStatusChange={handleStatusChange} onItemClick={() => setSelectedTask(task)} />)}
+                            {enProgreso.map(task => (
+                               <div key={task.id} className="bg-white p-4 rounded-xl shadow-sm border-l-4 border-yellow-400 cursor-pointer" onClick={() => setSelectedTask(task)}>
+                                    <p className="text-xs font-bold text-blue-600">{task.municipio}</p>
+                                    <p className="text-sm font-medium">{task.title}</p>
+                                    <div className="mt-3 flex justify-end">
+                                         <Button size="sm" className="text-[10px] bg-green-50 text-green-600 px-2 py-1 rounded h-auto hover:bg-green-100" onClick={(e) => { e.stopPropagation(); handleStatusChange(task.id, 'Realizado')}}>
+                                            Mover a Finalizado <ArrowRight className="ml-1 h-3 w-3" />
+                                        </Button>
+                                    </div>
+                                </div>
+                            ))}
                         </div>
                     </div>
                     <div className="bg-gray-100 p-4 rounded-2xl border-t-4 border-green-500">
                         <h4 className="font-bold mb-4 flex justify-between">Finalizado <span className="bg-green-200 text-green-700 px-2 rounded-full text-xs font-bold">{finalizadas.length}</span></h4>
                          <div className="space-y-4">
-                            {finalizadas.map(task => <TaskCard key={task.id} task={task} onStatusChange={handleStatusChange} onItemClick={() => setSelectedTask(task)} />)}
+                            {finalizadas.map(task => (
+                                <div key={task.id} className="bg-white p-4 rounded-xl shadow-sm border-l-4 border-green-400 cursor-pointer" onClick={() => setSelectedTask(task)}>
+                                    <p className="text-xs font-bold text-blue-600">{task.municipio}</p>
+                                    <p className="text-sm font-medium">{task.title}</p>
+                                </div>
+                            ))}
                         </div>
                     </div>
                 </div>

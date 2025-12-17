@@ -328,7 +328,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <aside data-area="sidebar" data-state={isSidebarCollapsed ? 'collapsed' : 'expanded'} className="hidden lg:flex sidebar-mutualser">
                 {sidebarContent}
               </aside>
-                <header data-area="topbar" className={cn("flex items-center justify-between p-2 h-[60px]", theme === 'light' ? 'header-mutualser' : '')}>
+                <header data-area="topbar" className="header-mutualser flex items-center justify-between p-2 h-[60px]">
                   <div className="flex items-center gap-1 sm:gap-3">
                       <Sheet open={openMobile} onOpenChange={setOpenMobile}>
                           <SheetTrigger asChild>
@@ -382,7 +382,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       </DropdownMenu>
                   </div>
                 </header>
-                <main data-area="content" className={cn(theme === 'dark' ? 'dark-mode-content' : '')}>
+                <main data-area="content" id="main-workspace" className={cn(theme === 'dark' && 'dark-mode-content')}>
                     {children}
                 </main>
               <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>

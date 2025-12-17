@@ -6,15 +6,15 @@
 @layer base {
   :root {
     /* COLORES CORPORATIVOS MUTUALSER */
-    --mutual-blue: #0052cc;
-    --mutual-green: #4ade80;
-    --mutual-orange: #f97316;
-    --mutual-gray-bg: #f8fafc;
+    --mutual-blue: #0052cc;      /* Azul Principal */
+    --mutual-green: #4ade80;     /* Verde para Reportes/Éxito */
+    --mutual-orange: #f97316;    /* Naranja para Alertas/Pendientes */
+    --mutual-gray-bg: #f8fafc;   /* Gris claro de fondo original */
     
     /* COLORES MODO OSCURO (CONTENIDO) */
-    --dark-bg: #0f172a;
-    --dark-card: #1e293b;
-    --dark-text: #f1f5f9;
+    --dark-bg: #0f172a;          /* Fondo modo oscuro */
+    --dark-card: #1e293b;        /* Tarjeta modo oscuro */
+    --dark-text: #f1f5f9;        /* Texto en modo oscuro */
 
     --background: 220 20% 97%; /* Light gray */
     --foreground: 224 71% 4%; /* Dark Blue */
@@ -142,37 +142,86 @@
 .status-mantenimiento { background-color: #fef9c3; color: #a16207; }
 .status-n_a { background-color: #f3f4f6; color: #6b7280; }
 
-.sidebar { background-color: var(--sidebar-background); color: var(--sidebar-foreground); transition: width 0.3s ease; }
-.sidebar-item { color: var(--sidebar-foreground); border-radius: 8px; margin: 4px 12px; transition: all 0.2s; }
-.sidebar-item:hover, .sidebar-item.active { background-color: var(--sidebar-accent); color: var(--sidebar-accent-foreground); }
+/* --- SIDEBAR Y HEADER (INMUTABLES) --- */
+.sidebar-mutualser {
+    background-color: var(--mutual-blue) !important;
+    color: white !important;
+}
 
-/* --- Sidebar Styles --- */
-.sidebar-mutualser { background-color: var(--mutual-blue) !important; color: white; }
-.dark .sidebar-item > span > svg { color: #60a5fa !important; filter: drop-shadow(0 0 5px rgba(96, 165, 250, 0.6)); transition: all 0.3s ease; }
-.dark .sidebar-mutualser .user-name { text-shadow: 0 0 10px rgba(255, 255, 255, 0.2); }
+.header-mutualser {
+    background-color: white !important;
+    border-bottom: 1px solid #e2e8f0;
+}
 
-/* --- Header Styles --- */
-.header-mutualser { background-color: white !important; border-bottom: 1px solid #e2e8f0; }
-.dark .header-mutualser .btn-ui { border: 1.5px solid rgba(0, 0, 0, 0.1); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05); }
+/* --- BOTONES UNIFICADOS --- */
+.btn-mutualser {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: 12px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
 
-/* --- Dark Mode Content --- */
-.dark-mode-content { background-color: var(--dark-bg) !important; }
-.dark .dark-mode-content h1, .dark .dark-mode-content h2, .dark .dark-mode-content h3, .dark .dark-mode-content h4, .dark .dark-mode-content p, .dark .dark-mode-content label { color: var(--dark-text); }
-.dark-mode-content .sede-card { background-color: var(--dark-card); border: 1px solid #334155; color: var(--dark-text); }
-.dark-mode-content .sede-card h3, .dark-mode-content .sede-card p { color: var(--dark-text); }
-.dark-mode-content .user-card-small { background-color: var(--dark-bg); border: 1px solid #334155; color: #cbd5e1; }
-.dark-mode-content .text-slate-500 { color: #94a3b8; }
-.dark-mode-content .progress-bar-fill { box-shadow: 0 0 8px rgba(37, 99, 235, 0.5); }
+.btn-primary { background-color: var(--mutual-blue); color: white; }
+.btn-success { background-color: var(--mutual-green); color: white; }
+.btn-warning { background-color: var(--mutual-orange); color: white; }
 
-/* --- Button Styles --- */
-.btn-ui { height: 40px; padding: 0 20px; border-radius: 10px; font-weight: 600; display: flex; align-items: center; gap: 8px; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
-.btn-new-asset { background-color: var(--mutual-blue); color: white; box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2); }
-.btn-data-mgmt { background-color: #ffffff; border: 1.5px solid #e2e8f0; color: #475569; }
-.btn-report-pdf { background-color: #ef4444; color: white; }
-.btn-ui:hover { transform: translateY(-1px); filter: brightness(1.1); }
 
-/* --- Sede Card Styles --- */
+.btn-mutualser:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.1);
+}
+
+/* --- LÓGICA DE MODO OSCURO HÍBRIDO --- */
+#main-workspace.dark-mode-content {
+    background-color: var(--dark-bg) !important;
+    color: var(--dark-text);
+}
+
+.dark-mode-content .card-ui {
+    background-color: var(--dark-card);
+    border: 1px solid #334155;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+}
+
+.dark .sidebar-item svg {
+    color: #60a5fa !important;
+    filter: drop-shadow(0 0 5px rgba(96, 165, 250, 0.6));
+    transition: all 0.3s ease;
+}
+
+.dark .user-name {
+    text-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+}
+
+.dark .header-mutualser .btn-ui {
+    border: 1.5px solid rgba(0, 0, 0, 0.1);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+
+/* Sede Card Styles */
 .sede-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); position: relative; overflow: hidden; }
 .sede-card:hover { transform: translateY(-5px); border-color: var(--mutual-blue); box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.1), 0 8px 10px -6px rgba(37, 99, 235, 0.1); }
 .sede-card::before { content: ""; position: absolute; left: 0; top: 0; height: 100%; width: 0; background-color: var(--mutual-blue); transition: width 0.2s ease; }
 .sede-card:hover::before { width: 4px; }
+
+
+.dark .sede-card {
+    background-color: #1e293b; /* Slate Dark para las tarjetas */
+    border: 1px solid #334155;
+    color: #f8fafc;
+}
+
+.dark .sede-card h3, .dark .sede-card p, .dark .sede-card span {
+    color: #f8fafc;
+}
+.dark .text-slate-800 { color: #f8fafc; }
+.dark .text-slate-500 { color: #94a3b8; }
+.dark .bg-slate-100 { background-color: #334155;}
+.dark .text-blue-600 { color: #60a5fa;}
+.dark .progress-bar-fill { box-shadow: 0 0 8px rgba(37, 99, 235, 0.5); }
+.dark .btn-data-mgmt { background-color: #334155; border-color: #475569; color: #f1f5f9; }
+
