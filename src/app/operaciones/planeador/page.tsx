@@ -236,12 +236,29 @@ export default function PlaneadorPage() {
                             {[year - 2, year - 1, year, year + 1].map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
                         </SelectContent>
                     </Select>
-                     <Button onClick={() => handleOpenForm(null)}>
-                        <PlusCircle className="mr-2 h-4 w-4" /> Programar Visita
-                    </Button>
                 </div>
             </PageHeader>
             
+            <Card className="bg-white p-6 rounded-2xl shadow-lg border border-blue-100">
+                <CardHeader className="p-0 mb-4">
+                    <CardTitle className="text-lg font-bold text-blue-800">🔧 Programar Acción de Soporte</CardTitle>
+                </CardHeader>
+                <CardContent className="p-0">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <Input type="text" id="tarea-titulo" placeholder="Ej: Cambio de Disco Duro" className="border-2 p-2 rounded-xl outline-none focus:border-blue-500" />
+                        <Select>
+                            <SelectTrigger className="border-2 p-2 rounded-xl outline-none focus:border-blue-500"><SelectValue placeholder="Seleccionar Municipio..." /></SelectTrigger>
+                            <SelectContent>
+                                {allMunicipios.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                        <Button onClick={() => handleOpenForm(null)} className="bg-blue-600 text-white font-bold py-2 rounded-xl hover:bg-blue-700 transition">
+                            <PlusCircle className="mr-2 h-4 w-4" /> Agregar Tarea
+                        </Button>
+                    </div>
+                </CardContent>
+            </Card>
+
             {loading ? <div className="h-64 flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin"/></div> : (
               <div className="space-y-8">
                  <div>
@@ -309,6 +326,8 @@ const MonthCard = ({ monthName, visits, onCardClick, onGenerateWorkOrder }: { mo
         </Card>
     );
 };
+    
+
     
 
     
