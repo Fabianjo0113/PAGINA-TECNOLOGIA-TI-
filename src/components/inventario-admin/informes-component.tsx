@@ -1,10 +1,11 @@
+
 "use client";
 
 import { useInventory } from "@/contexts/inventory-context";
 import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Boxes, Package, ArrowUpCircle, ArrowDownCircle, Loader2, AlertTriangle, DollarSign } from "lucide-react";
+import { Boxes, Package, ArrowUpCircle, ArrowDownCircle, Loader2, AlertTriangle, DollarSign, Wrench } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { PieChart, Pie, Cell } from 'recharts';
 import { formatCurrency } from "@/lib/utils";
@@ -12,10 +13,11 @@ import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/page-header";
+import Link from "next/link";
 
 const LOW_STOCK_THRESHOLD = 5;
 
-const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#AF19FF"];
+const COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
 
 const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent }: any) => {
     const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
@@ -24,7 +26,7 @@ const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, per
     if (percent < 0.05) return null;
     return (
         <text x={x} y={y} fill="white" textAnchor={x > cx ? 'start' : 'end'} dominantBaseline="central" className="text-xs font-bold">
-            {`${(percent * 100).toFixed(0)}%`}
+            {`(${(percent * 100).toFixed(0)}%)`}
         </text>
     );
 };
@@ -72,6 +74,10 @@ export default function InventoryReportsComponent() {
         }));
   }, [movements, products]);
 
+  const replacementList = useMemo(() => {
+      return products.filter(p => p.estado === 'En Falla' || p.estado === 'Baja');
+  }, [products]);
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full">
@@ -94,6 +100,30 @@ export default function InventoryReportsComponent() {
             <StatCard title="Total Entradas" value={stats.totalMovementsIn} icon={ArrowUpCircle} />
             <StatCard title="Total Salidas" value={stats.totalMovementsOut} icon={ArrowDownCircle} />
         </div>
+        
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-red-600"><Wrench /> Equipos para Reposición</CardTitle>
+                <CardDescription>Equipos marcados "En Falla" o "Baja" que necesitan ser reemplazados.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                 <Table>
+                    <TableHeader><TableRow><TableHead>Equipo</TableHead><TableHead>Usuario Asignado</TableHead><TableHead>Ubicación</TableHead><TableHead className="text-right">Estado</TableHead></TableRow></TableHeader>
+                    <TableBody>
+                        {replacementList.length > 0 ? replacementList.map(p => (
+                            <TableRow key={p.id}>
+                                <TableCell className="font-medium">
+                                    <Link href={`/inventario/${p.id}`} className="hover:underline">{p.nombreEquipo}</Link>
+                                </TableCell>
+                                <TableCell>{p.usuarioAsignado}</TableCell>
+                                <TableCell>{p.ubicacion}</TableCell>
+                                <TableCell className="text-right"><Badge variant="destructive">{p.estado}</Badge></TableCell>
+                            </TableRow>
+                        )) : <TableRow><TableCell colSpan={4} className="text-center h-24">No hay equipos que requieran reposición.</TableCell></TableRow>}
+                    </TableBody>
+                </Table>
+            </CardContent>
+        </Card>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <Card className="lg:col-span-1">
