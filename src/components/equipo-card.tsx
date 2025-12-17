@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -23,11 +24,13 @@ const getIconForDeviceType = (type?: string) => {
     return Package;
 };
 
-const statusColors: Record<string, string> = {
-  'Activo': 'bg-green-100 text-green-800 border-green-200',
-  'En bodega': 'bg-blue-100 text-blue-800 border-blue-200',
-  'En reparación': 'bg-yellow-100 text-yellow-800 border-yellow-200',
-  'Baja': 'bg-red-100 text-red-800 border-red-200',
+const getStatusClass = (status?: string): string => {
+    if (!status) return "status-n_a";
+    const s = status.toLowerCase();
+    if (s.includes("activo")) return "status-activo";
+    if (s.includes("falla") || s.includes("baja")) return "status-falla";
+    if (s.includes("mantenimiento") || s.includes("en reparación")) return "status-mantenimiento";
+    return "status-n_a";
 };
 
 export function EquipoCard({ equipo, onSelect }: EquipoCardProps) {
@@ -43,9 +46,9 @@ export function EquipoCard({ equipo, onSelect }: EquipoCardProps) {
                     <div className="p-3 bg-muted rounded-md">
                         <DeviceIcon className="h-6 w-6 text-primary" />
                     </div>
-                    <Badge variant="outline" className={cn("text-xs", statusColors[equipo.estado || ''] || 'bg-gray-100')}>
+                    <div className={cn("status-badge", getStatusClass(equipo.estado))}>
                         {equipo.estado}
-                    </Badge>
+                    </div>
                 </div>
                 <CardTitle className="text-base pt-2 line-clamp-2 group-hover:text-primary">{equipo.nombreEquipo}</CardTitle>
                 <CardDescription className="text-xs">{equipo.tipo}</CardDescription>
