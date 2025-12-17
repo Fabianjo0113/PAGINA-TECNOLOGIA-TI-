@@ -579,6 +579,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                       <Button onClick={openNewModal} size="sm"><PlusCircle className="mr-2 h-4 w-4" /> Nuevo Equipo</Button>
                       <Button variant="outline" onClick={handleImportClick} size="sm"><FileUp className="mr-2 h-4 w-4" /> Importar</Button>
                       <Button variant="outline" onClick={handleExport} size="sm"><FileDown className="mr-2 h-4 w-4" /> Exportar</Button>
+                      <Button onClick={handleExportPdf} variant="destructive" size="sm"><FileText className="mr-2 h-4 w-4"/>Reporte PDF</Button>
                       <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
                   </div>
               </PageHeader>
@@ -704,15 +705,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         )}
       </aside>
 
-      {/* Floating Action Button for PDF Export */}
-      <div className="fixed bottom-6 right-8 z-50">
-        <Button onClick={handleExportPdf} className="bg-red-600 hover:bg-red-700 text-white rounded-2xl shadow-lg h-12 px-6">
-            <FileText className="mr-2 h-5 w-5" />
-            Descargar Reporte
-        </Button>
-      </div>
-
-
       {/* Dialogs */}
       <Dialog open={isFormModalOpen} onOpenChange={setIsFormModalOpen}>
         <DialogContent className="max-w-4xl">
@@ -783,5 +775,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </div>
   );
 }
-
-    
