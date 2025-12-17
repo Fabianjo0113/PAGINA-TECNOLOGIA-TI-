@@ -1,4 +1,3 @@
-
 import {
     Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Shield, Map, ArrowLeftRight, Recycle, Check, Network, PackagePlus, PackageMinus, Handshake, DollarSign
 } from 'lucide-react';
@@ -144,6 +143,7 @@ export const navConfig = [
                     { href: '/dashboard/operaciones', label: 'Reporte de Operaciones', icon: Wrench, permissions: 'view:dashboard' },
                     { href: '/dashboard/financiero', label: 'Reporte Financiero', icon: DollarSign, permissions: 'view:dashboard' },
                     { href: '/dashboard/inventario', label: 'Reporte de Inventario', icon: Archive, permissions: 'view:dashboard' },
+                    { href: '/dashboard/operaciones/reporte-semanal', label: 'Reporte Semanal Eficiencia', icon: BarChart, permissions: 'view:dashboard' },
                 ]
             },
             {
