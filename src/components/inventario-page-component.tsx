@@ -64,6 +64,8 @@ import 'jspdf-autotable';
 import type { UserOptions } from 'jspdf-autotable';
 import html2canvas from 'html2canvas';
 import { MantenimientoPreview } from './acta/mantenimiento-preview';
+import { Label } from './ui/label';
+import { Switch } from './ui/switch';
 
 interface jsPDFWithAutoTable extends jsPDF {
   autoTable: (options: UserOptions) => jsPDF;
@@ -103,7 +105,7 @@ const MaintenanceSchedule = ({ equipos, onItemClick, onSedeClick }: { equipos: (
         return { totalEquiposPorSede: totalPorSede, equiposPendientesPorSede: porSede };
     }, [equipos]);
 
-    const sedesOrdenadas = Object.keys(totalEquiposPorSede).sort((a, b) => (equiposPendientesPorSede[b]?.length || 0) - (equiposPendientesPorSede[a]?.length || 0));
+    const sedesOrdenadas = Object.keys(totalPorSede).sort((a, b) => (equiposPendientesPorSede[b]?.length || 0) - (equiposPendientesPorSede[a]?.length || 0));
 
     if (sedesOrdenadas.length === 0) {
         return (
@@ -196,6 +198,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const [overdueMaintenance, setOverdueMaintenance] = useState<(InventarioEquipoData & { id: string })[]>([]);
   
   const [sedeGestion, setSedeGestion] = useState<string | null>(null);
+  const [panicMode, setPanicMode] = useState(false);
+
 
   const equiposSedeSeleccionada = useMemo(() => {
     if (!sedeGestion) return [];
@@ -218,6 +222,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         const result = await checkOverdueMaintenance();
         if(result.success) {
             setOverdueMaintenance(result.overdueItems);
+            if (result.overdueItems.length > 0) {
+                setPanicMode(true); // Activate panic mode if there are overdue items
+            }
         }
     }
     fetchOverdue();
@@ -662,7 +669,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
 
   return (
-    <div className="flex h-[calc(100vh-140px)]">
+    <div className={cn("flex h-[calc(100vh-140px)]", panicMode && 'panic-mode')}>
       {/* Main Content Area */}
       <main className={cn(
         "flex-1 transition-all duration-300", 
@@ -698,6 +705,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                           <TabsTrigger value="schedule"><Calendar className="h-4 w-4" /></TabsTrigger>
                         </TabsList>
                         <div className="flex items-center gap-4">
+                            <div className="flex items-center space-x-2">
+                                <Switch id="panic-mode-switch" checked={panicMode} onCheckedChange={setPanicMode} />
+                                <Label htmlFor="panic-mode-switch" className={cn("text-sm", panicMode && "alert-text")}>Modo Pánico</Label>
+                            </div>
                             <div className="relative flex-1 md:grow-0">
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/>
                                 <Input
@@ -713,9 +724,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     </div>
                      {overdueMaintenance.length > 0 && viewMode !== 'schedule' && (
                         <div className="px-4 mt-2">
-                           <Card className="border-destructive cursor-pointer hover:bg-destructive/10" onClick={() => setViewMode('schedule')}>
+                           <Card className={cn("cursor-pointer hover:bg-destructive/10", panicMode && 'critical-alert')} onClick={() => setViewMode('schedule')}>
                                 <CardHeader className="p-3">
-                                    <CardTitle className="text-sm text-destructive flex items-center gap-2">
+                                    <CardTitle className={cn("text-sm text-destructive flex items-center gap-2", panicMode && 'alert-text')}>
                                         <AlertTriangle /> {overdueMaintenance.length} Alertas de Mantenimiento Vencido
                                     </CardTitle>
                                 </CardHeader>
