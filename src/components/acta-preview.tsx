@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { ActaData } from '@/lib/schema';
@@ -19,7 +20,7 @@ export function ActaPreview({ acta }: ActaPreviewProps) {
   };
     
   return (
-    <div className="bg-gray-100 p-1 sm:p-2 md:p-4 space-y-4">
+    <div className="bg-gray-100 p-1 sm:p-2 md:p-4 space-y-4 print-container">
         <MantenimientoPreview acta={actaWithDates} />
     </div>
   );

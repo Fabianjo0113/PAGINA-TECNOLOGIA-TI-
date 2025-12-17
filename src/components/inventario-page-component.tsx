@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, X, ChevronDown, List, LayoutGrid, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, FileText } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, X, ChevronDown, List, LayoutGrid, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, FileText, Printer } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -57,11 +57,12 @@ import { DataTableViewOptions } from '@/components/ui/data-table-view-options';
 import { ScrollArea, ScrollBar } from './ui/scroll-area';
 import { InventarioForm } from './inventario-form';
 import { EquipoCard } from './equipo-card';
-import { differenceInDays, format } from 'date-fns';
+import { differenceInDays, format, isToday } from 'date-fns';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import type { UserOptions } from 'jspdf-autotable';
 import html2canvas from 'html2canvas';
+import { MantenimientoPreview } from './acta/mantenimiento-preview';
 
 interface jsPDFWithAutoTable extends jsPDF {
   autoTable: (options: UserOptions) => jsPDF;
@@ -581,26 +582,80 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   }
 
   const handleCreateActa = (item: InventarioEquipoData) => {
-    const actaData = {
-      nombreUsuario: item.usuarioAsignado,
-      cedula: item.cedula,
-      cargo: item.cargo,
-      sede: item.ubicacion,
-      equipos: [{
-        tipo: item.tipo || '',
-        marca: item.marca || '',
-        modelo: item.modelo || '',
-        serial: item.serial || '',
-        placa: item.placa || '',
-      }, ...(item.dispositivosAdicionales || [])],
-    };
     router.push(`/crear-acta?inventarioId=${item.id}`);
   };
+
+  const handlePrintJornada = async (sede: string) => {
+    toast({ title: "Generando Reporte de Jornada...", description: "Buscando actas finalizadas de hoy." });
+    
+    const todasLasActas = await findActas(sede);
+    const actasDeHoy = todasLasActas.filter(acta => 
+      acta.status === 'Finalizado' && 
+      acta.fechaMantenimiento && 
+      isToday(new Date(acta.fechaMantenimiento))
+    );
+
+    if (actasDeHoy.length === 0) {
+      toast({ title: "Sin Actividades", description: `No se encontraron actas finalizadas para ${sede} en el día de hoy.`, variant: 'default' });
+      return;
+    }
+    
+    toast({ title: `Encontradas ${actasDeHoy.length} actas`, description: "Generando PDF multi-página, por favor espera." });
+
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    
+    for (let i = 0; i < actasDeHoy.length; i++) {
+        const acta = actasDeHoy[i];
+        
+        // Crear un div temporal para renderizar el componente
+        const container = document.createElement('div');
+        container.style.position = 'fixed';
+        container.style.left = '-9999px';
+        document.body.appendChild(container);
+
+        // Renderizar MantenimientoPreview en el div temporal
+        const { createRoot } = await import('react-dom/client');
+        const root = createRoot(container);
+        root.render(<MantenimientoPreview acta={acta} />);
+        
+        // Esperar un momento para que el componente se renderice completamente
+        await new Promise(resolve => setTimeout(resolve, 500));
+
+        const page1 = container.querySelector('#acta-page-1') as HTMLElement;
+        const page2 = container.querySelector('#acta-page-2') as HTMLElement;
+
+        if (page1 && page2) {
+            const canvas1 = await html2canvas(page1, { scale: 2, useCORS: true });
+            const imgData1 = canvas1.toDataURL('image/jpeg', 0.95);
+            
+            const canvas2 = await html2canvas(page2, { scale: 2, useCORS: true });
+            const imgData2 = canvas2.toDataURL('image/jpeg', 0.95);
+
+            if (i > 0) {
+                pdf.addPage();
+            }
+            pdf.addImage(imgData1, 'JPEG', 0, 0, pdf.internal.pageSize.getWidth(), pdf.internal.pageSize.getHeight());
+            pdf.addPage();
+            pdf.addImage(imgData2, 'JPEG', 0, 0, pdf.internal.pageSize.getWidth(), pdf.internal.pageSize.getHeight());
+        }
+
+        // Limpiar
+        root.unmount();
+        document.body.removeChild(container);
+    }
+    
+    pdf.save(`Jornada_Mantenimiento_${sede.replace(/\s+/g, '_')}_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+    toast({ title: "Reporte Generado", description: "El PDF con todas las actas de la jornada ha sido descargado." });
+  };
+
 
   return (
     <div className="flex h-[calc(100vh-140px)]">
       {/* Main Content Area */}
-      <main className={cn("flex-1 transition-all duration-300", selectedItem || sedeGestion ? 'lg:mr-[30rem]' : '')}>
+      <main className={cn(
+        "flex-1 transition-all duration-300", 
+        (selectedItem || sedeGestion) && 'lg:mr-[30rem]'
+      )}>
           <div className="h-full flex flex-col space-y-4">
               <PageHeader
                   title={pageTitle || "Inventario General de Equipos"}
@@ -757,6 +812,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     </Button>
                     <h2 className="text-lg font-bold">Gestión de Sede: {sedeGestion}</h2>
                     <p className="text-sm text-muted-foreground">{equiposSedeSeleccionada.length} equipos requieren atención.</p>
+                     <Button size="sm" className="mt-2" onClick={() => handlePrintJornada(sedeGestion)}>
+                        <Printer className="mr-2 h-4 w-4" /> Imprimir Jornada de Hoy
+                    </Button>
                 </div>
                 <ScrollArea className="flex-grow p-4">
                     <div className="space-y-3">
