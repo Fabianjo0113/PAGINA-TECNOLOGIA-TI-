@@ -1,10 +1,17 @@
-
 "use client"
 
+import { DropdownMenuTrigger } from "@radix-ui/react-dropdown-menu"
 import { type Table } from "@tanstack/react-table"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Label } from "@/components/ui/label"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { SlidersHorizontal } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu"
 
 interface DataTableViewOptionsProps<TData> {
   table: Table<TData>
@@ -16,33 +23,40 @@ export function DataTableViewOptions<TData>({
   columnNames = {},
 }: DataTableViewOptionsProps<TData>) {
   return (
-    <div className="p-4 bg-gray-50 border rounded-xl">
-        <h4 className="text-sm font-bold mb-2">Seleccionar campos para mostrar:</h4>
-        <div className="flex flex-wrap gap-2">
-            {table
-            .getAllColumns()
-            .filter(
-                (column) =>
-                typeof column.accessorFn !== "undefined" && column.getCanHide()
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="outline"
+          size="sm"
+          className="ml-auto hidden h-9 lg:flex"
+        >
+          <SlidersHorizontal className="mr-2 h-4 w-4" />
+          Vistas
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-[180px]">
+        <DropdownMenuLabel>Alternar columnas</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        {table
+          .getAllColumns()
+          .filter(
+            (column) =>
+              typeof column.accessorFn !== "undefined" && column.getCanHide()
+          )
+          .map((column) => {
+            const displayName = columnNames[column.id] || column.id;
+            return (
+              <DropdownMenuCheckboxItem
+                key={column.id}
+                className="capitalize"
+                checked={column.getIsVisible()}
+                onCheckedChange={(value) => column.toggleVisibility(!!value)}
+              >
+                {displayName}
+              </DropdownMenuCheckboxItem>
             )
-            .map((column) => {
-                const displayName = columnNames[column.id] || column.id;
-                return (
-                <Label
-                    key={column.id}
-                    className="flex items-center gap-2 bg-white px-3 py-1 rounded-full border text-xs cursor-pointer hover:bg-blue-50 transition"
-                >
-                    <Checkbox
-                        className="h-4 w-4"
-                        checked={column.getIsVisible()}
-                        onCheckedChange={(value) => column.toggleVisibility(!!value)}
-                        aria-label={`Toggle column ${displayName}`}
-                    />
-                    {displayName}
-                </Label>
-                )
-            })}
-        </div>
-    </div>
+          })}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
