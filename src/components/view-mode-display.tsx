@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse } from 'lucide-react';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { findActas, analyzeEquipment, redactarSolicitudSoporte } from '@/lib/actions';
 import Link from 'next/link';
@@ -237,6 +237,16 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                 )}
             </div>
              <Accordion type="single" collapsible className="w-full">
+                 <AccordionItem value="item-1">
+                    <AccordionTrigger>Asignación y Ubicación</AccordionTrigger>
+                    <AccordionContent className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm pt-4">
+                        <InfoRow label="Usuario Asignado" value={item.usuarioAsignado} icon={User} fullWidth />
+                        <InfoRow label="Cédula" value={item.cedula} />
+                        <InfoRow label="Área/Dependencia" value={item.area} icon={Building}/>
+                        <InfoRow label="Sede/Municipio" value={item.ubicacion} icon={MapPin}/>
+                        <InfoRow label="Regional" value={item.regional} icon={MapPin}/>
+                    </AccordionContent>
+                </AccordionItem>
                  <AccordionItem value="item-2">
                     <AccordionTrigger>Dispositivos Adicionales</AccordionTrigger>
                     <AccordionContent className="pt-4 space-y-3">
@@ -296,6 +306,30 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
             </Accordion>
             
             <div className="flex flex-col space-y-2 mt-4">
+                <Dialog>
+                    <DialogTrigger asChild>
+                        <Button variant="outline"><QrCode className="mr-2 h-4 w-4"/> Generar Etiqueta</Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader><DialogTitle>Etiqueta del Equipo</DialogTitle></DialogHeader>
+                        <div className="p-4 border border-dashed flex flex-col items-center gap-4 printable-label" id={`label-${item.id}`}>
+                            <h3 className="font-bold text-center">{item.nombreEquipo}</h3>
+                            <div className="flex items-center gap-4">
+                               <QRCode value={qrValue} size={100} level="M" />
+                               <div className="text-center">
+                                   <p className="text-xs font-semibold">USUARIO:</p>
+                                   <p className="text-xs break-all">{item.usuarioAsignado}</p>
+                                   <p className="text-xs font-semibold mt-1">UBICACIÓN:</p>
+                                   <p className="text-xs">{item.ubicacion}</p>
+                               </div>
+                            </div>
+                             {item.serial && <Barcode value={item.serial} height={40} fontSize={12} />}
+                        </div>
+                        <DialogFooter>
+                            <Button variant="outline" onClick={() => window.print()}>Imprimir</Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
                 <Button onClick={() => setIsEditing(true)}>
                     <Pencil className="mr-2 h-4 w-4" />
                     Editar Equipo
