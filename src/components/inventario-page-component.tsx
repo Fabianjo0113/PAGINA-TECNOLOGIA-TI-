@@ -133,13 +133,13 @@ const MaintenanceSchedule = ({ equipos, onItemClick, onSedeClick }: { equipos: (
                         <div className="text-[11px] text-slate-500 mb-4">
                           <p>{pendientes} equipo(s) pendiente(s) de {total} totales</p>
                         </div>
-                        <Button
-                            className="btn-ghost w-full justify-center text-[10px] h-8"
+                        <button
+                            className="btn-mutual btn-ghost w-full justify-center text-[10px] h-8"
                             onClick={() => onSedeClick(sede)}
                         >
                             <Eye className="mr-2 h-3 w-3" />
                             Gestionar Sede
-                        </Button>
+                        </button>
                     </div>
                 );
             })}
@@ -190,6 +190,13 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const [isSavingActa, setIsSavingActa] = useState(false);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [overdueMaintenance, setOverdueMaintenance] = useState<(InventarioEquipoData & { id: string })[]>([]);
+  
+  const [sedeGestion, setSedeGestion] = useState<string | null>(null);
+
+  const equiposSedeSeleccionada = useMemo(() => {
+    if (!sedeGestion) return [];
+    return inventario.filter(eq => eq.ubicacion === sedeGestion && ["en falla", "de baja", "en reparacion", "en revisión"].includes(eq.estado?.toLowerCase() || ''));
+  }, [inventario, sedeGestion]);
 
 
   useEffect(() => {
@@ -572,10 +579,27 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     toast({ title: "Código Escaneado", description: `Buscando activo con serial/placa: ${code}`});
   }
 
+  const handleCreateActa = (item: InventarioEquipoData) => {
+    const actaData = {
+      nombreUsuario: item.usuarioAsignado,
+      cedula: item.cedula,
+      cargo: item.cargo,
+      sede: item.ubicacion,
+      equipos: [{
+        tipo: item.tipo || '',
+        marca: item.marca || '',
+        modelo: item.modelo || '',
+        serial: item.serial || '',
+        placa: item.placa || '',
+      }, ...(item.dispositivosAdicionales || [])],
+    };
+    router.push(`/crear-acta?inventarioId=${item.id}`);
+  };
+
   return (
     <div className="flex h-[calc(100vh-140px)]">
       {/* Main Content Area */}
-      <main className={cn("flex-1 transition-all duration-300", selectedItem ? 'lg:mr-[30rem]' : '')}>
+      <main className={cn("flex-1 transition-all duration-300", selectedItem || sedeGestion ? 'lg:mr-[30rem]' : '')}>
           <div className="h-full flex flex-col space-y-4">
               <PageHeader
                   title={pageTitle || "Inventario General de Equipos"}
@@ -683,7 +707,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         </ScrollArea>
                     </TabsContent>
                     <TabsContent value="schedule" className="mt-4 p-4">
-                        <MaintenanceSchedule equipos={inventario} onItemClick={handleOpenModal} onSedeClick={(sede) => {setGlobalFilter(sede); setViewMode('grid')}}/>
+                        <MaintenanceSchedule equipos={inventario} onItemClick={handleOpenModal} onSedeClick={(sede) => setSedeGestion(sede)}/>
                     </TabsContent>
                 </Tabs>
                 <CardFooter className="flex items-center justify-between border-t p-2">
@@ -718,6 +742,43 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             </div>
         )}
       </aside>
+      
+      {/* Sede Management Sidebar */}
+      <aside className={cn(
+        "fixed top-0 right-0 h-full w-[30rem] bg-white border-l shadow-2xl transition-transform duration-300 ease-in-out z-30 transform translate-x-full",
+        sedeGestion && 'translate-x-0'
+      )}>
+        {sedeGestion && (
+            <div className="h-full flex flex-col">
+                <div className="p-4 border-b">
+                    <Button variant="ghost" size="icon" onClick={() => setSedeGestion(null)} className="absolute top-2 right-2 h-8 w-8 rounded-full">
+                        <X className="h-4 w-4" />
+                    </Button>
+                    <h2 className="text-lg font-bold">Gestión de Sede: {sedeGestion}</h2>
+                    <p className="text-sm text-muted-foreground">{equiposSedeSeleccionada.length} equipos requieren atención.</p>
+                </div>
+                <ScrollArea className="flex-grow p-4">
+                    <div className="space-y-3">
+                        {equiposSedeSeleccionada.length > 0 ? (
+                            equiposSedeSeleccionada.map(equipo => (
+                                <Card key={equipo.id} className="p-3">
+                                    <p className="font-semibold text-sm">{equipo.nombreEquipo}</p>
+                                    <p className="text-xs text-muted-foreground">S/N: {equipo.serial} | Usuario: {equipo.usuarioAsignado}</p>
+                                    <div className="flex gap-2 mt-2">
+                                        <Button size="xs" variant="outline" onClick={() => handleOpenModal(equipo)}>Ver Detalles</Button>
+                                        <Button size="xs" onClick={() => handleCreateActa(equipo)}>Crear Acta</Button>
+                                    </div>
+                                </Card>
+                            ))
+                        ) : (
+                            <p className="text-sm text-muted-foreground text-center py-8">No hay equipos pendientes en esta sede.</p>
+                        )}
+                    </div>
+                </ScrollArea>
+            </div>
+        )}
+      </aside>
+
 
       {/* Dialogs */}
       <Dialog open={isFormModalOpen} onOpenChange={setIsFormModalOpen}>
