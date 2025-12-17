@@ -146,23 +146,21 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
     
     useEffect(() => {
-        const findActiveParents = (items: any[], currentPath: string, parents: string[] = []): string[] => {
+        const findActiveParents = (items: any[], currentPath: string): string[] => {
             for (const item of items) {
                 if (checkActive(item, currentPath)) {
                     if (item.subItems) {
-                        return findActiveParents(item.subItems, currentPath, [...parents, item.label]);
+                        return [item.label, ...findActiveParents(item.subItems, currentPath)];
                     }
-                    return parents;
+                    return [item.label];
                 }
             }
-            return parents;
+            return [];
         };
         
-        const activeParents = findActiveParents(itemsToRender, pathname);
+        const activeHierarchy = findActiveParents(itemsToRender, pathname);
         const newOpenSubMenus = new Set<string>();
-        if (activeParents.length > 0) {
-            newOpenSubMenus.add(activeParents[0]);
-        }
+        activeHierarchy.forEach(parentLabel => newOpenSubMenus.add(parentLabel));
         setOpenSubMenus(newOpenSubMenus);
     }, [pathname, itemsToRender]);
 
@@ -175,7 +173,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         return userProfile.role.replace(/_/g, ' ');
     }, [userProfile?.role]);
 
-    const handleLinkClick = (e: React.MouseEvent, href: string) => {
+    const handleLinkClick = (href: string) => {
         if (pathname !== href) {
             setIsNavigating(true);
         }
@@ -212,11 +210,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         const hasSubItems = item.subItems && item.subItems.length > 0;
         const isActive = useMemo(() => checkActive(item, pathname), [item, pathname]);
         const isOpen = openSubMenus.has(item.label);
-    
+
         const findFirstLink = (currentItem: any): string | null => {
-            if (currentItem.href) {
-                return currentItem.href;
-            }
+            if (currentItem.href) return currentItem.href;
             if (currentItem.subItems) {
                 for (const sub of currentItem.subItems) {
                     const link = findFirstLink(sub);
@@ -240,23 +236,20 @@ export function AppShell({ children }: { children: ReactNode }) {
         };
         
         const handleCategoryClick = (e: React.MouseEvent) => {
+            e.stopPropagation();
             const firstLink = findFirstLink(item);
             if (firstLink) {
-                if (pathname !== firstLink) {
-                    setIsNavigating(true);
-                    router.push(firstLink);
-                } else {
-                    toggleSubMenu(e);
-                }
+                handleLinkClick(firstLink);
+                router.push(firstLink);
             } else {
                 toggleSubMenu(e);
             }
         };
-        
+
         if (hasSubItems) {
             return (
                 <div className="menu-group">
-                     <div className={cn("category-btn", isActive && "active")}>
+                    <div className={cn("category-btn", isActive && "active")}>
                         <div className="flex items-center gap-4 flex-grow cursor-pointer" onClick={handleCategoryClick}>
                            {item.icon && <item.icon className="h-5 w-5 shrink-0" />}
                            <span>{item.label}</span>
@@ -269,7 +262,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         <ul>
                             {item.subItems.map((subItem: any, subIndex: number) => (
                                 <li key={subIndex}>
-                                    <Link href={subItem.href || '#'} passHref target={subItem.newTab ? '_blank' : '_self'} onClick={(e) => handleLinkClick(e, subItem.href)}>
+                                     <Link href={subItem.href || '#'} passHref target={subItem.newTab ? '_blank' : '_self'} onClick={() => handleLinkClick(subItem.href)}>
                                         <div className={cn("submenu-item", checkActive(subItem, pathname) && "active")}>
                                             {subItem.icon && <subItem.icon className="h-4 w-4 shrink-0" />}
                                             <span>{subItem.label}</span>
@@ -284,7 +277,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         }
 
         return (
-            <Link href={item.href || '#'} passHref target={item.newTab ? '_blank' : '_self'} onClick={(e) => handleLinkClick(e, item.href)}>
+            <Link href={item.href || '#'} passHref target={item.newTab ? '_blank' : '_self'} onClick={() => handleLinkClick(item.href)}>
                 <div className={cn("menu-item", isActive && "active")}>
                    {item.icon && <item.icon className="h-5 w-5 shrink-0" />}
                    <span>{item.label}</span>
