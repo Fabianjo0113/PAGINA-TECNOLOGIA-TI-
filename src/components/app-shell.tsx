@@ -195,7 +195,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <div className={cn("submenu", isOpen && 'open')} style={{maxHeight: isOpen ? '500px' : '0'}}>
                         <ul>
                             {item.subItems.map((subItem: any, subIndex: number) => (
-                                <NavLink key={subIndex} item={subItem} />
+                                <li key={subIndex}>
+                                    <Link href={subItem.href || '#'} passHref target={subItem.newTab ? '_blank' : '_self'} onClick={handleLinkClick}>
+                                        <div className={cn("submenu-item", checkActive(subItem, pathname) && "active")}>
+                                            {subItem.icon && <subItem.icon className="h-4 w-4 shrink-0" />}
+                                            {subItem.label}
+                                        </div>
+                                    </Link>
+                                </li>
                             ))}
                         </ul>
                     </div>
@@ -232,9 +239,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </div>
             </div>
             <div className="px-2 py-4">
-                <div className="relative">
+                <div className="relative search-box">
                     <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input 
+                        id="global-search"
                         placeholder="Buscar en el menú..." 
                         className="bg-card/80 h-8 pl-8 text-foreground rounded-full text-xs"
                         value={searchTerm}
@@ -242,8 +250,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                     />
                 </div>
             </div>
-            <ScrollArea className="flex-1 mt-2">
-                <nav className="w-full">
+            <nav className="accordion-menu flex-1">
+                <ScrollArea className="h-full">
                     {itemsToRender.length > 0 ? (
                        itemsToRender.map((item, index) => (
                         <NavLink 
@@ -256,8 +264,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                             No se encontraron resultados.
                         </div>
                     )}
-                </nav>
-            </ScrollArea>
+                </ScrollArea>
+            </nav>
              <div className="sidebar-footer mt-auto p-4 flex flex-col items-center justify-center text-center">
                  <img
                     src="https://i.ibb.co/vCGfnpGW/Recurso-7.png"
@@ -292,13 +300,13 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
     
     return (
-        <div className="relative min-h-screen">
+        <div className="relative min-h-screen app-container">
             <TooltipProvider>
                 <aside className="sidebar-mutualser hidden lg:flex">
                     {sidebarContent}
                 </aside>
-                <div className="lg:ml-[260px]">
-                    <header className="header-mutualser flex items-center justify-between p-2 h-[60px] sticky top-0 z-30">
+                 <main className="main-content flex flex-col">
+                    <header className="top-header header-mutualser flex items-center justify-between p-2 h-[60px] sticky top-0 z-30">
                         <div className="flex items-center gap-1 sm:gap-3">
                             <Sheet open={openMobile} onOpenChange={setOpenMobile}>
                                 <SheetTrigger asChild>
@@ -349,10 +357,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                             </DropdownMenu>
                         </div>
                     </header>
-                    <main id="main-workspace" className={cn("p-4 sm:p-6", theme === 'dark' && 'dark-mode-active')}>
+                    <section id="workspace" className={cn("flex-1 p-4 sm:p-6", theme === 'dark' && 'dark-mode-active')}>
                         {children}
-                    </main>
-                </div>
+                    </section>
+                </main>
                 <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
                     <DialogContent className="max-w-4xl">
                         {userProfile && <ProfileDialog user={userProfile} onClose={() => setIsProfileOpen(false)} />}

@@ -116,6 +116,7 @@
     .print-break-before { page-break-before: always; }
 }
 
+/* Lógica de Modo Oscuro Híbrido */
 .dark-mode-active {
     background-color: var(--bg-workspace) !important;
     color: var(--text-color);
@@ -168,12 +169,11 @@
     font-weight: 700;
     font-size: 14px;
     transition: 0.2s;
-    color: white;
 }
 
-.btn-primary { background: var(--primary-blue); }
-.btn-report  { background: var(--accent-green); }
-.btn-alert   { background: var(--alert-orange); }
+.btn-primary { background: var(--primary-blue); color: white; }
+.btn-report  { background: var(--accent-green); color: white; }
+.btn-alert   { background: var(--alert-orange); color: white; }
 .btn-ghost   { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
 
 .btn-gestionar-sede {
@@ -198,18 +198,30 @@
     color: white;
 }
 
-/* Sidebar y Header (fijos) */
-.sidebar-mutualser {
-    position: fixed;
-    width: 260px;
-    height: 100vh;
-    background-color: #003366; /* Azul profundo del logo */
-    padding: 0;
+.app-container {
+    display: flex;
+    min-height: 100vh;
 }
 
-.header-mutualser {
+.sidebar-mutualser {
+    width: 260px;
+    flex-shrink: 0;
+    background-color: var(--primary-blue); /* Azul Mutualser */
+}
+
+.main-content {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.top-header {
     background-color: white !important;
     border-bottom: 1px solid #e2e8f0;
+}
+
+#workspace {
+    flex-grow: 1;
 }
 
 /* Acordeón */
