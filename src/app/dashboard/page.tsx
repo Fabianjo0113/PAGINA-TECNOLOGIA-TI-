@@ -26,7 +26,7 @@ import {
 } from 'recharts';
 import { cn } from "@/lib/utils";
 import Link from 'next/link';
-import { getPrestamosEquipos, getPendingViaticos, getPendingOrdersCount, getMantenimientosProgramados, getActas, checkOverdueMaintenance } from '@/lib/actions';
+import { getPrestamosEquipos, getPendingViaticos, getPendingOrdersCount, getMaintenanceVisits, getActas, checkOverdueMaintenance } from '@/lib/actions';
 import { Skeleton } from "@/components/ui/skeleton";
 import type { PrestamoEquipoData, ActaData, MantenimientoProgramadoData, InventarioEquipoData } from "@/lib/schema";
 import { subDays, format, startOfToday, endOfDay } from "date-fns";
@@ -167,7 +167,7 @@ export default function DashboardPage() {
     const [actasData, prestamosData, mantenimientosData, viaticosCount, ordersCount, overdueResult] = await Promise.all([
       getActas(),
       getPrestamosEquipos(),
-      getMantenimientosProgramados(),
+      getMaintenanceVisits(),
       getPendingViaticos(),
       getPendingOrdersCount(),
       checkOverdueMaintenance(),
@@ -379,5 +379,3 @@ export default function DashboardPage() {
     </div>
   );
 }
-
-    
