@@ -53,7 +53,7 @@ import {
   type Column,
 } from '@tanstack/react-table';
 import { DataTableColumnHeader } from './data-table-column-header';
-import { DataTableViewOptions } from './ui/data-table-view-options';
+import { DataTableViewOptions } from '@/components/ui/data-table-view-options';
 import { ScrollArea, ScrollBar } from './ui/scroll-area';
 import { InventarioForm } from './inventario-form';
 import { EquipoCard } from './equipo-card';
