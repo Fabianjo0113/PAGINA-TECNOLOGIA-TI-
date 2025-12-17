@@ -53,7 +53,7 @@ import {
   type Column,
 } from '@tanstack/react-table';
 import { DataTableColumnHeader } from './data-table-column-header';
-import { DataTableViewOptions } from './data-table-view-options';
+import { DataTableViewOptions } from './ui/data-table-view-options';
 import { ScrollArea, ScrollBar } from './ui/scroll-area';
 import { InventarioForm } from './inventario-form';
 import { EquipoCard } from './equipo-card';
@@ -141,7 +141,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     modelo: false,
     area: true,
     ubicacion: false,
-    // Keep other columns visible by default
+    fechaCompra: false,
+    fechaGarantia: false,
+    ip: false,
   });
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<(InventarioEquipoData & { id: string }) | null>(null);
@@ -204,6 +206,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     { accessorKey: 'regional', header: ({ column }) => <DataTableColumnHeaderFilter column={column} title="Regional" options={uniqueRegionales} /> },
     { accessorKey: 'area', header: ({ column }) => <DataTableColumnHeaderFilter column={column} title="Área" options={uniqueAreas} /> },
     { accessorKey: 'ubicacion', header: ({ column }) => <DataTableColumnHeaderFilter column={column} title="Ubicación" options={uniqueUbicaciones} /> },
+     { accessorKey: 'fechaCompra', header: ({ column }) => <DataTableColumnHeader column={column} title="Fecha Compra" />, cell: ({row}) => row.original.fechaCompra ? format(new Date(row.original.fechaCompra), 'dd/MM/yyyy') : '-' },
+    { accessorKey: 'fechaGarantia', header: ({ column }) => <DataTableColumnHeader column={column} title="Vence Garantía" />, cell: ({row}) => row.original.fechaGarantia ? format(new Date(row.original.fechaGarantia), 'dd/MM/yyyy') : '-' },
+    { accessorKey: 'ip', header: ({ column }) => <DataTableColumnHeader column={column} title="Dirección IP" /> },
     { id: 'actions', enableHiding: false, cell: ({ row }) => (
         <div className="flex justify-end items-center">
             <DropdownMenu>
@@ -496,7 +501,23 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         <div className="flex items-center gap-2">
                             <Button variant={viewMode === 'grid' ? 'secondary' : 'ghost'} size="icon" onClick={() => setViewMode('grid')}><LayoutGrid className="h-4 w-4"/></Button>
                             <Button variant={viewMode === 'table' ? 'secondary' : 'ghost'} size="icon" onClick={() => setViewMode('table')}><List className="h-4 w-4"/></Button>
-                             <DataTableViewOptions table={table} />
+                             <DataTableViewOptions table={table} columnNames={{
+                                'usuarioAsignado': 'Usuario',
+                                'nombreEquipo': 'Nombre Equipo',
+                                'cedula': 'Cédula',
+                                'tipo': 'Tipo',
+                                'marca': 'Marca',
+                                'modelo': 'Modelo',
+                                'placa': 'Placa',
+                                'serial': 'Serial',
+                                'estado': 'Estado',
+                                'regional': 'Regional',
+                                'area': 'Área',
+                                'ubicacion': 'Ubicación',
+                                'fechaCompra': 'Fecha de Compra',
+                                'fechaGarantia': 'Vence Garantía',
+                                'ip': 'Dirección IP'
+                            }} />
                         </div>
                     </div>
                 </CardHeader>
