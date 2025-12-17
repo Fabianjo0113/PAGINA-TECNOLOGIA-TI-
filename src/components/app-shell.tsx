@@ -174,10 +174,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         const toggleSubMenu = (e: React.MouseEvent) => {
             e.preventDefault();
             setOpenSubMenus(prev => {
-                const newSet = new Set(prev);
-                if (newSet.has(item.label)) {
-                    newSet.delete(item.label);
-                } else {
+                const newSet = new Set<string>();
+                if (!prev.has(item.label)) {
                     newSet.add(item.label);
                 }
                 return newSet;
@@ -187,14 +185,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         if (hasSubItems) {
             return (
                 <div className="menu-group">
-                    <button onClick={toggleSubMenu} className="category-btn">
+                    <button onClick={toggleSubMenu} className={cn("category-btn", isOpen && "active")}>
                         <div className="flex items-center gap-4">
                            {item.icon && <item.icon className="h-5 w-5 shrink-0" />}
                            <span className="whitespace-nowrap truncate">{item.label}</span>
                         </div>
                         <ChevronDown className={cn("ml-auto h-4 w-4 shrink-0 transition-transform", isOpen && "rotate-180")} />
                     </button>
-                    <div className={cn("submenu", isOpen && 'open')}>
+                    <div className={cn("submenu", isOpen && 'open')} style={{maxHeight: isOpen ? '500px' : '0'}}>
                         <ul>
                             {item.subItems.map((subItem: any, subIndex: number) => (
                                 <NavLink key={subIndex} item={subItem} />
@@ -216,7 +214,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
 
     const sidebarContent = (
-      <div className="flex flex-col h-full sidebar text-white">
+      <div className="flex flex-col h-full sidebar-mutualser text-white">
            <div className="p-4 flex items-center gap-4 border-b border-white/10">
                 <div className="relative p-0.5 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-500 cursor-pointer transform transition-transform hover:scale-105 active:scale-110 h-14 w-14">
                     <div className="p-0.5 bg-[#1e293b] rounded-full h-full w-full">
@@ -309,7 +307,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                                         <span className="sr-only">Toggle Menu</span>
                                     </Button>
                                 </SheetTrigger>
-                                <SheetContent side="left" className="p-0 w-[250px] sidebar-mutualser">
+                                <SheetContent side="left" className="p-0 w-[260px] sidebar-mutualser">
                                     {sidebarContent}
                                 </SheetContent>
                             </Sheet>
