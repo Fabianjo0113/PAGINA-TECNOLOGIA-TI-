@@ -83,30 +83,28 @@ interface InventarioPageComponentProps {
     pageDescription?: string;
 }
 
-const MaintenanceSchedule = ({ equipos, onItemClick, onSedeClick }: { equipos: (InventarioEquipoData & { id: string })[], onItemClick: (item: InventarioEquipoData & { id: string }) => void, onSedeClick: (sede: string) => void }) => {
-    const { equiposPendientesPorSede, sedesOrdenadas } = useMemo(() => {
+const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: { equipos: (InventarioEquipoData & { id: string })[], onSedeClick: (sede: string) => void, panicMode: boolean, overdueItems: string[] }) => {
+    const { equiposPendientesPorSede, sedesOrdenadas, totalEquiposPorSede } = useMemo(() => {
         const porSede: Record<string, (InventarioEquipoData & { id: string })[]> = {};
         const totalPorSede: Record<string, number> = {};
-        const estadosCriticos = ["en falla", "de baja", "en reparacion", "en revisión"];
-
+        
         equipos.forEach(eq => {
             const sede = eq.ubicacion || 'Sin Ubicación';
             if (!totalPorSede[sede]) totalPorSede[sede] = 0;
             totalPorSede[sede]++;
-
-            const estadoActual = eq.estado?.toLowerCase() || '';
-            const esPendiente = estadosCriticos.includes(estadoActual);
-
-            if (esPendiente) {
+            
+            const isOverdue = overdueItems.includes(eq.id);
+            if (isOverdue) {
                 if (!porSede[sede]) porSede[sede] = [];
                 porSede[sede].push(eq);
             }
         });
+
         const sedesOrdenadas = Object.keys(totalPorSede).sort((a, b) => (porSede[b]?.length || 0) - (porSede[a]?.length || 0));
 
         return { totalEquiposPorSede: totalPorSede, equiposPendientesPorSede: porSede, sedesOrdenadas };
-    }, [equipos]);
-    
+    }, [equipos, overdueItems]);
+
     if (sedesOrdenadas.length === 0) {
         return (
             <div className="flex flex-col items-center justify-center h-64 text-center border-2 border-dashed rounded-lg">
@@ -121,13 +119,14 @@ const MaintenanceSchedule = ({ equipos, onItemClick, onSedeClick }: { equipos: (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {sedesOrdenadas.map(sede => {
                 const pendientes = equiposPendientesPorSede[sede]?.length || 0;
-                const total = sedesOrdenadas.length || pendientes;
+                const total = totalEquiposPorSede[sede] || pendientes;
                 const completados = total - pendientes;
                 const progress = total > 0 ? (completados / total) * 100 : 100;
                 const hasNoPendenting = pendientes === 0;
+                const isCritical = panicMode && pendientes > 0;
                 
                 return (
-                    <div key={sede} className="mutual-card group">
+                    <div key={sede} className={cn("mutual-card group", isCritical && "critical-alert")}>
                         <div className="flex items-center justify-between mb-2">
                           <h3 className="font-bold text-slate-800 uppercase tracking-wide">{sede}</h3>
                           <span className="text-[10px] font-bold text-blue-600">{Math.round(progress)}%</span>
@@ -214,21 +213,28 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       }
   }, [searchParams]);
 
+  const fetchOverdue = useCallback(async () => {
+    const result = await checkOverdueMaintenance();
+    if(result.success) {
+        setOverdueMaintenance(result.overdueItems);
+        if (result.overdueItems.length > 0) {
+            setPanicMode(true);
+            toast({
+                title: "¡Alerta de Mantenimiento!",
+                description: `${result.overdueItems.length} equipos tienen mantenimiento vencido. El Modo Pánico ha sido activado.`,
+                variant: 'destructive',
+                duration: 10000,
+            });
+        }
+    }
+  }, [toast]);
+  
   useEffect(() => {
     if (inventario) {
         setTableLoading(false);
     }
-    const fetchOverdue = async () => {
-        const result = await checkOverdueMaintenance();
-        if(result.success) {
-            setOverdueMaintenance(result.overdueItems);
-            if (result.overdueItems.length > 0) {
-                setPanicMode(true); // Activate panic mode if there are overdue items
-            }
-        }
-    }
     fetchOverdue();
-  }, [inventario]);
+  }, [inventario, fetchOverdue]);
 
   const uniqueAreas = useMemo(() => ['Todos', ...Array.from(new Set(inventario.map(item => item.area).filter(Boolean))).sort()], [inventario]);
   const uniqueUbicaciones = useMemo(() => ['Todos', ...Array.from(new Set(inventario.map(item => item.ubicacion).filter(Boolean))).sort()], [inventario]);
@@ -706,7 +712,14 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         </TabsList>
                         <div className="flex items-center gap-4">
                             <div className="flex items-center space-x-2">
-                                <Switch id="panic-mode-switch" checked={panicMode} onCheckedChange={setPanicMode} />
+                                <Switch id="panic-mode-switch" checked={panicMode} onCheckedChange={(checked) => {
+                                    setPanicMode(checked);
+                                    if(checked) toast({
+                                        title: "Modo Pánico Activado",
+                                        description: "Resaltando equipos con mantenimiento vencido.",
+                                        variant: "destructive"
+                                    });
+                                }}/>
                                 <Label htmlFor="panic-mode-switch" className={cn("text-sm", panicMode && "alert-text")}>Modo Pánico</Label>
                             </div>
                             <div className="relative flex-1 md:grow-0">
@@ -786,7 +799,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         </ScrollArea>
                     </TabsContent>
                     <TabsContent value="schedule" className="mt-4 p-4">
-                        <MaintenanceSchedule equipos={inventario} onItemClick={handleOpenModal} onSedeClick={(sede) => setSedeGestion(sede)}/>
+                        <MaintenanceSchedule equipos={inventario} onItemClick={handleOpenModal} onSedeClick={(sede) => setSedeGestion(sede)} panicMode={panicMode} overdueItems={overdueMaintenance.map(item => item.id)} />
                     </TabsContent>
                 </Tabs>
                 <CardFooter className="flex items-center justify-between border-t p-2">

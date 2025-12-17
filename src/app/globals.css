@@ -123,6 +123,7 @@
 /* Efecto de Pánico en el Inventario */
 .panic-mode .critical-alert {
     border: 2px solid #ff0000;
+    box-shadow: 0 0 15px rgba(255, 0, 0, 0.7);
     animation: pulse-red 2s infinite;
 }
 
@@ -144,33 +145,31 @@
     display: flex;
 }
 
-/* Sidebar en estado contraído */
 .sidebar-mutualser {
     position: fixed;
-    width: 70px; /* Tamaño mínimo: solo se ven los iconos */
+    width: 70px;
     height: 100vh;
-    background-color: #003366; /* Azul profundo corporativo */
-    transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    background-color: #003366;
+    transition: width 0.3s ease;
     overflow: hidden;
-    white-space: nowrap; /* Evita que el texto se amontone al encogerse */
+    white-space: nowrap;
     z-index: 1000;
+    font-size: 12px;
 }
 
-/* Sidebar al pasar el mouse (Expandido) */
-.sidebar-mutualser:hover, .sidebar-mutualser.manual-open {
+.sidebar-mutualser:hover {
     width: 220px;
 }
 
-/* Ajuste del contenido para que sea fluido */
 .main-content {
-    margin-left: 70px; /* Espacio mínimo inicial */
+    margin-left: 70px;
     width: calc(100% - 70px);
-    transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: margin-left 0.3s ease, width 0.3s ease;
     background-color: hsl(var(--muted));
     min-height: 100vh;
 }
 
-.sidebar-mutualser:hover ~ .main-content, .sidebar-mutualser:hover + .main-content, .sidebar-mutualser.manual-open ~ .main-content, .sidebar-mutualser.manual-open + .main-content {
+.sidebar-mutualser:hover ~ .main-content, .sidebar-mutualser:hover + .main-content {
     margin-left: 220px;
     width: calc(100% - 220px);
 }
@@ -178,7 +177,7 @@
 .top-header {
     background-color: var(--card-bg);
     border-bottom: 1px solid var(--border);
-    flex-shrink: 0; /* Evita que el header se encoja */
+    flex-shrink: 0;
 }
 
 #workspace {
@@ -211,17 +210,17 @@
 }
 
 .user-profile .user-name {
-    font-size: 11px; /* Texto más pequeño para nombres largos como "Fabian Jose Carbal" */
+    font-size: 11px;
     font-weight: 600;
     display: block;
     opacity: 0;
     transition: opacity 0.2s;
 }
-.sidebar-mutualser:hover .user-name, .sidebar-mutualser.manual-open .user-name {
+
+.sidebar-mutualser:hover .user-name {
     opacity: 1;
 }
 
-/* Acordeón */
 .menu-group {
     border-bottom: 1px solid rgba(255,255,255,0.05);
 }
@@ -276,10 +275,7 @@
 
 .sidebar-mutualser:hover .menu-item span,
 .sidebar-mutualser:hover .category-btn > div > span,
-.sidebar-mutualser:hover .submenu-item span,
-.sidebar-mutualser.manual-open .menu-item span,
-.sidebar-mutualser.manual-open .category-btn > div > span,
-.sidebar-mutualser.manual-open .submenu-item span {
+.sidebar-mutualser:hover .submenu-item span {
     opacity: 1;
 }
 
