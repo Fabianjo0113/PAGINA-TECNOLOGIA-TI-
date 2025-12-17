@@ -218,13 +218,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             return null;
         };
 
-         const toggleSubMenu = (e: React.MouseEvent) => {
-            e.preventDefault();
-            const firstLink = findFirstLink(item);
-            if (firstLink) {
-                router.push(firstLink);
-            }
-            
+        const toggleSubMenu = (e: React.MouseEvent) => {
+            e.stopPropagation();
             setOpenSubMenus(prev => {
                 const newSet = new Set(prev);
                 if (newSet.has(item.label)) {
@@ -236,16 +231,25 @@ export function AppShell({ children }: { children: ReactNode }) {
             });
         };
         
+        const handleCategoryClick = (e: React.MouseEvent) => {
+            const firstLink = findFirstLink(item);
+            if (firstLink) {
+                router.push(firstLink);
+            }
+        };
+        
         if (hasSubItems) {
             return (
                 <div className="menu-group">
-                    <button onClick={toggleSubMenu} className={cn("category-btn", (isActive || isOpen) && "active")}>
-                        <div className="flex items-center gap-4">
+                     <div className={cn("category-btn", isActive && "active")}>
+                        <div className="flex items-center gap-4 flex-grow cursor-pointer" onClick={handleCategoryClick}>
                            {item.icon && <item.icon className="h-5 w-5 shrink-0" />}
                            <span>{item.label}</span>
                         </div>
-                        <ChevronDown className={cn("ml-auto h-4 w-4 shrink-0 transition-transform", isOpen && "rotate-180")} />
-                    </button>
+                        <button onClick={toggleSubMenu} className="p-1">
+                            <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform", isOpen && "rotate-180")} />
+                        </button>
+                    </div>
                     <div className={cn("submenu", isOpen && "open")}>
                         <ul>
                             {item.subItems.map((subItem: any, subIndex: number) => (
@@ -345,7 +349,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     return (
         <div className="app-container">
             <TooltipProvider>
-                <aside className={cn("sidebar-mutualser hidden lg:flex", (openSubMenus.size > 0 || isChatOpen) && 'manual-open')}>
+                <aside className={cn("sidebar-mutualser hidden lg:flex")}>
                     {sidebarContent}
                 </aside>
                 <main className="main-content">
