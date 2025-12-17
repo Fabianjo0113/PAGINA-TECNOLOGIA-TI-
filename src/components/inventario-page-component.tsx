@@ -57,7 +57,7 @@ import { DataTableViewOptions } from '@/components/ui/data-table-view-options';
 import { ScrollArea, ScrollBar } from './ui/scroll-area';
 import { InventarioForm } from './inventario-form';
 import { EquipoCard } from './equipo-card';
-import { differenceInDays } from 'date-fns';
+import { differenceInDays, format } from 'date-fns';
 
 
 const BarcodeScanner = dynamic(
@@ -71,22 +71,31 @@ interface InventarioPageComponentProps {
     pageDescription?: string;
 }
 
-const MaintenanceSchedule = ({ equipos }: { equipos: (InventarioEquipoData & { id: string })[] }) => {
+const MaintenanceSchedule = ({ equipos, onItemClick }: { equipos: (InventarioEquipoData & { id: string })[], onItemClick: (item: InventarioEquipoData & { id: string }) => void }) => {
     const equiposPendientes = useMemo(() => {
         const ahora = new Date();
         return equipos.reduce((acc, eq) => {
             if (eq.estado === 'Activo' && eq.ultimoEscaneo) {
                 const diasDesdeScan = differenceInDays(ahora, new Date(eq.ultimoEscaneo));
-                if (diasDesdeScan > 150) { // Cerca de los 6 meses (180 días)
+                if (diasDesdeScan > 150) {
                     const sede = eq.ubicacion || 'Sin Ubicación';
-                    acc[sede] = (acc[sede] || 0) + 1;
+                    if (!acc[sede]) {
+                        acc[sede] = [];
+                    }
+                    acc[sede].push(eq);
                 }
+            } else if (eq.estado === 'Activo' && !eq.ultimoEscaneo) {
+                 const sede = eq.ubicacion || 'Sin Ubicación';
+                 if (!acc[sede]) {
+                        acc[sede] = [];
+                 }
+                 acc[sede].push(eq);
             }
             return acc;
-        }, {} as Record<string, number>);
+        }, {} as Record<string, (InventarioEquipoData & { id: string })[]>);
     }, [equipos]);
 
-    const sedesOrdenadas = Object.entries(equiposPendientes).sort((a, b) => b[1] - a[1]);
+    const sedesOrdenadas = Object.entries(equiposPendientes).sort((a, b) => b[1].length - a[1].length);
 
     if (sedesOrdenadas.length === 0) {
         return (
@@ -100,16 +109,25 @@ const MaintenanceSchedule = ({ equipos }: { equipos: (InventarioEquipoData & { i
     
     return (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {sedesOrdenadas.map(([sede, count]) => (
+            {sedesOrdenadas.map(([sede, equiposSede]) => (
                 <Card key={sede}>
                     <CardHeader>
                         <CardTitle className="text-base flex items-center gap-2">
                            <MapPin className="h-4 w-4 text-primary"/> {sede}
                         </CardTitle>
+                        <CardDescription>{equiposSede.length} equipo(s) pendiente(s)</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <p className="text-2xl font-bold">{count}</p>
-                        <p className="text-xs text-muted-foreground">equipo(s) requiere(n) mantenimiento.</p>
+                         <ScrollArea className="h-40">
+                             <div className="space-y-2">
+                                {equiposSede.map(eq => (
+                                    <div key={eq.id} className="text-xs p-2 rounded-md border bg-card hover:bg-muted/50 cursor-pointer" onClick={() => onItemClick(eq)}>
+                                        <p className="font-semibold truncate">{eq.nombreEquipo}</p>
+                                        <p className="text-muted-foreground truncate">{eq.usuarioAsignado}</p>
+                                    </div>
+                                ))}
+                            </div>
+                         </ScrollArea>
                     </CardContent>
                 </Card>
             ))}
@@ -179,6 +197,16 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         return categoryMatch;
     });
   }, [inventario, categoryFilter]);
+  
+  const overdueMaintenance = useMemo(() => {
+    const now = new Date();
+    return filteredInventario.filter(equipo => {
+      if (equipo.estado !== 'Activo') return false;
+      const lastScanDate = equipo.ultimoEscaneo ? new Date(equipo.ultimoEscaneo) : null;
+      if (!lastScanDate) return true; // Assume overdue if never scanned
+      return differenceInDays(now, lastScanDate) > 180;
+    });
+  }, [filteredInventario]);
 
   const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
     setIsSavingActa(true);
@@ -197,15 +225,15 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     { accessorKey: 'usuarioAsignado', header: ({ column }) => <DataTableColumnHeader column={column} title="Usuario" /> },
     { accessorKey: 'nombreEquipo', header: ({ column }) => <DataTableColumnHeader column={column} title="Nombre Equipo" />, cell: ({ row }) => <span className="font-semibold">{row.original.nombreEquipo}</span> },
     { accessorKey: 'cedula', header: ({ column }) => <DataTableColumnHeader column={column} title="Cédula" /> },
-    { id: 'tipo', accessorKey: 'tipo', header: ({ column }) => <DataTableViewOptions table={table} column={column} title="Tipo" options={uniqueTipos} /> },
-    { id: 'marca', accessorKey: 'marca', header: ({ column }) => <DataTableViewOptions table={table} column={column} title="Marca" options={uniqueMarcas} /> },
+    { id: 'tipo', accessorKey: 'tipo', header: ({ column }) => <DataTableColumnHeader column={column} title="Tipo" /> },
+    { id: 'marca', accessorKey: 'marca', header: ({ column }) => <DataTableColumnHeader column={column} title="Marca" /> },
     { accessorKey: 'modelo', header: ({ column }) => <DataTableColumnHeader column={column} title="Modelo" /> },
     { accessorKey: 'placa', header: ({ column }) => <DataTableColumnHeader column={column} title="Placa" /> },
     { accessorKey: 'serial', header: ({ column }) => <DataTableColumnHeader column={column} title="Serial" /> },
-    { id: 'estado', accessorKey: 'estado', header: ({ column }) => <DataTableViewOptions table={table} column={column} title="Estado" options={uniqueEstados} /> },
-    { id: 'regional', accessorKey: 'regional', header: ({ column }) => <DataTableViewOptions table={table} column={column} title="Regional" options={uniqueRegionales} /> },
-    { id: 'area', accessorKey: 'area', header: ({ column }) => <DataTableViewOptions table={table} column={column} title="Área" options={uniqueAreas} /> },
-    { id: 'ubicacion', accessorKey: 'ubicacion', header: ({ column }) => <DataTableViewOptions table={table} column={column} title="Ubicación" options={uniqueUbicaciones} /> },
+    { id: 'estado', accessorKey: 'estado', header: ({ column }) => <DataTableColumnHeader column={column} title="Estado" />, cell: ({row}) => <Badge variant={row.original.estado === 'Activo' ? 'default': 'destructive'} className={cn(row.original.estado === 'Activo' ? 'bg-green-100 text-green-700': 'bg-red-100 text-red-700' )}>{row.original.estado}</Badge> },
+    { id: 'regional', accessorKey: 'regional', header: ({ column }) => <DataTableColumnHeader column={column} title="Regional" /> },
+    { id: 'area', accessorKey: 'area', header: ({ column }) => <DataTableColumnHeader column={column} title="Área" /> },
+    { id: 'ubicacion', accessorKey: 'ubicacion', header: ({ column }) => <DataTableColumnHeader column={column} title="Ubicación" /> },
      { accessorKey: 'fechaCompra', header: ({ column }) => <DataTableColumnHeader column={column} title="Fecha Compra" />, cell: ({row}) => row.original.fechaCompra ? format(new Date(row.original.fechaCompra), 'dd/MM/yyyy') : '-' },
     { accessorKey: 'fechaGarantia', header: ({ column }) => <DataTableColumnHeader column={column} title="Vence Garantía" />, cell: ({row}) => row.original.fechaGarantia ? format(new Date(row.original.fechaGarantia), 'dd/MM/yyyy') : '-' },
     { accessorKey: 'ip', header: ({ column }) => <DataTableColumnHeader column={column} title="Dirección IP" /> },
@@ -500,27 +528,25 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         </TabsList>
                         <div className="flex items-center gap-4">
                             <div className="flex-1 md:grow-0">
-                                <Input placeholder="Buscar..." value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} className="h-9 w-full md:w-[250px] lg:w-[300px]" />
+                                <div className="relative">
+                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                    <Input placeholder="Buscar por Sede, Usuario, Serial o Área..." value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} className="h-9 w-full md:w-[350px] lg:w-[400px] pl-10" />
+                                </div>
                             </div>
-                            <DataTableViewOptions table={table} columnNames={{
-                                usuarioAsignado: "Usuario",
-                                nombreEquipo: "Nombre Equipo",
-                                cedula: "Cédula",
-                                tipo: "Tipo",
-                                marca: "Marca",
-                                modelo: "Modelo",
-                                placa: "Placa",
-                                serial: "Serial",
-                                estado: "Estado",
-                                regional: "Regional",
-                                area: "Área",
-                                ubicacion: "Ubicación",
-                                fechaCompra: "Fecha Compra",
-                                fechaGarantia: "Vence Garantía",
-                                ip: "Dirección IP",
-                            }}/>
+                            <DataTableViewOptions table={table} />
                         </div>
                     </div>
+                     {overdueMaintenance.length > 0 && (
+                        <div className="px-4">
+                           <Card className="border-destructive mt-2">
+                                <CardHeader className="p-3">
+                                    <CardTitle className="text-sm text-destructive flex items-center gap-2">
+                                        <AlertTriangle /> {overdueMaintenance.length} Alertas de Mantenimiento Vencido
+                                    </CardTitle>
+                                </CardHeader>
+                            </Card>
+                        </div>
+                    )}
                     <TabsContent value="grid" className="mt-0">
                          <ScrollArea className="h-[calc(100vh-320px)] p-4">
                             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
@@ -574,7 +600,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         </ScrollArea>
                     </TabsContent>
                     <TabsContent value="schedule" className="mt-4 p-4">
-                        <MaintenanceSchedule equipos={inventario} />
+                        <MaintenanceSchedule equipos={inventario} onItemClick={handleOpenModal} />
                     </TabsContent>
                 </Tabs>
                 <CardFooter className="flex items-center justify-between border-t p-2">
