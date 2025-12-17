@@ -134,28 +134,30 @@ export function AppShell({ children }: { children: ReactNode }) {
     const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const query = e.target.value;
         setSearchTerm(query);
-
-        if(!isNaN(Number(query)) && query.length > 5) {
-            router.push(`/inventario?search=${query}`);
-        }
     };
     
     useEffect(() => {
-        const findActiveParents = (items: any[], currentPath: string): string[] => {
+        const findActiveParents = (items: any[], currentPath: string, parentLabels: string[] = []): string[] => {
             for (const item of items) {
                 if (checkActive(item, currentPath)) {
+                    const newLabels = [...parentLabels, item.label];
                     if (item.subItems) {
-                        return [item.label, ...findActiveParents(item.subItems, currentPath)];
+                        return findActiveParents(item.subItems, currentPath, newLabels);
                     }
-                    return [item.label];
+                    return newLabels;
                 }
             }
-            return [];
+            return parentLabels;
         };
         
         const activeHierarchy = findActiveParents(itemsToRender, pathname);
         const newOpenSubMenus = new Set<string>();
-        activeHierarchy.forEach(parentLabel => newOpenSubMenus.add(parentLabel));
+        // Add all parent labels to the open set
+        activeHierarchy.forEach((label, index) => {
+            if (index < activeHierarchy.length - 1) { // Don't add the final item itself
+                newOpenSubMenus.add(label);
+            }
+        });
         setOpenSubMenus(newOpenSubMenus);
     }, [pathname, itemsToRender]);
 
@@ -174,7 +176,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     
     const searchedItems = useMemo(() => {
         const searchFilter = (items: any[], term: string): any[] => {
-            if (!term || (!isNaN(Number(term)) && term.length > 5)) return items;
+            if (!term) return items;
             const lowercasedTerm = term.toLowerCase();
             
             return items.reduce((acc: any[], item: any) => {
@@ -215,16 +217,28 @@ export function AppShell({ children }: { children: ReactNode }) {
                 return newSet;
             });
         };
+
+        const handleCategoryClick = (e: React.MouseEvent) => {
+          if (hasSubItems && item.href && item.href !== '#') {
+             // If it has a link, navigate
+             router.push(item.href);
+          } else if (hasSubItems) {
+            // If it's just a category, toggle it
+            toggleSubMenu(e);
+          }
+        }
         
         if (hasSubItems) {
             return (
                 <div className="menu-group">
-                    <div className={cn("category-btn", isActive && "active")} onClick={toggleSubMenu}>
+                    <div className={cn("category-btn", isActive && "active")} onClick={handleCategoryClick}>
                         <div className="flex items-center gap-4 flex-grow cursor-pointer">
                            {item.icon && <item.icon className="h-5 w-5 shrink-0" />}
                            <span>{item.label}</span>
                         </div>
-                        <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform cursor-pointer", isOpen && "rotate-180")} />
+                        <button onClick={toggleSubMenu} className="p-1">
+                           <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform cursor-pointer", isOpen && "rotate-180")} />
+                        </button>
                     </div>
                     <div className={cn("submenu", isOpen && "open")}>
                         <ul>
