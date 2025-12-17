@@ -141,6 +141,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     modelo: false,
     area: true,
     ubicacion: false,
+    // Keep other columns visible by default
   });
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<(InventarioEquipoData & { id: string }) | null>(null);
@@ -495,6 +496,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         <div className="flex items-center gap-2">
                             <Button variant={viewMode === 'grid' ? 'secondary' : 'ghost'} size="icon" onClick={() => setViewMode('grid')}><LayoutGrid className="h-4 w-4"/></Button>
                             <Button variant={viewMode === 'table' ? 'secondary' : 'ghost'} size="icon" onClick={() => setViewMode('table')}><List className="h-4 w-4"/></Button>
+                             <DataTableViewOptions table={table} />
                         </div>
                     </div>
                 </CardHeader>
@@ -510,7 +512,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                                     {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
                                                 </TableHead>
                                             ))}
-                                            <TableHead className="text-right w-20 px-2 py-2 h-10"><DataTableViewOptions table={table} /></TableHead>
                                         </TableRow>
                                     ))}
                                 </TableHeader>
@@ -656,4 +657,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </div>
   );
 }
-
