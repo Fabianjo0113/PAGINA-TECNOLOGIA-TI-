@@ -83,7 +83,7 @@ const MaintenanceSchedule = ({ equipos, onItemClick, onSedeClick }: { equipos: (
     const { totalEquiposPorSede, equiposPendientesPorSede } = useMemo(() => {
         const porSede: Record<string, (InventarioEquipoData & { id: string })[]> = {};
         const totalPorSede: Record<string, number> = {};
-        const estadosCriticos = ["en falla", "baja", "en reparación"];
+        const estadosCriticos = ["en falla", "de baja", "en reparacion", "en revisión"];
 
         equipos.forEach(eq => {
             const sede = eq.ubicacion || 'Sin Ubicación';
@@ -124,14 +124,14 @@ const MaintenanceSchedule = ({ equipos, onItemClick, onSedeClick }: { equipos: (
                 return (
                     <div key={sede} className="sede-card group">
                         <div className="flex items-center justify-between mb-2">
-                            <h3 className="font-bold text-slate-800 uppercase tracking-wide">{sede}</h3>
-                            <span className="text-[10px] font-bold text-blue-600">{Math.round(progress)}%</span>
+                          <h3 className="font-bold text-slate-800 uppercase tracking-wide">{sede}</h3>
+                          <span className="text-[10px] font-bold text-blue-600">{Math.round(progress)}%</span>
                         </div>
                         <div className="w-full bg-slate-100 rounded-full h-1.5 mb-4 overflow-hidden">
-                           <div className="bg-blue-600 h-1.5 rounded-full transition-all duration-500" style={{ width: `${progress}%` }}></div>
+                          <div className="bg-blue-600 h-1.5 rounded-full transition-all duration-500 progress-bar-fill" style={{ width: `${progress}%` }}></div>
                         </div>
-                        <div className="text-[11px] text-slate-500 mb-3">
-                           <p>{pendientes} equipo(s) pendiente(s) de {total} totales</p>
+                        <div className="text-[11px] text-slate-500 mb-4">
+                          <p>{pendientes} equipo(s) pendiente(s) de {total} totales</p>
                         </div>
                         <Button
                             className="btn-ui btn-data-mgmt w-full justify-center text-[10px] h-8"

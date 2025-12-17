@@ -179,7 +179,7 @@
     }
 }
 
-/* Burbuja de IA con efecto de resplandor */
+/* Ai-Insight */
 .ai-insight-card {
   background: linear-gradient(135deg, hsl(var(--primary)/0.05) 0%, hsl(var(--background)) 100%);
   border-left: 4px solid hsl(var(--primary));
@@ -189,7 +189,6 @@
   transition: all 0.3s ease;
 }
 
-/* Efecto de escritura para el texto de la IA */
 .typing-text {
   display: inline-block;
   overflow: hidden;
@@ -202,19 +201,16 @@
     blink-caret .75s step-end infinite;
 }
 
-/* Animación del cursor parpadeante */
 @keyframes blink-caret {
   from, to { border-color: transparent }
   50% { border-color: hsl(var(--primary)); }
 }
 
-/* Animación de escritura */
 @keyframes typing-animation {
   from { width: 0 }
   to { width: 100% }
 }
 
-/* Shimmer (brillo) para cuando está cargando */
 .shimmer {
   background: linear-gradient(90deg, transparent 25%, hsl(var(--muted)/0.5) 50%, transparent 75%);
   background-size: 200% 100%;
@@ -226,7 +222,6 @@
   100% { background-position: -200% 0; }
 }
 
-/* Colores para los estados de periféricos */
 .status-badge {
   padding: 2px 10px;
   border-radius: 999px;
@@ -235,12 +230,11 @@
   text-transform: uppercase;
 }
 
-.status-activo { background-color: #dcfce7; color: #15803d; } /* Verde */
-.status-falla { background-color: #fee2e2; color: #b91c1c; }  /* Rojo */
-.status-mantenimiento { background-color: #fef9c3; color: #a16207; } /* Amarillo */
-.status-n_a { background-color: #f3f4f6; color: #6b7280; }   /* Gris */
+.status-activo { background-color: #dcfce7; color: #15803d; }
+.status-falla { background-color: #fee2e2; color: #b91c1c; }
+.status-mantenimiento { background-color: #fef9c3; color: #a16207; }
+.status-n_a { background-color: #f3f4f6; color: #6b7280; }
 
-/* Botón Base */
 .btn-ui {
   height: 40px;
   padding: 0 20px;
@@ -252,21 +246,18 @@
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Primario: Nuevo Equipo (Azul Mutualser) */
 .btn-new-asset {
   background-color: #2563eb;
   color: white;
   box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
 }
 
-/* Datos: Importar/Exportar (Estilo Minimalista) */
 .btn-data-mgmt {
   background-color: #ffffff;
   border: 1.5px solid #e2e8f0;
   color: #475569;
 }
 
-/* Reporte: PDF (Rojo Ejecutivo) */
 .btn-report-pdf {
   background-color: #ef4444;
   color: white;
@@ -277,10 +268,9 @@
   filter: brightness(1.1);
 }
 
-/* Estilo Base de las Tarjetas de Sede */
 .sede-card {
   background: #ffffff;
-  border: 1px solid #e2e8f0; /* Borde gris suave inicial */
+  border: 1px solid #e2e8f0;
   border-radius: 16px;
   padding: 20px;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -288,26 +278,55 @@
   overflow: hidden;
 }
 
-/* Efecto de Iluminación al pasar el Mouse */
 .sede-card:hover {
-  transform: translateY(-5px); /* Elevación sutil */
-  border-color: #2563eb; /* Cambio al Azul Mutualser */
+  transform: translateY(-5px);
+  border-color: #2563eb;
   box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.1), 
-              0 8px 10px -6px rgba(37, 99, 235, 0.1); /* Sombra azulada tenue */
-}
-
-/* Indicador lateral interno que se activa en Hover */
-.sede-card::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  height: 100%;
-  width: 0;
-  background-color: #2563eb;
-  transition: width 0.2s ease;
+              0 8px 10px -6px rgba(37, 99, 235, 0.1);
 }
 
 .sede-card:hover::before {
-  width: 4px; /* Aparece una línea azul a la izquierda al resaltar */
+  width: 4px;
+}
+
+/* --- ESTILOS QUE NO CAMBIAN (ORIGINALES) --- */
+.sidebar-mutualser {
+  background-color: #0052cc !important; /* Azul corporativo constante */
+  color: white;
+}
+
+.header-mutualser {
+  background-color: white !important; /* Mantiene la limpieza superior */
+  border-bottom: 1px solid #e2e8f0;
+}
+
+/* --- MODO OSCURO (SOLO PARA EL CONTENIDO CENTRAL) --- */
+.dark-mode-content {
+    background-color: #0f172a !important; /* Gris Oxford Profundo */
+}
+
+.dark-mode-content .sede-card {
+    background-color: #1e293b; /* Slate Dark para las tarjetas */
+    border: 1px solid #334155;
+    color: #f8fafc;
+}
+
+.dark-mode-content h3, .dark-mode-content h2, .dark-mode-content .text-slate-800 {
+    color: #ffffff;
+}
+
+/* Las tarjetas de usuario dentro de la sede */
+.dark-mode-content .user-card-small {
+    background-color: #0f172a;
+    border: 1px solid #334155;
+    color: #cbd5e1;
+}
+
+.dark-mode-content .text-slate-500 {
+    color: #94a3b8;
+}
+
+/* Efecto de resplandor para la barra de progreso en modo oscuro */
+.dark-mode-content .progress-bar-fill {
+    box-shadow: 0 0 8px rgba(37, 99, 235, 0.5);
 }

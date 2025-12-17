@@ -27,6 +27,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { PendingApprovalPage } from './pending-approval-page';
 import { FloatingChat } from './floating-chat';
 import { FloatingChatButton } from './floating-chat-button';
+import { useTheme } from 'next-themes';
 
 const Collapsible = CollapsiblePrimitive.Root
 const CollapsibleTrigger = CollapsiblePrimitive.CollapsibleTrigger
@@ -65,6 +66,7 @@ const checkActive = (item: any, path: string): boolean => {
 
 export function AppShell({ children }: { children: ReactNode }) {
     const { user, userProfile, loading, userPermissions, logout } = useAuth();
+    const { theme } = useTheme();
     const pathname = usePathname();
     const router = useRouter();
   
@@ -202,7 +204,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     
       const content = (
         <>
-          {item.icon && <item.icon className="h-5 w-5 shrink-0 text-blue-500" />}
+          {item.icon && <item.icon className="h-5 w-5 shrink-0 text-primary" />}
           <span className={cn("whitespace-nowrap truncate", isCollapsed && "hidden")}>{item.label}</span>
           {hasSubItems && !isCollapsed && <ChevronDown className={cn("ml-auto h-4 w-4 shrink-0 transition-transform", isOpen && "rotate-180")} />}
         </>
@@ -216,7 +218,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <TooltipTrigger asChild>
                         <CollapsibleTrigger asChild>
                             <button className={cn(
-                                "flex items-center gap-3 p-2 rounded-md w-full",
+                                "flex items-center gap-3 p-3 rounded-lg w-full",
                                 isCollapsed && "justify-center"
                             )}>
                                {content}
@@ -247,7 +249,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Tooltip>
                 <TooltipTrigger asChild>
                     <Link href={item.href || '#'} passHref target={item.newTab ? '_blank' : '_self'} onClick={handleLinkClick}>
-                        <span className={cn("flex items-center gap-3 p-2 rounded-md w-full", isActive && "bg-sidebar-accent text-sidebar-accent-foreground", isCollapsed && "justify-center")}>
+                        <span className={cn("flex items-center gap-3 p-3 rounded-lg w-full", isActive && "bg-sidebar-accent text-sidebar-accent-foreground font-semibold", isCollapsed && "justify-center")}>
                            {content}
                         </span>
                     </Link>
@@ -259,10 +261,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
 
     const sidebarContent = (
-      <div className="flex flex-col h-full bg-sidebar text-sidebar-foreground">
+      <div className="flex flex-col h-full sidebar-mutualser text-white">
            <div className={cn("p-4 flex items-center gap-4 border-b border-white/10", isSidebarCollapsed && "justify-center p-2")}>
                 <div className={cn("relative p-0.5 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-500 cursor-pointer transform transition-transform hover:scale-105 active:scale-110", isSidebarCollapsed ? "h-10 w-10" : "h-14 w-14")}>
-                    <div className="p-0.5 bg-sidebar rounded-full h-full w-full">
+                    <div className="p-0.5 bg-[#0052cc] rounded-full h-full w-full">
                        <Avatar className={cn("h-full w-full cursor-pointer")} onClick={() => setIsProfileOpen(true)}>
                             <AvatarImage src={userProfile?.photoURL || user?.photoURL || undefined} />
                             <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
@@ -270,10 +272,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                     </div>
                 </div>
                 <div className={cn("transition-opacity flex-1 overflow-hidden", isSidebarCollapsed && "opacity-0 hidden")}>
-                    <p className="text-xs text-sidebar-foreground/80">Bienvenido,</p>
+                    <p className="text-xs text-white/80">Bienvenido,</p>
                     <p className="text-base font-semibold truncate text-white">{userProfile?.displayName}</p>
-                     <p className="text-[10px] text-sidebar-foreground/70 font-medium uppercase truncate tracking-wider">{displayRole}</p>
-                    <p className="text-[10px] text-sidebar-foreground/70 truncate">{userProfile?.cargo || 'Cargo no definido'}</p>
+                     <p className="text-[10px] text-white/70 font-medium uppercase truncate tracking-wider">{displayRole}</p>
+                    <p className="text-[10px] text-white/70 truncate">{userProfile?.cargo || 'Cargo no definido'}</p>
                 </div>
             </div>
             <div className={cn("px-2 py-4", isSidebarCollapsed && "hidden")}>
@@ -323,10 +325,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     return (
         <div data-layout="grid" className="bg-background">
             <TooltipProvider>
-              <aside data-area="sidebar" data-state={isSidebarCollapsed ? 'collapsed' : 'expanded'} className="hidden lg:flex">
+              <aside data-area="sidebar" data-state={isSidebarCollapsed ? 'collapsed' : 'expanded'} className="hidden lg:flex sidebar-mutualser">
                 {sidebarContent}
               </aside>
-                <header data-area="topbar" className="flex items-center justify-between p-2 h-[60px] bg-card border-b">
+                <header data-area="topbar" className="flex items-center justify-between p-2 h-[60px] header-mutualser">
                   <div className="flex items-center gap-1 sm:gap-3">
                       <Sheet open={openMobile} onOpenChange={setOpenMobile}>
                           <SheetTrigger asChild>
@@ -382,7 +384,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       </DropdownMenu>
                   </div>
                 </header>
-                <main data-area="content">
+                <main data-area="content" className={cn(theme === 'dark' ? 'dark-mode-content' : '')}>
                     {children}
                 </main>
               <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
