@@ -204,7 +204,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     
       const content = (
         <>
-          {item.icon && <item.icon className="h-5 w-5 shrink-0 text-blue-400" />}
+          {item.icon && <item.icon className="h-5 w-5 shrink-0" />}
           <span className={cn("whitespace-nowrap truncate", isCollapsed && "hidden")}>{item.label}</span>
           {hasSubItems && !isCollapsed && <ChevronDown className={cn("ml-auto h-4 w-4 shrink-0 transition-transform", isOpen && "rotate-180")} />}
         </>
@@ -273,7 +273,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </div>
                 <div className={cn("transition-opacity flex-1 overflow-hidden", isSidebarCollapsed && "opacity-0 hidden")}>
                     <p className="text-xs text-white/80">Bienvenido,</p>
-                    <p className="text-base font-semibold truncate text-white">{userProfile?.displayName}</p>
+                    <p className="text-base font-semibold truncate text-white user-name">{userProfile?.displayName}</p>
                      <p className="text-[10px] text-white/70 font-medium uppercase truncate tracking-wider">{displayRole}</p>
                     <p className="text-[10px] text-white/70 truncate">{userProfile?.cargo || 'Cargo no definido'}</p>
                 </div>
@@ -328,7 +328,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <aside data-area="sidebar" data-state={isSidebarCollapsed ? 'collapsed' : 'expanded'} className="hidden lg:flex sidebar-mutualser">
                 {sidebarContent}
               </aside>
-                <header data-area="topbar" className="flex items-center justify-between p-2 h-[60px] header-mutualser">
+                <header data-area="topbar" className={cn("flex items-center justify-between p-2 h-[60px]", theme === 'light' ? 'header-mutualser' : '')}>
                   <div className="flex items-center gap-1 sm:gap-3">
                       <Sheet open={openMobile} onOpenChange={setOpenMobile}>
                           <SheetTrigger asChild>
@@ -337,10 +337,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                                   <span className="sr-only">Toggle Menu</span>
                               </Button>
                           </SheetTrigger>
-                          <SheetContent side="left" className="p-0 w-[250px]">
-                            <div className="sidebar-menu h-full">
-                                {sidebarContent}
-                            </div>
+                          <SheetContent side="left" className="p-0 w-[250px] sidebar-mutualser">
+                            {sidebarContent}
                           </SheetContent>
                       </Sheet>
                       <button className="toggle-btn hidden lg:block text-muted-foreground hover:text-foreground" onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}>
