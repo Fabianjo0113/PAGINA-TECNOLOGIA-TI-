@@ -116,30 +116,31 @@
     .print-break-before { page-break-before: always; }
 }
 
-/* --- Layout Principal --- */
 .app-container {
-    display: flex;
+    display: flex; /* Alinea menú y contenido uno al lado del otro */
     height: 100vh;
     overflow: hidden;
 }
 
 .sidebar-mutualser {
-    width: 220px;
-    background-color: #003366;
+    width: 220px; /* Ancho reducido para mayor elegancia */
+    height: 100vh;
+    background-color: #003366; /* Azul profundo corporativo */
     color: white;
-    flex-shrink: 0;
+    padding: 15px 10px;
     display: flex;
     flex-direction: column;
-    overflow-y: auto;
+    gap: 15px;
+    transition: width 0.3s ease; /* Transición suave */
+    z-index: 1000;
 }
 
 .main-content {
-    flex-grow: 1;
+    flex-grow: 1; /* Ocupa todo el espacio restante */
     display: flex;
     flex-direction: column;
-    overflow-y: auto;
+    overflow-y: auto; /* Solo el contenido tiene scroll */
 }
-
 
 .top-header {
     background-color: var(--card-bg);
@@ -164,17 +165,17 @@
 }
 
 .user-profile {
-    padding: 15px 10px;
+    padding: 10px;
     text-align: center;
     border-bottom: 1px solid rgba(255,255,255,0.1);
 }
+
 .user-profile .user-name {
-    font-size: 11px;
+    font-size: 11px; /* Texto más pequeño para nombres largos como "Fabian Jose Carbal" */
     font-weight: 600;
     display: block;
     margin-top: 5px;
 }
-
 
 /* Acordeón */
 .menu-group {

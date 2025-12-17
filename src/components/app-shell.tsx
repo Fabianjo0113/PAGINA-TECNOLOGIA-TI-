@@ -210,15 +210,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         const toggleSubMenu = (e: React.MouseEvent) => {
             e.preventDefault();
-            
-            // If it's a category header, find the first available link and navigate
-            if (item.subItems && !item.href) {
-                const firstLink = findFirstLink(item);
-                if (firstLink) {
-                    router.push(firstLink);
-                }
+            const firstLink = findFirstLink(item);
+            if (isOpen && item.href && item.href !== pathname) {
+                router.push(item.href);
+            } else if (firstLink) {
+                 router.push(firstLink);
             }
-            
             setOpenSubMenu(isOpen ? null : item.label);
         };
         
@@ -281,22 +278,20 @@ export function AppShell({ children }: { children: ReactNode }) {
                     />
                 </div>
             </div>
-            <ScrollArea className="flex-1">
-                <nav className="accordion-menu">
-                    {searchedItems.length > 0 ? (
-                       searchedItems.map((item, index) => (
-                        <NavLink 
-                            key={index} 
-                            item={item} 
-                        />
-                    ))
-                    ) : (
-                        <div className="p-4 text-center text-xs text-white/50">
-                            No se encontraron resultados.
-                        </div>
-                    )}
-                </nav>
-            </ScrollArea>
+            <nav className="accordion-menu flex-grow overflow-y-auto">
+                {searchedItems.length > 0 ? (
+                   searchedItems.map((item, index) => (
+                    <NavLink 
+                        key={index} 
+                        item={item} 
+                    />
+                ))
+                ) : (
+                    <div className="p-4 text-center text-xs text-white/50">
+                        No se encontraron resultados.
+                    </div>
+                )}
+            </nav>
              <div className="sidebar-footer mt-auto p-4 flex flex-col items-center justify-center text-center">
                  <img
                     src="https://i.ibb.co/vCGfnpGW/Recurso-7.png"
@@ -331,76 +326,76 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
     
     return (
-      <div className="app-container">
-        <TooltipProvider>
-            <aside className="sidebar-mutualser hidden lg:flex">
-                {sidebarContent}
-            </aside>
-            <main className="main-content">
-                <header className="top-header header-mutualser flex items-center justify-between p-2 h-[60px] sticky top-0 z-30">
-                    <div className="flex items-center gap-1 sm:gap-3">
-                        <Sheet open={openMobile} onOpenChange={setOpenMobile}>
-                            <SheetTrigger asChild>
-                                <Button size="icon" variant="ghost" className="lg:hidden text-muted-foreground">
-                                    <MenuIcon className="h-6 w-6" />
-                                    <span className="sr-only">Toggle Menu</span>
-                                </Button>
-                            </SheetTrigger>
-                            <SheetContent side="left" className="p-0 w-[260px] sidebar-mutualser flex flex-col">
-                                {sidebarContent}
-                            </SheetContent>
-                        </Sheet>
-                    </div>
-                    <img src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER Logo" className="h-10 sm:h-12 w-auto" />
-                    <div className="flex items-center gap-1">
-                        <ThemeToggle />
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon" className="relative h-12 w-12 text-muted-foreground hover:text-foreground">
-                                    <Bell className="h-6 w-6" />
-                                    {!isNotifLoading && Object.values(notificationCounts).reduce((a, b) => a + b, 0) > 0 &&
-                                    <Badge variant="destructive" className="absolute top-2 right-2 h-5 w-5 justify-center p-0 text-[10px]">
-                                        {Object.values(notificationCounts).reduce((a, b) => a + b, 0)}
-                                    </Badge>
-                                    }
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-80">
-                            <DropdownMenuLabel>Notificaciones</DropdownMenuLabel>
-                            <DropdownMenuSeparator />
-                            <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} />
-                            <NotificationItem href="/inventario" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
-                            <NotificationItem href="/remisiones/gestion" icon={Truck} text="Remisiones Pendientes" count={notificationCounts.pendingRemisiones} />
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-12 w-12 text-muted-foreground hover:text-foreground">
-                                    <Settings className="h-6 w-6" />
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                                <DropdownMenuLabel>{userProfile?.displayName}</DropdownMenuLabel>
+        <div className="app-container">
+            <TooltipProvider>
+                <aside className="sidebar-mutualser hidden lg:flex">
+                    {sidebarContent}
+                </aside>
+                <div className="main-content">
+                    <header className="top-header header-mutualser flex items-center justify-between p-2 h-[60px] sticky top-0 z-30">
+                        <div className="flex items-center gap-1 sm:gap-3">
+                            <Sheet open={openMobile} onOpenChange={setOpenMobile}>
+                                <SheetTrigger asChild>
+                                    <Button size="icon" variant="ghost" className="lg:hidden text-muted-foreground">
+                                        <MenuIcon className="h-6 w-6" />
+                                        <span className="sr-only">Toggle Menu</span>
+                                    </Button>
+                                </SheetTrigger>
+                                <SheetContent side="left" className="p-0 w-[260px] sidebar-mutualser flex flex-col">
+                                    {sidebarContent}
+                                </SheetContent>
+                            </Sheet>
+                        </div>
+                        <img src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER Logo" className="h-10 sm:h-12 w-auto" />
+                        <div className="flex items-center gap-1">
+                            <ThemeToggle />
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="relative h-12 w-12 text-muted-foreground hover:text-foreground">
+                                        <Bell className="h-6 w-6" />
+                                        {!isNotifLoading && Object.values(notificationCounts).reduce((a, b) => a + b, 0) > 0 &&
+                                        <Badge variant="destructive" className="absolute top-2 right-2 h-5 w-5 justify-center p-0 text-[10px]">
+                                            {Object.values(notificationCounts).reduce((a, b) => a + b, 0)}
+                                        </Badge>
+                                        }
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-80">
+                                <DropdownMenuLabel>Notificaciones</DropdownMenuLabel>
                                 <DropdownMenuSeparator />
-                                <DropdownMenuItem onClick={() => setIsProfileOpen(true)}>Mi Perfil</DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => logout()}>Cerrar Sesión</DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    </div>
-                </header>
-                <section id="workspace" className={cn("flex-1 p-4 sm:p-6", theme === 'dark' && 'dark-mode-active')}>
-                    {children}
-                </section>
-            </main>
-            <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
-                <DialogContent className="max-w-4xl">
-                    {userProfile && <ProfileDialog user={userProfile} onClose={() => setIsProfileOpen(false)} />}
-                </DialogContent>
-            </Dialog>
-            <FloatingChat isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} />
-            <FloatingChatButton onClick={() => setIsChatOpen(prev => !prev)} />
-        </TooltipProvider>
-      </div>
+                                <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} />
+                                <NotificationItem href="/inventario" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
+                                <NotificationItem href="/remisiones/gestion" icon={Truck} text="Remisiones Pendientes" count={notificationCounts.pendingRemisiones} />
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="h-12 w-12 text-muted-foreground hover:text-foreground">
+                                        <Settings className="h-6 w-6" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DropdownMenuLabel>{userProfile?.displayName}</DropdownMenuLabel>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem onClick={() => setIsProfileOpen(true)}>Mi Perfil</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => logout()}>Cerrar Sesión</DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </div>
+                    </header>
+                    <section id="workspace" className={cn("flex-1 p-4 sm:p-6", theme === 'dark' && 'dark-mode-active')}>
+                        {children}
+                    </section>
+                </div>
+                <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
+                    <DialogContent className="max-w-4xl">
+                        {userProfile && <ProfileDialog user={userProfile} onClose={() => setIsProfileOpen(false)} />}
+                    </DialogContent>
+                </Dialog>
+                <FloatingChat isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} />
+                <FloatingChatButton onClick={() => setIsChatOpen(prev => !prev)} />
+            </TooltipProvider>
+        </div>
     );
 }
 
