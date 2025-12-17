@@ -210,11 +210,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         const toggleSubMenu = (e: React.MouseEvent) => {
             e.preventDefault();
-            if(isOpen) {
-                 setOpenSubMenu(null);
-            } else {
-                 setOpenSubMenu(item.label);
-                 const firstLink = findFirstLink(item);
+            const newOpenSubMenu = isOpen ? null : item.label;
+            setOpenSubMenu(newOpenSubMenu);
+
+            if (newOpenSubMenu) {
+                const firstLink = findFirstLink(item);
                  if (firstLink && pathname !== firstLink && !pathname.startsWith(item.href || '---')) {
                      router.push(firstLink);
                  }
@@ -238,7 +238,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                                     <Link href={subItem.href || '#'} passHref target={subItem.newTab ? '_blank' : '_self'} onClick={handleLinkClick}>
                                         <div className={cn("submenu-item", checkActive(subItem, pathname) && "active")}>
                                             {subItem.icon && <subItem.icon className="h-4 w-4 shrink-0" />}
-                                            {subItem.label}
+                                            <span>{subItem.label}</span>
                                         </div>
                                     </Link>
                                 </li>
@@ -252,8 +252,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         return (
             <Link href={item.href || '#'} passHref target={item.newTab ? '_blank' : '_self'} onClick={handleLinkClick}>
                 <div className={cn("menu-item", isActive && "active")}>
-                   {item.icon && <item.icon className="h-4 w-4 shrink-0" />}
-                   {item.label}
+                   {item.icon && <item.icon className="h-5 w-5 shrink-0" />}
+                   <span>{item.label}</span>
                 </div>
             </Link>
         );
@@ -262,11 +262,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     const sidebarContent = (
       <div className="flex flex-col h-full">
            <div className="user-profile">
-                <Avatar className="h-10 w-10 mx-auto mb-1.5 cursor-pointer" onClick={() => setIsProfileOpen(true)}>
+                <Avatar className="avatar mx-auto cursor-pointer" onClick={() => setIsProfileOpen(true)}>
                     <AvatarImage src={userProfile?.photoURL || user?.photoURL || undefined} />
                     <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
                 </Avatar>
-                <span className="text-white user-name">{userProfile?.displayName}</span>
+                <span className="user-name">{userProfile?.displayName}</span>
             </div>
             <div className="px-2 py-4">
                 <div className="relative search-box">
