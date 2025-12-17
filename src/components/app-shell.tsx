@@ -71,7 +71,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [openMobile, setOpenMobile] = useState(false);
     const [isChatOpen, setIsChatOpen] = useState(false);
-    const [openSubMenu, setOpenSubMenu] = useState<string | null>(null);
+    const [openSubMenus, setOpenSubMenus] = useState<Set<string>>(new Set());
 
     const publicRoutes = ['/login', '/signup', '/forgot-password'];
     const isPublicRoute = publicRoutes.includes(pathname);
@@ -148,7 +148,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             return null;
         };
         const activeParent = findActiveParent(itemsToRender, pathname);
-        setOpenSubMenu(activeParent);
+        if (activeParent) {
+          setOpenSubMenus(new Set([activeParent]));
+        } else {
+          setOpenSubMenus(new Set());
+        }
     }, [pathname, itemsToRender]);
 
     const displayRole = useMemo(() => {
@@ -192,7 +196,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     const NavLink = ({ item }: { item: any; }) => {
         const hasSubItems = item.subItems && item.subItems.length > 0;
         const isActive = useMemo(() => checkActive(item, pathname), [item, pathname]);
-        const isOpen = openSubMenu === item.label;
+        const isOpen = openSubMenus.has(item.label);
         const router = useRouter();
     
         const findFirstLink = (item: any): string | null => {
@@ -210,12 +214,20 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         const toggleSubMenu = (e: React.MouseEvent) => {
             e.preventDefault();
-            const newOpenSubMenu = isOpen ? null : item.label;
-            setOpenSubMenu(newOpenSubMenu);
+            setOpenSubMenus(prev => {
+                const newSet = new Set(prev);
+                if (newSet.has(item.label)) {
+                    newSet.delete(item.label);
+                } else {
+                    newSet.add(item.label);
+                }
+                return newSet;
+            });
 
-            if (newOpenSubMenu) {
-                const firstLink = findFirstLink(item);
-                 if (firstLink && pathname !== firstLink && !pathname.startsWith(item.href || '---')) {
+            // If it's the first time opening this item and we are not already in a child route
+            if (!isOpen && !pathname.startsWith(item.href || `___${item.label}___`)) {
+                 const firstLink = findFirstLink(item);
+                 if (firstLink) {
                      router.push(firstLink);
                  }
             }
@@ -224,7 +236,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         if (hasSubItems) {
             return (
                 <div className="menu-group">
-                    <button onClick={toggleSubMenu} className={cn("category-btn", isActive && "active")}>
+                    <button onClick={toggleSubMenu} className={cn("category-btn", (isActive || isOpen) && "active")}>
                         <div className="flex items-center gap-4">
                            {item.icon && <item.icon className="h-5 w-5 shrink-0" />}
                            <span className="whitespace-nowrap truncate">{item.label}</span>
@@ -330,7 +342,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     return (
         <div className="app-container">
             <TooltipProvider>
-                <aside className="sidebar-mutualser hidden lg:flex">
+                <aside className={cn("sidebar-mutualser hidden lg:flex", openSubMenus.size > 0 && "manual-open")}>
                     {sidebarContent}
                 </aside>
                 <main className="main-content">
