@@ -49,8 +49,10 @@ const NotificationItem = ({ href, icon: Icon, text, count }: { href: string, ico
 };
 
 const checkActive = (item: any, path: string): boolean => {
-    if (item.href && path.startsWith(item.href)) {
-        if (item.href === '/') return path === '/';
+    if (item.href && item.href !== '/' && path.startsWith(item.href)) {
+        return true;
+    }
+    if (item.href === '/' && path === '/') {
         return true;
     }
     if (item.subItems && Array.isArray(item.subItems)) {
@@ -133,27 +135,40 @@ export function AppShell({ children }: { children: ReactNode }) {
         const query = e.target.value;
         setSearchTerm(query);
 
-        if (!isNaN(Number(query)) && query.length > 5) {
+        if(!isNaN(Number(query)) && query.length > 5) {
             router.push(`/inventario?search=${query}`);
         }
     };
     
     useEffect(() => {
-        const findActiveParent = (items: any[], currentPath: string): string | null => {
+        const findActiveParents = (items: any[], currentPath: string, parents: string[] = []): string[] => {
             for (const item of items) {
-                if (item.subItems && item.subItems.some((sub: any) => checkActive(sub, currentPath))) {
-                    return item.label;
+                if (checkActive(item, currentPath)) {
+                    if (item.subItems) {
+                        // It's a parent group, add it and keep searching in its children
+                        return findActiveParents(item.subItems, currentPath, [...parents, item.label]);
+                    }
+                    // It's the final active link, return all parents
+                    return parents;
                 }
             }
-            return null;
+            return parents;
         };
-        const activeParent = findActiveParent(itemsToRender, pathname);
-        if (activeParent) {
-          setOpenSubMenus(new Set([activeParent]));
+
+        const activeParents = findActiveParents(itemsToRender, pathname);
+        const parentLabel = activeParents.length > 0 ? activeParents[0] : null;
+
+        if (parentLabel) {
+          setOpenSubMenus(new Set([parentLabel]));
         } else {
-          setOpenSubMenus(new Set());
+          // If no active sub-item, check if a top-level item is active
+          const activeTopLevel = itemsToRender.find(item => item.href === pathname);
+          if (!activeTopLevel || !activeTopLevel.subItems) {
+              setOpenSubMenus(new Set());
+          }
         }
     }, [pathname, itemsToRender]);
+
 
     const displayRole = useMemo(() => {
         if (!userProfile?.role) return 'Rol no definido';
@@ -199,12 +214,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         const isOpen = openSubMenus.has(item.label);
         const router = useRouter();
     
-        const findFirstLink = (item: any): string | null => {
-            if (item.href) {
-                return item.href;
+        const findFirstLink = (currentItem: any): string | null => {
+            if (currentItem.href) {
+                return currentItem.href;
             }
-            if (item.subItems) {
-                for (const sub of item.subItems) {
+            if (currentItem.subItems) {
+                for (const sub of currentItem.subItems) {
                     const link = findFirstLink(sub);
                     if (link) return link;
                 }
@@ -214,18 +229,18 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         const toggleSubMenu = (e: React.MouseEvent) => {
             e.preventDefault();
+            const previouslyOpen = openSubMenus.has(item.label);
+
             setOpenSubMenus(prev => {
-                const newSet = new Set(prev);
-                if (newSet.has(item.label)) {
-                    newSet.delete(item.label);
-                } else {
+                const newSet = new Set<string>(); // Accordion behavior: only one open at a time
+                if (!previouslyOpen) {
                     newSet.add(item.label);
                 }
                 return newSet;
             });
-
-            // If it's the first time opening this item and we are not already in a child route
-            if (!isOpen && !pathname.startsWith(item.href || `___${item.label}___`)) {
+            
+            // If it's the first time opening this item, navigate to the first sub-item
+            if (!previouslyOpen) {
                  const firstLink = findFirstLink(item);
                  if (firstLink) {
                      router.push(firstLink);
@@ -342,7 +357,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     return (
         <div className="app-container">
             <TooltipProvider>
-                <aside className={cn("sidebar-mutualser hidden lg:flex", openSubMenus.size > 0 && "manual-open")}>
+                <aside className={cn("sidebar-mutualser hidden lg:flex", (openSubMenus.size > 0 || isChatOpen) && "manual-open")}>
                     {sidebarContent}
                 </aside>
                 <main className="main-content">
