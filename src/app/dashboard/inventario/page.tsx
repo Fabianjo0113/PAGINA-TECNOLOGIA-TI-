@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useMemo } from 'react';
@@ -47,6 +48,15 @@ export default function InventarioDashboardPage() {
         });
         return Object.entries(categoryMap).map(([name, value]) => ({ name, value }));
     }, [inventoryProducts]);
+    
+    const stockByBrand = useMemo(() => {
+        const brandMap: { [key: string]: number } = {};
+        inventoryProducts.forEach(p => {
+            const brand = p.marca || 'Sin Marca';
+            brandMap[brand] = (brandMap[brand] || 0) + 1;
+        });
+        return Object.entries(brandMap).map(([name, value]) => ({ name, value }));
+    }, [inventoryProducts]);
 
     const topSoldProducts = useMemo(() => {
         const productCount: { [key: string]: number } = {};
@@ -90,26 +100,26 @@ export default function InventarioDashboardPage() {
                 <StatCard title="Pedidos e-lab Pendientes" value={stats.pendingElabOrders} icon={Boxes} description="Pedidos que requieren procesamiento." />
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                 <Card>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                 <Card className="lg:col-span-1">
                     <CardHeader>
-                        <CardTitle>Stock por Categoría</CardTitle>
+                        <CardTitle>Equipos por Marca</CardTitle>
                     </CardHeader>
                     <CardContent className="h-[300px]">
                          <ResponsiveContainer width="100%" height="100%">
                             <PieChart>
-                                <Pie data={stockByCategory} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
-                                    {stockByCategory.map((entry, index) => (
+                                <Pie data={stockByBrand} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
+                                    {stockByBrand.map((entry, index) => (
                                         <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                                     ))}
                                 </Pie>
-                                <Tooltip formatter={(value) => `${value} unidades`} />
+                                <Tooltip formatter={(value) => `${value} equipos`} />
                                 <Legend />
                             </PieChart>
                         </ResponsiveContainer>
                     </CardContent>
                 </Card>
-                 <Card>
+                 <Card className="lg:col-span-2">
                     <CardHeader>
                         <CardTitle>Top 5 Productos Vendidos (e-lab)</CardTitle>
                     </CardHeader>
