@@ -245,16 +245,16 @@
     color: rgba(255,255,255,0.7);
 }
 
-.menu-item span, .category-btn span, .submenu-item span {
+.menu-item span, .category-btn > div > span, .submenu-item span {
     opacity: 0;
     transition: opacity 0.2s;
 }
 
 .sidebar-mutualser:hover .menu-item span,
-.sidebar-mutualser:hover .category-btn span,
+.sidebar-mutualser:hover .category-btn > div > span,
 .sidebar-mutualser:hover .submenu-item span,
 .sidebar-mutualser.manual-open .menu-item span,
-.sidebar-mutualser.manual-open .category-btn span,
+.sidebar-mutualser.manual-open .category-btn > div > span,
 .sidebar-mutualser.manual-open .submenu-item span {
     opacity: 1;
 }

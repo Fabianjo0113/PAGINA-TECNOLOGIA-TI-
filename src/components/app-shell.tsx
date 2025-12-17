@@ -74,7 +74,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     const [openMobile, setOpenMobile] = useState(false);
     const [isChatOpen, setIsChatOpen] = useState(false);
     const [openSubMenus, setOpenSubMenus] = useState<Set<string>>(new Set());
-    const [isSidebarManuallyToggled, setIsSidebarManuallyToggled] = useState(false);
 
     const publicRoutes = ['/login', '/signup', '/forgot-password'];
     const isPublicRoute = publicRoutes.includes(pathname);
@@ -155,11 +154,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         };
         
         const activeParents = findActiveParents(itemsToRender, pathname);
-        const parentLabel = activeParents.length > 0 ? activeParents[0] : null;
-
-        if (parentLabel) {
-          setOpenSubMenus(new Set([parentLabel]));
+        const newOpenSubMenus = new Set<string>();
+        if (activeParents.length > 0) {
+            newOpenSubMenus.add(activeParents[0]);
         }
+        setOpenSubMenus(newOpenSubMenus);
     }, [pathname, itemsToRender]);
 
 
@@ -221,25 +220,18 @@ export function AppShell({ children }: { children: ReactNode }) {
 
          const toggleSubMenu = (e: React.MouseEvent) => {
             e.preventDefault();
-            const previouslyOpen = openSubMenus.has(item.label);
-            
-            // Navigate if not already on a child page of this item
-            if (!isActive || !previouslyOpen) {
-                const firstLink = findFirstLink(item);
-                if (firstLink) {
-                    router.push(firstLink);
-                }
+            const firstLink = findFirstLink(item);
+            if (firstLink) {
+                router.push(firstLink);
             }
             
-            // Toggle open state
             setOpenSubMenus(prev => {
                 const newSet = new Set(prev);
-                if (previouslyOpen) {
+                if (newSet.has(item.label)) {
                     newSet.delete(item.label);
                 } else {
                     newSet.add(item.label);
                 }
-                setIsSidebarManuallyToggled(newSet.size > 0);
                 return newSet;
             });
         };
@@ -250,7 +242,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <button onClick={toggleSubMenu} className={cn("category-btn", (isActive || isOpen) && "active")}>
                         <div className="flex items-center gap-4">
                            {item.icon && <item.icon className="h-5 w-5 shrink-0" />}
-                           <span className="whitespace-nowrap truncate">{item.label}</span>
+                           <span>{item.label}</span>
                         </div>
                         <ChevronDown className={cn("ml-auto h-4 w-4 shrink-0 transition-transform", isOpen && "rotate-180")} />
                     </button>
@@ -353,10 +345,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     return (
         <div className="app-container">
             <TooltipProvider>
-                <aside className={cn("sidebar-mutualser hidden lg:flex", (isSidebarManuallyToggled || isChatOpen) && 'manual-open')}>
+                <aside className={cn("sidebar-mutualser hidden lg:flex", (openSubMenus.size > 0 || isChatOpen) && 'manual-open')}>
                     {sidebarContent}
                 </aside>
-                <main className={cn("main-content transition-all duration-300", (isSidebarManuallyToggled || isChatOpen) && 'manual-open-content')}>
+                <main className="main-content">
                     <header className="top-header header-mutualser flex items-center justify-between p-2 h-[60px] sticky top-0 z-30">
                         <div className="flex items-center gap-1 sm:gap-3">
                             <Sheet open={openMobile} onOpenChange={setOpenMobile}>
