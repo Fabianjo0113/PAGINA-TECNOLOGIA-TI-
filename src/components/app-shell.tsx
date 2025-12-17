@@ -232,14 +232,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             const previouslyOpen = openSubMenus.has(item.label);
 
             setOpenSubMenus(prev => {
-                const newSet = new Set<string>(); // Accordion behavior: only one open at a time
-                if (!previouslyOpen) {
+                const newSet = new Set<string>();
+                 if (!previouslyOpen) {
                     newSet.add(item.label);
                 }
                 return newSet;
             });
             
-            // If it's the first time opening this item, navigate to the first sub-item
             if (!previouslyOpen) {
                  const firstLink = findFirstLink(item);
                  if (firstLink) {
