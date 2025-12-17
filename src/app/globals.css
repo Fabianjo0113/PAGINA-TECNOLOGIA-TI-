@@ -56,8 +56,7 @@
     --chart-5: 270 90% 65%;
   }
 
-  .dark,
-  .dark-mode-active {
+  .dark {
     /* COLORES MODO OSCURO (CONTENIDO) */
     --dark-bg: #0f172a;          /* Fondo modo oscuro */
     --dark-card: #1e293b;        /* Tarjeta modo oscuro */
@@ -117,85 +116,7 @@
     .print-break-before { page-break-before: always; }
 }
 
-[data-layout="grid"] { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto 1fr; grid-template-areas: "sidebar topbar" "sidebar content"; min-height: 100vh; }
-[data-area="topbar"] { grid-area: topbar; position: sticky; top: 0; z-index: 40; }
-[data-area="sidebar"] { grid-area: sidebar; display: flex; flex-direction: column; width: 250px; transition: width 0.3s ease-in-out; }
-[data-area="sidebar"][data-state="collapsed"] { width: 80px; }
-[data-area="content"] { grid-area: content; padding: 1.5rem; overflow-y: auto; height: calc(100vh - 60px); }
-
-@media (max-width: 1024px) {
-    [data-layout="grid"] { grid-template-columns: 1fr; grid-template-rows: auto 1fr; grid-template-areas: "topbar" "content"; }
-    [data-area="sidebar"] { display: none; }
-    [data-area="content"] { padding: 1rem; height: calc(100vh - 60px); }
-}
-
-.ai-insight-card { background: linear-gradient(135deg, hsl(var(--primary)/0.05) 0%, hsl(var(--background)) 100%); border-left: 4px solid hsl(var(--primary)); border-radius: 12px; box-shadow: 0 4px 15px hsla(var(--primary)/0.1); overflow: hidden; transition: all 0.3s ease; }
-.typing-text { display: inline-block; overflow: hidden; border-right: .15em solid hsl(var(--primary)); white-space: normal; margin: 0 auto; letter-spacing: .05em; animation: typing-animation 2s steps(40, end), blink-caret .75s step-end infinite; }
-@keyframes blink-caret { from, to { border-color: transparent } 50% { border-color: hsl(var(--primary)); } }
-@keyframes typing-animation { from { width: 0 } to { width: 100% } }
-.shimmer { background: linear-gradient(90deg, transparent 25%, hsl(var(--muted)/0.5) 50%, transparent 75%); background-size: 200% 100%; animation: loading-shimmer 1.5s infinite; }
-@keyframes loading-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
-
-/* --- SIDEBAR Y HEADER (INMUTABLES) --- */
-.sidebar-mutualser {
-    background-color: var(--mutual-blue) !important;
-}
-.header-mutualser {
-    background-color: white !important;
-    border-bottom: 1px solid #e2e8f0;
-}
-.dark .header-mutualser .btn-ui,
-.dark-mode-active ~ .header-mutualser .btn-ui {
-    border: 1.5px solid rgba(0, 0, 0, 0.1);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-}
-
-/* --- MENU ACORDEÓN --- */
-.menu-category {
-    cursor: pointer;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 10px 16px;
-    font-size: 13px; /* Tamaño reducido para elegancia */
-    font-weight: 600;
-    transition: background 0.2s;
-}
-
-.submenu-items {
-    max-height: 0;
-    overflow: hidden;
-    transition: max-height 0.3s ease-out;
-    background-color: rgba(0, 0, 0, 0.1); /* Fondo sutil para submenús */
-}
-
-/* Cuando el menú está abierto */
-.menu-category.active + .submenu-items {
-    max-height: 500px; /* Permite que se despliegue suavemente */
-}
-
-.submenu-item {
-    padding: 8px 16px 8px 40px; /* Indentación para jerarquía */
-    font-size: 12px; /* Texto más pequeño para subcategorías */
-    color: rgba(255, 255, 255, 0.7);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-.submenu-item:hover, .menu-item:hover, .menu-category:hover {
-    background-color: rgba(255, 255, 255, 0.1);
-    color: #ffffff;
-}
-.submenu-item.active, .menu-item.active {
-    border-left-color: #7AB929; /* Verde Mutualser */
-    background-color: rgba(122, 185, 41, 0.1);
-    color: #ffffff;
-    font-weight: bold;
-}
-
-
-/* --- LÓGICA DE MODO OSCURO HÍBRIDO --- */
-#main-workspace.dark-mode-active {
+.dark-mode-active {
     background-color: var(--bg-workspace) !important;
     color: var(--text-color);
 }
@@ -212,15 +133,19 @@
     color: var(--text-color);
 }
 
-.dark #main-workspace i,
-.dark-mode-active ~ aside .sidebar-item i {
+.dark .header-mutualser .btn-ui,
+.dark .btn-ui {
+    border: 1.5px solid rgba(0, 0, 0, 0.1);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.dark .sidebar-item i {
     color: #60a5fa !important;
     filter: drop-shadow(0 0 5px rgba(96, 165, 250, 0.6));
     transition: all 0.3s ease;
 }
 
-.dark #main-workspace .user-name,
-.dark-mode-active ~ aside .user-name {
+.dark .user-name {
     text-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
 }
 
@@ -278,6 +203,76 @@
     background-color: var(--accent-green); /* Verde Mutualser */
     color: white;
 }
-.btn-gestionar-done:hover {
-    background-color: #3aa16a;
+
+/* Sidebar y Header (fijos) */
+.sidebar {
+    background-color: #003366; /* Azul profundo del logo */
+    padding-top: 20px;
+}
+
+.header-mutualser {
+    background-color: white !important;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+/* Acordeón */
+.menu-group {
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+
+.category-btn {
+    width: 100%;
+    padding: 12px 16px;
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: white;
+    background: transparent;
+    border: none;
+    text-align: left;
+    cursor: pointer;
+}
+
+.submenu {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease-out;
+    background-color: rgba(0,0,0,0.15);
+}
+
+.submenu.open {
+    max-height: 500px; /* Ajusta según el contenido máximo */
+}
+
+.menu-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px 8px 45px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    border-left: 4px solid transparent; /* Para el estado activo */
+}
+.submenu-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px 8px 45px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    border-left: 4px solid transparent;
+}
+
+
+.menu-item:hover, .category-btn:hover, .submenu-item:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+}
+
+.menu-item.active, .submenu-item.active {
+    border-left-color: #7AB929; /* Verde Mutualser */
+    background-color: rgba(122, 185, 41, 0.1);
+    color: #ffffff;
+    font-weight: 600;
 }

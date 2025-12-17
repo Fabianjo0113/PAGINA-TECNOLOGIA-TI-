@@ -68,7 +68,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     const [notificationCounts, setNotificationCounts] = useState({ pendingOrders: 0, upcomingMaintenance: 0, pendingRemisiones: 0 });
     const [isNotifLoading, setIsNotifLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
-    const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [openMobile, setOpenMobile] = useState(false);
     const [isChatOpen, setIsChatOpen] = useState(false);
@@ -163,6 +162,117 @@ export function AppShell({ children }: { children: ReactNode }) {
         return userProfile.role.replace(/_/g, ' ');
     }, [userProfile?.role]);
 
+    const handleLinkClick = () => {
+        setOpenMobile(false);
+    };
+
+    const NavLink = ({ item }: { item: any; }) => {
+        const hasSubItems = item.subItems && item.subItems.length > 0;
+        const isActive = useMemo(() => checkActive(item, pathname), [item, pathname]);
+        const isOpen = openSubMenus.has(item.label);
+
+        const toggleSubMenu = (e: React.MouseEvent) => {
+            e.preventDefault();
+            setOpenSubMenus(prev => {
+                const newSet = new Set(prev);
+                if (newSet.has(item.label)) {
+                    newSet.delete(item.label);
+                } else {
+                    newSet.add(item.label);
+                }
+                return newSet;
+            });
+        };
+
+        if (hasSubItems) {
+            return (
+                <div className="menu-group">
+                    <button onClick={toggleSubMenu} className="category-btn">
+                        <div className="flex items-center gap-4">
+                           {item.icon && <item.icon className="h-5 w-5 shrink-0" />}
+                           <span className="whitespace-nowrap truncate">{item.label}</span>
+                        </div>
+                        <ChevronDown className={cn("ml-auto h-4 w-4 shrink-0 transition-transform", isOpen && "rotate-180")} />
+                    </button>
+                    <div className={cn("submenu", isOpen && 'open')}>
+                        <ul>
+                            {item.subItems.map((subItem: any, subIndex: number) => (
+                                <NavLink key={subIndex} item={subItem} />
+                            ))}
+                        </ul>
+                    </div>
+                </div>
+            );
+        }
+
+        return (
+            <Link href={item.href || '#'} passHref target={item.newTab ? '_blank' : '_self'} onClick={handleLinkClick}>
+                <div className={cn("menu-item", isActive && "active")}>
+                   {item.icon && <item.icon className="h-4 w-4 shrink-0" />}
+                   {item.label}
+                </div>
+            </Link>
+        );
+    };
+
+    const sidebarContent = (
+      <div className="flex flex-col h-full sidebar text-white">
+           <div className="p-4 flex items-center gap-4 border-b border-white/10">
+                <div className="relative p-0.5 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-500 cursor-pointer transform transition-transform hover:scale-105 active:scale-110 h-14 w-14">
+                    <div className="p-0.5 bg-[#1e293b] rounded-full h-full w-full">
+                       <Avatar className="h-full w-full cursor-pointer" onClick={() => setIsProfileOpen(true)}>
+                            <AvatarImage src={userProfile?.photoURL || user?.photoURL || undefined} />
+                            <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
+                        </Avatar>
+                    </div>
+                </div>
+                <div className="transition-opacity flex-1 overflow-hidden">
+                    <p className="text-xs text-white/80">Bienvenido,</p>
+                    <p className="text-base font-semibold truncate text-white user-name">{userProfile?.displayName}</p>
+                     <p className="text-[10px] text-white/70 font-medium uppercase truncate tracking-wider">{displayRole}</p>
+                    <p className="text-[10px] text-white/70 truncate">{userProfile?.cargo || 'Cargo no definido'}</p>
+                </div>
+            </div>
+            <div className="px-2 py-4">
+                <div className="relative">
+                    <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input 
+                        placeholder="Buscar en el menú..." 
+                        className="bg-card/80 h-8 pl-8 text-foreground rounded-full text-xs"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                </div>
+            </div>
+            <ScrollArea className="flex-1 mt-2">
+                <nav className="w-full">
+                    {itemsToRender.length > 0 ? (
+                       itemsToRender.map((item, index) => (
+                        <NavLink 
+                            key={index} 
+                            item={item} 
+                        />
+                    ))
+                    ) : (
+                        <div className="p-4 text-center text-xs text-muted-foreground">
+                            No se encontraron resultados.
+                        </div>
+                    )}
+                </nav>
+            </ScrollArea>
+             <div className="sidebar-footer mt-auto p-4 flex flex-col items-center justify-center text-center">
+                 <img
+                    src="https://i.ibb.co/vCGfnpGW/Recurso-7.png"
+                    alt="Logo Gerencia de TI"
+                    className="h-16 w-auto transition-all duration-300"
+                />
+                 <div className="text-[10px] text-white/60 mt-2">
+                    <p>© 2025 Mutualser EPS.</p>
+                 </div>
+             </div>
+        </div>
+    );
+  
     if (loading) {
         return (
             <div className="flex h-screen items-center justify-center">
@@ -183,191 +293,75 @@ export function AppShell({ children }: { children: ReactNode }) {
         return <PendingApprovalPage />;
     }
     
-    const handleLinkClick = () => {
-        setOpenMobile(false);
-    };
-
-    const NavLink = ({ item, isCollapsed }: { item: any; isCollapsed: boolean; }) => {
-        const hasSubItems = item.subItems && item.subItems.length > 0;
-        const isActive = useMemo(() => checkActive(item, pathname), [item, pathname]);
-        const [isOpen, setIsOpen] = useState(isActive);
-
-        useEffect(() => {
-            if (isActive) {
-                setIsOpen(true);
-            }
-        }, [isActive]);
-        
-        const toggleSubMenu = () => {
-            if (hasSubItems) {
-                setIsOpen(!isOpen);
-            }
-        };
-
-        if (hasSubItems) {
-            return (
-                <li className="sidebar-item">
-                    <div onClick={toggleSubMenu} className={cn("menu-category", isOpen && 'active')}>
-                        <div className="flex items-center gap-4">
-                           {item.icon && <item.icon className="h-5 w-5 shrink-0" />}
-                           <span className={cn("whitespace-nowrap truncate", isCollapsed && "hidden")}>{item.label}</span>
-                        </div>
-                        {!isCollapsed && <ChevronDown className={cn("ml-auto h-4 w-4 shrink-0 transition-transform", isOpen && "rotate-180")} />}
-                    </div>
-                    <ul className={cn("submenu-items", isOpen && 'active')}>
-                        {item.subItems.map((subItem: any, subIndex: number) => (
-                            <li key={subIndex}>
-                                <NavLink item={subItem} isCollapsed={isCollapsed} />
-                            </li>
-                        ))}
-                    </ul>
-                </li>
-            );
-        }
-
-        return (
-            <li>
-                 <Link href={item.href || '#'} passHref target={item.newTab ? '_blank' : '_self'} onClick={handleLinkClick}>
-                    <span className={cn("submenu-item", isActive && "active")}>
-                       {item.icon && <item.icon className="h-4 w-4 shrink-0" />}
-                       {item.label}
-                    </span>
-                 </Link>
-            </li>
-        );
-    };
-
-    const sidebarContent = (
-      <div className="flex flex-col h-full sidebar text-white">
-           <div className={cn("p-4 flex items-center gap-4 border-b border-white/10", isSidebarCollapsed && "justify-center p-2")}>
-                <div className={cn("relative p-0.5 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-500 cursor-pointer transform transition-transform hover:scale-105 active:scale-110", isSidebarCollapsed ? "h-10 w-10" : "h-14 w-14")}>
-                    <div className="p-0.5 bg-[#1e293b] rounded-full h-full w-full">
-                       <Avatar className={cn("h-full w-full cursor-pointer")} onClick={() => setIsProfileOpen(true)}>
-                            <AvatarImage src={userProfile?.photoURL || user?.photoURL || undefined} />
-                            <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
-                        </Avatar>
-                    </div>
-                </div>
-                <div className={cn("transition-opacity flex-1 overflow-hidden", isSidebarCollapsed && "opacity-0 hidden")}>
-                    <p className="text-xs text-white/80">Bienvenido,</p>
-                    <p className="text-base font-semibold truncate text-white user-name">{userProfile?.displayName}</p>
-                     <p className="text-[10px] text-white/70 font-medium uppercase truncate tracking-wider">{displayRole}</p>
-                    <p className="text-[10px] text-white/70 truncate">{userProfile?.cargo || 'Cargo no definido'}</p>
-                </div>
-            </div>
-            <div className={cn("px-2 py-4", isSidebarCollapsed && "hidden")}>
-                <div className="relative">
-                    <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input 
-                        placeholder="Buscar en el menú..." 
-                        className="bg-card/80 h-8 pl-8 text-foreground rounded-full text-xs"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                </div>
-            </div>
-            <ScrollArea className="flex-1 mt-2">
-                <nav className="w-full">
-                     <ul className="flex flex-col gap-1">
-                        {itemsToRender.length > 0 ? (
-                           itemsToRender.map((item, index) => (
-                            <NavLink 
-                                key={index} 
-                                item={item} 
-                                isCollapsed={isSidebarCollapsed}
-                            />
-                        ))
-                        ) : (
-                            <div className="p-4 text-center text-xs text-muted-foreground">
-                                No se encontraron resultados.
-                            </div>
-                        )}
-                    </ul>
-                </nav>
-            </ScrollArea>
-             <div className={cn("sidebar-footer mt-auto p-4 flex flex-col items-center justify-center text-center", isSidebarCollapsed && "p-2")}>
-                 <img
-                    src="https://i.ibb.co/vCGfnpGW/Recurso-7.png"
-                    alt="Logo Gerencia de TI"
-                    className={cn("w-auto transition-all duration-300", isSidebarCollapsed ? "h-10" : "h-16")}
-                />
-                 <div className={cn("text-[10px] text-white/60 mt-2", isSidebarCollapsed && "hidden")}>
-                    <p>© 2025 Mutualser EPS.</p>
-                 </div>
-             </div>
-        </div>
-    );
-  
     return (
-        <div data-layout="grid" className="bg-background">
+        <div className="relative min-h-screen">
             <TooltipProvider>
-              <aside data-area="sidebar" data-state={isSidebarCollapsed ? 'collapsed' : 'expanded'} className="hidden lg:flex sidebar-mutualser">
-                {sidebarContent}
-              </aside>
-                <header data-area="topbar" className="header-mutualser flex items-center justify-between p-2 h-[60px]">
-                  <div className="flex items-center gap-1 sm:gap-3">
-                      <Sheet open={openMobile} onOpenChange={setOpenMobile}>
-                          <SheetTrigger asChild>
-                              <Button size="icon" variant="ghost" className="lg:hidden text-muted-foreground">
-                                  <MenuIcon className="h-6 w-6" />
-                                  <span className="sr-only">Toggle Menu</span>
-                              </Button>
-                          </SheetTrigger>
-                          <SheetContent side="left" className="p-0 w-[250px] sidebar-mutualser">
-                            {sidebarContent}
-                          </SheetContent>
-                      </Sheet>
-                      <button className="toggle-btn hidden lg:block text-muted-foreground hover:text-foreground" onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}>
-                          <MenuIcon className="h-6 w-6" />
-                      </button>
-                  </div>
-                  <img src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER Logo" className="h-10 sm:h-12 w-auto" />
-                  <div className="flex items-center gap-1">
-                      <ThemeToggle />
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="relative h-12 w-12 text-muted-foreground hover:text-foreground">
-                            <Bell className="h-6 w-6" />
-                            {!isNotifLoading && Object.values(notificationCounts).reduce((a, b) => a + b, 0) > 0 &&
-                              <Badge variant="destructive" className="absolute top-2 right-2 h-5 w-5 justify-center p-0 text-[10px]">
-                                {Object.values(notificationCounts).reduce((a, b) => a + b, 0)}
-                              </Badge>
-                            }
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-80">
-                          <DropdownMenuLabel>Notificaciones</DropdownMenuLabel>
-                          <DropdownMenuSeparator />
-                          <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} />
-                          <NotificationItem href="/inventario" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
-                          <NotificationItem href="/remisiones/gestion" icon={Truck} text="Remisiones Pendientes" count={notificationCounts.pendingRemisiones} />
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                      <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-12 w-12 text-muted-foreground hover:text-foreground">
-                                <Settings className="h-6 w-6" />
-                              </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                              <DropdownMenuLabel>{userProfile?.displayName}</DropdownMenuLabel>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem onClick={() => setIsProfileOpen(true)}>Mi Perfil</DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => logout()}>Cerrar Sesión</DropdownMenuItem>
-                          </DropdownMenuContent>
-                      </DropdownMenu>
-                  </div>
-                </header>
-                <main data-area="content" id="main-workspace" className={cn(theme === 'dark' && 'dark-mode-active')}>
-                    {children}
-                </main>
-              <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
-                <DialogContent className="max-w-4xl">
-                    {userProfile && <ProfileDialog user={userProfile} onClose={() => setIsProfileOpen(false)} />}
-                </DialogContent>
-              </Dialog>
-              <FloatingChat isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} />
-              <FloatingChatButton onClick={() => setIsChatOpen(prev => !prev)} />
+                <aside className="sidebar-mutualser hidden lg:flex">
+                    {sidebarContent}
+                </aside>
+                <div className="lg:ml-[260px]">
+                    <header className="header-mutualser flex items-center justify-between p-2 h-[60px] sticky top-0 z-30">
+                        <div className="flex items-center gap-1 sm:gap-3">
+                            <Sheet open={openMobile} onOpenChange={setOpenMobile}>
+                                <SheetTrigger asChild>
+                                    <Button size="icon" variant="ghost" className="lg:hidden text-muted-foreground">
+                                        <MenuIcon className="h-6 w-6" />
+                                        <span className="sr-only">Toggle Menu</span>
+                                    </Button>
+                                </SheetTrigger>
+                                <SheetContent side="left" className="p-0 w-[250px] sidebar-mutualser">
+                                    {sidebarContent}
+                                </SheetContent>
+                            </Sheet>
+                        </div>
+                        <img src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER Logo" className="h-10 sm:h-12 w-auto" />
+                        <div className="flex items-center gap-1">
+                            <ThemeToggle />
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="relative h-12 w-12 text-muted-foreground hover:text-foreground">
+                                        <Bell className="h-6 w-6" />
+                                        {!isNotifLoading && Object.values(notificationCounts).reduce((a, b) => a + b, 0) > 0 &&
+                                        <Badge variant="destructive" className="absolute top-2 right-2 h-5 w-5 justify-center p-0 text-[10px]">
+                                            {Object.values(notificationCounts).reduce((a, b) => a + b, 0)}
+                                        </Badge>
+                                        }
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-80">
+                                <DropdownMenuLabel>Notificaciones</DropdownMenuLabel>
+                                <DropdownMenuSeparator />
+                                <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} />
+                                <NotificationItem href="/inventario" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
+                                <NotificationItem href="/remisiones/gestion" icon={Truck} text="Remisiones Pendientes" count={notificationCounts.pendingRemisiones} />
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="h-12 w-12 text-muted-foreground hover:text-foreground">
+                                        <Settings className="h-6 w-6" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DropdownMenuLabel>{userProfile?.displayName}</DropdownMenuLabel>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem onClick={() => setIsProfileOpen(true)}>Mi Perfil</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => logout()}>Cerrar Sesión</DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </div>
+                    </header>
+                    <main id="main-workspace" className={cn("p-4 sm:p-6", theme === 'dark' && 'dark-mode-active')}>
+                        {children}
+                    </main>
+                </div>
+                <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
+                    <DialogContent className="max-w-4xl">
+                        {userProfile && <ProfileDialog user={userProfile} onClose={() => setIsProfileOpen(false)} />}
+                    </DialogContent>
+                </Dialog>
+                <FloatingChat isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} />
+                <FloatingChatButton onClick={() => setIsChatOpen(prev => !prev)} />
             </TooltipProvider>
         </div>
     );
