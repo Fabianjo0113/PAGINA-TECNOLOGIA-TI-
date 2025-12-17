@@ -10,16 +10,15 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { format, getMonth, getYear, differenceInDays, isValid, addDays } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft } from 'lucide-react';
+import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
-import { saveMaintenanceVisit, getMaintenanceVisits, deleteMaintenanceVisit, updateMantenimientoProgramado } from '@/lib/actions';
+import { saveMaintenanceVisit, getMaintenanceVisits, updateMantenimientoProgramado } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useInventory } from '@/contexts/inventory-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from '@/components/ui/input';
-import { Combobox } from '@/components/ui/combobox';
 import { PageHeader } from '@/components/page-header';
 import { DatePicker } from '@/components/ui/date-picker';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter as ShadcnAlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -32,14 +31,6 @@ import { Label } from '@/components/ui/label';
 
 interface jsPDFWithAutoTable extends jsPDF {
   autoTable: (options: any) => jsPDF;
-}
-
-interface VisitFormProps {
-    visit?: MaintenanceVisitData | null;
-    onSave: (data: MaintenanceVisitData) => Promise<void>;
-    onClose: () => void;
-    isLoading: boolean;
-    allMunicipios: { label: string, value: string }[];
 }
 
 const QuickTaskSchema = z.object({
@@ -58,9 +49,9 @@ const QuickTaskSchema = z.object({
 });
 type QuickTaskValues = z.infer<typeof QuickTaskSchema>;
 
-const TaskCard = ({ task, onStatusChange }: { task: MaintenanceVisitData & { id: string }, onStatusChange: (id: string, status: "En Progreso" | "Realizado") => void }) => {
+const TaskCard = ({ task, onStatusChange, onItemClick }: { task: MaintenanceVisitData & { id: string }, onStatusChange: (id: string, status: "En Progreso" | "Realizado") => void, onItemClick: (task: MaintenanceVisitData) => void }) => {
     return (
-        <div className="bg-white p-4 rounded-xl shadow-sm border-l-4 border-red-400">
+        <div className="bg-white p-4 rounded-xl shadow-sm border-l-4 border-red-400 cursor-pointer" onClick={() => onItemClick(task)}>
             <p className="text-xs font-bold text-blue-600">{task.municipio}</p>
             <p className="text-sm font-medium">{task.title}</p>
             <div className="mt-3 flex justify-end">
@@ -68,7 +59,7 @@ const TaskCard = ({ task, onStatusChange }: { task: MaintenanceVisitData & { id:
                     <Button
                         size="sm"
                         className="text-[10px] bg-blue-50 text-blue-600 px-2 py-1 rounded h-auto hover:bg-blue-100"
-                        onClick={() => onStatusChange(task.id, 'En Progreso')}
+                        onClick={(e) => { e.stopPropagation(); onStatusChange(task.id, 'En Progreso')}}
                     >
                         Mover a Proceso <ArrowRight className="ml-1 h-3 w-3" />
                     </Button>
@@ -77,7 +68,7 @@ const TaskCard = ({ task, onStatusChange }: { task: MaintenanceVisitData & { id:
                      <Button
                         size="sm"
                         className="text-[10px] bg-green-50 text-green-600 px-2 py-1 rounded h-auto hover:bg-green-100"
-                        onClick={() => onStatusChange(task.id, 'Realizado')}
+                        onClick={(e) => { e.stopPropagation(); onStatusChange(task.id, 'Realizado')}}
                     >
                         Mover a Finalizado <ArrowRight className="ml-1 h-3 w-3" />
                     </Button>
@@ -89,9 +80,10 @@ const TaskCard = ({ task, onStatusChange }: { task: MaintenanceVisitData & { id:
 
 export default function PlaneadorPage() {
     const { products } = useInventory();
-    const [visits, setVisits] = useState<(MaintenanceVisitData & {equipos_pendientes: number, id: string})[]>([]);
+    const [visits, setVisits] = useState<(MaintenanceVisitData & { id: string})[]>([]);
     const [loading, setLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
+    const [selectedTask, setSelectedTask] = useState<MaintenanceVisitData | null>(null);
     const { toast } = useToast();
 
     const quickTaskForm = useForm<QuickTaskValues>({
@@ -102,25 +94,16 @@ export default function PlaneadorPage() {
     const fetchVisits = useCallback(async () => {
         setLoading(true);
         const data = await getMaintenanceVisits();
-        const now = new Date();
-        const enrichedVisits = data.map(visit => {
-            const overdueCount = products.filter(p => 
-                p.ubicacion === visit.municipio &&
-                p.estado === 'Activo' &&
-                (p.ultimoEscaneo ? differenceInDays(now, new Date(p.ultimoEscaneo)) > 180 : true)
-            ).length;
-            return { ...visit, equipos_pendientes: overdueCount, id: visit.id! };
-        });
-        setVisits(enrichedVisits);
+        setVisits(data);
         setLoading(false);
-    }, [products]);
+    }, []);
 
     useEffect(() => {
         if (products.length > 0) {
             fetchVisits();
         }
     }, [products, fetchVisits]);
-
+    
     const handleCreateQuickTask = async (data: QuickTaskValues) => {
         setIsSaving(true);
         const result = await saveMaintenanceVisit({
@@ -213,25 +196,44 @@ export default function PlaneadorPage() {
             {loading ? <div className="h-64 flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin"/></div> : (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
                     <div className="bg-gray-100 p-4 rounded-2xl border-t-4 border-red-500">
-                        <h4 className="font-bold mb-4 flex justify-between">Pendientes <span className="bg-red-200 text-red-700 px-2 rounded">{pendientes.length}</span></h4>
+                        <h4 className="font-bold mb-4 flex justify-between">Pendientes <span className="bg-red-200 text-red-700 px-2 rounded-full text-xs font-bold">{pendientes.length}</span></h4>
                         <div className="space-y-4">
-                            {pendientes.map(task => <TaskCard key={task.id} task={task} onStatusChange={handleStatusChange} />)}
+                            {pendientes.map(task => <TaskCard key={task.id} task={task} onStatusChange={handleStatusChange} onItemClick={() => setSelectedTask(task)} />)}
                         </div>
                     </div>
                     <div className="bg-gray-100 p-4 rounded-2xl border-t-4 border-yellow-500">
-                        <h4 className="font-bold mb-4 flex justify-between">En Ejecución <span className="bg-yellow-200 text-yellow-700 px-2 rounded">{enProgreso.length}</span></h4>
+                        <h4 className="font-bold mb-4 flex justify-between">En Ejecución <span className="bg-yellow-200 text-yellow-700 px-2 rounded-full text-xs font-bold">{enProgreso.length}</span></h4>
                          <div className="space-y-4">
-                            {enProgreso.map(task => <TaskCard key={task.id} task={task} onStatusChange={handleStatusChange} />)}
+                            {enProgreso.map(task => <TaskCard key={task.id} task={task} onStatusChange={handleStatusChange} onItemClick={() => setSelectedTask(task)} />)}
                         </div>
                     </div>
                     <div className="bg-gray-100 p-4 rounded-2xl border-t-4 border-green-500">
-                        <h4 className="font-bold mb-4 flex justify-between">Finalizado <span className="bg-green-200 text-green-700 px-2 rounded">{finalizadas.length}</span></h4>
+                        <h4 className="font-bold mb-4 flex justify-between">Finalizado <span className="bg-green-200 text-green-700 px-2 rounded-full text-xs font-bold">{finalizadas.length}</span></h4>
                          <div className="space-y-4">
-                            {finalizadas.map(task => <TaskCard key={task.id} task={task} onStatusChange={handleStatusChange} />)}
+                            {finalizadas.map(task => <TaskCard key={task.id} task={task} onStatusChange={handleStatusChange} onItemClick={() => setSelectedTask(task)} />)}
                         </div>
                     </div>
                 </div>
             )}
+             <Dialog open={!!selectedTask} onOpenChange={(open) => !open && setSelectedTask(null)}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>{selectedTask?.title}</DialogTitle>
+                        <DialogDescription>Detalles de la tarea en {selectedTask?.municipio}</DialogDescription>
+                    </DialogHeader>
+                    {selectedTask && (
+                        <div className="py-4 text-sm space-y-2">
+                           <p><strong>Estado:</strong> {selectedTask.estado}</p>
+                           <p><strong>Fecha Inicio:</strong> {format(new Date(selectedTask.startDate), 'PPP', { locale: es })}</p>
+                           <p><strong>Fecha Fin:</strong> {format(new Date(selectedTask.endDate), 'PPP', { locale: es })}</p>
+                           {selectedTask.observaciones && <p><strong>Observaciones:</strong> {selectedTask.observaciones}</p>}
+                        </div>
+                    )}
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setSelectedTask(null)}>Cerrar</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }
