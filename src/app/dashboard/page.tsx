@@ -163,16 +163,34 @@ export default function DashboardPage() {
     fetchData();
   }, [fetchData]);
 
+  const filteredData = useMemo(() => {
+    const from = dateRange?.from ? startOfToday(dateRange.from) : null;
+    const to = dateRange?.to ? endOfDay(dateRange.to) : from ? endOfDay(from) : null;
+    
+    if (!from || !to) {
+        return { filteredActas: actas, filteredPrestamos: prestamos, filteredMantenimientos: mantenimientos };
+    }
+
+    return {
+        filteredActas: actas.filter(a => a.fechaCreacion && new Date(a.fechaCreacion) >= from && new Date(a.fechaCreacion) <= to),
+        filteredPrestamos: prestamos.filter(p => p.fechaSolicitud && new Date(p.fechaSolicitud) >= from && new Date(p.fechaSolicitud) <= to),
+        filteredMantenimientos: mantenimientos.filter(m => m.startDate && new Date(m.startDate) >= from && new Date(m.startDate) <= to),
+    };
+  }, [actas, prestamos, mantenimientos, dateRange]);
+
+
   const stats = useMemo(() => {
     const today = startOfToday();
-    const finalizadas = actas.filter(a => a.status === 'Finalizado').length;
-    const enProceso = mantenimientos.filter(t => t.status === 'En Progreso').length;
-    const pendientesBorrador = actas.filter(a => a.status === 'Borrador').length;
-    const atrasadas = mantenimientos.filter(t => t.status === 'Pendiente' && t.startDate && new Date(t.startDate) < today).length;
-    const totalTareas = mantenimientos.length;
+    const { filteredActas, filteredPrestamos, filteredMantenimientos } = filteredData;
+    
+    const finalizadas = filteredActas.filter(a => a.status === 'Finalizado').length;
+    const enProceso = filteredMantenimientos.filter(t => t.status === 'En Progreso').length;
+    const pendientesBorrador = filteredActas.filter(a => a.status === 'Borrador').length;
+    const atrasadas = filteredMantenimientos.filter(t => t.status === 'Pendiente' && t.startDate && new Date(t.startDate) < today).length;
+    const totalTareas = filteredMantenimientos.length;
 
-    const prestamosActivos = prestamos.filter(p => p.status === 'Entregado').length;
-    const prestamosDevueltos = prestamos.filter(p => p.status === 'Devuelto').length;
+    const prestamosActivos = filteredPrestamos.filter(p => p.status === 'Entregado').length;
+    const prestamosDevueltos = filteredPrestamos.filter(p => p.status === 'Devuelto').length;
     const totalPrestamosConcluidos = prestamosActivos + prestamosDevueltos;
     const cumplimiento = totalPrestamosConcluidos > 0 ? (prestamosDevueltos / totalPrestamosConcluidos) * 100 : 0;
 
@@ -187,7 +205,7 @@ export default function DashboardPage() {
         
         cumplimiento,
         
-        actasCreadas: actas.length,
+        actasCreadas: filteredActas.length,
 
         fallas: 0,
         equiposDetenidos: 0,
@@ -197,7 +215,7 @@ export default function DashboardPage() {
         viaticosPendientes: pendingViaticos,
         pedidosPendientes: pendingOrders,
     };
-  }, [actas, prestamos, mantenimientos, pendingViaticos, pendingOrders]);
+  }, [filteredData, pendingViaticos, pendingOrders]);
 
   const ordenesDeTrabajoData = [
       { name: 'OTs Creadas', value: stats.actasCreadas, fill: 'var(--color-creadas)'},
