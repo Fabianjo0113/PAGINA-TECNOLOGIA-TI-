@@ -120,6 +120,7 @@ const MaintenanceSchedule = ({ equipos, onItemClick, onSedeClick }: { equipos: (
                 const total = totalEquiposPorSede[sede] || pendientes;
                 const completados = total - pendientes;
                 const progress = total > 0 ? (completados / total) * 100 : 100;
+                const hasNoPendenting = pendientes === 0;
                 
                 return (
                     <div key={sede} className="mutual-card group">
@@ -128,17 +129,17 @@ const MaintenanceSchedule = ({ equipos, onItemClick, onSedeClick }: { equipos: (
                           <span className="text-[10px] font-bold text-blue-600">{Math.round(progress)}%</span>
                         </div>
                         <div className="w-full bg-slate-100 rounded-full h-1.5 mb-4 overflow-hidden">
-                          <div className="bg-blue-600 h-1.5 rounded-full transition-all duration-500" style={{ width: `${progress}%` }}></div>
+                          <div className="bg-blue-600 h-1.5 rounded-full transition-all duration-500 progress-bar-fill" style={{ width: `${progress}%` }}></div>
                         </div>
                         <div className="text-[11px] text-slate-500 mb-4">
                           <p>{pendientes} equipo(s) pendiente(s) de {total} totales</p>
                         </div>
                         <button
-                            className="btn-mutual btn-ghost w-full justify-center text-[10px] h-8"
+                            className={cn("btn-gestionar-sede", hasNoPendenting && "btn-gestionar-done")}
                             onClick={() => onSedeClick(sede)}
                         >
                             <Eye className="mr-2 h-3 w-3" />
-                            Gestionar Sede
+                            {hasNoPendenting ? "Ver Sede" : "Gestionar Sede"}
                         </button>
                     </div>
                 );

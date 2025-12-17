@@ -5,11 +5,11 @@
 
 @layer base {
   :root {
-    /* 1. SISTEMA DE COLORES MUTUALSER (Variables Globales) */
-    --primary-blue: #0052cc;    /* Azul Mutualser - Acciones principales */
-    --accent-green: #4ade80;    /* Verde - Reportes y Éxito */
-    --alert-orange: #f97316;    /* Naranja - Alertas y Pendientes */
-    --neutral-gray: #f8fafc;    /* Gris Fondo - Limpieza visual */
+    /* COLORES CORPORATIVOS MUTUALSER */
+    --primary-blue: #0052cc;      /* Azul Principal */
+    --accent-green: #4ade80;     /* Verde para Reportes/Éxito */
+    --alert-orange: #f97316;    /* Naranja para Alertas/Pendientes */
+    --neutral-gray: #f8fafc;   /* Gris claro de fondo original */
     
     /* Variables de Estado (Contenido) */
     --bg-workspace: var(--neutral-gray);
@@ -47,7 +47,7 @@
     --radius: 0.75rem;
 
     /* Custom Variables */
-    --sidebar-background: #003366; /* Azul profundo del logo */
+    --sidebar-background: var(--primary-blue);
     --sidebar-foreground: rgba(255, 255, 255, 0.8);
     --sidebar-accent: rgba(122, 185, 41, 0.1);
     --sidebar-accent-foreground: #ffffff;
@@ -58,17 +58,17 @@
     --chart-5: 270 90% 65%;
   }
 
-  /* 2. MODO OSCURO HÍBRIDO (El menú NO cambia, solo el centro) */
   .dark {
-    --bg-workspace: #0f172a;    /* Fondo oscuro profundo */
-    --card-bg: #1e293b;         /* Fondo de tarjeta oscura */
-    --text-color: #f1f5f9;      /* Texto claro */
-
-    --background: var(--bg-workspace);
-    --foreground: var(--text-color);
-
-    --card: var(--card-bg);
-    --card-foreground: var(--text-color);
+    /* COLORES MODO OSCURO (CONTENIDO) */
+    --dark-bg: #0f172a;          /* Fondo modo oscuro */
+    --dark-card: #1e293b;        /* Tarjeta modo oscuro */
+    --dark-text: #f1f5f9;        /* Texto en modo oscuro */
+    
+    /* Reasignación de variables de tema */
+    --background: var(--dark-bg);
+    --foreground: var(--dark-text);
+    --card: var(--dark-card);
+    --card-foreground: var(--dark-text);
 
     --popover: 222.2 84% 4.9%;
     --popover-foreground: 210 40% 98%;
@@ -79,7 +79,7 @@
     --secondary: 217.2 32.6% 17.5%;
     --secondary-foreground: 210 40% 98%;
 
-    --muted: var(--card-bg);
+    --muted: var(--dark-card);
     --muted-foreground: 215 20.2% 65.1%;
 
     --accent: 217.2 32.6% 17.5%;
@@ -106,13 +106,10 @@
   }
 }
 
-.print-only { display: none; }
-.no-print { display: block; }
-
 @media print {
     body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .print-hide, .no-print { display: none; }
-    .print-only { display: block; }
+    .print-hide, .no-print { display: none !important; }
+    .print-only { display: block !important; }
     .print-break-before { page-break-before: always; }
 }
 
@@ -141,19 +138,17 @@
 .status-mantenimiento { background-color: #fef9c3; color: #a16207; }
 .status-n_a { background-color: #f3f4f6; color: #6b7280; }
 
-/* --- SIDEBAR Y HEADER (INMUTABLES) --- */
-.sidebar {
-    background-color: var(--sidebar-background); /* Azul profundo del logo */
-    padding: 20px 0;
-}
-
 .sidebar-mutualser {
     background-color: var(--sidebar-background) !important;
 }
-
 .header-mutualser {
     background-color: white !important;
     border-bottom: 1px solid #e2e8f0;
+}
+
+.dark .header-mutualser button, .dark .header-mutualser [role=button] {
+    border: 1.5px solid rgba(0, 0, 0, 0.1);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 }
 
 .sidebar-menu {
@@ -161,7 +156,6 @@
   margin: 0;
   list-style: none;
 }
-
 .menu-item {
     color: var(--sidebar-foreground);
     display: flex;
@@ -170,42 +164,50 @@
     border-left: 4px solid transparent; /* Para el estado activo */
     transition: background-color 0.2s, color 0.2s;
 }
-
 .menu-item:hover {
     background-color: rgba(255, 255, 255, 0.1);
     color: #ffffff;
 }
-
 .menu-item.active {
     border-left-color: #7AB929; /* Verde Mutualser */
     background-color: var(--sidebar-accent);
     color: var(--sidebar-accent-foreground);
 }
 
-.dark .menu-item.active {
-   background-color: hsl(var(--accent));
-   color: hsl(var(--accent-foreground));
+/* --- LÓGICA DE MODO OSCURO HÍBRIDO --- */
+#main-workspace.dark {
+    background-color: var(--dark-bg) !important;
+    color: var(--dark-text);
+}
+.dark #main-workspace .mutual-card {
+    background-color: var(--dark-card);
+    border: 1px solid #334155;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+}
+.dark #main-workspace h1, .dark #main-workspace h2, .dark #main-workspace h3, .dark #main-workspace h4 {
+    color: var(--dark-text);
+}
+.dark #main-workspace .user-card-small {
+    background-color: var(--dark-bg);
+    border: 1px solid #334155;
+    color: #cbd5e1;
+}
+.dark #main-workspace .progress-bar-fill {
+    box-shadow: 0 0 8px rgba(37, 99, 235, 0.5);
 }
 
-.btn-mutual {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 24px;
-  border-radius: 10px;
-  font-weight: 700;
-  font-size: 14px;
-  transition: 0.2s;
+/* Efecto para los íconos del sidebar */
+.dark ~ aside .menu-item i {
+    color: #60a5fa !important; /* Un azul más claro y eléctrico */
+    filter: drop-shadow(0 0 5px rgba(96, 165, 250, 0.6));
+    transition: all 0.3s ease;
+}
+.dark ~ aside .user-name {
+    text-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
 }
 
-.btn-primary { background: var(--primary-blue); color: white; }
-.btn-report  { background: var(--accent-green); color: white; }
-.btn-alert   { background: var(--alert-orange); color: white; }
-.btn-ghost   { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
 
-/* 3. COMPONENTES UNIFICADOS */
-
-/* Tarjetas Pro (Sedes, Usuarios, Formularios) */
+/* --- COMPONENTES UNIFICADOS --- */
 .mutual-card {
     background-color: var(--card-bg);
     color: var(--text-color);
@@ -214,36 +216,55 @@
     border: 1px solid rgba(0,0,0,0.05);
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
-
 .mutual-card:hover {
     transform: translateY(-4px);
     border-color: var(--primary-blue);
     box-shadow: 0 10px 20px rgba(0, 82, 204, 0.1);
 }
 
-#main-workspace.dark-mode-active {
-    background-color: var(--bg-workspace) !important;
-    color: var(--text-color);
-}
-.dark-mode-active .mutual-card {
-    background-color: var(--card-bg);
-    border: 1px solid #334155;
-}
-.dark-mode-active h1, .dark-mode-active h2, .dark-mode-active h3, .dark-mode-active h4 {
-    color: var(--text-color);
-}
-
-.dark #main-workspace .sidebar-mutualser i {
-    color: #60a5fa !important;
-    filter: drop-shadow(0 0 5px rgba(96, 165, 250, 0.6));
+.btn-mutual {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: 12px;
+    font-weight: 600;
     transition: all 0.3s ease;
 }
 
-.dark .user-name {
-    text-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
-}
+.btn-primary { background-color: var(--primary-blue); color: white; }
+.btn-primary:hover { background-color: #0041a3; }
 
-.dark .header-mutualser button, .dark .header-mutualser [role=button] {
-    border: 1.5px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+.btn-report { background-color: var(--accent-green); color: white; }
+.btn-report:hover { background-color: #3aa16a; }
+
+.btn-alert { background-color: var(--alert-orange); color: white; }
+.btn-alert:hover { background-color: #c25a0a; }
+
+.btn-ghost { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+.btn-ghost:hover { background: #e2e8f0; }
+
+.btn-gestionar-sede {
+    background-color: var(--primary-blue); /* Azul Mutualser */
+    color: white;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.3s ease;
+    width: 100%;
+    justify-content: center;
+    font-size: 10px;
+    display: flex;
+    align-items: center;
+}
+.btn-gestionar-sede:hover {
+    background-color: #0041a3; /* Un tono más oscuro para el feedback visual */
+    box-shadow: 0 4px 8px rgba(0, 82, 204, 0.2);
+}
+.btn-gestionar-done {
+    background-color: var(--accent-green); /* Verde Mutualser */
+    color: white;
+}
+.btn-gestionar-done:hover {
+    background-color: #3aa16a;
 }
