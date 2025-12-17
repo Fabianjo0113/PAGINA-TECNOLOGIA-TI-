@@ -501,23 +501,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         <div className="flex items-center gap-2">
                             <Button variant={viewMode === 'grid' ? 'secondary' : 'ghost'} size="icon" onClick={() => setViewMode('grid')}><LayoutGrid className="h-4 w-4"/></Button>
                             <Button variant={viewMode === 'table' ? 'secondary' : 'ghost'} size="icon" onClick={() => setViewMode('table')}><List className="h-4 w-4"/></Button>
-                             <DataTableViewOptions table={table} columnNames={{
-                                'usuarioAsignado': 'Usuario',
-                                'nombreEquipo': 'Nombre Equipo',
-                                'cedula': 'Cédula',
-                                'tipo': 'Tipo',
-                                'marca': 'Marca',
-                                'modelo': 'Modelo',
-                                'placa': 'Placa',
-                                'serial': 'Serial',
-                                'estado': 'Estado',
-                                'regional': 'Regional',
-                                'area': 'Área',
-                                'ubicacion': 'Ubicación',
-                                'fechaCompra': 'Fecha de Compra',
-                                'fechaGarantia': 'Vence Garantía',
-                                'ip': 'Dirección IP'
-                            }} />
+                            <DataTableViewOptions table={table} />
                         </div>
                     </div>
                 </CardHeader>
