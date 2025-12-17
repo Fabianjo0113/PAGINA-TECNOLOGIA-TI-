@@ -28,6 +28,7 @@ import 'jspdf-autotable';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { useRouter } from 'next/navigation';
 
 interface jsPDFWithAutoTable extends jsPDF {
   autoTable: (options: any) => jsPDF;
@@ -50,8 +51,8 @@ const QuickTaskSchema = z.object({
 });
 type QuickTaskValues = z.infer<typeof QuickTaskSchema>;
 
-const MaintenanceSchedule = ({ equipos, onItemClick, onSedeClick }: { equipos: (InventarioEquipoData & { id: string })[], onItemClick: (item: InventarioEquipoData & { id: string }) => void, onSedeClick: (sede: string) => void }) => {
-    const { totalEquiposPorSede, equiposPendientesPorSede } = useMemo(() => {
+const MaintenanceSchedule = ({ equipos, onSedeClick }: { equipos: (InventarioEquipoData & { id: string })[], onSedeClick: (sede: string) => void }) => {
+    const { equiposPendientesPorSede, sedesOrdenadas, totalEquiposPorSede } = useMemo(() => {
         const porSede: Record<string, (InventarioEquipoData & { id: string })[]> = {};
         const totalPorSede: Record<string, number> = {};
         const estadosCriticos = ["en falla", "de baja", "en reparacion", "en revisión"];
@@ -69,21 +70,21 @@ const MaintenanceSchedule = ({ equipos, onItemClick, onSedeClick }: { equipos: (
                 porSede[sede].push(eq);
             }
         });
-        return { totalEquiposPorSede: totalPorSede, equiposPendientesPorSede: porSede };
-    }, [equipos]);
+        const sedesOrdenadas = Object.keys(totalPorSede).sort((a, b) => (porSede[b]?.length || 0) - (porSede[a]?.length || 0));
 
-    const sedesOrdenadas = Object.keys(totalEquiposPorSede).sort((a, b) => (equiposPendientesPorSede[b]?.length || 0) - (equiposPendientesPorSede[a]?.length || 0));
+        return { totalEquiposPorSede: totalPorSede, equiposPendientesPorSede: porSede, sedesOrdenadas };
+    }, [equipos]);
 
     return (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {sedesOrdenadas.map(sede => {
                 const pendientes = equiposPendientesPorSede[sede]?.length || 0;
-                const total = totalPorSede[sede] || pendientes;
+                const total = totalEquiposPorSede[sede] || pendientes;
                 const completados = total - pendientes;
                 const progress = total > 0 ? (completados / total) * 100 : 100;
                 
                 return (
-                    <div key={sede} className="sede-card group">
+                    <div key={sede} className="mutual-card group">
                         <div className="flex items-center justify-between mb-2">
                           <h3 className="font-bold text-slate-800">{sede}</h3>
                           <span className="text-[10px] font-bold text-blue-600">{Math.round(progress)}%</span>
@@ -110,11 +111,19 @@ const MaintenanceSchedule = ({ equipos, onItemClick, onSedeClick }: { equipos: (
 
 export default function PlaneadorPage() {
     const { products } = useInventory();
+    const router = useRouter();
     const [visits, setVisits] = useState<(MaintenanceVisitData & { id: string})[]>([]);
     const [loading, setLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
     const [selectedTask, setSelectedTask] = useState<MaintenanceVisitData | null>(null);
     const { toast } = useToast();
+
+    const [sedeGestion, setSedeGestion] = useState<string | null>(null);
+
+    const equiposSedeSeleccionada = useMemo(() => {
+        if (!sedeGestion) return [];
+        return products.filter(eq => eq.ubicacion === sedeGestion && ["en falla", "de baja", "en reparacion", "en revisión"].includes(eq.estado?.toLowerCase() || ''));
+    }, [products, sedeGestion]);
 
     const quickTaskForm = useForm<QuickTaskValues>({
         resolver: zodResolver(QuickTaskSchema),
@@ -257,53 +266,92 @@ export default function PlaneadorPage() {
                 </CardContent>
             </Card>
 
-            {loading ? <div className="h-64 flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin"/></div> : (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
-                    <div className="bg-gray-100 p-4 rounded-2xl border-t-4 border-red-500">
-                        <h4 className="font-bold mb-4 flex justify-between">Pendientes <span className="bg-red-200 text-red-700 px-2 rounded-full text-xs font-bold">{pendientes.length}</span></h4>
-                        <div className="space-y-4">
-                            {pendientes.map(task => (
-                                <div key={task.id} className="bg-white p-4 rounded-xl shadow-sm border-l-4 border-red-400 cursor-pointer" onClick={() => setSelectedTask(task)}>
-                                    <p className="text-xs font-bold text-blue-600">{task.municipio}</p>
-                                    <p className="text-sm font-medium">{task.title}</p>
-                                    <div className="mt-3 flex justify-end">
-                                        <Button size="sm" className="text-[10px] bg-blue-50 text-blue-600 px-2 py-1 rounded h-auto hover:bg-blue-100" onClick={(e) => { e.stopPropagation(); handleStatusChange(task.id, 'En Progreso')}}>
-                                            Mover a Proceso <ArrowRight className="ml-1 h-3 w-3" />
-                                        </Button>
-                                    </div>
+            <Tabs defaultValue="schedule">
+                <TabsList>
+                    <TabsTrigger value="schedule">Cronograma de Sedes</TabsTrigger>
+                    <TabsTrigger value="kanban">Tablero Kanban de Tareas</TabsTrigger>
+                </TabsList>
+                <TabsContent value="schedule" className="mt-4">
+                    <MaintenanceSchedule equipos={products} onSedeClick={(sede) => setSedeGestion(sede)}/>
+                </TabsContent>
+                <TabsContent value="kanban" className="mt-4">
+                    {loading ? <div className="h-64 flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin"/></div> : (
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
+                            <div className="bg-gray-100 p-4 rounded-2xl border-t-4 border-red-500">
+                                <h4 className="font-bold mb-4 flex justify-between">Pendientes <span className="bg-red-200 text-red-700 px-2 rounded-full text-xs font-bold">{pendientes.length}</span></h4>
+                                <div className="space-y-4">
+                                    {pendientes.map(task => (
+                                        <div key={task.id} className="bg-white p-4 rounded-xl shadow-sm border-l-4 border-red-400 cursor-pointer" onClick={() => setSelectedTask(task)}>
+                                            <p className="text-xs font-bold text-blue-600">{task.municipio}</p>
+                                            <p className="text-sm font-medium">{task.title}</p>
+                                            <div className="mt-3 flex justify-end">
+                                                <Button size="sm" className="text-[10px] bg-blue-50 text-blue-600 px-2 py-1 rounded h-auto hover:bg-blue-100" onClick={(e) => { e.stopPropagation(); handleStatusChange(task.id, 'En Progreso')}}>
+                                                    Mover a Proceso <ArrowRight className="ml-1 h-3 w-3" />
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    ))}
                                 </div>
-                            ))}
-                        </div>
-                    </div>
-                    <div className="bg-gray-100 p-4 rounded-2xl border-t-4 border-yellow-500">
-                        <h4 className="font-bold mb-4 flex justify-between">En Ejecución <span className="bg-yellow-200 text-yellow-700 px-2 rounded-full text-xs font-bold">{enProgreso.length}</span></h4>
-                         <div className="space-y-4">
-                            {enProgreso.map(task => (
-                               <div key={task.id} className="bg-white p-4 rounded-xl shadow-sm border-l-4 border-yellow-400 cursor-pointer" onClick={() => setSelectedTask(task)}>
-                                    <p className="text-xs font-bold text-blue-600">{task.municipio}</p>
-                                    <p className="text-sm font-medium">{task.title}</p>
-                                    <div className="mt-3 flex justify-end">
-                                         <Button size="sm" className="text-[10px] bg-green-50 text-green-600 px-2 py-1 rounded h-auto hover:bg-green-100" onClick={(e) => { e.stopPropagation(); handleStatusChange(task.id, 'Realizado')}}>
-                                            Mover a Finalizado <ArrowRight className="ml-1 h-3 w-3" />
-                                        </Button>
-                                    </div>
+                            </div>
+                            <div className="bg-gray-100 p-4 rounded-2xl border-t-4 border-yellow-500">
+                                <h4 className="font-bold mb-4 flex justify-between">En Ejecución <span className="bg-yellow-200 text-yellow-700 px-2 rounded-full text-xs font-bold">{enProgreso.length}</span></h4>
+                                <div className="space-y-4">
+                                    {enProgreso.map(task => (
+                                    <div key={task.id} className="bg-white p-4 rounded-xl shadow-sm border-l-4 border-yellow-400 cursor-pointer" onClick={() => setSelectedTask(task)}>
+                                            <p className="text-xs font-bold text-blue-600">{task.municipio}</p>
+                                            <p className="text-sm font-medium">{task.title}</p>
+                                            <div className="mt-3 flex justify-end">
+                                                <Button size="sm" className="text-[10px] bg-green-50 text-green-600 px-2 py-1 rounded h-auto hover:bg-green-100" onClick={(e) => { e.stopPropagation(); handleStatusChange(task.id, 'Realizado')}}>
+                                                    Mover a Finalizado <ArrowRight className="ml-1 h-3 w-3" />
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    ))}
                                 </div>
-                            ))}
-                        </div>
-                    </div>
-                    <div className="bg-gray-100 p-4 rounded-2xl border-t-4 border-green-500">
-                        <h4 className="font-bold mb-4 flex justify-between">Finalizado <span className="bg-green-200 text-green-700 px-2 rounded-full text-xs font-bold">{finalizadas.length}</span></h4>
-                         <div className="space-y-4">
-                            {finalizadas.map(task => (
-                                <div key={task.id} className="bg-white p-4 rounded-xl shadow-sm border-l-4 border-green-400 cursor-pointer" onClick={() => setSelectedTask(task)}>
-                                    <p className="text-xs font-bold text-blue-600">{task.municipio}</p>
-                                    <p className="text-sm font-medium">{task.title}</p>
+                            </div>
+                            <div className="bg-gray-100 p-4 rounded-2xl border-t-4 border-green-500">
+                                <h4 className="font-bold mb-4 flex justify-between">Finalizado <span className="bg-green-200 text-green-700 px-2 rounded-full text-xs font-bold">{finalizadas.length}</span></h4>
+                                <div className="space-y-4">
+                                    {finalizadas.map(task => (
+                                        <div key={task.id} className="bg-white p-4 rounded-xl shadow-sm border-l-4 border-green-400 cursor-pointer" onClick={() => setSelectedTask(task)}>
+                                            <p className="text-xs font-bold text-blue-600">{task.municipio}</p>
+                                            <p className="text-sm font-medium">{task.title}</p>
+                                        </div>
+                                    ))}
                                 </div>
-                            ))}
+                            </div>
                         </div>
-                    </div>
-                </div>
-            )}
+                    )}
+                </TabsContent>
+            </Tabs>
+
+            <Dialog open={!!sedeGestion} onOpenChange={(open) => !open && setSedeGestion(null)}>
+                <DialogContent className="max-w-2xl">
+                    <DialogHeader>
+                        <DialogTitle>Equipos Pendientes en: {sedeGestion}</DialogTitle>
+                        <DialogDescription>Listado de equipos que requieren atención en esta sede.</DialogDescription>
+                    </DialogHeader>
+                    <ScrollArea className="max-h-[60vh] my-4">
+                        <div className="space-y-3 pr-4">
+                            {equiposSedeSeleccionada.length > 0 ? (
+                                equiposSedeSeleccionada.map(equipo => (
+                                    <Card key={equipo.id} className="p-3">
+                                        <p className="font-semibold text-sm">{equipo.nombreEquipo}</p>
+                                        <p className="text-xs text-muted-foreground">S/N: {equipo.serial || 'N/A'} | Usuario: {equipo.usuarioAsignado || 'N/A'}</p>
+                                        <div className="flex gap-2 mt-2">
+                                            <Button size="xs" variant="outline" onClick={() => router.push(`/inventario/${equipo.id}`)}>Ver Detalles</Button>
+                                            <Button size="xs" onClick={() => router.push(`/crear-acta?inventarioId=${equipo.id}`)}>Crear Acta</Button>
+                                        </div>
+                                    </Card>
+                                ))
+                            ) : (
+                                <p className="text-muted-foreground text-center py-6">No hay equipos pendientes en esta sede.</p>
+                            )}
+                        </div>
+                    </ScrollArea>
+                </DialogContent>
+            </Dialog>
+
              <Dialog open={!!selectedTask} onOpenChange={(open) => !open && setSelectedTask(null)}>
                 <DialogContent>
                     <DialogHeader>
@@ -326,3 +374,4 @@ export default function PlaneadorPage() {
         </div>
     );
 }
+
