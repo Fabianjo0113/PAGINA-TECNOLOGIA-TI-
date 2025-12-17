@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -9,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { format, getMonth, getYear, differenceInDays } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertCircle } from 'lucide-react';
+import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { saveMaintenanceVisit, getMaintenanceVisits, deleteMaintenanceVisit, updateMantenimientoProgramado } from '@/lib/actions';
@@ -20,8 +19,10 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from '@/components/ui/input';
 import { Combobox } from '@/components/ui/combobox';
 import { PageHeader } from '@/components/page-header';
-import { DatePicker } from '../ui/date-picker';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '../ui/alert-dialog';
+import { DatePicker } from '@/components/ui/date-picker';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Badge } from '@/components/ui/badge';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 interface VisitFormProps {
     visit?: MaintenanceVisitData | null;
@@ -207,7 +208,7 @@ export default function PlaneadorPage() {
     }, [products]);
     
     const groupedVisitsByMonth = useMemo(() => {
-        const groups: Record<number, MaintenanceVisitData[]> = Array.from({length: 12}, () => []);
+        const groups: Record<number, (MaintenanceVisitData & {equipos_pendientes: number})[]> = Array.from({length: 12}, () => []);
         visits
             .filter(v => v.fecha_programada && getYear(new Date(v.fecha_programada)) === year)
             .forEach(v => {
@@ -306,4 +307,3 @@ const MonthCard = ({ monthName, visits, onCardClick }: { monthName: string, visi
         </Card>
     );
 };
-```
