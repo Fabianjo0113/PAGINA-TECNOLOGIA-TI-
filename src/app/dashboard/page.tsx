@@ -29,13 +29,14 @@ import Link from 'next/link';
 import { getPrestamosEquipos, getPendingViaticos, getPendingOrdersCount, getMantenimientosProgramados, getActas, checkOverdueMaintenance } from '@/lib/actions';
 import { Skeleton } from "@/components/ui/skeleton";
 import type { PrestamoEquipoData, ActaData, MantenimientoProgramadoData, InventarioEquipoData } from "@/lib/schema";
-import { subDays, format, startOfToday, addDays } from "date-fns";
+import { subDays, format, startOfToday, endOfDay } from "date-fns";
 import { es } from "date-fns/locale";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import type { DateRange } from "react-day-picker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PendingApprovalPage } from "@/components/pending-approval-page";
 import { regions } from "@/lib/regional-data";
+import { useInventory } from "@/contexts/inventory-context";
 
 const COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
 const RADIAN = Math.PI / 180;
@@ -90,7 +91,6 @@ const PlaceholderCard = ({ title }: { title: string }) => (
     </Card>
 );
 
-
 function DashboardLoadingSkeleton() {
     return (
         <div className="w-full space-y-6 animate-pulse">
@@ -117,8 +117,32 @@ function DashboardLoadingSkeleton() {
     );
 }
 
+const AlertaFallasCard = ({ data }: { data: { name: string, value: number }[] }) => {
+    if (data.length === 0) return null;
+    return (
+        <Card className="border-orange-500">
+            <CardHeader>
+                <CardTitle className="text-base font-semibold text-orange-600 flex items-center gap-2">
+                    <AlertTriangle/> Alerta de Reposición (Equipos en Mal Estado)
+                </CardTitle>
+                <CardDescription>Basado en el estado "En Falla" o "Baja" del inventario.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {data.map(item => (
+                     <Link href={`/inventario?estado=Baja&estado=En Falla&tipo=${item.name}`} key={item.name} className="block p-4 bg-gray-50 rounded-xl border hover:shadow-md transition-shadow">
+                        <p className="text-[10px] font-bold text-gray-400 uppercase">{item.name}</p>
+                        <h5 className="text-3xl font-black text-gray-700">{item.value}</h5>
+                        <p className="text-[9px] text-red-500 font-bold mt-1">Por reemplazar</p>
+                    </Link>
+                ))}
+            </CardContent>
+        </Card>
+    )
+}
+
 export default function DashboardPage() {
   const { userProfile, loading: authLoading } = useAuth();
+  const { products: inventario, loading: inventoryLoading } = useInventory();
   const [dataLoading, setDataLoading] = useState(true);
   const [dateRange, setDateRange] = useState<DateRange | undefined>({ from: subDays(new Date(), 30), to: new Date() });
   
@@ -228,7 +252,19 @@ export default function DashboardPage() {
       { name: 'Pendiente', value: 100 - stats.cumplimiento },
   ];
 
-  if (authLoading || dataLoading) {
+  const equiposConFallas = useMemo(() => {
+    const conteo = inventario.reduce((acc, eq) => {
+        if (eq.estado === 'En Falla' || eq.estado === 'Baja') {
+            const tipo = eq.tipo || 'OTRO';
+            acc[tipo] = (acc[tipo] || 0) + 1;
+        }
+        return acc;
+    }, {} as Record<string, number>);
+
+    return Object.entries(conteo).map(([name, value]) => ({ name, value }));
+  }, [inventario]);
+
+  if (authLoading || dataLoading || inventoryLoading) {
     return <DashboardLoadingSkeleton />;
   }
   
@@ -262,6 +298,8 @@ export default function DashboardPage() {
                 </Select>
             </div>
         </header>
+
+        <AlertaFallasCard data={equiposConFallas} />
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <StatCard title="Viáticos Pendientes" value={stats.viaticosPendientes} icon={Clock} href="/financiera/viaticos/gestion" />
@@ -341,3 +379,5 @@ export default function DashboardPage() {
     </div>
   );
 }
+
+    
