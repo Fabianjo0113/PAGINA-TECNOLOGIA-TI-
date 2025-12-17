@@ -7,14 +7,46 @@ import type { InventarioEquipoData } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
 import { PageHeader } from '@/components/page-header';
-import { Package, Boxes, AlertTriangle, DollarSign, Search } from 'lucide-react';
+import { Package, Boxes, AlertTriangle, DollarSign, Search, Map } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useElabInventory } from '@/hooks/use-elab-inventory';
 import { Input } from '@/components/ui/input';
+import 'leaflet/dist/leaflet.css';
+import L from 'leaflet';
+import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
+
+// Fix for default icon issue with webpack
+import iconUrl from 'leaflet/dist/images/marker-icon.png';
+import iconRetinaUrl from 'leaflet/dist/images/marker-icon-2x.png';
+import shadowUrl from 'leaflet/dist/images/marker-shadow.png';
+
+if (typeof window !== 'undefined') {
+    delete (L.Icon.Default.prototype as any)._getIconUrl;
+    L.Icon.Default.mergeOptions({
+        iconRetinaUrl: iconRetinaUrl.src,
+        iconUrl: iconUrl.src,
+        shadowUrl: shadowUrl.src,
+    });
+}
+
 
 const COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))"];
 const LOW_STOCK_THRESHOLD = 5;
+
+// Approximate coordinates for main offices
+const sedeCoordinates: { [key: string]: [number, number] } = {
+  "MAGANGUE": [9.242, -74.754],
+  "HATILLO DE LOBA": [8.948, -74.079],
+  "REGIDOR": [8.658, -73.824],
+  "CARTAGENA": [10.3910, -75.4794],
+  "BARRANQUILLA": [10.9639, -74.7964],
+  "SANTA MARTA": [11.2408, -74.1990],
+  "EL CARMEN DE BOLIVAR": [9.7167, -75.1167],
+  "SINCELEJO": [9.3047, -75.3978],
+  "MONTERIA": [8.7479, -75.8814],
+};
+
 
 const StatCard = ({ title, value, icon: Icon, description }: { title: string; value: string | number; icon: React.ElementType; description: string; }) => (
     <Card>
@@ -82,6 +114,20 @@ export default function InventarioDashboardPage() {
             .sort((a, b) => b.value - a.value)
             .slice(0, 5);
     }, [orders]);
+
+    const equipmentByLocation = useMemo(() => {
+        const locationMap: { [key: string]: { count: number; coords?: [number, number] } } = {};
+        filteredInventory.forEach(p => {
+            const location = p.ubicacion || 'Sin Ubicación';
+            if (!locationMap[location]) {
+                locationMap[location] = { count: 0, coords: sedeCoordinates[location.toUpperCase()] };
+            }
+            locationMap[location].count++;
+        });
+        return Object.entries(locationMap)
+            .map(([name, data]) => ({ name, count: data.count, position: data.coords }))
+            .filter(item => item.position); // Only include locations with coordinates
+    }, [filteredInventory]);
     
     if (inventoryLoading || elabLoading) {
         return (
@@ -121,6 +167,28 @@ export default function InventarioDashboardPage() {
                 <StatCard title="Total Pedidos e-lab" value={stats.totalElabOrders} icon={Package} description="Pedidos realizados en la tienda." />
                 <StatCard title="Pedidos e-lab Pendientes" value={stats.pendingElabOrders} icon={Boxes} description="Pedidos que requieren procesamiento." />
             </div>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2"><Map className="text-primary"/> Distribución Geográfica de Activos</CardTitle>
+                </CardHeader>
+                <CardContent className="h-[400px] w-full p-0">
+                    <MapContainer center={[9.7, -74.8]} zoom={8} style={{ height: '100%', width: '100%', borderRadius: 'var(--radius)' }}>
+                        <TileLayer
+                            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                            attribution='&copy; OpenStreetMap contributors'
+                        />
+                        {equipmentByLocation.map(loc => (
+                            <Marker key={loc.name} position={loc.position!}>
+                                <Popup>
+                                    <b>{loc.name}</b><br />
+                                    Equipos: {loc.count}
+                                </Popup>
+                            </Marker>
+                        ))}
+                    </MapContainer>
+                </CardContent>
+            </Card>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                  <Card className="lg:col-span-1">
