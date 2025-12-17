@@ -50,6 +50,15 @@ const InfoRow = ({ label, value, icon: Icon, fullWidth = false, className }: { l
     </div>
 );
 
+const getStatusClass = (status?: string): string => {
+    if (!status) return "status-n_a";
+    const s = status.toLowerCase();
+    if (s.includes("activo")) return "status-activo";
+    if (s.includes("falla") || s.includes("baja")) return "status-falla";
+    if (s.includes("reparacion") || s.includes("mantenimiento")) return "status-mantenimiento";
+    return "status-n_a";
+};
+
 export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
     const DeviceIcon = getIconForDeviceType(item.tipo);
     const [maintenanceHistory, setMaintenanceHistory] = useState<ActaData[]>([]);
@@ -161,9 +170,9 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                     <DeviceIcon size={48} />
                 </div>
                 <h2 className="text-xl font-bold text-foreground">{item.nombreEquipo}</h2>
-                <Badge variant={item.estado === 'Activo' ? 'default' : 'destructive'} className={cn("mt-2", item.estado === 'Activo' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700')}>
-                    ● {item.estado}
-                </Badge>
+                <div className={cn("status-badge mt-2", getStatusClass(item.estado))}>
+                    {item.estado}
+                </div>
             </div>
             
             <div className="grid grid-cols-2 gap-4">
