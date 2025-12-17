@@ -74,9 +74,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     const [openMobile, setOpenMobile] = useState(false);
     const [isChatOpen, setIsChatOpen] = useState(false);
     const [openSubMenus, setOpenSubMenus] = useState<Set<string>>(new Set());
+    const [isNavigating, setIsNavigating] = useState(false);
 
     const publicRoutes = ['/login', '/signup', '/forgot-password'];
     const isPublicRoute = publicRoutes.includes(pathname);
+    
+    useEffect(() => {
+        setIsNavigating(false);
+    }, [pathname]);
   
     useEffect(() => {
         if (!loading && !user && !isPublicRoute) {
@@ -170,7 +175,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         return userProfile.role.replace(/_/g, ' ');
     }, [userProfile?.role]);
 
-    const handleLinkClick = () => {
+    const handleLinkClick = (e: React.MouseEvent, href: string) => {
+        if (pathname !== href) {
+            setIsNavigating(true);
+        }
         setOpenMobile(false);
     };
     
@@ -234,7 +242,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         const handleCategoryClick = (e: React.MouseEvent) => {
             const firstLink = findFirstLink(item);
             if (firstLink) {
-                router.push(firstLink);
+                if (pathname !== firstLink) {
+                    setIsNavigating(true);
+                    router.push(firstLink);
+                } else {
+                    toggleSubMenu(e);
+                }
+            } else {
+                toggleSubMenu(e);
             }
         };
         
@@ -254,7 +269,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         <ul>
                             {item.subItems.map((subItem: any, subIndex: number) => (
                                 <li key={subIndex}>
-                                    <Link href={subItem.href || '#'} passHref target={subItem.newTab ? '_blank' : '_self'} onClick={handleLinkClick}>
+                                    <Link href={subItem.href || '#'} passHref target={subItem.newTab ? '_blank' : '_self'} onClick={(e) => handleLinkClick(e, subItem.href)}>
                                         <div className={cn("submenu-item", checkActive(subItem, pathname) && "active")}>
                                             {subItem.icon && <subItem.icon className="h-4 w-4 shrink-0" />}
                                             <span>{subItem.label}</span>
@@ -269,7 +284,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         }
 
         return (
-            <Link href={item.href || '#'} passHref target={item.newTab ? '_blank' : '_self'} onClick={handleLinkClick}>
+            <Link href={item.href || '#'} passHref target={item.newTab ? '_blank' : '_self'} onClick={(e) => handleLinkClick(e, item.href)}>
                 <div className={cn("menu-item", isActive && "active")}>
                    {item.icon && <item.icon className="h-5 w-5 shrink-0" />}
                    <span>{item.label}</span>
@@ -366,6 +381,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                                     {sidebarContent}
                                 </SheetContent>
                             </Sheet>
+                            {isNavigating && <Loader2 className="h-5 w-5 animate-spin text-primary" />}
                         </div>
                         <img src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER Logo" className="h-10 sm:h-12 w-auto" />
                         <div className="flex items-center gap-1">
