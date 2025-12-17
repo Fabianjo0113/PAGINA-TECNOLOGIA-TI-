@@ -353,26 +353,27 @@ const MonthCard = ({ monthName, visits, onCardClick, onGenerateWorkOrder }: { mo
             </CardHeader>
             <CardContent className="p-3 pt-0 space-y-2 h-48 overflow-y-auto">
                 {visits.length > 0 ? visits.map(v => (
-                    <div key={v.id} className="p-2 bg-blue-50 rounded-lg border border-blue-100 hover:shadow-md transition cursor-pointer group">
+                    <div key={v.id} className="p-2 bg-blue-50 rounded-xl border border-blue-100 hover:shadow-lg transition-shadow cursor-pointer group">
                         <div onClick={() => onCardClick(v)}>
                             <p className="font-bold text-blue-900 text-sm">{v.municipio}</p>
                             <div className="flex justify-between items-center mt-1">
                                  <span className="text-[10px] text-gray-500 italic">
                                     {v.fecha_programada && isValid(new Date(v.fecha_programada)) ? format(new Date(v.fecha_programada), 'dd/MM/yyyy') : 'Sin fecha'}
                                  </span>
-                                {v.equipos_pendientes > 0 && 
-                                    <Badge variant="destructive" className="h-5 text-xs"><AlertTriangle className="h-3 w-3 mr-1"/>{v.equipos_pendientes}</Badge>
-                                }
                             </div>
                         </div>
-                         <Button variant="link" size="sm" className="h-auto p-0 text-xs mt-2 opacity-0 group-hover:opacity-100 transition-opacity" onClick={(e) => { e.stopPropagation(); onGenerateWorkOrder(v);}}>
-                           <FileText className="h-3 w-3 mr-1" /> Generar OT
-                        </Button>
+                        <div className="flex justify-between items-center mt-2 border-t pt-2">
+                           <Button variant="link" size="sm" className="h-auto p-0 text-xs text-red-600 hover:text-red-800" onClick={(e) => { e.stopPropagation(); onGenerateWorkOrder(v);}}>
+                               <FileText className="h-3 w-3 mr-1" /> DESCARGAR OT
+                           </Button>
+                           {v.equipos_pendientes > 0 && 
+                               <Badge variant="destructive" className="h-5 text-xs"><AlertTriangle className="h-3 w-3 mr-1"/>{v.equipos_pendientes}</Badge>
+                           }
+                        </div>
                     </div>
                 )) : <p className="text-xs text-center text-muted-foreground pt-10">No hay visitas programadas.</p>}
             </CardContent>
         </Card>
     );
 };
-
     
