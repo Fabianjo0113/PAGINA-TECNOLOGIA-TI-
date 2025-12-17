@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -85,7 +86,7 @@ function VisitForm({ visit, onSave, onClose, isLoading, allMunicipios }: VisitFo
                 )} />
                 <DialogFooter>
                     <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
-                    <Button type="submit" disabled={isLoading}>{isLoading ? <Loader2 className="animate-spin mr-2"/> : <Save className="mr-2 h-4 w-4"/>}Guardar</Button>
+                    <Button type="submit" disabled={isLoading}>{isLoading ? <Loader2 className="animate-spin mr-2"/> : null}Guardar</Button>
                 </DialogFooter>
             </form>
         </Form>
