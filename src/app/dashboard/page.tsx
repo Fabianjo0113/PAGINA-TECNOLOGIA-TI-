@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useAuth } from "@/hooks/use-auth";
@@ -33,7 +32,7 @@ import type { PrestamoEquipoData, ActaData, MantenimientoProgramadoData, Inventa
 import { subDays, format, startOfToday, addDays } from "date-fns";
 import { es } from "date-fns/locale";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
-import { type DateRange } from "react-day-picker";
+import type { DateRange } from "react-day-picker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PendingApprovalPage } from "@/components/pending-approval-page";
 import { regions } from "@/lib/regional-data";
@@ -49,7 +48,7 @@ const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, per
 
   return (
     <text x={x} y={y} fill="white" textAnchor={x > cx ? 'start' : 'end'} dominantBaseline="central" className="text-xs font-bold">
-      {`${(percent * 100).toFixed(0)}%`}
+      {`(${(percent * 100).toFixed(0)}%)`}
     </text>
   );
 };

@@ -5,7 +5,7 @@ import {
 
 export const navConfig = [
     {
-        href: '/',
+        href: '/dashboard',
         label: 'Inicio',
         icon: Home,
         permissions: 'view:dashboard',

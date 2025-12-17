@@ -12,7 +12,7 @@ import { formatCurrency } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useElabInventory } from '@/hooks/use-elab-inventory';
 
-const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042"];
+const COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))"];
 const LOW_STOCK_THRESHOLD = 5;
 
 const StatCard = ({ title, value, icon: Icon, description }: { title: string; value: string | number; icon: React.ElementType; description: string; }) => (
@@ -40,15 +40,6 @@ export default function InventarioDashboardPage() {
         return { totalStockValue, lowStockCount, totalElabOrders, pendingElabOrders };
     }, [inventoryProducts, orders]);
 
-    const stockByCategory = useMemo(() => {
-        const categoryMap: { [key: string]: number } = {};
-        inventoryProducts.forEach(p => {
-            const category = p.category || 'Sin Categoría';
-            categoryMap[category] = (categoryMap[category] || 0) + (p.stock || 0);
-        });
-        return Object.entries(categoryMap).map(([name, value]) => ({ name, value }));
-    }, [inventoryProducts]);
-    
     const stockByBrand = useMemo(() => {
         const brandMap: { [key: string]: number } = {};
         inventoryProducts.forEach(p => {
@@ -56,6 +47,15 @@ export default function InventarioDashboardPage() {
             brandMap[brand] = (brandMap[brand] || 0) + 1;
         });
         return Object.entries(brandMap).map(([name, value]) => ({ name, value }));
+    }, [inventoryProducts]);
+    
+    const stockByArea = useMemo(() => {
+        const areaMap: { [key: string]: number } = {};
+        inventoryProducts.forEach(p => {
+            const area = p.area || 'Sin Área';
+            areaMap[area] = (areaMap[area] || 0) + 1;
+        });
+        return Object.entries(areaMap).map(([name, value]) => ({ name, value }));
     }, [inventoryProducts]);
 
     const topSoldProducts = useMemo(() => {
@@ -119,7 +119,23 @@ export default function InventarioDashboardPage() {
                         </ResponsiveContainer>
                     </CardContent>
                 </Card>
-                 <Card className="lg:col-span-2">
+                <Card className="lg:col-span-1">
+                    <CardHeader>
+                        <CardTitle>Equipos por Área</CardTitle>
+                    </CardHeader>
+                    <CardContent className="h-[300px]">
+                         <ResponsiveContainer width="100%" height="100%">
+                            <BarChart data={stockByArea} layout="vertical" margin={{ left: 100 }}>
+                                <CartesianGrid strokeDasharray="3 3" />
+                                <XAxis type="number" fontSize={12} />
+                                <YAxis type="category" dataKey="name" fontSize={10} width={100} />
+                                <Tooltip />
+                                <Bar dataKey="value" name="Equipos" fill="#8884d8" />
+                            </BarChart>
+                        </ResponsiveContainer>
+                    </CardContent>
+                </Card>
+                 <Card className="lg:col-span-1">
                     <CardHeader>
                         <CardTitle>Top 5 Productos Vendidos (e-lab)</CardTitle>
                     </CardHeader>
