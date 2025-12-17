@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -166,25 +165,26 @@ export default function PlaneadorPage() {
                 <CardContent className="p-0">
                     <Form {...quickTaskForm}>
                         <form onSubmit={quickTaskForm.handleSubmit(handleCreateQuickTask)} className="space-y-4">
-                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
                                 <FormField control={quickTaskForm.control} name="titulo" render={({ field }) => (
-                                    <FormItem className="lg:col-span-2"><FormControl><Input {...field} placeholder="Ej: Cambio de Disco Duro" className="border-2 p-2 rounded-xl outline-none focus:border-blue-500 h-10" /></FormControl><FormMessage /></FormItem>
+                                    <FormItem className="lg:col-span-2"><FormLabel className="sr-only">Título</FormLabel><FormControl><Input {...field} placeholder="Ej: Cambio de Disco Duro" className="border-2 p-2 rounded-xl outline-none focus:border-blue-500 h-10" /></FormControl><FormMessage /></FormItem>
                                 )}/>
                                  <FormField control={quickTaskForm.control} name="municipio" render={({ field }) => (
                                     <FormItem>
+                                        <FormLabel className="sr-only">Municipio</FormLabel>
                                          <Select onValueChange={field.onChange} value={field.value}>
                                             <FormControl><SelectTrigger className="border-2 p-2 rounded-xl outline-none focus:border-blue-500 h-10"><SelectValue placeholder="Seleccionar Municipio..." /></SelectTrigger></FormControl>
                                             <SelectContent>{allMunicipios.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
                                         </Select>
                                     <FormMessage /></FormItem>
                                 )}/>
-                                <FormField control={quickTaskForm.control} name="startDate" render={({ field }) => (
-                                    <FormItem className="hidden"><DatePicker date={field.value} setDate={field.onChange} /></FormItem>
+                                 <FormField control={quickTaskForm.control} name="startDate" render={({ field }) => (
+                                    <FormItem className="flex flex-col"><FormLabel className="sr-only">Fecha de Inicio</FormLabel><DatePicker date={field.value} setDate={field.onChange} /></FormItem>
                                 )} />
                                 <FormField control={quickTaskForm.control} name="endDate" render={({ field }) => (
-                                    <FormItem className="hidden"><DatePicker date={field.value} setDate={field.onChange} /></FormItem>
+                                    <FormItem className="flex flex-col"><FormLabel className="sr-only">Fecha de Fin</FormLabel><DatePicker date={field.value} setDate={field.onChange} /></FormItem>
                                 )} />
-                                <Button type="submit" disabled={isSaving} className="bg-blue-600 text-white font-bold py-2 rounded-xl hover:bg-blue-700 transition h-10">
+                                <Button type="submit" disabled={isSaving} className="bg-blue-600 text-white font-bold py-2 rounded-xl hover:bg-blue-700 transition h-10 lg:col-start-5">
                                     {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <PlusCircle className="mr-2 h-4 w-4" />} Agregar Tarea
                                 </Button>
                             </div>
