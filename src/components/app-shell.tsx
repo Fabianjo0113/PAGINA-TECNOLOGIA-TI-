@@ -210,13 +210,15 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         const toggleSubMenu = (e: React.MouseEvent) => {
             e.preventDefault();
-            const firstLink = findFirstLink(item);
-            if (isOpen && item.href && item.href !== pathname) {
-                router.push(item.href);
-            } else if (firstLink) {
-                 router.push(firstLink);
+            if(isOpen) {
+                 setOpenSubMenu(null);
+            } else {
+                 setOpenSubMenu(item.label);
+                 const firstLink = findFirstLink(item);
+                 if (firstLink && pathname !== firstLink && !pathname.startsWith(item.href || '---')) {
+                     router.push(firstLink);
+                 }
             }
-            setOpenSubMenu(isOpen ? null : item.label);
         };
         
         if (hasSubItems) {
@@ -258,7 +260,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
 
     const sidebarContent = (
-      <>
+      <div className="flex flex-col h-full">
            <div className="user-profile">
                 <Avatar className="h-10 w-10 mx-auto mb-1.5 cursor-pointer" onClick={() => setIsProfileOpen(true)}>
                     <AvatarImage src={userProfile?.photoURL || user?.photoURL || undefined} />
@@ -266,7 +268,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </Avatar>
                 <span className="text-white user-name">{userProfile?.displayName}</span>
             </div>
-            <div className="px-2">
+            <div className="px-2 py-4">
                 <div className="relative search-box">
                     <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-white/50" />
                     <Input 
@@ -302,7 +304,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <p>© {new Date().getFullYear()} Mutualser EPS.</p>
                  </div>
              </div>
-        </>
+        </div>
     );
   
     if (loading) {
@@ -331,7 +333,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <aside className="sidebar-mutualser hidden lg:flex">
                     {sidebarContent}
                 </aside>
-                <div className="main-content">
+                <main className="main-content">
                     <header className="top-header header-mutualser flex items-center justify-between p-2 h-[60px] sticky top-0 z-30">
                         <div className="flex items-center gap-1 sm:gap-3">
                             <Sheet open={openMobile} onOpenChange={setOpenMobile}>
@@ -386,7 +388,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <section id="workspace" className={cn("flex-1 p-4 sm:p-6", theme === 'dark' && 'dark-mode-active')}>
                         {children}
                     </section>
-                </div>
+                </main>
                 <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
                     <DialogContent className="max-w-4xl">
                         {userProfile && <ProfileDialog user={userProfile} onClose={() => setIsProfileOpen(false)} />}

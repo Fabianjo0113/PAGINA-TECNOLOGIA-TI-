@@ -117,29 +117,38 @@
 }
 
 .app-container {
-    display: flex; /* Alinea menú y contenido uno al lado del otro */
-    height: 100vh;
-    overflow: hidden;
+    display: flex;
 }
 
+/* Sidebar en estado contraído */
 .sidebar-mutualser {
-    width: 220px; /* Ancho reducido para mayor elegancia */
+    position: fixed;
+    width: 70px; /* Tamaño mínimo: solo se ven los iconos */
     height: 100vh;
     background-color: #003366; /* Azul profundo corporativo */
-    color: white;
-    padding: 15px 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 15px;
-    transition: width 0.3s ease; /* Transición suave */
+    transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow: hidden;
+    white-space: nowrap; /* Evita que el texto se amontone al encogerse */
     z-index: 1000;
 }
 
+/* Sidebar al pasar el mouse (Expandido) */
+.sidebar-mutualser:hover {
+    width: 220px;
+}
+
+/* Ajuste del contenido para que sea fluido */
 .main-content {
-    flex-grow: 1; /* Ocupa todo el espacio restante */
-    display: flex;
-    flex-direction: column;
-    overflow-y: auto; /* Solo el contenido tiene scroll */
+    margin-left: 70px; /* Espacio mínimo inicial */
+    width: calc(100% - 70px);
+    transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    background-color: hsl(var(--muted));
+    min-height: 100vh;
+}
+
+.sidebar-mutualser:hover ~ .main-content {
+    margin-left: 220px;
+    width: calc(100% - 220px);
 }
 
 .top-header {
