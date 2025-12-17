@@ -1,3 +1,4 @@
+
 "use client"
 
 // Inspired by react-hot-toast library
@@ -142,6 +143,18 @@ function dispatch(action: Action) {
 
 type Toast = Omit<ToasterToast, "id">
 
+function notificarVoz(mensaje: string) {
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    const synth = window.speechSynthesis;
+    // Cancel any previous speech
+    synth.cancel();
+    const utterThis = new SpeechSynthesisUtterance(mensaje);
+    utterThis.lang = 'es-ES';
+    utterThis.pitch = 1.1; // Professional and clear tone
+    synth.speak(utterThis);
+  }
+}
+
 function toast({ ...props }: Toast) {
   const id = genId()
 
@@ -163,6 +176,12 @@ function toast({ ...props }: Toast) {
       },
     },
   })
+  
+  // Speak the toast message
+  const messageToSpeak = [props.title, props.description].filter(Boolean).join('. ');
+  if(messageToSpeak){
+    notificarVoz(messageToSpeak);
+  }
 
   return {
     id: id,
