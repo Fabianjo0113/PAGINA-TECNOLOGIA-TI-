@@ -71,7 +71,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [openMobile, setOpenMobile] = useState(false);
     const [isChatOpen, setIsChatOpen] = useState(false);
-    const [openSubMenus, setOpenSubMenus] = useState<Set<string>>(new Set());
+    const [openSubMenu, setOpenSubMenu] = useState<string | null>(null);
 
     const publicRoutes = ['/login', '/signup', '/forgot-password'];
     const isPublicRoute = publicRoutes.includes(pathname);
@@ -169,17 +169,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     const NavLink = ({ item }: { item: any; }) => {
         const hasSubItems = item.subItems && item.subItems.length > 0;
         const isActive = useMemo(() => checkActive(item, pathname), [item, pathname]);
-        const isOpen = openSubMenus.has(item.label);
+        const isOpen = openSubMenu === item.label;
 
         const toggleSubMenu = (e: React.MouseEvent) => {
             e.preventDefault();
-            setOpenSubMenus(prev => {
-                const newSet = new Set<string>();
-                if (!prev.has(item.label)) {
-                    newSet.add(item.label);
-                }
-                return newSet;
-            });
+            setOpenSubMenu(isOpen ? null : item.label);
         };
 
         if (hasSubItems) {
@@ -192,7 +186,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         </div>
                         <ChevronDown className={cn("ml-auto h-4 w-4 shrink-0 transition-transform", isOpen && "rotate-180")} />
                     </button>
-                    <div className={cn("submenu", isOpen && 'open')} style={{maxHeight: isOpen ? '500px' : '0'}}>
+                    <div className={cn("submenu", isOpen && 'open')}>
                         <ul>
                             {item.subItems.map((subItem: any, subIndex: number) => (
                                 <li key={subIndex}>
@@ -221,7 +215,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
 
     const sidebarContent = (
-      <div className="flex flex-col h-full sidebar-mutualser text-white">
+      <>
            <div className="p-4 flex items-center gap-4 border-b border-white/10">
                 <div className="relative p-0.5 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-500 cursor-pointer transform transition-transform hover:scale-105 active:scale-110 h-14 w-14">
                     <div className="p-0.5 bg-[#1e293b] rounded-full h-full w-full">
@@ -250,8 +244,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                     />
                 </div>
             </div>
-            <nav className="accordion-menu flex-1">
-                <ScrollArea className="h-full">
+            <ScrollArea className="flex-1">
+                <nav className="accordion-menu">
                     {itemsToRender.length > 0 ? (
                        itemsToRender.map((item, index) => (
                         <NavLink 
@@ -264,8 +258,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                             No se encontraron resultados.
                         </div>
                     )}
-                </ScrollArea>
-            </nav>
+                </nav>
+            </ScrollArea>
              <div className="sidebar-footer mt-auto p-4 flex flex-col items-center justify-center text-center">
                  <img
                     src="https://i.ibb.co/vCGfnpGW/Recurso-7.png"
@@ -276,7 +270,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <p>© 2025 Mutualser EPS.</p>
                  </div>
              </div>
-        </div>
+        </>
     );
   
     if (loading) {
@@ -300,7 +294,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
     
     return (
-        <div className="relative min-h-screen app-container">
+        <div className="app-container">
             <TooltipProvider>
                 <aside className="sidebar-mutualser hidden lg:flex">
                     {sidebarContent}
@@ -315,7 +309,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                                         <span className="sr-only">Toggle Menu</span>
                                     </Button>
                                 </SheetTrigger>
-                                <SheetContent side="left" className="p-0 w-[260px] sidebar-mutualser">
+                                <SheetContent side="left" className="p-0 w-[260px] sidebar-mutualser flex flex-col">
                                     {sidebarContent}
                                 </SheetContent>
                             </Sheet>
