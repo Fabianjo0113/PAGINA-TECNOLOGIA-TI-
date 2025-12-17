@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -10,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, X, ChevronDown, List, LayoutGrid, Mail, Copy, Check, HeartPulse } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, X, ChevronDown, List, LayoutGrid, Mail, Copy, Check, HeartPulse, FileText } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -58,6 +57,13 @@ import { ScrollArea, ScrollBar } from './ui/scroll-area';
 import { InventarioForm } from './inventario-form';
 import { EquipoCard } from './equipo-card';
 import { differenceInDays, format } from 'date-fns';
+import jsPDF from 'jspdf';
+import 'jspdf-autotable';
+import type { UserOptions } from 'jspdf-autotable';
+
+interface jsPDFWithAutoTable extends jsPDF {
+  autoTable: (options: UserOptions) => jsPDF;
+}
 
 
 const BarcodeScanner = dynamic(
@@ -327,6 +333,30 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     setIsFormModalOpen(false);
     setEditingItem(null);
     refreshProducts();
+  };
+
+  const handleExportPdf = () => {
+    const doc = new jsPDF() as jsPDFWithAutoTable;
+    const tableData = table.getFilteredRowModel().rows.map(row => ({
+        nombreEquipo: row.original.nombreEquipo || '',
+        serial: row.original.serial || '',
+        usuario: row.original.usuarioAsignado || '',
+        estado: row.original.estado || '',
+        ubicacion: row.original.ubicacion || '',
+    }));
+
+    if (tableData.length === 0) {
+      toast({ title: "Sin Datos", description: "No hay datos para exportar con los filtros actuales.", variant: "default" });
+      return;
+    }
+
+    doc.text(`Reporte de Inventario Filtrado - ${format(new Date(), 'dd/MM/yyyy')}`, 14, 15);
+    doc.autoTable({
+        startY: 20,
+        head: [['Nombre Equipo', 'Serial', 'Usuario', 'Estado', 'Ubicación']],
+        body: tableData.map(Object.values),
+    });
+    doc.save(`reporte-inventario-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
   };
 
   const handleExport = () => {
@@ -649,6 +679,15 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             </div>
         )}
       </aside>
+
+      {/* Floating Action Button for PDF Export */}
+      <div className="fixed bottom-6 right-8 z-50">
+        <Button onClick={handleExportPdf} className="bg-red-600 hover:bg-red-700 text-white rounded-2xl shadow-lg h-12 px-6">
+            <FileText className="mr-2 h-5 w-5" />
+            Descargar Reporte
+        </Button>
+      </div>
+
 
       {/* Dialogs */}
       <Dialog open={isFormModalOpen} onOpenChange={setIsFormModalOpen}>
