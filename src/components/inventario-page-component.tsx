@@ -77,7 +77,7 @@ const MaintenanceSchedule = ({ equipos, onItemClick }: { equipos: (InventarioEqu
         return equipos.reduce((acc, eq) => {
             if (eq.estado === 'Activo' && eq.ultimoEscaneo) {
                 const diasDesdeScan = differenceInDays(ahora, new Date(eq.ultimoEscaneo));
-                if (diasDesdeScan > 150) {
+                if (diasDesdeScan > 150) { // Cerca de los 6 meses
                     const sede = eq.ubicacion || 'Sin Ubicación';
                     if (!acc[sede]) {
                         acc[sede] = [];
@@ -528,9 +528,18 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         </TabsList>
                         <div className="flex items-center gap-4">
                             <div className="flex-1 md:grow-0">
-                                <div className="relative">
-                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                    <Input placeholder="Buscar por Sede, Usuario, Serial o Área..." value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} className="h-9 w-full md:w-[350px] lg:w-[400px] pl-10" />
+                                <div className="relative mb-6">
+                                    <span className="absolute inset-y-0 left-0 flex items-center pl-3">
+                                        <Search className="h-4 w-4 text-gray-400"/>
+                                    </span>
+                                    <Input
+                                        type="text" 
+                                        id="buscador-global"
+                                        value={globalFilter}
+                                        onChange={(e) => setGlobalFilter(e.target.value)}
+                                        placeholder="Buscar por Sede, Usuario, Serial o Área..."
+                                        className="w-full pl-10 pr-4 py-3 rounded-xl border-2 border-gray-200 focus:border-blue-500 outline-none transition-all shadow-sm h-10"
+                                    />
                                 </div>
                             </div>
                             <DataTableViewOptions table={table} />
@@ -706,3 +715,5 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </div>
   );
 }
+
+    
