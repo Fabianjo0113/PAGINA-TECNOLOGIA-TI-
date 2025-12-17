@@ -74,6 +74,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     const [openMobile, setOpenMobile] = useState(false);
     const [isChatOpen, setIsChatOpen] = useState(false);
     const [openSubMenus, setOpenSubMenus] = useState<Set<string>>(new Set());
+    const [isSidebarManuallyToggled, setIsSidebarManuallyToggled] = useState(false);
 
     const publicRoutes = ['/login', '/signup', '/forgot-password'];
     const isPublicRoute = publicRoutes.includes(pathname);
@@ -145,27 +146,19 @@ export function AppShell({ children }: { children: ReactNode }) {
             for (const item of items) {
                 if (checkActive(item, currentPath)) {
                     if (item.subItems) {
-                        // It's a parent group, add it and keep searching in its children
                         return findActiveParents(item.subItems, currentPath, [...parents, item.label]);
                     }
-                    // It's the final active link, return all parents
                     return parents;
                 }
             }
             return parents;
         };
-
+        
         const activeParents = findActiveParents(itemsToRender, pathname);
         const parentLabel = activeParents.length > 0 ? activeParents[0] : null;
 
         if (parentLabel) {
           setOpenSubMenus(new Set([parentLabel]));
-        } else {
-          // If no active sub-item, check if a top-level item is active
-          const activeTopLevel = itemsToRender.find(item => item.href === pathname);
-          if (!activeTopLevel || !activeTopLevel.subItems) {
-              setOpenSubMenus(new Set());
-          }
         }
     }, [pathname, itemsToRender]);
 
@@ -212,7 +205,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         const hasSubItems = item.subItems && item.subItems.length > 0;
         const isActive = useMemo(() => checkActive(item, pathname), [item, pathname]);
         const isOpen = openSubMenus.has(item.label);
-        const router = useRouter();
     
         const findFirstLink = (currentItem: any): string | null => {
             if (currentItem.href) {
@@ -227,24 +219,29 @@ export function AppShell({ children }: { children: ReactNode }) {
             return null;
         };
 
-        const toggleSubMenu = (e: React.MouseEvent) => {
+         const toggleSubMenu = (e: React.MouseEvent) => {
             e.preventDefault();
             const previouslyOpen = openSubMenus.has(item.label);
-
+            
+            // Navigate if not already on a child page of this item
+            if (!isActive || !previouslyOpen) {
+                const firstLink = findFirstLink(item);
+                if (firstLink) {
+                    router.push(firstLink);
+                }
+            }
+            
+            // Toggle open state
             setOpenSubMenus(prev => {
-                const newSet = new Set<string>();
-                 if (!previouslyOpen) {
+                const newSet = new Set(prev);
+                if (previouslyOpen) {
+                    newSet.delete(item.label);
+                } else {
                     newSet.add(item.label);
                 }
+                setIsSidebarManuallyToggled(newSet.size > 0);
                 return newSet;
             });
-            
-            if (!previouslyOpen) {
-                 const firstLink = findFirstLink(item);
-                 if (firstLink) {
-                     router.push(firstLink);
-                 }
-            }
         };
         
         if (hasSubItems) {
@@ -356,10 +353,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     return (
         <div className="app-container">
             <TooltipProvider>
-                <aside className={cn("sidebar-mutualser hidden lg:flex", (openSubMenus.size > 0 || isChatOpen) && "manual-open")}>
+                <aside className={cn("sidebar-mutualser hidden lg:flex", (isSidebarManuallyToggled || isChatOpen) && 'manual-open')}>
                     {sidebarContent}
                 </aside>
-                <main className="main-content">
+                <main className={cn("main-content transition-all duration-300", (isSidebarManuallyToggled || isChatOpen) && 'manual-open-content')}>
                     <header className="top-header header-mutualser flex items-center justify-between p-2 h-[60px] sticky top-0 z-30">
                         <div className="flex items-center gap-1 sm:gap-3">
                             <Sheet open={openMobile} onOpenChange={setOpenMobile}>
