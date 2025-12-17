@@ -30,7 +30,7 @@ export function DataTableViewOptions<TData>({
                 return (
                 <Label
                     key={column.id}
-                    className="flex items-center gap-1.5 cursor-pointer select-none rounded-full border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-muted/50 data-[state=checked]:bg-primary/10 data-[state=checked]:border-primary"
+                    className="flex items-center gap-1.5 cursor-pointer select-none rounded-full border bg-background px-3 py-1.5 text-xs font-medium transition-colors hover:bg-muted/50 data-[state=checked]:bg-primary/10 data-[state=checked]:text-primary data-[state=checked]:border-primary"
                     data-state={column.getIsVisible() ? "checked" : "unchecked"}
                 >
                     <Checkbox

@@ -197,15 +197,15 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     { accessorKey: 'usuarioAsignado', header: ({ column }) => <DataTableColumnHeader column={column} title="Usuario" /> },
     { accessorKey: 'nombreEquipo', header: ({ column }) => <DataTableColumnHeader column={column} title="Nombre Equipo" />, cell: ({ row }) => <span className="font-semibold">{row.original.nombreEquipo}</span> },
     { accessorKey: 'cedula', header: ({ column }) => <DataTableColumnHeader column={column} title="Cédula" /> },
-    { accessorKey: 'tipo', header: ({ column }) => <DataTableColumnHeaderFilter column={column} title="Tipo" options={uniqueTipos} /> },
-    { accessorKey: 'marca', header: ({ column }) => <DataTableColumnHeaderFilter column={column} title="Marca" options={uniqueMarcas} /> },
+    { id: 'tipo', accessorKey: 'tipo', header: ({ column }) => <DataTableColumnHeaderFilter column={column} title="Tipo" options={uniqueTipos} /> },
+    { id: 'marca', accessorKey: 'marca', header: ({ column }) => <DataTableColumnHeaderFilter column={column} title="Marca" options={uniqueMarcas} /> },
     { accessorKey: 'modelo', header: ({ column }) => <DataTableColumnHeader column={column} title="Modelo" /> },
     { accessorKey: 'placa', header: ({ column }) => <DataTableColumnHeader column={column} title="Placa" /> },
     { accessorKey: 'serial', header: ({ column }) => <DataTableColumnHeader column={column} title="Serial" /> },
-    { accessorKey: 'estado', header: ({ column }) => <DataTableColumnHeaderFilter column={column} title="Estado" options={uniqueEstados} /> },
-    { accessorKey: 'regional', header: ({ column }) => <DataTableColumnHeaderFilter column={column} title="Regional" options={uniqueRegionales} /> },
-    { accessorKey: 'area', header: ({ column }) => <DataTableColumnHeaderFilter column={column} title="Área" options={uniqueAreas} /> },
-    { accessorKey: 'ubicacion', header: ({ column }) => <DataTableColumnHeaderFilter column={column} title="Ubicación" options={uniqueUbicaciones} /> },
+    { id: 'estado', accessorKey: 'estado', header: ({ column }) => <DataTableColumnHeaderFilter column={column} title="Estado" options={uniqueEstados} /> },
+    { id: 'regional', accessorKey: 'regional', header: ({ column }) => <DataTableColumnHeaderFilter column={column} title="Regional" options={uniqueRegionales} /> },
+    { id: 'area', accessorKey: 'area', header: ({ column }) => <DataTableColumnHeaderFilter column={column} title="Área" options={uniqueAreas} /> },
+    { id: 'ubicacion', accessorKey: 'ubicacion', header: ({ column }) => <DataTableColumnHeaderFilter column={column} title="Ubicación" options={uniqueUbicaciones} /> },
      { accessorKey: 'fechaCompra', header: ({ column }) => <DataTableColumnHeader column={column} title="Fecha Compra" />, cell: ({row}) => row.original.fechaCompra ? format(new Date(row.original.fechaCompra), 'dd/MM/yyyy') : '-' },
     { accessorKey: 'fechaGarantia', header: ({ column }) => <DataTableColumnHeader column={column} title="Vence Garantía" />, cell: ({row}) => row.original.fechaGarantia ? format(new Date(row.original.fechaGarantia), 'dd/MM/yyyy') : '-' },
     { accessorKey: 'ip', header: ({ column }) => <DataTableColumnHeader column={column} title="Dirección IP" /> },
@@ -470,6 +470,24 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   };
     
   const selectedCount = Object.keys(rowSelection).length;
+
+  const columnNames = {
+    usuarioAsignado: 'Usuario',
+    nombreEquipo: 'Nombre Equipo',
+    cedula: 'Cédula',
+    tipo: 'Tipo',
+    marca: 'Marca',
+    modelo: 'Modelo',
+    placa: 'Placa',
+    serial: 'Serial',
+    estado: 'Estado',
+    regional: 'Regional',
+    area: 'Área',
+    ubicacion: 'Ubicación',
+    fechaCompra: 'Fecha Compra',
+    fechaGarantia: 'Vence Garantía',
+    ip: 'Dirección IP',
+  };
     
   return (
     <div className="flex h-[calc(100vh-140px)]">
@@ -501,9 +519,13 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         <div className="flex items-center gap-2">
                             <Button variant={viewMode === 'grid' ? 'secondary' : 'ghost'} size="icon" onClick={() => setViewMode('grid')}><LayoutGrid className="h-4 w-4"/></Button>
                             <Button variant={viewMode === 'table' ? 'secondary' : 'ghost'} size="icon" onClick={() => setViewMode('table')}><List className="h-4 w-4"/></Button>
-                            <DataTableViewOptions table={table} />
                         </div>
                     </div>
+                    {viewMode === 'table' && (
+                        <div className="pt-2">
+                            <DataTableViewOptions table={table} columnNames={columnNames} />
+                        </div>
+                    )}
                 </CardHeader>
                 <CardContent className="flex-grow p-0 overflow-hidden">
                     {viewMode === 'table' ? (
