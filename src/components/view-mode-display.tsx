@@ -23,6 +23,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Textarea } from './ui/textarea';
 import { Label } from './ui/label';
 import { Input } from './ui/input';
+import { useRouter } from 'next/navigation';
 
 interface ViewModeDisplayProps {
     item: Partial<InventarioEquipoData & { id: string }>;
@@ -91,6 +92,7 @@ const HealthIndicator = ({ lastScan }: { lastScan: string | Date | undefined }) 
 };
 
 export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
+    const router = useRouter();
     const DeviceIcon = getIconForDeviceType(item.tipo);
     const [maintenanceHistory, setMaintenanceHistory] = useState<ActaData[]>([]);
     const [loadingHistory, setLoadingHistory] = useState(false);
