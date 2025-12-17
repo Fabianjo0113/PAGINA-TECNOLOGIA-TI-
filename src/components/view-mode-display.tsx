@@ -6,8 +6,8 @@ import type { InventarioEquipoData, ActaData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check } from 'lucide-react';
+import { format, differenceInDays, isValid } from 'date-fns';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { findActas, analyzeEquipment, redactarSolicitudSoporte } from '@/lib/actions';
 import Link from 'next/link';
@@ -58,6 +58,36 @@ const getStatusClass = (status?: string): string => {
     if (s.includes("falla") || s.includes("baja")) return "status-falla";
     if (s.includes("reparacion") || s.includes("mantenimiento")) return "status-mantenimiento";
     return "status-n_a";
+};
+
+const HealthIndicator = ({ lastScan }: { lastScan: string | Date | undefined }) => {
+    if (!lastScan || !isValid(new Date(lastScan))) {
+        return (
+            <div className="flex items-center gap-2 font-bold text-gray-500">
+                <HeartPulse />
+                <span className="text-xs uppercase">Sin registro de Mantenimiento</span>
+            </div>
+        );
+    }
+    
+    const days = differenceInDays(new Date(), new Date(lastScan));
+    let color = "text-green-500";
+    let mensaje = "Equipo al día";
+
+    if (days > 180) { 
+        color = "text-red-500 animate-pulse"; 
+        mensaje = "Requiere Mantenimiento Urgente";
+    } else if (days > 120) {
+        color = "text-yellow-500";
+        mensaje = "Próximo a revisión";
+    }
+
+    return (
+        <div className={`flex items-center gap-2 font-bold ${color}`}>
+            <HeartPulse />
+            <span className="text-xs uppercase">{mensaje}</span>
+        </div>
+    );
 };
 
 export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
@@ -173,6 +203,9 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                 <h2 className="text-xl font-bold text-foreground">{item.nombreEquipo}</h2>
                 <div className={cn("status-badge mt-2", getStatusClass(item.estado))}>
                     {item.estado}
+                </div>
+                <div className="mt-2">
+                    <HealthIndicator lastScan={item.ultimoEscaneo} />
                 </div>
             </div>
             
@@ -333,5 +366,3 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
         </div>
     );
 }
-
-    
