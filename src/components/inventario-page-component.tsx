@@ -81,34 +81,34 @@ interface InventarioPageComponentProps {
 
 const MaintenanceSchedule = ({ equipos, onItemClick, onSedeClick }: { equipos: (InventarioEquipoData & { id: string })[], onItemClick: (item: InventarioEquipoData & { id: string }) => void, onSedeClick: (sede: string) => void }) => {
     const { totalEquiposPorSede, equiposPendientesPorSede } = useMemo(() => {
-        const ahora = new Date();
-        const equiposPorSede: Record<string, (InventarioEquipoData & { id: string })[]> = {};
+        const porSede: Record<string, (InventarioEquipoData & { id: string })[]> = {};
         const totalPorSede: Record<string, number> = {};
+        const estadosCriticos = ["en falla", "baja", "en reparación"];
 
         equipos.forEach(eq => {
             const sede = eq.ubicacion || 'Sin Ubicación';
             if (!totalPorSede[sede]) totalPorSede[sede] = 0;
             totalPorSede[sede]++;
 
-            const esPendiente = (eq.estado === 'Activo' && !eq.ultimoEscaneo && differenceInDays(ahora, new Date(eq.createdAt || 0)) > 180) ||
-                                (eq.estado === 'Activo' && eq.ultimoEscaneo && differenceInDays(ahora, new Date(eq.ultimoEscaneo)) > 180);
+            const estadoActual = eq.estado?.toLowerCase() || '';
+            const esPendiente = estadosCriticos.includes(estadoActual);
 
             if (esPendiente) {
-                if (!equiposPorSede[sede]) equiposPorSede[sede] = [];
-                equiposPorSede[sede].push(eq);
+                if (!porSede[sede]) porSede[sede] = [];
+                porSede[sede].push(eq);
             }
         });
-        return { totalEquiposPorSede: totalPorSede, equiposPendientesPorSede: equiposPorSede };
+        return { totalEquiposPorSede: totalPorSede, equiposPendientesPorSede: porSede };
     }, [equipos]);
 
-    const sedesOrdenadas = Object.keys(equiposPendientesPorSede).sort((a, b) => equiposPendientesPorSede[b].length - equiposPendientesPorSede[a].length);
+    const sedesOrdenadas = Object.keys(totalEquiposPorSede).sort((a, b) => (equiposPendientesPorSede[b]?.length || 0) - (equiposPendientesPorSede[a]?.length || 0));
 
     if (sedesOrdenadas.length === 0) {
         return (
             <div className="flex flex-col items-center justify-center h-64 text-center border-2 border-dashed rounded-lg">
                 <CheckCircle className="w-12 h-12 text-green-500 mb-4" />
                 <h3 className="text-xl font-semibold">¡Todo al día!</h3>
-                <p className="text-muted-foreground">No hay mantenimientos preventivos próximos o vencidos.</p>
+                <p className="text-muted-foreground">No hay equipos con estado crítico en el inventario.</p>
             </div>
         );
     }
@@ -116,9 +116,10 @@ const MaintenanceSchedule = ({ equipos, onItemClick, onSedeClick }: { equipos: (
     return (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {sedesOrdenadas.map(sede => {
-                const pendientes = equiposPendientesPorSede[sede].length;
+                const pendientes = equiposPendientesPorSede[sede]?.length || 0;
                 const total = totalEquiposPorSede[sede] || pendientes;
-                const progress = total > 0 ? ((total - pendientes) / total) * 100 : 100;
+                const completados = total - pendientes;
+                const progress = total > 0 ? (completados / total) * 100 : 100;
                 
                 return (
                     <div key={sede} className="sede-card group">
@@ -126,7 +127,7 @@ const MaintenanceSchedule = ({ equipos, onItemClick, onSedeClick }: { equipos: (
                             <h3 className="font-bold text-slate-800 uppercase tracking-wide">{sede}</h3>
                             <span className="text-[10px] font-bold text-blue-600">{Math.round(progress)}%</span>
                         </div>
-                        <div className="w-full bg-slate-100 rounded-full h-1.5 mb-2 overflow-hidden">
+                        <div className="w-full bg-slate-100 rounded-full h-1.5 mb-4 overflow-hidden">
                            <div className="bg-blue-600 h-1.5 rounded-full transition-all duration-500" style={{ width: `${progress}%` }}></div>
                         </div>
                         <div className="text-[11px] text-slate-500 mb-3">
@@ -582,20 +583,18 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
               >
                  <div className="flex items-center gap-2">
                     {selectedCount > 0 && (
-                        <Button variant="destructive" size="sm" onClick={() => setItemToDelete({ id: 'multiple' } as any)}>
+                        <button className="btn-ui btn-danger" onClick={() => setItemToDelete({ id: 'multiple' } as any)}>
                             <Trash2 className="mr-2 h-4 w-4" />Eliminar ({selectedCount})
-                        </Button>
+                        </button>
                     )}
                     <div className="hidden sm:flex items-center gap-2">
-                        <Button variant="outline" size="sm" onClick={handleImportClick}><FileUp className="mr-2 h-4 w-4" /> Importar</Button>
-                        <Button variant="outline" size="sm" onClick={handleExport}><FileDown className="mr-2 h-4 w-4" /> Exportar</Button>
+                        <button className="btn-ui btn-data-mgmt" onClick={handleImportClick}><FileUp className="mr-2 h-4 w-4" /> Importar</button>
+                        <button className="btn-ui btn-data-mgmt" onClick={handleExport}><FileDown className="mr-2 h-4 w-4" /> Exportar</button>
                     </div>
-                     <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => setIsScannerOpen(true)}>
-                        <BarcodeIcon className="h-5 w-5" />
-                        <span className="sr-only">Escanear</span>
-                    </Button>
-                    <div className="h-8 w-px bg-border mx-1 hidden sm:block"></div>
-                    <Button onClick={openNewModal}><PlusCircle className="mr-2 h-4 w-4" /> Nuevo Equipo</Button>
+                    <div className="h-8 w-[1.5px] bg-gray-200 mx-1 hidden sm:block"></div>
+                    <button className="btn-ui btn-new-asset" onClick={openNewModal}><PlusCircle className="mr-2 h-4 w-4" /> Nuevo Equipo</button>
+                    <button className="btn-ui btn-report-pdf" onClick={handleExportPdf}><FileText className="mr-2 h-4 w-4"/>Reporte PDF</button>
+                    <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
                 </div>
               </PageHeader>
               
