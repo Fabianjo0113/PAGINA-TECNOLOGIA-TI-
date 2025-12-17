@@ -583,6 +583,18 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     router.push(`/crear-acta?inventarioId=${item.id}`);
   };
 
+  const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
+    setIsSavingActa(true);
+    const result = await saveActa(data);
+    setIsSavingActa(false);
+    if(result.id) {
+        toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
+        setIsActaFormOpen(false);
+    } else {
+        toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
+    }
+  };
+
   const handlePrintJornada = async (sede: string) => {
     toast({ title: "Generando Reporte de Jornada...", description: "Buscando actas finalizadas de hoy." });
     
