@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { MaintenanceVisitSchema, type MaintenanceVisitData, type InventarioEquipoData } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { format, getMonth, getYear, differenceInDays, isValid } from 'date-fns';
+import { format, getMonth, getYear, differenceInDays, isValid, addDays } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -45,6 +45,16 @@ interface VisitFormProps {
 const QuickTaskSchema = z.object({
     titulo: z.string().min(3, "El título es requerido."),
     municipio: z.string().min(1, "Debe seleccionar un municipio."),
+    startDate: z.date({ required_error: "La fecha de inicio es requerida." }),
+    endDate: z.date({ required_error: "La fecha de fin es requerida." }),
+}).refine(data => {
+    if (data.startDate && data.endDate) {
+        return data.endDate >= data.startDate;
+    }
+    return true;
+}, {
+    message: "La fecha de fin no puede ser anterior a la de inicio.",
+    path: ["endDate"],
 });
 type QuickTaskValues = z.infer<typeof QuickTaskSchema>;
 
@@ -86,7 +96,7 @@ export default function PlaneadorPage() {
 
     const quickTaskForm = useForm<QuickTaskValues>({
         resolver: zodResolver(QuickTaskSchema),
-        defaultValues: { titulo: '', municipio: '' },
+        defaultValues: { titulo: '', municipio: '', startDate: new Date(), endDate: new Date() },
     });
 
     const fetchVisits = useCallback(async () => {
@@ -117,13 +127,13 @@ export default function PlaneadorPage() {
             title: data.titulo,
             municipio: data.municipio,
             estado: 'Pendiente',
-            startDate: new Date(),
-            endDate: new Date(),
+            startDate: data.startDate,
+            endDate: data.endDate,
         });
 
         if (result.id) {
             toast({ title: "Tarea Creada", description: "La nueva acción de soporte ha sido programada." });
-            quickTaskForm.reset();
+            quickTaskForm.reset({ titulo: '', municipio: '', startDate: new Date(), endDate: new Date() });
             await fetchVisits();
         } else {
              toast({ title: "Error", description: result.error || "No se pudo crear la tarea.", variant: "destructive" });
@@ -172,21 +182,29 @@ export default function PlaneadorPage() {
                 </CardHeader>
                 <CardContent className="p-0">
                     <Form {...quickTaskForm}>
-                        <form onSubmit={quickTaskForm.handleSubmit(handleCreateQuickTask)} className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <FormField control={quickTaskForm.control} name="titulo" render={({ field }) => (
-                                <FormItem><FormControl><Input {...field} placeholder="Ej: Cambio de Disco Duro" className="border-2 p-2 rounded-xl outline-none focus:border-blue-500" /></FormControl><FormMessage /></FormItem>
-                            )}/>
-                             <FormField control={quickTaskForm.control} name="municipio" render={({ field }) => (
-                                <FormItem>
-                                     <Select onValueChange={field.onChange} value={field.value}>
-                                        <FormControl><SelectTrigger className="border-2 p-2 rounded-xl outline-none focus:border-blue-500 h-full"><SelectValue placeholder="Seleccionar Municipio..." /></SelectTrigger></FormControl>
-                                        <SelectContent>{allMunicipios.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
-                                    </Select>
-                                <FormMessage /></FormItem>
-                            )}/>
-                            <Button type="submit" disabled={isSaving} className="bg-blue-600 text-white font-bold py-2 rounded-xl hover:bg-blue-700 transition">
-                                {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <PlusCircle className="mr-2 h-4 w-4" />} Agregar Tarea
-                            </Button>
+                        <form onSubmit={quickTaskForm.handleSubmit(handleCreateQuickTask)} className="space-y-4">
+                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                <FormField control={quickTaskForm.control} name="titulo" render={({ field }) => (
+                                    <FormItem className="lg:col-span-2"><FormControl><Input {...field} placeholder="Ej: Cambio de Disco Duro" className="border-2 p-2 rounded-xl outline-none focus:border-blue-500 h-10" /></FormControl><FormMessage /></FormItem>
+                                )}/>
+                                 <FormField control={quickTaskForm.control} name="municipio" render={({ field }) => (
+                                    <FormItem>
+                                         <Select onValueChange={field.onChange} value={field.value}>
+                                            <FormControl><SelectTrigger className="border-2 p-2 rounded-xl outline-none focus:border-blue-500 h-10"><SelectValue placeholder="Seleccionar Municipio..." /></SelectTrigger></FormControl>
+                                            <SelectContent>{allMunicipios.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
+                                        </Select>
+                                    <FormMessage /></FormItem>
+                                )}/>
+                                <FormField control={quickTaskForm.control} name="startDate" render={({ field }) => (
+                                    <FormItem className="hidden"><DatePicker date={field.value} setDate={field.onChange} /></FormItem>
+                                )} />
+                                <FormField control={quickTaskForm.control} name="endDate" render={({ field }) => (
+                                    <FormItem className="hidden"><DatePicker date={field.value} setDate={field.onChange} /></FormItem>
+                                )} />
+                                <Button type="submit" disabled={isSaving} className="bg-blue-600 text-white font-bold py-2 rounded-xl hover:bg-blue-700 transition h-10">
+                                    {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <PlusCircle className="mr-2 h-4 w-4" />} Agregar Tarea
+                                </Button>
+                            </div>
                         </form>
                     </Form>
                 </CardContent>
