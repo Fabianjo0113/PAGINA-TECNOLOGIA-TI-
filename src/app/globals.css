@@ -5,6 +5,17 @@
 
 @layer base {
   :root {
+    /* COLORES CORPORATIVOS MUTUALSER */
+    --mutual-blue: #0052cc;
+    --mutual-green: #4ade80;
+    --mutual-orange: #f97316;
+    --mutual-gray-bg: #f8fafc;
+    
+    /* COLORES MODO OSCURO (CONTENIDO) */
+    --dark-bg: #0f172a;
+    --dark-card: #1e293b;
+    --dark-text: #f1f5f9;
+
     --background: 220 20% 97%; /* Light gray */
     --foreground: 224 71% 4%; /* Dark Blue */
 
@@ -20,7 +31,7 @@
     --secondary: 215 28% 95%;
     --secondary-foreground: 224 71% 12%;
 
-    --muted: 220 20% 97%; /* Same as background for a flat look */
+    --muted: 220 20% 97%;
     --muted-foreground: 224 71% 25%;
 
     --accent: 215 28% 90%;
@@ -36,7 +47,7 @@
     --radius: 0.75rem;
 
     /* Custom Variables */
-    --sidebar-background: #1e293b;
+    --sidebar-background: var(--mutual-blue);
     --sidebar-foreground: #94a3b8;
     --sidebar-accent: #334155;
     --sidebar-accent-foreground: #f8fafc;
@@ -48,22 +59,22 @@
   }
 
   .dark {
-    --background: 222.2 84% 4.9%; /* Almost black */
-    --foreground: 210 40% 98%; /* Light gray */
+    --background: var(--dark-bg);
+    --foreground: var(--dark-text);
 
-    --card: 224 71% 4%; /* Darker Blue */
-    --card-foreground: 210 40% 98%;
+    --card: var(--dark-card);
+    --card-foreground: var(--dark-text);
 
     --popover: 222.2 84% 4.9%;
     --popover-foreground: 210 40% 98%;
 
-    --primary: 217.2 91.2% 59.8%; /* Vibrant Blue */
+    --primary: 217.2 91.2% 59.8%;
     --primary-foreground: 210 40% 98%;
 
     --secondary: 217.2 32.6% 17.5%;
     --secondary-foreground: 210 40% 98%;
 
-    --muted: 224 71% 4%; /* Darker Blue for muted background */
+    --muted: var(--dark-card);
     --muted-foreground: 215 20.2% 65.1%;
 
     --accent: 217.2 32.6% 17.5%;
@@ -72,15 +83,15 @@
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
+    --border: #334155;
+    --input: #334155;
     --ring: 217.2 91.2% 59.8%;
 
     /* Custom Variables Dark */
-    --sidebar-background: 222 47% 11%;
-    --sidebar-foreground: 220 13% 69%;
-    --sidebar-accent: 215 28% 27%;
-    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-background: var(--mutual-blue);
+    --sidebar-foreground: #cbd5e1;
+    --sidebar-accent: #334155;
+    --sidebar-accent-foreground: #f8fafc;
   }
 }
 
@@ -96,259 +107,72 @@
   }
 }
 
-.print-only {
-    display: none;
-}
-.no-print {
-    display: block;
-}
+.print-only { display: none; }
+.no-print { display: block; }
 
 @media print {
-    body {
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-    }
-    .print-hide {
-        display: none;
-    }
-    .print-only {
-        display: block;
-    }
-    .no-print {
-        display: none;
-    }
-    .print-break-before {
-        page-break-before: always;
-    }
+    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .print-hide, .no-print { display: none; }
+    .print-only { display: block; }
+    .print-break-before { page-break-before: always; }
 }
 
-/* Layout Styles */
-[data-layout="grid"] {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    grid-template-rows: auto 1fr;
-    grid-template-areas:
-      "sidebar topbar"
-      "sidebar content";
-    min-height: 100vh;
-}
-
-[data-area="topbar"] {
-    grid-area: topbar;
-    position: sticky;
-    top: 0;
-    z-index: 40;
-}
-
-[data-area="sidebar"] {
-    grid-area: sidebar;
-    display: flex;
-    flex-direction: column;
-    width: 250px;
-    transition: width 0.3s ease-in-out;
-}
-
-[data-area="sidebar"][data-state="collapsed"] {
-    width: 80px;
-}
-
-[data-area="content"] {
-    grid-area: content;
-    padding: 1.5rem;
-    overflow-y: auto;
-    height: calc(100vh - 60px); /* Adjust based on topbar height */
-}
+[data-layout="grid"] { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto 1fr; grid-template-areas: "sidebar topbar" "sidebar content"; min-height: 100vh; }
+[data-area="topbar"] { grid-area: topbar; position: sticky; top: 0; z-index: 40; }
+[data-area="sidebar"] { grid-area: sidebar; display: flex; flex-direction: column; width: 250px; transition: width 0.3s ease-in-out; }
+[data-area="sidebar"][data-state="collapsed"] { width: 80px; }
+[data-area="content"] { grid-area: content; padding: 1.5rem; overflow-y: auto; height: calc(100vh - 60px); }
 
 @media (max-width: 1024px) {
-    [data-layout="grid"] {
-        grid-template-columns: 1fr;
-        grid-template-rows: auto 1fr;
-        grid-template-areas:
-            "topbar"
-            "content";
-    }
-
-    [data-area="sidebar"] {
-        display: none;
-    }
-    [data-area="content"] {
-        padding: 1rem;
-        height: calc(100vh - 60px);
-    }
+    [data-layout="grid"] { grid-template-columns: 1fr; grid-template-rows: auto 1fr; grid-template-areas: "topbar" "content"; }
+    [data-area="sidebar"] { display: none; }
+    [data-area="content"] { padding: 1rem; height: calc(100vh - 60px); }
 }
 
-/* Ai-Insight */
-.ai-insight-card {
-  background: linear-gradient(135deg, hsl(var(--primary)/0.05) 0%, hsl(var(--background)) 100%);
-  border-left: 4px solid hsl(var(--primary));
-  border-radius: 12px;
-  box-shadow: 0 4px 15px hsla(var(--primary)/0.1);
-  overflow: hidden;
-  transition: all 0.3s ease;
-}
+.ai-insight-card { background: linear-gradient(135deg, hsl(var(--primary)/0.05) 0%, hsl(var(--background)) 100%); border-left: 4px solid hsl(var(--primary)); border-radius: 12px; box-shadow: 0 4px 15px hsla(var(--primary)/0.1); overflow: hidden; transition: all 0.3s ease; }
+.typing-text { display: inline-block; overflow: hidden; border-right: .15em solid hsl(var(--primary)); white-space: normal; margin: 0 auto; letter-spacing: .05em; animation: typing-animation 2s steps(40, end), blink-caret .75s step-end infinite; }
+@keyframes blink-caret { from, to { border-color: transparent } 50% { border-color: hsl(var(--primary)); } }
+@keyframes typing-animation { from { width: 0 } to { width: 100% } }
+.shimmer { background: linear-gradient(90deg, transparent 25%, hsl(var(--muted)/0.5) 50%, transparent 75%); background-size: 200% 100%; animation: loading-shimmer 1.5s infinite; }
+@keyframes loading-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 
-.typing-text {
-  display: inline-block;
-  overflow: hidden;
-  border-right: .15em solid hsl(var(--primary)); /* Cursor */
-  white-space: normal; /* Allow wrapping */
-  margin: 0 auto;
-  letter-spacing: .05em;
-  animation: 
-    typing-animation 2s steps(40, end),
-    blink-caret .75s step-end infinite;
-}
-
-@keyframes blink-caret {
-  from, to { border-color: transparent }
-  50% { border-color: hsl(var(--primary)); }
-}
-
-@keyframes typing-animation {
-  from { width: 0 }
-  to { width: 100% }
-}
-
-.shimmer {
-  background: linear-gradient(90deg, transparent 25%, hsl(var(--muted)/0.5) 50%, transparent 75%);
-  background-size: 200% 100%;
-  animation: loading-shimmer 1.5s infinite;
-}
-
-@keyframes loading-shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
-
-.status-badge {
-  padding: 2px 10px;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: bold;
-  text-transform: uppercase;
-}
-
+.status-badge { padding: 2px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: bold; text-transform: uppercase; }
 .status-activo { background-color: #dcfce7; color: #15803d; }
 .status-falla { background-color: #fee2e2; color: #b91c1c; }
 .status-mantenimiento { background-color: #fef9c3; color: #a16207; }
 .status-n_a { background-color: #f3f4f6; color: #6b7280; }
 
-.btn-ui {
-  height: 40px;
-  padding: 0 20px;
-  border-radius: 10px;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.btn-new-asset {
-  background-color: #2563eb;
-  color: white;
-  box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
-}
-.btn-data-mgmt {
-  background-color: #ffffff;
-  border: 1.5px solid #e2e8f0;
-  color: #475569;
-}
-.btn-report-pdf {
-  background-color: #ef4444;
-  color: white;
-}
-.btn-ui:hover {
-  transform: translateY(-1px);
-  filter: brightness(1.1);
-}
+.sidebar { background-color: var(--sidebar-background); color: var(--sidebar-foreground); transition: width 0.3s ease; }
+.sidebar-item { color: var(--sidebar-foreground); border-radius: 8px; margin: 4px 12px; transition: all 0.2s; }
+.sidebar-item:hover, .sidebar-item.active { background-color: var(--sidebar-accent); color: var(--sidebar-accent-foreground); }
 
-.sede-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0; /* Borde gris suave inicial */
-  border-radius: 16px;
-  padding: 20px;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  position: relative;
-  overflow: hidden;
-}
-.sede-card:hover {
-  transform: translateY(-5px); /* Elevación sutil */
-  border-color: #2563eb; /* Cambio al Azul Mutualser */
-  box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.1), 
-              0 8px 10px -6px rgba(37, 99, 235, 0.1); /* Sombra azulada tenue */
-}
-.sede-card::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  height: 100%;
-  width: 0;
-  background-color: #2563eb;
-  transition: width 0.2s ease;
-}
-.sede-card:hover::before {
-  width: 4px; /* Aparece una línea azul a la izquierda al resaltar */
-}
+/* --- Sidebar Styles --- */
+.sidebar-mutualser { background-color: var(--mutual-blue) !important; color: white; }
+.dark .sidebar-item > span > svg { color: #60a5fa !important; filter: drop-shadow(0 0 5px rgba(96, 165, 250, 0.6)); transition: all 0.3s ease; }
+.dark .sidebar-mutualser .user-name { text-shadow: 0 0 10px rgba(255, 255, 255, 0.2); }
 
-/* Sidebar Estilo Profesional */
-.sidebar-mutualser {
-    background-color: #0052cc !important; /* Azul corporativo constante */
-    color: white;
-}
-.header-mutualser {
-    background-color: white !important; /* Mantiene la limpieza superior */
-    border-bottom: 1px solid #e2e8f0;
-}
-.dark-mode-content {
-    background-color: #0f172a !important; /* Gris Oxford Profundo */
-}
+/* --- Header Styles --- */
+.header-mutualser { background-color: white !important; border-bottom: 1px solid #e2e8f0; }
+.dark .header-mutualser .btn-ui { border: 1.5px solid rgba(0, 0, 0, 0.1); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05); }
 
-.dark .dark-mode-content h1,
-.dark .dark-mode-content h2,
-.dark .dark-mode-content h3,
-.dark .dark-mode-content h4,
-.dark .dark-mode-content p,
-.dark .dark-mode-content label {
-    color: #f8fafc;
-}
+/* --- Dark Mode Content --- */
+.dark-mode-content { background-color: var(--dark-bg) !important; }
+.dark .dark-mode-content h1, .dark .dark-mode-content h2, .dark .dark-mode-content h3, .dark .dark-mode-content h4, .dark .dark-mode-content p, .dark .dark-mode-content label { color: var(--dark-text); }
+.dark-mode-content .sede-card { background-color: var(--dark-card); border: 1px solid #334155; color: var(--dark-text); }
+.dark-mode-content .sede-card h3, .dark-mode-content .sede-card p { color: var(--dark-text); }
+.dark-mode-content .user-card-small { background-color: var(--dark-bg); border: 1px solid #334155; color: #cbd5e1; }
+.dark-mode-content .text-slate-500 { color: #94a3b8; }
+.dark-mode-content .progress-bar-fill { box-shadow: 0 0 8px rgba(37, 99, 235, 0.5); }
 
-.dark .dark-mode-content .sede-card {
-    background-color: #1e293b; /* Slate Dark para las tarjetas */
-    border: 1px solid #334155;
-    color: #f8fafc;
-}
+/* --- Button Styles --- */
+.btn-ui { height: 40px; padding: 0 20px; border-radius: 10px; font-weight: 600; display: flex; align-items: center; gap: 8px; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+.btn-new-asset { background-color: var(--mutual-blue); color: white; box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2); }
+.btn-data-mgmt { background-color: #ffffff; border: 1.5px solid #e2e8f0; color: #475569; }
+.btn-report-pdf { background-color: #ef4444; color: white; }
+.btn-ui:hover { transform: translateY(-1px); filter: brightness(1.1); }
 
-.dark .dark-mode-content .sede-card h3,
-.dark .dark-mode-content .sede-card p {
-    color: #f8fafc;
-}
-
-.dark .dark-mode-content .user-card-small {
-    background-color: #0f172a;
-    border: 1px solid #334155;
-    color: #cbd5e1;
-}
-
-.dark .dark-mode-content .text-slate-500 {
-    color: #94a3b8;
-}
-
-.dark .dark-mode-content .progress-bar-fill {
-    box-shadow: 0 0 8px rgba(37, 99, 235, 0.5);
-}
-
-.dark .sidebar-item > span > svg {
-    color: #60a5fa !important;
-    filter: drop-shadow(0 0 5px rgba(96, 165, 250, 0.6));
-    transition: all 0.3s ease;
-}
-
-.dark .sidebar-mutualser .user-name {
-    text-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
-}
-
-.dark .header-mutualser .btn-ui {
-    border: 1.5px solid rgba(0, 0, 0, 0.1);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-}
+/* --- Sede Card Styles --- */
+.sede-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); position: relative; overflow: hidden; }
+.sede-card:hover { transform: translateY(-5px); border-color: var(--mutual-blue); box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.1), 0 8px 10px -6px rgba(37, 99, 235, 0.1); }
+.sede-card::before { content: ""; position: absolute; left: 0; top: 0; height: 100%; width: 0; background-color: var(--mutual-blue); transition: width 0.2s ease; }
+.sede-card:hover::before { width: 4px; }
