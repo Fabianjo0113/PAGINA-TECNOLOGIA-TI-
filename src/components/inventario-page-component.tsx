@@ -122,19 +122,19 @@ const MaintenanceSchedule = ({ equipos, onItemClick, onSedeClick }: { equipos: (
                 const progress = total > 0 ? (completados / total) * 100 : 100;
                 
                 return (
-                    <div key={sede} className="sede-card group">
+                    <div key={sede} className="mutual-card group">
                         <div className="flex items-center justify-between mb-2">
                           <h3 className="font-bold text-slate-800 uppercase tracking-wide">{sede}</h3>
                           <span className="text-[10px] font-bold text-blue-600">{Math.round(progress)}%</span>
                         </div>
                         <div className="w-full bg-slate-100 rounded-full h-1.5 mb-4 overflow-hidden">
-                          <div className="bg-blue-600 h-1.5 rounded-full transition-all duration-500 progress-bar-fill" style={{ width: `${progress}%` }}></div>
+                          <div className="bg-blue-600 h-1.5 rounded-full transition-all duration-500" style={{ width: `${progress}%` }}></div>
                         </div>
                         <div className="text-[11px] text-slate-500 mb-4">
                           <p>{pendientes} equipo(s) pendiente(s) de {total} totales</p>
                         </div>
                         <Button
-                            className="btn-ui btn-data-mgmt w-full justify-center text-[10px] h-8"
+                            className="btn-ghost w-full justify-center text-[10px] h-8"
                             onClick={() => onSedeClick(sede)}
                         >
                             <Eye className="mr-2 h-3 w-3" />
@@ -583,17 +583,17 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
               >
                  <div className="flex items-center gap-2">
                     {selectedCount > 0 && (
-                        <button className="btn-ui btn-danger" onClick={() => setItemToDelete({ id: 'multiple' } as any)}>
+                        <button className="btn-mutual btn-alert" onClick={() => setItemToDelete({ id: 'multiple' } as any)}>
                             <Trash2 className="mr-2 h-4 w-4" />Eliminar ({selectedCount})
                         </button>
                     )}
                     <div className="hidden sm:flex items-center gap-2">
-                        <button className="btn-ui btn-data-mgmt" onClick={handleImportClick}><FileUp className="mr-2 h-4 w-4" /> Importar</button>
-                        <button className="btn-ui btn-data-mgmt" onClick={handleExport}><FileDown className="mr-2 h-4 w-4" /> Exportar</button>
+                        <button className="btn-mutual btn-ghost" onClick={handleImportClick}><FileUp className="mr-2 h-4 w-4" /> Importar</button>
+                        <button className="btn-mutual btn-ghost" onClick={handleExport}><FileDown className="mr-2 h-4 w-4" /> Exportar</button>
                     </div>
                     <div className="h-8 w-[1.5px] bg-gray-200 mx-1 hidden sm:block"></div>
-                    <button className="btn-ui btn-new-asset" onClick={openNewModal}><PlusCircle className="mr-2 h-4 w-4" /> Nuevo Equipo</button>
-                    <button className="btn-ui btn-report-pdf" onClick={handleExportPdf}><FileText className="mr-2 h-4 w-4"/>Reporte PDF</button>
+                    <button className="btn-mutual btn-primary" onClick={openNewModal}><PlusCircle className="mr-2 h-4 w-4" /> Nuevo Equipo</button>
+                    <button className="btn-mutual btn-report" onClick={handleExportPdf}><FileText className="mr-2 h-4 w-4"/>Reporte PDF</button>
                     <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
                 </div>
               </PageHeader>

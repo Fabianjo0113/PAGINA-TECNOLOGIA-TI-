@@ -382,7 +382,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       </DropdownMenu>
                   </div>
                 </header>
-                <main data-area="content" id="main-workspace" className={cn(theme === 'dark' && 'dark-mode-content')}>
+                <main data-area="content" id="main-workspace" className={cn(theme === 'dark' && 'dark-mode-active')}>
                     {children}
                 </main>
               <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>

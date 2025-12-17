@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo, useEffect, useCallback } from 'react';
@@ -161,7 +162,7 @@ export default function GestionSedesPage() {
                  {loading ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {Array.from({ length: 6 }).map((_, i) => (
-                             <Card key={i} className="animate-pulse h-48">
+                             <Card key={i} className="animate-pulse h-48 mutual-card">
                                 <CardHeader><Skeleton className="h-6 w-3/4" /></CardHeader>
                                 <CardContent><Skeleton className="h-16 w-full" /></CardContent>
                             </Card>
@@ -170,7 +171,7 @@ export default function GestionSedesPage() {
                 ) : filteredSedes.length > 0 ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                        {filteredSedes.map(sede => (
-                           <div key={sede.id} className="sede-card flex flex-col">
+                           <div key={sede.id} className="mutual-card flex flex-col">
                                <div className="flex justify-between items-start">
                                  <div>
                                      <h3 className="font-bold text-lg uppercase text-gray-800">{sede.municipio}</h3>
