@@ -1,10 +1,9 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { deleteInventarioEquipo, importInventarioEquipos, getMantenimientosProgramados, updateMantenimientoProgramado, saveMantenimientosBatch, deleteMultipleInventarioEquipos, findActas, getInventarioEquipos, saveActa, analyzeEquipment, redactarSolicitudSoporte } from '@/lib/actions';
+import { deleteInventarioEquipo, importInventarioEquipos, getMantenimientosProgramados, updateMantenimientoProgramado, saveMantenimientosBatch, deleteMultipleInventarioEquipos, findActas, getInventarioEquipos, saveActa, analyzeEquipment, redactarSolicitudSoporte, checkOverdueMaintenance } from '@/lib/actions';
 import type { InventarioEquipoData, MantenimientoProgramadoData, DispositivoAdicionalData, ActaData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
@@ -85,7 +84,7 @@ const MaintenanceSchedule = ({ equipos, onItemClick }: { equipos: (InventarioEqu
         return equipos.reduce((acc, eq) => {
             if (eq.estado === 'Activo' && eq.ultimoEscaneo) {
                 const diasDesdeScan = differenceInDays(ahora, new Date(eq.ultimoEscaneo));
-                if (diasDesdeScan > 150) { // Cerca de los 6 meses
+                if (diasDesdeScan > 180) { // Overdue
                     const sede = eq.ubicacion || 'Sin Ubicación';
                     if (!acc[sede]) {
                         acc[sede] = [];
@@ -118,14 +117,14 @@ const MaintenanceSchedule = ({ equipos, onItemClick }: { equipos: (InventarioEqu
     return (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {sedesOrdenadas.map(([sede, equiposSede]) => (
-                <Card key={sede}>
-                    <CardHeader>
+                <Card key={sede} className="flex flex-col">
+                    <CardHeader className="p-4">
                         <CardTitle className="text-base flex items-center gap-2">
                            <MapPin className="h-4 w-4 text-primary"/> {sede}
                         </CardTitle>
                         <CardDescription>{equiposSede.length} equipo(s) pendiente(s)</CardDescription>
                     </CardHeader>
-                    <CardContent>
+                    <CardContent className="p-4 pt-0 flex-grow">
                          <ScrollArea className="h-40">
                              <div className="space-y-2">
                                 {equiposSede.map(eq => (
@@ -184,12 +183,20 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
   const [isSavingActa, setIsSavingActa] = useState(false);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
+  const [overdueMaintenance, setOverdueMaintenance] = useState<(InventarioEquipoData & { id: string })[]>([]);
 
 
   useEffect(() => {
     if (inventario) {
         setTableLoading(false);
     }
+    const fetchOverdue = async () => {
+        const result = await checkOverdueMaintenance();
+        if(result.success) {
+            setOverdueMaintenance(result.overdueItems);
+        }
+    }
+    fetchOverdue();
   }, [inventario]);
 
   const uniqueAreas = useMemo(() => ['Todos', ...Array.from(new Set(inventario.map(item => item.area).filter(Boolean))).sort()], [inventario]);
@@ -216,16 +223,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     }
     return data;
   }, [inventario, categoryFilter, globalFilter]);
-
-  const overdueMaintenance = useMemo(() => {
-    const now = new Date();
-    return filteredInventario.filter(equipo => {
-      if (equipo.estado !== 'Activo') return false;
-      const lastScanDate = equipo.ultimoEscaneo ? new Date(equipo.ultimoEscaneo) : null;
-      if (!lastScanDate) return true; // Assume overdue if never scanned
-      return differenceInDays(now, lastScanDate) > 180;
-    });
-  }, [filteredInventario]);
 
   const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
     setIsSavingActa(true);
@@ -606,8 +603,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         </div>
                     </div>
                      {overdueMaintenance.length > 0 && (
-                        <div className="px-4">
-                           <Card className="border-destructive mt-2">
+                        <div className="px-4 mt-2">
+                           <Card className="border-destructive">
                                 <CardHeader className="p-3">
                                     <CardTitle className="text-sm text-destructive flex items-center gap-2">
                                         <AlertTriangle /> {overdueMaintenance.length} Alertas de Mantenimiento Vencido
