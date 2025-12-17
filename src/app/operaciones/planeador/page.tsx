@@ -1,4 +1,5 @@
 
+      
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -7,9 +8,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { MaintenanceVisitSchema, type MaintenanceVisitData, type InventarioEquipoData } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { format, getMonth, getYear, differenceInDays } from 'date-fns';
+import { format, getMonth, getYear, differenceInDays, isValid } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle } from 'lucide-react';
+import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { saveMaintenanceVisit, getMaintenanceVisits, deleteMaintenanceVisit, updateMantenimientoProgramado } from '@/lib/actions';
@@ -21,9 +22,15 @@ import { Input } from '@/components/ui/input';
 import { Combobox } from '@/components/ui/combobox';
 import { PageHeader } from '@/components/page-header';
 import { DatePicker } from '@/components/ui/date-picker';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import jsPDF from 'jspdf';
+import 'jspdf-autotable';
+
+interface jsPDFWithAutoTable extends jsPDF {
+  autoTable: (options: any) => jsPDF;
+}
+
 
 interface VisitFormProps {
     visit?: MaintenanceVisitData | null;
@@ -159,7 +166,7 @@ export default function PlaneadorPage() {
     }, [products]);
 
     useEffect(() => {
-        if (products.length > 0) { // Ensure products are loaded before fetching/enriching visits
+        if (products.length > 0) {
             fetchVisits();
         }
     }, [products, fetchVisits]);
@@ -201,6 +208,60 @@ export default function PlaneadorPage() {
         } else {
             toast({ title: "Error", description: result.error, variant: "destructive" });
         }
+    };
+
+    const handleGenerateWorkOrder = async (visit: MaintenanceVisitData & { equipos_pendientes: number }) => {
+        toast({ title: 'Generando Orden de Trabajo...', description: 'Por favor, espera un momento.' });
+        const doc = new jsPDF() as jsPDFWithAutoTable;
+    
+        // 1. Encabezado
+        doc.setFillColor(0, 86, 179); // Azul Mutualser
+        doc.rect(0, 0, 210, 40, 'F');
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(18);
+        doc.text("ORDEN DE TRABAJO: MANTENIMIENTO PREVENTIVO", 15, 20);
+        doc.setFontSize(10);
+        const fechaFormateada = visit.fecha_programada && isValid(new Date(visit.fecha_programada)) ? format(new Date(visit.fecha_programada), 'dd/MM/yyyy') : 'No definida';
+        doc.text(`Municipio: ${visit.municipio} | Fecha Programada: ${fechaFormateada}`, 15, 30);
+    
+        // 2. Cuerpo y Tabla de Equipos
+        doc.setTextColor(0, 0, 0);
+        doc.setFontSize(12);
+        doc.text("Listado de Activos a Intervenir:", 15, 50);
+    
+        const equiposParaVisita = products.filter(eq => eq.ubicacion === visit.municipio && eq.estado === 'Activo');
+        const filas = equiposParaVisita.map(eq => [
+            eq.nombreEquipo || 'N/A',
+            eq.serial || 'N/A',
+            eq.placa || 'N/A',
+            eq.usuarioAsignado || 'N/A',
+            "________________"
+        ]);
+    
+        doc.autoTable({
+            startY: 55,
+            head: [["Nombre Equipo", "Serial", "Placa", "Usuario", "Estado/Firma"]],
+            body: filas,
+            theme: 'grid',
+            headStyles: { fillColor: [0, 86, 179] },
+            styles: { fontSize: 8 }
+        });
+    
+        // 3. Espacio para Observaciones y Firmas
+        const finalY = (doc as any).lastAutoTable.finalY + 20;
+        doc.text("Observaciones Generales:", 15, finalY);
+        doc.line(15, finalY + 5, 195, finalY + 5);
+        doc.line(15, finalY + 15, 195, finalY + 15);
+    
+        doc.text("__________________________", 15, finalY + 40);
+        doc.text("Firma Técnico Responsable", 15, finalY + 45);
+    
+        doc.text("__________________________", 130, finalY + 40);
+        doc.text("Recibido (Sello/Firma Sede)", 130, finalY + 45);
+    
+        // 4. Descargar PDF
+        doc.save(`OT_${visit.municipio}_${fechaFormateada.replace(/\//g, '-')}.pdf`);
+        toast({ title: '¡Éxito!', description: 'La Orden de Trabajo ha sido generada y descargada.' });
     };
     
     const allMunicipios = useMemo(() => {
@@ -248,7 +309,7 @@ export default function PlaneadorPage() {
                     <h3 className="text-xl font-bold text-blue-800 mb-2">Ciclo 1: Enero - Junio</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4">
                         {primerSemestre.map((month, index) => (
-                            <MonthCard key={month} monthName={month} visits={groupedVisitsByMonth[index] || []} onCardClick={setReschedulingVisit} />
+                            <MonthCard key={month} monthName={month} visits={groupedVisitsByMonth[index] || []} onCardClick={setReschedulingVisit} onGenerateWorkOrder={handleGenerateWorkOrder} />
                         ))}
                     </div>
                 </div>
@@ -256,7 +317,7 @@ export default function PlaneadorPage() {
                     <h3 className="text-xl font-bold text-green-800 mb-2">Ciclo 2: Julio - Diciembre</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4">
                         {segundoSemestre.map((month, index) => (
-                           <MonthCard key={month} monthName={month} visits={groupedVisitsByMonth[index + 6] || []} onCardClick={setReschedulingVisit} />
+                           <MonthCard key={month} monthName={month} visits={groupedVisitsByMonth[index + 6] || []} onCardClick={setReschedulingVisit} onGenerateWorkOrder={handleGenerateWorkOrder} />
                         ))}
                     </div>
                 </div>
@@ -284,7 +345,7 @@ export default function PlaneadorPage() {
     );
 }
 
-const MonthCard = ({ monthName, visits, onCardClick }: { monthName: string, visits: (MaintenanceVisitData & {equipos_pendientes: number})[], onCardClick: (visit: MaintenanceVisitData) => void }) => {
+const MonthCard = ({ monthName, visits, onCardClick, onGenerateWorkOrder }: { monthName: string, visits: (MaintenanceVisitData & {equipos_pendientes: number})[], onCardClick: (visit: MaintenanceVisitData) => void, onGenerateWorkOrder: (visit: MaintenanceVisitData & {equipos_pendientes: number}) => void }) => {
     return (
         <Card>
             <CardHeader className="p-3">
@@ -292,19 +353,26 @@ const MonthCard = ({ monthName, visits, onCardClick }: { monthName: string, visi
             </CardHeader>
             <CardContent className="p-3 pt-0 space-y-2 h-48 overflow-y-auto">
                 {visits.length > 0 ? visits.map(v => (
-                    <div key={v.id} className="p-2 bg-blue-50 rounded-lg border border-blue-100 hover:shadow-md transition cursor-pointer" onClick={() => onCardClick(v)}>
-                        <p className="font-bold text-blue-900 text-sm">{v.municipio}</p>
-                        <div className="flex justify-between items-center mt-1">
-                             <span className="text-[10px] text-gray-500 italic">
-                                {v.fecha_programada ? format(new Date(v.fecha_programada), 'dd/MM/yyyy') : 'Sin fecha'}
-                             </span>
-                            {v.equipos_pendientes > 0 && 
-                                <Badge variant="destructive" className="h-5 text-xs"><AlertTriangle className="h-3 w-3 mr-1"/>{v.equipos_pendientes}</Badge>
-                            }
+                    <div key={v.id} className="p-2 bg-blue-50 rounded-lg border border-blue-100 hover:shadow-md transition cursor-pointer group">
+                        <div onClick={() => onCardClick(v)}>
+                            <p className="font-bold text-blue-900 text-sm">{v.municipio}</p>
+                            <div className="flex justify-between items-center mt-1">
+                                 <span className="text-[10px] text-gray-500 italic">
+                                    {v.fecha_programada && isValid(new Date(v.fecha_programada)) ? format(new Date(v.fecha_programada), 'dd/MM/yyyy') : 'Sin fecha'}
+                                 </span>
+                                {v.equipos_pendientes > 0 && 
+                                    <Badge variant="destructive" className="h-5 text-xs"><AlertTriangle className="h-3 w-3 mr-1"/>{v.equipos_pendientes}</Badge>
+                                }
+                            </div>
                         </div>
+                         <Button variant="link" size="sm" className="h-auto p-0 text-xs mt-2 opacity-0 group-hover:opacity-100 transition-opacity" onClick={(e) => { e.stopPropagation(); onGenerateWorkOrder(v);}}>
+                           <FileText className="h-3 w-3 mr-1" /> Generar OT
+                        </Button>
                     </div>
                 )) : <p className="text-xs text-center text-muted-foreground pt-10">No hay visitas programadas.</p>}
             </CardContent>
         </Card>
     );
 };
+
+    
