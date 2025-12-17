@@ -31,6 +31,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { DatePicker } from "@/components/ui/date-picker";
 import { PageHeader } from '@/components/page-header';
 import MapSection from '@/components/operaciones/map-section';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
 
 const getTaskStatusColor = (status: MantenimientoProgramadoData['status']): string => {
     switch (status) {
@@ -38,7 +40,7 @@ const getTaskStatusColor = (status: MantenimientoProgramadoData['status']): stri
         case 'En Progreso': return 'bg-blue-500 hover:bg-blue-600';
         case 'Realizado': return 'bg-green-500 hover:bg-green-600';
         case 'Cancelado': return 'bg-red-500 hover:bg-red-600';
-        case 'Reprogramado': return 'bg-orange-500 hover:bg-orange-600';
+        case 'Reprogramado': return 'bg-orange-500 hover:bg-orange-500';
         default: return 'bg-gray-400 hover:bg-gray-500';
     }
 };
@@ -484,3 +486,5 @@ export default function PlaneadorPage() {
         </div>
     );
 }
+
+    
