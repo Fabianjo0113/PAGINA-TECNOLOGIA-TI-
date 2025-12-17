@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useState, useMemo, useCallback, type ReactNode } from 'react';
@@ -201,7 +202,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     
       const content = (
         <>
-          {item.icon && <item.icon className={cn("h-5 w-5 shrink-0", isCollapsed && "mx-auto")} />}
+          {item.icon && <item.icon className="h-5 w-5 shrink-0 text-blue-500" />}
           <span className={cn("whitespace-nowrap truncate", isCollapsed && "hidden")}>{item.label}</span>
           {hasSubItems && !isCollapsed && <ChevronDown className={cn("ml-auto h-4 w-4 shrink-0 transition-transform", isOpen && "rotate-180")} />}
         </>
@@ -210,13 +211,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       if (hasSubItems) {
         return (
           <Collapsible asChild open={!isCollapsed && isOpen} onOpenChange={setIsOpen}>
-              <li>
+              <li className="sidebar-item">
                 <Tooltip>
                     <TooltipTrigger asChild>
                         <CollapsibleTrigger asChild>
                             <button className={cn(
-                                "flex items-center gap-3 p-2 rounded-md w-full text-sidebar-foreground hover:bg-white/10",
-                                isActive && "bg-sidebar-accent/20",
+                                "flex items-center gap-3 p-2 rounded-md w-full",
                                 isCollapsed && "justify-center"
                             )}>
                                {content}
@@ -243,11 +243,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       }
     
       return (
-        <li>
+        <li className="sidebar-item">
             <Tooltip>
                 <TooltipTrigger asChild>
                     <Link href={item.href || '#'} passHref target={item.newTab ? '_blank' : '_self'} onClick={handleLinkClick}>
-                        <span className={cn("flex items-center gap-3 p-2 rounded-md w-full", isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-white/10", isCollapsed && "justify-center")}>
+                        <span className={cn("flex items-center gap-3 p-2 rounded-md w-full", isActive && "bg-sidebar-accent text-sidebar-accent-foreground", isCollapsed && "justify-center")}>
                            {content}
                         </span>
                     </Link>
