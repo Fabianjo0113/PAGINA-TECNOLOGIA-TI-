@@ -570,19 +570,19 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                   title={pageTitle || "Inventario General de Equipos"}
                   description={pageDescription || "Visualiza, gestiona y exporta todos los activos de TI de la organización."}
               >
-                  <div className="flex items-center gap-3">
-                      {selectedCount > 0 && (
-                          <button className="btn-mutualser btn-danger" onClick={() => setItemToDelete({ id: 'multiple' } as any)}><Trash2 className="mr-2 h-4 w-4"/>Eliminar ({selectedCount})</button>
-                      )}
-                      <div className="hidden sm:flex items-center gap-3">
-                         <button className="btn-mutualser btn-secondary" onClick={handleImportClick}><FileUp className="mr-2 h-4 w-4" /> Importar</button>
-                         <button className="btn-mutualser btn-secondary" onClick={handleExport}><FileDown className="mr-2 h-4 w-4" /> Exportar</button>
-                      </div>
-                       <div className="h-8 w-[1px] bg-gray-200 mx-2 hidden sm:block"></div>
-                      <button className="btn-mutualser btn-primary" onClick={openNewModal}><PlusCircle className="mr-2 h-4 w-4" /> Nuevo Equipo</button>
-                      <button className="btn-mutualser btn-danger" onClick={handleExportPdf}><FileText className="mr-2 h-4 w-4"/>Reporte PDF</button>
-                      <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
-                  </div>
+                 <div className="flex items-center gap-3">
+                    {selectedCount > 0 && (
+                        <button className="btn-ui btn-danger" onClick={() => setItemToDelete({ id: 'multiple' } as any)}><Trash2 className="mr-2 h-4 w-4"/>Eliminar ({selectedCount})</button>
+                    )}
+                    <div className="hidden sm:flex items-center gap-3">
+                        <button className="btn-ui btn-data-mgmt" onClick={handleImportClick}><FileUp className="mr-2 h-4 w-4" /> Importar</button>
+                        <button className="btn-ui btn-data-mgmt" onClick={handleExport}><FileDown className="mr-2 h-4 w-4" /> Exportar</button>
+                    </div>
+                    <div className="h-8 w-[1.5px] bg-gray-200 mx-1 hidden sm:block"></div>
+                    <button className="btn-ui btn-new-asset" onClick={openNewModal}><PlusCircle className="mr-2 h-4 w-4" /> Nuevo Equipo</button>
+                    <button className="btn-ui btn-report-pdf" onClick={handleExportPdf}><FileText className="mr-2 h-4 w-4"/>Reporte PDF</button>
+                    <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
+                </div>
               </PageHeader>
               
                <Tabs defaultValue="grid" onValueChange={(value) => setViewMode(value as any)}>
