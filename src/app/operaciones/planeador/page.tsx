@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { MaintenanceVisitSchema, type MaintenanceVisitData, type InventarioEquipoData } from '@/lib/schema';
@@ -121,7 +121,7 @@ export default function PlaneadorPage() {
             endDate: new Date(),
         });
 
-        if (result.success) {
+        if (result.id) {
             toast({ title: "Tarea Creada", description: "La nueva acción de soporte ha sido programada." });
             quickTaskForm.reset();
             await fetchVisits();
