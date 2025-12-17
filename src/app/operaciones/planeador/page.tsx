@@ -26,6 +26,9 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Badge } from '@/components/ui/badge';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 
 interface jsPDFWithAutoTable extends jsPDF {
   autoTable: (options: any) => jsPDF;
@@ -54,7 +57,7 @@ function VisitForm({ visit, onSave, onClose, isLoading, allMunicipios }: VisitFo
         }
     });
 
-    const meses = Array.from({ length: 12 }, (_, i) => ({ label: format(new Date(0, i), 'MMMM', { locale: es }), value: format(new Date(0, i), 'MMMM', { locale: es }) }));
+    const meses = Array.from({ length: 12 }, (_, i) => ({ label: format(new Date(2000, i), 'MMMM', { locale: es }), value: format(new Date(2000, i), 'MMMM', { locale: es }) }));
 
     useEffect(() => {
         form.reset({
@@ -100,54 +103,15 @@ function VisitForm({ visit, onSave, onClose, isLoading, allMunicipios }: VisitFo
     );
 }
 
-const RescheduleDialog = ({ visit, onSave, isOpen, onOpenChange }: { visit: MaintenanceVisitData | null, onSave: (id: string, newDate: Date) => void, isOpen: boolean, onOpenChange: (open: boolean) => void }) => {
-    const [newDate, setNewDate] = useState<Date | undefined>(visit?.fecha_programada ? new Date(visit.fecha_programada) : undefined);
-
-    useEffect(() => {
-        if (visit) setNewDate(visit.fecha_programada ? new Date(visit.fecha_programada) : new Date());
-    }, [visit]);
-
-    const handleSave = () => {
-        if (visit?.id && newDate) {
-            onSave(visit.id, newDate);
-        }
-    };
-
-    if (!visit) return null;
-
-    return (
-        <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Reprogramar Visita</DialogTitle>
-                    <DialogDescription>
-                        Selecciona una nueva fecha para la visita a <span className="font-bold text-primary">{visit.municipio}</span>.
-                    </DialogDescription>
-                </DialogHeader>
-                <div className="py-4">
-                    <DatePicker date={newDate} setDate={setNewDate} />
-                </div>
-                <DialogFooter>
-                    <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button>
-                    <Button onClick={handleSave}>Actualizar Fecha</Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-    );
-};
-
 export default function PlaneadorPage() {
     const { products } = useInventory();
     const [visits, setVisits] = useState<(MaintenanceVisitData & {equipos_pendientes: number})[]>([]);
     const [loading, setLoading] = useState(true);
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [editingVisit, setEditingVisit] = useState<MaintenanceVisitData | null>(null);
-    const [deletingVisit, setDeletingVisit] = useState<MaintenanceVisitData | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [year, setYear] = useState(new Date().getFullYear());
     const { toast } = useToast();
-
-    const [reschedulingVisit, setReschedulingVisit] = useState<MaintenanceVisitData | null>(null);
 
     const fetchVisits = useCallback(async () => {
         setLoading(true);
@@ -183,31 +147,6 @@ export default function PlaneadorPage() {
             toast({ title: "Error", description: result.error, variant: "destructive" });
         }
         setIsSaving(false);
-    };
-
-    const handleDeleteVisit = async () => {
-        if (!deletingVisit || !deletingVisit.id) return;
-        setIsSaving(true);
-        const result = await deleteMaintenanceVisit(deletingVisit.id);
-        if (result.success) {
-            toast({ title: "Visita Eliminada" });
-            setDeletingVisit(null);
-            await fetchVisits();
-        } else {
-            toast({ title: "Error", description: result.error, variant: "destructive" });
-        }
-        setIsSaving(false);
-    };
-
-    const handleRescheduleSave = async (id: string, newDate: Date) => {
-        const result = await updateMantenimientoProgramado(id, { fecha_programada: newDate });
-        if (result.success) {
-            toast({ title: "Visita Reprogramada" });
-            setReschedulingVisit(null);
-            await fetchVisits();
-        } else {
-            toast({ title: "Error", description: result.error, variant: "destructive" });
-        }
     };
 
     const handleGenerateWorkOrder = async (visit: MaintenanceVisitData & { equipos_pendientes: number }) => {
@@ -309,7 +248,7 @@ export default function PlaneadorPage() {
                     <h3 className="text-xl font-bold text-blue-800 mb-2">Ciclo 1: Enero - Junio</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4">
                         {primerSemestre.map((month, index) => (
-                            <MonthCard key={month} monthName={month} visits={groupedVisitsByMonth[index] || []} onCardClick={setReschedulingVisit} onGenerateWorkOrder={handleGenerateWorkOrder} />
+                            <MonthCard key={month} monthName={month} visits={groupedVisitsByMonth[index] || []} onCardClick={(v) => {setEditingVisit(v); setIsFormOpen(true);}} onGenerateWorkOrder={handleGenerateWorkOrder} />
                         ))}
                     </div>
                 </div>
@@ -317,7 +256,7 @@ export default function PlaneadorPage() {
                     <h3 className="text-xl font-bold text-green-800 mb-2">Ciclo 2: Julio - Diciembre</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4">
                         {segundoSemestre.map((month, index) => (
-                           <MonthCard key={month} monthName={month} visits={groupedVisitsByMonth[index + 6] || []} onCardClick={setReschedulingVisit} onGenerateWorkOrder={handleGenerateWorkOrder} />
+                           <MonthCard key={month} monthName={month} visits={groupedVisitsByMonth[index + 6] || []} onCardClick={(v) => {setEditingVisit(v); setIsFormOpen(true);}} onGenerateWorkOrder={handleGenerateWorkOrder} />
                         ))}
                     </div>
                 </div>
@@ -335,12 +274,6 @@ export default function PlaneadorPage() {
                     />
                 </DialogContent>
             </Dialog>
-            <RescheduleDialog 
-                visit={reschedulingVisit}
-                isOpen={!!reschedulingVisit}
-                onOpenChange={(open) => !open && setReschedulingVisit(null)}
-                onSave={handleRescheduleSave}
-            />
         </div>
     );
 }
@@ -376,4 +309,6 @@ const MonthCard = ({ monthName, visits, onCardClick, onGenerateWorkOrder }: { mo
         </Card>
     );
 };
+    
+
     
