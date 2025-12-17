@@ -84,7 +84,7 @@ interface InventarioPageComponentProps {
 }
 
 const MaintenanceSchedule = ({ equipos, onItemClick, onSedeClick }: { equipos: (InventarioEquipoData & { id: string })[], onItemClick: (item: InventarioEquipoData & { id: string }) => void, onSedeClick: (sede: string) => void }) => {
-    const { totalEquiposPorSede, equiposPendientesPorSede } = useMemo(() => {
+    const { equiposPendientesPorSede, sedesOrdenadas } = useMemo(() => {
         const porSede: Record<string, (InventarioEquipoData & { id: string })[]> = {};
         const totalPorSede: Record<string, number> = {};
         const estadosCriticos = ["en falla", "de baja", "en reparacion", "en revisión"];
@@ -102,11 +102,11 @@ const MaintenanceSchedule = ({ equipos, onItemClick, onSedeClick }: { equipos: (
                 porSede[sede].push(eq);
             }
         });
-        return { totalEquiposPorSede: totalPorSede, equiposPendientesPorSede: porSede };
+        const sedesOrdenadas = Object.keys(totalPorSede).sort((a, b) => (porSede[b]?.length || 0) - (porSede[a]?.length || 0));
+
+        return { totalEquiposPorSede: totalPorSede, equiposPendientesPorSede: porSede, sedesOrdenadas };
     }, [equipos]);
-
-    const sedesOrdenadas = Object.keys(totalPorSede).sort((a, b) => (equiposPendientesPorSede[b]?.length || 0) - (equiposPendientesPorSede[a]?.length || 0));
-
+    
     if (sedesOrdenadas.length === 0) {
         return (
             <div className="flex flex-col items-center justify-center h-64 text-center border-2 border-dashed rounded-lg">
@@ -121,7 +121,7 @@ const MaintenanceSchedule = ({ equipos, onItemClick, onSedeClick }: { equipos: (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {sedesOrdenadas.map(sede => {
                 const pendientes = equiposPendientesPorSede[sede]?.length || 0;
-                const total = totalPorSede[sede] || pendientes;
+                const total = sedesOrdenadas.length || pendientes;
                 const completados = total - pendientes;
                 const progress = total > 0 ? (completados / total) * 100 : 100;
                 const hasNoPendenting = pendientes === 0;
