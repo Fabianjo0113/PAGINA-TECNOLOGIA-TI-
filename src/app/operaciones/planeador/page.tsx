@@ -121,6 +121,8 @@ export default function PlaneadorPage() {
         defaultValues: { titulo: '', municipio: '', equipmentIds: [], startDate: new Date(), endDate: new Date() },
     });
 
+    const watchedMunicipio = quickTaskForm.watch('municipio');
+
     const fetchVisits = useCallback(async () => {
         setLoading(true);
         const data = await getMaintenanceVisits();
@@ -170,9 +172,22 @@ export default function PlaneadorPage() {
       return unique.map(m => ({label: m, value: m}));
     }, [products]);
     
-    const equiposOptions = useMemo(() => 
-        products.map(p => ({ label: `${p.nombreEquipo} (S/N: ${p.serial || 'N/A'})`, value: p.id! }))
-    , [products]);
+    const equiposOptions = useMemo(() => {
+        let filteredProducts = products;
+        if (watchedMunicipio) {
+            filteredProducts = products.filter(p => p.ubicacion === watchedMunicipio);
+        }
+        return filteredProducts.map(p => ({ 
+            label: `${p.nombreEquipo} (S/N: ${p.serial || 'N/A'})`, 
+            value: p.id! 
+        }));
+    }, [products, watchedMunicipio]);
+
+    useEffect(() => {
+        // Reset equipment selection when municipality changes
+        quickTaskForm.setValue('equipmentIds', []);
+    }, [watchedMunicipio, quickTaskForm]);
+
 
     const { pendientes, enProgreso, finalizadas } = useMemo(() => {
         return visits.reduce((acc, visit) => {
@@ -217,7 +232,7 @@ export default function PlaneadorPage() {
                                 <FormField control={quickTaskForm.control} name="equipmentIds" render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>Equipo (Opcional)</FormLabel>
-                                         <Select onValueChange={(value) => field.onChange([value])} value={field.value?.[0]}>
+                                         <Select onValueChange={(value) => field.onChange(value ? [value] : [])} value={field.value?.[0] || ''} disabled={!watchedMunicipio}>
                                             <FormControl><SelectTrigger className="border-2 p-2 rounded-xl outline-none focus:border-blue-500 h-10"><SelectValue placeholder="Seleccionar equipo..." /></SelectTrigger></FormControl>
                                             <SelectContent><ScrollArea className="h-60">{equiposOptions.map(e => <SelectItem key={e.value} value={e.value}>{e.label}</SelectItem>)}</ScrollArea></SelectContent>
                                         </Select>
@@ -311,5 +326,3 @@ export default function PlaneadorPage() {
         </div>
     );
 }
-
-    
