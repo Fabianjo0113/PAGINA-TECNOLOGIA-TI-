@@ -74,9 +74,7 @@ const Step1 = ({ onSearch, isSearching }: { onSearch: () => void; isSearching: b
     
     return (
         <div className="section">
-            <div className="section-header">
-                <h3>DATOS DEL SOLICITANTE (FOR-ADM-03)</h3>
-            </div>
+            <div className="section-header">DATOS DEL SOLICITANTE (FOR-ADM-03)</div>
             <div className="grid-layout">
                 <div className="field-group">
                     <label>Nombre Completo</label>
@@ -103,9 +101,7 @@ const Step1 = ({ onSearch, isSearching }: { onSearch: () => void; isSearching: b
                 </div>
             </div>
 
-            <div className="section-header">
-                <h3>AUTORIZACIÓN Y ÁMBITO</h3>
-            </div>
+            <div className="section-header">AUTORIZACIÓN Y ÁMBITO</div>
             <div className="grid-layout">
                 <div className="field-group">
                     <label>Superior Inmediato</label>
@@ -130,14 +126,14 @@ const Step1 = ({ onSearch, isSearching }: { onSearch: () => void; isSearching: b
                 
                 <div className="field-group textarea-full">
                     <label>Justificación de la Actividad</label>
-                    <FormField control={control} name="descripcion" render={({ field }) => ( <Textarea rows={2} {...field} /> )} />
+                    <FormField control={control} name="descripcion" render={({ field }) => ( <Textarea rows={2} style={{width: '100%', padding: '12px', borderRadius: '8px', border:'1.5px solid var(--viaticos-border-color)'}} {...field} /> )} />
                 </div>
             </div>
         </div>
     );
 };
 
-const Step2 = ({ allViaticosData, onBack }: { allViaticosData: any[], onBack: () => void }) => {
+const Step2 = ({ allViaticosData, onBack, onNext }: { allViaticosData: any[], onBack: () => void, onNext: () => void }) => {
     const { control, getValues, setValue, watch, handleSubmit } = useFormContext<ViaticosData>();
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
     const { toast } = useToast();
@@ -209,57 +205,63 @@ const Step2 = ({ allViaticosData, onBack }: { allViaticosData: any[], onBack: ()
     }, 0);
     
     return (
-         <div className="section content-section">
+         <div className="content-section">
             <div className="section-header">
                 <h3>Liquidación de Itinerario: <span id="lblDestino">{getValues('oficinaDestino')}</span></h3>
                 <span className="badge-form">FOR-ADM-03</span>
             </div>
 
-            <table className="itinerary-table">
-                <thead>
-                    <tr>
-                        <th>Fecha</th>
-                        <th>Origen / Destino</th>
-                        <th>T. Interm. (50/100%)</th>
-                        <th>Urbano</th>
-                        <th>Alimentación</th>
-                        <th>Subtotal</th>
-                    </tr>
-                </thead>
-                <tbody id="tablaViajes">
-                    {fields.map((field, index) => {
-                        const item = getValues().items[index];
-                        const subtotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0);
-                        return (
-                            <tr key={field.id}>
-                                <td>{item.fechaSalida ? format(item.fechaSalida, 'dd/MM/yy') : ''}</td>
-                                <td>{item.origen} / <input type="text" placeholder="Destino" defaultValue={item.destino} onBlur={(e) => handleDestinationChange(index, e.target.value)} /></td>
-                                <td>{formatCurrency(item.transporteIntermunicipal)}</td>
-                                <td>{formatCurrency(item.transporteUrbano)}</td>
-                                <td>{formatCurrency(item.alimentacion)}</td>
-                                <td>{formatCurrency(subtotal)}</td>
-                            </tr>
-                        );
-                    })}
-                </tbody>
-            </table>
+            <div className="itinerary-container">
+                <div className="alert-info">
+                    💡 <strong>Regla Aplicada:</strong> Los conceptos de Urbano y Alimentación se calculan sobre <strong>(Días Totales - 1)</strong>.
+                </div>
+
+                <table className="itinerary-table">
+                    <thead>
+                        <tr>
+                            <th>Fecha Salida / Regreso</th>
+                            <th>Trayecto</th>
+                            <th>Transp. Interm.</th>
+                            <th>Urbano (N-1)</th>
+                            <th>Alimentación (N-1)</th>
+                            <th>Viático s/Pernoctar</th>
+                            <th>Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaCalculo">
+                        {fields.map((field, index) => {
+                            const item = getValues().items[index];
+                            const subtotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0);
+                             return (
+                                <tr key={field.id}>
+                                    <td>
+                                        <input type="date" className="date-input" defaultValue={item.fechaSalida ? format(item.fechaSalida, 'yyyy-MM-dd') : ''} />
+                                        <input type="date" className="date-input" defaultValue={item.fechaRetorno ? format(item.fechaRetorno, 'yyyy-MM-dd') : ''} />
+                                    </td>
+                                    <td>{item.origen} ➜ {item.destino}</td>
+                                    <td>{formatCurrency(item.transporteIntermunicipal)} <span className="badge">50% RUTA</span></td>
+                                    <td>{formatCurrency(item.transporteUrbano)} <small>({differenceInCalendarDays(item.fechaRetorno, item.fechaSalida)} días)</small></td>
+                                    <td>{formatCurrency(item.alimentacion)} <small>({differenceInCalendarDays(item.fechaRetorno, item.fechaSalida)} días)</small></td>
+                                    <td>{formatCurrency(item.viaticosSinPernotar)}</td>
+                                    <td className="total-col">{formatCurrency(subtotal)}</td>
+                                </tr>
+                            );
+                        })}
+                    </tbody>
+                </table>
+            </div>
 
             <div className="summary-footer">
-                 <div className="total-box">
+                <div className="total-box">
                     <small>TOTAL A LIQUIDAR</small>
                     <h2 id="totalGral">{formatCurrency(totalGeneral)}</h2>
                     <p id="totalLetras" className="letras">{getValues('valorEnLetras')}</p>
                 </div>
                 <div className="actions">
-                     <Button type="button" className="btn-back" onClick={onBack}>⬅ Corregir General</Button>
-                    <Button type="button" className="btn-confirm" onClick={() => setIsSummaryModalOpen(true)}>Confirmar Liquidación</Button>
+                    <button className="btn-back" type="button" onClick={onBack}>⬅ Corregir General</button>
+                    <button className="btn-confirm" type="button" onClick={onNext}>Confirmar Liquidación</button>
                 </div>
             </div>
-             <Dialog open={isSummaryModalOpen} onOpenChange={setIsSummaryModalOpen}>
-                <DialogContent>
-                  {/* ... Modal Content as before ... */}
-                </DialogContent>
-             </Dialog>
         </div>
     )
 };
@@ -268,7 +270,7 @@ const Step3 = () => {
     const { control } = useFormContext<ViaticosData>();
     return (
         <div className="section">
-             <div className="section-header"><h3>FIRMA Y FINALIZACIÓN</h3></div>
+             <div className="section-header">FIRMA Y FINALIZACIÓN</div>
              <p className="text-muted-foreground mb-4">Revisa que la información sea correcta antes de firmar y enviar.</p>
              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                  <SignatureField
@@ -342,9 +344,9 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                             ciudadMunicipio: profile.location || '',
                             regional: profile.regional || '',
                             firmaSolicitanteNombre: profile.displayName || '',
-                             items: [{
+                            items: [{
                                 ...defaultFormValues.items[0],
-                                origen: profile.location || '', // Set origin for the first item
+                                origen: profile.location || '',
                             }],
                         };
 
@@ -406,15 +408,15 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         <FormProvider {...form}>
             <div className="form-container">
                  <div className="stepper">
-                    <div className={cn("step", step >= 0 && "active")} onClick={() => setStep(0)}>1. Información General</div>
-                    <div className={cn("step", step >= 1 && "active")} onClick={() => step > 0 && changeStep(1)}>2. Itinerario y Costos</div>
-                    <div className={cn("step", step >= 2 && "active")} onClick={() => step > 1 && changeStep(2)}>3. Firma Digital</div>
+                    <div className={cn("step", step >= 0 && "active")} >1. Información General</div>
+                    <div className={cn("step", step >= 1 && "active")} >2. Itinerario y Costos</div>
+                    <div className={cn("step", step >= 2 && "active")} >3. Firma Digital</div>
                 </div>
 
                 <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
                     <div className="viaticos-main-content">
                         {step === 0 && <Step1 onSearch={handleSearchByCedula} isSearching={isSearching} />}
-                        {step === 1 && <Step2 allViaticosData={allViaticosData} onBack={() => setStep(0)} />}
+                        {step === 1 && <Step2 allViaticosData={allViaticosData} onBack={() => changeStep(0)} onNext={() => changeStep(2)} />}
                         {step === 2 && <Step3 />}
                     </div>
                 
@@ -450,13 +452,13 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                                 <div className="sum-item"><strong>Superior:</strong> <span>{getValues('nombreSuperior')}</span></div>
                             </div>
                             <table className="resumen-tabla">
-                                <thead><tr><th>Concepto</th><th>Cálculo Aplicado</th><th>Total</th></tr></thead>
+                                <thead><tr><th>Concepto</th><th>Total</th></tr></thead>
                                 <tbody>
-                                    {summaryData.intermunicipal > 0 && <tr><td>Transporte Intermunicipal</td><td>{getValues('items').length} tramo(s)</td><td>{formatCurrency(summaryData.intermunicipal)}</td></tr>}
-                                    {summaryData.urbano > 0 && <tr><td>Transporte Urbano</td><td></td><td>{formatCurrency(summaryData.urbano)}</td></tr>}
-                                    {summaryData.alimentacion > 0 && <tr><td>Alimentación</td><td></td><td>{formatCurrency(summaryData.alimentacion)}</td></tr>}
-                                    {summaryData.pernoctado > 0 && <tr><td>Viático Pernoctado</td><td></td><td>{formatCurrency(summaryData.pernoctado)}</td></tr>}
-                                    {summaryData.sinPernotar > 0 && <tr><td>Viático Sin Pernotar</td><td></td><td>{formatCurrency(summaryData.sinPernotar)}</td></tr>}
+                                    {summaryData.intermunicipal > 0 && <tr><td>Transporte Intermunicipal</td><td>{formatCurrency(summaryData.intermunicipal)}</td></tr>}
+                                    {summaryData.urbano > 0 && <tr><td>Transporte Urbano</td><td>{formatCurrency(summaryData.urbano)}</td></tr>}
+                                    {summaryData.alimentacion > 0 && <tr><td>Alimentación</td><td>{formatCurrency(summaryData.alimentacion)}</td></tr>}
+                                    {summaryData.pernoctado > 0 && <tr><td>Viático Pernoctado</td><td>{formatCurrency(summaryData.pernoctado)}</td></tr>}
+                                    {summaryData.sinPernotar > 0 && <tr><td>Viático Sin Pernotar</td><td>{formatCurrency(summaryData.sinPernotar)}</td></tr>}
                                 </tbody>
                             </table>
                              <div className="total-destacado">
