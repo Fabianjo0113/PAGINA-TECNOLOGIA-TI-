@@ -87,7 +87,7 @@ function SearchableCombobox({ options, value, onChange, placeholder, disabled }:
     const [searchTerm, setSearchTerm] = React.useState('');
 
     const selectedLabel = React.useMemo(() => {
-        return options.find(option => option.value === value)?.label || '';
+        return options.find(option => option.value === value)?.label || value;
     }, [value, options]);
 
     const filteredOptions = React.useMemo(() => {
@@ -96,6 +96,13 @@ function SearchableCombobox({ options, value, onChange, placeholder, disabled }:
             option.label.toLowerCase().includes(searchTerm.toLowerCase())
         );
     }, [options, searchTerm]);
+    
+    React.useEffect(() => {
+      // When a value is selected externally, clear the search term
+      if (value) {
+        setSearchTerm('');
+      }
+    }, [value]);
 
     return (
         <Popover open={open} onOpenChange={setOpen}>
