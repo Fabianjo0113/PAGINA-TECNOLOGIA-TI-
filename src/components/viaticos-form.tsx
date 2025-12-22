@@ -104,7 +104,7 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
         }
     }, [getValues]);
 
-    const toggleBenefit = (benefit: 'aplicaHotel' | 'aplicaAlimentacion' | 'aplicaTransporte') => {
+    const toggleBenefit = (benefit: 'aplicaHotel' | 'aplicaAlimentacion' | 'aplicaTransporte' | 'aplicaViaticoSinPernotar') => {
         const currentValue = getValues(benefit);
         setValue(benefit, !currentValue, { shouldValidate: true, shouldDirty: true });
         
@@ -124,6 +124,12 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
 
     return (
       <div className="main-wrapper">
+        <h2 style={{marginTop:0, color:'var(--mutual-dark)'}}>Diligenciar Solicitud de Viático</h2>
+        <div className="stepper">
+            <div className="step active"><div className="step-circle">1</div>Configuración</div>
+            <div className="step"><div className="step-circle">2</div>Itinerario</div>
+            <div className="step"><div className="step-circle">3</div>Firma</div>
+        </div>
          <div className="data-header">
             <div className="data-item"><label>Colaborador</label><span>{watch('nombreTrabajador') || 'N/A'}</span></div>
             <div className="data-item"><label>Regional</label><span>{watch('regional') || 'N/A'}</span></div>
@@ -135,6 +141,7 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
             <div className={cn("benefit-btn", watch('aplicaHotel') && "selected")} onClick={() => toggleBenefit('aplicaHotel')}>🏨 Hospedaje</div>
             <div className={cn("benefit-btn", watch('aplicaAlimentacion') && "selected")} onClick={() => toggleBenefit('aplicaAlimentacion')}>🍽️ Alimentación</div>
             <div className={cn("benefit-btn", watch('aplicaTransporte') && "selected")} onClick={() => toggleBenefit('aplicaTransporte')}>🚌 T. Intermunicipal</div>
+            <div className={cn("benefit-btn", watch('aplicaViaticoSinPernotar') && "selected")} onClick={() => toggleBenefit('aplicaViaticoSinPernotar')}>💰 Viatico sin pernotar</div>
         </div>
 
         {isCalendarPanelOpen &&
@@ -302,6 +309,12 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
     
     return (
         <div className="main-wrapper">
+             <h2 style={{marginTop:0, color:'var(--mutual-dark)'}}>Diligenciar Solicitud de Viático</h2>
+            <div className="stepper">
+                <div className="step done"><div className="step-circle">1</div>Configuración</div>
+                <div className="step active"><div className="step-circle">2</div>Itinerario</div>
+                <div className="step"><div className="step-circle">3</div>Firma</div>
+            </div>
             <div className="summary-banner">
                 <p>Solicitante: <strong>{getValues('nombreTrabajador')}</strong> | Regional: <strong>{getValues('regional')}</strong></p>
             </div>
@@ -408,6 +421,12 @@ const Step3 = ({ prevStep }: { prevStep: () => void }) => {
     const { control, watch } = useFormContext<ViaticosData>();
     return (
         <div className="main-wrapper">
+             <h2 style={{marginTop:0, color:'var(--mutual-dark)'}}>Diligenciar Solicitud de Viático</h2>
+            <div className="stepper">
+                <div className="step done"><div className="step-circle">1</div>Configuración</div>
+                <div className="step done"><div className="step-circle">2</div>Itinerario</div>
+                <div className="step active"><div className="step-circle">3</div>Firma</div>
+            </div>
             <div className="section-title">✍️ FIRMA DEL SOLICITANTER</div>
              <div className="firma-container">
                 <p className="instrucciones">Yo, <strong>{watch('nombreTrabajador')}</strong>, certifico que la información de este viático es verídica.</p>
@@ -502,19 +521,11 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
     return (
         <FormProvider {...form}>
-            <div className="container">
-                <h2 style={{marginTop:0, color:'var(--mutual-dark)'}}>Diligenciar Solicitud de Viático</h2>
-                <div className="stepper">
-                    <div className={cn("step", step === 0 && "active", step > 0 && "done")}><div className="step-circle">1</div>Configuración</div>
-                    <div className={cn("step", step === 1 && "active", step > 1 && "done")}><div className="step-circle">2</div>Itinerario</div>
-                    <div className={cn("step", step === 2 && "active", step > 2 && "done")}><div className="step-circle">3</div>Firma</div>
-                </div>
-                <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
-                    {step === 0 && <Step1 nextStep={() => changeStep(1)} />}
-                    {step === 1 && <Step2 allViaticosData={allViaticosData} prevStep={() => changeStep(0)} nextStep={() => changeStep(2)} />}
-                    {step === 2 && <Step3 prevStep={() => changeStep(1)} />}
-                </form>
-            </div>
+            <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
+                {step === 0 && <Step1 nextStep={() => changeStep(1)} />}
+                {step === 1 && <Step2 allViaticosData={allViaticosData} prevStep={() => changeStep(0)} nextStep={() => changeStep(2)} />}
+                {step === 2 && <Step3 prevStep={() => changeStep(1)} />}
+            </form>
         </FormProvider>
     );
 }
