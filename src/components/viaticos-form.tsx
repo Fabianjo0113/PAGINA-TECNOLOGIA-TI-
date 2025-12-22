@@ -134,11 +134,23 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
             <div className="type-option"><input type="radio" name="ambito" id="amb-regional" className="sr-only"/><strong>Regional</strong></div>
             <div className="type-option selected"><input type="radio" name="ambito" id="amb-inter" className="sr-only" defaultChecked/><strong>Intermunicipal</strong></div>
         </div>
-        <p style={{ fontWeight: 700, fontSize: '14px', color: '#475569' }}>Seleccione los beneficios de la solicitud</p>
-        <div className="beneficios-row">
-            <div className={cn("btn-beneficio", watch('aplicaHotel') && "active")} onClick={() => toggleBenefit('aplicaHotel')}>🏨 Hospedaje</div>
-            <div className={cn("btn-beneficio", watch('aplicaAlimentacion') && "active")} onClick={() => toggleBenefit('aplicaAlimentacion')}>🍽️ Alimentación</div>
-            <div className={cn("btn-beneficio", watch('aplicaTransporte') && "active")} onClick={() => toggleBenefit('aplicaTransporte')}>🚌 T. Intermunicipal</div>
+        <label className="section-title">Seleccione los beneficios de la solicitud</label>
+        <div className="beneficios-grid">
+            <div className={cn("beneficio-card", watch('aplicaHotel') && "active")} onClick={() => toggleBenefit('aplicaHotel')}>
+                <span className="emoji">🏨</span>
+                <span className="label">Hospedaje</span>
+                {watch('aplicaHotel') && <div className="selection-indicator"></div>}
+            </div>
+             <div className={cn("beneficio-card", watch('aplicaAlimentacion') && "active")} onClick={() => toggleBenefit('aplicaAlimentacion')}>
+                <span className="emoji">🍽️</span>
+                <span className="label">Alimentación</span>
+                 {watch('aplicaAlimentacion') && <div className="selection-indicator"></div>}
+            </div>
+             <div className={cn("beneficio-card", watch('aplicaTransporte') && "active")} onClick={() => toggleBenefit('aplicaTransporte')}>
+                <span className="emoji">🚌</span>
+                <span className="label">T. Intermunicipal</span>
+                 {watch('aplicaTransporte') && <div className="selection-indicator"></div>}
+            </div>
         </div>
         {isCalendarPanelOpen &&
          <div id="panel-dinamico" className="dynamic-panel" style={{display: 'block'}}>
@@ -209,7 +221,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                 const aplicaHotel = getValues('aplicaHotel') || false;
                 const aplicaAlimentacion = getValues('aplicaAlimentacion') || false;
 
-                const costoTrans = (item.origen.toUpperCase() === item.destino.toUpperCase()) ? 0 : (rates?.transporte || 0);
+                const costoTrans = (item.origen.toUpperCase() === item.destino.toUpperCase()) ? 0 : (rates?.transporte || 0) * 0.5;
                 
                 const vUrbano = (transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000) * diasLiquidar;
                 const vAlim = aplicaAlimentacion ? (alimentacionData.find(a => a.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000) * diasLiquidar : 0;
