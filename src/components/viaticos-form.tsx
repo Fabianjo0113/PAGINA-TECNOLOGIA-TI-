@@ -234,7 +234,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
         const fechaSalidaInicial = lastItem.fechaRetorno ? new Date(lastItem.fechaRetorno) : new Date();
 
         setNewLeg({
-            origen: getValues('ciudadMunicipio') || lastItem.destino || 'MAGANGUÉ',
+            origen: lastItem.destino || getValues('ciudadMunicipio') || 'MAGANGUÉ',
             destino: '',
             fechaSalida: fechaSalidaInicial,
             fechaRetorno: addDays(fechaSalidaInicial, 1)
@@ -511,3 +511,4 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
+
