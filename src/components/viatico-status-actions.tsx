@@ -7,7 +7,7 @@ import { updateViaticoStatus, getUserProfile } from '@/lib/actions';
 import type { ViaticosData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, UserCheck, ShieldCheck, ShieldX, Check, Upload, Save, Banknote } from 'lucide-react';
+import { Loader2, UserCheck, ShieldCheck, ShieldX, Check, Upload, Save, Banknote, Ban } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -47,14 +47,16 @@ interface ViaticoStatusActionsProps {
 
 const statusColors: { [key in NonNullable<ViaticosData['status']>]: string } = {
   'Pendiente': 'bg-yellow-100 text-yellow-800 border-yellow-200',
+  'Aprobado (Pendiente)': 'bg-orange-100 text-orange-800 border-orange-200',
   'Aprobado por Lider': 'bg-blue-100 text-blue-800 border-blue-200',
   'Aprobado por Gerencia': 'bg-sky-100 text-sky-800 border-sky-200',
-  'Programado': 'bg-purple-100 text-purple-800 border-purple-200',
   'Rechazado': 'bg-red-100 text-red-800 border-red-200',
+  'Anulado': 'bg-gray-100 text-gray-800 border-gray-200',
+  'Programado': 'bg-purple-100 text-purple-800 border-purple-200',
   'Pagado': 'bg-green-100 text-green-800 border-green-200',
 };
 
-const allStatuses: NonNullable<ViaticosData['status']>[] = ['Pendiente', 'Aprobado por Lider', 'Aprobado por Gerencia', 'Programado', 'Pagado', 'Rechazado'];
+const allStatuses: NonNullable<ViaticosData['status']>[] = ['Pendiente', 'Aprobado por Lider', 'Aprobado por Gerencia', 'Programado', 'Pagado', 'Rechazado', 'Anulado'];
 const statusOrder: ViaticosData['status'][] = ['Pendiente', 'Aprobado por Lider', 'Aprobado por Gerencia', 'Programado', 'Pagado'];
 
 export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess }: ViaticoStatusActionsProps) {
@@ -63,9 +65,9 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
   const [isAdmin, setIsAdmin] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [dialogType, setDialogType] = useState<'approve' | 'reject' | null>(null);
+  const [dialogType, setDialogType] = useState<'approve' | 'reject' | 'cancel' | null>(null);
 
-  const [rejectionReason, setRejectionReason] = useState("");
+  const [reason, setReason] = useState("");
   const [selectedStatus, setSelectedStatus] = useState<ViaticosData['status']>(currentStatus);
   const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
   const [autorizaNombre, setAutorizaNombre] = useState('');
@@ -111,12 +113,15 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
     } else if (selectedStatus === 'Aprobado por Lider' || selectedStatus === 'Aprobado por Gerencia') {
         setDialogType('approve');
         setIsDialogOpen(true);
+    } else if (selectedStatus === 'Anulado') {
+        setDialogType('cancel');
+        setIsDialogOpen(true);
     } else {
       handleConfirmUpdate(selectedStatus);
     }
   };
 
-  const handleConfirmUpdate = async (status: ViaticosData['status'], reason?: string) => {
+  const handleConfirmUpdate = async (status: ViaticosData['status'], reasonText?: string) => {
     setIsLoading(true);
 
     let firma = '';
@@ -133,11 +138,11 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
         }
     }
 
-    const result = await updateViaticoStatus(viaticoId, status, nombre, firma, reason);
+    const result = await updateViaticoStatus(viaticoId, status, nombre, firma, reasonText);
     setIsLoading(false);
     setIsDialogOpen(false);
     
-    setRejectionReason('');
+    setReason('');
     setUploadedSignature(null);
     autorizaSignatureRef.current?.clear();
 
@@ -169,29 +174,32 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
   };
 
   const renderDialogContent = () => {
-    if (dialogType === 'reject') {
+    if (dialogType === 'reject' || dialogType === 'cancel') {
+      const title = dialogType === 'reject' ? 'Confirmar Rechazo' : 'Confirmar Anulación';
+      const description = dialogType === 'reject' ? 'Por favor, especifica el motivo del rechazo.' : 'Por favor, especifica el motivo de la anulación.';
+      const actionText = dialogType === 'reject' ? 'Confirmar Rechazo' : 'Confirmar Anulación';
+      const newStatus = dialogType === 'reject' ? 'Rechazado' : 'Anulado';
+
       return (
         <>
           <AlertDialogHeader>
-              <AlertDialogTitle>¿Confirmar rechazo?</AlertDialogTitle>
-              <AlertDialogDescription>
-                  Por favor, ingresa el motivo del rechazo. Esta acción no se puede deshacer.
-              </AlertDialogDescription>
+              <AlertDialogTitle>{title}</AlertDialogTitle>
+              <AlertDialogDescription>{description}</AlertDialogDescription>
           </AlertDialogHeader>
           <div className="py-4 space-y-2">
-              <Label htmlFor="rejection-reason">Motivo del rechazo</Label>
+              <Label htmlFor="reason-text">Motivo</Label>
               <Textarea
-                  id="rejection-reason"
+                  id="reason-text"
                   placeholder="Escribe el motivo aquí..."
-                  value={rejectionReason}
-                  onChange={(e) => setRejectionReason(e.target.value)}
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
               />
           </div>
           <AlertDialogFooter>
-              <AlertDialogCancel onClick={() => setRejectionReason("")}>Cancelar</AlertDialogCancel>
-              <AlertDialogAction onClick={() => handleConfirmUpdate('Rechazado', rejectionReason)} disabled={!rejectionReason.trim() || isLoading}>
+              <AlertDialogCancel onClick={() => setReason("")}>Cancelar</AlertDialogCancel>
+              <AlertDialogAction onClick={() => handleConfirmUpdate(newStatus, reason)} disabled={!reason.trim() || isLoading}>
                   {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                  Confirmar Rechazo
+                  {actionText}
               </AlertDialogAction>
           </AlertDialogFooter>
         </>
@@ -255,7 +263,8 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
     return null;
   };
 
-  const isFinalState = currentStatus === 'Rechazado' || currentStatus === 'Pagado';
+  const isFinalState = currentStatus === 'Rechazado' || currentStatus === 'Pagado' || currentStatus === 'Anulado';
+  const canBeCancelled = ['Aprobado por Lider', 'Aprobado por Gerencia', 'Programado'].includes(currentStatus);
 
   if (!canManage) {
     return (
@@ -283,13 +292,16 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
                     </SelectTrigger>
                     <SelectContent>
                         {allStatuses.map(status => (
-                        <SelectItem 
-                            key={status} 
-                            value={status} 
-                            disabled={status !== 'Rechazado' && statusOrder.indexOf(status) < statusOrder.indexOf(currentStatus)}
-                        >
-                            {status}
-                        </SelectItem>
+                            <SelectItem 
+                                key={status} 
+                                value={status} 
+                                disabled={
+                                    (status !== 'Rechazado' && status !== 'Anulado' && statusOrder.indexOf(status) < statusOrder.indexOf(currentStatus)) ||
+                                    (status === 'Anulado' && !canBeCancelled)
+                                }
+                            >
+                                {status}
+                            </SelectItem>
                         ))}
                     </SelectContent>
                 </Select>

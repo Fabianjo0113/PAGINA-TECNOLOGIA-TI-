@@ -1,4 +1,5 @@
 
+
 import { z } from 'zod';
 
 // Schema para Planta de Personal
@@ -424,7 +425,7 @@ export const ViaticosDataSchema = z.object({
   firmaAutorizaNombre: z.string().optional(),
   firmaAutorizaFirma: z.string().optional(),
   
-  status: z.enum(['Pendiente', 'Aprobado (Pendiente)', 'Aprobado por Lider', 'Aprobado por Gerencia', 'Rechazado', 'Pagado', 'Programado']),
+  status: z.enum(['Pendiente', 'Aprobado (Pendiente)', 'Aprobado por Lider', 'Aprobado por Gerencia', 'Rechazado', 'Pagado', 'Programado', 'Anulado']),
   rejectionReason: z.string().optional(),
   approvedAt: z.union([z.date(), z.string()]).optional().nullable(),
 });
