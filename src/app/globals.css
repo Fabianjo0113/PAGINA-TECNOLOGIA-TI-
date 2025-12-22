@@ -269,77 +269,6 @@
     color: #7AB929; /* Verde Mutualser */
 }
 
-/* New styles for viaticos form */
-.container { 
-    max-width: 1200px; 
-    margin: auto; 
-    background: white; 
-    border-radius: 12px; 
-    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
-    overflow: hidden;
-}
-
-.header { background: var(--primary); color: white; padding: 20px; display: flex; justify-content: space-between; }
-
-.section-box { padding: 25px; border-bottom: 1px solid #eee; }
-.section-title { font-weight: bold; color: var(--primary); margin-bottom: 20px; display: flex; align-items: center; }
-
-.grid-layout { 
-    display: grid; 
-    grid-template-columns: repeat(4, 1fr); /* 4 campos por defecto */
-    gap: 15px; 
-}
-
-/* Para pantallas más anchas, sube a 5 columnas */
-@media (min-width: 1100px) {
-    .grid-layout { grid-template-columns: repeat(5, 1fr); }
-}
-
-.input-group { display: flex; flex-direction: column; }
-.input-group label { font-size: 11px; font-weight: bold; color: #666; margin-bottom: 5px; text-transform: uppercase; }
-
-.input-group input, .input-group select { 
-    padding: 10px; 
-    border: 1px solid #d1d9e0; 
-    border-radius: 6px; 
-    font-size: 13px; 
-    background: #f9f9f9;
-}
-
-.input-group input[readonly] { background: #eef2f7; color: #444; border-color: #cbd5e0; font-weight: 600; }
-
-.full-width { grid-column: span 4; }
-@media (min-width: 1100px) { .full-width { grid-column: span 5; } }
-
-/* Botón de Navegación */
-.footer-nav { 
-    padding: 20px; 
-    display: flex; 
-    justify-content: space-between; 
-    background: #fafafa; 
-}
-        
-.btn-next { 
-    background: linear-gradient(135deg, var(--primary), var(--secondary));
-    color: white; border: none; padding: 12px 35px; border-radius: 8px;
-    font-weight: bold; cursor: pointer; transition: 0.3s;
-    text-decoration: none; display: inline-flex; align-items: center;
-}
-
-.btn-next:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,180,216,0.3); }
-
-.btn-back {
-    background: white;
-    color: var(--primary);
-    border: 2px solid var(--primary);
-    padding: 12px 25px;
-    border-radius: 8px;
-    font-weight: bold;
-    cursor: pointer;
-    transition: 0.3s;
-}
-.btn-back:hover { background: #f0f4f8; }
-
 /* --- COMPONENTES UNIFICADOS --- */
 .mutual-card {
     background-color: var(--card-bg);
@@ -407,3 +336,87 @@
     background-color: var(--accent-green); /* Verde Mutualser */
     color: white;
 }
+
+/* New Viaticos styles */
+.viaticos-form .container { 
+    max-width: 1200px; 
+    margin: auto; 
+    background: white; 
+    border-radius: 12px; 
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 120px); /* Adjust based on your header/footer height */
+}
+
+.viaticos-form .header { background: var(--primary); color: white; padding: 20px; display: flex; justify-content: space-between; flex-shrink: 0; }
+.viaticos-form .section-box { padding: 25px; border-bottom: 1px solid #eee; }
+.viaticos-form .section-title { font-weight: bold; color: var(--primary); margin-bottom: 20px; display: flex; align-items: center; }
+
+.viaticos-form .grid-layout { 
+    display: grid; 
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px; 
+}
+
+.viaticos-form .input-group { display: flex; flex-direction: column; }
+.viaticos-form .input-group label { font-size: 11px; font-weight: bold; color: #666; margin-bottom: 5px; text-transform: uppercase; }
+.viaticos-form .input-group input, .viaticos-form .input-group select, .viaticos-form textarea { 
+    padding: 10px; 
+    border: 1px solid #d1d9e0; 
+    border-radius: 6px; 
+    font-size: 13px; 
+    background: #f9f9f9;
+}
+
+.viaticos-form .field-readonly { background: #eef2f7; color: #444; border-color: #cbd5e0; font-weight: 600; cursor: not-allowed; }
+
+.viaticos-form .full-width { grid-column: 1 / -1; }
+
+.viaticos-form .footer-nav { 
+    padding: 20px; 
+    display: flex; 
+    justify-content: space-between; 
+    background: #fafafa;
+    border-top: 1px solid #eee;
+    flex-shrink: 0;
+}
+        
+.viaticos-form .btn-next { 
+    background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)));
+    color: white; border: none; padding: 12px 35px; border-radius: 8px;
+    font-weight: bold; cursor: pointer; transition: 0.3s;
+    text-decoration: none; display: inline-flex; align-items: center;
+}
+
+.viaticos-form .btn-next:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,180,216,0.3); }
+
+.viaticos-form .btn-back {
+    background: white;
+    color: var(--primary);
+    border: 2px solid hsl(var(--primary));
+    padding: 12px 25px;
+    border-radius: 8px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+.viaticos-form .btn-back:hover { background: #f0f4f8; }
+
+.viaticos-form .viaticos-main-content {
+    flex-grow: 1;
+    overflow-y: auto;
+    padding-bottom: 50px;
+}
+
+.viaticos-form #itinerary-section .table-container { background: #fff; border-radius: 10px; overflow-x: auto; }
+.viaticos-form #itinerary-section table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+.viaticos-form #itinerary-section th { text-align: left; padding: 12px; color: #888; font-size: 12px; text-transform: uppercase; }
+.viaticos-form #itinerary-section td { padding: 12px; border-bottom: 1px solid #f0f0f0; }
+.viaticos-form #itinerary-section .badge-ruta { background: #e3f2fd; color: #1976d2; padding: 3px 8px; border-radius: 4px; font-size: 10px; display: block; }
+.viaticos-form #itinerary-section .summary-card { background: #f1f8ff; padding: 25px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; margin-top: 30px; }
+.viaticos-form #itinerary-section .total-info h1 { margin: 5px 0; color: var(--primary); }
+.viaticos-form #itinerary-section .letras { color: #666; font-style: italic; font-size: 13px; }
+.viaticos-form #itinerary-section .controls { margin-top: 20px; }
+.viaticos-form #itinerary-section .btn-secondary { background: white; border: 1.5px solid hsl(var(--primary)); color: hsl(var(--primary)); padding: 8px 15px; border-radius: 6px; cursor: pointer; }
