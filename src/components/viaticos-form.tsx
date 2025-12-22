@@ -197,6 +197,8 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
 
     const recalculateAllCosts = useCallback(() => {
         const items = getValues().items;
+        const tripOrigin = items.length > 0 ? items[0].origen : '';
+        
         items.forEach((_, index) => {
             const item = getValues(`items.${index}`);
             const rates = getViaticoRates(item.origen, item.destino, allViaticosData);
@@ -211,8 +213,13 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                 const vUrbano = (transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000) * diasLiquidar;
                 const vAlim = (alimentacionData.find(a => a.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000) * diasLiquidar;
                 const vPernoctado = aplicaHotel ? (rates?.pernoctado || 0) * diasLiquidar : 0;
-                const vSinPernotar = !aplicaHotel ? (rates?.sinPernotar || 0) * diasLiquidar : 0;
                 
+                // Special rule for the return leg
+                const isReturnLeg = item.destino.toUpperCase() === tripOrigin.toUpperCase();
+                const vSinPernotar = !aplicaHotel 
+                    ? (isReturnLeg ? (rates?.sinPernotar || 0) : (rates?.sinPernotar || 0) * diasLiquidar)
+                    : 0;
+
                 setValue(`items.${index}.transporteIntermunicipal`, costoTrans);
                 setValue(`items.${index}.transporteUrbano`, vUrbano);
                 setValue(`items.${index}.alimentacion`, vAlim);
@@ -451,7 +458,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                   items: [{ ...defaultFormValues.items[0], origen: profile.location || '' }],
                   allViaticosData,
                 };
-                form.reset(newDefaultValues);
+                form.reset(newDefaultValues as any);
               }
             }
           });
@@ -512,3 +519,4 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     );
 }
 
+    
