@@ -109,21 +109,9 @@
   }
 }
 
-@keyframes pulse-red {
-    0%, 100% {
-        box-shadow: 0 0 10px rgba(255, 68, 68, 0.5);
-        border-color: #ff4444;
-    }
-    50% {
-        box-shadow: 0 0 20px rgba(255, 68, 68, 0.8), 0 0 5px rgba(255, 100, 100, 0.5);
-        border-color: #ff6666;
-    }
-}
-
 .panic-mode .critical-card {
     border: 1px solid #ff4444;
-    box-shadow: 0 0 10px rgba(255, 68, 68, 0.5);
-    animation: pulse-red 2.5s infinite;
+    box-shadow: 0 0 10px rgba(255, 68, 68, 0.5); /* Glow de Alerta */
 }
 
 /* Tipografía de Alerta */
@@ -361,4 +349,84 @@
 .btn-gestionar-done {
     background-color: var(--accent-green); /* Verde Mutualser */
     color: white;
+}
+
+/* VIATICOS FORM STYLES */
+.travel-module { 
+    display: flex; 
+    width: 100%;
+    max-width: 1200px; 
+    margin: 0 auto; 
+    background: white; 
+    border-radius: 15px; 
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1); 
+    overflow: hidden; 
+}
+.viaticos-sidebar { 
+    width: 200px; 
+    background: #004085; 
+    padding: 40px 20px; 
+    color: white; 
+}
+.viaticos-step { 
+    margin-bottom: 25px; 
+    opacity: 0.5; 
+    font-weight: bold; 
+    font-size: 14px; 
+}
+.viaticos-step.active { 
+    opacity: 1; 
+    border-left: 3px solid #00b4d8; 
+    padding-left: 10px; 
+}
+.viaticos-main-content { 
+    flex: 1; 
+    padding: 40px; 
+}
+.viaticos-main-content header { 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center; 
+    border-bottom: 2px solid #eee; 
+    margin-bottom: 25px; 
+    padding-bottom: 10px; 
+}
+.viaticos-table-container { 
+    background: #fff; 
+    border-radius: 10px; 
+    overflow-x: auto; 
+}
+.viaticos-main-content table { 
+    width: 100%; 
+    border-collapse: collapse; 
+    margin-bottom: 20px; 
+}
+.viaticos-main-content th { 
+    text-align: left; 
+    padding: 12px; 
+    color: #888; 
+    font-size: 12px; 
+    text-transform: uppercase; 
+}
+.viaticos-main-content td { 
+    padding: 12px; 
+    border-bottom: 1px solid #f0f0f0; 
+}
+.summary-card { 
+    background: #f1f8ff; 
+    padding: 25px; 
+    border-radius: 12px; 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center; 
+    margin-top: 30px; 
+}
+.total-info h1 { 
+    margin: 5px 0; 
+    color: #004085; 
+}
+.letras { 
+    color: #666; 
+    font-style: italic; 
+    font-size: 13px; 
 }
