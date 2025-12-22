@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -323,7 +322,8 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                     if (profile) {
                          const plantaInfo = plantaPersonal.find(p => p.identificacion === profile.documentoIdentidad);
                          const superiorInfo = plantaPersonal.find(p => `${p.nombres} ${p.apellidos}`.trim() === profile.nombreSuperior?.trim());
-                        form.reset({
+                        
+                        const newDefaultValues = {
                             ...defaultFormValues,
                             nombreTrabajador: profile.displayName || '',
                             documentoIdentidad: profile.documentoIdentidad || '',
@@ -334,7 +334,13 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                             ciudadMunicipio: profile.location || '',
                             regional: profile.regional || '',
                             firmaSolicitanteNombre: profile.displayName || '',
-                        });
+                             items: [{
+                                ...defaultFormValues.items[0],
+                                origen: profile.location || '', // Set origin for the first item
+                            }],
+                        };
+
+                        form.reset(newDefaultValues);
                     }
                 }
             });
@@ -393,8 +399,8 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
             <div className="form-container">
                  <div className="stepper">
                     <div className={cn("step", step >= 0 && "active", step > 0 && "completed")} onClick={() => setStep(0)}>1. Información General</div>
-                    <div className={cn("step", step >= 1 && "active", step > 1 && "completed")} onClick={() => step > 0 && setStep(1)}>2. Itinerario y Costos</div>
-                    <div className={cn("step", step >= 2 && "active")} onClick={() => step > 1 && setStep(2)}>3. Firma Digital</div>
+                    <div className={cn("step", step >= 1 && "active", step > 1 && "completed")} onClick={() => step > 0 && changeStep(1)}>2. Itinerario y Costos</div>
+                    <div className={cn("step", step >= 2 && "active")} onClick={() => step > 1 && changeStep(2)}>3. Firma Digital</div>
                 </div>
 
                 <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
@@ -406,11 +412,11 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                 
                     <div className="footer-nav">
                         <Button type="button" variant="outline" onClick={() => changeStep(step - 1)} disabled={step === 0} className="btn btn-back">
-                            Regresar
+                            ⬅ Regresar
                         </Button>
                         {step < 2 ? (
                             <Button type="button" onClick={() => changeStep(step + 1)} className="btn btn-next">
-                                Siguiente
+                                {step === 1 ? 'Confirmar e Ir a Firma' : 'Siguiente'} ➜
                             </Button>
                         ) : (
                              <Button type="submit" className="btn btn-next" disabled={isLoading}>
@@ -436,9 +442,9 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                             <table className="resumen-tabla">
                                 <thead><tr><th>Concepto</th><th>Cálculo Aplicado</th><th>Total</th></tr></thead>
                                 <tbody id="resumenCuerpo">
-                                    <tr><td>Transporte Intermunicipal</td><td>{getValues('items').length} tramo(s)</td><td>{formatCurrency(summaryData.intermunicipal)}</td></tr>
-                                    <tr><td>Transporte Urbano</td><td></td><td>{formatCurrency(summaryData.urbano)}</td></tr>
-                                    <tr><td>Alimentación</td><td></td><td>{formatCurrency(summaryData.alimentacion)}</td></tr>
+                                    {summaryData.intermunicipal > 0 && <tr><td>Transporte Intermunicipal</td><td>{getValues('items').length} tramo(s)</td><td>{formatCurrency(summaryData.intermunicipal)}</td></tr>}
+                                    {summaryData.urbano > 0 && <tr><td>Transporte Urbano</td><td></td><td>{formatCurrency(summaryData.urbano)}</td></tr>}
+                                    {summaryData.alimentacion > 0 && <tr><td>Alimentación</td><td></td><td>{formatCurrency(summaryData.alimentacion)}</td></tr>}
                                     {summaryData.pernoctado > 0 && <tr><td>Viático Pernoctado</td><td></td><td>{formatCurrency(summaryData.pernoctado)}</td></tr>}
                                     {summaryData.sinPernotar > 0 && <tr><td>Viático Sin Pernotar</td><td></td><td>{formatCurrency(summaryData.sinPernotar)}</td></tr>}
                                 </tbody>
@@ -457,3 +463,5 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
+
+    
