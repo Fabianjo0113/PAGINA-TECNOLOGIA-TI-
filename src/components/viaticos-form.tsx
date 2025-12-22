@@ -25,7 +25,7 @@ import { DatePicker } from './ui/date-picker';
 import { Combobox } from './ui/combobox';
 import { viaticoDescriptionOptions, getViaticoRates, alimentacionData, transporteUrbanoData } from '@/lib/viaticos-data';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogFooter as ShadcnAlertDialogFooter } from "./ui/alert-dialog";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
 import { Switch } from './ui/switch';
@@ -186,6 +186,14 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
     const { control, getValues, setValue, watch } = useFormContext<ViaticosData>();
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
     const { toast } = useToast();
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    
+    const [newLeg, setNewLeg] = useState<{origen: string, destino: string, fechaSalida: Date, fechaRetorno: Date}>({
+        origen: '',
+        destino: '',
+        fechaSalida: new Date(),
+        fechaRetorno: addDays(new Date(), 1)
+    });
 
     const recalculateAllCosts = useCallback(() => {
         const items = getValues().items;
@@ -198,7 +206,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                 const diasLiquidar = Math.max(0, diasCalendario - 1);
                 const aplicaHotel = getValues('aplicaHotel') || false;
 
-                const vInter = (rates.transporte || 0) * 0.5; // Regla del 50% para todos los tramos
+                const vInter = (rates.transporte || 0) * 0.5;
                 const vUrbano = (transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000) * diasLiquidar;
                 const vAlim = (alimentacionData.find(a => a.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000) * diasLiquidar;
                 const vPernoctado = aplicaHotel ? (rates.pernoctado || 0) * diasLiquidar : 0;
@@ -215,26 +223,30 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
         setValue('valorEnLetras', `${numberToWords(total)} PESOS M/CTE`.toUpperCase());
     }, [getValues, setValue, allViaticosData]);
 
-    const handleAddLeg = () => {
+    const openAddLegModal = () => {
         const lastItem = fields[fields.length - 1];
-        const lastReturnDate = lastItem?.fechaRetorno ? new Date(lastItem.fechaRetorno) : getValues('items.0.fechaRetorno');
-    
-        if (!lastReturnDate || !isValid(lastReturnDate)) {
-            toast({ title: "Fecha inválida", description: "La fecha de retorno del tramo anterior no es válida para iniciar uno nuevo.", variant: "destructive" });
-            return;
-        }
-    
-        append({
-            fechaSalida: lastReturnDate,
-            fechaRetorno: addDays(lastReturnDate, 1),
+        const fechaSalidaInicial = lastItem?.fechaRetorno ? new Date(lastItem.fechaRetorno) : (getValues('items.0.fechaRetorno') || new Date());
+        
+        setNewLeg({
             origen: lastItem?.destino || getValues('items.0.destino') || '',
             destino: '',
-            transporteIntermunicipal: 0,
-            transporteUrbano: 0,
-            viaticoPernoctado: 0,
-            viaticosSinPernotar: 0,
-            alimentacion: 0
+            fechaSalida: fechaSalidaInicial,
+            fechaRetorno: addDays(fechaSalidaInicial, 1)
         });
+        setIsModalOpen(true);
+    };
+
+    const handleConfirmLeg = () => {
+      append({
+          ...newLeg,
+          transporteIntermunicipal: 0,
+          transporteUrbano: 0,
+          viaticoPernoctado: 0,
+          viaticosSinPernotar: 0,
+          alimentacion: 0
+      });
+      setIsModalOpen(false);
+      recalculateAllCosts();
     };
     
     const watchedItems = watch('items');
@@ -253,6 +265,12 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
 
         return { ...totals, totalGeneral };
     }, [watchedItems, getValues]);
+    
+    const dias = differenceInCalendarDays(newLeg.fechaRetorno, newLeg.fechaSalida) + 1;
+    const diasLiquidar = Math.max(0, dias - 1);
+    const rates = getViaticoRates(newLeg.origen, newLeg.destino, allViaticosData);
+    const resumenTransporte = (rates?.transporte || 0) * 0.5;
+    const resumenAlimentacion = (alimentacionData.find(a => a.ciudad.toUpperCase() === newLeg.destino.toUpperCase())?.valorDiario || 30000) * diasLiquidar;
     
     return (
         <div className="section">
@@ -293,7 +311,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                         })}
                     </tbody>
                 </table>
-                 <button type="button" className="btn-add-escala" onClick={handleAddLeg}>
+                 <button type="button" className="btn-add-escala" onClick={openAddLegModal}>
                     <span>+</span> Añadir Escala (Multidestino)
                 </button>
             </div>
@@ -308,6 +326,43 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                 <button type="button" className="btn-back" onClick={prevStep}>⬅ Corregir Configuración</button>
                 <button type="button" className="btn-continuar" onClick={nextStep}>Ir a Firmar ➜</button>
             </div>
+            <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+                <DialogContent>
+                    <div className="modal-content">
+                        <h3>Configurar Nuevo Tramo</h3>
+                        <hr className="my-2"/>
+                        <div className="modal-body space-y-4">
+                            <div className="field">
+                                <Label>Origen</Label>
+                                <Input type="text" value={newLeg.origen} readOnly className="disabled-field bg-muted" />
+                            </div>
+                            <div className="field">
+                                <Label>Destino</Label>
+                                <Combobox options={viaticoDescriptionOptions} value={newLeg.destino} onChange={val => setNewLeg(prev => ({...prev, destino: val}))} placeholder="Buscar destino..."/>
+                            </div>
+                            <div className="date-row grid grid-cols-2 gap-4">
+                                <div>
+                                    <Label>Fecha Salida</Label>
+                                    <DatePicker date={newLeg.fechaSalida} setDate={d => setNewLeg(prev => ({...prev, fechaSalida: d!}))} />
+                                </div>
+                                <div>
+                                    <Label>Fecha Retorno</Label>
+                                    <DatePicker date={newLeg.fechaRetorno} setDate={d => setNewLeg(prev => ({...prev, fechaRetorno: d!}))} />
+                                </div>
+                            </div>
+                        </div>
+                        <div className="mini-summary mt-4 p-3 bg-blue-50 border border-blue-200 rounded-md text-sm">
+                            <p>Días de estancia: <span className="font-semibold">{dias}</span></p>
+                            <p>Alimentación (N-1): <span className="font-semibold">{formatCurrency(resumenAlimentacion)}</span></p>
+                            <p>Transporte (50% Tarifa): <span className="font-semibold">{formatCurrency(resumenTransporte)}</span></p>
+                        </div>
+                        <div className="modal-footer mt-6 flex justify-end gap-2">
+                            <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>Cancelar</Button>
+                            <Button type="button" className="btn-primary" onClick={handleConfirmLeg}>Agregar al Itinerario</Button>
+                        </div>
+                    </div>
+                </DialogContent>
+            </Dialog>
         </div>
     )
 };
@@ -429,7 +484,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     if (readOnly) {
       // READ ONLY VIEW
       return (
-        <div>
+        <div className="main-container">
           <Step1 onSearch={() => {}} isSearching={false} plantaPersonal={plantaPersonal} nextStep={() => {}}/>
           <Step2 allViaticosData={allViaticosData} prevStep={() => {}} nextStep={() => {}}/>
           <Step3 prevStep={() => {}}/>
