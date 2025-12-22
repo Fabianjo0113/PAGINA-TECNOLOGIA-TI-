@@ -7,12 +7,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Eye, PlusCircle, MoreHorizontal, Plane, Loader2 } from 'lucide-react';
+import { Eye, PlusCircle, Package, MoreHorizontal, Loader2, Plane } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState, useMemo, useCallback } from 'react';
-import type { ViaticosData } from '@/lib/schema';
 import { Badge } from '@/components/ui/badge';
 import { cn, formatCurrency } from '@/lib/utils';
+import type { PrestamoEquipoData } from '@/lib/schema';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,9 +20,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { PageHeader } from '@/components/page-header';
 import { useAuth } from '@/hooks/use-auth';
+import { useState, useEffect, useCallback } from 'react';
+import type { ViaticosData } from '@/lib/schema';
+
 
 const statusColors: { [key in NonNullable<ViaticosData['status']>]: string } = {
   'Pendiente': 'bg-yellow-100 text-yellow-800 border-yellow-200',
+  'Aprobado (Pendiente)': 'bg-orange-100 text-orange-800 border-orange-200',
   'Aprobado por Lider': 'bg-blue-100 text-blue-800 border-blue-200',
   'Aprobado por Gerencia': 'bg-sky-100 text-sky-800 border-sky-200',
   'Rechazado': 'bg-red-100 text-red-800 border-red-200',
@@ -49,20 +52,23 @@ export default function HistorialViaticosPage() {
   const { user, userProfile } = useAuth();
 
   const fetchViaticos = useCallback(async () => {
-    if (!user) return;
+    if (!user || !userProfile) return; // Wait for both user and profile
     setLoading(true);
     const data = await getViaticos({
         userId: user.uid,
-        userRoles: Array.isArray(userProfile?.role) ? userProfile!.role : [userProfile!.role || ''],
-        userName: userProfile?.displayName || ''
+        userRoles: Array.isArray(userProfile.role) ? userProfile.role : [userProfile.role || 'usuario'],
+        userName: userProfile.displayName || ''
     });
     setViaticos(data);
     setLoading(false);
   }, [user, userProfile]);
 
   useEffect(() => {
-    fetchViaticos();
-  }, [fetchViaticos]);
+    // Only fetch if user and profile are loaded
+    if(user && userProfile) {
+        fetchViaticos();
+    }
+  }, [user, userProfile, fetchViaticos]);
 
   if (loading) {
     return (
