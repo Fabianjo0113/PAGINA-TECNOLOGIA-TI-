@@ -20,6 +20,7 @@ export default function ViaticosSetupPage() {
     const [municipio, setMunicipio] = useState<string>('');
     const [incluyeHospedaje, setIncluyeHospedaje] = useState(false);
     const [incluyeAlimentacion, setIncluyeAlimentacion] = useState(false);
+    const [incluyeTransporte, setIncluyeTransporte] = useState(false);
     const [allViaticosData, setAllViaticosData] = useState<any[]>([]);
     const [isDataLoading, setIsDataLoading] = useState(true);
 
@@ -43,6 +44,7 @@ export default function ViaticosSetupPage() {
         setAmbito(nuevoAmbito);
         setIncluyeHospedaje(false);
         setIncluyeAlimentacion(false);
+        setIncluyeTransporte(false);
     };
 
     const handleProceed = () => {
@@ -50,6 +52,7 @@ export default function ViaticosSetupPage() {
         params.set('ambito', ambito);
         params.set('aplicaHotel', String(incluyeHospedaje));
         params.set('aplicaAlimentacion', String(incluyeAlimentacion));
+        params.set('aplicaTransporte', String(incluyeTransporte));
         params.set('municipioDestino', municipio);
         router.push(`/financiera/viaticos?${params.toString()}`);
     };
@@ -118,7 +121,7 @@ export default function ViaticosSetupPage() {
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div className="space-y-2 pt-4">
+                             <div className="space-y-2 pt-4">
                                 <div className="flex items-center space-x-4">
                                   <div className="flex items-center space-x-2">
                                     <Switch id="hospedaje" checked={incluyeHospedaje} onCheckedChange={setIncluyeHospedaje} />
@@ -127,6 +130,10 @@ export default function ViaticosSetupPage() {
                                   <div className="flex items-center space-x-2">
                                     <Switch id="alimentacion" checked={incluyeAlimentacion} onCheckedChange={setIncluyeAlimentacion} />
                                     <Label htmlFor="alimentacion" className="text-xxs font-medium">¿Alimentación?</Label>
+                                  </div>
+                                   <div className="flex items-center space-x-2">
+                                    <Switch id="transporte" checked={incluyeTransporte} onCheckedChange={setIncluyeTransporte} />
+                                    <Label htmlFor="transporte" className="text-xxs font-medium">¿T. Intermunicipal?</Label>
                                   </div>
                                 </div>
                             </div>
@@ -166,3 +173,4 @@ export default function ViaticosSetupPage() {
         </div>
     );
 }
+
