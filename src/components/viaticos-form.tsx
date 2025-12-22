@@ -91,15 +91,20 @@ const Step1 = ({ onSearch, isSearching, plantaPersonal, nextStep }: { onSearch: 
         const alimentacionActiva = benefit === 'aplicaAlimentacion' ? !currentValue : getValues('aplicaAlimentacion');
         const hospedajeActivo = benefit === 'aplicaHotel' ? !currentValue : getValues('aplicaHotel');
 
-        setIsCalendarPanelOpen(alimentacionActiva || hospedajeActivo);
-        validateDates(); // Re-validate when toggling benefits
+        const shouldOpenPanel = alimentacionActiva || hospedajeActivo;
+        setIsCalendarPanelOpen(shouldOpenPanel);
+        if (shouldOpenPanel) {
+            validateDates();
+        } else {
+             setDateValidationMessage(''); // Clear message if panel closes
+        }
     };
 
     const validateDates = useCallback(() => {
         const fInicio = getValues('items.0.fechaSalida');
         const fRegreso = getValues('items.0.fechaRetorno');
         const destino = getValues('descripcion');
-        const rates = getViaticoRates('CIUDAD_ORIGEN', destino, []);
+        const rates = getViaticoRates('CIUDAD_ORIGEN', destino, []); // Assuming you'll pass dynamic data later
         const limiteDias = rates?.diasMaximos || 3;
 
         if (fInicio && fRegreso && isValid(new Date(fInicio)) && isValid(new Date(fRegreso))) {
@@ -135,18 +140,15 @@ const Step1 = ({ onSearch, isSearching, plantaPersonal, nextStep }: { onSearch: 
 
             <div className="beneficios-grid">
                 <div className={cn("beneficio-card", watch('aplicaHotel') && "active")} onClick={() => toggleBenefit('aplicaHotel')}>
-                    <span className="icon">🏨</span>
-                    <span className="title">Hospedaje</span>
+                    <span className="icon">🏨</span><span className="title">Hospedaje</span>
                     <div className="budget-bar"></div>
                 </div>
                 <div className={cn("beneficio-card", watch('aplicaAlimentacion') && "active", isDateError && "exceeded")} onClick={() => toggleBenefit('aplicaAlimentacion')}>
-                    <span className="icon">🍽️</span>
-                    <span className="title">Alimentación</span>
+                    <span className="icon">🍽️</span><span className="title">Alimentación</span>
                     <div id="bar-alim" className={cn("budget-bar", isDateError && "warning")}></div>
                 </div>
                 <div className={cn("beneficio-card", watch('aplicaTransporte') && "active")} onClick={() => toggleBenefit('aplicaTransporte')}>
-                    <span className="icon">🚌</span>
-                    <span className="title">T. Intermunicipal</span>
+                    <span className="icon">🚌</span><span className="title">T. Intermunicipal</span>
                     <div className="budget-bar"></div>
                 </div>
             </div>
@@ -279,35 +281,35 @@ const Step2 = ({ allViaticosData }: { allViaticosData: any[] }) => {
     
     return (
         <div className="section">
-            <div className="itinerary-container">
+             <div className="summary-banner">
+                <p>Solicitante: <strong>{getValues('nombreTrabajador')}</strong> | Regional: <strong>{getValues('regional')}</strong></p>
+            </div>
+            <div className="itinerary-container p-0">
                  {dateValidationMessage && <div className={cn("alert-box mb-4", isDateError ? 'alert-error' : 'bg-blue-100 text-blue-800')}>{dateValidationMessage}</div>}
                  <table className="itinerary-table">
                     <thead>
                         <tr>
-                            <th>Fecha Salida / Regreso</th>
                             <th>Trayecto</th>
                             <th>Transp. Interm.</th>
                             <th>Urbano (N-1)</th>
                             <th>Alimentación (N-1)</th>
-                            <th>Viático s/Pernoctar</th>
-                            <th className="text-right">Subtotal</th>
+                            <th>V. Sin Pernoctar</th>
+                            <th className='text-right'>Subtotal</th>
                         </tr>
                     </thead>
-                    <tbody id="tablaCalculo">
+                    <tbody id="cuerpoTabla">
                         {fields.map((field, index) => {
                             const item = watch(`items.${index}`);
                             const subtotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0);
                             const diasLiquidados = (item.fechaSalida && item.fechaRetorno) ? Math.max(0, differenceInCalendarDays(new Date(item.fechaRetorno), new Date(item.fechaSalida))) : 0;
                              return (
                                 <tr key={field.id}>
-                                    <td>
-                                        <DatePicker date={item.fechaSalida ? new Date(item.fechaSalida) : undefined} setDate={(date) => handleDateChange(index, 'fechaSalida', date)} />
-                                        <DatePicker date={item.fechaRetorno ? new Date(item.fechaRetorno) : undefined} setDate={(date) => handleDateChange(index, 'fechaRetorno', date)} />
-                                    </td>
-                                    <td>{item.origen} ➜ <Input className="inline w-32 h-8 text-xs" value={item.destino} onChange={(e) => handleDestinationChange(index, e.target.value)} placeholder="Destino"/></td>
+                                    <td>{item.origen} ➜ {item.destino}</td>
                                     <td>
                                         {formatCurrency(item.transporteIntermunicipal)}
-                                        <span className="badge">50% RUTA</span>
+                                        <span className={cn("badge", (item.destino.toUpperCase() === getValues('ciudadMunicipio')?.toUpperCase()) && 'warning')}>
+                                            {item.destino.toUpperCase() === getValues('ciudadMunicipio')?.toUpperCase() ? 'REGRESO 100%' : 'RUTA 50%'}
+                                        </span>
                                     </td>
                                     <td>{formatCurrency(item.transporteUrbano)} <small>({diasLiquidados} días)</small></td>
                                     <td>{formatCurrency(item.alimentacion)} <small>({diasLiquidados} días)</small></td>
@@ -319,11 +321,11 @@ const Step2 = ({ allViaticosData }: { allViaticosData: any[] }) => {
                     </tbody>
                 </table>
             </div>
-             <div className="summary-footer">
+             <div className="total-section">
                 <div className="total-box">
                     <small>TOTAL A LIQUIDAR</small>
-                    <h2 id="totalGral">{formatCurrency(summaryData.totalGeneral)}</h2>
-                    <p id="totalLetras" className="letras">{getValues('valorEnLetras')}</p>
+                    <h2 id="total-valor">{formatCurrency(summaryData.totalGeneral)}</h2>
+                    <p id="total-letras" className="letras">{getValues('valorEnLetras')}</p>
                 </div>
             </div>
         </div>
