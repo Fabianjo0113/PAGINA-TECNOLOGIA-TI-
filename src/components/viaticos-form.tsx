@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -73,10 +72,19 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
     const [isDateError, setIsDateError] = useState(false);
     const [isCalendarPanelOpen, setIsCalendarPanelOpen] = useState(false);
 
+    const municipioDestino = watch('items.0.destino');
+    const allViaticosData = getValues('allViaticosData') || [];
+    
+    const municipioOptions = useMemo(() => {
+        const uniqueMunicipios = [...new Set(allViaticosData.map(item => item.municipio.trim()))];
+        return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
+    }, [allViaticosData]);
+
+
     const validateDates = useCallback(() => {
         const fInicio = getValues('items.0.fechaSalida');
         const fRegreso = getValues('items.0.fechaRetorno');
-        const destino = getValues('descripcion');
+        const destino = getValues('items.0.destino');
         const allViaticosData = getValues('allViaticosData') || [];
         const rates = getViaticoRates('CIUDAD_ORIGEN', destino, allViaticosData);
         const limiteDias = rates?.diasMaximos || 3;
@@ -135,14 +143,20 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
             <div className={cn("beneficio-card", watch('aplicaAlimentacion') && "active")} id="card-alimentacion" onClick={() => toggleBenefit('aplicaAlimentacion')}><span className="icon">🍽️</span><span className="title">Alimentación</span><div className="selection-indicator"></div></div>
             <div className={cn("beneficio-card", watch('aplicaTransporte') && "active")} id="card-transporte" onClick={() => toggleBenefit('aplicaTransporte')}><span className="icon">🚌</span><span className="title">T. Intermunicipal</span><div className="selection-indicator"></div></div>
         </div>
-        <div id="panel-dinamico" className="dynamic-panel" style={{display: isCalendarPanelOpen ? 'block' : 'none'}}>
+         <div id="panel-dinamico" className="dynamic-panel" style={{display: 'block'}}>
             <div className="input-row">
                  <div className="search-group">
                      <label>Descripción o Actividad</label>
                       <FormField control={control} name="descripcion" render={({ field }) => (
-                        <Combobox options={viaticoDescriptionOptions} value={field.value} onChange={(v) => { field.onChange(v); validateDates(); }} placeholder="Seleccionar destino o actividad..." useInternalSearch/>
+                        <Combobox options={viaticoDescriptionOptions} value={field.value} onChange={(v) => { field.onChange(v); }} placeholder="Seleccionar destino o actividad..." useInternalSearch/>
                       )} />
                  </div>
+                 <div className="search-group">
+                    <label>Municipio de Destino</label>
+                    <FormField control={control} name="items.0.destino" render={({ field }) => (
+                        <Combobox options={municipioOptions} value={field.value} onChange={(v) => { field.onChange(v); validateDates(); }} placeholder="Seleccionar municipio..." useInternalSearch/>
+                    )} />
+                </div>
                  <div className="date-group">
                     <label>Fecha Salida</label>
                     <FormField control={control} name="items.0.fechaSalida" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateDates();}} /> )} />
@@ -209,12 +223,18 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
         const total = getValues().items.reduce((acc, item) => acc + (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0), 0);
         setValue('valorEnLetras', `${numberToWords(total)} PESOS M/CTE`.toUpperCase());
     }, [getValues, setValue, allViaticosData]);
+    
+    useEffect(() => {
+        recalculateAllCosts();
+    }, [recalculateAllCosts]);
+
 
     const openAddLegModal = () => {
-        const fechaSalidaInicial = new Date();
+        const lastItem = fields.length > 0 ? getValues(`items.${fields.length - 1}`) : getValues('items.0');
+        const fechaSalidaInicial = lastItem.fechaRetorno ? new Date(lastItem.fechaRetorno) : new Date();
 
         setNewLeg({
-            origen: getValues('ciudadMunicipio') || 'MAGANGUÉ',
+            origen: lastItem.destino || getValues('ciudadMunicipio') || 'MAGANGUÉ',
             destino: '',
             fechaSalida: fechaSalidaInicial,
             fechaRetorno: addDays(fechaSalidaInicial, 1)
@@ -438,7 +458,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     const handleFinalSubmit = async (data: ViaticosData) => { if (!readOnly && onSubmit) await onSubmit(data); };
     
     const stepsFields: (keyof ViaticosData)[][] = [
-        ['nombreTrabajador', 'documentoIdentidad', 'cargo', 'dependencia', 'nombreSuperior', 'cargoSuperior', 'descripcion'],
+        ['nombreTrabajador', 'documentoIdentidad', 'cargo', 'dependencia', 'nombreSuperior', 'cargoSuperior', 'descripcion', 'items.0.destino', 'items.0.fechaSalida', 'items.0.fechaRetorno'],
         ['items', 'valorEnLetras'],
         ['firmaSolicitanteNombre', 'firmaSolicitanteFirma']
     ];
@@ -485,3 +505,4 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
+
