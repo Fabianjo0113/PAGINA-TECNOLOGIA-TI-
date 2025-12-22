@@ -392,7 +392,12 @@
     position: relative;
 }
 
-.beneficio-card:hover { border-color: var(--accent-blue); background: #f0faff; }
+.beneficio-card:hover { 
+    border-color: #00b4d8; 
+    background: #f0faff; 
+    transform: translateY(-2px);
+    transition: all 0.2s ease;
+}
 .beneficio-card.active { border-color: var(--primary); background: #eef6ff; box-shadow: 0 4px 12px rgba(0, 64, 133, 0.1); }
 .beneficio-card.exceeded { border-color: var(--error); background: #fef2f2; }
 
@@ -405,7 +410,7 @@
 
 
 .calendar-panel {
-    display: block;
+    display: none;
     margin: 0 25px 25px;
     padding: 20px;
     background: #fafafa;
@@ -520,4 +525,18 @@ canvas {
 .canvas-tools { margin-top: 10px; text-align: right; }
 .canvas-tools button { 
     font-size: 11px; color: var(--error); border: none; background: none; cursor: pointer; text-decoration: underline;
+}
+
+.option-card, select, input, .dropdown-item {
+    cursor: pointer !important;
+    pointer-events: auto !important;
+    position: relative;
+    z-index: 10;
+}
+
+.option-card:hover {
+    border-color: #00b4d8;
+    background: #f0faff;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 180, 216, 0.1);
 }
