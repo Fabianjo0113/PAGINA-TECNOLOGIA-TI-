@@ -180,11 +180,12 @@ const Step2 = ({ allViaticosData, onBack, onNext }: { allViaticosData: any[], on
         if (rates) {
             const [pernoctado, sinPernotar, intermunicipal] = rates;
             const days = differenceInCalendarDays(getValues(`items.${index}.fechaRetorno`), getValues(`items.${index}.fechaSalida`)) + 1;
+            const billableDays = Math.max(0, days - 1);
             
             const vInter = esRegreso ? (intermunicipal || 0) : (intermunicipal || 0) * 0.5;
-            const vUrbano = esRegreso ? 0 : (transporteUrbanoData.find(t => t.ciudad.toUpperCase() === newDestination.toUpperCase())?.valorDiario || 10000) * days;
-            const vAlim = esRegreso ? 0 : (alimentacionData.find(a => a.ciudad.toUpperCase() === newDestination.toUpperCase())?.valorDiario || 30000) * days;
-            const vPernoctado = aplicaHotel ? (pernoctado || 0) * (days -1) : 0;
+            const vUrbano = esRegreso ? 0 : (transporteUrbanoData.find(t => t.ciudad.toUpperCase() === newDestination.toUpperCase())?.valorDiario || 10000) * billableDays;
+            const vAlim = esRegreso ? 0 : (alimentacionData.find(a => a.ciudad.toUpperCase() === newDestination.toUpperCase())?.valorDiario || 30000) * billableDays;
+            const vPernoctado = aplicaHotel ? (pernoctado || 0) * billableDays : 0;
             const vSinPernotar = !aplicaHotel ? (sinPernotar || 0) * days : 0;
             
             setValue(`items.${index}.transporteIntermunicipal`, vInter);
@@ -408,9 +409,9 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         <FormProvider {...form}>
             <div className="form-container">
                  <div className="stepper">
-                    <div className={cn("step", step >= 0 && "active")} >1. Información General</div>
-                    <div className={cn("step", step >= 1 && "active")} >2. Itinerario y Costos</div>
-                    <div className={cn("step", step >= 2 && "active")} >3. Firma Digital</div>
+                    <div className={cn("step", step >= 0 && "active", step > 0 && "completed")} onClick={() => setStep(0)}>1. Información General</div>
+                    <div className={cn("step", step >= 1 && "active", step > 1 && "completed")} onClick={() => changeStep(1)}>2. Itinerario y Costos</div>
+                    <div className={cn("step", step >= 2 && "active")} onClick={() => changeStep(2)}>3. Firma Digital</div>
                 </div>
 
                 <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
@@ -447,18 +448,18 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                         <div className="modal-body">
                             <div className="summary-grid">
                                 <div className="sum-item"><strong>Solicitante:</strong> <span>{getValues('nombreTrabajador')}</span></div>
-                                <div className="sum-item"><strong>Destino Principal:</strong> <span>{getValues('items.0.destino')}</span></div>
+                                <div className="sum-item"><strong>Destino:</strong> <span>{getValues('items.0.destino')}</span></div>
                                 <div className="sum-item"><strong>Ámbito:</strong> <span>{getValues('ambitoViaje')}</span></div>
                                 <div className="sum-item"><strong>Superior:</strong> <span>{getValues('nombreSuperior')}</span></div>
                             </div>
                             <table className="resumen-tabla">
-                                <thead><tr><th>Concepto</th><th>Total</th></tr></thead>
+                                <thead><tr><th>Concepto</th><th>Cálculo Aplicado</th><th>Total</th></tr></thead>
                                 <tbody>
-                                    {summaryData.intermunicipal > 0 && <tr><td>Transporte Intermunicipal</td><td>{formatCurrency(summaryData.intermunicipal)}</td></tr>}
-                                    {summaryData.urbano > 0 && <tr><td>Transporte Urbano</td><td>{formatCurrency(summaryData.urbano)}</td></tr>}
-                                    {summaryData.alimentacion > 0 && <tr><td>Alimentación</td><td>{formatCurrency(summaryData.alimentacion)}</td></tr>}
-                                    {summaryData.pernoctado > 0 && <tr><td>Viático Pernoctado</td><td>{formatCurrency(summaryData.pernoctado)}</td></tr>}
-                                    {summaryData.sinPernotar > 0 && <tr><td>Viático Sin Pernotar</td><td>{formatCurrency(summaryData.sinPernotar)}</td></tr>}
+                                    {summaryData.intermunicipal > 0 && <tr><td>Transporte Intermunicipal</td><td>1 tramo(s) de ida, 1 de regreso</td><td>{formatCurrency(summaryData.intermunicipal)}</td></tr>}
+                                    {summaryData.urbano > 0 && <tr><td>Transporte Urbano</td><td>{`${differenceInCalendarDays(getValues('items.0.fechaRetorno'), getValues('items.0.fechaSalida'))} días`}</td><td>{formatCurrency(summaryData.urbano)}</td></tr>}
+                                    {summaryData.alimentacion > 0 && <tr><td>Alimentación</td><td>{`${differenceInCalendarDays(getValues('items.0.fechaRetorno'), getValues('items.0.fechaSalida'))} días`}</td><td>{formatCurrency(summaryData.alimentacion)}</td></tr>}
+                                    {summaryData.pernoctado > 0 && <tr><td>Viático Pernoctado</td><td>{`${Math.max(0, differenceInCalendarDays(getValues('items.0.fechaRetorno'), getValues('items.0.fechaSalida')))} noches`}</td><td>{formatCurrency(summaryData.pernoctado)}</td></tr>}
+                                    {summaryData.sinPernotar > 0 && <tr><td>Viático sin Pernotar</td><td>{`${differenceInCalendarDays(getValues('items.0.fechaRetorno'), getValues('items.0.fechaSalida')) + 1} días`}</td><td>{formatCurrency(summaryData.sinPernotar)}</td></tr>}
                                 </tbody>
                             </table>
                              <div className="total-destacado">
