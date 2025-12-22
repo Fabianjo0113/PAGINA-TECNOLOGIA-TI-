@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -212,6 +213,11 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
     const { toast } = useToast();
     const [isModalOpen, setIsModalOpen] = useState(false);
     
+    const municipioOptions = useMemo(() => {
+        const uniqueMunicipios = [...new Set(allViaticosData.map(item => item.municipio.trim()))];
+        return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
+    }, [allViaticosData]);
+    
     const [newLeg, setNewLeg] = useState<{origen: string, destino: string, fechaSalida: Date, fechaRetorno: Date}>({
         origen: '',
         destino: '',
@@ -355,11 +361,11 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                         <div className="modal-body space-y-4">
                             <div className="field-group">
                                 <Label>Municipio de Origen</Label>
-                                <Combobox options={viaticoDescriptionOptions} value={newLeg.origen} onChange={val => setNewLeg(prev => ({...prev, origen: val}))} placeholder="Buscar origen..."/>
+                                <Combobox options={municipioOptions} value={newLeg.origen} onChange={val => setNewLeg(prev => ({...prev, origen: val}))} placeholder="Buscar origen..."/>
                             </div>
                             <div className="field-group">
                                 <Label>Municipio de Destino / Actividad</Label>
-                                <Combobox options={viaticoDescriptionOptions} value={newLeg.destino} onChange={val => setNewLeg(prev => ({...prev, destino: val}))} placeholder="Buscar destino..."/>
+                                <Combobox options={municipioOptions} value={newLeg.destino} onChange={val => setNewLeg(prev => ({...prev, destino: val}))} placeholder="Buscar destino..."/>
                             </div>
                             <div className="date-row grid grid-cols-2 gap-4">
                                 <div>
@@ -532,4 +538,3 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
-
