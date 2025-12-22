@@ -134,12 +134,10 @@ const Step1 = ({ onSearch, isSearching }: { onSearch: () => void; isSearching: b
     );
 };
 
-const Step2 = ({ allViaticosData, onBack, onNext }: { allViaticosData: any[], onBack: () => void, onNext: () => void }) => {
-    const { control, getValues, setValue, watch, handleSubmit } = useFormContext<ViaticosData>();
+const Step2 = () => {
+    const { control, getValues, setValue, watch } = useFormContext<ViaticosData>();
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
     const { toast } = useToast();
-    const [isSummaryModalOpen, setIsSummaryModalOpen] = useState(false);
-    const watchedItems = watch('items');
     const [isDateError, setIsDateError] = useState(false);
     const [dateErrorMessage, setDateErrorMessage] = useState('');
 
@@ -151,34 +149,62 @@ const Step2 = ({ allViaticosData, onBack, onNext }: { allViaticosData: any[], on
         setValue('valorEnLetras', `${numberToWords(total)} PESOS M/CTE`.toUpperCase());
     }, [getValues, setValue]);
 
+    const watchedItems = watch('items');
+    useEffect(() => {
+        calculateTotals();
+    }, [watchedItems, calculateTotals]);
+
     const handleDateChange = (index: number, dateType: 'fechaSalida' | 'fechaRetorno', date: Date | undefined) => {
         if (!date) return;
         setValue(`items.${index}.${dateType}`, date);
+        validateAndRecalculate(index);
+    };
 
-        const fechaSalida = getValues(`items.${index}.fechaSalida`);
-        const fechaRetorno = getValues(`items.${index}.fechaRetorno`);
-        const destino = getValues(`items.${index}.destino`);
+    const handleDestinationChange = (index: number, newDestination: string) => {
+        setValue(`items.${index}.destino`, newDestination);
+        validateAndRecalculate(index);
+    };
 
-        if (fechaSalida && fechaRetorno && destino) {
-            const diasCalendario = differenceInCalendarDays(fechaRetorno, fechaSalida) + 1;
-            const rates = getViaticoRates(getValues(`items.${index}.origen`), destino);
-            const diasMaximos = rates?.diasMaximos || 99; 
+    const validateAndRecalculate = (index: number) => {
+        const item = getValues(`items.${index}`);
+        if (item.fechaSalida && item.fechaRetorno && item.destino) {
+            const diasCalendario = differenceInCalendarDays(new Date(item.fechaRetorno), new Date(item.fechaSalida)) + 1;
+            const rates = getViaticoRates(item.origen, item.destino);
+            const diasMaximos = rates?.diasMaximos || 99;
 
             if (diasCalendario > diasMaximos) {
                 setDateErrorMessage(`Error: Estás intentando liquidar ${diasCalendario} días, pero solo tienes autorizados ${diasMaximos} para esta ruta.`);
                 setIsDateError(true);
             } else {
                 setIsDateError(false);
-                setDateErrorMessage('');
-                // Recalculate costs if dates are valid
-                handleDestinationChange(index, destino); 
+                recalculateCosts(index, rates);
             }
         }
     };
     
-     useEffect(() => {
+    const recalculateCosts = (index: number, rates: ReturnType<typeof getViaticoRates>) => {
+        const item = getValues(`items.${index}`);
+        const esRegreso = item.destino.toUpperCase().trim() === "MAGANGUE";
+        const aplicaHotel = getValues('aplicaHotel') || false;
+        
+        if (rates) {
+            const diasCalendario = (item.fechaSalida && item.fechaRetorno) ? differenceInCalendarDays(new Date(item.fechaRetorno), new Date(item.fechaSalida)) + 1 : 1;
+            const diasLiquidados = Math.max(0, diasCalendario - 1);
+
+            const vInter = esRegreso ? (rates.transporte || 0) : (rates.transporte || 0) * 0.5;
+            const vUrbano = esRegreso ? 0 : (transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000) * diasLiquidados;
+            const vAlim = esRegreso ? 0 : (alimentacionData.find(a => a.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000) * diasLiquidados;
+            const vPernoctado = aplicaHotel ? (rates.pernoctado || 0) * diasLiquidados : 0;
+            const vSinPernotar = !aplicaHotel ? (rates.sinPernotar || 0) * diasCalendario : 0;
+            
+            setValue(`items.${index}.transporteIntermunicipal`, vInter);
+            setValue(`items.${index}.transporteUrbano`, vUrbano);
+            setValue(`items.${index}.alimentacion`, vAlim);
+            setValue(`items.${index}.viaticoPernoctado`, vPernoctado);
+            setValue(`items.${index}.viaticosSinPernotar`, vSinPernotar);
+        }
         calculateTotals();
-    }, [watchedItems, calculateTotals]);
+    };
 
     const handleAddItem = () => {
         const items = getValues().items;
@@ -195,61 +221,16 @@ const Step2 = ({ allViaticosData, onBack, onNext }: { allViaticosData: any[], on
             alimentacion: 0
         });
     };
-
-    const handleDestinationChange = (index: number, newDestination: string) => {
-        setValue(`items.${index}.destino`, newDestination);
-        
-        const origen = getValues(`items.${index}.origen`);
-        const esRegreso = newDestination.toUpperCase().trim() === "MAGANGUE";
-        const aplicaHotel = getValues('aplicaHotel') || false;
-        
-        const rates = getViaticoRates(origen, newDestination);
-        
-        if (rates) {
-            const [pernoctado, sinPernotar, intermunicipal] = rates;
-            const fechaSalida = getValues(`items.${index}.fechaSalida`);
-            const fechaRetorno = getValues(`items.${index}.fechaRetorno`);
-            const days = fechaSalida && fechaRetorno ? differenceInCalendarDays(fechaRetorno, fechaSalida) + 1 : 1;
-            const diasLiquidados = Math.max(0, days - 1);
-            
-            const vInter = esRegreso ? (intermunicipal || 0) : (intermunicipal || 0) * 0.5;
-            const vUrbano = esRegreso ? 0 : (transporteUrbanoData.find(t => t.ciudad.toUpperCase() === newDestination.toUpperCase())?.valorDiario || 10000) * diasLiquidados;
-            const vAlim = esRegreso ? 0 : (alimentacionData.find(a => a.ciudad.toUpperCase() === newDestination.toUpperCase())?.valorDiario || 30000) * diasLiquidados;
-            const vPernoctado = aplicaHotel ? (pernoctado || 0) * diasLiquidados : 0;
-            const vSinPernotar = !aplicaHotel ? (sinPernotar || 0) * days : 0;
-            
-            setValue(`items.${index}.transporteIntermunicipal`, vInter);
-            setValue(`items.${index}.transporteUrbano`, vUrbano);
-            setValue(`items.${index}.alimentacion`, vAlim);
-            setValue(`items.${index}.viaticoPernoctado`, vPernoctado);
-            setValue(`items.${index}.viaticosSinPernotar`, vSinPernotar);
-        } else {
-            toast({ title: 'Tarifa no encontrada', description: `No se encontraron tarifas de viáticos para la ruta ${origen} -> ${newDestination}.`, variant: 'destructive' });
-        }
-        
-        calculateTotals();
-    };
-
-
-    const totalGeneral = getValues().items.reduce((acc, item) => {
-        return acc + (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0);
-    }, 0);
     
     return (
-         <div className="content-section">
+         <div className="section">
             <div className="section-header">
                 <h3>Liquidación de Itinerario: <span id="lblDestino">{getValues('oficinaDestino')}</span></h3>
                 <span className="badge-form">FOR-ADM-03</span>
             </div>
 
             <div className="itinerary-container">
-                {isDateError && (
-                    <Alert variant="destructive" className="error-alerta mb-4">
-                        <AlertTriangle className="h-4 w-4" />
-                        <AlertTitle>Error de Validación de Fechas</AlertTitle>
-                        <AlertDescription>{dateErrorMessage}</AlertDescription>
-                    </Alert>
-                )}
+                {isDateError && <div id="error-alerta" className="alert-error">{dateErrorMessage}</div>}
                 <div className="alert-info">
                     💡 <strong>Regla Aplicada:</strong> Los conceptos de Urbano y Alimentación se calculan sobre <strong>(Días Totales - 1)</strong>.
                 </div>
@@ -268,46 +249,26 @@ const Step2 = ({ allViaticosData, onBack, onNext }: { allViaticosData: any[], on
                     </thead>
                     <tbody id="tablaCalculo">
                         {fields.map((field, index) => {
-                            const item = getValues().items[index];
-                            const subtotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0);
+                            const item = watch(`items.${index}`);
+                             const subtotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0);
+                             const diasLiquidados = (item.fechaSalida && item.fechaRetorno) ? Math.max(0, differenceInCalendarDays(new Date(item.fechaRetorno), new Date(item.fechaSalida))) : 0;
                              return (
                                 <tr key={field.id}>
-                                    <td>
-                                        <DatePicker date={item.fechaSalida} setDate={(date) => handleDateChange(index, 'fechaSalida', date)} />
-                                        <DatePicker date={item.fechaRetorno} setDate={(date) => handleDateChange(index, 'fechaRetorno', date)} />
+                                    <td className="w-48">
+                                        <DatePicker date={item.fechaSalida ? new Date(item.fechaSalida) : undefined} setDate={(date) => handleDateChange(index, 'fechaSalida', date)} />
+                                        <DatePicker date={item.fechaRetorno ? new Date(item.fechaRetorno) : undefined} setDate={(date) => handleDateChange(index, 'fechaRetorno', date)} />
                                     </td>
-                                    <td>
-                                        <div className="flex items-center gap-2">
-                                            <span>{item.origen} ➜</span>
-                                            <Input
-                                                value={item.destino}
-                                                onChange={(e) => handleDestinationChange(index, e.target.value)}
-                                                placeholder="Destino"
-                                            />
-                                        </div>
-                                    </td>
-                                    <td>{formatCurrency(item.transporteIntermunicipal)} <span className="badge">50% RUTA</span></td>
-                                    <td>{formatCurrency(item.transporteUrbano)} <small>({(isValid(item.fechaSalida) && isValid(item.fechaRetorno)) ? Math.max(0, differenceInCalendarDays(item.fechaRetorno, item.fechaSalida)) : 0} días)</small></td>
-                                    <td>{formatCurrency(item.alimentacion)} <small>({(isValid(item.fechaSalida) && isValid(item.fechaRetorno)) ? Math.max(0, differenceInCalendarDays(item.fechaRetorno, item.fechaSalida)) : 0} días)</small></td>
+                                    <td>{item.origen} ➜ <Input className="inline w-32" value={item.destino} onChange={(e) => handleDestinationChange(index, e.target.value)} placeholder="Destino"/></td>
+                                    <td><span id="val-transp">{formatCurrency(item.transporteIntermunicipal)}</span> <span className="badge">50% RUTA</span></td>
+                                    <td><span id="val-urbano">{formatCurrency(item.transporteUrbano)}</span> <small id="dias-u">({diasLiquidados} días)</small></td>
+                                    <td><span id="val-alim">{formatCurrency(item.alimentacion)}</span> <small id="dias-a">({diasLiquidados} días)</small></td>
                                     <td>{formatCurrency(item.viaticosSinPernotar)}</td>
-                                    <td className="total-col">{formatCurrency(subtotal)}</td>
+                                    <td className="total-col" id="subtotal-fila">{formatCurrency(subtotal)}</td>
                                 </tr>
                             );
                         })}
                     </tbody>
                 </table>
-            </div>
-
-            <div className="summary-footer">
-                <div className="total-box">
-                    <small>TOTAL A LIQUIDAR</small>
-                    <h2 id="totalGral">{formatCurrency(totalGeneral)}</h2>
-                    <p id="totalLetras" className="letras">{getValues('valorEnLetras')}</p>
-                </div>
-                <div className="actions">
-                    <button className="btn-back" type="button" onClick={onBack}>⬅ Corregir General</button>
-                    <button className="btn-confirm" type="button" onClick={onNext} disabled={isDateError}>Confirmar Liquidación</button>
-                </div>
             </div>
         </div>
     )
@@ -455,8 +416,8 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         <FormProvider {...form}>
             <div className="form-container">
                  <div className="stepper">
-                    <div className={cn("step", step >= 0 && "active", step > 0 && "completed")} onClick={() => setStep(0)}>1. Información General</div>
-                    <div className={cn("step", step >= 1 && "active", step > 1 && "completed")} onClick={() => changeStep(1)}>2. Itinerario y Costos</div>
+                    <div className={cn("step", step >= 0 && "active")} onClick={() => setStep(0)}>1. Información General</div>
+                    <div className={cn("step", step >= 1 && "active")} onClick={() => changeStep(1)}>2. Itinerario y Costos</div>
                     <div className={cn("step", step >= 2 && "active")} onClick={() => changeStep(2)}>3. Firma Digital</div>
                 </div>
 
@@ -469,27 +430,28 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                 
                     <div className="footer-nav">
                         {step > 0 && (
-                            <Button type="button" variant="outline" onClick={() => changeStep(step - 1)} className="btn btn-back">
+                            <button type="button" className="btn btn-back" onClick={() => changeStep(step - 1)}>
                                 ⬅ Regresar
-                            </Button>
+                            </button>
                         )}
                         {step < 2 ? (
-                            <Button type="button" onClick={() => changeStep(step + 1)} className="btn btn-next ml-auto">
+                            <button type="button" onClick={() => changeStep(step + 1)} className="btn btn-next ml-auto">
                                 {step === 1 ? 'Confirmar e Ir a Firma' : 'Siguiente'} ➜
-                            </Button>
+                            </button>
                         ) : (
-                             <Button type="submit" className="btn btn-next" disabled={isLoading}>
+                             <button type="submit" className="btn btn-next" disabled={isLoading}>
                                {isLoading ? 'Guardando...' : 'Finalizar Solicitud'}
-                            </Button>
+                            </button>
                         )}
                     </div>
                 </form>
             </div>
              <Dialog open={isSummaryModalOpen} onOpenChange={setIsSummaryModalOpen}>
                 <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Resumen de Liquidación de Viáticos</DialogTitle>
-                    </DialogHeader>
+                    <div className="modal-header">
+                        <h3>Resumen de Liquidación de Viáticos</h3>
+                        <span className="close" onClick={() => setIsSummaryModalOpen(false)}>&times;</span>
+                    </div>
                     <div className="modal-body">
                         <div className="summary-grid">
                             <div className="sum-item"><strong>Solicitante:</strong> <span>{getValues('nombreTrabajador')}</span></div>
@@ -497,30 +459,30 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                             <div className="sum-item"><strong>Ámbito:</strong> <span>{getValues('ambitoViaje')}</span></div>
                             <div className="sum-item"><strong>Superior:</strong> <span>{getValues('nombreSuperior')}</span></div>
                         </div>
-                        <Table className="resumen-tabla">
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Concepto</TableHead>
-                                    <TableHead>Cálculo Aplicado</TableHead>
-                                    <TableHead className="text-right">Total</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {summaryData.intermunicipal > 0 && <tr><td>Transporte Intermunicipal</td><td>1 tramo(s) de ida, 1 de regreso</td><td className="text-right">{formatCurrency(summaryData.intermunicipal)}</td></tr>}
+                        <table className="resumen-tabla">
+                            <thead>
+                                <tr>
+                                    <th>Concepto</th>
+                                    <th>Cálculo Aplicado</th>
+                                    <th className="text-right">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {summaryData.intermunicipal > 0 && <tr><td>Transporte Intermunicipal</td><td>Ruta completa</td><td className="text-right">{formatCurrency(summaryData.intermunicipal)}</td></tr>}
                                 {summaryData.urbano > 0 && <tr><td>Transporte Urbano</td><td>{`${Math.max(0, differenceInCalendarDays(getValues('items.0.fechaRetorno'), getValues('items.0.fechaSalida')))} días`}</td><td className="text-right">{formatCurrency(summaryData.urbano)}</td></tr>}
                                 {summaryData.alimentacion > 0 && <tr><td>Alimentación</td><td>{`${Math.max(0, differenceInCalendarDays(getValues('items.0.fechaRetorno'), getValues('items.0.fechaSalida')))} días`}</td><td className="text-right">{formatCurrency(summaryData.alimentacion)}</td></tr>}
                                 {summaryData.pernoctado > 0 && <tr><td>Viático Pernoctado</td><td>{`${Math.max(0, differenceInCalendarDays(getValues('items.0.fechaRetorno'), getValues('items.0.fechaSalida')))} noches`}</td><td className="text-right">{formatCurrency(summaryData.pernoctado)}</td></tr>}
                                 {summaryData.sinPernotar > 0 && <tr><td>Viático sin Pernotar</td><td>{`${differenceInCalendarDays(getValues('items.0.fechaRetorno'), getValues('items.0.fechaSalida')) + 1} días`}</td><td className="text-right">{formatCurrency(summaryData.sinPernotar)}</td></tr>}
-                            </TableBody>
-                        </Table>
+                            </tbody>
+                        </table>
                          <div className="total-destacado">
                             TOTAL A LIQUIDAR: <span>{formatCurrency(summaryData.totalGeneral)}</span>
                         </div>
                     </div>
-                    <DialogFooter>
+                    <div className="modal-footer">
                         <Button type="button" variant="outline" onClick={() => setIsSummaryModalOpen(false)}>Corregir Datos</Button>
                         <Button type="button" onClick={proceedToSignature}>Todo correcto, ir a Firma ➜</Button>
-                    </DialogFooter>
+                    </div>
                 </DialogContent>
             </Dialog>
         </FormProvider>
