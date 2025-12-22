@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -144,8 +145,8 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
             <div className={cn("beneficio-card", watch('aplicaTransporte') && "active")} id="card-transporte" onClick={() => toggleBenefit('aplicaTransporte')}><span className="icon">🚌</span><span className="title">T. Intermunicipal</span><div className="selection-indicator"></div></div>
         </div>
          <div id="panel-dinamico" className="dynamic-panel" style={{display: 'block'}}>
-            <div className="input-row">
-                 <div className="search-group">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+                 <div className="search-group lg:col-span-2">
                      <label>Descripción o Actividad</label>
                       <FormField control={control} name="descripcion" render={({ field }) => (
                         <Combobox options={viaticoDescriptionOptions} value={field.value} onChange={(v) => { field.onChange(v); }} placeholder="Seleccionar destino o actividad..." useInternalSearch/>
@@ -234,7 +235,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
         const fechaSalidaInicial = lastItem.fechaRetorno ? new Date(lastItem.fechaRetorno) : new Date();
 
         setNewLeg({
-            origen: lastItem.destino || getValues('ciudadMunicipio') || 'MAGANGUÉ',
+            origen: getValues('ciudadMunicipio') || lastItem.destino || 'MAGANGUÉ',
             destino: '',
             fechaSalida: fechaSalidaInicial,
             fechaRetorno: addDays(fechaSalidaInicial, 1)
@@ -383,7 +384,7 @@ const Step3 = ({ prevStep }: { prevStep: () => void }) => {
     const { control, watch } = useFormContext<ViaticosData>();
     return (
         <div className="section">
-            <div className="section-title">✍️ FIRMA DEL SOLICITANTE</div>
+            <div className="section-title">✍️ FIRMA DEL SOLICITANTER</div>
              <div className="firma-container">
                 <p className="instrucciones">Yo, <strong>{watch('nombreTrabajador')}</strong>, certifico que la información de este viático es verídica.</p>
                 
@@ -506,3 +507,4 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     );
 }
 
+    
