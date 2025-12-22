@@ -84,43 +84,51 @@ function StandardCombobox({ options, value, onChange, placeholder, disabled }: O
 
 function SearchableCombobox({ options, value, onChange, placeholder, disabled }: Omit<ComboboxProps, 'useInternalSearch'>) {
     const [open, setOpen] = React.useState(false);
-    const [inputValue, setInputValue] = React.useState(value ? options.find(o => o.value === value)?.label || '' : '');
-    const [searchTerm, setSearchTerm] = React.useState('');
+    const [inputValue, setInputValue] = React.useState('');
+    const inputRef = React.useRef<HTMLInputElement>(null);
 
     React.useEffect(() => {
         const selectedLabel = options.find(option => option.value === value)?.label;
         setInputValue(selectedLabel || '');
-        setSearchTerm(selectedLabel || '');
     }, [value, options]);
 
     const filteredOptions = React.useMemo(() => 
         options.filter(option => 
-            option.label.toLowerCase().includes(searchTerm.toLowerCase())
+            option.label.toLowerCase().includes(inputValue.toLowerCase())
         ), 
-    [options, searchTerm]);
+    [options, inputValue]);
 
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-                 <Input
-                    value={inputValue}
-                    onChange={(e) => {
-                        setInputValue(e.target.value);
-                        setSearchTerm(e.target.value);
-                        if (!open) setOpen(true);
-                    }}
-                    onFocus={() => setOpen(true)}
-                    placeholder={placeholder}
-                    disabled={disabled}
-                    className="w-full"
-                    autoComplete="off"
-                />
+                <div className="relative">
+                    <Input
+                        ref={inputRef}
+                        value={inputValue}
+                        onChange={(e) => {
+                            setInputValue(e.target.value);
+                            if (!open) setOpen(true);
+                        }}
+                        onFocus={() => setOpen(true)}
+                        placeholder={placeholder}
+                        disabled={disabled}
+                        className="w-full"
+                        autoComplete="off"
+                    />
+                    <ChevronsUpDown
+                        className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 shrink-0 opacity-50"
+                        onClick={() => {
+                            inputRef.current?.focus();
+                            setOpen(prev => !prev);
+                        }}
+                    />
+                </div>
             </PopoverTrigger>
             <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
                 <Command>
                     <CommandList>
                         <ScrollArea className="h-72">
-                             <CommandGroup>
+                            <CommandGroup>
                                 {filteredOptions.length > 0 ? filteredOptions.map((option) => (
                                 <CommandItem
                                     key={option.value}
@@ -128,7 +136,6 @@ function SearchableCombobox({ options, value, onChange, placeholder, disabled }:
                                     onSelect={() => {
                                         onChange(option.value);
                                         setInputValue(option.label);
-                                        setSearchTerm(option.label);
                                         setOpen(false);
                                     }}
                                 >
@@ -151,5 +158,3 @@ export function Combobox({ useInternalSearch = false, ...props }: ComboboxProps)
     }
     return <StandardCombobox {...props} />;
 }
-
-    
