@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -71,8 +72,6 @@ interface ViaticosFormProps {
 
 const Step1 = ({ onSearch, isSearching }: { onSearch: () => void; isSearching: boolean }) => {
     const { control, getValues } = useFormContext<ViaticosData>();
-    const [isAlertOpen, setIsAlertOpen] = useState(false);
-    const [alertInfo, setAlertInfo] = useState({ title: '', description: '' });
 
     const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
         if (event.key === 'Enter') {
@@ -82,69 +81,27 @@ const Step1 = ({ onSearch, isSearching }: { onSearch: () => void; isSearching: b
     };
     
     return (
-        <div className="section-box">
-             <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>{alertInfo.title}</AlertDialogTitle>
-                        <AlertDialogDescription>{alertInfo.description}</AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <ShadcnAlertDialogFooter>
-                        <AlertDialogAction onClick={() => setIsAlertOpen(false)}>Cerrar</AlertDialogAction>
-                    </ShadcnAlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
-            <div className="section-title">👤 DATOS DEL SOLICITANTE</div>
+        <div className="section">
+            <div className="section-header">DATOS DEL SOLICITANTE (FOR-ADM-03)</div>
             <div className="grid-layout">
-                <div className="input-group">
-                    <label>Nombre del Trabajador</label>
-                    <FormField control={control} name="nombreTrabajador" render={({ field }) => ( <Input {...field} readOnly className="field-readonly" /> )} />
-                </div>
-                 <div className="input-group">
-                    <label>Documento</label>
-                     <div className="flex items-center gap-2">
-                         <FormField control={control} name="documentoIdentidad" render={({ field }) => ( <Input {...field} onKeyDown={handleKeyDown} /> )} />
-                         <Button type="button" variant="outline" size="icon" onClick={onSearch} disabled={isSearching}>{isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button>
-                    </div>
-                </div>
-                <div className="input-group">
-                    <label>Cargo</label>
-                    <FormField control={control} name="cargo" render={({ field }) => ( <Input {...field} readOnly className="field-readonly" /> )} />
-                </div>
-                <div className="input-group">
-                    <label>Dependencia</label>
-                    <FormField control={control} name="dependencia" render={({ field }) => ( <Input {...field} readOnly className="field-readonly" /> )} />
-                </div>
-                 <div className="input-group">
-                    <label>Regional</label>
-                    <FormField control={control} name="regional" render={({ field }) => ( <Input {...field} readOnly className="field-readonly" /> )} />
-                </div>
+                <FormField control={control} name="nombreTrabajador" render={({ field }) => (<div className="field-group"><label>Nombre Completo</label><Input {...field} readOnly /></div>)} />
+                <FormField control={control} name="documentoIdentidad" render={({ field }) => (<div className="field-group"><label>Documento</label><div className="flex items-center gap-2"><Input {...field} onKeyDown={handleKeyDown} /><Button type="button" variant="outline" size="icon" onClick={onSearch} disabled={isSearching}>{isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button></div></div>)} />
+                <FormField control={control} name="cargo" render={({ field }) => (<div className="field-group"><label>Cargo</label><Input {...field} readOnly /></div>)} />
+                <FormField control={control} name="regional" render={({ field }) => (<div className="field-group"><label>Regional / Sede</label><Input {...field} readOnly /></div>)} />
+                <FormField control={control} name="fecha" render={({ field }) => (<div className="field-group"><label>Fecha Solicitud</label><Input value={format(field.value || new Date(), "dd/MM/yyyy")} readOnly /></div>)} />
             </div>
-             <div className="section-title mt-6">👔 APROBACIÓN Y ÁMBITO</div>
-             <div className="grid-layout">
-                 <div className="input-group">
-                    <label>Nombre Superior</label>
-                    <FormField control={control} name="nombreSuperior" render={({ field }) => ( <Input {...field} readOnly className="field-readonly" /> )} />
-                </div>
-                 <div className="input-group">
-                    <label>Cargo del Superior</label>
-                    <FormField control={control} name="cargoSuperior" render={({ field }) => ( <Input {...field} readOnly className="field-readonly" /> )} />
-                </div>
-                 <div className="input-group">
-                    <label>Ciudad/Municipio</label>
-                    <FormField control={control} name="ciudadMunicipio" render={({ field }) => ( <Input {...field} readOnly className="field-readonly" /> )} />
-                </div>
-                 <div className="input-group">
-                    <label>Tipo de Viaje</label>
-                     <select disabled><option>Intermunicipal</option></select>
-                </div>
-                 <div className="input-group">
-                    <label>Modalidad</label>
-                    <select disabled><option>Transporte Terrestre</option></select>
-                </div>
-                 <div className="input-group full-width">
-                     <label>Justificación de la Actividad</label>
-                    <FormField control={control} name="descripcion" render={({ field }) => ( <textarea {...field} rows={2}></textarea> )} />
+
+            <div className="section-header">AUTORIZACIÓN Y ÁMBITO</div>
+            <div className="grid-layout">
+                <FormField control={control} name="nombreSuperior" render={({ field }) => (<div className="field-group"><label>Superior Inmediato</label><Input {...field} readOnly /></div>)} />
+                <FormField control={control} name="cargoSuperior" render={({ field }) => (<div className="field-group"><label>Cargo del Superior</label><Input {...field} readOnly /></div>)} />
+                <FormField control={control} name="ambitoViaje" render={({ field }) => (<div className="field-group"><label>Ámbito del Viaje</label><select {...field}><option value="intermunicipal">Intermunicipal</option><option value="regional">Regional</option></select></div>)} />
+                <FormField control={control} name="oficinaDestino" render={({ field }) => (<div className="field-group"><label>Oficina Destino</label><select {...field}><option value="ACHI">ACHÍ</option><option value="MAGANGUE">MAGANGUÉ</option></select></div>)} />
+                <FormField control={control} name="aplicaHotel" render={({ field }) => (<div className="field-group"><label>¿Aplica Hotel?</label><select {...field} onChange={e => field.onChange(e.target.value === 'true')}><option value="false">No</option><option value="true">Sí</option></select></div>)} />
+                
+                <div className="field-group textarea-full">
+                    <label>Justificación de la Actividad</label>
+                    <FormField control={control} name="descripcion" render={({ field }) => ( <Textarea rows={2} {...field} /> )} />
                 </div>
             </div>
         </div>
@@ -217,7 +174,7 @@ const Step2 = ({ allViaticosData }: { allViaticosData: any[] }) => {
     }, 0);
     
     return (
-         <section id="itinerary-section">
+         <div className="section" id="itinerary-section">
             <div className="table-container">
                 <table id="travelTable">
                     <thead>
@@ -238,7 +195,7 @@ const Step2 = ({ allViaticosData }: { allViaticosData: any[] }) => {
                              return (
                                 <tr key={field.id}>
                                     <td>{item.origen}</td>
-                                    <td><Input type="text" placeholder="Destino" defaultValue={item.destino} onBlur={(e) => handleDestinationChange(index, e.target.value)} /></td>
+                                    <td><input type="text" placeholder="Destino" defaultValue={item.destino} onBlur={(e) => handleDestinationChange(index, e.target.value)} /></td>
                                     <td>
                                         {formatCurrency(item.transporteIntermunicipal)}
                                         <span className="badge-ruta">{esUltimo ? 'REGRESO 100%' : 'RUTA 50%'}</span>
@@ -264,16 +221,16 @@ const Step2 = ({ allViaticosData }: { allViaticosData: any[] }) => {
                     <p id="totalLetras" className="letras">{getValues('valorEnLetras')}</p>
                 </div>
             </div>
-        </section>
+        </div>
     )
 };
 
 const Step3 = () => {
     const { control } = useFormContext<ViaticosData>();
     return (
-        <div className="section-box">
-             <div className="section-title">✍️ FIRMA Y FINALIZACIÓN</div>
-             <p className="text-muted-foreground mb-4">Por favor, revisa que toda la información sea correcta antes de firmar y enviar la solicitud.</p>
+        <div className="section">
+             <div className="section-header">FIRMA Y FINALIZACIÓN</div>
+             <p className="text-muted-foreground mb-4">Revisa que la información sea correcta antes de firmar y enviar.</p>
              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                  <SignatureField
                     label="Firma del Solicitante"
@@ -294,14 +251,25 @@ const Step3 = () => {
     )
 };
 
+const Stepper = ({ currentStep }: { currentStep: number }) => {
+    const steps = ["Información General", "Itinerario y Costos", "Firma Digital"];
+    return (
+        <div className="stepper">
+            {steps.map((label, index) => (
+                <div key={label} className={cn("step", currentStep === index && "active", currentStep > index && "completed")}>
+                    {label}
+                </div>
+            ))}
+        </div>
+    );
+};
+
 
 export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoading = false, plantaPersonal = [], allViaticosData = [] }: ViaticosFormProps) {
     const [step, setStep] = useState(0);
     const { toast } = useToast();
     const [isSearching, setIsSearching] = useState(false);
-    const [isAlertOpen, setIsAlertOpen] = useState(false);
-    const [alertInfo, setAlertInfo] = useState({ title: '', description: '' });
-
+    
     const form = useForm<ViaticosData>({ resolver: zodResolver(ViaticosDataSchema), defaultValues: defaultFormValues, mode: 'onChange' });
     const { trigger, handleSubmit: handleHookSubmit, getValues, setValue, reset, control } = form;
 
@@ -336,8 +304,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     const handleSearchByCedula = async () => {
         const cedula = getValues("documentoIdentidad");
         if (!cedula) {
-            setAlertInfo({ title: "Error", description: "Por favor ingrese un documento de identidad." });
-            setIsAlertOpen(true);
+            toast({ title: "Error", description: "Por favor ingrese un documento de identidad.", variant: 'destructive' });
             return;
         }
         setIsSearching(true);
@@ -348,8 +315,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
             setValue("cargo", result.descripcion_cargo || "");
             setValue("dependencia", result.nombre_centro_costo || "");
         } else {
-            setAlertInfo({ title: "No encontrado", description: "No se encontró ningún usuario con ese documento en la planta de personal." });
-            setIsAlertOpen(true);
+            toast({ title: "No encontrado", description: "No se encontró ningún usuario con ese documento.", variant: 'default' });
         }
     };
 
@@ -357,7 +323,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
 
     const stepsFields: (keyof ViaticosData)[][] = [
         ['nombreTrabajador', 'documentoIdentidad', 'cargo', 'dependencia', 'nombreSuperior', 'cargoSuperior', 'descripcion'],
-        ['items'],
+        ['items', 'valorEnLetras'],
         ['firmaSolicitanteNombre', 'firmaSolicitanteFirma', 'firmaAutorizaNombre', 'firmaAutorizaFirma']
     ];
 
@@ -366,7 +332,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
             const fieldsToValidate = stepsFields.slice(0, newStep).flat();
             const isValid = await trigger(fieldsToValidate as any, { shouldFocus: true });
             if (!isValid) {
-                toast({ title: "Formulario Incompleto", description: "Por favor, completa todos los campos requeridos antes de continuar.", variant: "destructive" });
+                toast({ title: "Formulario Incompleto", description: "Completa todos los campos requeridos antes de continuar.", variant: "destructive" });
                 return;
             }
         }
@@ -375,46 +341,36 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
 
     return (
         <FormProvider {...form}>
-            <div className="container">
-                <div className="header">
-                    <div><strong>Diligenciar Solicitud de Viático</strong><br /><small>FOR-ADM-03</small></div>
-                    <div id="fecha-actual">{format(new Date(), "dd 'de' MMMM 'de' yyyy", { locale: es })}</div>
-                </div>
+            <div className="form-container">
+                <Stepper currentStep={step} />
 
-                <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="viaticos-main-content">
-                    {step === 0 && <Step1 onSearch={handleSearchByCedula} isSearching={isSearching} />}
-                    {step === 1 && <Step2 allViaticosData={allViaticosData} />}
-                    {step === 2 && <Step3 />}
+                <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
+                    <div className="viaticos-main-content">
+                        {step === 0 && <Step1 onSearch={handleSearchByCedula} isSearching={isSearching} />}
+                        {step === 1 && <Step2 allViaticosData={allViaticosData} />}
+                        {step === 2 && <Step3 />}
+                    </div>
+                
+                    <div className="footer-nav">
+                        {step > 0 && (
+                            <button type="button" className="btn btn-back" onClick={() => changeStep(step - 1)}>
+                                ⬅ Regresar
+                            </button>
+                        )}
+                        {step < 2 ? (
+                            <button type="button" className="btn btn-next" onClick={() => changeStep(step + 1)}>
+                                Siguiente ➜
+                            </button>
+                        ) : (
+                             <button type="submit" className="btn btn-next" disabled={isLoading}>
+                               {isLoading ? 'Guardando...' : 'Finalizar Solicitud'}
+                            </button>
+                        )}
+                    </div>
                 </form>
-
-                <div className="footer-nav">
-                    {step > 0 && (
-                        <button type="button" className="btn-back" onClick={() => changeStep(step - 1)}>
-                            ⬅ Regresar
-                        </button>
-                    )}
-                    {step < 2 ? (
-                        <button type="button" className="btn-next" onClick={() => changeStep(step + 1)}>
-                            Siguiente ➜
-                        </button>
-                    ) : (
-                         <button type="button" className="btn-next" onClick={handleHookSubmit(handleFinalSubmit)} disabled={isLoading}>
-                           {isLoading ? 'Guardando...' : 'Finalizar Solicitud'}
-                        </button>
-                    )}
-                </div>
             </div>
-             <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>{alertInfo.title}</AlertDialogTitle>
-                        <AlertDialogDescription>{alertInfo.description}</AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <ShadcnAlertDialogFooter>
-                        <AlertDialogAction onClick={() => setIsAlertOpen(false)}>Cerrar</AlertDialogAction>
-                    </ShadcnAlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
         </FormProvider>
     );
 }
+
+    

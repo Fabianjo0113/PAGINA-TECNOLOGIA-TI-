@@ -54,6 +54,12 @@
     --chart-3: 46 92% 55%;
     --chart-4: 142 71% 45%;
     --chart-5: 270 90% 65%;
+
+     /* New Viaticos Styles */
+    --viaticos-primary: #004085;
+    --viaticos-secondary: #00b4d8;
+    --viaticos-bg: #f0f2f5;
+    --viaticos-border-color: #e2e8f0;
   }
 
   .dark {
@@ -103,6 +109,7 @@
   }
   html {
     font-size: 14px;
+    font-family: 'Inter', system-ui, sans-serif;
   }
   body {
     @apply bg-background text-foreground;
@@ -337,86 +344,52 @@
     color: white;
 }
 
-/* New Viaticos styles */
-.viaticos-form .container { 
-    max-width: 1200px; 
+/* New Viaticos Styles */
+.form-container { 
+    max-width: 1250px; 
     margin: auto; 
-    background: white; 
-    border-radius: 12px; 
-    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    height: calc(100vh - 120px); /* Adjust based on your header/footer height */
+    background: #ffffff; 
+    border-radius: 16px; 
+    box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+    border: 1px solid var(--viaticos-border-color);
 }
-
-.viaticos-form .header { background: var(--primary); color: white; padding: 20px; display: flex; justify-content: space-between; flex-shrink: 0; }
-.viaticos-form .section-box { padding: 25px; border-bottom: 1px solid #eee; }
-.viaticos-form .section-title { font-weight: bold; color: var(--primary); margin-bottom: 20px; display: flex; align-items: center; }
-
-.viaticos-form .grid-layout { 
-    display: grid; 
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 15px; 
-}
-
-.viaticos-form .input-group { display: flex; flex-direction: column; }
-.viaticos-form .input-group label { font-size: 11px; font-weight: bold; color: #666; margin-bottom: 5px; text-transform: uppercase; }
-.viaticos-form .input-group input, .viaticos-form .input-group select, .viaticos-form textarea { 
-    padding: 10px; 
-    border: 1px solid #d1d9e0; 
-    border-radius: 6px; 
-    font-size: 13px; 
-    background: #f9f9f9;
-}
-
-.viaticos-form .field-readonly { background: #eef2f7; color: #444; border-color: #cbd5e0; font-weight: 600; cursor: not-allowed; }
-
-.viaticos-form .full-width { grid-column: 1 / -1; }
-
-.viaticos-form .footer-nav { 
-    padding: 20px; 
-    display: flex; 
-    justify-content: space-between; 
-    background: #fafafa;
-    border-top: 1px solid #eee;
-    flex-shrink: 0;
-}
-        
-.viaticos-form .btn-next { 
-    background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)));
-    color: white; border: none; padding: 12px 35px; border-radius: 8px;
-    font-weight: bold; cursor: pointer; transition: 0.3s;
-    text-decoration: none; display: inline-flex; align-items: center;
-}
-
-.viaticos-form .btn-next:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,180,216,0.3); }
-
-.viaticos-form .btn-back {
-    background: white;
-    color: var(--primary);
-    border: 2px solid hsl(var(--primary));
-    padding: 12px 25px;
-    border-radius: 8px;
-    font-weight: bold;
-    cursor: pointer;
-    transition: 0.3s;
-}
-.viaticos-form .btn-back:hover { background: #f0f4f8; }
-
-.viaticos-form .viaticos-main-content {
+.viaticos-main-content {
     flex-grow: 1;
     overflow-y: auto;
     padding-bottom: 50px;
 }
+.stepper { display: flex; justify-content: space-around; padding: 20px; border-bottom: 1px solid var(--viaticos-border-color); background: #fafafa; }
+.step { color: #cbd5e0; font-weight: 600; font-size: 14px; position: relative; cursor: pointer; }
+.step.active { color: var(--viaticos-primary); border-bottom: 3px solid var(--viaticos-primary); padding-bottom: 5px; }
+.step.completed { color: var(--viaticos-secondary); cursor: pointer; }
+.step.disabled { cursor: not-allowed; opacity: 0.5; }
 
-.viaticos-form #itinerary-section .table-container { background: #fff; border-radius: 10px; overflow-x: auto; }
-.viaticos-form #itinerary-section table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
-.viaticos-form #itinerary-section th { text-align: left; padding: 12px; color: #888; font-size: 12px; text-transform: uppercase; }
-.viaticos-form #itinerary-section td { padding: 12px; border-bottom: 1px solid #f0f0f0; }
-.viaticos-form #itinerary-section .badge-ruta { background: #e3f2fd; color: #1976d2; padding: 3px 8px; border-radius: 4px; font-size: 10px; display: block; }
-.viaticos-form #itinerary-section .summary-card { background: #f1f8ff; padding: 25px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; margin-top: 30px; }
-.viaticos-form #itinerary-section .total-info h1 { margin: 5px 0; color: var(--primary); }
-.viaticos-form #itinerary-section .letras { color: #666; font-style: italic; font-size: 13px; }
-.viaticos-form #itinerary-section .controls { margin-top: 20px; }
-.viaticos-form #itinerary-section .btn-secondary { background: white; border: 1.5px solid hsl(var(--primary)); color: hsl(var(--primary)); padding: 8px 15px; border-radius: 6px; cursor: pointer; }
+.section { padding: 30px; }
+.section-header { font-size: 18px; font-weight: bold; color: var(--viaticos-primary); margin-bottom: 25px; display: flex; align-items: center; border-left: 5px solid var(--viaticos-secondary); padding-left: 15px; }
+.grid-layout { display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px; margin-bottom: 30px; }
+.field-group { display: flex; flex-direction: column; }
+.field-group label { font-size: 11px; font-weight: bold; color: #64748b; margin-bottom: 8px; text-transform: uppercase; }
+.field-group input, .field-group select, .field-group textarea { padding: 12px; border: 1.5px solid var(--viaticos-border-color); border-radius: 8px; font-size: 14px; transition: all 0.3s ease; background: #ffffff; }
+.field-group input[readonly] { background: #f1f5f9; color: #475569; font-weight: 600; cursor: not-allowed; }
+.field-group input:focus, .field-group select:focus, .field-group textarea:focus { border-color: var(--viaticos-secondary); outline: none; box-shadow: 0 0 0 3px rgba(0, 180, 216, 0.1); }
+.textarea-full { grid-column: span 5; }
+.footer-nav { padding: 25px 30px; display: flex; justify-content: space-between; background: #f8fafc; border-top: 1px solid var(--viaticos-border-color); }
+.btn { padding: 12px 25px; border-radius: 10px; font-weight: 600; cursor: pointer; transition: 0.3s; border: none; }
+.btn-back { background: #ffffff; border: 2px solid var(--viaticos-border-color); color: #64748b; }
+.btn-next { background: var(--viaticos-primary); color: #ffffff; display: flex; align-items: center; gap: 10px; }
+.btn-next:hover { background: #002d5d; transform: translateY(-2px); }
+.btn-back:hover { background: #f0f4f8; }
+
+#itinerary-section .table-container { background: #fff; border-radius: 10px; overflow-x: auto; }
+#itinerary-section table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+#itinerary-section th { text-align: left; padding: 12px; color: #888; font-size: 12px; text-transform: uppercase; }
+#itinerary-section td { padding: 12px; border-bottom: 1px solid #f0f0f0; }
+#itinerary-section td input { width: 100%; }
+#itinerary-section .badge-ruta { background: #e3f2fd; color: #1976d2; padding: 3px 8px; border-radius: 4px; font-size: 10px; display: block; text-align: center; margin-top: 4px; }
+#itinerary-section .controls { margin-top: 20px; }
+#itinerary-section .btn-secondary { background: white; border: 1.5px solid var(--viaticos-primary); color: var(--viaticos-primary); padding: 8px 15px; border-radius: 6px; cursor: pointer; }
+#itinerary-section .summary-card { background: #f1f8ff; padding: 25px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; margin-top: 30px; }
+#itinerary-section .total-info h1 { margin: 5px 0; color: var(--viaticos-primary); font-size: 28px; }
+#itinerary-section .letras { color: #666; font-style: italic; font-size: 13px; }
+
+    
