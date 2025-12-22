@@ -84,65 +84,62 @@ function StandardCombobox({ options, value, onChange, placeholder, disabled }: O
 
 function SearchableCombobox({ options, value, onChange, placeholder, disabled }: Omit<ComboboxProps, 'useInternalSearch'>) {
     const [open, setOpen] = React.useState(false);
-    const [inputValue, setInputValue] = React.useState('');
-    const inputRef = React.useRef<HTMLInputElement>(null);
+    const [searchTerm, setSearchTerm] = React.useState('');
 
-    React.useEffect(() => {
-        const selectedLabel = options.find(option => option.value === value)?.label;
-        setInputValue(selectedLabel || '');
+    const selectedLabel = React.useMemo(() => {
+        return options.find(option => option.value === value)?.label || '';
     }, [value, options]);
 
-    const filteredOptions = React.useMemo(() => 
-        options.filter(option => 
-            option.label.toLowerCase().includes(inputValue.toLowerCase())
-        ), 
-    [options, inputValue]);
+    const filteredOptions = React.useMemo(() => {
+        if (!searchTerm) return options;
+        return options.filter(option => 
+            option.label.toLowerCase().includes(searchTerm.toLowerCase())
+        );
+    }, [options, searchTerm]);
 
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-                <div className="relative">
-                    <Input
-                        ref={inputRef}
-                        value={inputValue}
-                        onChange={(e) => {
-                            setInputValue(e.target.value);
-                            if (!open) setOpen(true);
-                        }}
-                        onFocus={() => setOpen(true)}
-                        placeholder={placeholder}
-                        disabled={disabled}
-                        className="w-full"
-                        autoComplete="off"
-                    />
-                    <ChevronsUpDown
-                        className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 shrink-0 opacity-50"
-                        onClick={() => {
-                            inputRef.current?.focus();
-                            setOpen(prev => !prev);
-                        }}
-                    />
-                </div>
+                <Button
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={open}
+                    className="w-full justify-between font-normal"
+                    disabled={disabled}
+                >
+                    <span className="truncate">
+                        {selectedLabel || placeholder}
+                    </span>
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
             </PopoverTrigger>
             <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
                 <Command>
+                    <Input 
+                        placeholder="Buscar..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="h-9 border-none focus-visible:ring-0"
+                        autoFocus
+                    />
                     <CommandList>
-                        <ScrollArea className="h-72">
+                        <ScrollArea className="h-60">
+                            <CommandEmpty>No se encontraron resultados.</CommandEmpty>
                             <CommandGroup>
-                                {filteredOptions.length > 0 ? filteredOptions.map((option) => (
+                                {filteredOptions.map((option) => (
                                 <CommandItem
                                     key={option.value}
                                     value={option.label}
                                     onSelect={() => {
                                         onChange(option.value);
-                                        setInputValue(option.label);
+                                        setSearchTerm('');
                                         setOpen(false);
                                     }}
                                 >
                                     <Check className={cn("mr-2 h-4 w-4", value === option.value ? "opacity-100" : "opacity-0")} />
                                     {option.label}
                                 </CommandItem>
-                                )) : <CommandEmpty>No se encontraron resultados.</CommandEmpty>}
+                                ))}
                             </CommandGroup>
                         </ScrollArea>
                     </CommandList>
