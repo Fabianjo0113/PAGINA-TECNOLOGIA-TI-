@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -127,63 +126,79 @@ const Step1 = ({ onSearch, isSearching, plantaPersonal, nextStep }: { onSearch: 
     const isButtonDisabled = isCalendarPanelOpen && (isDateError || !getValues('items.0.fechaSalida') || !getValues('items.0.fechaRetorno'));
 
     return (
-        <div className="main-container">
-            <div className="info-general-banner">
-                <div className="info-card"><label>Colaborador</label><p>{watch('nombreTrabajador') || 'N/A'}</p></div>
-                <div className="info-card"><label>Documento</label><p>{watch('documentoIdentidad') || 'N/A'}</p></div>
-                <div className="info-card"><label>Cargo / Regional</label><p>{watch('cargo') || 'N/A'} - {watch('regional') || 'N/A'}</p></div>
-                <div className="info-card"><label>Aprobador</label><p>{watch('nombreSuperior') || 'N/A'}</p></div>
+        <div className="main-unified-container">
+            <div className="profile-banner-premium">
+                <div className="profile-item"><label>Colaborador</label><p>{watch('nombreTrabajador') || 'N/A'}</p></div>
+                <div className="profile-item"><label>Documento</label><p>{watch('documentoIdentidad') || 'N/A'}</p></div>
+                <div className="profile-item"><label>Cargo</label><p>{watch('cargo') || 'N/A'}</p></div>
+                <div className="profile-item"><label>Regional</label><p>{watch('regional') || 'N/A'}</p></div>
+                <div className="profile-item"><label>Aprobador</label><p>{watch('nombreSuperior') || 'N/A'}</p></div>
             </div>
 
-            <div className="config-wrapper">
-                <div className="step-box">
-                    <h4>Paso 1: Ámbito del Viaje</h4>
-                    <div className="options-row">
-                        <div className="option-tile" onClick={() => { /* Lógica para ámbito regional */ }}>
-                            <strong>Desplazamiento Regional</strong>
-                            <span>Dentro de la misma ciudad.</span>
-                        </div>
-                        <div className="option-tile active" onClick={() => { /* Lógica para ámbito intermunicipal */ }}>
-                            <strong>Desplazamiento Intermunicipal</strong>
-                            <span>Cálculo de tarifas según ruta.</span>
-                        </div>
+            <div className="config-grid">
+                <div className="option-card selected" id="amb-inter">
+                    <div className="card-content">
+                        <strong>Desplazamiento Intermunicipal</strong>
+                        <p>El sistema calculará las tarifas según la ruta.</p>
+                    </div>
+                    <span className="check-icon">✔</span>
+                </div>
+                <div className="option-card" id="amb-regional">
+                    <div className="card-content">
+                        <strong>Desplazamiento Regional</strong>
+                        <p>Dentro de la misma ciudad o municipios cercanos.</p>
                     </div>
                 </div>
-                <div className="step-box">
-                    <h4>Paso 2: Destino y Beneficios</h4>
-                    <div className="controls-row">
-                         <div className="search-field">
-                            <FormField control={control} name="descripcion" render={({ field }) => (
-                                <div><Label>Oficina de Destino / Actividad</Label><Combobox options={viaticoDescriptionOptions} value={field.value} onChange={(v) => { field.onChange(v); validateDates(); }} placeholder="Buscar destino o actividad..." /></div>
+            </div>
+
+            <div className="section-header">
+                <h3>Seleccione los beneficios de la solicitud</h3>
+            </div>
+            
+            <div className="beneficios-grid">
+                <div className={cn("beneficio-card", watch('aplicaHotel') && "active")} onClick={() => toggleBenefit('aplicaHotel')}>
+                    <span className="icon">🏨</span>
+                    <span className="title">Hospedaje</span>
+                    <div className="selection-indicator"></div>
+                </div>
+                <div className={cn("beneficio-card", watch('aplicaAlimentacion') && "active")} onClick={() => toggleBenefit('aplicaAlimentacion')}>
+                    <span className="icon">🍽️</span>
+                    <span className="title">Alimentación</span>
+                    <div className="selection-indicator"></div>
+                </div>
+                <div className={cn("beneficio-card", watch('aplicaTransporte') && "active")} onClick={() => toggleBenefit('aplicaTransporte')}>
+                    <span className="icon">🚌</span>
+                    <span className="title">T. Intermunicipal</span>
+                    <div className="selection-indicator"></div>
+                </div>
+            </div>
+
+            {isCalendarPanelOpen && (
+                 <div id="panel-dinamico" className="dynamic-panel" style={{display: 'block'}}>
+                    <div className="input-row">
+                        <div className="search-group">
+                            <Label>Oficina de Destino / Actividad</Label>
+                             <FormField control={control} name="descripcion" render={({ field }) => (
+                                <Combobox options={viaticoDescriptionOptions} value={field.value} onChange={(v) => { field.onChange(v); validateDates(); }} placeholder="Buscar destino o actividad..." />
                             )} />
-                         </div>
-                        <div className="beneficios-cards-row">
-                           <div className={cn("benefit-card", watch('aplicaHotel') && "active")} onClick={() => toggleBenefit('aplicaHotel')}>
-                                <span className="icon">🏨</span><span>Hospedaje</span>
-                            </div>
-                           <div className={cn("benefit-card", watch('aplicaAlimentacion') && "active")} onClick={() => toggleBenefit('aplicaAlimentacion')}>
-                                <span className="icon">🍽️</span><span>Alimentación</span>
-                            </div>
-                           <div className={cn("benefit-card", watch('aplicaTransporte') && "active")} onClick={() => toggleBenefit('aplicaTransporte')}>
-                                <span className="icon">🚌</span><span>T. Intermunicipal</span>
-                            </div>
                         </div>
-                    </div>
-                    {isCalendarPanelOpen && (
-                        <div className="date-grid mt-4">
+                        <div className="date-group">
                             <FormField control={control} name="items.0.fechaSalida" render={({ field }) => (
                                 <div><Label>Fecha Salida</Label><DatePicker date={field.value} setDate={(d) => { field.onChange(d); validateDates(); }} /></div>
                             )} />
-                            <FormField control={control} name="items.0.fechaRetorno" render={({ field }) => (
+                        </div>
+                        <div className="date-group">
+                             <FormField control={control} name="items.0.fechaRetorno" render={({ field }) => (
                                 <div><Label>Fecha Regreso</Label><DatePicker date={field.value} setDate={(d) => { field.onChange(d); validateDates(); }} /></div>
                             )} />
                         </div>
-                    )}
+                    </div>
+                    <div id="status-presupuesto" className={cn("alert-info", isDateError ? "error" : "")}>{dateValidationMessage}</div>
                 </div>
-            </div>
-            
-             <div className="action-bar">
-                <Button type="button" onClick={nextStep} className="btn-primary" disabled={isButtonDisabled}>
+            )}
+
+            <div className="nav-footer">
+                <Button type="button" onClick={nextStep} className="btn-continuar" disabled={isButtonDisabled}>
                     Continuar al Itinerario ➜
                 </Button>
             </div>
@@ -294,7 +309,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                             <th>Transp. Interm.</th>
                             <th>Urbano (N-1)</th>
                             <th>Alimentación (N-1)</th>
-                            <th>V. Sin Pernoctar</th>
+                            <th>V. Sin Pernotar</th>
                             <th className='text-right'>Subtotal</th>
                             <th></th>
                         </tr>
@@ -334,7 +349,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
             </div>
             <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
                 <DialogContent>
-                    <div className="modal-content">
+                     <div className="modal-content">
                         <h3>Configurar Nuevo Tramo</h3>
                         <hr className="my-2"/>
                         <div className="modal-body space-y-4">
@@ -348,11 +363,11 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                             </div>
                             <div className="date-row grid grid-cols-2 gap-4">
                                 <div>
-                                    <Label>Fecha Salida</Label>
+                                    <Label>Fecha Llegada al Destino</Label>
                                     <DatePicker date={newLeg.fechaSalida} setDate={d => setNewLeg(prev => ({...prev, fechaSalida: d!}))} />
                                 </div>
                                 <div>
-                                    <Label>Fecha Retorno</Label>
+                                    <Label>Fecha Salida del Destino</Label>
                                     <DatePicker date={newLeg.fechaRetorno} setDate={d => setNewLeg(prev => ({...prev, fechaRetorno: d!}))} />
                                 </div>
                             </div>
@@ -518,4 +533,3 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     );
 }
 
-  

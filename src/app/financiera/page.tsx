@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { Suspense } from 'react';
@@ -71,12 +70,7 @@ function CreateViaticoPageContent() {
     }
     
     return (
-        <div className="main-container">
-           <PageHeader
-                title="Diligenciar Solicitud de Viático"
-                description="Completa la información del solicitante, itinerario y costos del viaje."
-                className="mb-4 px-6"
-            />
+        <div className="main-unified-container">
             <ViaticosForm
                 onSubmit={handleSubmit}
                 isLoading={isLoading}
@@ -98,3 +92,4 @@ export default function CreateViaticoPage() {
         </Suspense>
     );
 }
+
