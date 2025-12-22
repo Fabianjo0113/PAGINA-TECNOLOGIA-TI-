@@ -95,39 +95,68 @@ export async function getViaticos(
 ): Promise<(ViaticosData & { id: string })[]> {
   try {
     const collectionRef = collection(db, 'viaticos');
-    let q;
+    let allViaticos: (ViaticosData & { id: string })[] = [];
 
-    const isAdminOrFinanciero = filter?.userRoles?.includes('admin') || filter?.userRoles?.includes('financiero');
+    const isAdmin = filter?.userRoles?.includes('admin');
+    const isFinanciero = filter?.userRoles?.includes('financiero');
+    const isLider = filter?.userRoles?.includes('lider_proceso');
 
-    if (filter && !isAdminOrFinanciero) {
-      q = query(collectionRef, where('nombreTrabajador', '==', filter.userName), orderBy('fechaCreacion', 'desc'));
-    } else {
-      q = query(collectionRef, orderBy('fechaCreacion', 'desc'));
+    const toISOorNull = (date: any): string | null => {
+        if (!date) return null;
+        const d = date instanceof Timestamp ? date.toDate() : new Date(date);
+        return isNaN(d.getTime()) ? null : d.toISOString();
+    };
+    
+    const processDoc = (doc: any): ViaticosData & { id: string } => {
+        const data = doc.data();
+        return {
+            id: doc.id,
+            ...data,
+            fecha: toISOorNull(data.fecha),
+            fechaCreacion: toISOorNull(data.fechaCreacion),
+            approvedAt: toISOorNull(data.approvedAt),
+            items: (data.items || []).map((item: any) => ({
+                ...item,
+                fechaSalida: toISOorNull(item.fechaSalida),
+                fechaRetorno: toISOorNull(item.fechaRetorno),
+            })),
+        } as unknown as ViaticosData & { id: string };
+    };
+
+    if (isAdmin || isFinanciero) {
+      // Admin and Financiero see all
+      const q = query(collectionRef, orderBy('fechaCreacion', 'desc'));
+      const querySnapshot = await getDocs(q);
+      allViaticos = querySnapshot.docs.map(processDoc);
+    } else if (isLider && filter?.userName) {
+      // Lider sees their own and those where they are the superior
+      const ownRequestsQuery = query(collectionRef, where('nombreTrabajador', '==', filter.userName));
+      const supervisedRequestsQuery = query(collectionRef, where('nombreSuperior', '==', filter.userName));
+      
+      const [ownSnapshot, supervisedSnapshot] = await Promise.all([
+        getDocs(ownRequestsQuery),
+        getDocs(supervisedRequestsQuery)
+      ]);
+      
+      const combinedDocs = new Map<string, ViaticosData & { id: string }>();
+      ownSnapshot.docs.forEach(doc => combinedDocs.set(doc.id, processDoc(doc)));
+      supervisedSnapshot.docs.forEach(doc => combinedDocs.set(doc.id, processDoc(doc)));
+      
+      allViaticos = Array.from(combinedDocs.values());
+    } else if (filter?.userName) {
+      // Regular user sees only their own requests
+      const q = query(collectionRef, where('nombreTrabajador', '==', filter.userName), orderBy('fechaCreacion', 'desc'));
+      const querySnapshot = await getDocs(q);
+      allViaticos = querySnapshot.docs.map(processDoc);
     }
-
-    const querySnapshot = await getDocs(q);
-    const allViaticos = querySnapshot.docs.map(doc => {
-      const data = doc.data();
-      const toISOorNull = (date: any): string | null => {
-          if (!date) return null;
-          const d = date instanceof Timestamp ? date.toDate() : new Date(date);
-          return isNaN(d.getTime()) ? null : d.toISOString();
-      };
-      return {
-        id: doc.id,
-        ...data,
-        fecha: toISOorNull(data.fecha),
-        fechaCreacion: toISOorNull(data.fechaCreacion),
-        approvedAt: toISOorNull(data.approvedAt),
-        items: (data.items || []).map((item: any) => ({
-          ...item,
-          fechaSalida: toISOorNull(item.fechaSalida),
-          fechaRetorno: toISOorNull(item.fechaRetorno),
-        })),
-      } as unknown as ViaticosData & { id: string };
+    
+    // Sort all results by creation date as a final step
+    return allViaticos.sort((a, b) => {
+        const dateA = a.fechaCreacion ? new Date(a.fechaCreacion).getTime() : 0;
+        const dateB = b.fechaCreacion ? new Date(b.fechaCreacion).getTime() : 0;
+        return dateB - dateA;
     });
 
-    return allViaticos;
   } catch (error) {
     console.error("Error fetching processed viaticos:", error);
     return [];
