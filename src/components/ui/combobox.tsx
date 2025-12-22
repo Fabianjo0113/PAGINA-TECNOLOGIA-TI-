@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -60,7 +59,9 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
                         value={searchTerm}
                         onChange={(e) => {
                             setSearchTerm(e.target.value);
-                            onChange('');
+                            if (e.target.value === '') {
+                                onChange('');
+                            }
                             if (!open) setOpen(true);
                         }}
                         placeholder={placeholder}
