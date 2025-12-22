@@ -27,8 +27,6 @@ import { viaticoDescriptionOptions, getViaticoRates, alimentacionData, transport
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogFooter as ShadcnAlertDialogFooter } from "./ui/alert-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
-import { Alert, AlertDescription, AlertTitle } from './ui/alert';
-import { Switch } from './ui/switch';
 import { Label } from './ui/label';
 import { useRouter } from 'next/navigation';
 
@@ -138,7 +136,7 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
         </div>
          <div className="beneficios-section">
             <label className="section-title">Seleccione los beneficios de la solicitud</label>
-            <div className="beneficios-grid">
+            <div className="beneficios-container">
                 <div className={cn("beneficio-card", watch('aplicaHotel') && "active")} onClick={() => toggleBenefit('aplicaHotel')}>
                     <span className="emoji">🏨</span>
                     <span className="label">Hospedaje</span>
@@ -221,11 +219,12 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                 const diasCalendario = differenceInCalendarDays(new Date(item.fechaRetorno), new Date(item.fechaSalida)) + 1;
                 const diasLiquidar = Math.max(0, diasCalendario - 1);
                 const aplicaHotel = getValues('aplicaHotel') || false;
+                const aplicaAlimentacion = getValues('aplicaAlimentacion') || false;
 
                 const costoTrans = (item.origen.toUpperCase() === item.destino.toUpperCase()) ? 0 : (rates?.transporte || 0);
                 
                 const vUrbano = (transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000) * diasLiquidar;
-                const vAlim = (alimentacionData.find(a => a.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000) * diasLiquidar;
+                const vAlim = aplicaAlimentacion ? (alimentacionData.find(a => a.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000) * diasLiquidar : 0;
                 const vPernoctado = aplicaHotel ? (rates?.pernoctado || 0) * diasLiquidar : 0;
                 
                 const isReturnLeg = item.destino.toUpperCase() === tripOrigin.toUpperCase();
