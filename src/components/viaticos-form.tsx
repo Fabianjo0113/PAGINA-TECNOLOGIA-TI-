@@ -373,9 +373,9 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                     <p id="total-letras" className="letras">{getValues('valorEnLetras')}</p>
                 </div>
             </div>
-             <div className="nav-footer">
+             <div className="footer-nav">
                 <button type="button" className="btn-back" onClick={prevStep}>⬅ Corregir Configuración</button>
-                <button type="button" className="btn-continue" onClick={nextStep}>Ir a Firmar ➜</button>
+                <button type="button" className="btn-next" onClick={nextStep}>Ir a Firmar ➜</button>
             </div>
             <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
                 <DialogContent className="sm:max-w-xl">
@@ -518,32 +518,32 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
     return (
         <FormProvider {...form}>
-            <div className="viewport-wrapper">
-                <div className="main-card-container">
-                    <div className="stepper-header">
-                        <div className={cn("step", step >= 0 && "active", step > 0 && "done")} onClick={() => setStep(0)}>
-                            <div className="step-num">1</div>
-                            <div className="step-label">Configuración</div>
-                        </div>
-                        <div className={cn("step", step >= 1 && "active", step > 1 && "done")} onClick={() => changeStep(1)}>
-                            <div className="step-num">2</div>
-                            <div className="step-label">Itinerario y Costos</div>
-                        </div>
-                        <div className={cn("step", step >= 2 && "active")} onClick={() => changeStep(2)}>
-                            <div className="step-num">3</div>
-                            <div className="step-label">Firma y Envío</div>
-                        </div>
+            <div className="main-wrapper">
+                <div className="stepper-header">
+                    <div className={cn("step", step >= 0 && "active", step > 0 && "done")} onClick={() => setStep(0)}>
+                        <div className="step-num">1</div>
+                        <div className="step-label">Configuración</div>
                     </div>
-
-                    <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
-                        
-                        {step === 0 && <Step1 nextStep={() => changeStep(1)} />}
-                        {step === 1 && <Step2 allViaticosData={allViaticosData} prevStep={() => changeStep(0)} nextStep={() => changeStep(2)} />}
-                        {step === 2 && <Step3 prevStep={() => changeStep(1)} />}
-                        
-                    </form>
+                    <div className={cn("step", step >= 1 && "active", step > 1 && "done")} onClick={() => changeStep(1)}>
+                        <div className="step-num">2</div>
+                        <div className="step-label">Itinerario y Costos</div>
+                    </div>
+                    <div className={cn("step", step >= 2 && "active")} onClick={() => changeStep(2)}>
+                        <div className="step-num">3</div>
+                        <div className="step-label">Firma y Envío</div>
+                    </div>
                 </div>
+
+                <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
+                    
+                    {step === 0 && <Step1 nextStep={() => changeStep(1)} />}
+                    {step === 1 && <Step2 allViaticosData={allViaticosData} prevStep={() => changeStep(0)} nextStep={() => changeStep(2)} />}
+                    {step === 2 && <Step3 prevStep={() => changeStep(1)} />}
+                    
+                </form>
             </div>
         </FormProvider>
     );
 }
+
+    
