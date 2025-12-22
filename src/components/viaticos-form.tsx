@@ -259,7 +259,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
              <div className="summary-banner">
                 <p>Solicitante: <strong>{getValues('nombreTrabajador')}</strong> | Regional: <strong>{getValues('regional')}</strong></p>
             </div>
-            <div className="itinerary-container p-0">
+            <div className="itinerary-container">
                  <table className="itinerary-table">
                     <thead>
                         <tr>
@@ -279,7 +279,10 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                             return (
                                 <tr key={field.id}>
                                     <td>{item.origen} ➜ {item.destino}</td>
-                                    <td>{formatCurrency(item.transporteIntermunicipal)}</td>
+                                    <td>
+                                        {formatCurrency(item.transporteIntermunicipal)}
+                                        <span className="badge-50 ml-2">50%</span>
+                                    </td>
                                     <td>{formatCurrency(item.transporteUrbano)}</td>
                                     <td>{formatCurrency(item.alimentacion)}</td>
                                     <td>{formatCurrency(item.viaticosSinPernotar)}</td>
@@ -290,9 +293,9 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                         })}
                     </tbody>
                 </table>
-                 <Button type="button" variant="outline" size="sm" onClick={handleAddLeg} className="mt-4">
-                    <PlusCircle className="mr-2 h-4 w-4" /> Agregar Tramo
-                </Button>
+                 <button type="button" className="btn-add-escala" onClick={handleAddLeg}>
+                    <span>+</span> Añadir Escala (Multidestino)
+                </button>
             </div>
              <div className="total-section">
                 <div className="total-box">
@@ -317,6 +320,7 @@ const Step3 = ({ prevStep }: { prevStep: () => void }) => {
             <div className="section-title">✍️ FIRMA DEL SOLICITANTE</div>
              <div className="firma-container">
                 <p className="instrucciones">Yo, <strong>{watch('nombreTrabajador')}</strong>, certifico que la información de este viático es verídica.</p>
+                
                 <div className="canvas-wrapper">
                     <SignatureField
                         label=""
@@ -326,7 +330,8 @@ const Step3 = ({ prevStep }: { prevStep: () => void }) => {
                         isRequired
                     />
                 </div>
-                 <div className="footer-nav" style={{ justifyContent: 'space-between', background: 'none' }}>
+
+                <div className="footer-nav" style={{ justifyContent: 'space-between', background: 'none' }}>
                     <button type="button" className="btn-back" onClick={prevStep}>⬅ Corregir Itinerario</button>
                     <button id="btn-finalizar" type="submit" className="btn-continuar" style={{ background: 'var(--success)' }}>
                         Finalizar y Enviar a {watch('nombreSuperior')} ➜
@@ -421,6 +426,16 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         setStep(newStep);
     };
     
+    if (readOnly) {
+      // READ ONLY VIEW
+      return (
+        <div>
+          <Step1 onSearch={() => {}} isSearching={false} plantaPersonal={plantaPersonal} nextStep={() => {}}/>
+          <Step2 allViaticosData={allViaticosData} prevStep={() => {}} nextStep={() => {}}/>
+          <Step3 prevStep={() => {}}/>
+        </div>
+      );
+    }
 
     return (
         <FormProvider {...form}>
@@ -442,5 +457,3 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
-
-    

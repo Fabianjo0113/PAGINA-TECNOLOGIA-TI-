@@ -301,31 +301,6 @@
 }
 .option-tile.active { border-color: #004085; background: #f0f7ff; }
 
-.benefit-card {
-    padding: 15px;
-    border: 1px solid #cbd5e0;
-    border-radius: 12px;
-    text-align: center;
-    cursor: pointer;
-    min-width: 120px;
-}
-.benefit-card.active { background: #10b981; color: white; border-color: #10b981; }
-
-.btn-continuar {
-    padding: 12px 24px;
-    background-color: #004085;
-    color: white;
-    border: none;
-    border-radius: 8px;
-    font-weight: bold;
-    transition: 0.3s;
-}
-.btn-continuar:hover {
-    background-color: #002d5d;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-    cursor: pointer;
-}
-
 .beneficio-card, .option-card, select, input, .dropdown-item {
     cursor: pointer !important; /* Muestra la mano al pasar el mouse */
     pointer-events: auto !important; /* Asegura que reciba clics */
@@ -442,7 +417,7 @@
     position: relative;
 }
 
-.beneficio-card.active { border-color: var(--accent-blue); background: #f0faff; }
+.beneficio-card.active { border-color: var(--accent); background: #f0faff; }
 .beneficio-card.exceeded { border-color: var(--error); background: #fef2f2; }
 
 .beneficio-card .icon { font-size: 24px; display: block; margin-bottom: 10px; }
@@ -458,7 +433,7 @@
     margin: 0 25px 25px;
     padding: 20px;
     background: #fafafa;
-    border: 1px dashed var(--accent-blue);
+    border: 1px dashed var(--accent);
     border-radius: 12px;
     animation: slideIn 0.3s ease;
 }
@@ -469,10 +444,6 @@
 .alert-box { padding: 10px; border-radius: 6px; font-size: 13px; margin-top: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
 .alert-error { background: #fee2e2; border-left: 4px solid #ef4444; color: #b91c1c; padding: 15px; margin-bottom: 15px; border-radius: 4px; font-weight: 600; }
 .alert-box { padding: 10px; border-radius: 6px; font-size: 13px; margin-top: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
-
-.itinerary-container {
-    padding: 0 25px 25px;
-}
 
 .summary-banner {
     background: var(--primary);
@@ -486,23 +457,16 @@
 .itinerary-table th { background: #f8fafc; color: #475569; padding: 15px; font-size: 11px; text-align: left; text-transform: uppercase; }
 .itinerary-table td { padding: 15px; border-bottom: 1px solid #e2e8f0; }
 
-.itinerary-table .badge {
-    display: inline-block;
+.badge-50 {
+    background-color: #e0f2fe;
+    color: #0369a1;
     padding: 2px 6px;
     border-radius: 4px;
     font-size: 10px;
     font-weight: bold;
-    margin-left: 8px;
-    background: #e0f2fe;
-    color: #0369a1;
 }
 
-.itinerary-table .badge.warning {
-    background: #fffbeb;
-    color: #b45309;
-}
-
-.total-col { font-weight: bold; color: #004085; font-size: 15px; }
+.itinerary-table .total-col { font-weight: bold; color: #004085; font-size: 15px; }
 
 .total-section {
     padding: 25px;
@@ -537,6 +501,12 @@
     align-items: center;
     gap: 10px;
 }
+
+.btn-continuar:hover:not(:disabled) {
+    background-color: #002d5d;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
 
 .btn-back { background: white; color: #475569; border: 1px solid #e2e8f0; }
 .btn-confirm { background: var(--success); color: white; }
@@ -606,3 +576,35 @@ canvas {
     color: #004085;
     font-weight: bold;
 }
+
+.btn-add-escala {
+    background-color: #004085;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 50px;
+    cursor: pointer;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    transition: 0.3s;
+    margin: 15px 0;
+}
+
+.btn-add-escala:hover {
+    background-color: #002d5d;
+    transform: scale(1.05);
+}
+
+.badge-50 {
+    background-color: #e0f2fe;
+    color: #0369a1;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: bold;
+}
+
+@keyframes slideIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
