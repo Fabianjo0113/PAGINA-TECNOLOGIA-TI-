@@ -516,10 +516,10 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     return (
         <FormProvider {...form}>
             <div className="main-wrapper">
-                <div className="stepper-header">
+                 <div className="stepper-header">
                     <div className={cn("step", step === 0 && "active", step > 0 && "done")}><div className="step-num">1</div>Configuración</div>
                     <div className={cn("step", step === 1 && "active", step > 1 && "done")}><div className="step-num">2</div>Itinerario y Costos</div>
-                    <div className={cn("step", step === 2 && "active")}><div className="step-num">3</div>Firma y Envío</div>
+                    <div className={cn("step", step === 2 && "active", step > 2 && "done")}><div className="step-num">3</div>Firma y Envío</div>
                 </div>
                 <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
                     
@@ -532,3 +532,5 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
+
+  
