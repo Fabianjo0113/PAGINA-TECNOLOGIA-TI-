@@ -72,12 +72,12 @@ const Step1 = ({ onSearch, isSearching }: { onSearch: () => void, isSearching: b
     return (
         <div className="space-y-4">
             <FormField control={control} name="fecha" render={({ field }) => ( <FormItem><FormLabel>Fecha Solicitud</FormLabel><DatePicker date={field.value ? new Date(field.value) : undefined} setDate={field.onChange} /></FormItem> )} />
-            <FormField control={control} name="nombreTrabajador" render={({ field }) => (<FormItem><FormLabel>Nombre del trabajador</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={control} name="nombreTrabajador" render={({ field }) => (<FormItem><FormLabel>Nombre del trabajador</FormLabel><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
             <FormField control={control} name="documentoIdentidad" render={({ field }) => (<FormItem><FormLabel>Documento</FormLabel><div className="flex gap-2"><FormControl><Input {...field} onKeyDown={handleKeyDown} /></FormControl><Button type="button" onClick={onSearch} disabled={isSearching} size="icon" className="h-10 w-10"><Search className="h-4 w-4" /></Button></div><FormMessage /></FormItem> )}/>
-            <FormField control={control} name="cargo" render={({ field }) => (<FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-            <FormField control={control} name="dependencia" render={({ field }) => (<FormItem><FormLabel>Dependencia</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={control} name="cargo" render={({ field }) => (<FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={control} name="dependencia" render={({ field }) => (<FormItem><FormLabel>Dependencia</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={control} name="nombreSuperior" render={({ field }) => (<FormItem><FormLabel>Nombre superior</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-            <FormField control={control} name="cargoSuperior" render={({ field }) => (<FormItem><FormLabel>Cargo del Superior</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={control} name="cargoSuperior" render={({ field }) => (<FormItem><FormLabel>Cargo del Superior</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={control} name="ciudadMunicipio" render={({ field }) => (<FormItem><FormLabel>Ciudad/Municipio Base</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{regionOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
             <FormField control={control} name="descripcion" render={({ field }) => ( <FormItem><FormLabel>Descripción de la Actividad</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent><ScrollArea className="h-[200px]">{viaticoDescriptionOptions.map(option => (<SelectItem key={option.label} value={option.value}>{option.label}</SelectItem>))}</ScrollArea></SelectContent></Select><FormMessage /></FormItem> )} />
@@ -123,13 +123,12 @@ const Step2 = () => {
         };
 
         calculateTotals();
-    }, [watchedItems.length]); // Recalculate only when number of items changes
+    }, [watchedItems.length, getValues, setValue]);
 
     const handleDestinoChange = (index: number, value: string) => {
         const currentItems = getValues('items');
         currentItems[index].destino = value.toUpperCase();
         
-        // If this destination is MAGANGUE and it's not the first leg, it becomes the final leg
         const esRegreso = value.toUpperCase() === 'MAGANGUE' && index > 0;
 
         const vInter = esRegreso ? VALORES_BASE.intermunicipal : VALORES_BASE.intermunicipal * 0.5;
@@ -177,8 +176,8 @@ const Step2 = () => {
 
     return (
         <section id="itinerary-section">
-            <div className="viaticos-table-container">
-                <table>
+            <div className="table-container">
+                <table id="travelTable">
                     <thead>
                         <tr>
                             <th>Origen</th>
@@ -356,4 +355,3 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
-
