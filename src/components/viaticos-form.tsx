@@ -60,13 +60,15 @@ interface ViaticosFormProps {
   ambito?: 'regional' | 'interregional';
   aplicaHotel?: boolean;
   aplicaAlimentacion?: boolean;
+  aplicaTransporte?: boolean;
+  aplicaViaticoSinPernotar?: boolean;
   municipioDestino?: string | null;
   plantaPersonal: (PlantaPersonalData & { id: string })[];
   allViaticosData: any[];
 }
 
 const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
-    const { control, getValues, setValue, watch } = useFormContext<ViaticosData>();
+    const { control, getValues, setValue, watch, trigger } = useFormContext<ViaticosData>();
     
     const [dateValidationMessage, setDateValidationMessage] = useState<React.ReactNode>('');
     const [isDateError, setIsDateError] = useState(false);
@@ -78,7 +80,7 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
         const uniqueMunicipios = [...new Set(allViaticosData.map(item => item.municipio.trim()))];
         return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
     }, [allViaticosData]);
-
+    
     const recalculateAllCosts = useCallback(() => {
         const items = getValues().items;
         const tripOrigin = getValues('ciudadMunicipio') || (items.length > 0 ? items[0].origen : '');
@@ -114,7 +116,7 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
                 if (aplicaViaticoSinPernotar) {
                      if (isReturnLeg) {
                         vSinPernotar = 30000;
-                    } else if (!aplicaHotel) { // Only apply if not staying overnight
+                    } else if (!aplicaHotel) { // Only apply if not staying overnight and not return leg
                         vSinPernotar = (rates?.sinPernotar || 0);
                     }
                 }
@@ -161,18 +163,16 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
     const toggleBenefit = (benefit: 'aplicaHotel' | 'aplicaAlimentacion' | 'aplicaTransporte' | 'aplicaViaticoSinPernotar') => {
         const currentValue = getValues(benefit);
         setValue(benefit, !currentValue, { shouldValidate: true, shouldDirty: true });
-    
-        // Use a timeout to ensure the state update is processed before the next logic runs
+        
         setTimeout(() => {
             const anyBenefitSelected = getValues('aplicaHotel') || getValues('aplicaAlimentacion') || getValues('aplicaTransporte') || getValues('aplicaViaticoSinPernotar');
-            
             setIsCalendarPanelOpen(anyBenefitSelected);
-            if (anyBenefitSelected) {
+            recalculateAllCosts();
+            if(anyBenefitSelected) {
                 validateDates();
             } else {
                 setDateValidationMessage('');
             }
-            recalculateAllCosts(); // Recalculate costs every time a benefit changes
         }, 10);
     };
     
@@ -305,12 +305,10 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                     vPernoctado = (rates?.pernoctado || 0) * diasLiquidar;
                 }
                 
-                if (aplicaViaticoSinPernotar) {
-                     if (isReturnLeg) {
-                        vSinPernotar = 30000;
-                    } else if (!aplicaHotel) { // Only apply if not staying overnight
-                        vSinPernotar = (rates?.sinPernotar || 0);
-                    }
+                if (aplicaViaticoSinPernotar && isReturnLeg) {
+                    vSinPernotar = 30000;
+                } else if(aplicaViaticoSinPernotar && !aplicaHotel) {
+                    vSinPernotar = (rates?.sinPernotar || 0);
                 }
 
                 vUrbano = (transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000) * diasLiquidar;
@@ -558,6 +556,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
             ...defaultFormValues,
             ...initialData,
             fecha: initialData.fecha ? new Date(initialData.fecha) : new Date(),
+            allViaticosData: allViaticosData,
           });
         } else {
           onAuthStateChanged(auth, async (user) => {
@@ -579,7 +578,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                   regional: profile.regional || '',
                   firmaSolicitanteNombre: profile.displayName || '',
                   items: [{ ...defaultFormValues.items[0], origen: profile.location || '' }],
-                  allViaticosData,
+                  allViaticosData: allViaticosData,
                 };
                 form.reset(newDefaultValues as any);
               }
@@ -623,3 +622,4 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
+
