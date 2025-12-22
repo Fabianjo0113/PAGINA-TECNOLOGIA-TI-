@@ -196,13 +196,11 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
             if (rates && item.fechaSalida && item.fechaRetorno) {
                 const diasCalendario = differenceInCalendarDays(new Date(item.fechaRetorno), new Date(item.fechaSalida)) + 1;
                 const diasLiquidar = Math.max(0, diasCalendario - 1);
-                
-                const esRegreso = item.destino.toUpperCase().trim() === (getValues('ciudadMunicipio') || '').toUpperCase().trim();
                 const aplicaHotel = getValues('aplicaHotel') || false;
 
-                const vInter = esRegreso ? (rates.transporte || 0) : (rates.transporte || 0) * 0.5;
-                const vUrbano = esRegreso ? 0 : (transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000) * diasLiquidar;
-                const vAlim = esRegreso ? 0 : (alimentacionData.find(a => a.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000) * diasLiquidar;
+                const vInter = (rates.transporte || 0) * 0.5; // Regla del 50% para todos los tramos
+                const vUrbano = (transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000) * diasLiquidar;
+                const vAlim = (alimentacionData.find(a => a.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000) * diasLiquidar;
                 const vPernoctado = aplicaHotel ? (rates.pernoctado || 0) * diasLiquidar : 0;
                 const vSinPernotar = !aplicaHotel ? (rates.sinPernotar || 0) * diasCalendario : 0;
                 
