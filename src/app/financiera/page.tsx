@@ -71,7 +71,7 @@ function CreateViaticoPageContent() {
     }
     
     return (
-        <div className="main-unified-container">
+        <div className="container">
             <ViaticosForm
                 onSubmit={handleSubmit}
                 isLoading={isLoading}

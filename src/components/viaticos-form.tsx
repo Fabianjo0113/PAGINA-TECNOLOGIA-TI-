@@ -125,17 +125,16 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
     const isButtonDisabled = isCalendarPanelOpen && (isDateError || !getValues('items.0.fechaSalida') || !getValues('items.0.fechaRetorno'));
 
     return (
-      <div className="main-container">
-        <div className="profile-banner-premium">
-            <div className="profile-item"><label>Colaborador</label><p>{watch('nombreTrabajador') || 'N/A'}</p></div>
-            <div className="profile-item"><label>Documento</label><p>{watch('documentoIdentidad') || 'N/A'}</p></div>
-            <div className="profile-item"><label>Cargo</label><p>{watch('cargo') || 'N/A'}</p></div>
-            <div className="profile-item"><label>Regional</label><p>{watch('regional') || 'N/A'}</p></div>
-            <div className="profile-item"><label>Aprobador</label><p>{watch('nombreSuperior') || 'N/A'}</p></div>
+      <div className="main-card">
+        <div className="info-grid">
+            <div className="info-item"><label>Colaborador</label><span>{watch('nombreTrabajador') || 'N/A'}</span></div>
+            <div className="info-item"><label>Documento</label><span>{watch('documentoIdentidad') || 'N/A'}</span></div>
+            <div className="info-item"><label>Cargo</label><span>{watch('cargo') || 'N/A'}</span></div>
+            <div className="info-item"><label>Aprobador</label><span>{watch('nombreSuperior') || 'N/A'}</span></div>
         </div>
-        <div className="config-grid">
-            <div className="option-card" id="amb-regional"><div className="card-content"><strong>Desplazamiento Regional</strong><p>Dentro de la misma ciudad o municipios cercanos.</p></div></div>
-            <div className="option-card selected" id="amb-inter"><div className="card-content"><strong>Desplazamiento Intermunicipal</strong><p>El sistema calculará las tarifas según la ruta.</p></div><span className="check-icon">✔</span></div>
+        <div className="selector-box">
+            <div className="type-option"><input type="radio" name="ambito" id="amb-regional" className="sr-only"/><strong>Regional</strong></div>
+            <div className="type-option selected"><input type="radio" name="ambito" id="amb-inter" className="sr-only" defaultChecked/><strong>Intermunicipal</strong></div>
         </div>
         <div className="section-header"><h3>Seleccione los beneficios de la solicitud</h3></div>
         <div className="beneficios-grid">
@@ -143,33 +142,35 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
             <div className={cn("beneficio-card", watch('aplicaAlimentacion') && "active")} id="card-alimentacion" onClick={() => toggleBenefit('aplicaAlimentacion')}><span className="icon">🍽️</span><span className="title">Alimentación</span><div className="selection-indicator"></div></div>
             <div className={cn("beneficio-card", watch('aplicaTransporte') && "active")} id="card-transporte" onClick={() => toggleBenefit('aplicaTransporte')}><span className="icon">🚌</span><span className="title">T. Intermunicipal</span><div className="selection-indicator"></div></div>
         </div>
+        {isCalendarPanelOpen &&
          <div id="panel-dinamico" className="dynamic-panel" style={{display: 'block'}}>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
-                 <div className="search-group lg:col-span-1">
+            <div className="input-group-row">
+                 <div className="field">
                      <label>Descripción o Actividad</label>
                       <FormField control={control} name="descripcion" render={({ field }) => (
                         <Combobox options={viaticoDescriptionOptions} value={field.value} onChange={(v) => { field.onChange(v); }} placeholder="Seleccionar destino o actividad..." useInternalSearch/>
                       )} />
                  </div>
-                 <div className="search-group">
+                 <div className="field">
                     <label>Municipio de Destino</label>
                     <FormField control={control} name="items.0.destino" render={({ field }) => (
                         <Combobox options={municipioOptions} value={field.value} onChange={(v) => { field.onChange(v); validateDates(); }} placeholder="Seleccionar municipio..." useInternalSearch/>
                     )} />
                 </div>
-                 <div className="date-group">
+                 <div className="field">
                     <label>Fecha Salida</label>
                     <FormField control={control} name="items.0.fechaSalida" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateDates();}} /> )} />
                  </div>
-                 <div className="date-group">
+                 <div className="field">
                      <label>Fecha Regreso</label>
                      <FormField control={control} name="items.0.fechaRetorno" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateDates();}} /> )} />
                  </div>
             </div>
-            <div id="status-presupuesto" className={cn("alert-info", isDateError && "error")}>{dateValidationMessage}</div>
+            <div id="status-presupuesto" className={cn("summary-badge", isDateError && "error")}>{dateValidationMessage}</div>
         </div>
-        <div className="nav-footer">
-            <button type="button" className="btn-continuar" id="btn-next" onClick={nextStep} disabled={isButtonDisabled}>
+        }
+        <div className="footer-actions">
+            <button type="button" className="btn-continue" id="btn-next" onClick={nextStep} disabled={isButtonDisabled}>
                 Continuar al Itinerario ➜
             </button>
         </div>
@@ -232,7 +233,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
         recalculateAllCosts();
     }, [recalculateAllCosts]);
 
-    const openLegModal = (index: number | null) => {
+    const openAddLegModal = (index: number | null) => {
         setEditingLegIndex(index);
         if (index !== null) { // Editing existing leg
             const item = getValues(`items.${index}`);
@@ -304,7 +305,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
     };
     
     return (
-        <div className="section">
+        <div className="main-card">
              <div className="summary-banner">
                 <p>Solicitante: <strong>{getValues('nombreTrabajador')}</strong> | Regional: <strong>{getValues('regional')}</strong></p>
             </div>
@@ -327,7 +328,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                             const item = watch(`items.${index}`);
                             const subtotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0);
                             return (
-                                <tr key={field.id} className="fila-nueva cursor-pointer hover:bg-muted" onClick={() => openLegModal(index)}>
+                                <tr key={field.id} className="fila-nueva cursor-pointer hover:bg-muted" onClick={() => openAddLegModal(index)}>
                                     <td>
                                         <div className="flex items-center gap-2">
                                             <Pencil className="h-3 w-3 text-muted-foreground group-hover:text-primary"/>
@@ -347,7 +348,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                     </tbody>
                 </table>
                  <div className="flex gap-2">
-                    <button type="button" className="btn-add-escala" onClick={() => openLegModal(null)}>
+                    <button type="button" className="btn-add-escala" onClick={() => openAddLegModal(null)}>
                         <span>+</span> Añadir Tramo
                     </button>
                     <button type="button" className="btn-template" onClick={handleSaveTemplate}>Guardar como Plantilla</button>
@@ -362,45 +363,44 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
             </div>
              <div className="nav-footer">
                 <button type="button" className="btn-back" onClick={prevStep}>⬅ Corregir Configuración</button>
-                <button type="button" className="btn-continuar" onClick={nextStep}>Ir a Firmar ➜</button>
+                <button type="button" className="btn-continue" onClick={nextStep}>Ir a Firmar ➜</button>
             </div>
             <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
                 <DialogContent className="sm:max-w-xl">
-                     <div className="modal-content">
-                        <h3>{editingLegIndex !== null ? 'Editar Tramo' : 'Configurar Nuevo Tramo'}</h3>
-                        <hr className="my-2"/>
-                        <div className="modal-body space-y-4">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div className="form-group">
-                                    <Label>Municipio de Origen</Label>
-                                    <Combobox options={municipioOptions} value={legData.origen} onChange={val => setLegData(prev => ({...prev, origen: val}))} placeholder="Buscar municipio de salida..." useInternalSearch/>
-                                </div>
-                                <div className="form-group">
-                                    <Label>Destino / Actividad</Label>
-                                <Combobox options={municipioOptions} value={legData.destino} onChange={val => setLegData(prev => ({...prev, destino: val}))} placeholder="Buscar destino o actividad..." useInternalSearch/>
-                                </div>
+                     <DialogHeader>
+                        <DialogTitle>{editingLegIndex !== null ? 'Editar Tramo' : 'Configurar Nuevo Tramo'}</DialogTitle>
+                    </DialogHeader>
+                    <div className="modal-body space-y-4 py-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div className="form-group">
+                                <Label>Municipio de Origen</Label>
+                                <Combobox options={municipioOptions} value={legData.origen} onChange={val => setLegData(prev => ({...prev, origen: val}))} placeholder="Buscar municipio de salida..." useInternalSearch/>
                             </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div className="date-field">
-                                    <Label>Fecha Llegada al Destino</Label>
-                                    <DatePicker date={legData.fechaSalida} setDate={d => setLegData(prev => ({...prev, fechaSalida: d!}))} />
-                                </div>
-                                <div className="date-field">
-                                    <Label>Fecha Salida del Destino</Label>
-                                    <DatePicker date={legData.fechaRetorno} setDate={d => setLegData(prev => ({...prev, fechaRetorno: d!}))} />
-                                </div>
+                            <div className="form-group">
+                                <Label>Destino / Actividad</Label>
+                            <Combobox options={municipioOptions} value={legData.destino} onChange={val => setLegData(prev => ({...prev, destino: val}))} placeholder="Buscar destino o actividad..." useInternalSearch/>
                             </div>
                         </div>
-                        <div className="mini-summary mt-4 p-3 bg-blue-50 border border-blue-200 rounded-md text-sm">
-                            <p>Días de estancia: <span className="font-semibold">{dias}</span></p>
-                            <p>Alimentación (N-1): <span className="font-semibold">{formatCurrency(resumenAlimentacion)}</span></p>
-                            <p>Transporte (50% Tarifa): <span className="font-semibold">{formatCurrency(resumenTransporte)}</span></p>
-                        </div>
-                        <div className="modal-footer mt-6 flex justify-end gap-2">
-                            <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>Cancelar</Button>
-                            <Button type="button" className="btn-primary" onClick={handleConfirmLeg}>{editingLegIndex !== null ? 'Actualizar Tramo' : 'Agregar al Itinerario'}</Button>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div className="date-field">
+                                <Label>Fecha Llegada al Destino</Label>
+                                <DatePicker date={legData.fechaSalida} setDate={d => setLegData(prev => ({...prev, fechaSalida: d!}))} />
+                            </div>
+                            <div className="date-field">
+                                <Label>Fecha Salida del Destino</Label>
+                                <DatePicker date={legData.fechaRetorno} setDate={d => setLegData(prev => ({...prev, fechaRetorno: d!}))} />
+                            </div>
                         </div>
                     </div>
+                    <div className="mini-summary mt-4 p-3 bg-blue-50 border border-blue-200 rounded-md text-sm">
+                        <p>Días de estancia: <span className="font-semibold">{dias}</span></p>
+                        <p>Alimentación (N-1): <span className="font-semibold">{formatCurrency(resumenAlimentacion)}</span></p>
+                        <p>Transporte (50% Tarifa): <span className="font-semibold">{formatCurrency(resumenTransporte)}</span></p>
+                    </div>
+                    <DialogFooter className="mt-6">
+                        <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>Cancelar</Button>
+                        <Button type="button" className="btn-primary" onClick={handleConfirmLeg}>{editingLegIndex !== null ? 'Actualizar Tramo' : 'Agregar al Itinerario'}</Button>
+                    </DialogFooter>
                 </DialogContent>
             </Dialog>
         </div>
@@ -411,7 +411,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
 const Step3 = ({ prevStep }: { prevStep: () => void }) => {
     const { control, watch } = useFormContext<ViaticosData>();
     return (
-        <div className="section">
+        <div className="main-card">
             <div className="section-title">✍️ FIRMA DEL SOLICITANTER</div>
              <div className="firma-container">
                 <p className="instrucciones">Yo, <strong>{watch('nombreTrabajador')}</strong>, certifico que la información de este viático es verídica.</p>
@@ -426,9 +426,9 @@ const Step3 = ({ prevStep }: { prevStep: () => void }) => {
                     />
                 </div>
 
-                <div className="footer-nav" style={{ justifyContent: 'space-between', background: 'none' }}>
+                <div className="footer-actions" style={{ justifyContent: 'space-between', background: 'none' }}>
                     <button type="button" className="btn-back" onClick={prevStep}>⬅ Corregir Itinerario</button>
-                    <button id="btn-finalizar" type="submit" className="btn-continuar" style={{ background: 'var(--success)' }}>
+                    <button id="btn-finalizar" type="submit" className="btn-continue" style={{ background: 'var(--success)' }}>
                         Finalizar y Enviar a {watch('nombreSuperior')} ➜
                     </button>
                 </div>
@@ -504,23 +504,22 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         setStep(newStep);
     };
     
-    if (readOnly) {
-      return (
-        <div className="main-container">
-          <Step1 nextStep={() => {}}/>
-          <Step2 allViaticosData={allViaticosData} prevStep={() => {}} nextStep={() => {}}/>
-          <Step3 prevStep={() => {}}/>
-        </div>
-      );
-    }
-
     return (
         <FormProvider {...form}>
             <div className="container">
                  <div className="stepper">
-                    <div className={cn("step", step >= 0 && "active")} onClick={() => setStep(0)}>1. Configuración</div>
-                    <div className={cn("step", step >= 1 && "active")} onClick={() => changeStep(1)}>2. Itinerario</div>
-                    <div className={cn("step", step >= 2 && "active")} onClick={() => changeStep(2)}>3. Firmas</div>
+                    <div className={cn("step", step >= 0 && "active", step > 0 && "done")} onClick={() => setStep(0)}>
+                        <div className="step-circle">1</div>
+                        <div className="step-label">Configuración</div>
+                    </div>
+                    <div className={cn("step", step >= 1 && "active", step > 1 && "done")} onClick={() => changeStep(1)}>
+                        <div className="step-circle">2</div>
+                        <div className="step-label">Itinerario y Costos</div>
+                    </div>
+                    <div className={cn("step", step >= 2 && "active")} onClick={() => changeStep(2)}>
+                        <div className="step-circle">3</div>
+                        <div className="step-label">Firma y Envío</div>
+                    </div>
                 </div>
 
                 <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
@@ -534,7 +533,3 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
-
-    
-
-    
