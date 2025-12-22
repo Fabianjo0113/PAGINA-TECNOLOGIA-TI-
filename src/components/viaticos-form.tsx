@@ -185,18 +185,19 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
             const item = getValues(`items.${index}`);
             const rates = getViaticoRates(item.origen, item.destino, allViaticosData);
             
-            if (rates && item.fechaSalida && item.fechaRetorno) {
+            if (item.fechaSalida && item.fechaRetorno) {
                 const diasCalendario = differenceInCalendarDays(new Date(item.fechaRetorno), new Date(item.fechaSalida)) + 1;
                 const diasLiquidar = Math.max(0, diasCalendario - 1);
                 const aplicaHotel = getValues('aplicaHotel') || false;
 
-                const vInter = (rates.transporte || 0) * 0.5; // Always 50%
+                const costoTrans = (item.origen.toUpperCase() === item.destino.toUpperCase()) ? 0 : (rates?.transporte || 0) * 0.5;
+                
                 const vUrbano = (transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000) * diasLiquidar;
                 const vAlim = (alimentacionData.find(a => a.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000) * diasLiquidar;
-                const vPernoctado = aplicaHotel ? (rates.pernoctado || 0) * diasLiquidar : 0;
-                const vSinPernotar = !aplicaHotel ? (rates.sinPernotar || 0) * diasCalendario : 0;
+                const vPernoctado = aplicaHotel ? (rates?.pernoctado || 0) * diasLiquidar : 0;
+                const vSinPernotar = !aplicaHotel ? (rates?.sinPernotar || 0) * diasCalendario : 0;
                 
-                setValue(`items.${index}.transporteIntermunicipal`, vInter);
+                setValue(`items.${index}.transporteIntermunicipal`, costoTrans);
                 setValue(`items.${index}.transporteUrbano`, vUrbano);
                 setValue(`items.${index}.alimentacion`, vAlim);
                 setValue(`items.${index}.viaticoPernoctado`, vPernoctado);
@@ -212,7 +213,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
         const fechaSalidaInicial = lastItem?.fechaRetorno ? new Date(lastItem.fechaRetorno) : new Date();
 
         setNewLeg({
-            origen: lastItem?.destino || '',
+            origen: lastItem?.destino || getValues('ciudadMunicipio') || 'MAGANGUÉ',
             destino: '',
             fechaSalida: fechaSalidaInicial,
             fechaRetorno: addDays(fechaSalidaInicial, 1)
@@ -253,8 +254,15 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
     const dias = differenceInCalendarDays(newLeg.fechaRetorno, newLeg.fechaSalida) + 1;
     const diasLiquidar = Math.max(0, dias - 1);
     const rates = getViaticoRates(newLeg.origen, newLeg.destino, allViaticosData);
-    const resumenTransporte = (rates?.transporte || 0) * 0.5;
+    const resumenTransporte = (newLeg.origen.toUpperCase() === newLeg.destino.toUpperCase()) ? 0 : (rates?.transporte || 0) * 0.5;
     const resumenAlimentacion = (alimentacionData.find(a => a.ciudad.toUpperCase() === newLeg.destino.toUpperCase())?.valorDiario || 30000) * diasLiquidar;
+
+    const handleSaveTemplate = () => {
+        const currentData = getValues();
+        const templateName = `Plantilla: ${currentData.descripcion || currentData.items[0]?.destino || 'Ruta'}`;
+        localStorage.setItem(templateName, JSON.stringify(currentData.items));
+        toast({ title: 'Plantilla guardada', description: `Se guardó la plantilla "${templateName}" en tu navegador.` });
+    };
     
     return (
         <div className="section">
@@ -277,7 +285,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                             const item = watch(`items.${index}`);
                             const subtotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0);
                             return (
-                                <tr key={field.id}>
+                                <tr key={field.id} className="fila-nueva">
                                     <td>{item.origen} ➜ {item.destino}</td>
                                     <td>{formatCurrency(item.transporteIntermunicipal)}</td>
                                     <td>{formatCurrency(item.alimentacion)}</td>
@@ -288,9 +296,12 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                         })}
                     </tbody>
                 </table>
-                 <button type="button" className="btn-add-escala" onClick={openAddLegModal}>
-                    <span>+</span> Añadir Tramo
-                </button>
+                 <div className="flex gap-2">
+                    <button type="button" className="btn-add-escala" onClick={openAddLegModal}>
+                        <span>+</span> Añadir Tramo
+                    </button>
+                    <button type="button" className="btn-template" onClick={handleSaveTemplate}>Guardar como Plantilla</button>
+                </div>
             </div>
              <div className="total-section">
                 <div className="total-box">
@@ -314,7 +325,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                                 <Combobox options={municipioOptions} value={newLeg.origen} onChange={val => setNewLeg(prev => ({...prev, origen: val}))} placeholder="Buscar municipio de salida..." useInternalSearch/>
                             </div>
                             <div className="form-group">
-                                <Label>Municipio de Destino / Actividad</Label>
+                                <Label>Destino / Actividad</Label>
                                <Combobox options={municipioOptions} value={newLeg.destino} onChange={val => setNewLeg(prev => ({...prev, destino: val}))} placeholder="Buscar destino o actividad..." useInternalSearch/>
                             </div>
                             <div className="date-row">
@@ -470,5 +481,3 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
-
-    
