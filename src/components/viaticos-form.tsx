@@ -266,10 +266,8 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                     <thead>
                         <tr>
                             <th>Trayecto</th>
-                            <th>Transp. Interm.</th>
-                            <th>Urbano (N-1)</th>
+                            <th>Transporte (50%)</th>
                             <th>Alimentación (N-1)</th>
-                            <th>V. Sin Pernotar</th>
                             <th className='text-right'>Subtotal</th>
                             <th></th>
                         </tr>
@@ -281,10 +279,8 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                             return (
                                 <tr key={field.id}>
                                     <td>{item.origen} ➜ {item.destino}</td>
-                                    <td>{formatCurrency(item.transporteIntermunicipal)} <span className="badge-50">RUTA 50%</span></td>
-                                    <td>{formatCurrency(item.transporteUrbano)} <small>(N-1)</small></td>
-                                    <td>{formatCurrency(item.alimentacion)} <small>(N-1)</small></td>
-                                    <td>{formatCurrency(item.viaticosSinPernotar)}</td>
+                                    <td>{formatCurrency(item.transporteIntermunicipal)}</td>
+                                    <td>{formatCurrency(item.alimentacion)}</td>
                                     <td className="total-col text-right">{formatCurrency(subtotal)}</td>
                                     <td><Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}><Trash2 className="h-4 w-4 text-destructive"/></Button></td>
                                 </tr>
@@ -293,7 +289,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                     </tbody>
                 </table>
                  <button type="button" className="btn-add-escala" onClick={openAddLegModal}>
-                    <span>+</span> Añadir Escala (Multidestino)
+                    <span>+</span> Añadir Tramo
                 </button>
             </div>
              <div className="total-section">
@@ -381,7 +377,6 @@ const Step3 = ({ prevStep }: { prevStep: () => void }) => {
 export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoading = false, plantaPersonal = [], allViaticosData = [] }: ViaticosFormProps) {
     const [step, setStep] = useState(0);
     const { toast } = useToast();
-    const [isSearching, setIsSearching] = useState(false);
     
     const form = useForm<ViaticosData>({ resolver: zodResolver(ViaticosDataSchema), defaultValues: defaultFormValues, mode: 'onChange' });
     const { trigger, handleSubmit: handleHookSubmit, getValues, setValue, reset, control, watch } = form;

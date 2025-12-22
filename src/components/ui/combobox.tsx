@@ -84,12 +84,20 @@ function StandardCombobox({ options, value, onChange, placeholder, disabled }: O
 
 function SearchableCombobox({ options, value, onChange, placeholder, disabled }: Omit<ComboboxProps, 'useInternalSearch'>) {
     const [open, setOpen] = React.useState(false);
-    const [inputValue, setInputValue] = React.useState('');
+    const [inputValue, setInputValue] = React.useState(value ? options.find(o => o.value === value)?.label || '' : '');
+    const [searchTerm, setSearchTerm] = React.useState('');
 
     React.useEffect(() => {
         const selectedLabel = options.find(option => option.value === value)?.label;
         setInputValue(selectedLabel || '');
+        setSearchTerm(selectedLabel || '');
     }, [value, options]);
+
+    const filteredOptions = React.useMemo(() => 
+        options.filter(option => 
+            option.label.toLowerCase().includes(searchTerm.toLowerCase())
+        ), 
+    [options, searchTerm]);
 
     return (
         <Popover open={open} onOpenChange={setOpen}>
@@ -98,6 +106,7 @@ function SearchableCombobox({ options, value, onChange, placeholder, disabled }:
                     value={inputValue}
                     onChange={(e) => {
                         setInputValue(e.target.value);
+                        setSearchTerm(e.target.value);
                         if (!open) setOpen(true);
                     }}
                     onFocus={() => setOpen(true)}
@@ -108,26 +117,25 @@ function SearchableCombobox({ options, value, onChange, placeholder, disabled }:
                 />
             </PopoverTrigger>
             <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                 <Command>
+                <Command>
                     <CommandList>
                         <ScrollArea className="h-72">
                              <CommandGroup>
-                                {options
-                                .filter(option => option.label.toLowerCase().includes(inputValue.toLowerCase()))
-                                .map((option) => (
+                                {filteredOptions.length > 0 ? filteredOptions.map((option) => (
                                 <CommandItem
                                     key={option.value}
                                     value={option.label}
                                     onSelect={() => {
                                         onChange(option.value);
                                         setInputValue(option.label);
+                                        setSearchTerm(option.label);
                                         setOpen(false);
                                     }}
                                 >
                                     <Check className={cn("mr-2 h-4 w-4", value === option.value ? "opacity-100" : "opacity-0")} />
                                     {option.label}
                                 </CommandItem>
-                                ))}
+                                )) : <CommandEmpty>No se encontraron resultados.</CommandEmpty>}
                             </CommandGroup>
                         </ScrollArea>
                     </CommandList>
@@ -143,3 +151,5 @@ export function Combobox({ useInternalSearch = false, ...props }: ComboboxProps)
     }
     return <StandardCombobox {...props} />;
 }
+
+    
