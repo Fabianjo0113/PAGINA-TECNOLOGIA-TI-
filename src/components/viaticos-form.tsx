@@ -28,6 +28,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
+import { Switch } from './ui/switch';
 
 const defaultFormValues: ViaticosData = {
     fecha: new Date(),
@@ -63,9 +64,9 @@ interface ViaticosFormProps {
   allViaticosData: any[];
 }
 
-const Step1 = ({ onSearch, isSearching }: { onSearch: () => void; isSearching: boolean }) => {
+const Step1 = ({ onSearch, isSearching, plantaPersonal }: { onSearch: () => void; isSearching: boolean; plantaPersonal: (PlantaPersonalData & { id: string })[] }) => {
     const { control, getValues, setValue, watch } = useFormContext<ViaticosData>();
-
+    
     const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
         if (event.key === 'Enter') {
           event.preventDefault();
@@ -73,40 +74,46 @@ const Step1 = ({ onSearch, isSearching }: { onSearch: () => void; isSearching: b
         }
     };
     
+    const ambitoViaje = watch('ambitoViaje');
     const aplicaHotel = watch('aplicaHotel');
     const aplicaAlimentacion = watch('aplicaAlimentacion');
     const aplicaTransporte = watch('aplicaTransporte');
 
-    const BeneficioCard = ({
-        field,
-        icon: Icon,
-        title,
-        desc
-    }: {
-        field: keyof Pick<ViaticosData, 'aplicaHotel' | 'aplicaAlimentacion' | 'aplicaTransporte'>;
-        icon: React.ElementType;
-        title: string;
-        desc: string;
-    }) => {
-        const isSelected = watch(field);
-        return (
-            <div className={cn("beneficio-card", isSelected && "selected")} onClick={() => setValue(field, !isSelected)}>
-                <span className="icon"><Icon /></span>
-                <span className="title">{title}</span>
-                <span className="desc">{desc}</span>
-                <div className="budget-indicator"></div>
-            </div>
-        );
-    };
+    const superiorOptions = plantaPersonal.map(p => ({
+        value: `${p.nombres || ''} ${p.apellidos || ''}`.trim(),
+        label: `${p.nombres || ''} ${p.apellidos || ''}`.trim(),
+    }));
+
+    useEffect(() => {
+        const superiorSeleccionado = plantaPersonal.find(p => `${p.nombres} ${p.apellidos}`.trim() === getValues('nombreSuperior'));
+        if(superiorSeleccionado) {
+            setValue('cargoSuperior', superiorSeleccionado.descripcion_cargo || '');
+        }
+    }, [watch('nombreSuperior'), plantaPersonal, setValue, getValues]);
 
     return (
         <div className="section">
-            <div className="section-header">DATOS DEL SOLICITANTE (FOR-ADM-03)</div>
-            <div className="grid-layout">
-                <div className="field-group">
-                    <label>Nombre Completo</label>
-                    <FormField control={control} name="nombreTrabajador" render={({ field }) => (<Input {...field} readOnly className="field-readonly" />)} />
+            <div className="profile-banner">
+                <div className="profile-item"><label>Colaborador</label><p>{watch('nombreTrabajador') || 'N/A'}</p></div>
+                <div className="profile-item"><label>Documento</label><p>{watch('documentoIdentidad') || 'N/A'}</p></div>
+                <div className="profile-item"><label>Cargo</label><p>{watch('cargo') || 'N/A'}</p></div>
+                <div className="profile-item"><label>Regional</label><p>{watch('regional') || 'N/A'}</p></div>
+                <div className="profile-item"><label>Autoriza</label><p>{watch('nombreSuperior') || 'N/A'}</p></div>
+            </div>
+
+             <div className="config-grid">
+                <div className={cn("option-card", ambitoViaje === 'intermunicipal' && "selected")} onClick={() => setValue('ambitoViaje', 'intermunicipal')}>
+                    <h4>📍 Desplazamiento Intermunicipal</h4>
+                    <p>Aplica para viajes entre municipios. El sistema activará la lógica de rutas (50% ida / 100% regreso).</p>
                 </div>
+                <div className={cn("option-card", ambitoViaje === 'regional' && "selected")} onClick={() => setValue('ambitoViaje', 'regional')}>
+                    <h4>🏢 Desplazamiento Regional</h4>
+                    <p>Dentro de la misma ciudad o municipios cercanos. Tarifas simplificadas.</p>
+                </div>
+            </div>
+
+            <div className="section-title" style={{marginTop: '30px', fontSize: '18px', fontWeight: 'bold', color: 'var(--mutualser-blue)'}}>DATOS DEL SOLICITANTE Y VIAJE</div>
+            <div className="grid-layout">
                  <div className="field-group">
                     <label>Documento</label>
                      <div className="flex items-center gap-2">
@@ -115,24 +122,19 @@ const Step1 = ({ onSearch, isSearching }: { onSearch: () => void; isSearching: b
                     </div>
                 </div>
                 <div className="field-group">
-                    <label>Cargo</label>
-                    <FormField control={control} name="cargo" render={({ field }) => (<Input {...field} readOnly className="field-readonly" />)} />
-                </div>
-                <div className="field-group">
-                    <label>Dependencia</label>
-                    <FormField control={control} name="dependencia" render={({ field }) => (<Input {...field} readOnly className="field-readonly" />)} />
-                </div>
-                <div className="field-group">
-                    <label>Regional / Sede</label>
-                    <FormField control={control} name="regional" render={({ field }) => (<Input {...field} readOnly className="field-readonly" />)} />
-                </div>
-            </div>
-
-            <div className="section-header">AUTORIZACIÓN Y ÁMBITO</div>
-             <div className="grid-layout">
-                <div className="field-group">
                     <label>Superior Inmediato</label>
-                    <FormField control={control} name="nombreSuperior" render={({ field }) => (<Input {...field} readOnly className="field-readonly" />)} />
+                    <FormField
+                        control={control}
+                        name="nombreSuperior"
+                        render={({ field }) => (
+                            <Combobox
+                                options={superiorOptions}
+                                value={field.value || ''}
+                                onChange={field.onChange}
+                                placeholder="Seleccionar superior..."
+                            />
+                        )}
+                    />
                 </div>
                 <div className="field-group">
                     <label>Cargo del Superior</label>
@@ -140,19 +142,49 @@ const Step1 = ({ onSearch, isSearching }: { onSearch: () => void; isSearching: b
                 </div>
                  <div className="field-group textarea-full">
                     <label>Justificación de la Actividad</label>
-                    <FormField control={control} name="descripcion" render={({ field }) => ( <Textarea rows={2} style={{width: '100%', padding: '12px', borderRadius: '8px', border:'1.5px solid var(--border-color)'}} {...field} /> )} />
+                    <FormField control={control} name="descripcion" render={({ field }) => ( <Textarea rows={2} style={{width: '100%', padding: '12px', borderRadius: '8px', border:'1.5px solid var(--border-light)'}} {...field} /> )} />
                 </div>
             </div>
-
-            <div className="section-header">BENEFICIOS A SOLICITAR</div>
-             <div className="beneficios-container">
-                <BeneficioCard field="aplicaHotel" icon={Hotel} title="Hospedaje" desc="Aplica según pernocta" />
-                <BeneficioCard field="aplicaAlimentacion" icon={Utensils} title="Alimentación" desc="Regla N-1 días" />
-                <BeneficioCard field="aplicaTransporte" icon={Bus} title="T. Intermunicipal" desc="Ruta 50% / Regreso 100%" />
+            <div className="section-title" style={{marginTop: '30px', fontSize: '18px', fontWeight: 'bold', color: 'var(--mutualser-blue)'}}>DESTINO Y BENEFICIOS AUTORIZADOS</div>
+            <div className="toggle-row">
+                 <div className="field-group">
+                    <label>Oficina Destino</label>
+                    <FormField
+                        control={control}
+                        name="oficinaDestino"
+                        render={({ field }) => (
+                            <Combobox
+                                options={viaticoDescriptionOptions}
+                                value={field.value}
+                                onChange={(value) => {
+                                    field.onChange(value);
+                                    const selectedOption = viaticoDescriptionOptions.find(o => o.value === value);
+                                    if(selectedOption) {
+                                        setValue('descripcion', selectedOption.value);
+                                    }
+                                }}
+                                placeholder="Seleccionar destino..."
+                            />
+                        )}
+                    />
+                </div>
+                <div className="flex items-center space-x-2">
+                    <Switch id="hospedaje-toggle" checked={aplicaHotel} onCheckedChange={(checked) => setValue('aplicaHotel', checked)} />
+                    <Label htmlFor="hospedaje-toggle">¿Hospedaje?</Label>
+                </div>
+                 <div className="flex items-center space-x-2">
+                    <Switch id="alimentacion-toggle" checked={aplicaAlimentacion} onCheckedChange={(checked) => setValue('aplicaAlimentacion', checked)} />
+                    <Label htmlFor="alimentacion-toggle">¿Alimentación? (N-1)</Label>
+                </div>
+                 <div className="flex items-center space-x-2">
+                    <Switch id="transporte-toggle" checked={aplicaTransporte} onCheckedChange={(checked) => setValue('aplicaTransporte', checked)} />
+                    <Label htmlFor="transporte-toggle">¿Transp. Interm?</Label>
+                </div>
             </div>
         </div>
     );
 };
+
 
 const Step2 = ({ allViaticosData }: { allViaticosData: any[] }) => {
     const { control, getValues, setValue, watch } = useFormContext<ViaticosData>();
@@ -169,6 +201,26 @@ const Step2 = ({ allViaticosData }: { allViaticosData: any[] }) => {
     }, [getValues, setValue]);
 
     const watchedItems = watch('items');
+
+     const summaryData = useMemo(() => {
+        const items = watchedItems || [];
+        const totals = items.reduce((acc, item) => {
+            acc.intermunicipal += Number(item.transporteIntermunicipal) || 0;
+            acc.urbano += Number(item.transporteUrbano) || 0;
+            acc.alimentacion += Number(item.alimentacion) || 0;
+            acc.pernoctado += Number(item.viaticoPernoctado) || 0;
+            acc.sinPernotar += Number(item.viaticosSinPernotar) || 0;
+            return acc;
+        }, { intermunicipal: 0, urbano: 0, alimentacion: 0, pernoctado: 0, sinPernotar: 0 });
+
+        const totalGeneral = Object.values(totals).reduce((sum, val) => sum + val, 0);
+
+        return {
+            ...totals,
+            totalGeneral,
+        };
+    }, [watchedItems]);
+
     useEffect(() => {
         calculateTotals();
     }, [watchedItems, calculateTotals]);
@@ -179,14 +231,18 @@ const Step2 = ({ allViaticosData }: { allViaticosData: any[] }) => {
         const diasMaximos = rates?.diasMaximos || 99;
 
         if (item.fechaSalida && item.fechaRetorno && item.destino) {
-            const diasCalendario = differenceInCalendarDays(new Date(item.fechaRetorno), new Date(item.fechaSalida)) + 1;
-           
-            if (diasCalendario > diasMaximos) {
-                setDateValidationMessage(`⚠️ ADVERTENCIA: Has seleccionado ${diasCalendario} días. El límite para esta ruta es de ${diasMaximos} días.`);
-            } else {
-                 const diasLiquidar = diasCalendario - 1;
-                 setDateValidationMessage(`✅ Días Totales: ${diasCalendario} | A Liquidar (N-1): ${diasLiquidar} días.`);
-                 recalculateCosts(index, rates);
+            const fInicio = new Date(item.fechaSalida);
+            const fRegreso = new Date(item.fechaRetorno);
+            if(isValid(fInicio) && isValid(fRegreso)) {
+                const diasCalendario = differenceInCalendarDays(fRegreso, fInicio) + 1;
+                
+                if (diasCalendario > diasMaximos) {
+                    setDateValidationMessage(<><AlertTriangle className="h-4 w-4" /> <strong>ADVERTENCIA:</strong> Has seleccionado {diasCalendario} días. El límite para esta ruta es de {diasMaximos} días.</>);
+                } else {
+                     const diasLiquidar = Math.max(0, diasCalendario - 1);
+                     setDateValidationMessage(<><CheckCircle className="h-4 w-4" /> Días Totales: {diasCalendario} | <strong>A Liquidar (N-1): {diasLiquidar} días.</strong></>);
+                }
+                recalculateCosts(index, rates);
             }
         }
     };
@@ -207,8 +263,8 @@ const Step2 = ({ allViaticosData }: { allViaticosData: any[] }) => {
         const esRegreso = item.destino.toUpperCase().trim() === (getValues('ciudadMunicipio') || '').toUpperCase().trim();
         const aplicaHotel = getValues('aplicaHotel') || false;
         
-        if (rates) {
-            const diasCalendario = (item.fechaSalida && item.fechaRetorno) ? differenceInCalendarDays(new Date(item.fechaRetorno), new Date(item.fechaSalida)) + 1 : 1;
+        if (rates && item.fechaSalida && item.fechaRetorno) {
+            const diasCalendario = differenceInCalendarDays(new Date(item.fechaRetorno), new Date(item.fechaSalida)) + 1;
             const diasLiquidados = Math.max(0, diasCalendario - 1);
 
             const vInter = esRegreso ? (rates.transporte || 0) : (rates.transporte || 0) * 0.5;
@@ -244,9 +300,8 @@ const Step2 = ({ allViaticosData }: { allViaticosData: any[] }) => {
     
     return (
          <div className="section">
-             <div className="section-header">
+            <div className="section-header">
                 <h3>Liquidación de Itinerario: <span id="lblDestino">{getValues('oficinaDestino')}</span></h3>
-                <span className="badge-form">FOR-ADM-03</span>
             </div>
              <div className="itinerary-container">
                 {dateValidationMessage && <div className={String(dateValidationMessage).includes('ADVERTENCIA') ? 'alert-error' : 'alert-info'}>{dateValidationMessage}</div>}
@@ -266,8 +321,8 @@ const Step2 = ({ allViaticosData }: { allViaticosData: any[] }) => {
                     <tbody id="tablaCalculo">
                         {fields.map((field, index) => {
                             const item = watch(`items.${index}`);
-                             const subtotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0);
-                             const diasLiquidados = (item.fechaSalida && item.fechaRetorno) ? Math.max(0, differenceInCalendarDays(new Date(item.fechaRetorno), new Date(item.fechaSalida))) : 0;
+                            const subtotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0);
+                            const diasLiquidados = (item.fechaSalida && item.fechaRetorno) ? Math.max(0, differenceInCalendarDays(new Date(item.fechaRetorno), new Date(item.fechaSalida))) : 0;
                              return (
                                 <tr key={field.id}>
                                     <td>
@@ -291,10 +346,6 @@ const Step2 = ({ allViaticosData }: { allViaticosData: any[] }) => {
                     <small>TOTAL A LIQUIDAR</small>
                     <h2 id="totalGral">{formatCurrency(summaryData.totalGeneral)}</h2>
                     <p id="totalLetras" className="letras">{getValues('valorEnLetras')}</p>
-                </div>
-                <div className="actions">
-                     <Button type="button" className="btn-back" onClick={() => setStep(0)}>⬅ Corregir General</Button>
-                     <Button type="button" className="btn-confirm" onClick={() => changeStep(2)}>Confirmar Liquidación</Button>
                 </div>
             </div>
         </div>
@@ -453,7 +504,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
 
                 <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
                     <div className="viaticos-main-content">
-                        {step === 0 && <Step1 onSearch={handleSearchByCedula} isSearching={isSearching} />}
+                        {step === 0 && <Step1 onSearch={handleSearchByCedula} isSearching={isSearching} plantaPersonal={plantaPersonal} />}
                         {step === 1 && <Step2 allViaticosData={allViaticosData} />}
                         {step === 2 && <Step3 />}
                     </div>
@@ -516,3 +567,4 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
+
