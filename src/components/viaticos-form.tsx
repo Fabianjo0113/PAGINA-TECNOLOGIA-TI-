@@ -211,11 +211,10 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
     }, [getValues, setValue, allViaticosData]);
 
     const openAddLegModal = () => {
-        const lastItem = fields.length > 0 ? getValues(`items.${fields.length - 1}`) : getValues('items.0');
-        const fechaSalidaInicial = lastItem?.fechaRetorno ? new Date(lastItem.fechaRetorno) : new Date();
+        const fechaSalidaInicial = new Date();
 
         setNewLeg({
-            origen: lastItem?.destino || getValues('ciudadMunicipio') || 'MAGANGUÉ',
+            origen: getValues('ciudadMunicipio') || 'MAGANGUÉ',
             destino: '',
             fechaSalida: fechaSalidaInicial,
             fechaRetorno: addDays(fechaSalidaInicial, 1)
@@ -424,6 +423,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                   regional: profile.regional || '',
                   firmaSolicitanteNombre: profile.displayName || '',
                   items: [{ ...defaultFormValues.items[0], origen: profile.location || '' }],
+                  allViaticosData,
                 };
                 form.reset(newDefaultValues);
               }
@@ -432,7 +432,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         }
       };
       loadInitialData();
-    }, [initialData, form, plantaPersonal]);
+    }, [initialData, form, plantaPersonal, allViaticosData]);
     
 
     const handleFinalSubmit = async (data: ViaticosData) => { if (!readOnly && onSubmit) await onSubmit(data); };
@@ -485,5 +485,3 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
-
-    
