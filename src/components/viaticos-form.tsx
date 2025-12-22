@@ -219,10 +219,17 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
 
     const handleAddLeg = () => {
         const lastItem = fields[fields.length - 1];
+        const lastReturnDate = lastItem?.fechaRetorno ? new Date(lastItem.fechaRetorno) : getValues('items.0.fechaRetorno');
+    
+        if (!lastReturnDate || !isValid(lastReturnDate)) {
+            toast({ title: "Fecha inválida", description: "La fecha de retorno del tramo anterior no es válida para iniciar uno nuevo.", variant: "destructive" });
+            return;
+        }
+    
         append({
-            fechaSalida: lastItem.fechaRetorno,
-            fechaRetorno: addDays(new Date(lastItem.fechaRetorno), 1),
-            origen: lastItem.destino,
+            fechaSalida: lastReturnDate,
+            fechaRetorno: addDays(lastReturnDate, 1),
+            origen: lastItem?.destino || getValues('items.0.destino') || '',
             destino: '',
             transporteIntermunicipal: 0,
             transporteUrbano: 0,
@@ -260,7 +267,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                         <tr>
                             <th>Trayecto</th>
                             <th>Transporte Intermunicipal</th>
-                            <th>Transporte Urbano (N-1)</th>
+                            <th>Urbano (N-1)</th>
                             <th>Alimentación (N-1)</th>
                             <th>Viático Sin Pernotar</th>
                             <th className='text-right'>Subtotal</th>
@@ -419,7 +426,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
 
     return (
         <FormProvider {...form}>
-            <div className="form-container">
+            <div className="container">
                  <div className="stepper">
                     <div className={cn("step", step >= 0 && "active")} onClick={() => setStep(0)}>1. Configuración</div>
                     <div className={cn("step", step >= 1 && "active")} onClick={() => changeStep(1)}>2. Itinerario</div>
@@ -437,3 +444,5 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
+
+    
