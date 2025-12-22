@@ -378,8 +378,8 @@
     cursor: pointer;
 }
 .benefit-card.selected {
-    background: #f0f7ff;
-    border-color: var(--primary);
+    background: #e0e7ff;
+    border-color: var(--mutual-blue-action);
     box-shadow: 0 4px 12px rgba(0, 75, 141, 0.15);
     color: var(--primary);
 }
@@ -410,6 +410,90 @@
     cursor: pointer;
     margin-top: 20px;
 }
+
+.container {
+    width: 95%; /* Ocupa casi todo el ancho */
+    max-width: 1400px; /* Pero con un límite para pantallas gigantes */
+    margin: 40px auto; /* Centrado */
+    background: var(--white);
+    border-radius: 30px;
+    padding: 50px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.05);
+    box-sizing: border-box;
+}
+
+/* COLORES MÁS VIVOS EN EL STEPPER */
+.stepper {
+    display: flex;
+    justify-content: space-around;
+    margin-bottom: 50px;
+}
+.step { color: #94a3b8; font-weight: 600; text-align: center; flex: 1; }
+.step.active { color: var(--mutual-blue); opacity: 1; }
+.step-circle {
+    width: 45px; height: 45px; background: #e2e8f0;
+    border-radius: 50%; display: flex; align-items: center;
+    justify-content: center; margin: 0 auto 10px; font-weight: 800;
+}
+.active .step-circle { background: var(--mutual-blue); color: white; box-shadow: 0 0 0 6px rgba(0,75,141,0.1); }
+
+/* TARJETA DE DATOS CON ALTO CONTRASTE */
+.data-header {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 25px;
+    background: #f8fafc;
+    padding: 25px;
+    border-radius: 20px;
+    border: 1px solid #e2e8f0;
+    margin-bottom: 40px;
+}
+.data-item label { display: block; font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; }
+.data-item span { font-size: 15px; font-weight: 700; color: var(--mutual-dark); }
+
+/* BENEFICIOS CON COLORES VIVOS */
+.benefits-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin: 25px 0 40px;
+}
+.benefit-btn {
+    border: 2px solid #e2e8f0;
+    padding: 18px;
+    border-radius: 15px;
+    text-align: center;
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--mutual-dark);
+    transition: 0.3s;
+}
+.benefit-btn.selected {
+    background: #e0e7ff;
+    border-color: var(--mutual-blue);
+    color: var(--mutual-blue);
+}
+
+/* BOTÓN DE SIGUIENTE VISIBLE Y GRANDE */
+.action-area {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 40px;
+}
+.btn-submit {
+    background: var(--mutual-blue);
+    color: white;
+    padding: 18px 50px;
+    border-radius: 15px;
+    border: none;
+    font-size: 17px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 10px 20px rgba(0,75,141,0.2);
+    transition: 0.3s;
+}
+.btn-submit:hover { transform: translateY(-3px); background: var(--mutual-dark); }
+
 /* STEPPER (NAVEGACIÓN DE PASOS) */
 .stepper {
     display: flex;
@@ -536,7 +620,8 @@ input, select {
 
 .footer-nav {
     display: flex;
-    justify-content: flex-end;
+    justify-content: space-between;
+    align-items: center;
     padding-top: 30px;
     margin-top: 20px;
     border-top: 1px solid #e2e8f0;
@@ -639,31 +724,5 @@ input, select {
 .emoji { font-size: 1.1rem; }
 .label { font-size: 14px; font-weight: 600; color: #475569; }
 .benefit-card.active .label { color: #004b8d; }
-
-.footer-nav {
-    display: flex;
-    justify-content: flex-end;
-    padding-top: 30px;
-    margin-top: 20px;
-    border-top: 1px solid #e2e8f0;
-}
-.btn-next {
-    background-color: var(--mutual-blue-action);
-    color: white;
-    padding: 16px 45px;
-    border-radius: 12px;
-    font-weight: 800;
-    font-size: 16px;
-    border: none;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    box-shadow: 0 10px 15px -3px rgba(0, 75, 141, 0.3);
-}
-.btn-next:hover {
-    background-color: var(--mutual-blue-dark);
-    transform: translateY(-2px);
-}
-
   
+```

@@ -124,31 +124,19 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
 
     return (
       <div className="main-wrapper">
-        <div className="colaborador-box">
-            <div><strong>Colaborador:</strong><br/>{watch('nombreTrabajador') || 'N/A'}</div>
-            <div><strong>Cargo:</strong><br/>{watch('cargo') || 'N/A'}</div>
-            <div><strong>Regional:</strong><br/>{watch('regional') || 'N/A'}</div>
-            <div><strong>Aprobador:</strong><br/>{watch('nombreSuperior') || 'N/A'}</div>
+         <div className="data-header">
+            <div className="data-item"><label>Colaborador</label><span>{watch('nombreTrabajador') || 'N/A'}</span></div>
+            <div className="data-item"><label>Regional</label><span>{watch('regional') || 'N/A'}</span></div>
+            <div className="data-item"><label>Aprobador</label><span>{watch('nombreSuperior') || 'N/A'}</span></div>
         </div>
-        <div className="selector-box">
-            <div className="type-option"><input type="radio" name="ambito" id="amb-regional" className="sr-only"/><strong>Regional</strong></div>
-            <div className="type-option selected"><input type="radio" name="ambito" id="amb-inter" className="sr-only" defaultChecked/><strong>Intermunicipal</strong></div>
+
+        <p style={{fontWeight: 700}}>Seleccione los beneficios de la solicitud</p>
+        <div className="benefits-grid">
+            <div className={cn("benefit-btn", watch('aplicaHotel') && "selected")} onClick={() => toggleBenefit('aplicaHotel')}>🏨 Hospedaje</div>
+            <div className={cn("benefit-btn", watch('aplicaAlimentacion') && "selected")} onClick={() => toggleBenefit('aplicaAlimentacion')}>🍽️ Alimentación</div>
+            <div className={cn("benefit-btn", watch('aplicaTransporte') && "selected")} onClick={() => toggleBenefit('aplicaTransporte')}>🚌 T. Intermunicipal</div>
         </div>
-        <p style={{fontWeight: 700, fontSize: '14px', color: '#475569'}}>Seleccione los beneficios de la solicitud</p>
-        <div className="beneficios-container">
-            <div className={cn("benefit-card", watch('aplicaHotel') && "selected")} onClick={() => toggleBenefit('aplicaHotel')}>
-                <span className="emoji">🏨</span>
-                <span className="label">Hospedaje</span>
-            </div>
-             <div className={cn("benefit-card", watch('aplicaAlimentacion') && "selected")} onClick={() => toggleBenefit('aplicaAlimentacion')}>
-                <span className="emoji">🍽️</span>
-                <span className="label">Alimentación</span>
-            </div>
-             <div className={cn("benefit-card", watch('aplicaTransporte') && "selected")} onClick={() => toggleBenefit('aplicaTransporte')}>
-                <span className="emoji">🚌</span>
-                <span className="label">T. Intermunicipal</span>
-            </div>
-        </div>
+
         {isCalendarPanelOpen &&
          <div id="panel-dinamico" className="dynamic-panel" style={{display: 'block'}}>
             <div className="form-grid">
@@ -176,10 +164,9 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
             <div id="status-presupuesto" className={cn("summary-line", isDateError && "error")}>{dateValidationMessage}</div>
         </div>
         }
-        <div className="footer-nav">
-          <button type="button" className="btn-next" onClick={nextStep} disabled={isButtonDisabled}>
-              Continuar al Itinerario
-              <span>➔</span>
+        <div className="action-area">
+          <button type="button" className="btn-submit" onClick={nextStep} disabled={isButtonDisabled}>
+              Continuar al Itinerario ➔
           </button>
         </div>
       </div>
@@ -435,9 +422,9 @@ const Step3 = ({ prevStep }: { prevStep: () => void }) => {
                     />
                 </div>
 
-                <div className="footer-actions" style={{ justifyContent: 'space-between', background: 'none' }}>
+                <div className="footer-nav">
                     <button type="button" className="btn-back" onClick={prevStep}>⬅ Corregir Itinerario</button>
-                    <button id="btn-finalizar" type="submit" className="btn-continue" style={{ background: 'var(--success)' }}>
+                    <button id="btn-finalizar" type="submit" className="btn-next">
                         Finalizar y Enviar a {watch('nombreSuperior')} ➜
                     </button>
                 </div>
@@ -515,18 +502,17 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
     return (
         <FormProvider {...form}>
-            <div className="main-wrapper">
-                 <div className="stepper-header">
-                    <div className={cn("step", step === 0 && "active", step > 0 && "done")}><div className="step-num">1</div>Configuración</div>
-                    <div className={cn("step", step === 1 && "active", step > 1 && "done")}><div className="step-num">2</div>Itinerario y Costos</div>
-                    <div className={cn("step", step === 2 && "active", step > 2 && "done")}><div className="step-num">3</div>Firma y Envío</div>
+            <div className="container">
+                <h2 style={{marginTop:0, color:'var(--mutual-dark)'}}>Diligenciar Solicitud de Viático</h2>
+                <div className="stepper">
+                    <div className={cn("step", step === 0 && "active", step > 0 && "done")}><div className="step-circle">1</div>Configuración</div>
+                    <div className={cn("step", step === 1 && "active", step > 1 && "done")}><div className="step-circle">2</div>Itinerario</div>
+                    <div className={cn("step", step === 2 && "active", step > 2 && "done")}><div className="step-circle">3</div>Firma</div>
                 </div>
                 <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
-                    
                     {step === 0 && <Step1 nextStep={() => changeStep(1)} />}
                     {step === 1 && <Step2 allViaticosData={allViaticosData} prevStep={() => changeStep(0)} nextStep={() => changeStep(2)} />}
                     {step === 2 && <Step3 prevStep={() => changeStep(1)} />}
-                    
                 </form>
             </div>
         </FormProvider>
