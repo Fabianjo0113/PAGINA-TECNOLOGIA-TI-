@@ -108,8 +108,8 @@ export default function ViaticosSetupPage() {
                             </CardTitle>
                             <CardDescription className="text-xxs">Selecciona tu destino y las tarifas que aplican.</CardDescription>
                         </CardHeader>
-                        <CardContent className="flex flex-row items-center justify-between flex-grow gap-4 p-4 pt-0">
-                            <div className="space-y-1 flex-1">
+                        <CardContent className="flex flex-col md:flex-row items-center justify-between flex-grow gap-4 p-4 pt-0">
+                            <div className="space-y-1 flex-1 w-full">
                                 <Label htmlFor="municipio" className="text-xxs">Oficina de Destino</Label>
                                 <Select value={municipio} onValueChange={setMunicipio}>
                                     <SelectTrigger id="municipio" className="h-8 text-xs"><SelectValue placeholder="Seleccionar destino..." /></SelectTrigger>
@@ -119,20 +119,16 @@ export default function ViaticosSetupPage() {
                                 </Select>
                             </div>
                             <div className="space-y-2 pt-4">
-                               {ambito === 'interregional' ? (
-                                    <div className="flex items-center space-x-3 p-2 rounded-md bg-muted/50">
-                                      <Switch id="hospedajeAlimentacion" checked={incluyeHospedaje || incluyeAlimentacion} onCheckedChange={(checked) => {
-                                          setIncluyeHospedaje(checked);
-                                          setIncluyeAlimentacion(checked);
-                                      }}/>
-                                      <Label htmlFor="hospedajeAlimentacion" className="text-xxs font-medium">Incluye Hospedaje y Alimentación</Label>
-                                    </div>
-                                ) : (
-                                    <div className="flex items-center space-x-4">
-                                      <div className="flex items-center space-x-2"><Switch id="hospedaje" checked={incluyeHospedaje} onCheckedChange={setIncluyeHospedaje} /><Label htmlFor="hospedaje" className="text-xxs font-medium">¿Hospedaje?</Label></div>
-                                      <div className="flex items-center space-x-2"><Switch id="alimentacion" checked={incluyeAlimentacion} onCheckedChange={setIncluyeAlimentacion} /><Label htmlFor="alimentacion" className="text-xxs font-medium">¿Alimentación?</Label></div>
-                                    </div>
-                                )}
+                                <div className="flex items-center space-x-4">
+                                  <div className="flex items-center space-x-2">
+                                    <Switch id="hospedaje" checked={incluyeHospedaje} onCheckedChange={setIncluyeHospedaje} />
+                                    <Label htmlFor="hospedaje" className="text-xxs font-medium">¿Hospedaje?</Label>
+                                  </div>
+                                  <div className="flex items-center space-x-2">
+                                    <Switch id="alimentacion" checked={incluyeAlimentacion} onCheckedChange={setIncluyeAlimentacion} />
+                                    <Label htmlFor="alimentacion" className="text-xxs font-medium">¿Alimentación?</Label>
+                                  </div>
+                                </div>
                             </div>
                         </CardContent>
                     </Card>
