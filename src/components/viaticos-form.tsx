@@ -158,7 +158,7 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
         </div>
         {isCalendarPanelOpen &&
          <div id="panel-dinamico" className="dynamic-panel" style={{display: 'block'}}>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+            <div className="input-row grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                  <div className="field lg:col-span-2">
                      <label>Descripción o Actividad</label>
                       <FormField control={control} name="descripcion" render={({ field }) => (
@@ -539,13 +539,18 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                 </div>
 
                 <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
-                    <div className="viaticos-main-content">
+                  <div className="viewport-wrapper">
+                    <div className="main-card-container">
                         {step === 0 && <Step1 nextStep={() => changeStep(1)} />}
                         {step === 1 && <Step2 allViaticosData={allViaticosData} prevStep={() => changeStep(0)} nextStep={() => changeStep(2)} />}
                         {step === 2 && <Step3 prevStep={() => changeStep(1)} />}
                     </div>
+                  </div>
                 </form>
             </div>
         </FormProvider>
     );
 }
+
+
+    
