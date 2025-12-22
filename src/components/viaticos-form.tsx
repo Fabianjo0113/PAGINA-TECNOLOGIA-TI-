@@ -113,12 +113,10 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
                     vPernoctado = (rates?.pernoctado || 0) * diasLiquidar;
                 }
                 
-                if (aplicaViaticoSinPernotar) {
-                     if (isReturnLeg) {
-                        vSinPernotar = 30000;
-                    } else if (!aplicaHotel) { // Only apply if not staying overnight and not return leg
-                        vSinPernotar = (rates?.sinPernotar || 0);
-                    }
+                if (aplicaViaticoSinPernotar && isReturnLeg) {
+                    vSinPernotar = 30000;
+                } else if(aplicaViaticoSinPernotar && !aplicaHotel) {
+                    vSinPernotar = (rates?.sinPernotar || 0);
                 }
     
                 vUrbano = (transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000) * diasLiquidar;
@@ -550,24 +548,23 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     const { trigger, handleSubmit: handleHookSubmit, getValues, setValue, reset, control, watch } = form;
     
     useEffect(() => {
-      const loadInitialData = async () => {
-        if (initialData && Object.keys(initialData).length > 0) {
-          form.reset({
-            ...defaultFormValues,
-            ...initialData,
-            fecha: initialData.fecha ? new Date(initialData.fecha) : new Date(),
-            allViaticosData: allViaticosData,
-          });
-        } else {
-          onAuthStateChanged(auth, async (user) => {
+        const loadInitialData = async () => {
+          let loadedProfileData: Partial<ViaticosData> = {};
+      
+          if (initialData && Object.keys(initialData).length > 0) {
+            loadedProfileData = {
+              ...initialData,
+              fecha: initialData.fecha ? new Date(initialData.fecha) : new Date(),
+            };
+          } else {
+            const user = auth.currentUser;
             if (user) {
               const profile = await getUserProfile(user.uid);
               if (profile) {
-                const plantaInfo = plantaPersonal.find(p => p.identificacion === profile.documentoIdentidad);
+                const plantaInfo = plantaPersonal.find(p => p.correo?.toLowerCase() === profile.email?.toLowerCase());
                 const superiorInfo = plantaPersonal.find(p => `${p.nombres} ${p.apellidos}`.trim() === profile.nombreSuperior?.trim());
-                
-                const newDefaultValues = {
-                  ...defaultFormValues,
+      
+                loadedProfileData = {
                   nombreTrabajador: profile.displayName || '',
                   documentoIdentidad: profile.documentoIdentidad || '',
                   cargo: plantaInfo?.descripcion_cargo || profile.cargo || '',
@@ -578,16 +575,20 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                   regional: profile.regional || '',
                   firmaSolicitanteNombre: profile.displayName || '',
                   items: [{ ...defaultFormValues.items[0], origen: profile.location || '' }],
-                  allViaticosData: allViaticosData,
                 };
-                form.reset(newDefaultValues as any);
               }
             }
-          });
-        }
-      };
-      loadInitialData();
-    }, [initialData, form, plantaPersonal, allViaticosData]);
+          }
+      
+          form.reset({
+            ...defaultFormValues,
+            ...loadedProfileData,
+            allViaticosData: allViaticosData,
+          } as any);
+        };
+      
+        loadInitialData();
+      }, [initialData, form, plantaPersonal, allViaticosData]);
     
 
     const handleFinalSubmit = async (data: ViaticosData) => { if (!readOnly && onSubmit) await onSubmit(data); };
@@ -622,4 +623,3 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
-
