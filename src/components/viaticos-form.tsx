@@ -14,7 +14,7 @@ import { format, differenceInCalendarDays, addDays, isValid } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn, numberToWords } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
-import { getUserProfile, findUserByCedula } from '@/lib/actions';
+import { getUserProfile, findUserByCedula, findPersonalByCedula } from '@/lib/actions';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { regions } from '@/lib/regional-data';
@@ -254,6 +254,33 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     const form = useForm<ViaticosData>({ resolver: zodResolver(ViaticosDataSchema), defaultValues: defaultFormValues, mode: 'onChange' });
     const { trigger, handleSubmit: handleHookSubmit, getValues, setValue, reset } = form;
 
+     useEffect(() => {
+        const unsubscribe = onAuthStateChanged(auth, async (user) => {
+          if (user && !initialData) {
+            const profile = await getUserProfile(user.uid);
+            if (profile) {
+              const plantaInfo = plantaPersonal.find(p => p.identificacion === profile.documentoIdentidad);
+              
+              const superiorInfo = plantaPersonal.find(p => `${p.nombres} ${p.apellidos}`.trim() === profile.nombreSuperior?.trim());
+              
+              form.reset({
+                  ...defaultFormValues,
+                  nombreTrabajador: profile.displayName || '',
+                  documentoIdentidad: profile.documentoIdentidad || '',
+                  cargo: profile.cargo || '',
+                  dependencia: profile.dependencia || '',
+                  nombreSuperior: profile.nombreSuperior || '',
+                  cargoSuperior: superiorInfo?.descripcion_cargo || profile.cargoSuperior || '',
+                  ciudadMunicipio: profile.location || '',
+                  regional: profile.regional || '',
+                  firmaSolicitanteNombre: profile.displayName || '',
+              });
+            }
+          }
+        });
+        return () => unsubscribe();
+    }, [initialData, form, plantaPersonal]);
+
     const handleSearchByCedula = async () => {
         const cedula = getValues("documentoIdentidad");
         if (!cedula) {
@@ -262,7 +289,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
             return;
         }
         setIsSearching(true);
-        const result = await findUserByCedula(cedula);
+        const result = await findPersonalByCedula(cedula);
         setIsSearching(false);
         if (result) {
             setValue("nombreTrabajador", `${result.nombres || ''} ${result.apellidos || ''}`.trim());
@@ -329,3 +356,4 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
+
