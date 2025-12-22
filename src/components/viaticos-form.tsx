@@ -124,30 +124,30 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
 
     return (
       <div className="main-card">
-        <div className="info-grid">
-            <div className="info-item"><label>Colaborador</label><span>{watch('nombreTrabajador') || 'N/A'}</span></div>
-            <div className="info-item"><label>Documento</label><span>{watch('documentoIdentidad') || 'N/A'}</span></div>
-            <div className="info-item"><label>Cargo</label><span>{watch('cargo') || 'N/A'}</span></div>
-            <div className="info-item"><label>Aprobador</label><span>{watch('nombreSuperior') || 'N/A'}</span></div>
+        <div className="colaborador-box">
+            <div><strong>Colaborador:</strong><br/>{watch('nombreTrabajador') || 'N/A'}</div>
+            <div><strong>Documento:</strong><br/>{watch('documentoIdentidad') || 'N/A'}</div>
+            <div><strong>Cargo:</strong><br/>{watch('cargo') || 'N/A'}</div>
+            <div><strong>Aprobador:</strong><br/>{watch('nombreSuperior') || 'N/A'}</div>
         </div>
         <div className="selector-box">
             <div className="type-option"><input type="radio" name="ambito" id="amb-regional" className="sr-only"/><strong>Regional</strong></div>
             <div className="type-option selected"><input type="radio" name="ambito" id="amb-inter" className="sr-only" defaultChecked/><strong>Intermunicipal</strong></div>
         </div>
          <div className="beneficios-section">
-            <label className="section-title">Seleccione los beneficios de la solicitud</label>
-            <div className="beneficios-container">
-                <div className={cn("beneficio-card", watch('aplicaHotel') && "active")} onClick={() => toggleBenefit('aplicaHotel')}>
+            <p style={{ fontWeight: 700, fontSize: '14px', color: '#475569' }}>Seleccione los beneficios de la solicitud</p>
+            <div className="beneficios-row">
+                <div className={cn("btn-beneficio", watch('aplicaHotel') && "active")} onClick={() => toggleBenefit('aplicaHotel')}>
                     <span className="emoji">🏨</span>
                     <span className="label">Hospedaje</span>
                     <div className="selection-indicator"></div>
                 </div>
-                <div className={cn("beneficio-card", watch('aplicaAlimentacion') && "active")} onClick={() => toggleBenefit('aplicaAlimentacion')}>
+                <div className={cn("btn-beneficio", watch('aplicaAlimentacion') && "active")} onClick={() => toggleBenefit('aplicaAlimentacion')}>
                     <span className="emoji">🍽️</span>
                     <span className="label">Alimentación</span>
                      <div className="selection-indicator"></div>
                 </div>
-                <div className={cn("beneficio-card", watch('aplicaTransporte') && "active")} onClick={() => toggleBenefit('aplicaTransporte')}>
+                <div className={cn("btn-beneficio", watch('aplicaTransporte') && "active")} onClick={() => toggleBenefit('aplicaTransporte')}>
                     <span className="emoji">🚌</span>
                     <span className="label">T. Intermunicipal</span>
                      <div className="selection-indicator"></div>
@@ -156,36 +156,35 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
         </div>
         {isCalendarPanelOpen &&
          <div id="panel-dinamico" className="dynamic-panel" style={{display: 'block'}}>
-            <div className="input-row">
-                 <div className="field input-field">
+            <div className="form-grid">
+                 <div className="input-group">
                      <label>Descripción o Actividad</label>
                       <FormField control={control} name="descripcion" render={({ field }) => (
                         <Combobox options={viaticoDescriptionOptions} value={field.value} onChange={(v) => { field.onChange(v); }} placeholder="Seleccionar destino o actividad..." useInternalSearch/>
                       )} />
                  </div>
-                 <div className="field input-field">
+                 <div className="input-group">
                     <label>Municipio de Destino</label>
                     <FormField control={control} name="items.0.destino" render={({ field }) => (
                         <Combobox options={municipioOptions} value={field.value} onChange={(v) => { field.onChange(v); validateDates(); }} placeholder="Seleccionar municipio..." useInternalSearch/>
                     )} />
                 </div>
-                 <div className="field input-field">
+                 <div className="input-group">
                     <label>Fecha Salida</label>
                     <FormField control={control} name="items.0.fechaSalida" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateDates();}} /> )} />
                  </div>
-                 <div className="field input-field">
+                 <div className="input-group">
                      <label>Fecha Regreso</label>
                      <FormField control={control} name="items.0.fechaRetorno" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateDates();}} /> )} />
                  </div>
             </div>
-            <div id="status-presupuesto" className={cn("summary-badge", isDateError && "error")}>{dateValidationMessage}</div>
+            <div id="status-presupuesto" className={cn("summary-line", isDateError && "error")}>{dateValidationMessage}</div>
         </div>
         }
-        <div className="footer-actions">
-            <button type="button" className="btn-continue" id="btn-next" onClick={nextStep} disabled={isButtonDisabled}>
-                Continuar al Itinerario ➜
-            </button>
-        </div>
+        <button type="button" className="btn-submit" id="btn-next" onClick={nextStep} disabled={isButtonDisabled}>
+            Continuar al Itinerario ➜
+        </button>
+        <div style={{clear: 'both'}}></div>
       </div>
     );
 };
@@ -228,7 +227,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                 const vPernoctado = aplicaHotel ? (rates?.pernoctado || 0) * diasLiquidar : 0;
                 
                 const isReturnLeg = item.destino.toUpperCase() === tripOrigin.toUpperCase();
-                const vSinPernotar = !aplicaHotel ? (isReturnLeg ? (rates?.sinPernotar || 0) : (rates?.sinPernotar || 0) * diasLiquidar) : 0;
+                const vSinPernotar = !aplicaHotel ? (isReturnLeg ? 30000 : (rates?.sinPernotar || 0) * diasLiquidar) : 0;
 
 
                 setValue(`items.${index}.transporteIntermunicipal`, costoTrans);
@@ -522,22 +521,22 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
             <div className="container">
                  <div className="stepper">
                     <div className={cn("step", step >= 0 && "active", step > 0 && "done")} onClick={() => setStep(0)}>
-                        <div className="step-circle">1</div>
+                        <div className="step-num">1</div>
                         <div className="step-label">Configuración</div>
                     </div>
                     <div className={cn("step", step >= 1 && "active", step > 1 && "done")} onClick={() => changeStep(1)}>
-                        <div className="step-circle">2</div>
+                        <div className="step-num">2</div>
                         <div className="step-label">Itinerario y Costos</div>
                     </div>
                     <div className={cn("step", step >= 2 && "active")} onClick={() => changeStep(2)}>
-                        <div className="step-circle">3</div>
+                        <div className="step-num">3</div>
                         <div className="step-label">Firma y Envío</div>
                     </div>
                 </div>
 
                 <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
                   <div className="viewport-wrapper">
-                    <div className="main-card-container">
+                    <div className="main-wrapper">
                         {step === 0 && <Step1 nextStep={() => changeStep(1)} />}
                         {step === 1 && <Step2 allViaticosData={allViaticosData} prevStep={() => changeStep(0)} nextStep={() => changeStep(2)} />}
                         {step === 2 && <Step3 prevStep={() => changeStep(1)} />}
