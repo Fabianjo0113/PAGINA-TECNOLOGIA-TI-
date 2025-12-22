@@ -47,7 +47,7 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
     }
   }, [value, selectedOption, useInternalSearch]);
 
-  const filteredOptions = searchTerm
+  const filteredOptions = searchTerm && useInternalSearch
     ? options.filter(option => option.label.toLowerCase().includes(searchTerm.toLowerCase()))
     : options;
 
@@ -98,6 +98,7 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
     );
   }
 
+  // Fallback to the standard command-based combobox
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -145,5 +146,3 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
     </Popover>
   )
 }
-
-    
