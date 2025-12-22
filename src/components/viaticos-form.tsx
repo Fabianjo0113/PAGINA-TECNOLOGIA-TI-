@@ -13,7 +13,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { PlusCircle, Save, Trash2, Loader2, Search, X, Calculator, ArrowRight, ArrowLeft, User, FileText, FileSignature, ClipboardCheck, AlertTriangle, Hotel, Utensils, Bus, CheckCircle, Pencil } from 'lucide-react';
 import { format, differenceInCalendarDays, addDays, isValid } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { cn, numberToWords, formatCurrency } from '@/lib/utils';
+import { cn } from '@/lib/utils';
+import { numberToWords, formatCurrency } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 import { getUserProfile, findPersonalByCedula } from '@/lib/actions';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -126,6 +127,13 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
     return (
       <>
         <h2 style={{marginTop:0, color:'var(--mutual-dark)'}}>Diligenciar Solicitud de Viático</h2>
+    
+        <div className="stepper">
+            <div className="step active"><div className="step-circle">1</div>Configuración</div>
+            <div className="step"><div className="step-circle">2</div>Itinerario y Costos</div>
+            <div className="step"><div className="step-circle">3</div>Firma y Envío</div>
+        </div>
+
         <div className="data-header">
             <div className="data-item"><label>Colaborador</label><span>{watch('nombreTrabajador') || 'N/A'}</span></div>
             <div className="data-item"><label>Cargo</label><span>{watch('cargo') || 'N/A'}</span></div>
@@ -143,7 +151,7 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
 
         {isCalendarPanelOpen &&
          <div id="panel-dinamico" className="dynamic-panel" style={{display: 'block'}}>
-            <div className="form-grid">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                  <div className="input-group">
                      <label>Descripción o Actividad</label>
                       <FormField control={control} name="descripcion" render={({ field }) => (
@@ -532,11 +540,6 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         <FormProvider {...form}>
             <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
                 <div className="main-wrapper">
-                    <div className="stepper">
-                        <div className={cn("step", step === 0 && "active", step > 0 && "done")}><div className="step-circle">1</div>Configuración</div>
-                        <div className={cn("step", step === 1 && "active", step > 1 && "done")}><div className="step-circle">2</div>Itinerario y Costos</div>
-                        <div className={cn("step", step === 2 && "active", step > 2 && "done")}><div className="step-circle">3</div>Firma y Envío</div>
-                    </div>
                     {step === 0 && <Step1 nextStep={() => changeStep(1)} />}
                     {step === 1 && <Step2 allViaticosData={allViaticosData} prevStep={() => changeStep(0)} nextStep={() => changeStep(2)} />}
                     {step === 2 && <Step3 prevStep={() => changeStep(1)} />}
@@ -545,4 +548,3 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
-
