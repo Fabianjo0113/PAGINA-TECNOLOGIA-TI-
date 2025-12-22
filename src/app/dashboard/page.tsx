@@ -172,13 +172,13 @@ export default function DashboardPage() {
       getPendingOrdersCount(),
       checkOverdueMaintenance(),
     ]);
-    setActas(actasData);
-    setPrestamos(prestamosData);
-    setMantenimientos(mantenimientosData);
+    setActas(actasData || []);
+    setPrestamos(prestamosData || []);
+    setMantenimientos(mantenimientosData || []);
     setPendingViaticos(Array.isArray(viaticosCount) ? viaticosCount.length : 0);
     setPendingOrders(ordersCount);
     if(overdueResult.success){
-        setOverdueMaintenance(overdueResult.overdueItems);
+        setOverdueMaintenance(overdueResult.overdueItems || []);
     }
     setDataLoading(false);
   }, []);
@@ -196,9 +196,9 @@ export default function DashboardPage() {
     }
 
     return {
-        filteredActas: actas.filter(a => a.fechaCreacion && new Date(a.fechaCreacion) >= from && new Date(a.fechaCreacion) <= to),
-        filteredPrestamos: prestamos.filter(p => p.fechaSolicitud && new Date(p.fechaSolicitud) >= from && new Date(p.fechaSolicitud) <= to),
-        filteredMantenimientos: mantenimientos.filter(m => m.startDate && new Date(m.startDate) >= from && new Date(m.startDate) <= to),
+        filteredActas: (actas || []).filter(a => a.fechaCreacion && new Date(a.fechaCreacion) >= from && new Date(a.fechaCreacion) <= to),
+        filteredPrestamos: (prestamos || []).filter(p => p.fechaSolicitud && new Date(p.fechaSolicitud) >= from && new Date(p.fechaSolicitud) <= to),
+        filteredMantenimientos: (mantenimientos || []).filter(m => m.startDate && new Date(m.startDate) >= from && new Date(m.startDate) <= to),
     };
   }, [actas, prestamos, mantenimientos, dateRange]);
 
@@ -207,14 +207,14 @@ export default function DashboardPage() {
     const today = startOfToday();
     const { filteredActas, filteredPrestamos, filteredMantenimientos } = filteredData;
     
-    const finalizadas = filteredActas.filter(a => a.status === 'Finalizado').length;
-    const enProceso = filteredMantenimientos.filter(t => t.status === 'En Progreso').length;
-    const pendientesBorrador = filteredActas.filter(a => a.status === 'Borrador').length;
-    const atrasadas = filteredMantenimientos.filter(t => t.status === 'Pendiente' && t.startDate && new Date(t.startDate) < today).length;
-    const totalTareas = filteredMantenimientos.length;
+    const finalizadas = (filteredActas || []).filter(a => a.status === 'Finalizado').length;
+    const enProceso = (filteredMantenimientos || []).filter(t => t.status === 'En Progreso').length;
+    const pendientesBorrador = (filteredActas || []).filter(a => a.status === 'Borrador').length;
+    const atrasadas = (filteredMantenimientos || []).filter(t => t.status === 'Pendiente' && t.startDate && new Date(t.startDate) < today).length;
+    const totalTareas = (filteredMantenimientos || []).length;
 
-    const prestamosActivos = filteredPrestamos.filter(p => p.status === 'Entregado').length;
-    const prestamosDevueltos = filteredPrestamos.filter(p => p.status === 'Devuelto').length;
+    const prestamosActivos = (filteredPrestamos || []).filter(p => p.status === 'Entregado').length;
+    const prestamosDevueltos = (filteredPrestamos || []).filter(p => p.status === 'Devuelto').length;
     const totalPrestamosConcluidos = prestamosActivos + prestamosDevueltos;
     const cumplimiento = totalPrestamosConcluidos > 0 ? (prestamosDevueltos / totalPrestamosConcluidos) * 100 : 0;
 
@@ -229,7 +229,7 @@ export default function DashboardPage() {
         
         cumplimiento,
         
-        actasCreadas: filteredActas.length,
+        actasCreadas: (filteredActas || []).length,
 
         fallas: 0,
         equiposDetenidos: 0,
@@ -253,7 +253,7 @@ export default function DashboardPage() {
   ];
 
   const equiposConFallas = useMemo(() => {
-    const conteo = inventario.reduce((acc, eq) => {
+    const conteo = (inventario || []).reduce((acc, eq) => {
         if (eq.estado === 'En Falla' || eq.estado === 'Baja') {
             const tipo = eq.tipo || 'OTRO';
             acc[tipo] = (acc[tipo] || 0) + 1;
@@ -379,3 +379,4 @@ export default function DashboardPage() {
     </div>
   );
 }
+
