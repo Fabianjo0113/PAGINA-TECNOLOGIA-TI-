@@ -116,40 +116,46 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
 
     return (
       <div className="main-container">
-        <div className="info-general-banner">
-            <div className="info-card"><label>Colaborador</label><p>{watch('nombreTrabajador') || 'N/A'}</p></div>
-            <div className="info-card"><label>Documento</label><p>{watch('documentoIdentidad') || 'N/A'}</p></div>
-            <div className="info-card"><label>Cargo / Regional</label><p>{watch('cargo') || 'N/A'} - {watch('regional') || 'N/A'}</p></div>
-            <div className="info-card"><label>Aprobador</label><p>{watch('nombreSuperior') || 'N/A'}</p></div>
+        <div className="profile-banner-premium">
+            <div className="profile-item"><label>Colaborador</label><p>{watch('nombreTrabajador') || 'N/A'}</p></div>
+            <div className="profile-item"><label>Documento</label><p>{watch('documentoIdentidad') || 'N/A'}</p></div>
+            <div className="profile-item"><label>Cargo</label><p>{watch('cargo') || 'N/A'}</p></div>
+            <div className="profile-item"><label>Regional</label><p>{watch('regional') || 'N/A'}</p></div>
+            <div className="profile-item"><label>Aprobador</label><p>{watch('nombreSuperior') || 'N/A'}</p></div>
         </div>
-        <div className="config-wrapper p-6 space-y-6">
-            <div className="step-box">
-                <h4 className="font-semibold text-lg mb-2">Paso 1: Ámbito del Viaje</h4>
-                <div className="options-row flex gap-4">
-                    <div className="option-tile flex-1"><p className="font-bold">Desplazamiento Regional</p><span className="text-sm text-muted-foreground">Dentro de la misma ciudad.</span></div>
-                    <div className="option-tile active flex-1"><p className="font-bold">Desplazamiento Intermunicipal</p><span className="text-sm text-muted-foreground">Cálculo de tarifas según ruta.</span></div>
-                </div>
-            </div>
-            <div className="step-box">
-                <h4 className="font-semibold text-lg mb-2">Paso 2: Destino y Beneficios</h4>
-                <div className="controls-row flex flex-col md:flex-row gap-4">
-                     <div className="search-field flex-1">
-                          <FormField control={control} name="descripcion" render={({ field }) => (
-                            <Combobox options={viaticoDescriptionOptions} value={field.value} onChange={(v) => { field.onChange(v); validateDates(); }} placeholder="Seleccionar destino o actividad..." />
-                        )} />
-                     </div>
-                     <div className="beneficios-cards-row flex gap-2">
-                         <div className={cn("benefit-card", watch('aplicaHotel') && "active")} onClick={() => toggleBenefit('aplicaHotel')}><span className="icon">🏨</span><span className="text-sm">Hospedaje</span></div>
-                         <div className={cn("benefit-card", watch('aplicaAlimentacion') && "active")} onClick={() => toggleBenefit('alimentacion')}><span className="icon">🍽️</span><span className="text-sm">Alimentación</span></div>
-                         <div className={cn("benefit-card", watch('aplicaTransporte') && "active")} onClick={() => toggleBenefit('transporte')}><span className="icon">🚌</span><span className="text-sm">T. Interm.</span></div>
-                     </div>
-                </div>
-            </div>
+        <div className="config-grid">
+            <div className="option-card" id="amb-regional"><div className="card-content"><strong>Desplazamiento Regional</strong><p>Dentro de la misma ciudad o municipios cercanos.</p></div></div>
+            <div className="option-card selected" id="amb-inter"><div className="card-content"><strong>Desplazamiento Intermunicipal</strong><p>El sistema calculará las tarifas según la ruta.</p></div><span className="check-icon">✔</span></div>
         </div>
-         <div className="action-bar p-4 bg-gray-50 border-t flex justify-end">
-            <Button type="button" onClick={nextStep} className="btn-primary" disabled={isButtonDisabled}>
+        <div className="section-header"><h3>Seleccione los beneficios de la solicitud</h3></div>
+        <div className="beneficios-grid">
+            <div className={cn("beneficio-card", watch('aplicaHotel') && "active")} id="card-hospedaje" onClick={() => toggleBenefit('aplicaHotel')}><span className="icon">🏨</span><span className="title">Hospedaje</span><div className="selection-indicator"></div></div>
+            <div className={cn("beneficio-card", watch('aplicaAlimentacion') && "active")} id="card-alimentacion" onClick={() => toggleBenefit('aplicaAlimentacion')}><span className="icon">🍽️</span><span className="title">Alimentación</span><div className="selection-indicator"></div></div>
+            <div className={cn("beneficio-card", watch('aplicaTransporte') && "active")} id="card-transporte" onClick={() => toggleBenefit('aplicaTransporte')}><span className="icon">🚌</span><span className="title">T. Intermunicipal</span><div className="selection-indicator"></div></div>
+        </div>
+        <div id="panel-dinamico" className="dynamic-panel" style={{display: isCalendarPanelOpen ? 'block' : 'none'}}>
+            <div className="input-row">
+                 <div className="search-group">
+                     <label>Oficina de Destino / Actividad</label>
+                      <FormField control={control} name="descripcion" render={({ field }) => (
+                        <Combobox options={viaticoDescriptionOptions} value={field.value} onChange={(v) => { field.onChange(v); validateDates(); }} placeholder="Seleccionar destino o actividad..." useInternalSearch/>
+                      )} />
+                 </div>
+                 <div className="date-group">
+                    <label>Fecha Salida</label>
+                    <FormField control={control} name="items.0.fechaSalida" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateDates();}} /> )} />
+                 </div>
+                 <div className="date-group">
+                     <label>Fecha Regreso</label>
+                     <FormField control={control} name="items.0.fechaRetorno" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateDates();}} /> )} />
+                 </div>
+            </div>
+            <div id="status-presupuesto" className={cn("alert-info", isDateError && "error")}>{dateValidationMessage}</div>
+        </div>
+        <div className="nav-footer">
+            <button type="button" className="btn-continuar" id="btn-next" onClick={nextStep} disabled={isButtonDisabled}>
                 Continuar al Itinerario ➜
-            </Button>
+            </button>
         </div>
       </div>
     );
@@ -184,7 +190,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                 const diasLiquidar = Math.max(0, diasCalendario - 1);
                 const aplicaHotel = getValues('aplicaHotel') || false;
 
-                const vInter = (rates.transporte || 0) * 0.5; // Siempre 50%
+                const vInter = (rates.transporte || 0) * 0.5; // Always 50%
                 const vUrbano = (transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000) * diasLiquidar;
                 const vAlim = (alimentacionData.find(a => a.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000) * diasLiquidar;
                 const vPernoctado = aplicaHotel ? (rates.pernoctado || 0) * diasLiquidar : 0;
@@ -202,7 +208,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
     }, [getValues, setValue, allViaticosData]);
 
     const openAddLegModal = () => {
-        const lastItem = fields.length > 0 ? fields[fields.length - 1] : getValues('items.0');
+        const lastItem = fields.length > 0 ? getValues(`items.${fields.length - 1}`) : getValues('items.0');
         const fechaSalidaInicial = lastItem?.fechaRetorno ? new Date(lastItem.fechaRetorno) : new Date();
 
         setNewLeg({
@@ -307,20 +313,24 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                         <h3>Configurar Nuevo Tramo</h3>
                         <hr className="my-2"/>
                         <div className="modal-body space-y-4">
-                            <div className="field-group">
+                            <div className="form-group">
                                 <Label>Municipio de Origen</Label>
-                                <Combobox options={municipioOptions} value={newLeg.origen} onChange={val => setNewLeg(prev => ({...prev, origen: val}))} placeholder="Buscar municipio de salida..."/>
+                                <div className="search-container">
+                                  <Combobox options={municipioOptions} value={newLeg.origen} onChange={val => setNewLeg(prev => ({...prev, origen: val}))} placeholder="Buscar municipio de salida..." useInternalSearch/>
+                                </div>
                             </div>
-                            <div className="field-group">
+                            <div className="form-group">
                                 <Label>Municipio de Destino / Actividad</Label>
-                                <Combobox options={municipioOptions} value={newLeg.destino} onChange={val => setNewLeg(prev => ({...prev, destino: val}))} placeholder="Buscar destino o actividad..."/>
+                                <div className="search-container">
+                                   <Combobox options={municipioOptions} value={newLeg.destino} onChange={val => setNewLeg(prev => ({...prev, destino: val}))} placeholder="Buscar destino o actividad..." useInternalSearch/>
+                                </div>
                             </div>
-                            <div className="date-row grid grid-cols-2 gap-4">
-                                <div>
+                            <div className="date-row">
+                                <div className="date-field">
                                     <Label>Fecha Llegada al Destino</Label>
                                     <DatePicker date={newLeg.fechaSalida} setDate={d => setNewLeg(prev => ({...prev, fechaSalida: d!}))} />
                                 </div>
-                                <div>
+                                <div className="date-field">
                                     <Label>Fecha Salida del Destino</Label>
                                     <DatePicker date={newLeg.fechaRetorno} setDate={d => setNewLeg(prev => ({...prev, fechaRetorno: d!}))} />
                                 </div>

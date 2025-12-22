@@ -393,9 +393,36 @@
 .total-box h2 { font-size: 28px; font-weight: bold; color: var(--mutualser-blue); margin: 4px 0; }
 .total-box p { font-size: 11px; color: #94a3b8; text-transform: uppercase; margin: 0;}
 
-.btn-add-escala { background-color: #004085; color: white; border: none; padding: 10px 20px; border-radius: 50px; cursor: pointer; font-weight: bold; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: 0.3s; margin: 15px 0; }
-.btn-add-escala:hover { background-color: #002d5d; transform: scale(1.05); }
-.badge-50 { background-color: #e0f2fe; color: #0369a1; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; }
+.btn-add-escala {
+    background-color: #004085;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 50px;
+    cursor: pointer;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    transition: 0.3s;
+    margin: 15px 0;
+}
+.btn-add-escala:hover {
+    background-color: #002d5d;
+    transform: scale(1.05);
+}
+.badge-50 {
+    background-color: #e0f2fe;
+    color: #0369a1;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: bold;
+}
 .btn-back { background: transparent; border: none; color: #64748b; cursor: pointer; }
 
-@keyframes slideIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes slideIn { 
+    from { opacity: 0; transform: translateY(-10px); } 
+    to { opacity: 1; transform: translateY(0); } 
+}

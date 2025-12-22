@@ -9,9 +9,9 @@ import {
   Command,
   CommandEmpty,
   CommandGroup,
-  CommandItem,
-  CommandList,
   CommandInput,
+  CommandList,
+  CommandItem,
 } from "@/components/ui/command"
 import {
   Popover,
@@ -36,7 +36,15 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
 
   const selectedOption = options.find((option) => option.value === value);
 
-  const filteredOptions = useInternalSearch && searchTerm
+  React.useEffect(() => {
+    if (selectedOption) {
+      setSearchTerm(selectedOption.label);
+    } else {
+      setSearchTerm('');
+    }
+  }, [value, selectedOption]);
+
+  const filteredOptions = searchTerm
     ? options.filter(option => option.label.toLowerCase().includes(searchTerm.toLowerCase()))
     : options;
 
@@ -46,22 +54,18 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
             <PopoverTrigger asChild>
                 <div className="relative">
                     <Input
-                        value={searchTerm || selectedOption?.label || ''}
+                        value={searchTerm}
                         onChange={(e) => {
                             setSearchTerm(e.target.value);
-                            if (e.target.value === '') {
-                                onChange(''); // Clear selection if search is cleared
-                            }
+                            onChange(''); // Clear selection when user types
                             if (!open) setOpen(true);
                         }}
                         placeholder={placeholder}
                         disabled={disabled}
                         className="w-full"
-                        onFocus={() => setOpen(true)}
-                        onBlur={() => {
-                            if (!selectedOption) {
-                                setSearchTerm('');
-                            }
+                        onFocus={() => {
+                            setOpen(true);
+                            // Do not clear search term on focus to allow editing
                         }}
                     />
                 </div>
@@ -82,7 +86,6 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
                                         setOpen(false)
                                     }}
                                 >
-                                    <Check className={cn("mr-2 h-4 w-4", value === option.value ? "opacity-100" : "opacity-0")} />
                                     {option.label}
                                 </CommandItem>
                                 ))}
