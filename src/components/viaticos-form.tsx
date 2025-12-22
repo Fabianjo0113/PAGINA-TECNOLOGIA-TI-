@@ -61,7 +61,7 @@ const VALORES_BASE = {
     intermunicipal: 74000,
     urbano: 30000,
     alimentacion: 90000,
-    viaticoSinPernoctar: 30000
+    viaticoSinPernotar: 30000
 };
 
 const Step1 = ({ onSearch, isSearching }: { onSearch: () => void, isSearching: boolean }) => {
@@ -322,9 +322,11 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                         <span className="badge">FOR-ADM-03</span>
                     </header>
                     
-                    {step === 0 && <Step1 onSearch={handleSearchByCedula} isSearching={isSearching} />}
-                    {step === 1 && <Step2 />}
-                    {step === 2 && <Step3 />}
+                    <div className="main-content-container">
+                        {step === 0 && <Step1 onSearch={handleSearchByCedula} isSearching={isSearching} />}
+                        {step === 1 && <Step2 />}
+                        {step === 2 && <Step3 />}
+                    </div>
                     
                     <div className="flex justify-between mt-8">
                         <Button type="button" variant="outline" onClick={() => handleStepNavigation(step - 1)} disabled={step === 0}>Anterior</Button>
@@ -353,5 +355,3 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
-
-    

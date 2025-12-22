@@ -361,37 +361,57 @@
     border-radius: 15px; 
     box-shadow: 0 10px 30px rgba(0,0,0,0.1); 
     overflow: hidden; 
+    height: calc(100vh - 200px);
 }
 .viaticos-sidebar { 
     width: 200px; 
-    background: #004085; 
+    background: var(--primary-blue); 
     padding: 40px 20px; 
     color: white; 
+    flex-shrink: 0;
 }
-.viaticos-step { 
+.step { 
     margin-bottom: 25px; 
     opacity: 0.5; 
     font-weight: bold; 
-    font-size: 14px; 
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease-in-out;
 }
-.viaticos-step.active { 
+.step.active { 
     opacity: 1; 
-    border-left: 3px solid #00b4d8; 
-    padding-left: 10px; 
+    border-left: 3px solid var(--accent); 
+    padding-left: 10px;
+    font-size: 16px;
 }
+.step.bloqueado {
+    cursor: not-allowed;
+    opacity: 0.3;
+}
+
 .viaticos-main-content { 
     flex: 1; 
-    padding: 40px; 
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
 }
 .viaticos-main-content header { 
+    padding: 20px 40px;
     display: flex; 
     justify-content: space-between; 
     align-items: center; 
     border-bottom: 2px solid #eee; 
-    margin-bottom: 25px; 
-    padding-bottom: 10px; 
+    flex-shrink: 0;
 }
-.viaticos-table-container { 
+
+.main-content-container {
+    flex-grow: 1;
+    overflow-y: auto;
+    padding: 40px;
+    padding-bottom: 50px;
+}
+
+.viaticos-main-content .table-container { 
     background: #fff; 
     border-radius: 10px; 
     overflow-x: auto; 
@@ -409,8 +429,21 @@
     text-transform: uppercase; 
 }
 .viaticos-main-content td { 
-    padding: 12px; 
+    padding: 8px; 
     border-bottom: 1px solid #f0f0f0; 
+}
+.badge-ruta {
+    background: #e3f2fd;
+    color: #1976d2;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    display: block;
+    margin-top: 4px;
+    text-align: center;
+}
+.controls {
+    margin-top: 20px;
 }
 .summary-card { 
     background: #f1f8ff; 
@@ -430,13 +463,4 @@
     font-style: italic; 
     font-size: 13px; 
 }
-.badge-ruta {
-    background: #e3f2fd;
-    color: #1976d2;
-    padding: 3px 8px;
-    border-radius: 4px;
-    font-size: 10px;
-    display: block;
-    margin-top: 4px;
-    text-align: center;
-}
+.btn-secondary { background: white; border: 1.5px solid #004085; color: #004085; padding: 8px 15px; border-radius: 6px; cursor: pointer; }
