@@ -109,13 +109,13 @@
   }
 }
 
-.panic-mode .critical-card {
+.critical-card {
     border: 1px solid #ff4444;
     box-shadow: 0 0 10px rgba(255, 68, 68, 0.5); /* Glow de Alerta */
 }
 
 /* Tipografía de Alerta */
-.panic-mode .alert-text {
+.alert-text {
     font-size: 12px;
     font-weight: bold;
     color: #ff4444;
@@ -429,4 +429,14 @@
     color: #666; 
     font-style: italic; 
     font-size: 13px; 
+}
+.badge-ruta {
+    background: #e3f2fd;
+    color: #1976d2;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    display: block;
+    margin-top: 4px;
+    text-align: center;
 }

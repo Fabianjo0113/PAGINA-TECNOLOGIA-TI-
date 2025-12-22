@@ -57,6 +57,13 @@ const defaultFormValues: ViaticosData = {
     equipoSerial: '',
 };
 
+const VALORES_BASE = {
+    intermunicipal: 74000,
+    urbano: 30000,
+    alimentacion: 90000,
+    viaticoSinPernoctar: 30000
+};
+
 const Step1 = ({ onSearch, isSearching }: { onSearch: () => void, isSearching: boolean }) => {
     const { control, getValues } = useFormContext<ViaticosData>();
     const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => { if (event.key === 'Enter') { event.preventDefault(); onSearch(); } };
@@ -81,10 +88,77 @@ const Step1 = ({ onSearch, isSearching }: { onSearch: () => void, isSearching: b
 
 const Step2 = () => {
     const { control, getValues, setValue, watch } = useFormContext<ViaticosData>();
-    const { fields, append, remove } = useFieldArray({ control, name: "items" });
-    const allLocationsOptions = useMemo(() => getValues('items').flatMap(item => [item.origen, item.destino]).filter(Boolean).map(loc => ({ label: loc, value: loc })), [getValues]);
+    const { fields, append, remove, update } = useFieldArray({ control, name: "items" });
+    const watchedItems = watch('items');
 
-    const handleAddTramo = () => append({ fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1), origen: '', destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernotar: 0, alimentacion: 0 });
+    useEffect(() => {
+        const calculateTotals = () => {
+            const currentItems = getValues('items');
+            let needsUpdate = false;
+
+            const updatedItems = currentItems.map((item, index) => {
+                const esUltimo = index === currentItems.length - 1 && index > 0;
+
+                const vInter = esUltimo ? VALORES_BASE.intermunicipal : VALORES_BASE.intermunicipal * 0.5;
+                const vUrbano = esUltimo ? 0 : VALORES_BASE.urbano;
+                const vAlim = esUltimo ? 0 : VALORES_BASE.alimentacion;
+
+                const newItem = {
+                    ...item,
+                    transporteIntermunicipal: vInter,
+                    transporteUrbano: vUrbano,
+                    alimentacion: vAlim,
+                };
+                
+                if (JSON.stringify(newItem) !== JSON.stringify(item)) {
+                    needsUpdate = true;
+                }
+                
+                return newItem;
+            });
+
+            if (needsUpdate) {
+                setValue('items', updatedItems, { shouldDirty: true });
+            }
+        };
+
+        calculateTotals();
+    }, [watchedItems.length]); // Recalculate only when number of items changes
+
+    const handleDestinoChange = (index: number, value: string) => {
+        const currentItems = getValues('items');
+        currentItems[index].destino = value.toUpperCase();
+        
+        // If this destination is MAGANGUE and it's not the first leg, it becomes the final leg
+        const esRegreso = value.toUpperCase() === 'MAGANGUE' && index > 0;
+
+        const vInter = esRegreso ? VALORES_BASE.intermunicipal : VALORES_BASE.intermunicipal * 0.5;
+        const vUrbano = esRegreso ? 0 : VALORES_BASE.urbano;
+        const vAlim = esRegreso ? 0 : VALORES_BASE.alimentacion;
+
+        currentItems[index].transporteIntermunicipal = vInter;
+        currentItems[index].transporteUrbano = vUrbano;
+        currentItems[index].alimentacion = vAlim;
+
+        setValue('items', currentItems, { shouldDirty: true });
+    };
+
+    const handleAddTramo = () => {
+        const lastItem = fields.length > 0 ? getValues(`items.${fields.length - 1}`) : null;
+        const newOrigin = lastItem ? lastItem.destino : "MAGANGUE";
+
+        append({
+            fechaSalida: new Date(),
+            fechaRetorno: addDays(new Date(), 1),
+            origen: newOrigin,
+            destino: '',
+            transporteIntermunicipal: VALORES_BASE.intermunicipal * 0.5,
+            transporteUrbano: VALORES_BASE.urbano,
+            viaticoPernoctado: 0,
+            viaticosSinPernotar: VALORES_BASE.viaticoSinPernotar,
+            alimentacion: VALORES_BASE.alimentacion,
+        });
+    };
 
     const TotalDisplay = () => {
       const items = watch('items');
@@ -102,7 +176,7 @@ const Step2 = () => {
     };
 
     return (
-        <div id="itinerary-section">
+        <section id="itinerary-section">
             <div className="viaticos-table-container">
                 <table>
                     <thead>
@@ -117,17 +191,24 @@ const Step2 = () => {
                         </tr>
                     </thead>
                     <tbody id="tableBody">
-                        {fields.map((item, index) => (
-                             <tr key={item.id}>
-                                <td><FormField control={control} name={`items.${index}.origen`} render={({ field }) => <Input {...field} />} /></td>
-                                <td><FormField control={control} name={`items.${index}.destino`} render={({ field }) => <Input {...field} />} /></td>
-                                <td><FormField control={control} name={`items.${index}.transporteIntermunicipal`} render={({ field }) => <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value))} />} /></td>
-                                <td><FormField control={control} name={`items.${index}.transporteUrbano`} render={({ field }) => <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value))} />} /></td>
-                                <td><FormField control={control} name={`items.${index}.alimentacion`} render={({ field }) => <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value))} />} /></td>
-                                <td>{formatCurrency((getValues(`items.${index}.transporteIntermunicipal`) || 0) + (getValues(`items.${index}.transporteUrbano`) || 0) + (getValues(`items.${index}.alimentacion`) || 0))}</td>
-                                <td><Button type="button" variant="destructive" size="sm" onClick={() => remove(index)}>Quitar</Button></td>
-                            </tr>
-                        ))}
+                        {fields.map((item, index) => {
+                             const esUltimo = index === fields.length - 1 && index > 0;
+                             const subtotal = (item.transporteIntermunicipal || 0) + (item.transporteUrbano || 0) + (item.alimentacion || 0) + (item.viaticosSinPernotar || 0);
+                             return (
+                                 <tr key={item.id}>
+                                    <td><Input value={item.origen} readOnly className="bg-muted"/></td>
+                                    <td><Input placeholder="Destino" value={item.destino} onChange={e => handleDestinoChange(index, e.target.value)} /></td>
+                                    <td>
+                                        {formatCurrency(item.transporteIntermunicipal)}
+                                        <span className="badge-ruta">{esUltimo ? 'REGRESO 100%' : 'RUTA 50%'}</span>
+                                    </td>
+                                    <td>{formatCurrency(item.transporteUrbano)}</td>
+                                    <td>{formatCurrency(item.alimentacion)}</td>
+                                    <td style={{fontWeight:'bold', color:'var(--primary)'}}>{formatCurrency(subtotal)}</td>
+                                    <td><Button type="button" variant="destructive" size="sm" onClick={() => remove(index)}>Quitar</Button></td>
+                                </tr>
+                             )
+                        })}
                     </tbody>
                 </table>
             </div>
@@ -135,7 +216,7 @@ const Step2 = () => {
                 <Button type="button" onClick={handleAddTramo} className="btn-secondary">+ Agregar Tramo</Button>
             </div>
             <TotalDisplay />
-        </div>
+        </section>
     );
 };
 
@@ -149,6 +230,20 @@ const Step3 = () => {
     );
 };
 
+interface ViaticosFormProps {
+  initialData?: Partial<ViaticosData>;
+  readOnly?: boolean;
+  onSubmit?: (data: ViaticosData) => Promise<void>;
+  isLoading?: boolean;
+  ambito?: 'regional' | 'interregional';
+  aplicaHotel?: boolean;
+  aplicaAlimentacion?: boolean;
+  municipioDestino?: string | null;
+  plantaPersonal: (PlantaPersonalData & { id: string })[];
+  allViaticosData: any[];
+}
+
+
 export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoading = false, plantaPersonal = [] }: ViaticosFormProps) {
     const { toast } = useToast();
     const [step, setStep] = useState(0);
@@ -159,7 +254,32 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     const form = useForm<ViaticosData>({ resolver: zodResolver(ViaticosDataSchema), defaultValues: defaultFormValues, mode: 'onChange' });
     const { trigger, handleSubmit: handleHookSubmit, getValues, setValue, reset } = form;
 
-    const handleSearchByCedula = async () => { /* ... */ };
+    const handleSearchByCedula = async () => {
+        const cedula = getValues("documentoIdentidad");
+        if (!cedula) {
+            setAlertInfo({ title: "Error", description: "Por favor ingrese un documento de identidad." });
+            setIsAlertOpen(true);
+            return;
+        }
+        setIsSearching(true);
+        const result = await findUserByCedula(cedula);
+        setIsSearching(false);
+        if (result) {
+            setValue("nombreTrabajador", `${result.nombres || ''} ${result.apellidos || ''}`.trim());
+            setValue("cargo", result.descripcion_cargo || "");
+            setValue("dependencia", result.nombre_centro_costo || "");
+        } else {
+            setAlertInfo({ title: "No encontrado", description: "No se encontró ningún usuario con ese documento en la planta de personal." });
+            setIsAlertOpen(true);
+        }
+    };
+    
+    useEffect(() => {
+        if (initialData) {
+            reset(initialData);
+        }
+    }, [initialData, reset]);
+
     const handleFinalSubmit = async (data: ViaticosData) => { if (!readOnly && onSubmit) await onSubmit(data); };
     const nextStep = async () => { if (await trigger()) setStep(prev => Math.min(prev + 1, 2)); };
     const prevStep = () => setStep(prev => Math.max(prev - 1, 0));
