@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { PlusCircle, Save, Trash2, Loader2, Search, X, Calculator, ArrowRight, ArrowLeft, User, FileText, FileSignature, ClipboardCheck, AlertTriangle, Hotel, Utensils, Bus, CheckCircle } from 'lucide-react';
+import { PlusCircle, Save, Trash2, Loader2, Search, X, Calculator, ArrowRight, ArrowLeft, User, FileText, FileSignature, ClipboardCheck, AlertTriangle, Hotel, Utensils, Bus, CheckCircle, Pencil } from 'lucide-react';
 import { format, differenceInCalendarDays, addDays, isValid } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn, numberToWords, formatCurrency } from '@/lib/utils';
@@ -178,26 +178,25 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
 };
 
 const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[], prevStep: () => void, nextStep: () => void }) => {
-    const { control, getValues, setValue, watch } = useFormContext<ViaticosData>();
-    const { fields, append, remove } = useFieldArray({ control, name: "items" });
+    const { control, getValues, setValue, watch, reset } = useFormContext<ViaticosData>();
+    const { fields, append, remove, update } = useFieldArray({ control, name: "items" });
     const { toast } = useToast();
-    const [isModalOpen, setIsModalOpen] = useState(false);
     
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [editingLegIndex, setEditingLegIndex] = useState<number | null>(null);
+
     const municipioOptions = useMemo(() => {
         const uniqueMunicipios = [...new Set(allViaticosData.map(item => item.municipio.trim()))];
         return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
     }, [allViaticosData]);
     
-    const [newLeg, setNewLeg] = useState<{origen: string, destino: string, fechaSalida: Date, fechaRetorno: Date}>({
-        origen: '',
-        destino: '',
-        fechaSalida: new Date(),
-        fechaRetorno: addDays(new Date(), 1)
+    const [legData, setLegData] = useState<{origen: string, destino: string, fechaSalida: Date, fechaRetorno: Date}>({
+        origen: '', destino: '', fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1)
     });
-
+    
     const recalculateAllCosts = useCallback(() => {
         const items = getValues().items;
-        const tripOrigin = items.length > 0 ? items[0].origen : '';
+        const tripOrigin = getValues('ciudadMunicipio') || (items.length > 0 ? items[0].origen : '');
         
         items.forEach((_, index) => {
             const item = getValues(`items.${index}`);
@@ -214,11 +213,9 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                 const vAlim = (alimentacionData.find(a => a.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000) * diasLiquidar;
                 const vPernoctado = aplicaHotel ? (rates?.pernoctado || 0) * diasLiquidar : 0;
                 
-                // Special rule for the return leg
                 const isReturnLeg = item.destino.toUpperCase() === tripOrigin.toUpperCase();
-                const vSinPernotar = !aplicaHotel 
-                    ? (isReturnLeg ? (rates?.sinPernotar || 0) : (rates?.sinPernotar || 0) * diasLiquidar)
-                    : 0;
+                const vSinPernotar = !aplicaHotel ? (isReturnLeg ? (rates?.sinPernotar || 0) : (rates?.sinPernotar || 0) * diasLiquidar) : 0;
+
 
                 setValue(`items.${index}.transporteIntermunicipal`, costoTrans);
                 setValue(`items.${index}.transporteUrbano`, vUrbano);
@@ -235,31 +232,45 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
         recalculateAllCosts();
     }, [recalculateAllCosts]);
 
-
-    const openAddLegModal = () => {
-        const lastItem = fields.length > 0 ? getValues(`items.${fields.length - 1}`) : getValues('items.0');
-        const fechaSalidaInicial = lastItem.fechaRetorno ? new Date(lastItem.fechaRetorno) : new Date();
-
-        setNewLeg({
-            origen: lastItem.destino || getValues('ciudadMunicipio') || 'MAGANGUÉ',
-            destino: '',
-            fechaSalida: fechaSalidaInicial,
-            fechaRetorno: addDays(fechaSalidaInicial, 1)
-        });
+    const openLegModal = (index: number | null) => {
+        setEditingLegIndex(index);
+        if (index !== null) { // Editing existing leg
+            const item = getValues(`items.${index}`);
+            setLegData({
+                origen: item.origen,
+                destino: item.destino,
+                fechaSalida: new Date(item.fechaSalida),
+                fechaRetorno: new Date(item.fechaRetorno)
+            });
+        } else { // Adding new leg
+            const lastItem = fields.length > 0 ? getValues(`items.${fields.length - 1}`) : getValues('items.0');
+            const fechaSalidaInicial = lastItem.fechaRetorno ? new Date(lastItem.fechaRetorno) : new Date();
+            setLegData({
+                origen: lastItem.destino || getValues('ciudadMunicipio') || 'MAGANGUÉ',
+                destino: '',
+                fechaSalida: fechaSalidaInicial,
+                fechaRetorno: addDays(fechaSalidaInicial, 1)
+            });
+        }
         setIsModalOpen(true);
     };
 
     const handleConfirmLeg = () => {
-      append({
-          ...newLeg,
-          transporteIntermunicipal: 0,
-          transporteUrbano: 0,
-          viaticoPernoctado: 0,
-          viaticosSinPernotar: 0,
-          alimentacion: 0
-      });
-      setIsModalOpen(false);
-      recalculateAllCosts();
+        if (editingLegIndex !== null) {
+            update(editingLegIndex, { ...getValues(`items.${editingLegIndex}`), ...legData });
+        } else {
+            append({
+                ...legData,
+                transporteIntermunicipal: 0,
+                transporteUrbano: 0,
+                viaticoPernoctado: 0,
+                viaticosSinPernotar: 0,
+                alimentacion: 0
+            });
+        }
+        setIsModalOpen(false);
+        setEditingLegIndex(null);
+        recalculateAllCosts();
     };
     
     const watchedItems = watch('items');
@@ -279,11 +290,11 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
         return { ...totals, totalGeneral };
     }, [watchedItems, getValues]);
     
-    const dias = differenceInCalendarDays(newLeg.fechaRetorno, newLeg.fechaSalida) + 1;
+    const dias = differenceInCalendarDays(legData.fechaRetorno, legData.fechaSalida) + 1;
     const diasLiquidar = Math.max(0, dias - 1);
-    const rates = getViaticoRates(newLeg.origen, newLeg.destino, allViaticosData);
-    const resumenTransporte = (newLeg.origen.toUpperCase() === newLeg.destino.toUpperCase()) ? 0 : (rates?.transporte || 0) * 0.5;
-    const resumenAlimentacion = (alimentacionData.find(a => a.ciudad.toUpperCase() === newLeg.destino.toUpperCase())?.valorDiario || 30000) * diasLiquidar;
+    const rates = getViaticoRates(legData.origen, legData.destino, allViaticosData);
+    const resumenTransporte = (legData.origen.toUpperCase() === legData.destino.toUpperCase()) ? 0 : (rates?.transporte || 0) * 0.5;
+    const resumenAlimentacion = (alimentacionData.find(a => a.ciudad.toUpperCase() === legData.destino.toUpperCase())?.valorDiario || 30000) * diasLiquidar;
 
     const handleSaveTemplate = () => {
         const currentData = getValues();
@@ -316,22 +327,27 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                             const item = watch(`items.${index}`);
                             const subtotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0);
                             return (
-                                <tr key={field.id} className="fila-nueva">
-                                    <td>{item.origen} ➜ {item.destino}</td>
+                                <tr key={field.id} className="fila-nueva cursor-pointer hover:bg-muted" onClick={() => openLegModal(index)}>
+                                    <td>
+                                        <div className="flex items-center gap-2">
+                                            <Pencil className="h-3 w-3 text-muted-foreground group-hover:text-primary"/>
+                                            <span>{item.origen} ➜ {item.destino}</span>
+                                        </div>
+                                    </td>
                                     <td>{formatCurrency(item.transporteIntermunicipal)}</td>
                                     <td>{formatCurrency(item.transporteUrbano)}</td>
                                     <td>{formatCurrency(item.alimentacion)}</td>
                                     <td>{formatCurrency(item.viaticoPernoctado)}</td>
                                     <td>{formatCurrency(item.viaticosSinPernotar)}</td>
                                     <td className="total-col text-right">{formatCurrency(subtotal)}</td>
-                                    <td><Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}><Trash2 className="h-4 w-4 text-destructive"/></Button></td>
+                                    <td><Button type="button" variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); remove(index); }}><Trash2 className="h-4 w-4 text-destructive"/></Button></td>
                                 </tr>
                             );
                         })}
                     </tbody>
                 </table>
                  <div className="flex gap-2">
-                    <button type="button" className="btn-add-escala" onClick={openAddLegModal}>
+                    <button type="button" className="btn-add-escala" onClick={() => openLegModal(null)}>
                         <span>+</span> Añadir Tramo
                     </button>
                     <button type="button" className="btn-template" onClick={handleSaveTemplate}>Guardar como Plantilla</button>
@@ -351,27 +367,27 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
             <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
                 <DialogContent className="sm:max-w-xl">
                      <div className="modal-content">
-                        <h3>Configurar Nuevo Tramo</h3>
+                        <h3>{editingLegIndex !== null ? 'Editar Tramo' : 'Configurar Nuevo Tramo'}</h3>
                         <hr className="my-2"/>
                         <div className="modal-body space-y-4">
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div className="form-group">
                                     <Label>Municipio de Origen</Label>
-                                    <Combobox options={municipioOptions} value={newLeg.origen} onChange={val => setNewLeg(prev => ({...prev, origen: val}))} placeholder="Buscar municipio de salida..." useInternalSearch/>
+                                    <Combobox options={municipioOptions} value={legData.origen} onChange={val => setLegData(prev => ({...prev, origen: val}))} placeholder="Buscar municipio de salida..." useInternalSearch/>
                                 </div>
                                 <div className="form-group">
                                     <Label>Destino / Actividad</Label>
-                                <Combobox options={municipioOptions} value={newLeg.destino} onChange={val => setNewLeg(prev => ({...prev, destino: val}))} placeholder="Buscar destino o actividad..." useInternalSearch/>
+                                <Combobox options={municipioOptions} value={legData.destino} onChange={val => setLegData(prev => ({...prev, destino: val}))} placeholder="Buscar destino o actividad..." useInternalSearch/>
                                 </div>
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div className="date-field">
                                     <Label>Fecha Llegada al Destino</Label>
-                                    <DatePicker date={newLeg.fechaSalida} setDate={d => setNewLeg(prev => ({...prev, fechaSalida: d!}))} />
+                                    <DatePicker date={legData.fechaSalida} setDate={d => setLegData(prev => ({...prev, fechaSalida: d!}))} />
                                 </div>
                                 <div className="date-field">
                                     <Label>Fecha Salida del Destino</Label>
-                                    <DatePicker date={newLeg.fechaRetorno} setDate={d => setNewLeg(prev => ({...prev, fechaRetorno: d!}))} />
+                                    <DatePicker date={legData.fechaRetorno} setDate={d => setLegData(prev => ({...prev, fechaRetorno: d!}))} />
                                 </div>
                             </div>
                         </div>
@@ -382,7 +398,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                         </div>
                         <div className="modal-footer mt-6 flex justify-end gap-2">
                             <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>Cancelar</Button>
-                            <Button type="button" className="btn-primary" onClick={handleConfirmLeg}>Agregar al Itinerario</Button>
+                            <Button type="button" className="btn-primary" onClick={handleConfirmLeg}>{editingLegIndex !== null ? 'Actualizar Tramo' : 'Agregar al Itinerario'}</Button>
                         </div>
                     </div>
                 </DialogContent>
@@ -518,5 +534,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
+
+    
 
     
