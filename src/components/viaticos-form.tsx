@@ -137,18 +137,18 @@ const Step1 = ({ onSearch, isSearching, plantaPersonal, nextStep }: { onSearch: 
             </div>
 
             <div className="config-grid">
-                <div className="option-card selected" id="amb-inter">
+                <div className="option-card" id="amb-regional" onClick={() => {}}>
+                    <div className="card-content">
+                        <strong>Desplazamiento Regional</strong>
+                        <p>Dentro de la misma ciudad o municipios cercanos.</p>
+                    </div>
+                </div>
+                <div className="option-card selected" id="amb-inter" onClick={() => {}}>
                     <div className="card-content">
                         <strong>Desplazamiento Intermunicipal</strong>
                         <p>El sistema calculará las tarifas según la ruta.</p>
                     </div>
                     <span className="check-icon">✔</span>
-                </div>
-                <div className="option-card" id="amb-regional">
-                    <div className="card-content">
-                        <strong>Desplazamiento Regional</strong>
-                        <p>Dentro de la misma ciudad o municipios cercanos.</p>
-                    </div>
                 </div>
             </div>
 
@@ -315,7 +315,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                             <th>Transp. Interm.</th>
                             <th>Urbano (N-1)</th>
                             <th>Alimentación (N-1)</th>
-                            <th>V. Sin Pernotar</th>
+                            <th>V. Sin Pernoctar</th>
                             <th className='text-right'>Subtotal</th>
                             <th></th>
                         </tr>
