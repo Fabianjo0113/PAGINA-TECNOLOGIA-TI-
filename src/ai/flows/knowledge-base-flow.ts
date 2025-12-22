@@ -18,15 +18,15 @@ async function fetchPageContent(url: string): Promise<string> {
   try {
     const response = await fetch(url);
     if (!response.ok) {
-      throw new Error(`Failed to fetch page ${url}: ${response.status} ${response.statusText}`);
+      throw new Error(`Error al obtener la página ${url}: ${response.status} ${response.statusText}`);
     }
     return await response.text();
   } catch (error) {
-    console.error(`Error fetching knowledge base content from ${url}:`, error);
+    console.error(`Error obteniendo contenido de la base de conocimiento desde ${url}:`, error);
     if (error instanceof Error) {
-      throw new Error(`Error fetching content from ${url}. Details: ${error.message}`);
+      throw new Error(`Error al obtener contenido desde ${url}. Detalles: ${error.message}`);
     }
-    throw new Error(`An unknown error occurred while fetching content from ${url}.`);
+    throw new Error(`Ocurrió un error desconocido al obtener contenido desde ${url}.`);
   }
 }
 
@@ -54,17 +54,18 @@ const knowledgeBaseFlow = ai.defineFlow(
       }
 
       const {text} = await ai.generate({
-        prompt: `You are an expert assistant. You will be given the content of a document.
-            Your task is to answer the user's question based *only* on the information contained within that document.
-            If the answer is not in the document, state that you cannot find the information in the provided context.
-            
-            DOCUMENT CONTENT:
-            ---
-            ${contextContent}
-            ---
-            
-            USER'S QUESTION:
-            ${query}`,
+        prompt: `Eres un asistente experto. Tus respuestas deben ser siempre en español.
+          Se te proporcionará el contenido de un documento.
+          Tu tarea es responder a la pregunta del usuario basándote *únicamente* en la información contenida en ese documento.
+          Si la respuesta no se encuentra en el documento, indica claramente que no puedes encontrar la información en el contexto proporcionado.
+          
+          CONTENIDO DEL DOCUMENTO:
+          ---
+          ${contextContent}
+          ---
+          
+          PREGUNTA DEL USUARIO:
+          ${query}`,
       });
 
       return text;
