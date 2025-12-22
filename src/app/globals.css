@@ -327,6 +327,12 @@
     cursor: pointer;
 }
 
+.btn-continuar:disabled {
+    background: #cbd5e0;
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
 .beneficio-card, .option-card, select, input, .dropdown-item {
     cursor: pointer !important; /* Muestra la mano al pasar el mouse */
     pointer-events: auto !important; /* Asegura que reciba clics */
@@ -334,7 +340,7 @@
     z-index: 10; /* Evita que capas invisibles lo tapen */
 }
 
-.beneficio-card:hover {
+.beneficio-card:hover, .mutual-card:hover {
     background-color: #f0f9ff;
     border-color: #00b4d8;
     transform: translateY(-2px);
