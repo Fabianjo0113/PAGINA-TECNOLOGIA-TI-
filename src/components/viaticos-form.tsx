@@ -115,8 +115,6 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
                 
                 if (aplicaViaticoSinPernotar && isReturnLeg) {
                     vSinPernotar = 30000;
-                } else if(aplicaViaticoSinPernotar && !aplicaHotel) {
-                    vSinPernotar = (rates?.sinPernotar || 0);
                 }
     
                 vUrbano = (transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000) * diasLiquidar;
@@ -219,7 +217,7 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
 
         {isCalendarPanelOpen &&
          <div id="panel-dinamico" className="dynamic-panel" style={{display: 'block'}}>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                  <div className="input-group">
                      <label>Descripción o Actividad</label>
                       <FormField control={control} name="descripcion" render={({ field }) => (
@@ -305,8 +303,6 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                 
                 if (aplicaViaticoSinPernotar && isReturnLeg) {
                     vSinPernotar = 30000;
-                } else if(aplicaViaticoSinPernotar && !aplicaHotel) {
-                    vSinPernotar = (rates?.sinPernotar || 0);
                 }
 
                 vUrbano = (transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000) * diasLiquidar;
