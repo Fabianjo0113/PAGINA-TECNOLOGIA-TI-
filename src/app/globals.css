@@ -355,6 +355,46 @@ input, select { padding: 12px; border-radius: 10px; border: 1px solid #cbd5e1; f
 .fila-nueva { animation: highlightGreen 2s ease-out; }
 .dropdown { border: 1px solid #ccc; max-height: 150px; overflow-y: auto; background: white; }
 
+.beneficios-section { margin-bottom: 30px; }
+.section-title { display: block; margin-bottom: 15px; font-size: 13px; font-weight: 700; color: var(--text-main); }
+.beneficios-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+.beneficio-card {
+    position: relative;
+    padding: 20px;
+    border: 2px solid #f1f5f9;
+    border-radius: 15px;
+    text-align: center;
+    cursor: pointer;
+    transition: 0.3s ease;
+}
+.beneficio-card:hover {
+    border-color: #dbeafe;
+    background-color: #f7faff;
+}
+.beneficio-card.active {
+    border-color: var(--primary);
+    background-color: #f0f7ff;
+    color: var(--primary);
+    font-weight: 700;
+}
+.beneficio-card .emoji { font-size: 28px; }
+.beneficio-card .label { display: block; font-size: 14px; margin-top: 8px; }
+.selection-indicator {
+    display: none;
+    position: absolute;
+    top: 8px; right: 8px;
+    width: 18px; height: 18px;
+    background: var(--primary);
+    color: white;
+    border-radius: 50%;
+    font-size: 12px;
+    line-height: 18px;
+}
+.beneficio-card.active .selection-indicator {
+    display: block;
+}
+.selection-indicator::after { content: '✓'; }
+
 @keyframes slideIn { 
     from { opacity: 0; transform: translateY(-10px); } 
     to { opacity: 1; transform: translateY(0); } 
