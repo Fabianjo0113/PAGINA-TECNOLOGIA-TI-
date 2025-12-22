@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -125,7 +123,7 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
     const isButtonDisabled = isCalendarPanelOpen && (isDateError || !getValues('items.0.fechaSalida') || !getValues('items.0.fechaRetorno'));
 
     return (
-      <>
+      <div className="main-wrapper">
         <h2 style={{marginTop:0, color:'var(--mutual-dark)'}}>Diligenciar Solicitud de Viático</h2>
     
         <div className="stepper">
@@ -181,7 +179,7 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
               Continuar al Itinerario ➔
           </button>
         </div>
-      </>
+      </div>
     );
 };
 
@@ -235,7 +233,11 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                 }
                 
                 if (aplicaViaticoSinPernotar) {
-                    vSinPernotar = isReturnLeg ? 30000 : (!aplicaHotel ? (rates?.sinPernotar || 0) : 0);
+                    if (isReturnLeg) {
+                        vSinPernotar = 30000;
+                    } else {
+                        vSinPernotar = !aplicaHotel ? (rates?.sinPernotar || 0) : 0;
+                    }
                 }
 
                 vUrbano = (transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000) * diasLiquidar;
@@ -496,7 +498,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                   ...defaultFormValues,
                   nombreTrabajador: profile.displayName || '',
                   documentoIdentidad: profile.documentoIdentidad || '',
-                  cargo: profile.cargo || '',
+                  cargo: plantaInfo?.descripcion_cargo || profile.cargo || '',
                   dependencia: plantaInfo?.nombre_centro_costo || profile.dependencia || '',
                   nombreSuperior: profile.nombreSuperior || '',
                   cargoSuperior: superiorInfo?.descripcion_cargo || profile.cargoSuperior || '',
@@ -539,11 +541,11 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     return (
         <FormProvider {...form}>
             <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
-                <div className="main-wrapper">
+                
                     {step === 0 && <Step1 nextStep={() => changeStep(1)} />}
                     {step === 1 && <Step2 allViaticosData={allViaticosData} prevStep={() => changeStep(0)} nextStep={() => changeStep(2)} />}
                     {step === 2 && <Step3 prevStep={() => changeStep(1)} />}
-                </div>
+                
             </form>
         </FormProvider>
     );
