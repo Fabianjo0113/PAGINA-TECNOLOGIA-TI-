@@ -136,20 +136,9 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
         </div>
         <p style={{ fontWeight: 700, fontSize: '14px', color: '#475569' }}>Seleccione los beneficios de la solicitud</p>
         <div className="beneficios-row">
-            <div className={cn("beneficio-card", watch('aplicaHotel') && "active")} onClick={() => toggleBenefit('aplicaHotel')}>
-                <span className="emoji">🏨</span>
-                <span className="label">Hospedaje</span>
-                <div className="selection-indicator"></div>
-            </div>
-            <div className={cn("beneficio-card", watch('aplicaAlimentacion') && "active")} onClick={() => toggleBenefit('aplicaAlimentacion')}>
-                <span className="emoji">🍽️</span>
-                <span className="label">Alimentación</span>
-                <div className="selection-indicator"></div>
-            </div>
-            <div className={cn("beneficio-card", watch('aplicaTransporte') && "active")} onClick={() => toggleBenefit('aplicaTransporte')}>
-                <span className="emoji">🚌</span>
-                <span className="label">T. Intermunicipal</span>
-            </div>
+            <div className={cn("btn-beneficio", watch('aplicaHotel') && "active")} onClick={() => toggleBenefit('aplicaHotel')}>🏨 Hospedaje</div>
+            <div className={cn("btn-beneficio", watch('aplicaAlimentacion') && "active")} onClick={() => toggleBenefit('aplicaAlimentacion')}>🍽️ Alimentación</div>
+            <div className={cn("btn-beneficio", watch('aplicaTransporte') && "active")} onClick={() => toggleBenefit('aplicaTransporte')}>🚌 T. Intermunicipal</div>
         </div>
         {isCalendarPanelOpen &&
          <div id="panel-dinamico" className="dynamic-panel" style={{display: 'block'}}>
