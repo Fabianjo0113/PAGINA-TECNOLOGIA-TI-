@@ -71,7 +71,12 @@ function CreateViaticoPageContent() {
     }
     
     return (
-        <div className="container">
+        <div className="main-unified-container">
+           <PageHeader
+                title="Diligenciar Solicitud de Viático"
+                description="Completa la información del solicitante, itinerario y costos del viaje."
+                className="mb-4 px-6"
+            />
             <ViaticosForm
                 onSubmit={handleSubmit}
                 isLoading={isLoading}
@@ -93,3 +98,5 @@ export default function CreateViaticoPage() {
         </Suspense>
     );
 }
+
+  

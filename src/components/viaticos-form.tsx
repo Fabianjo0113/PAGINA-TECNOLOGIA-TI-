@@ -149,7 +149,6 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
             <div className={cn("beneficio-card", watch('aplicaTransporte') && "active")} onClick={() => toggleBenefit('aplicaTransporte')}>
                 <span className="emoji">🚌</span>
                 <span className="label">T. Intermunicipal</span>
-                <div className="selection-indicator"></div>
             </div>
         </div>
         {isCalendarPanelOpen &&
@@ -176,7 +175,7 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
                      <FormField control={control} name="items.0.fechaRetorno" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateDates();}} /> )} />
                  </div>
             </div>
-            <div id="status-presupuesto" className={cn("summary-line", isDateError && "error")}>{dateValidationMessage}</div>
+            <div id="status-presupuesto" className={cn("summary-badge", isDateError && "error")}>{dateValidationMessage}</div>
         </div>
         }
         <div className="footer-nav">
@@ -519,31 +518,31 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
     return (
         <FormProvider {...form}>
-            <div className="container">
-                 <div className="stepper-header">
-                    <div className={cn("step", step >= 0 && "active", step > 0 && "done")} onClick={() => setStep(0)}>
-                        <div className="step-num">1</div>
-                        <div className="step-label">Configuración</div>
+            <div className="viewport-wrapper">
+                <div className="main-card-container">
+                    <div className="stepper-header">
+                        <div className={cn("step", step >= 0 && "active", step > 0 && "done")} onClick={() => setStep(0)}>
+                            <div className="step-num">1</div>
+                            <div className="step-label">Configuración</div>
+                        </div>
+                        <div className={cn("step", step >= 1 && "active", step > 1 && "done")} onClick={() => changeStep(1)}>
+                            <div className="step-num">2</div>
+                            <div className="step-label">Itinerario y Costos</div>
+                        </div>
+                        <div className={cn("step", step >= 2 && "active")} onClick={() => changeStep(2)}>
+                            <div className="step-num">3</div>
+                            <div className="step-label">Firma y Envío</div>
+                        </div>
                     </div>
-                    <div className={cn("step", step >= 1 && "active", step > 1 && "done")} onClick={() => changeStep(1)}>
-                        <div className="step-num">2</div>
-                        <div className="step-label">Itinerario y Costos</div>
-                    </div>
-                    <div className={cn("step", step >= 2 && "active")} onClick={() => changeStep(2)}>
-                        <div className="step-num">3</div>
-                        <div className="step-label">Firma y Envío</div>
-                    </div>
-                </div>
 
-                <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
-                  <div className="viewport-wrapper">
-                    <div className="main-wrapper">
+                    <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
+                        
                         {step === 0 && <Step1 nextStep={() => changeStep(1)} />}
                         {step === 1 && <Step2 allViaticosData={allViaticosData} prevStep={() => changeStep(0)} nextStep={() => changeStep(2)} />}
                         {step === 2 && <Step3 prevStep={() => changeStep(1)} />}
-                    </div>
-                  </div>
-                </form>
+                        
+                    </form>
+                </div>
             </div>
         </FormProvider>
     );
