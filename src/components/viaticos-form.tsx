@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -141,10 +142,26 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
 
         <p style={{fontWeight: 700}}>Seleccione los beneficios de la solicitud</p>
         <div className="benefits-grid">
-            <div className={cn("benefit-card", watch('aplicaHotel') && "selected")} onClick={() => toggleBenefit('aplicaHotel')}>🏨 Hospedaje</div>
-            <div className={cn("benefit-card", watch('aplicaAlimentacion') && "selected")} onClick={() => toggleBenefit('aplicaAlimentacion')}>🍽️ Alimentación</div>
-            <div className={cn("benefit-card", watch('aplicaTransporte') && "selected")} onClick={() => toggleBenefit('aplicaTransporte')}>🚌 T. Intermunicipal</div>
-            <div className={cn("benefit-card", watch('aplicaViaticoSinPernotar') && "selected")} onClick={() => toggleBenefit('aplicaViaticoSinPernotar')}>💰 Viatico sin pernotar</div>
+            <div className={cn("benefit-card", watch('aplicaHotel') && "selected")} onClick={() => toggleBenefit('aplicaHotel')}>
+                <span className="emoji">🏨</span>
+                <span className="label">Hospedaje</span>
+                <div className="selection-indicator"></div>
+            </div>
+             <div className={cn("benefit-card", watch('aplicaAlimentacion') && "selected")} onClick={() => toggleBenefit('aplicaAlimentacion')}>
+                <span className="emoji">🍽️</span>
+                <span className="label">Alimentación</span>
+                <div className="selection-indicator"></div>
+            </div>
+             <div className={cn("benefit-card", watch('aplicaTransporte') && "selected")} onClick={() => toggleBenefit('aplicaTransporte')}>
+                <span className="emoji">🚌</span>
+                <span className="label">T. Intermunicipal</span>
+                <div className="selection-indicator"></div>
+            </div>
+             <div className={cn("benefit-card", watch('aplicaViaticoSinPernotar') && "selected")} onClick={() => toggleBenefit('aplicaViaticoSinPernotar')}>
+                <span className="emoji">💰</span>
+                <span className="label">Viatico sin pernotar</span>
+                <div className="selection-indicator"></div>
+            </div>
         </div>
 
         {isCalendarPanelOpen &&
@@ -550,3 +567,5 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
+
+    
