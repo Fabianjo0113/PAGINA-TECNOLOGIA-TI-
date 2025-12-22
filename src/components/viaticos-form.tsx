@@ -109,6 +109,7 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
         const currentValue = getValues(benefit);
         setValue(benefit, !currentValue, { shouldValidate: true, shouldDirty: true });
         
+        // This ensures the panel visibility is updated *after* the state change is processed.
         setTimeout(() => {
             const anyBenefitSelected = getValues('aplicaHotel') || getValues('aplicaAlimentacion') || getValues('aplicaTransporte') || getValues('aplicaViaticoSinPernotar');
             
@@ -567,5 +568,3 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
-
-    
