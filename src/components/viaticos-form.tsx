@@ -173,7 +173,7 @@ const Step1 = ({ onSearch, isSearching, plantaPersonal, nextStep }: { onSearch: 
                 </div>
             )}
             
-            <div className="footer-nav">
+             <div class="footer-nav">
                 <button type="button" onClick={nextStep} className="btn-continuar" disabled={isButtonDisabled}>
                     Continuar al Itinerario ➜
                 </button>
@@ -282,10 +282,10 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                     <thead>
                         <tr>
                             <th>Trayecto</th>
-                            <th>Transporte Intermunicipal</th>
+                            <th>Transp. Interm.</th>
                             <th>Urbano (N-1)</th>
                             <th>Alimentación (N-1)</th>
-                            <th>Viático Sin Pernotar</th>
+                            <th>V. Sin Pernoctar</th>
                             <th className='text-right'>Subtotal</th>
                             <th></th>
                         </tr>
@@ -297,12 +297,9 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                             return (
                                 <tr key={field.id}>
                                     <td>{item.origen} ➜ {item.destino}</td>
-                                    <td>
-                                        {formatCurrency(item.transporteIntermunicipal)}
-                                        <span className="badge-50 ml-2">50%</span>
-                                    </td>
-                                    <td>{formatCurrency(item.transporteUrbano)}</td>
-                                    <td>{formatCurrency(item.alimentacion)}</td>
+                                    <td>{formatCurrency(item.transporteIntermunicipal)} <span className="badge-50">RUTA 50%</span></td>
+                                    <td>{formatCurrency(item.transporteUrbano)} <small>(N-1)</small></td>
+                                    <td>{formatCurrency(item.alimentacion)} <small>(N-1)</small></td>
                                     <td>{formatCurrency(item.viaticosSinPernotar)}</td>
                                     <td className="total-col text-right">{formatCurrency(subtotal)}</td>
                                     <td><Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}><Trash2 className="h-4 w-4 text-destructive"/></Button></td>
@@ -337,7 +334,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                                 <Input type="text" value={newLeg.origen} readOnly className="disabled-field bg-muted" />
                             </div>
                             <div className="field">
-                                <Label>Destino</Label>
+                                <Label>Destino (Buscador con Mouse)</Label>
                                 <Combobox options={viaticoDescriptionOptions} value={newLeg.destino} onChange={val => setNewLeg(prev => ({...prev, destino: val}))} placeholder="Buscar destino..."/>
                             </div>
                             <div className="date-row grid grid-cols-2 gap-4">
@@ -482,7 +479,6 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     };
     
     if (readOnly) {
-      // READ ONLY VIEW
       return (
         <div className="main-container">
           <Step1 onSearch={() => {}} isSearching={false} plantaPersonal={plantaPersonal} nextStep={() => {}}/>
@@ -512,3 +508,5 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
+
+    

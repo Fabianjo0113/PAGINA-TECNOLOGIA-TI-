@@ -296,7 +296,10 @@
     padding: 15px;
     border: 2px solid #e2e8f0;
     border-radius: 10px;
-    cursor: pointer;
+    cursor: pointer !important;
+    pointer-events: auto !important;
+    position: relative;
+    z-index: 10;
     transition: 0.3s;
 }
 .option-tile.active { border-color: #004085; background: #f0f7ff; }
@@ -308,7 +311,7 @@
     z-index: 10; /* Evita que capas invisibles lo tapen */
 }
 
-.beneficio-card:hover, .mutual-card:hover {
+.beneficio-card:hover, .mutual-card:hover, .option-tile:hover {
     background-color: #f0f9ff;
     border-color: #00b4d8;
     transform: translateY(-2px);
@@ -443,7 +446,6 @@
 
 .alert-box { padding: 10px; border-radius: 6px; font-size: 13px; margin-top: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
 .alert-error { background: #fee2e2; border-left: 4px solid #ef4444; color: #b91c1c; padding: 15px; margin-bottom: 15px; border-radius: 4px; font-weight: 600; }
-.alert-box { padding: 10px; border-radius: 6px; font-size: 13px; margin-top: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
 
 .summary-banner {
     background: var(--primary);
@@ -505,6 +507,7 @@
 .btn-continuar:hover:not(:disabled) {
     background-color: #002d5d;
     box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    cursor: pointer;
 }
 
 
@@ -608,3 +611,5 @@ canvas {
 }
 
 @keyframes slideIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+    
