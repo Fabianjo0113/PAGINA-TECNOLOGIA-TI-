@@ -20,7 +20,7 @@ import { ViaticosPreview } from '@/components/viaticos-preview';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Progress } from '@/components/ui/progress';
 
-const APPROVAL_TIMEOUT_MS = 20 * 60 * 1000; // 20 minutes
+const APPROVAL_TIMEOUT_MS = 2 * 60 * 1000; // 2 minutes
 
 const statusColors: { [key in NonNullable<ViaticosData['status']>]: string } = {
   'Pendiente': 'bg-yellow-100 text-yellow-800 border-yellow-200',
