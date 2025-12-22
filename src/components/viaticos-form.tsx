@@ -124,12 +124,6 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
 
     return (
       <div className="main-wrapper">
-        <div className="stepper-header">
-            <div className="step active"><div className="step-num">1</div>Configuración</div>
-            <div className="step"><div className="step-num">2</div>Itinerario y Costos</div>
-            <div className="step"><div className="step-num">3</div>Firma y Envío</div>
-        </div>
-
         <div className="colaborador-box">
             <div><strong>Colaborador:</strong><br/>{watch('nombreTrabajador') || 'N/A'}</div>
             <div><strong>Cargo:</strong><br/>{watch('cargo') || 'N/A'}</div>
@@ -321,12 +315,6 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
     
     return (
         <div className="main-wrapper">
-            <div className="stepper-header">
-                <div className="step done"><div className="step-num">1</div>Configuración</div>
-                <div className="step active"><div className="step-num">2</div>Itinerario y Costos</div>
-                <div className="step"><div className="step-num">3</div>Firma y Envío</div>
-            </div>
-
             <div className="summary-banner">
                 <p>Solicitante: <strong>{getValues('nombreTrabajador')}</strong> | Regional: <strong>{getValues('regional')}</strong></p>
             </div>
@@ -433,11 +421,6 @@ const Step3 = ({ prevStep }: { prevStep: () => void }) => {
     const { control, watch } = useFormContext<ViaticosData>();
     return (
         <div className="main-wrapper">
-             <div className="stepper-header">
-                <div className="step done"><div className="step-num">1</div>Configuración</div>
-                <div className="step done"><div className="step-num">2</div>Itinerario y Costos</div>
-                <div className="step active"><div className="step-num">3</div>Firma y Envío</div>
-            </div>
             <div className="section-title">✍️ FIRMA DEL SOLICITANTER</div>
              <div className="firma-container">
                 <p className="instrucciones">Yo, <strong>{watch('nombreTrabajador')}</strong>, certifico que la información de este viático es verídica.</p>
@@ -533,6 +516,11 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     return (
         <FormProvider {...form}>
             <div className="main-wrapper">
+                <div className="stepper-header">
+                    <div className={cn("step", step === 0 && "active", step > 0 && "done")}><div className="step-num">1</div>Configuración</div>
+                    <div className={cn("step", step === 1 && "active", step > 1 && "done")}><div className="step-num">2</div>Itinerario y Costos</div>
+                    <div className={cn("step", step === 2 && "active")}><div className="step-num">3</div>Firma y Envío</div>
+                </div>
                 <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
                     
                     {step === 0 && <Step1 nextStep={() => changeStep(1)} />}
@@ -544,5 +532,3 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
-
-    
