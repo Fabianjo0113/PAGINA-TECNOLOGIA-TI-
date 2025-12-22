@@ -73,7 +73,6 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
     const [isDateError, setIsDateError] = useState(false);
     const [isCalendarPanelOpen, setIsCalendarPanelOpen] = useState(false);
 
-    const municipioDestino = watch('items.0.destino');
     const allViaticosData = getValues('allViaticosData') || [];
     
     const municipioOptions = useMemo(() => {
@@ -212,7 +211,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                 const vUrbano = (transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000) * diasLiquidar;
                 const vAlim = (alimentacionData.find(a => a.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000) * diasLiquidar;
                 const vPernoctado = aplicaHotel ? (rates?.pernoctado || 0) * diasLiquidar : 0;
-                const vSinPernotar = !aplicaHotel ? (rates?.sinPernotar || 0) * diasCalendario : 0;
+                const vSinPernotar = !aplicaHotel ? (rates?.sinPernotar || 0) * diasLiquidar : 0;
                 
                 setValue(`items.${index}.transporteIntermunicipal`, costoTrans);
                 setValue(`items.${index}.transporteUrbano`, vUrbano);
@@ -512,4 +511,3 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
-
