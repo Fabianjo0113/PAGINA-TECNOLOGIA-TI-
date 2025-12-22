@@ -89,6 +89,9 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
         const aplicaTransporte = getValues('aplicaTransporte') || false;
         const aplicaViaticoSinPernotar = getValues('aplicaViaticoSinPernotar') || false;
     
+        const returnLegIndex = items.length > 1 ? items.findIndex((item, idx) => idx > 0 && item.destino.toUpperCase() === tripOrigin.toUpperCase()) : (items.length === 1 && items[0].destino.toUpperCase() === tripOrigin.toUpperCase() ? 0 : -1);
+
+
         items.forEach((_, index) => {
             const item = getValues(`items.${index}`);
             const rates = getViaticoRates(item.origen, item.destino, allViaticosData);
@@ -99,8 +102,6 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
                 const diasCalendario = differenceInCalendarDays(new Date(item.fechaRetorno), new Date(item.fechaSalida)) + 1;
                 const diasLiquidar = Math.max(0, diasCalendario - 1);
                 
-                const isReturnLeg = item.destino.toUpperCase() === tripOrigin.toUpperCase();
-    
                 if (aplicaTransporte) {
                     costoTrans = (item.origen.toUpperCase() === item.destino.toUpperCase()) ? 0 : (rates?.transporte || 0) * 0.5;
                 }
@@ -113,7 +114,8 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
                     vPernoctado = (rates?.pernoctado || 0) * diasLiquidar;
                 }
                 
-                if (aplicaViaticoSinPernotar && isReturnLeg) {
+                // Only apply 'sin pernotar' on the very last return leg
+                if (aplicaViaticoSinPernotar && index === returnLegIndex) {
                     vSinPernotar = 30000;
                 }
     
@@ -276,19 +278,19 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
         const aplicaAlimentacion = getValues('aplicaAlimentacion') || false;
         const aplicaTransporte = getValues('aplicaTransporte') || false;
         const aplicaViaticoSinPernotar = getValues('aplicaViaticoSinPernotar') || false;
+    
+        const returnLegIndex = items.length > 1 ? items.findIndex((item, idx) => idx > 0 && item.destino.toUpperCase() === tripOrigin.toUpperCase()) : (items.length === 1 && items[0].destino.toUpperCase() === tripOrigin.toUpperCase() ? 0 : -1);
 
         items.forEach((_, index) => {
             const item = getValues(`items.${index}`);
             const rates = getViaticoRates(item.origen, item.destino, allViaticosData);
             
             let costoTrans = 0, vUrbano = 0, vAlim = 0, vPernoctado = 0, vSinPernotar = 0;
-
+    
             if (item.fechaSalida && item.fechaRetorno) {
                 const diasCalendario = differenceInCalendarDays(new Date(item.fechaRetorno), new Date(item.fechaSalida)) + 1;
                 const diasLiquidar = Math.max(0, diasCalendario - 1);
                 
-                const isReturnLeg = item.destino.toUpperCase() === tripOrigin.toUpperCase();
-
                 if (aplicaTransporte) {
                     costoTrans = (item.origen.toUpperCase() === item.destino.toUpperCase()) ? 0 : (rates?.transporte || 0) * 0.5;
                 }
@@ -296,18 +298,18 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                 if (aplicaAlimentacion) {
                     vAlim = (alimentacionData.find(a => a.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000) * diasLiquidar;
                 }
-
+    
                 if (aplicaHotel) {
                     vPernoctado = (rates?.pernoctado || 0) * diasLiquidar;
                 }
                 
-                if (aplicaViaticoSinPernotar && isReturnLeg) {
+                if (aplicaViaticoSinPernotar && index === returnLegIndex) {
                     vSinPernotar = 30000;
                 }
-
+    
                 vUrbano = (transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000) * diasLiquidar;
             }
-
+    
             setValue(`items.${index}.transporteIntermunicipal`, costoTrans, { shouldDirty: true });
             setValue(`items.${index}.transporteUrbano`, vUrbano, { shouldDirty: true });
             setValue(`items.${index}.alimentacion`, vAlim, { shouldDirty: true });
