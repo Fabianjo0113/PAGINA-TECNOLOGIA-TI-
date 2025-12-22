@@ -136,7 +136,7 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
         <div id="panel-dinamico" className="dynamic-panel" style={{display: isCalendarPanelOpen ? 'block' : 'none'}}>
             <div className="input-row">
                  <div className="search-group">
-                     <label>Oficina de Destino / Actividad</label>
+                     <label>Descripción o Actividad</label>
                       <FormField control={control} name="descripcion" render={({ field }) => (
                         <Combobox options={viaticoDescriptionOptions} value={field.value} onChange={(v) => { field.onChange(v); validateDates(); }} placeholder="Seleccionar destino o actividad..." useInternalSearch/>
                       )} />
@@ -475,5 +475,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
+
+    
 
     
