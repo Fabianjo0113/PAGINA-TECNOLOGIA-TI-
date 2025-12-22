@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -134,7 +133,7 @@ const Step1 = ({ onSearch, isSearching }: { onSearch: () => void; isSearching: b
     );
 };
 
-const Step2 = () => {
+const Step2 = ({ allViaticosData }: { allViaticosData: any[] }) => {
     const { control, getValues, setValue, watch } = useFormContext<ViaticosData>();
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
     const { toast } = useToast();
@@ -154,22 +153,11 @@ const Step2 = () => {
         calculateTotals();
     }, [watchedItems, calculateTotals]);
 
-    const handleDateChange = (index: number, dateType: 'fechaSalida' | 'fechaRetorno', date: Date | undefined) => {
-        if (!date) return;
-        setValue(`items.${index}.${dateType}`, date);
-        validateAndRecalculate(index);
-    };
-
-    const handleDestinationChange = (index: number, newDestination: string) => {
-        setValue(`items.${index}.destino`, newDestination);
-        validateAndRecalculate(index);
-    };
-
     const validateAndRecalculate = (index: number) => {
         const item = getValues(`items.${index}`);
         if (item.fechaSalida && item.fechaRetorno && item.destino) {
             const diasCalendario = differenceInCalendarDays(new Date(item.fechaRetorno), new Date(item.fechaSalida)) + 1;
-            const rates = getViaticoRates(item.origen, item.destino);
+            const rates = getViaticoRates(item.origen, item.destino, allViaticosData);
             const diasMaximos = rates?.diasMaximos || 99;
 
             if (diasCalendario > diasMaximos) {
@@ -182,9 +170,20 @@ const Step2 = () => {
         }
     };
     
+    const handleDateChange = (index: number, dateType: 'fechaSalida' | 'fechaRetorno', date: Date | undefined) => {
+        if (!date) return;
+        setValue(`items.${index}.${dateType}`, date);
+        validateAndRecalculate(index);
+    };
+
+    const handleDestinationChange = (index: number, newDestination: string) => {
+        setValue(`items.${index}.destino`, newDestination);
+        validateAndRecalculate(index);
+    };
+    
     const recalculateCosts = (index: number, rates: ReturnType<typeof getViaticoRates>) => {
         const item = getValues(`items.${index}`);
-        const esRegreso = item.destino.toUpperCase().trim() === "MAGANGUE";
+        const esRegreso = item.destino.toUpperCase().trim() === (getValues('ciudadMunicipio') || '').toUpperCase().trim();
         const aplicaHotel = getValues('aplicaHotel') || false;
         
         if (rates) {
@@ -231,6 +230,7 @@ const Step2 = () => {
 
             <div className="itinerary-container">
                 {isDateError && <div id="error-alerta" className="alert-error">{dateErrorMessage}</div>}
+                
                 <div className="alert-info">
                     💡 <strong>Regla Aplicada:</strong> Los conceptos de Urbano y Alimentación se calculan sobre <strong>(Días Totales - 1)</strong>.
                 </div>
@@ -254,16 +254,19 @@ const Step2 = () => {
                              const diasLiquidados = (item.fechaSalida && item.fechaRetorno) ? Math.max(0, differenceInCalendarDays(new Date(item.fechaRetorno), new Date(item.fechaSalida))) : 0;
                              return (
                                 <tr key={field.id}>
-                                    <td className="w-48">
+                                    <td>
                                         <DatePicker date={item.fechaSalida ? new Date(item.fechaSalida) : undefined} setDate={(date) => handleDateChange(index, 'fechaSalida', date)} />
                                         <DatePicker date={item.fechaRetorno ? new Date(item.fechaRetorno) : undefined} setDate={(date) => handleDateChange(index, 'fechaRetorno', date)} />
                                     </td>
                                     <td>{item.origen} ➜ <Input className="inline w-32" value={item.destino} onChange={(e) => handleDestinationChange(index, e.target.value)} placeholder="Destino"/></td>
-                                    <td><span id="val-transp">{formatCurrency(item.transporteIntermunicipal)}</span> <span className="badge">50% RUTA</span></td>
-                                    <td><span id="val-urbano">{formatCurrency(item.transporteUrbano)}</span> <small id="dias-u">({diasLiquidados} días)</small></td>
-                                    <td><span id="val-alim">{formatCurrency(item.alimentacion)}</span> <small id="dias-a">({diasLiquidados} días)</small></td>
+                                    <td>
+                                        {formatCurrency(item.transporteIntermunicipal)}
+                                        <span className="badge">50% RUTA</span>
+                                    </td>
+                                    <td>{formatCurrency(item.transporteUrbano)} <small>({diasLiquidados} días)</small></td>
+                                    <td>{formatCurrency(item.alimentacion)} <small>({diasLiquidados} días)</small></td>
                                     <td>{formatCurrency(item.viaticosSinPernotar)}</td>
-                                    <td className="total-col" id="subtotal-fila">{formatCurrency(subtotal)}</td>
+                                    <td className="total-col">{formatCurrency(subtotal)}</td>
                                 </tr>
                             );
                         })}
@@ -329,40 +332,43 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
             totalGeneral,
         };
     }, [watchedItems, getValues]);
-
+    
     useEffect(() => {
-        if (initialData) {
-            form.reset(initialData);
+      const loadInitialData = async () => {
+        if (initialData && Object.keys(initialData).length > 0) {
+          form.reset({
+            ...defaultFormValues,
+            ...initialData,
+            fecha: initialData.fecha ? new Date(initialData.fecha) : new Date(),
+          });
         } else {
-             onAuthStateChanged(auth, async (user) => {
-                if (user) {
-                    const profile = await getUserProfile(user.uid);
-                    if (profile) {
-                         const plantaInfo = plantaPersonal.find(p => p.identificacion === profile.documentoIdentidad);
-                         const superiorInfo = plantaPersonal.find(p => `${p.nombres} ${p.apellidos}`.trim() === profile.nombreSuperior?.trim());
-                        
-                        const newDefaultValues = {
-                            ...defaultFormValues,
-                            nombreTrabajador: profile.displayName || '',
-                            documentoIdentidad: profile.documentoIdentidad || '',
-                            cargo: profile.cargo || '',
-                            dependencia: plantaInfo?.nombre_centro_costo || profile.dependencia || '',
-                            nombreSuperior: profile.nombreSuperior || '',
-                            cargoSuperior: superiorInfo?.descripcion_cargo || profile.cargoSuperior || '',
-                            ciudadMunicipio: profile.location || '',
-                            regional: profile.regional || '',
-                            firmaSolicitanteNombre: profile.displayName || '',
-                            items: [{
-                                ...defaultFormValues.items[0],
-                                origen: profile.location || '',
-                            }],
-                        };
-
-                        form.reset(newDefaultValues);
-                    }
-                }
-            });
+          onAuthStateChanged(auth, async (user) => {
+            if (user) {
+              const profile = await getUserProfile(user.uid);
+              if (profile) {
+                const plantaInfo = plantaPersonal.find(p => p.identificacion === profile.documentoIdentidad);
+                const superiorInfo = plantaPersonal.find(p => `${p.nombres} ${p.apellidos}`.trim() === profile.nombreSuperior?.trim());
+                
+                const newDefaultValues = {
+                  ...defaultFormValues,
+                  nombreTrabajador: profile.displayName || '',
+                  documentoIdentidad: profile.documentoIdentidad || '',
+                  cargo: profile.cargo || '',
+                  dependencia: plantaInfo?.nombre_centro_costo || profile.dependencia || '',
+                  nombreSuperior: profile.nombreSuperior || '',
+                  cargoSuperior: superiorInfo?.descripcion_cargo || profile.cargoSuperior || '',
+                  ciudadMunicipio: profile.location || '',
+                  regional: profile.regional || '',
+                  firmaSolicitanteNombre: profile.displayName || '',
+                  items: [{ ...defaultFormValues.items[0], origen: profile.location || '' }],
+                };
+                form.reset(newDefaultValues);
+              }
+            }
+          });
         }
+      };
+      loadInitialData();
     }, [initialData, form, plantaPersonal]);
     
     const handleSearchByCedula = async () => {
@@ -399,7 +405,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                 toast({ title: "Formulario Incompleto", description: "Completa todos los campos requeridos antes de continuar.", variant: "destructive" });
                 return;
             }
-            if (step === 1) { // Moving from Itinerary to Signature
+            if (step === 1) {
                  setIsSummaryModalOpen(true);
                  return;
             }
@@ -409,7 +415,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
     const proceedToSignature = () => {
         setIsSummaryModalOpen(false);
-        setStep(2); // Go to step 3 (index 2)
+        setStep(2);
     };
 
     return (
@@ -424,33 +430,31 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                 <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
                     <div className="viaticos-main-content">
                         {step === 0 && <Step1 onSearch={handleSearchByCedula} isSearching={isSearching} />}
-                        {step === 1 && <Step2 allViaticosData={allViaticosData} onBack={() => changeStep(0)} onNext={() => changeStep(2)} />}
+                        {step === 1 && <Step2 allViaticosData={allViaticosData} />}
                         {step === 2 && <Step3 />}
                     </div>
                 
                     <div className="footer-nav">
-                        {step > 0 && (
-                            <button type="button" className="btn btn-back" onClick={() => changeStep(step - 1)}>
-                                ⬅ Regresar
-                            </button>
-                        )}
+                        <Button type="button" className="btn btn-back" onClick={() => changeStep(step - 1)} disabled={step === 0}>
+                            ⬅ Regresar
+                        </Button>
                         {step < 2 ? (
-                            <button type="button" onClick={() => changeStep(step + 1)} className="btn btn-next ml-auto">
+                            <Button type="button" onClick={() => changeStep(step + 1)} className="btn btn-next ml-auto">
                                 {step === 1 ? 'Confirmar e Ir a Firma' : 'Siguiente'} ➜
-                            </button>
+                            </Button>
                         ) : (
-                             <button type="submit" className="btn btn-next" disabled={isLoading}>
+                             <Button type="submit" className="btn btn-next" disabled={isLoading}>
                                {isLoading ? 'Guardando...' : 'Finalizar Solicitud'}
-                            </button>
+                            </Button>
                         )}
                     </div>
                 </form>
             </div>
              <Dialog open={isSummaryModalOpen} onOpenChange={setIsSummaryModalOpen}>
-                <DialogContent>
+                <DialogContent className="max-w-xl">
                     <div className="modal-header">
                         <h3>Resumen de Liquidación de Viáticos</h3>
-                        <span className="close" onClick={() => setIsSummaryModalOpen(false)}>&times;</span>
+                        <DialogClose asChild><button className="close">&times;</button></DialogClose>
                     </div>
                     <div className="modal-body">
                         <div className="summary-grid">
@@ -467,12 +471,12 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                                     <th className="text-right">Total</th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                {summaryData.intermunicipal > 0 && <tr><td>Transporte Intermunicipal</td><td>Ruta completa</td><td className="text-right">{formatCurrency(summaryData.intermunicipal)}</td></tr>}
-                                {summaryData.urbano > 0 && <tr><td>Transporte Urbano</td><td>{`${Math.max(0, differenceInCalendarDays(getValues('items.0.fechaRetorno'), getValues('items.0.fechaSalida')))} días`}</td><td className="text-right">{formatCurrency(summaryData.urbano)}</td></tr>}
-                                {summaryData.alimentacion > 0 && <tr><td>Alimentación</td><td>{`${Math.max(0, differenceInCalendarDays(getValues('items.0.fechaRetorno'), getValues('items.0.fechaSalida')))} días`}</td><td className="text-right">{formatCurrency(summaryData.alimentacion)}</td></tr>}
-                                {summaryData.pernoctado > 0 && <tr><td>Viático Pernoctado</td><td>{`${Math.max(0, differenceInCalendarDays(getValues('items.0.fechaRetorno'), getValues('items.0.fechaSalida')))} noches`}</td><td className="text-right">{formatCurrency(summaryData.pernoctado)}</td></tr>}
-                                {summaryData.sinPernotar > 0 && <tr><td>Viático sin Pernotar</td><td>{`${differenceInCalendarDays(getValues('items.0.fechaRetorno'), getValues('items.0.fechaSalida')) + 1} días`}</td><td className="text-right">{formatCurrency(summaryData.sinPernotar)}</td></tr>}
+                            <tbody id="resumenCuerpo">
+                               {summaryData.intermunicipal > 0 && <tr><td>Transporte Intermunicipal</td><td>1 tramo(s) de ida, 1 de regreso</td><td className="text-right">{formatCurrency(summaryData.intermunicipal)}</td></tr>}
+                               {summaryData.urbano > 0 && <tr><td>Transporte Urbano</td><td>{`${Math.max(0, differenceInCalendarDays(getValues('items.0.fechaRetorno'), getValues('items.0.fechaSalida')))} días`}</td><td className="text-right">{formatCurrency(summaryData.urbano)}</td></tr>}
+                               {summaryData.alimentacion > 0 && <tr><td>Alimentación</td><td>{`${Math.max(0, differenceInCalendarDays(getValues('items.0.fechaRetorno'), getValues('items.0.fechaSalida')))} días`}</td><td className="text-right">{formatCurrency(summaryData.alimentacion)}</td></tr>}
+                               {summaryData.pernoctado > 0 && <tr><td>Viático Pernoctado</td><td>{`${Math.max(0, differenceInCalendarDays(getValues('items.0.fechaRetorno'), getValues('items.0.fechaSalida')))} noches`}</td><td className="text-right">{formatCurrency(summaryData.pernoctado)}</td></tr>}
+                               {summaryData.sinPernotar > 0 && <tr><td>Viático sin Pernotar</td><td>{`${differenceInCalendarDays(getValues('items.0.fechaRetorno'), getValues('items.0.fechaSalida')) + 1} días`}</td><td className="text-right">{formatCurrency(summaryData.sinPernotar)}</td></tr>}
                             </tbody>
                         </table>
                          <div className="total-destacado">
