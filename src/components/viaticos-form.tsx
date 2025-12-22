@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -80,7 +81,7 @@ const Step1 = ({ onSearch, isSearching }: { onSearch: () => void; isSearching: b
                     <label>Nombre Completo</label>
                     <FormField control={control} name="nombreTrabajador" render={({ field }) => (<Input {...field} readOnly />)} />
                 </div>
-                <div className="field-group">
+                 <div className="field-group">
                     <label>Documento</label>
                      <div className="flex items-center gap-2">
                         <FormField control={control} name="documentoIdentidad" render={({ field }) => (<Input {...field} onKeyDown={handleKeyDown} />)} />
@@ -92,12 +93,12 @@ const Step1 = ({ onSearch, isSearching }: { onSearch: () => void; isSearching: b
                     <FormField control={control} name="cargo" render={({ field }) => (<Input {...field} readOnly />)} />
                 </div>
                 <div className="field-group">
-                    <label>Regional / Sede</label>
-                    <FormField control={control} name="regional" render={({ field }) => (<Input {...field} readOnly />)} />
+                    <label>Dependencia</label>
+                    <FormField control={control} name="dependencia" render={({ field }) => (<Input {...field} readOnly />)} />
                 </div>
                 <div className="field-group">
-                    <label>Fecha Solicitud</label>
-                    <FormField control={control} name="fecha" render={({ field }) => (<Input value={format(field.value || new Date(), "dd/MM/yyyy")} readOnly />)} />
+                    <label>Regional / Sede</label>
+                    <FormField control={control} name="regional" render={({ field }) => (<Input {...field} readOnly />)} />
                 </div>
             </div>
 
@@ -134,9 +135,10 @@ const Step1 = ({ onSearch, isSearching }: { onSearch: () => void; isSearching: b
 };
 
 const Step2 = ({ allViaticosData }: { allViaticosData: any[] }) => {
-    const { control, getValues, setValue } = useFormContext<ViaticosData>();
+    const { control, getValues, setValue, watch } = useFormContext<ViaticosData>();
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
     const { toast } = useToast();
+    const watchedItems = watch('items');
 
     const calculateTotals = useCallback(() => {
         const items = getValues().items;
@@ -148,7 +150,7 @@ const Step2 = ({ allViaticosData }: { allViaticosData: any[] }) => {
     
      useEffect(() => {
         calculateTotals();
-    }, [fields, calculateTotals]);
+    }, [watchedItems, calculateTotals]);
 
 
     const handleAddItem = () => {
@@ -174,7 +176,7 @@ const Step2 = ({ allViaticosData }: { allViaticosData: any[] }) => {
         const esRegreso = newDestination.toUpperCase().trim() === "MAGANGUE";
         const aplicaHotel = getValues('aplicaHotel') || false;
         
-        const rates = getViaticoRates(origen, newDestination, allViaticosData);
+        const rates = getViaticoRates(origen, newDestination);
         
         if (rates) {
             const [pernoctado, sinPernotar, intermunicipal] = rates;
@@ -288,7 +290,28 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     const [isSummaryModalOpen, setIsSummaryModalOpen] = useState(false);
     
     const form = useForm<ViaticosData>({ resolver: zodResolver(ViaticosDataSchema), defaultValues: defaultFormValues, mode: 'onChange' });
-    const { trigger, handleSubmit: handleHookSubmit, getValues, setValue, reset, control } = form;
+    const { trigger, handleSubmit: handleHookSubmit, getValues, setValue, reset, control, watch } = form;
+
+    const watchedItems = watch('items');
+
+    const summaryData = useMemo(() => {
+        const items = getValues().items || [];
+        const totals = items.reduce((acc, item) => {
+            acc.intermunicipal += Number(item.transporteIntermunicipal) || 0;
+            acc.urbano += Number(item.transporteUrbano) || 0;
+            acc.alimentacion += Number(item.alimentacion) || 0;
+            acc.pernoctado += Number(item.viaticoPernoctado) || 0;
+            acc.sinPernotar += Number(item.viaticosSinPernotar) || 0;
+            return acc;
+        }, { intermunicipal: 0, urbano: 0, alimentacion: 0, pernoctado: 0, sinPernotar: 0 });
+
+        const totalGeneral = Object.values(totals).reduce((sum, val) => sum + val, 0);
+
+        return {
+            ...totals,
+            totalGeneral,
+        };
+    }, [watchedItems, getValues]);
 
     useEffect(() => {
         if (initialData) {
@@ -337,13 +360,13 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     };
 
     const handleFinalSubmit = async (data: ViaticosData) => { if (!readOnly && onSubmit) await onSubmit(data); };
-
+    
     const stepsFields: (keyof ViaticosData)[][] = [
         ['nombreTrabajador', 'documentoIdentidad', 'cargo', 'dependencia', 'nombreSuperior', 'cargoSuperior', 'descripcion'],
         ['items', 'valorEnLetras'],
         ['firmaSolicitanteNombre', 'firmaSolicitanteFirma', 'firmaAutorizaNombre', 'firmaAutorizaFirma']
     ];
-
+  
     const changeStep = async (newStep: number) => {
         if (newStep > step) {
             const fieldsToValidate = stepsFields.slice(0, newStep).flat();
@@ -369,9 +392,9 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         <FormProvider {...form}>
             <div className="form-container">
                  <div className="stepper">
-                    <div className={cn("step", step === 0 && "active")}>1. Información General</div>
-                    <div className={cn("step", step === 1 && "active", step < 1 && "disabled")}>2. Itinerario y Costos</div>
-                    <div className={cn("step", step === 2 && "active", step < 2 && "disabled")}>3. Firma Digital</div>
+                    <div className={cn("step", step >= 0 && "active", step > 0 && "completed")} onClick={() => setStep(0)}>1. Información General</div>
+                    <div className={cn("step", step >= 1 && "active", step > 1 && "completed")} onClick={() => step > 0 && setStep(1)}>2. Itinerario y Costos</div>
+                    <div className={cn("step", step >= 2 && "active")} onClick={() => step > 1 && setStep(2)}>3. Firma Digital</div>
                 </div>
 
                 <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
@@ -382,19 +405,17 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                     </div>
                 
                     <div className="footer-nav">
-                        {step > 0 && (
-                            <button type="button" className="btn btn-back" onClick={() => changeStep(step - 1)}>
-                                ⬅ Regresar
-                            </button>
-                        )}
+                        <Button type="button" variant="outline" onClick={() => changeStep(step - 1)} disabled={step === 0} className="btn btn-back">
+                            Regresar
+                        </Button>
                         {step < 2 ? (
-                            <button type="button" className="btn btn-next" onClick={() => changeStep(step + 1)}>
-                                Siguiente ➜
-                            </button>
+                            <Button type="button" onClick={() => changeStep(step + 1)} className="btn btn-next">
+                                Siguiente
+                            </Button>
                         ) : (
-                             <button type="submit" className="btn btn-next" disabled={isLoading}>
+                             <Button type="submit" className="btn btn-next" disabled={isLoading}>
                                {isLoading ? 'Guardando...' : 'Finalizar Solicitud'}
-                            </button>
+                            </Button>
                         )}
                     </div>
                 </form>
@@ -414,24 +435,16 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                             </div>
                             <table className="resumen-tabla">
                                 <thead><tr><th>Concepto</th><th>Cálculo Aplicado</th><th>Total</th></tr></thead>
-                                <tbody>
-                                    {getValues('items').map((item, index) => {
-                                        const subtotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0);
-                                        return (
-                                            <React.Fragment key={index}>
-                                                <tr><td>Transporte Intermunicipal</td><td>{item.destino?.toUpperCase() === 'MAGANGUE' ? 'Regreso 100%' : 'Ruta 50%'}</td><td>{formatCurrency(item.transporteIntermunicipal)}</td></tr>
-                                                <tr><td>Transporte Urbano</td><td></td><td>{formatCurrency(item.transporteUrbano)}</td></tr>
-                                                <tr><td>Alimentación</td><td></td><td>{formatCurrency(item.alimentacion)}</td></tr>
-                                                {item.viaticoPernoctado > 0 && <tr><td>Viático Pernoctado</td><td></td><td>{formatCurrency(item.viaticoPernoctado)}</td></tr>}
-                                                {item.viaticosSinPernotar > 0 && <tr><td>Viático Sin Pernotar</td><td></td><td>{formatCurrency(item.viaticosSinPernotar)}</td></tr>}
-                                                <tr className="font-bold"><td colSpan={2}>Subtotal Tramo {index + 1}</td><td>{formatCurrency(subtotal)}</td></tr>
-                                            </React.Fragment>
-                                        )
-                                    })}
+                                <tbody id="resumenCuerpo">
+                                    <tr><td>Transporte Intermunicipal</td><td>{getValues('items').length} tramo(s)</td><td>{formatCurrency(summaryData.intermunicipal)}</td></tr>
+                                    <tr><td>Transporte Urbano</td><td></td><td>{formatCurrency(summaryData.urbano)}</td></tr>
+                                    <tr><td>Alimentación</td><td></td><td>{formatCurrency(summaryData.alimentacion)}</td></tr>
+                                    {summaryData.pernoctado > 0 && <tr><td>Viático Pernoctado</td><td></td><td>{formatCurrency(summaryData.pernoctado)}</td></tr>}
+                                    {summaryData.sinPernotar > 0 && <tr><td>Viático Sin Pernotar</td><td></td><td>{formatCurrency(summaryData.sinPernotar)}</td></tr>}
                                 </tbody>
                             </table>
                              <div className="total-destacado">
-                                TOTAL A LIQUIDAR: <span>{formatCurrency(getValues('items').reduce((acc, item) => acc + (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0), 0))}</span>
+                                TOTAL A LIQUIDAR: <span>{formatCurrency(summaryData.totalGeneral)}</span>
                             </div>
                         </div>
                         <div className="modal-footer">
@@ -444,4 +457,3 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
-
