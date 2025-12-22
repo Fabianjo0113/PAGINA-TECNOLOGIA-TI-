@@ -98,7 +98,7 @@ const Step1 = ({ onSearch, isSearching, plantaPersonal, nextStep }: { onSearch: 
     const validateDates = useCallback(() => {
         const fInicio = getValues('items.0.fechaSalida');
         const fRegreso = getValues('items.0.fechaRetorno');
-        const destino = getValues('oficinaDestino');
+        const destino = getValues('descripcion');
         const rates = getViaticoRates('CIUDAD_ORIGEN', destino, []);
         const limiteDias = rates?.diasMaximos || 3;
 
@@ -120,7 +120,7 @@ const Step1 = ({ onSearch, isSearching, plantaPersonal, nextStep }: { onSearch: 
         }
     }, [getValues]);
 
-    const isButtonDisabled = isDateError || !getValues('items.0.fechaSalida') || !getValues('items.0.fechaRetorno');
+    const isButtonDisabled = isCalendarPanelOpen && (isDateError || !getValues('items.0.fechaSalida') || !getValues('items.0.fechaRetorno'));
 
     return (
         <div className="section">
@@ -129,7 +129,7 @@ const Step1 = ({ onSearch, isSearching, plantaPersonal, nextStep }: { onSearch: 
                 <div className="profile-item"><label>Documento</label><p>{watch('documentoIdentidad') || 'N/A'}</p></div>
                 <div className="profile-item"><label>Cargo</label><p>{watch('cargo') || 'N/A'}</p></div>
                 <div className="profile-item"><label>Regional</label><p>{watch('regional') || 'N/A'}</p></div>
-                <div className="profile-item"><label>Aprobador</label><p>{watch('nombreSuperior') || 'N/A'}</p></div>
+                <div className="profile-item"><label>Autoriza</label><p>{watch('nombreSuperior') || 'N/A'}</p></div>
             </div>
 
             <div className="section-title">SELECCIONE LOS BENEFICIOS DE LA SOLICITUD</div>
@@ -143,7 +143,7 @@ const Step1 = ({ onSearch, isSearching, plantaPersonal, nextStep }: { onSearch: 
                 <div className={cn("beneficio-card", watch('aplicaAlimentacion') && "active", isDateError && "exceeded")} onClick={() => toggleBenefit('aplicaAlimentacion')}>
                     <span className="icon">🍽️</span>
                     <span className="title">Alimentación</span>
-                    <div className={cn("budget-bar", isDateError && "warning")}></div>
+                    <div id="bar-alim" className={cn("budget-bar", isDateError && "warning")}></div>
                 </div>
                 <div className={cn("beneficio-card", watch('aplicaTransporte') && "active")} onClick={() => toggleBenefit('aplicaTransporte')}>
                     <span className="icon">🚌</span>
@@ -155,8 +155,8 @@ const Step1 = ({ onSearch, isSearching, plantaPersonal, nextStep }: { onSearch: 
             {isCalendarPanelOpen && (
                 <div id="panel-calendario" className="calendar-panel">
                     <div className="date-grid">
-                        <FormField control={control} name="oficinaDestino" render={({ field }) => (
-                            <div><Label>Oficina Destino</Label><Combobox options={viaticoDescriptionOptions} value={field.value} onChange={(v) => { field.onChange(v); setValue('descripcion', v); validateDates(); }} placeholder="Seleccionar destino..." /></div>
+                        <FormField control={control} name="descripcion" render={({ field }) => (
+                            <div><Label>Destino o Actividad</Label><Combobox options={viaticoDescriptionOptions} value={field.value} onChange={(v) => { field.onChange(v); validateDates(); }} placeholder="Buscar destino o actividad..." /></div>
                         )} />
                         <FormField control={control} name="items.0.fechaSalida" render={({ field }) => (
                             <div><Label>Fecha Salida</Label><DatePicker date={field.value} setDate={(d) => { field.onChange(d); validateDates(); }} /></div>
@@ -306,7 +306,10 @@ const Step2 = ({ allViaticosData }: { allViaticosData: any[] }) => {
                                         <DatePicker date={item.fechaRetorno ? new Date(item.fechaRetorno) : undefined} setDate={(date) => handleDateChange(index, 'fechaRetorno', date)} />
                                     </td>
                                     <td>{item.origen} ➜ <Input className="inline w-32 h-8 text-xs" value={item.destino} onChange={(e) => handleDestinationChange(index, e.target.value)} placeholder="Destino"/></td>
-                                    <td>{formatCurrency(item.transporteIntermunicipal)} <span className="badge">50% RUTA</span></td>
+                                    <td>
+                                        {formatCurrency(item.transporteIntermunicipal)}
+                                        <span className="badge">50% RUTA</span>
+                                    </td>
                                     <td>{formatCurrency(item.transporteUrbano)} <small>({diasLiquidados} días)</small></td>
                                     <td>{formatCurrency(item.alimentacion)} <small>({diasLiquidados} días)</small></td>
                                     <td>{formatCurrency(item.viaticosSinPernotar)}</td>
@@ -342,7 +345,6 @@ const Step3 = ({ prevStep }: { prevStep: () => void }) => {
                         signatureFieldName="firmaSolicitanteFirma"
                         control={control}
                         isRequired
-                        hideLabels={true} // A new prop to hide internal labels
                     />
                 </div>
                  <div className="canvas-tools">
@@ -350,7 +352,7 @@ const Step3 = ({ prevStep }: { prevStep: () => void }) => {
                 </div>
                  <div className="footer-nav" style={{ justifyContent: 'space-between', background: 'none' }}>
                     <button type="button" className="btn-back" onClick={prevStep}>⬅ Corregir Itinerario</button>
-                    <button type="submit" id="btn-finalizar" className="btn-continuar" style={{ background: 'var(--success)' }}>
+                    <button id="btn-finalizar" className="btn-continuar" style={{ background: 'var(--success)' }}>
                         Finalizar y Enviar a {watch('nombreSuperior')} ➜
                     </button>
                 </div>

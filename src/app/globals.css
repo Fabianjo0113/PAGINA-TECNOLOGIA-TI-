@@ -289,9 +289,10 @@
 }
 
 .mutual-card:hover {
-    transform: translateY(-4px);
+    transform: translateY(-2px);
     border-color: var(--primary-blue);
     box-shadow: 0 10px 20px rgba(0, 82, 204, 0.1);
+    background-color: #f0f9ff;
 }
 
 .dark #workspace.dark-mode-active .mutual-card {
@@ -422,7 +423,7 @@
 }
 
 .date-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; align-items: end; }
-.date-grid input[type="date"], .date-grid select { padding: 10px; border: 1px solid #cbd5e0; border-radius: 8px; width: 100%; }
+.date-grid input[type="date"], .date-grid select { padding: 10px; border: 1px solid #cbd5e0; border-radius: 8px; width: 100%; cursor: pointer !important; pointer-events: auto !important; position: relative; z-index: 10;}
 
 .alert-box { padding: 10px; border-radius: 6px; font-size: 13px; margin-top: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
 .alert-error { background: #fee2e2; border-left: 4px solid #ef4444; color: #b91c1c; }
@@ -437,6 +438,8 @@
 .date-input { display: block; margin-bottom: 5px; padding: 5px; border: 1px solid #cbd5e0; border-radius: 4px; font-size: 12px; }
 .badge { background: #e0f2fe; color: #0369a1; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; }
 .total-col { font-weight: bold; color: var(--mutualser-blue); font-size: 15px; }
+.alert-info { background: #fffbeb; border-left: 4px solid #f59e0b; padding: 10px; margin-bottom: 15px; font-size: 13px; color: #92400e; }
+
 
 .summary-footer {
     padding: 25px;
@@ -534,3 +537,5 @@ canvas {
     position: relative;
     z-index: 10;
 }
+
+@keyframes slideIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }

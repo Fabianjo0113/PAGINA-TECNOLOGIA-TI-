@@ -1,7 +1,5 @@
 
 
-
-
 export const viaticoDescriptionOptions = [
   {
     label: "Mantenimiento preventivo (Completo)",
@@ -224,11 +222,19 @@ const cityMap: { [key: string]: CityKey } = {
 
 const HUB_MUNICIPIO = 'MAGANGUE'; // Define a primary hub for indirect routes
 
-export function getViaticoRates(municipioA: string, municipioB: string): RateTuple | null {
+export function getViaticoRates(municipioA: string, municipioB: string, dynamicData: any[]): RateTuple | null {
     const aUpper = municipioA?.trim().toUpperCase();
     const bUpper = municipioB?.trim().toUpperCase();
 
     if (!aUpper || !bUpper) return null;
+    
+    const combinedViaticosData = [...dynamicData];
+    const dynamicMunicipios = new Set(dynamicData.map(d => d.municipio.toUpperCase()));
+    viaticosData.forEach(staticItem => {
+        if (!dynamicMunicipios.has(staticItem.municipio.toUpperCase())) {
+            combinedViaticosData.push(staticItem);
+        }
+    });
 
     const getRatesFromEntry = (entry: any, hubKey: CityKey): RateTuple | null => {
         const rates = entry[hubKey as keyof typeof entry] as unknown as [number, number, number] | undefined;
@@ -241,7 +247,7 @@ export function getViaticoRates(municipioA: string, municipioB: string): RateTup
     // --- 1. Direct Route Check (A is a Hub) ---
     const hubKeyA = cityMap[aUpper];
     if (hubKeyA) {
-        const entryB = viaticosData.find(item => item.municipio.toUpperCase() === bUpper);
+        const entryB = combinedViaticosData.find(item => item.municipio.toUpperCase() === bUpper);
         if (entryB) {
             const rates = getRatesFromEntry(entryB, hubKeyA);
             if (rates && rates.transporte !== undefined) return rates;
@@ -251,7 +257,7 @@ export function getViaticoRates(municipioA: string, municipioB: string): RateTup
     // --- 2. Direct Route Check (B is a Hub) ---
     const hubKeyB = cityMap[bUpper];
     if (hubKeyB) {
-        const entryA = viaticosData.find(item => item.municipio.toUpperCase() === aUpper);
+        const entryA = combinedViaticosData.find(item => item.municipio.toUpperCase() === aUpper);
         if (entryA) {
             const rates = getRatesFromEntry(entryA, hubKeyB);
             if (rates && rates.transporte !== undefined) return rates;
@@ -260,8 +266,8 @@ export function getViaticoRates(municipioA: string, municipioB: string): RateTup
     
     // --- 3. Indirect Route through a Primary Hub (e.g., Magangué) ---
     const hubKeyMagangue = cityMap[HUB_MUNICIPIO];
-    const entryA_fromHub = viaticosData.find(item => item.municipio.toUpperCase() === aUpper);
-    const entryB_fromHub = viaticosData.find(item => item.municipio.toUpperCase() === bUpper);
+    const entryA_fromHub = combinedViaticosData.find(item => item.municipio.toUpperCase() === aUpper);
+    const entryB_fromHub = combinedViaticosData.find(item => item.municipio.toUpperCase() === bUpper);
 
     if (entryA_fromHub && entryB_fromHub) {
         const ratesB = getRatesFromEntry(entryB_fromHub, hubKeyMagangue);
@@ -275,7 +281,7 @@ export function getViaticoRates(municipioA: string, municipioB: string): RateTup
     }
     
     // Fallback for any other case
-    const fallbackEntry = viaticosData.find(item => item.municipio.toUpperCase() === bUpper);
+    const fallbackEntry = combinedViaticosData.find(item => item.municipio.toUpperCase() === bUpper);
     return fallbackEntry ? { diasMaximos: fallbackEntry.diasMaximos } : { diasMaximos: 3 };
 }
 
@@ -290,14 +296,3 @@ export const auxiliaresPorRegional: { [key: string]: string } = {
     'CENTRAL': 'Ibrahim David Bello Espinosa / David Alberto Thomas Muñoz',
     'SUCRE': 'Jose Gregorio Dominguez Madera',
 };
-
-
-
-
-
-
-
-
-
-
-    
