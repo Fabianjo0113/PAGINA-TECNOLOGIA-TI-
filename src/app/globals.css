@@ -392,8 +392,8 @@ input, select { padding: 12px; border-radius: 10px; border: 1px solid #cbd5e1; f
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(0,0,0,0.05);
 }
-.beneficio-card .emoji { font-size: 1.2rem; }
-.beneficio-card .label { font-size: 14px; font-weight: 600; color: #475569; }
+.emoji { font-size: 1.2rem; }
+.label { font-size: 14px; font-weight: 600; color: #475569; }
 .beneficio-card.active .label { color: #004b8d; }
 
 @keyframes slideIn { 
@@ -406,3 +406,23 @@ input, select { padding: 12px; border-radius: 10px; border: 1px solid #cbd5e1; f
     100% { background-color: transparent; }
 }
 
+/* Ajuste para el buscador de actividades */
+.dropdown-menu {
+    max-height: 200px; /* Define una altura para que aparezca el scroll */
+    overflow-y: auto;  /* Activa el scroll vertical */
+    z-index: 9999;     /* Asegura que el menú esté por encima de otros elementos */
+    position: absolute;
+    background: white;
+    width: 100%;
+    border: 1px solid #e2e8f0;
+    pointer-events: auto; /* Garantiza que los clics sean detectados */
+}
+
+.dropdown-item {
+    padding: 10px;
+    cursor: pointer; /* Cambia el cursor a mano para indicar que es clicable */
+}
+
+.dropdown-item:hover {
+    background-color: #f0f7ff; /* Color de Mutualser para el resaltado */
+}
