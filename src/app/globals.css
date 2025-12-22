@@ -346,7 +346,6 @@
     color: white;
 }
 
-/* Viaticos Form Styles */
 .form-container { 
     max-width: 1100px; 
     margin: auto; 
@@ -363,8 +362,6 @@
 .section { padding: 25px; }
 .section-title { padding: 25px 25px 10px; font-weight: bold; color: var(--primary); }
 
-
-/* Banner de Perfil (5 Columnas) */
 .profile-banner {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
@@ -378,12 +375,11 @@
 .profile-item label { font-size: 10px; color: #64748b; font-weight: 700; text-transform: uppercase; }
 .profile-item p { margin: 5px 0 0; font-size: 13px; font-weight: 600; color: var(--mutualser-blue); }
 
-/* Tarjetas de Beneficio */
 .beneficios-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 20px;
-    padding: 0 25px;
+    padding: 25px;
 }
 
 .beneficio-card {
@@ -408,9 +404,9 @@
 .budget-bar.warning { background: var(--error); }
 
 
-/* Panel de Calendario Flotante */
 .calendar-panel {
-    margin: 25px;
+    display: block;
+    margin: 0 25px 25px;
     padding: 20px;
     background: #fafafa;
     border: 1px dashed var(--accent-blue);
@@ -426,7 +422,6 @@
 
 @keyframes slideIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
 
-/* Tabla de Itinerario */
 .itinerary-container {
     padding: 0 25px 25px;
 }
@@ -435,9 +430,8 @@
 .itinerary-table td { padding: 15px; border-bottom: 1px solid #e2e8f0; font-size: 13px; }
 .date-input { display: block; margin-bottom: 5px; padding: 5px; border: 1px solid #cbd5e0; border-radius: 4px; font-size: 12px; }
 .badge { background: #e0f2fe; color: #0369a1; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; }
-.total-col { font-weight: bold; color: var(--mutualser-blue); font-size: 15px; }
+.total-col { font-weight: bold; color: #004085; font-size: 15px; }
 
-/* Resumen y Navegación Final */
 .summary-footer {
     padding: 25px;
     background: #fafafa;
@@ -502,4 +496,28 @@
     border-radius: 10px;
     font-weight: bold;
     cursor: pointer;
+}
+
+.firma-container { padding: 25px; text-align: center; }
+.instrucciones { font-size: 14px; color: #475569; margin-bottom: 20px; }
+
+.canvas-wrapper { 
+    background: white; 
+    border: 2px dashed #cbd5e0; 
+    border-radius: 12px; 
+    display: inline-block;
+    padding: 10px;
+}
+
+canvas { 
+    width: 500px; 
+    height: 200px; 
+    cursor: crosshair; 
+    touch-action: none; /* Importante para móviles */
+    background: #fafafa;
+}
+
+.canvas-tools { margin-top: 10px; text-align: right; }
+.canvas-tools button { 
+    font-size: 11px; color: var(--error); border: none; background: none; cursor: pointer; text-decoration: underline;
 }

@@ -92,6 +92,7 @@ const Step1 = ({ onSearch, isSearching, plantaPersonal, nextStep }: { onSearch: 
         const hospedajeActivo = benefit === 'aplicaHotel' ? !currentValue : getValues('aplicaHotel');
 
         setIsCalendarPanelOpen(alimentacionActiva || hospedajeActivo);
+        validateDates(); // Re-validate when toggling benefits
     };
 
     const validateDates = useCallback(() => {
@@ -113,10 +114,11 @@ const Step1 = ({ onSearch, isSearching, plantaPersonal, nextStep }: { onSearch: 
                 setDateValidationMessage(<>✅ Días Totales: {diasTotales} | <strong>A Liquidar (N-1): {diasLiquidar}</strong></>);
             }
         } else {
-            setIsDateError(true); // Disable button if dates are not valid
+            // If dates are not set, consider it an "error" for button disabling logic, but don't show a message.
+            setIsDateError(true); 
             setDateValidationMessage('');
         }
-    }, [getValues, setValue]);
+    }, [getValues]);
 
     const isButtonDisabled = isDateError || !getValues('items.0.fechaSalida') || !getValues('items.0.fechaRetorno');
 
@@ -127,20 +129,26 @@ const Step1 = ({ onSearch, isSearching, plantaPersonal, nextStep }: { onSearch: 
                 <div className="profile-item"><label>Documento</label><p>{watch('documentoIdentidad') || 'N/A'}</p></div>
                 <div className="profile-item"><label>Cargo</label><p>{watch('cargo') || 'N/A'}</p></div>
                 <div className="profile-item"><label>Regional</label><p>{watch('regional') || 'N/A'}</p></div>
-                <div className="profile-item"><label>Autoriza</label><p>{watch('nombreSuperior') || 'N/A'}</p></div>
+                <div className="profile-item"><label>Aprobador</label><p>{watch('nombreSuperior') || 'N/A'}</p></div>
             </div>
 
-            <div className="section-title">SELECCIONE LOS BENEFICIOS Y CONFIGURE FECHAS</div>
+            <div className="section-title">SELECCIONE LOS BENEFICIOS DE LA SOLICITUD</div>
 
             <div className="beneficios-grid">
                 <div className={cn("beneficio-card", watch('aplicaHotel') && "active")} onClick={() => toggleBenefit('aplicaHotel')}>
-                    <span className="icon">🏨</span><span className="title">Hospedaje</span><div className="budget-bar"></div>
+                    <span className="icon">🏨</span>
+                    <span className="title">Hospedaje</span>
+                    <div className="budget-bar"></div>
                 </div>
                 <div className={cn("beneficio-card", watch('aplicaAlimentacion') && "active", isDateError && "exceeded")} onClick={() => toggleBenefit('aplicaAlimentacion')}>
-                    <span className="icon">🍽️</span><span className="title">Alimentación</span><div className={cn("budget-bar", isDateError && "warning")}></div>
+                    <span className="icon">🍽️</span>
+                    <span className="title">Alimentación</span>
+                    <div className={cn("budget-bar", isDateError && "warning")}></div>
                 </div>
                 <div className={cn("beneficio-card", watch('aplicaTransporte') && "active")} onClick={() => toggleBenefit('aplicaTransporte')}>
-                    <span className="icon">🚌</span><span className="title">T. Intermunicipal</span><div className="budget-bar"></div>
+                    <span className="icon">🚌</span>
+                    <span className="title">T. Intermunicipal</span>
+                    <div className="budget-bar"></div>
                 </div>
             </div>
             
@@ -320,27 +328,32 @@ const Step2 = ({ allViaticosData }: { allViaticosData: any[] }) => {
     )
 };
 
-const Step3 = () => {
-    const { control } = useFormContext<ViaticosData>();
+const Step3 = ({ prevStep }: { prevStep: () => void }) => {
+    const { control, watch } = useFormContext<ViaticosData>();
     return (
         <div className="section">
-             <div className="section-title">FIRMA Y FINALIZACIÓN</div>
-             <p className="text-muted-foreground mb-4">Revisa que la información sea correcta antes de firmar y enviar.</p>
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                 <SignatureField
-                    label="Firma del Solicitante"
-                    nameFieldName="firmaSolicitanteNombre"
-                    signatureFieldName="firmaSolicitanteFirma"
-                    control={control}
-                    isRequired
-                 />
-                 <SignatureField
-                    label="Firma de Autorización"
-                    nameFieldName="firmaAutorizaNombre"
-                    signatureFieldName="firmaAutorizaFirma"
-                    control={control}
-                    isRequired
-                 />
+            <div className="section-title">✍️ FIRMA DEL SOLICITANTE</div>
+             <div className="firma-container">
+                <p className="instrucciones">Yo, <strong>{watch('nombreTrabajador')}</strong>, certifico que la información de este viático es verídica.</p>
+                <div className="canvas-wrapper">
+                    <SignatureField
+                        label=""
+                        nameFieldName="firmaSolicitanteNombre"
+                        signatureFieldName="firmaSolicitanteFirma"
+                        control={control}
+                        isRequired
+                        hideLabels={true} // A new prop to hide internal labels
+                    />
+                </div>
+                 <div className="canvas-tools">
+                    {/* The clear function is now handled inside SignatureField */}
+                </div>
+                 <div className="footer-nav" style={{ justifyContent: 'space-between', background: 'none' }}>
+                    <button type="button" className="btn-back" onClick={prevStep}>⬅ Corregir Itinerario</button>
+                    <button type="submit" id="btn-finalizar" className="btn-continuar" style={{ background: 'var(--success)' }}>
+                        Finalizar y Enviar a {watch('nombreSuperior')} ➜
+                    </button>
+                </div>
             </div>
         </div>
     )
@@ -474,25 +487,8 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                     <div className="viaticos-main-content">
                         {step === 0 && <Step1 onSearch={handleSearchByCedula} isSearching={isSearching} plantaPersonal={plantaPersonal} nextStep={() => changeStep(1)} />}
                         {step === 1 && <Step2 allViaticosData={allViaticosData} />}
-                        {step === 2 && <Step3 />}
+                        {step === 2 && <Step3 prevStep={() => changeStep(step - 1)} />}
                     </div>
-                
-                   {step > 0 && (
-                     <div className="footer-nav">
-                        <Button type="button" className="btn-back" onClick={() => changeStep(step - 1)} disabled={step === 0}>
-                            Atrás
-                        </Button>
-                        {step < 2 ? (
-                            <Button type="button" onClick={() => changeStep(step + 1)} className="btn-confirm">
-                                Confirmar e Ir a Firma ➜
-                            </Button>
-                        ) : (
-                             <Button type="submit" className="btn-next" disabled={isLoading}>
-                               {isLoading ? 'Guardando...' : 'Finalizar Solicitud'}
-                            </Button>
-                        )}
-                    </div>
-                   )}
                 </form>
             </div>
              <Dialog open={isSummaryModalOpen} onOpenChange={setIsSummaryModalOpen}>
