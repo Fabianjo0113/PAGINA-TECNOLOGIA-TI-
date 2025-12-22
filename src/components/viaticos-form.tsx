@@ -30,6 +30,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
 import { Switch } from './ui/switch';
 import { Label } from './ui/label';
+import { useRouter } from 'next/navigation';
 
 const defaultFormValues: ViaticosData = {
     fecha: new Date(),
@@ -76,7 +77,8 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
         const fInicio = getValues('items.0.fechaSalida');
         const fRegreso = getValues('items.0.fechaRetorno');
         const destino = getValues('descripcion');
-        const rates = getViaticoRates('CIUDAD_ORIGEN', destino, []);
+        const allViaticosData = getValues('allViaticosData') || [];
+        const rates = getViaticoRates('CIUDAD_ORIGEN', destino, allViaticosData);
         const limiteDias = rates?.diasMaximos || 3;
 
         if (fInicio && fRegreso && isValid(new Date(fInicio)) && isValid(new Date(fRegreso))) {
@@ -315,20 +317,22 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                 <button type="button" className="btn-continuar" onClick={nextStep}>Ir a Firmar ➜</button>
             </div>
             <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-                <DialogContent>
+                <DialogContent className="sm:max-w-xl">
                      <div className="modal-content">
                         <h3>Configurar Nuevo Tramo</h3>
                         <hr className="my-2"/>
                         <div className="modal-body space-y-4">
-                            <div className="form-group">
-                                <Label>Municipio de Origen</Label>
-                                <Combobox options={municipioOptions} value={newLeg.origen} onChange={val => setNewLeg(prev => ({...prev, origen: val}))} placeholder="Buscar municipio de salida..." useInternalSearch/>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div className="form-group">
+                                    <Label>Municipio de Origen</Label>
+                                    <Combobox options={municipioOptions} value={newLeg.origen} onChange={val => setNewLeg(prev => ({...prev, origen: val}))} placeholder="Buscar municipio de salida..." useInternalSearch/>
+                                </div>
+                                <div className="form-group">
+                                    <Label>Destino / Actividad</Label>
+                                <Combobox options={municipioOptions} value={newLeg.destino} onChange={val => setNewLeg(prev => ({...prev, destino: val}))} placeholder="Buscar destino o actividad..." useInternalSearch/>
+                                </div>
                             </div>
-                            <div className="form-group">
-                                <Label>Destino / Actividad</Label>
-                               <Combobox options={municipioOptions} value={newLeg.destino} onChange={val => setNewLeg(prev => ({...prev, destino: val}))} placeholder="Buscar destino o actividad..." useInternalSearch/>
-                            </div>
-                            <div className="date-row">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div className="date-field">
                                     <Label>Fecha Llegada al Destino</Label>
                                     <DatePicker date={newLeg.fechaSalida} setDate={d => setNewLeg(prev => ({...prev, fechaSalida: d!}))} />
@@ -481,3 +485,5 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
+
+    
