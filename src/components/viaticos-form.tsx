@@ -145,8 +145,8 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
             <div className={cn("beneficio-card", watch('aplicaTransporte') && "active")} id="card-transporte" onClick={() => toggleBenefit('aplicaTransporte')}><span className="icon">🚌</span><span className="title">T. Intermunicipal</span><div className="selection-indicator"></div></div>
         </div>
          <div id="panel-dinamico" className="dynamic-panel" style={{display: 'block'}}>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
-                 <div className="search-group lg:col-span-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+                 <div className="search-group lg:col-span-1">
                      <label>Descripción o Actividad</label>
                       <FormField control={control} name="descripcion" render={({ field }) => (
                         <Combobox options={viaticoDescriptionOptions} value={field.value} onChange={(v) => { field.onChange(v); }} placeholder="Seleccionar destino o actividad..." useInternalSearch/>
@@ -296,8 +296,11 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                     <thead>
                         <tr>
                             <th>Trayecto</th>
-                            <th>Transporte (50%)</th>
-                            <th>Alimentación (N-1)</th>
+                            <th>T. Intermunicipal</th>
+                            <th>T. Urbano</th>
+                            <th>Alimentación</th>
+                            <th>V. Pernoctado</th>
+                            <th>V. sin Pernotar</th>
                             <th className='text-right'>Subtotal</th>
                             <th></th>
                         </tr>
@@ -310,7 +313,10 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                                 <tr key={field.id} className="fila-nueva">
                                     <td>{item.origen} ➜ {item.destino}</td>
                                     <td>{formatCurrency(item.transporteIntermunicipal)}</td>
+                                    <td>{formatCurrency(item.transporteUrbano)}</td>
                                     <td>{formatCurrency(item.alimentacion)}</td>
+                                    <td>{formatCurrency(item.viaticoPernoctado)}</td>
+                                    <td>{formatCurrency(item.viaticosSinPernotar)}</td>
                                     <td className="total-col text-right">{formatCurrency(subtotal)}</td>
                                     <td><Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}><Trash2 className="h-4 w-4 text-destructive"/></Button></td>
                                 </tr>
@@ -507,4 +513,3 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     );
 }
 
-    
