@@ -286,10 +286,11 @@
 
 .grid-layout { 
     display: grid; 
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, 1fr); /* 4 campos por defecto */
     gap: 15px; 
 }
 
+/* Para pantallas más anchas, sube a 5 columnas */
 @media (min-width: 1100px) {
     .grid-layout { grid-template-columns: repeat(5, 1fr); }
 }
@@ -310,8 +311,14 @@
 .full-width { grid-column: span 4; }
 @media (min-width: 1100px) { .full-width { grid-column: span 5; } }
 
-.footer-nav { padding: 20px; display: flex; justify-content: flex-end; background: #fafafa; }
-
+/* Botón de Navegación */
+.footer-nav { 
+    padding: 20px; 
+    display: flex; 
+    justify-content: space-between; 
+    background: #fafafa; 
+}
+        
 .btn-next { 
     background: linear-gradient(135deg, var(--primary), var(--secondary));
     color: white; border: none; padding: 12px 35px; border-radius: 8px;
@@ -320,6 +327,18 @@
 }
 
 .btn-next:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,180,216,0.3); }
+
+.btn-back {
+    background: white;
+    color: var(--primary);
+    border: 2px solid var(--primary);
+    padding: 12px 25px;
+    border-radius: 8px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+.btn-back:hover { background: #f0f4f8; }
 
 /* --- COMPONENTES UNIFICADOS --- */
 .mutual-card {

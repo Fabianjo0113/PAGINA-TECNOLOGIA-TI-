@@ -70,7 +70,176 @@ interface ViaticosFormProps {
   allViaticosData: any[];
 }
 
+const Step1 = ({ onSearch, isSearching }: { onSearch: () => void; isSearching: boolean }) => {
+    const { control } = useFormContext<ViaticosData>();
+
+    const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          onSearch();
+        }
+    };
+    
+    return (
+        <div className="section-box">
+            <div className="section-title">👤 DATOS DEL SOLICITANTE</div>
+            <div className="grid-layout">
+                <FormField control={control} name="nombreTrabajador" render={({ field }) => ( <div className="input-group"><label>Nombre del Trabajador</label><Input {...field} readOnly className="field-readonly" /></div> )} />
+                <FormField control={control} name="documentoIdentidad" render={({ field }) => ( <div className="input-group"><label>Documento</label><div className="flex items-center gap-2"><Input {...field} onKeyDown={handleKeyDown} /><Button type="button" variant="outline" size="icon" onClick={onSearch} disabled={isSearching}>{isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button></div></div> )} />
+                <FormField control={control} name="cargo" render={({ field }) => ( <div className="input-group"><label>Cargo</label><Input {...field} readOnly className="field-readonly" /></div> )} />
+                <FormField control={control} name="dependencia" render={({ field }) => ( <div className="input-group"><label>Dependencia</label><Input {...field} readOnly className="field-readonly" /></div> )} />
+                <FormField control={control} name="regional" render={({ field }) => ( <div className="input-group"><label>Regional</label><Input {...field} readOnly className="field-readonly" /></div> )} />
+            </div>
+        </div>
+    );
+};
+
+const Step2 = () => {
+    const { control } = useFormContext<ViaticosData>();
+    const { fields, append, remove } = useFieldArray({ control, name: "items" });
+    const { toast } = useToast();
+
+    const calculateTotals = useCallback(() => {
+        const items = getValues().items;
+        const total = items.reduce((acc, item) => {
+            return acc + (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0);
+        }, 0);
+        setValue('valorEnLetras', `${numberToWords(total)} PESOS M/CTE`.toUpperCase());
+    }, [getValues, setValue]);
+
+    const handleAddItem = () => {
+        const items = getValues().items;
+        const lastDestination = items.length > 0 ? items[items.length - 1].destino : '';
+        append({
+            fechaSalida: new Date(),
+            fechaRetorno: addDays(new Date(), 1),
+            origen: lastDestination,
+            destino: '',
+            transporteIntermunicipal: 0,
+            transporteUrbano: 0,
+            viaticoPernoctado: 0,
+            viaticosSinPernotar: 0,
+            alimentacion: 0
+        });
+    };
+
+    const handleDestinationChange = (index: number, newDestination: string) => {
+        setValue(`items.${index}.destino`, newDestination);
+        
+        const origen = getValues(`items.${index}.origen`);
+        const esRegreso = newDestination.toUpperCase().trim() === "MAGANGUE";
+        const aplicaHotel = getValues('aplicaHotel') || false;
+        
+        const rates = getViaticoRates(origen, newDestination);
+        
+        if (rates) {
+            const [pernoctado, sinPernotar, intermunicipal] = rates;
+            const days = differenceInCalendarDays(getValues(`items.${index}.fechaRetorno`), getValues(`items.${index}.fechaSalida`)) + 1;
+            
+            const vInter = esRegreso ? (intermunicipal || 0) : (intermunicipal || 0) * 0.5;
+            const vUrbano = esRegreso ? 0 : (transporteUrbanoData.find(t => t.ciudad.toUpperCase() === newDestination.toUpperCase())?.valorDiario || 10000) * days;
+            const vAlim = esRegreso ? 0 : (alimentacionData.find(a => a.ciudad.toUpperCase() === newDestination.toUpperCase())?.valorDiario || 30000) * days;
+            const vPernoctado = aplicaHotel ? (pernoctado || 0) * (days -1) : 0;
+            const vSinPernotar = !aplicaHotel ? (sinPernotar || 0) * days : 0;
+            
+            setValue(`items.${index}.transporteIntermunicipal`, vInter);
+            setValue(`items.${index}.transporteUrbano`, vUrbano);
+            setValue(`items.${index}.alimentacion`, vAlim);
+            setValue(`items.${index}.viaticoPernoctado`, vPernoctado);
+            setValue(`items.${index}.viaticosSinPernotar`, vSinPernotar);
+        } else {
+            toast({ title: 'Tarifa no encontrada', description: `No se encontraron tarifas de viáticos para la ruta ${origen} -> ${newDestination}.`, variant: 'destructive' });
+        }
+        
+        calculateTotals();
+    };
+
+
+    const totalGeneral = getValues().items.reduce((acc, item) => {
+        return acc + (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0);
+    }, 0);
+    
+    return (
+         <section id="itinerary-section">
+            <div className="table-container">
+                <table id="travelTable">
+                    <thead>
+                        <tr>
+                            <th>Origen</th>
+                            <th>Destino</th>
+                            <th>Transp. Interm.</th>
+                            <th>Urbano</th>
+                            <th>Alimentación</th>
+                            <th>Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                         {fields.map((field, index) => {
+                             const item = getValues().items[index];
+                             const subtotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0);
+                             const esUltimo = item.destino?.toUpperCase() === 'MAGANGUE';
+                             return (
+                                <tr key={field.id}>
+                                    <td>{item.origen}</td>
+                                    <td><Input type="text" placeholder="Destino" defaultValue={item.destino} onBlur={(e) => handleDestinationChange(index, e.target.value)} /></td>
+                                    <td>
+                                        {formatCurrency(item.transporteIntermunicipal)}
+                                        <span className="badge-ruta">{esUltimo ? 'REGRESO 100%' : 'RUTA 50%'}</span>
+                                    </td>
+                                    <td>{formatCurrency(item.transporteUrbano)}</td>
+                                    <td>{formatCurrency(item.alimentacion)}</td>
+                                    <td style={{fontWeight:'bold', color:'var(--primary)'}}>{formatCurrency(subtotal)}</td>
+                                </tr>
+                             )
+                         })}
+                    </tbody>
+                </table>
+            </div>
+
+            <div className="controls">
+                <button type="button" onClick={handleAddItem} className="btn-secondary">+ Agregar Tramo</button>
+            </div>
+
+            <div className="summary-card">
+                <div className="total-info">
+                    <label>TOTAL A LIQUIDAR</label>
+                    <h1 id="granTotal">{formatCurrency(totalGeneral)}</h1>
+                    <p id="totalLetras" className="letras">{getValues('valorEnLetras')}</p>
+                </div>
+            </div>
+        </section>
+    )
+};
+
+const Step3 = () => {
+    const { control } = useFormContext<ViaticosData>();
+    return (
+        <div className="section-box">
+             <div className="section-title">✍️ FIRMA Y FINALIZACIÓN</div>
+             <p className="text-muted-foreground mb-4">Por favor, revisa que toda la información sea correcta antes de firmar y enviar la solicitud.</p>
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                 <SignatureField
+                    label="Firma del Solicitante"
+                    nameFieldName="firmaSolicitanteNombre"
+                    signatureFieldName="firmaSolicitanteFirma"
+                    control={control}
+                    isRequired
+                 />
+                 <SignatureField
+                    label="Firma de Autorización"
+                    nameFieldName="firmaAutorizaNombre"
+                    signatureFieldName="firmaAutorizaFirma"
+                    control={control}
+                    isRequired
+                 />
+            </div>
+        </div>
+    )
+};
+
+
 export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoading = false, plantaPersonal = [] }: ViaticosFormProps) {
+    const [step, setStep] = useState(0);
     const { toast } = useToast();
     const [isSearching, setIsSearching] = useState(false);
     const [isAlertOpen, setIsAlertOpen] = useState(false);
@@ -80,33 +249,32 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     const { trigger, handleSubmit: handleHookSubmit, getValues, setValue, reset, control } = form;
 
     useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, async (user) => {
-          if (user && !initialData) {
-            const profile = await getUserProfile(user.uid);
-            if (profile) {
-              const plantaInfo = plantaPersonal.find(p => p.identificacion === profile.documentoIdentidad);
-              const superiorInfo = plantaPersonal.find(p => `${p.nombres} ${p.apellidos}`.trim() === profile.nombreSuperior?.trim());
-              
-              form.reset({
-                  ...defaultFormValues,
-                  nombreTrabajador: profile.displayName || '',
-                  documentoIdentidad: profile.documentoIdentidad || '',
-                  cargo: profile.cargo || '',
-                  dependencia: profile.dependencia || '',
-                  nombreSuperior: profile.nombreSuperior || '',
-                  cargoSuperior: superiorInfo?.descripcion_cargo || profile.cargoSuperior || '',
-                  ciudadMunicipio: profile.location || '',
-                  regional: profile.regional || '',
-                  firmaSolicitanteNombre: profile.displayName || '',
-              });
-            }
-          } else if (initialData) {
-              form.reset(initialData);
-          }
-        });
-        return () => unsubscribe();
+        if (initialData) {
+            form.reset(initialData);
+        } else {
+             onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    const profile = await getUserProfile(user.uid);
+                    if (profile) {
+                         const plantaInfo = plantaPersonal.find(p => p.identificacion === profile.documentoIdentidad);
+                         const superiorInfo = plantaPersonal.find(p => `${p.nombres} ${p.apellidos}`.trim() === profile.nombreSuperior?.trim());
+                        form.reset({
+                            ...defaultFormValues,
+                            nombreTrabajador: profile.displayName || '',
+                            documentoIdentidad: profile.documentoIdentidad || '',
+                            cargo: profile.cargo || '',
+                            dependencia: plantaInfo?.nombre_centro_costo || profile.dependencia || '',
+                            nombreSuperior: profile.nombreSuperior || '',
+                            cargoSuperior: superiorInfo?.descripcion_cargo || profile.cargoSuperior || '',
+                            ciudadMunicipio: profile.location || '',
+                            regional: profile.regional || '',
+                            firmaSolicitanteNombre: profile.displayName || '',
+                        });
+                    }
+                }
+            });
+        }
     }, [initialData, form, plantaPersonal]);
-
 
     const handleSearchByCedula = async () => {
         const cedula = getValues("documentoIdentidad");
@@ -127,9 +295,28 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
             setIsAlertOpen(true);
         }
     };
-    
+
     const handleFinalSubmit = async (data: ViaticosData) => { if (!readOnly && onSubmit) await onSubmit(data); };
-    
+
+    const steps = ['General', 'Itinerario', 'Firma'];
+    const stepsFields: (keyof ViaticosData)[][] = [
+        ['nombreTrabajador', 'documentoIdentidad', 'cargo', 'dependencia', 'nombreSuperior', 'cargoSuperior', 'descripcion'],
+        ['items'],
+        ['firmaSolicitanteNombre', 'firmaSolicitanteFirma', 'firmaAutorizaNombre', 'firmaAutorizaFirma']
+    ];
+
+    const changeStep = async (newStep: number) => {
+        if (newStep > step) {
+            const fieldsToValidate = stepsFields.slice(0, newStep).flat();
+            const isValid = await trigger(fieldsToValidate as any, { shouldFocus: true });
+            if (!isValid) {
+                toast({ title: "Formulario Incompleto", description: "Por favor, completa todos los campos requeridos antes de continuar.", variant: "destructive" });
+                return;
+            }
+        }
+        setStep(newStep);
+    };
+
     return (
         <FormProvider {...form}>
             <div className="container">
@@ -139,34 +326,27 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                 </div>
 
                 <form onSubmit={handleHookSubmit(handleFinalSubmit)}>
-                    <div className="section-box">
-                        <div className="section-title">👤 DATOS DEL SOLICITANTE</div>
-                        <div className="grid-layout">
-                            <FormField name="nombreTrabajador" render={({ field }) => ( <div className="input-group"><label>Nombre del Trabajador</label><Input {...field} readOnly className="field-readonly" /></div> )} />
-                            <FormField name="documentoIdentidad" render={({ field }) => ( <div className="input-group"><label>Documento</label><Input {...field} readOnly className="field-readonly" /></div> )} />
-                            <FormField name="cargo" render={({ field }) => ( <div className="input-group"><label>Cargo</label><Input {...field} readOnly className="field-readonly" /></div> )} />
-                            <FormField name="dependencia" render={({ field }) => ( <div className="input-group"><label>Dependencia</label><Input {...field} readOnly className="field-readonly" /></div> )} />
-                            <FormField name="regional" render={({ field }) => ( <div className="input-group"><label>Regional</label><Input {...field} readOnly className="field-readonly" /></div> )} />
-                        </div>
+                    <div className="main-content-container">
+                        {step === 0 && <Step1 onSearch={handleSearchByCedula} isSearching={isSearching} />}
+                        {step === 1 && <Step2 />}
+                        {step === 2 && <Step3 />}
                     </div>
 
-                    <div className="section-box">
-                        <div className="section-title">👔 APROBACIÓN Y ÁMBITO</div>
-                        <div className="grid-layout">
-                             <FormField name="nombreSuperior" render={({ field }) => ( <div className="input-group"><label>Nombre Superior</label><Input {...field} readOnly className="field-readonly" /></div> )} />
-                             <FormField name="cargoSuperior" render={({ field }) => ( <div className="input-group"><label>Cargo del Superior</label><Input {...field} readOnly className="field-readonly" /></div> )} />
-                             <FormField name="ambito" render={({ field }) => ( <div className="input-group"><label>Tipo de Viaje</label><Select onValueChange={field.onChange} defaultValue={field.value}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="intermunicipal">Intermunicipal</SelectItem><SelectItem value="regional">Regional</SelectItem></SelectContent></Select></div>)} />
-                            <div className="input-group"><label>Modalidad</label><Select defaultValue="terrestre"><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="terrestre">Transporte Terrestre</SelectItem><SelectItem value="aereo">Aéreo</SelectItem></SelectContent></Select></div>
-                            <FormField name="aplicaHotel" render={({ field }) => ( <div className="input-group"><label>¿Aplica Hotel?</label><Select onValueChange={v => field.onChange(v === 'true')} value={String(field.value)}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="true">Sí</SelectItem><SelectItem value="false">No</SelectItem></SelectContent></Select></div>)} />
-                            <div className="input-group full-width"><label>Justificación de la Actividad</label><Textarea rows={2} placeholder="Describa el motivo del desplazamiento..." {...form.register('descripcion')} /></div>
-                        </div>
-                    </div>
-
-                     <div className="footer-nav">
-                        {/* This button is illustrative. The form submission will handle moving to the next logical step if needed. */}
-                        <Button type="submit" className="btn-next">
-                           Guardar y Finalizar Solicitud ➜
-                        </Button>
+                    <div className="footer-nav">
+                        {step > 0 && (
+                            <button type="button" className="btn-back" onClick={() => changeStep(step - 1)}>
+                                ⬅ Regresar
+                            </button>
+                        )}
+                        {step < 2 ? (
+                            <button type="button" className="btn-next" onClick={() => changeStep(step + 1)}>
+                                Siguiente ➜
+                            </button>
+                        ) : (
+                             <button type="submit" className="btn-next" disabled={isLoading}>
+                               {isLoading ? 'Guardando...' : 'Finalizar Solicitud'}
+                            </button>
+                        )}
                     </div>
                 </form>
             </div>
