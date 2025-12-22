@@ -346,76 +346,47 @@
     box-shadow: 0 10px 25px rgba(0,0,0,0.03);
     box-sizing: border-box; 
 }
-.stepper-header {
-    display: flex;
-    justify-content: space-around;
-    margin-bottom: 40px;
-    padding-bottom: 20px;
-    border-bottom: 1px solid var(--border);
-}
-.colaborador-box {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 20px;
-    background: #f8fafc;
-    padding: 20px;
-    border-radius: 16px;
-    margin-bottom: 30px;
-    border: 1px solid var(--border);
-}
-
-.form-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 15px;
-    margin-bottom: 20px;
-}
-.input-group { display: flex; flex-direction: column; gap: 8px; }
-.input-group label { font-size: 13px; font-weight: 600; }
-.summary-line {
-    background: #f0fdf4;
-    color: var(--success);
-    padding: 12px 20px;
-    border-radius: 10px;
-    font-weight: 700;
-    display: inline-block;
-}
-.summary-line.error {
-    background-color: #fff1f2;
-    color: #ef4444;
-}
-
-.container {
-    width: 95%; /* Ocupa casi todo el ancho */
-    max-width: 1400px; /* Pero con un límite para pantallas gigantes */
-    margin: 40px auto; /* Centrado */
-    background: var(--white);
-    border-radius: 30px;
-    padding: 50px;
-    box-shadow: 0 20px 40px rgba(0,0,0,0.05);
-    box-sizing: border-box;
-}
-
-/* COLORES MÁS VIVOS EN EL STEPPER */
 .stepper {
     display: flex;
     justify-content: space-around;
     margin-bottom: 50px;
 }
-.step { color: #94a3b8; font-weight: 600; text-align: center; flex: 1; }
-.step.active { color: var(--mutual-blue); opacity: 1; }
-.step.done { color: var(--success-vibrant); opacity: 1; font-weight: 700; }
-
-.step-circle {
-    width: 45px; height: 45px; background: #e2e8f0;
-    border-radius: 50%; display: flex; align-items: center;
-    justify-content: center; margin: 0 auto 10px; font-weight: 800;
-    transition: 0.3s;
+.step {
+  color: #94a3b8;
+  font-weight: 600;
+  text-align: center;
+  flex: 1;
 }
-.active .step-circle { background: var(--mutual-blue); color: white; box-shadow: 0 0 0 6px rgba(0,75,141,0.1); }
-.done .step-circle { background: var(--success-vibrant); color: white; }
-
-/* TARJETA DE DATOS CON ALTO CONTRASTE */
+.step.active {
+  color: var(--mutual-blue);
+  opacity: 1;
+}
+.step.done {
+  color: var(--success-vibrant);
+  opacity: 1;
+  font-weight: 700;
+}
+.step-circle {
+  width: 45px;
+  height: 45px;
+  background: #e2e8f0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 10px;
+  font-weight: 800;
+  transition: 0.3s;
+}
+.active .step-circle {
+  background: var(--mutual-blue);
+  color: white;
+  box-shadow: 0 0 0 6px rgba(0, 75, 141, 0.1);
+}
+.done .step-circle {
+  background: var(--success-vibrant);
+  color: white;
+}
 .data-header {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -429,7 +400,6 @@
 .data-item label { display: block; font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; }
 .data-item span { font-size: 15px; font-weight: 700; color: var(--mutual-dark); }
 
-/* BENEFICIOS CON COLORES VIVOS */
 .benefits-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -450,11 +420,9 @@
 }
 .benefit-card.selected {
     background: #f0f7ff;
-    border-color: var(--primary);
-    color: var(--primary);
+    border-color: hsl(var(--primary));
+    color: hsl(var(--primary));
 }
-
-/* BOTÓN DE SIGUIENTE VISIBLE Y GRANDE */
 .action-area {
     display: flex;
     justify-content: flex-end;
@@ -531,3 +499,36 @@
 .emoji { font-size: 1.1rem; }
 .label { font-size: 14px; font-weight: 600; color: #475569; }
 .benefit-card.active .label { color: #004b8d; }
+
+.footer-nav {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.btn-back, .btn-next {
+    background: none;
+    border: none;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    color: #475569;
+    padding: 10px 20px;
+    border-radius: 10px;
+    transition: 0.3s;
+}
+
+.btn-back:hover {
+    background-color: #f1f5f9;
+}
+
+.btn-next {
+    background-color: var(--mutual-blue);
+    color: white;
+}
+
+.btn-next:hover {
+    background-color: var(--mutual-dark);
+}
