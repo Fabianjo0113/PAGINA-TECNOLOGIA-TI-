@@ -62,6 +62,11 @@
     --border-light: #e2e8f0;
     --success: #10b981;
     --error: #ef4444;
+
+    --mutual-blue-dark: #003366; 
+    --mutual-blue-action: #004b8d; 
+    --success-vibrant: #059669;
+    --bg-subtle: #f1f5f9;
   }
 
   .dark {
@@ -302,15 +307,36 @@
     color: var(--dark-text);
 }
 
-.main-wrapper {
+.viewport-wrapper {
+    display: flex;
+    justify-content: center;
+    padding: 20px;
     width: 100%;
-    max-width: 1100px; /* Limita el ancho máximo para que no se desborde */
-    background: white;
-    border-radius: 24px;
-    padding: 40px;
-    box-shadow: 0 10px 25px rgba(0,0,0,0.03);
-    box-sizing: border-box; /* Asegura que el padding no sume al ancho total */
+    box-sizing: border-box; /* Crucial para que el padding no desborde */
 }
+
+.main-card-container {
+    width: 100%;
+    max-width: 1080px; /* Evita que crezca de más en pantallas gigantes */
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 40px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+    margin: 0 auto;
+    overflow: hidden; /* Corta cualquier elemento hijo que intente salirse */
+}
+
+.input-row {
+    display: flex;
+    flex-wrap: wrap; /* Si no caben, bajan automáticamente */
+    gap: 15px;
+    width: 100%;
+}
+
+.input-field {
+    flex: 1 1 200px; /* Se ajustan según el espacio disponible */
+}
+
 
 .stepper-header {
     display: flex;
@@ -330,7 +356,7 @@
     border: 1px solid var(--border);
 }
 .colaborador-box > div {
-    font-size: 0.8rem;
+    font-size: 14px;
 }
 .beneficios-row {
     display: grid;
@@ -363,7 +389,7 @@
     margin-bottom: 20px;
 }
 .input-group { display: flex; flex-direction: column; gap: 8px; }
-.input-group label { font-size: 12px; font-weight: 600; }
+.input-group label { font-size: 13px; font-weight: 600; }
 .summary-line {
     background: #f0fdf4;
     color: var(--success);
@@ -422,7 +448,7 @@
 
 .step.active .step-circle { background: var(--primary); color: white; box-shadow: 0 0 0 5px rgba(0,75,141,0.1); }
 .step.done .step-circle { background: var(--success); color: white; }
-.step-label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.step-label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
 .step.active .step-label { color: var(--primary); }
 
 /* --- TARJETA DE INFORMACIÓN --- */
@@ -437,8 +463,8 @@
     border: 1px solid #e5e7eb;
 }
 
-.info-item label { display: block; font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px; }
-.info-item span { font-size: 13px; font-weight: 600; color: var(--text-main); }
+.info-item label { display: block; font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px; }
+.info-item span { font-size: 14px; font-weight: 600; color: var(--text-main); }
 
 /* --- CONFIGURADOR DE TRAYECTO --- */
 .main-card {
@@ -475,7 +501,7 @@
 }
 
 .field { display: flex; flex-direction: column; gap: 8px; }
-.field label { font-size: 12px; font-weight: 600; }
+.field label { font-size: 13px; font-weight: 700; }
 
 input, select {
     padding: 10px;
@@ -549,50 +575,22 @@ input, select {
 .badge-50 { background-color: #e0f2fe; color: #0369a1; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; }
 
 .dropdown-menu {
-    max-height: 200px;
-    overflow-y: auto;
-    z-index: 9999;
+    max-height: 200px; /* Define una altura para que aparezca el scroll */
+    overflow-y: auto;  /* Activa el scroll vertical */
+    z-index: 9999;     /* Asegura que el menú esté por encima de otros elementos */
     position: absolute;
     background: white;
     width: 100%;
     border: 1px solid #e2e8f0;
-    pointer-events: auto;
-    border-radius: 8px;
-    box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+    pointer-events: auto; /* Garantiza que los clics sean detectados */
 }
-.dropdown-item { padding: 10px; cursor: pointer; font-size: 13px; }
-.dropdown-item:hover { background-color: #f0f7ff; }
-
-.viewport-wrapper {
-    display: flex;
-    justify-content: center;
-    padding: 20px;
-    width: 100%;
-    box-sizing: border-box;
+.dropdown-item {
+    padding: 10px;
+    cursor: pointer; /* Cambia el cursor a mano para indicar que es clicable */
 }
-
-.main-card-container {
-    width: 100%;
-    max-width: 1080px;
-    background: #ffffff;
-    border-radius: 20px;
-    padding: 40px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.05);
-    margin: 0 auto;
-    overflow: hidden;
+.dropdown-item:hover {
+    background-color: #f0f7ff; /* Color de Mutualser para el resaltado */
 }
-
-.input-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 15px;
-    width: 100%;
-}
-
-.input-field {
-    flex: 1 1 200px;
-}
-
 .beneficios-container {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -600,7 +598,6 @@ input, select {
     width: 100%;
     margin-bottom: 30px;
 }
-
 .beneficio-card {
     background: white;
     border: 1px solid #e2e8f0;
@@ -614,12 +611,10 @@ input, select {
     transition: all 0.3s ease;
     position: relative;
 }
-
 .beneficio-card.active {
     border-color: #004b8d;
     background-color: #f0f7ff;
 }
-
 .beneficio-card.active .selection-indicator {
     position: absolute;
     bottom: 0;
@@ -629,22 +624,36 @@ input, select {
     background-color: #004b8d;
     border-radius: 3px 3px 0 0;
 }
-
 .beneficio-card:hover {
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(0,0,0,0.05);
 }
-
 .emoji { font-size: 1.1rem; }
-.label { font-size: 13px; font-weight: 600; color: #475569; }
+.label { font-size: 14px; font-weight: 600; color: #475569; }
 .beneficio-card.active .label { color: #004b8d; }
 
-@keyframes slideIn {
-    from { opacity: 0; transform: translateY(-10px); }
-    to { opacity: 1; transform: translateY(0); }
+.footer-nav {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 30px;
+    margin-top: 20px;
+    border-top: 1px solid #e2e8f0;
 }
-
-@keyframes highlightGreen {
-    0% { background-color: #d1fae5; }
-    100% { background-color: transparent; }
+.btn-next {
+    background-color: var(--mutual-blue-action);
+    color: white;
+    padding: 16px 45px;
+    border-radius: 12px;
+    font-weight: 800;
+    font-size: 16px;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 10px 15px -3px rgba(0, 75, 141, 0.3);
+}
+.btn-next:hover {
+    background-color: var(--mutual-blue-dark);
+    transform: translateY(-2px);
 }

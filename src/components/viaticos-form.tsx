@@ -126,32 +126,30 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
       <div className="main-card">
         <div className="colaborador-box">
             <div><strong>Colaborador:</strong><br/>{watch('nombreTrabajador') || 'N/A'}</div>
-            <div><strong>Documento:</strong><br/>{watch('documentoIdentidad') || 'N/A'}</div>
             <div><strong>Cargo:</strong><br/>{watch('cargo') || 'N/A'}</div>
+            <div><strong>Regional:</strong><br/>{watch('regional') || 'N/A'}</div>
             <div><strong>Aprobador:</strong><br/>{watch('nombreSuperior') || 'N/A'}</div>
         </div>
         <div className="selector-box">
             <div className="type-option"><input type="radio" name="ambito" id="amb-regional" className="sr-only"/><strong>Regional</strong></div>
             <div className="type-option selected"><input type="radio" name="ambito" id="amb-inter" className="sr-only" defaultChecked/><strong>Intermunicipal</strong></div>
         </div>
-         <div className="beneficios-section">
-            <p style={{ fontWeight: 700, fontSize: '14px', color: '#475569' }}>Seleccione los beneficios de la solicitud</p>
-            <div className="beneficios-row">
-                <div className={cn("btn-beneficio", watch('aplicaHotel') && "active")} onClick={() => toggleBenefit('aplicaHotel')}>
-                    <span className="emoji">🏨</span>
-                    <span className="label">Hospedaje</span>
-                    <div className="selection-indicator"></div>
-                </div>
-                <div className={cn("btn-beneficio", watch('aplicaAlimentacion') && "active")} onClick={() => toggleBenefit('aplicaAlimentacion')}>
-                    <span className="emoji">🍽️</span>
-                    <span className="label">Alimentación</span>
-                     <div className="selection-indicator"></div>
-                </div>
-                <div className={cn("btn-beneficio", watch('aplicaTransporte') && "active")} onClick={() => toggleBenefit('aplicaTransporte')}>
-                    <span className="emoji">🚌</span>
-                    <span className="label">T. Intermunicipal</span>
-                     <div className="selection-indicator"></div>
-                </div>
+        <p style={{ fontWeight: 700, fontSize: '14px', color: '#475569' }}>Seleccione los beneficios de la solicitud</p>
+        <div className="beneficios-row">
+            <div className={cn("beneficio-card", watch('aplicaHotel') && "active")} onClick={() => toggleBenefit('aplicaHotel')}>
+                <span className="emoji">🏨</span>
+                <span className="label">Hospedaje</span>
+                <div className="selection-indicator"></div>
+            </div>
+            <div className={cn("beneficio-card", watch('aplicaAlimentacion') && "active")} onClick={() => toggleBenefit('aplicaAlimentacion')}>
+                <span className="emoji">🍽️</span>
+                <span className="label">Alimentación</span>
+                <div className="selection-indicator"></div>
+            </div>
+            <div className={cn("beneficio-card", watch('aplicaTransporte') && "active")} onClick={() => toggleBenefit('aplicaTransporte')}>
+                <span className="emoji">🚌</span>
+                <span className="label">T. Intermunicipal</span>
+                <div className="selection-indicator"></div>
             </div>
         </div>
         {isCalendarPanelOpen &&
@@ -181,9 +179,12 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
             <div id="status-presupuesto" className={cn("summary-line", isDateError && "error")}>{dateValidationMessage}</div>
         </div>
         }
-        <button type="button" className="btn-submit" id="btn-next" onClick={nextStep} disabled={isButtonDisabled}>
-            Continuar al Itinerario ➜
-        </button>
+        <div className="footer-nav">
+          <button type="button" className="btn-next" onClick={nextStep} disabled={isButtonDisabled}>
+              Continuar al Itinerario
+              <span>➔</span>
+          </button>
+        </div>
         <div style={{clear: 'both'}}></div>
       </div>
     );
@@ -227,7 +228,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                 const vPernoctado = aplicaHotel ? (rates?.pernoctado || 0) * diasLiquidar : 0;
                 
                 const isReturnLeg = item.destino.toUpperCase() === tripOrigin.toUpperCase();
-                const vSinPernotar = !aplicaHotel ? (isReturnLeg ? 30000 : (rates?.sinPernotar || 0) * diasLiquidar) : 0;
+                const vSinPernotar = !aplicaHotel ? (isReturnLeg ? 30000 : (rates?.sinPernotar || 0)) : 0;
 
 
                 setValue(`items.${index}.transporteIntermunicipal`, costoTrans);
@@ -519,7 +520,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     return (
         <FormProvider {...form}>
             <div className="container">
-                 <div className="stepper">
+                 <div className="stepper-header">
                     <div className={cn("step", step >= 0 && "active", step > 0 && "done")} onClick={() => setStep(0)}>
                         <div className="step-num">1</div>
                         <div className="step-label">Configuración</div>
