@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -37,12 +38,14 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
   const selectedOption = options.find((option) => option.value === value);
 
   React.useEffect(() => {
-    if (selectedOption) {
-      setSearchTerm(selectedOption.label);
-    } else {
-      setSearchTerm('');
+    if (useInternalSearch) {
+        if (selectedOption) {
+            setSearchTerm(selectedOption.label);
+        } else if (!value) {
+            setSearchTerm('');
+        }
     }
-  }, [value, selectedOption]);
+  }, [value, selectedOption, useInternalSearch]);
 
   const filteredOptions = searchTerm
     ? options.filter(option => option.label.toLowerCase().includes(searchTerm.toLowerCase()))
@@ -57,16 +60,13 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
                         value={searchTerm}
                         onChange={(e) => {
                             setSearchTerm(e.target.value);
-                            onChange(''); // Clear selection when user types
+                            onChange('');
                             if (!open) setOpen(true);
                         }}
                         placeholder={placeholder}
                         disabled={disabled}
                         className="w-full"
-                        onFocus={() => {
-                            setOpen(true);
-                            // Do not clear search term on focus to allow editing
-                        }}
+                        onFocus={() => setOpen(true)}
                     />
                 </div>
             </PopoverTrigger>
@@ -122,7 +122,7 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
                 {options.map((option) => (
                   <CommandItem
                     key={option.value}
-                    value={option.label} // Use label for filtering
+                    value={option.label}
                     onSelect={() => {
                       onChange(option.value === value ? "" : option.value)
                       setOpen(false)
@@ -145,3 +145,5 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
     </Popover>
   )
 }
+
+    

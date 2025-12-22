@@ -269,7 +269,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                             <th>Transp. Interm.</th>
                             <th>Urbano (N-1)</th>
                             <th>Alimentación (N-1)</th>
-                            <th>V. Sin Pernoctar</th>
+                            <th>V. Sin Pernotar</th>
                             <th className='text-right'>Subtotal</th>
                             <th></th>
                         </tr>
@@ -315,15 +315,11 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                         <div className="modal-body space-y-4">
                             <div className="form-group">
                                 <Label>Municipio de Origen</Label>
-                                <div className="search-container">
-                                  <Combobox options={municipioOptions} value={newLeg.origen} onChange={val => setNewLeg(prev => ({...prev, origen: val}))} placeholder="Buscar municipio de salida..." useInternalSearch/>
-                                </div>
+                                <Combobox options={municipioOptions} value={newLeg.origen} onChange={val => setNewLeg(prev => ({...prev, origen: val}))} placeholder="Buscar municipio de salida..." useInternalSearch/>
                             </div>
                             <div className="form-group">
                                 <Label>Municipio de Destino / Actividad</Label>
-                                <div className="search-container">
-                                   <Combobox options={municipioOptions} value={newLeg.destino} onChange={val => setNewLeg(prev => ({...prev, destino: val}))} placeholder="Buscar destino o actividad..." useInternalSearch/>
-                                </div>
+                               <Combobox options={municipioOptions} value={newLeg.destino} onChange={val => setNewLeg(prev => ({...prev, destino: val}))} placeholder="Buscar destino o actividad..." useInternalSearch/>
                             </div>
                             <div className="date-row">
                                 <div className="date-field">
@@ -479,3 +475,5 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
+
+    
