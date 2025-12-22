@@ -108,16 +108,17 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
         const currentValue = getValues(benefit);
         setValue(benefit, !currentValue, { shouldValidate: true, shouldDirty: true });
         
-        const alimentacionActiva = benefit === 'aplicaAlimentacion' ? !currentValue : getValues('aplicaAlimentacion');
-        const hospedajeActivo = benefit === 'aplicaHotel' ? !currentValue : getValues('aplicaHotel');
-
-        const shouldOpenPanel = alimentacionActiva || hospedajeActivo;
-        setIsCalendarPanelOpen(shouldOpenPanel);
-        if (shouldOpenPanel) {
-            validateDates();
-        } else {
-             setDateValidationMessage('');
-        }
+        // Use a short timeout to allow the form state to update before checking
+        setTimeout(() => {
+            const anyBenefitSelected = getValues('aplicaHotel') || getValues('aplicaAlimentacion') || getValues('aplicaTransporte') || getValues('aplicaViaticoSinPernotar');
+            
+            setIsCalendarPanelOpen(anyBenefitSelected);
+            if (anyBenefitSelected) {
+                validateDates();
+            } else {
+                 setDateValidationMessage('');
+            }
+        }, 10);
     };
     
     const isButtonDisabled = isCalendarPanelOpen && (isDateError || !getValues('items.0.fechaSalida') || !getValues('items.0.fechaRetorno'));
@@ -127,11 +128,12 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
         <h2 style={{marginTop:0, color:'var(--mutual-dark)'}}>Diligenciar Solicitud de Viático</h2>
         <div className="stepper">
             <div className="step active"><div className="step-circle">1</div>Configuración</div>
-            <div className="step"><div className="step-circle">2</div>Itinerario</div>
-            <div className="step"><div className="step-circle">3</div>Firma</div>
+            <div className="step"><div className="step-circle">2</div>Itinerario y Costos</div>
+            <div className="step"><div className="step-circle">3</div>Firma y Envío</div>
         </div>
          <div className="data-header">
             <div className="data-item"><label>Colaborador</label><span>{watch('nombreTrabajador') || 'N/A'}</span></div>
+            <div className="data-item"><label>Cargo</label><span>{watch('cargo') || 'N/A'}</span></div>
             <div className="data-item"><label>Regional</label><span>{watch('regional') || 'N/A'}</span></div>
             <div className="data-item"><label>Aprobador</label><span>{watch('nombreSuperior') || 'N/A'}</span></div>
         </div>
@@ -312,8 +314,8 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
              <h2 style={{marginTop:0, color:'var(--mutual-dark)'}}>Diligenciar Solicitud de Viático</h2>
             <div className="stepper">
                 <div className="step done"><div className="step-circle">1</div>Configuración</div>
-                <div className="step active"><div className="step-circle">2</div>Itinerario</div>
-                <div className="step"><div className="step-circle">3</div>Firma</div>
+                <div className="step active"><div className="step-circle">2</div>Itinerario y Costos</div>
+                <div className="step"><div className="step-circle">3</div>Firma y Envío</div>
             </div>
             <div className="summary-banner">
                 <p>Solicitante: <strong>{getValues('nombreTrabajador')}</strong> | Regional: <strong>{getValues('regional')}</strong></p>
@@ -424,8 +426,8 @@ const Step3 = ({ prevStep }: { prevStep: () => void }) => {
              <h2 style={{marginTop:0, color:'var(--mutual-dark)'}}>Diligenciar Solicitud de Viático</h2>
             <div className="stepper">
                 <div className="step done"><div className="step-circle">1</div>Configuración</div>
-                <div className="step done"><div className="step-circle">2</div>Itinerario</div>
-                <div className="step active"><div className="step-circle">3</div>Firma</div>
+                <div className="step done"><div className="step-circle">2</div>Itinerario y Costos</div>
+                <div className="step active"><div className="step-circle">3</div>Firma y Envío</div>
             </div>
             <div className="section-title">✍️ FIRMA DEL SOLICITANTER</div>
              <div className="firma-container">
@@ -522,6 +524,17 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     return (
         <FormProvider {...form}>
             <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
+                <div className="stepper-header">
+                    <div className={cn("step", step === 0 && "active", step > 0 && "done")}>
+                        <div className="step-circle">1</div>Configuración
+                    </div>
+                    <div className={cn("step", step === 1 && "active", step > 1 && "done")}>
+                        <div className="step-circle">2</div>Itinerario y Costos
+                    </div>
+                    <div className={cn("step", step === 2 && "active", step > 2 && "done")}>
+                        <div className="step-circle">3</div>Firma y Envío
+                    </div>
+                </div>
                 {step === 0 && <Step1 nextStep={() => changeStep(1)} />}
                 {step === 1 && <Step2 allViaticosData={allViaticosData} prevStep={() => changeStep(0)} nextStep={() => changeStep(2)} />}
                 {step === 2 && <Step3 prevStep={() => changeStep(1)} />}
