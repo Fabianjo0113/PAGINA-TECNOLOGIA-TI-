@@ -387,9 +387,11 @@
     border-radius: 15px;
     padding: 20px;
     text-align: center;
-    cursor: pointer;
-    transition: all 0.3s ease;
+    cursor: pointer !important;
+    pointer-events: auto !important;
     position: relative;
+    z-index: 10;
+    transition: all 0.3s ease;
 }
 
 .beneficio-card:hover { 
@@ -425,7 +427,6 @@
 .alert-box { padding: 10px; border-radius: 6px; font-size: 13px; margin-top: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
 .alert-error { background: #fee2e2; border-left: 4px solid #ef4444; color: #b91c1c; }
 
-@keyframes slideIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
 
 .itinerary-container {
     padding: 0 25px 25px;
@@ -435,7 +436,7 @@
 .itinerary-table td { padding: 15px; border-bottom: 1px solid #e2e8f0; font-size: 13px; }
 .date-input { display: block; margin-bottom: 5px; padding: 5px; border: 1px solid #cbd5e0; border-radius: 4px; font-size: 12px; }
 .badge { background: #e0f2fe; color: #0369a1; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; }
-.total-col { font-weight: bold; color: #004085; font-size: 15px; }
+.total-col { font-weight: bold; color: var(--mutualser-blue); font-size: 15px; }
 
 .summary-footer {
     padding: 25px;
@@ -460,13 +461,12 @@
 }
 
 .btn-continuar {
-    background: var(--primary);
+    padding: 12px 24px;
+    background-color: var(--primary);
     color: white;
     border: none;
-    padding: 12px 30px;
-    border-radius: 10px;
+    border-radius: 8px;
     font-weight: bold;
-    cursor: pointer;
     transition: 0.3s;
     display: flex;
     align-items: center;
@@ -474,8 +474,9 @@
 }
 
 .btn-continuar:hover:not(:disabled) {
-    background: #002d5d;
-    transform: translateY(-2px);
+    background-color: #002d5d;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    cursor: pointer;
 }
 
 .btn-continuar:disabled {
@@ -532,11 +533,4 @@ canvas {
     pointer-events: auto !important;
     position: relative;
     z-index: 10;
-}
-
-.option-card:hover {
-    border-color: #00b4d8;
-    background: #f0faff;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0, 180, 216, 0.1);
 }
