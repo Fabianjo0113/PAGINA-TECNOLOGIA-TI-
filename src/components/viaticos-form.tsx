@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -108,7 +109,6 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
         const currentValue = getValues(benefit);
         setValue(benefit, !currentValue, { shouldValidate: true, shouldDirty: true });
         
-        // Use a short timeout to allow the form state to update before checking
         setTimeout(() => {
             const anyBenefitSelected = getValues('aplicaHotel') || getValues('aplicaAlimentacion') || getValues('aplicaTransporte') || getValues('aplicaViaticoSinPernotar');
             
@@ -124,14 +124,9 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
     const isButtonDisabled = isCalendarPanelOpen && (isDateError || !getValues('items.0.fechaSalida') || !getValues('items.0.fechaRetorno'));
 
     return (
-      <div className="main-wrapper">
+      <>
         <h2 style={{marginTop:0, color:'var(--mutual-dark)'}}>Diligenciar Solicitud de Viático</h2>
-        <div className="stepper">
-            <div className="step active"><div className="step-circle">1</div>Configuración</div>
-            <div className="step"><div className="step-circle">2</div>Itinerario y Costos</div>
-            <div className="step"><div className="step-circle">3</div>Firma y Envío</div>
-        </div>
-         <div className="data-header">
+        <div className="data-header">
             <div className="data-item"><label>Colaborador</label><span>{watch('nombreTrabajador') || 'N/A'}</span></div>
             <div className="data-item"><label>Cargo</label><span>{watch('cargo') || 'N/A'}</span></div>
             <div className="data-item"><label>Regional</label><span>{watch('regional') || 'N/A'}</span></div>
@@ -140,10 +135,10 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
 
         <p style={{fontWeight: 700}}>Seleccione los beneficios de la solicitud</p>
         <div className="benefits-grid">
-            <div className={cn("benefit-btn", watch('aplicaHotel') && "selected")} onClick={() => toggleBenefit('aplicaHotel')}>🏨 Hospedaje</div>
-            <div className={cn("benefit-btn", watch('aplicaAlimentacion') && "selected")} onClick={() => toggleBenefit('aplicaAlimentacion')}>🍽️ Alimentación</div>
-            <div className={cn("benefit-btn", watch('aplicaTransporte') && "selected")} onClick={() => toggleBenefit('aplicaTransporte')}>🚌 T. Intermunicipal</div>
-            <div className={cn("benefit-btn", watch('aplicaViaticoSinPernotar') && "selected")} onClick={() => toggleBenefit('aplicaViaticoSinPernotar')}>💰 Viatico sin pernotar</div>
+            <div className={cn("benefit-card", watch('aplicaHotel') && "selected")} onClick={() => toggleBenefit('aplicaHotel')}>🏨 Hospedaje</div>
+            <div className={cn("benefit-card", watch('aplicaAlimentacion') && "selected")} onClick={() => toggleBenefit('aplicaAlimentacion')}>🍽️ Alimentación</div>
+            <div className={cn("benefit-card", watch('aplicaTransporte') && "selected")} onClick={() => toggleBenefit('aplicaTransporte')}>🚌 T. Intermunicipal</div>
+            <div className={cn("benefit-card", watch('aplicaViaticoSinPernotar') && "selected")} onClick={() => toggleBenefit('aplicaViaticoSinPernotar')}>💰 Viatico sin pernotar</div>
         </div>
 
         {isCalendarPanelOpen &&
@@ -178,7 +173,7 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
               Continuar al Itinerario ➔
           </button>
         </div>
-      </div>
+      </>
     );
 };
 
@@ -203,32 +198,46 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
         const items = getValues().items;
         const tripOrigin = getValues('ciudadMunicipio') || (items.length > 0 ? items[0].origen : '');
         const aplicaHotel = getValues('aplicaHotel') || false;
-        
+        const aplicaAlimentacion = getValues('aplicaAlimentacion') || false;
+        const aplicaTransporte = getValues('aplicaTransporte') || false;
+        const aplicaViaticoSinPernotar = getValues('aplicaViaticoSinPernotar') || false;
+
         items.forEach((_, index) => {
             const item = getValues(`items.${index}`);
             const rates = getViaticoRates(item.origen, item.destino, allViaticosData);
             
+            let costoTrans = 0, vUrbano = 0, vAlim = 0, vPernoctado = 0, vSinPernotar = 0;
+
             if (item.fechaSalida && item.fechaRetorno) {
                 const diasCalendario = differenceInCalendarDays(new Date(item.fechaRetorno), new Date(item.fechaSalida)) + 1;
                 const diasLiquidar = Math.max(0, diasCalendario - 1);
                 
-                const aplicaAlimentacion = getValues('aplicaAlimentacion') || false;
-
-                const costoTrans = (item.origen.toUpperCase() === item.destino.toUpperCase()) ? 0 : (rates?.transporte || 0) * 0.5;
-                
-                const vUrbano = (transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000) * diasLiquidar;
-                const vAlim = aplicaAlimentacion ? (alimentacionData.find(a => a.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000) * diasLiquidar : 0;
-                const vPernoctado = aplicaHotel ? (rates?.pernoctado || 0) * diasLiquidar : 0;
-                
                 const isReturnLeg = item.destino.toUpperCase() === tripOrigin.toUpperCase();
-                const vSinPernotar = isReturnLeg ? 30000 : (!aplicaHotel ? (rates?.sinPernotar || 0) : 0);
 
-                setValue(`items.${index}.transporteIntermunicipal`, costoTrans);
-                setValue(`items.${index}.transporteUrbano`, vUrbano);
-                setValue(`items.${index}.alimentacion`, vAlim);
-                setValue(`items.${index}.viaticoPernoctado`, vPernoctado);
-                setValue(`items.${index}.viaticosSinPernotar`, vSinPernotar);
+                if (aplicaTransporte) {
+                    costoTrans = (item.origen.toUpperCase() === item.destino.toUpperCase()) ? 0 : (rates?.transporte || 0) * 0.5;
+                }
+                
+                if (aplicaAlimentacion) {
+                    vAlim = (alimentacionData.find(a => a.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000) * diasLiquidar;
+                }
+
+                if (aplicaHotel) {
+                    vPernoctado = (rates?.pernoctado || 0) * diasLiquidar;
+                }
+                
+                if (aplicaViaticoSinPernotar) {
+                    vSinPernotar = isReturnLeg ? 30000 : (!aplicaHotel ? (rates?.sinPernotar || 0) : 0);
+                }
+
+                vUrbano = (transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000) * diasLiquidar;
             }
+
+            setValue(`items.${index}.transporteIntermunicipal`, costoTrans);
+            setValue(`items.${index}.transporteUrbano`, vUrbano);
+            setValue(`items.${index}.alimentacion`, vAlim);
+            setValue(`items.${index}.viaticoPernoctado`, vPernoctado);
+            setValue(`items.${index}.viaticosSinPernotar`, vSinPernotar);
         });
         const total = getValues().items.reduce((acc, item) => acc + (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0), 0);
         setValue('valorEnLetras', `${numberToWords(total)} PESOS M/CTE`.toUpperCase());
@@ -311,8 +320,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
     
     return (
         <div className="main-wrapper">
-             <h2 style={{marginTop:0, color:'var(--mutual-dark)'}}>Diligenciar Solicitud de Viático</h2>
-            <div className="stepper">
+             <div className="stepper">
                 <div className="step done"><div className="step-circle">1</div>Configuración</div>
                 <div className="step active"><div className="step-circle">2</div>Itinerario y Costos</div>
                 <div className="step"><div className="step-circle">3</div>Firma y Envío</div>
@@ -423,7 +431,6 @@ const Step3 = ({ prevStep }: { prevStep: () => void }) => {
     const { control, watch } = useFormContext<ViaticosData>();
     return (
         <div className="main-wrapper">
-             <h2 style={{marginTop:0, color:'var(--mutual-dark)'}}>Diligenciar Solicitud de Viático</h2>
             <div className="stepper">
                 <div className="step done"><div className="step-circle">1</div>Configuración</div>
                 <div className="step done"><div className="step-circle">2</div>Itinerario y Costos</div>
@@ -445,7 +452,7 @@ const Step3 = ({ prevStep }: { prevStep: () => void }) => {
 
                 <div className="footer-nav">
                     <button type="button" className="btn-back" onClick={prevStep}>⬅ Corregir Itinerario</button>
-                    <button id="btn-finalizar" type="submit" className="btn-next">
+                    <button id="btn-finalizar" type="submit" className="btn-submit">
                         Finalizar y Enviar a {watch('nombreSuperior')} ➜
                     </button>
                 </div>
@@ -524,25 +531,18 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     return (
         <FormProvider {...form}>
             <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
-                <div className="stepper-header">
-                    <div className={cn("step", step === 0 && "active", step > 0 && "done")}>
-                        <div className="step-circle">1</div>Configuración
+                <div className="main-wrapper">
+                    <div className="stepper">
+                        <div className={cn("step", step === 0 && "active", step > 0 && "done")}><div className="step-circle">1</div>Configuración</div>
+                        <div className={cn("step", step === 1 && "active", step > 1 && "done")}><div className="step-circle">2</div>Itinerario y Costos</div>
+                        <div className={cn("step", step === 2 && "active", step > 2 && "done")}><div className="step-circle">3</div>Firma y Envío</div>
                     </div>
-                    <div className={cn("step", step === 1 && "active", step > 1 && "done")}>
-                        <div className="step-circle">2</div>Itinerario y Costos
-                    </div>
-                    <div className={cn("step", step === 2 && "active", step > 2 && "done")}>
-                        <div className="step-circle">3</div>Firma y Envío
-                    </div>
+                    {step === 0 && <Step1 nextStep={() => changeStep(1)} />}
+                    {step === 1 && <Step2 allViaticosData={allViaticosData} prevStep={() => changeStep(0)} nextStep={() => changeStep(2)} />}
+                    {step === 2 && <Step3 prevStep={() => changeStep(1)} />}
                 </div>
-                {step === 0 && <Step1 nextStep={() => changeStep(1)} />}
-                {step === 1 && <Step2 allViaticosData={allViaticosData} prevStep={() => changeStep(0)} nextStep={() => changeStep(2)} />}
-                {step === 2 && <Step3 prevStep={() => changeStep(1)} />}
             </form>
         </FormProvider>
     );
 }
 
-  
-
-    

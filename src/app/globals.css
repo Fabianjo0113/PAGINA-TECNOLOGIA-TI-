@@ -56,6 +56,8 @@
     --chart-5: 270 90% 65%;
 
      /* New Viaticos Styles */
+    --mutual-blue: #004b8d;
+    --mutual-dark: #003366;
     --mutual-blue-dark: #003366;
     --mutual-blue-action: #004b8d;
     --success-vibrant: #059669;
@@ -286,17 +288,17 @@
     box-shadow: 0 10px 20px rgba(0, 82, 204, 0.1);
 }
 
-.dark #workspace.dark-mode-active .mutual-card {
+.dark .mutual-card {
     background-color: var(--dark-card);
     border: 1px solid #334155;
     box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
     color: var(--dark-text);
 }
 
-.dark #workspace.dark-mode-active .mutual-card h1,
-.dark #workspace.dark-mode-active .mutual-card h2,
-.dark #workspace.dark-mode-active .mutual-card h3,
-.dark #workspace.dark-mode-active .mutual-card h4 {
+.dark .mutual-card h1,
+.dark .mutual-card h2,
+.dark .mutual-card h3,
+.dark .mutual-card h4 {
     color: var(--dark-text);
 }
 
@@ -330,9 +332,14 @@
     flex: 1 1 200px; /* Se ajustan según el espacio disponible */
 }
 
-.main-wrapper {
+.main-unified-container {
     width: 100%;
-    max-width: 1100px; 
+    max-width: 1400px; 
+    margin: 0 auto;
+    padding: 20px;
+    box-sizing: border-box; 
+}
+.main-wrapper {
     background: white;
     border-radius: 24px;
     padding: 40px;
@@ -356,33 +363,7 @@
     margin-bottom: 30px;
     border: 1px solid var(--border);
 }
-.beneficios-container {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 10px;
-    width: 100%;
-    margin-bottom: 30px;
-}
-.benefit-card {
-    background: #ffffff;
-    border: 2px solid #e2e8f0;
-    color: var(--mutual-blue-dark);
-    font-weight: 700;
-    transition: 0.3s;
-    border-radius: 12px;
-    padding: 15px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    cursor: pointer;
-}
-.benefit-card.selected {
-    background: #e0e7ff;
-    border-color: var(--mutual-blue-action);
-    box-shadow: 0 4px 12px rgba(0, 75, 141, 0.15);
-    color: var(--primary);
-}
+
 .form-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -399,16 +380,9 @@
     font-weight: 700;
     display: inline-block;
 }
-.btn-submit {
-    float: right;
-    background: var(--primary);
-    color: white;
-    padding: 14px 40px;
-    border: none;
-    border-radius: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    margin-top: 20px;
+.summary-line.error {
+    background-color: #fff1f2;
+    color: #ef4444;
 }
 
 .container {
@@ -430,12 +404,16 @@
 }
 .step { color: #94a3b8; font-weight: 600; text-align: center; flex: 1; }
 .step.active { color: var(--mutual-blue); opacity: 1; }
+.step.done { color: var(--success-vibrant); opacity: 1; font-weight: 700; }
+
 .step-circle {
     width: 45px; height: 45px; background: #e2e8f0;
     border-radius: 50%; display: flex; align-items: center;
     justify-content: center; margin: 0 auto 10px; font-weight: 800;
+    transition: 0.3s;
 }
 .active .step-circle { background: var(--mutual-blue); color: white; box-shadow: 0 0 0 6px rgba(0,75,141,0.1); }
+.done .step-circle { background: var(--success-vibrant); color: white; }
 
 /* TARJETA DE DATOS CON ALTO CONTRASTE */
 .data-header {
@@ -454,11 +432,11 @@
 /* BENEFICIOS CON COLORES VIVOS */
 .benefits-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     gap: 20px;
     margin: 25px 0 40px;
 }
-.benefit-btn {
+.benefit-card {
     border: 2px solid #e2e8f0;
     padding: 18px;
     border-radius: 15px;
@@ -466,12 +444,14 @@
     cursor: pointer;
     font-weight: 700;
     color: var(--mutual-dark);
+    background: var(--white);
     transition: 0.3s;
+    position: relative; /* For the indicator */
 }
-.benefit-btn.selected {
-    background: #e0e7ff;
-    border-color: var(--mutual-blue);
-    color: var(--mutual-blue);
+.benefit-card.selected {
+    background: #f0f7ff;
+    border-color: var(--primary);
+    color: var(--primary);
 }
 
 /* BOTÓN DE SIGUIENTE VISIBLE Y GRANDE */
@@ -481,7 +461,7 @@
     margin-top: 40px;
 }
 .btn-submit {
-    background: var(--mutual-blue);
+    background: var(--mutual-blue-action);
     color: white;
     padding: 18px 50px;
     border-radius: 15px;
@@ -492,164 +472,11 @@
     box-shadow: 0 10px 20px rgba(0,75,141,0.2);
     transition: 0.3s;
 }
-.btn-submit:hover { transform: translateY(-3px); background: var(--mutual-dark); }
-
-/* STEPPER (NAVEGACIÓN DE PASOS) */
-.stepper {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: var(--white);
-    padding: 25px 50px;
-    border-radius: 20px;
-    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
-    margin-bottom: 30px;
-    position: relative;
-}
-
-.step {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-    position: relative;
-    z-index: 2;
-    flex: 1;
-    opacity: 0.4;
-}
-
-.step-num {
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    background: #e2e8f0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 700;
-    color: var(--text-muted);
-    transition: 0.3s;
-    font-size: 14px;
-}
-
-.step.active { opacity: 1; color: var(--primary); font-weight: 700; }
-.step.active .step-num { background: var(--primary); color: white; box-shadow: 0 0 0 5px rgba(0,75,141,0.1); }
-.step.done .step-num { background: var(--success); color: white; }
-.step-label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
-.step.active .step-label { color: var(--primary); }
-.step.done { opacity: 1; color: var(--success); font-weight: 700; }
+.btn-submit:hover:not(:disabled) { transform: translateY(-3px); background: var(--mutual-dark); }
+.btn-submit:disabled { background-color: #a0aec0; cursor: not-allowed; box-shadow: none; transform: none; }
 
 
-/* --- TARJETA DE INFORMACIÓN --- */
-.info-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 20px;
-    background: var(--white);
-    padding: 20px;
-    border-radius: 16px;
-    margin-bottom: 30px;
-    border: 1px solid #e5e7eb;
-}
-
-.info-item label { display: block; font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px; }
-.info-item span { font-size: 14px; font-weight: 600; color: var(--text-main); }
-
-/* --- CONFIGURADOR DE TRAYECTO --- */
-.main-card {
-    background: var(--white);
-    border-radius: 24px;
-    padding: 35px;
-    box-shadow: 0 10px 15px -3px rgba(0,0,0,0.04);
-}
-
-.selector-box {
-    display: flex;
-    gap: 15px;
-    margin-bottom: 30px;
-}
-
-.type-option {
-    flex: 1;
-    padding: 18px;
-    border: 2px solid #f1f5f9;
-    border-radius: 15px;
-    cursor: pointer;
-    transition: 0.2s;
-    text-align: center;
-    font-size: 14px;
-}
-
-.type-option.selected { border-color: var(--primary); background: #f0f7ff; color: var(--primary); font-weight: 700; }
-
-.input-group-row {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 20px;
-    margin-bottom: 20px;
-}
-
-.field { display: flex; flex-direction: column; gap: 8px; }
-.field label { font-size: 13px; font-weight: 700; }
-
-input, select {
-    padding: 10px;
-    border-radius: 8px;
-    border: 1px solid #cbd5e1;
-    font-family: inherit;
-    background: #f8fafc;
-    font-size: 13px;
-    width: 100%;
-    box-sizing: border-box;
-}
-
-.summary-badge {
-    background: #f0f7ff;
-    color: var(--primary);
-    padding: 12px 18px;
-    border-radius: 10px;
-    font-weight: 600;
-    display: inline-block;
-    margin-top: 15px;
-    font-size: 13px;
-}
-.summary-badge.error {
-    background-color: #fff1f2;
-    color: #ef4444;
-}
-
-.footer-nav {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding-top: 30px;
-    margin-top: 20px;
-    border-top: 1px solid #e2e8f0;
-}
-
-.btn-next {
-    background-color: var(--mutual-blue-action);
-    color: white;
-    padding: 16px 45px;
-    border-radius: 12px;
-    font-weight: 800;
-    font-size: 16px;
-    border: none;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    box-shadow: 0 10px 15px -3px rgba(0, 75, 141, 0.3);
-}
-.btn-next:hover:not(:disabled) { background-color: var(--mutual-blue-dark); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
-.btn-next:disabled { background-color: #a0aec0; cursor: not-allowed; }
-.btn-back {
-    background: transparent;
-    color: var(--text-muted);
-}
-.btn-back:hover { color: var(--text-main); }
-
-.summary-banner { background: var(--mutualser-blue); color: white; padding: 8px 20px; font-size: 12px; border-bottom: 3px solid var(--accent-blue); }
+.summary-banner { background: var(--mutual-blue); color: white; padding: 8px 20px; font-size: 12px; border-bottom: 3px solid var(--accent-blue); }
 .itinerary-container { padding: 25px; }
 .itinerary-table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);}
 .itinerary-table th { background: #f8fafc; color: #475569; padding: 12px; font-size: 10px; text-align: left; text-transform: uppercase; }
@@ -657,7 +484,7 @@ input, select {
 
 .total-section { padding: 25px; background: #f1f5f9; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; }
 .total-box small { font-size: 11px; color: #64748b; font-weight: bold; text-transform: uppercase;}
-.total-box h2 { font-size: 26px; font-weight: bold; color: var(--mutualser-blue); margin: 2px 0; }
+.total-box h2 { font-size: 26px; font-weight: bold; color: var(--mutual-blue); margin: 2px 0; }
 .total-box p { font-size: 10px; color: #94a3b8; text-transform: uppercase; margin: 0;}
 
 .btn-add-escala, .btn-template { background-color: #004085; color: white; border: none; padding: 8px 16px; border-radius: 50px; cursor: pointer; font-weight: bold; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: 0.3s; margin: 15px 0; font-size: 13px; }
@@ -683,26 +510,6 @@ input, select {
 }
 .dropdown-item:hover {
     background-color: #f0f7ff; /* Color de Mutualser para el resaltado */
-}
-.beneficios-container {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 10px;
-    width: 100%;
-    margin-bottom: 30px;
-}
-.benefit-card {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 15px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 10px;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    position: relative;
 }
 .benefit-card.active {
     border-color: #004b8d;
