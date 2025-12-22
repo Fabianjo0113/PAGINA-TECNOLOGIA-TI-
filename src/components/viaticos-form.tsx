@@ -14,12 +14,12 @@ import { format, differenceInCalendarDays, addDays, isValid } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn, numberToWords } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
-import { getUserProfile, findUserByCedula, findPersonalByCedula } from '@/lib/actions';
+import { getUserProfile, findPersonalByCedula } from '@/lib/actions';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { regions } from '@/lib/regional-data';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { SignatureField } from './signature-field';
 import { DatePicker } from './ui/date-picker';
 import { Combobox } from './ui/combobox';
@@ -65,7 +65,7 @@ const VALORES_BASE = {
 };
 
 const Step1 = ({ onSearch, isSearching }: { onSearch: () => void, isSearching: boolean }) => {
-    const { control, getValues } = useFormContext<ViaticosData>();
+    const { control } = useFormContext<ViaticosData>();
     const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => { if (event.key === 'Enter') { event.preventDefault(); onSearch(); } };
     const regionOptions = useMemo(() => regions.filter(r => r.slug !== 'general').flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ label: sub.name, value: sub.name.toUpperCase() })) : { label: region.name, value: region.name.toUpperCase() }), []);
 
@@ -88,58 +88,27 @@ const Step1 = ({ onSearch, isSearching }: { onSearch: () => void, isSearching: b
 
 const Step2 = () => {
     const { control, getValues, setValue, watch } = useFormContext<ViaticosData>();
-    const { fields, append, remove, update } = useFieldArray({ control, name: "items" });
-    const watchedItems = watch('items');
-
-    useEffect(() => {
-        const calculateTotals = () => {
-            const currentItems = getValues('items');
-            let needsUpdate = false;
-
-            const updatedItems = currentItems.map((item, index) => {
-                const esUltimo = index === currentItems.length - 1 && index > 0;
-
-                const vInter = esUltimo ? VALORES_BASE.intermunicipal : VALORES_BASE.intermunicipal * 0.5;
-                const vUrbano = esUltimo ? 0 : VALORES_BASE.urbano;
-                const vAlim = esUltimo ? 0 : VALORES_BASE.alimentacion;
-
-                const newItem = {
-                    ...item,
-                    transporteIntermunicipal: vInter,
-                    transporteUrbano: vUrbano,
-                    alimentacion: vAlim,
-                };
-                
-                if (JSON.stringify(newItem) !== JSON.stringify(item)) {
-                    needsUpdate = true;
-                }
-                
-                return newItem;
-            });
-
-            if (needsUpdate) {
-                setValue('items', updatedItems, { shouldDirty: true });
-            }
-        };
-
-        calculateTotals();
-    }, [watchedItems.length, getValues, setValue]);
+    const { fields, append, remove } = useFieldArray({ control, name: "items" });
 
     const handleDestinoChange = (index: number, value: string) => {
         const currentItems = getValues('items');
         currentItems[index].destino = value.toUpperCase();
         
-        const esRegreso = value.toUpperCase() === 'MAGANGUE' && index > 0;
+        // Recalculate all items whenever a destination changes
+        const recalculatedItems = currentItems.map((item, idx) => {
+            const esUltimo = idx === currentItems.length - 1 && idx > 0 && item.destino === "MAGANGUE";
+            const vInter = esUltimo ? VALORES_BASE.intermunicipal : VALORES_BASE.intermunicipal * 0.5;
+            const vUrbano = esUltimo ? 0 : VALORES_BASE.urbano;
+            const vAlim = esUltimo ? 0 : VALORES_BASE.alimentacion;
+            return {
+                ...item,
+                transporteIntermunicipal: vInter,
+                transporteUrbano: vUrbano,
+                alimentacion: vAlim,
+            };
+        });
 
-        const vInter = esRegreso ? VALORES_BASE.intermunicipal : VALORES_BASE.intermunicipal * 0.5;
-        const vUrbano = esRegreso ? 0 : VALORES_BASE.urbano;
-        const vAlim = esRegreso ? 0 : VALORES_BASE.alimentacion;
-
-        currentItems[index].transporteIntermunicipal = vInter;
-        currentItems[index].transporteUrbano = vUrbano;
-        currentItems[index].alimentacion = vAlim;
-
-        setValue('items', currentItems, { shouldDirty: true });
+        setValue('items', recalculatedItems, { shouldDirty: true });
     };
 
     const handleAddTramo = () => {
@@ -191,12 +160,12 @@ const Step2 = () => {
                     </thead>
                     <tbody id="tableBody">
                         {fields.map((item, index) => {
-                             const esUltimo = index === fields.length - 1 && index > 0;
+                             const esUltimo = index === fields.length - 1 && index > 0 && item.destino === "MAGANGUE";
                              const subtotal = (item.transporteIntermunicipal || 0) + (item.transporteUrbano || 0) + (item.alimentacion || 0) + (item.viaticosSinPernotar || 0);
                              return (
                                  <tr key={item.id}>
                                     <td><Input value={item.origen} readOnly className="bg-muted"/></td>
-                                    <td><Input placeholder="Destino" value={item.destino} onChange={e => handleDestinoChange(index, e.target.value)} /></td>
+                                    <td><Input placeholder="Destino" defaultValue={item.destino} onChange={e => handleDestinoChange(index, e.target.value)} /></td>
                                     <td>
                                         {formatCurrency(item.transporteIntermunicipal)}
                                         <span className="badge-ruta">{esUltimo ? 'REGRESO 100%' : 'RUTA 50%'}</span>
@@ -249,9 +218,16 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     const [isSearching, setIsSearching] = useState(false);
     const [isAlertOpen, setIsAlertOpen] = useState(false);
     const [alertInfo, setAlertInfo] = useState({ title: '', description: '' });
+    const [unlockedSteps, setUnlockedSteps] = useState([true, false, false]);
 
     const form = useForm<ViaticosData>({ resolver: zodResolver(ViaticosDataSchema), defaultValues: defaultFormValues, mode: 'onChange' });
     const { trigger, handleSubmit: handleHookSubmit, getValues, setValue, reset } = form;
+
+    const stepsFields: (keyof ViaticosData)[][] = [
+        ['nombreTrabajador', 'documentoIdentidad', 'cargo', 'dependencia', 'nombreSuperior', 'cargoSuperior', 'ciudadMunicipio', 'regional', 'descripcion'],
+        ['items'],
+        ['firmaSolicitanteFirma', 'firmaSolicitanteNombre']
+    ];
 
      useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, async (user) => {
@@ -259,7 +235,6 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
             const profile = await getUserProfile(user.uid);
             if (profile) {
               const plantaInfo = plantaPersonal.find(p => p.identificacion === profile.documentoIdentidad);
-              
               const superiorInfo = plantaPersonal.find(p => `${p.nombres} ${p.apellidos}`.trim() === profile.nombreSuperior?.trim());
               
               form.reset({
@@ -275,10 +250,13 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                   firmaSolicitanteNombre: profile.displayName || '',
               });
             }
+          } else if (initialData) {
+              form.reset(initialData);
           }
         });
         return () => unsubscribe();
     }, [initialData, form, plantaPersonal]);
+
 
     const handleSearchByCedula = async () => {
         const cedula = getValues("documentoIdentidad");
@@ -300,23 +278,43 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         }
     };
     
-    useEffect(() => {
-        if (initialData) {
-            reset(initialData);
+    const handleStepNavigation = async (targetStep: number) => {
+        if (targetStep > step) { // Moving forward
+            const isValid = await trigger(stepsFields[step] as any);
+            if (isValid) {
+                const newUnlocked = [...unlockedSteps];
+                newUnlocked[targetStep] = true;
+                setUnlockedSteps(newUnlocked);
+                setStep(targetStep);
+            }
+        } else { // Moving backward
+            setStep(targetStep);
         }
-    }, [initialData, reset]);
+    };
 
     const handleFinalSubmit = async (data: ViaticosData) => { if (!readOnly && onSubmit) await onSubmit(data); };
-    const nextStep = async () => { if (await trigger()) setStep(prev => Math.min(prev + 1, 2)); };
-    const prevStep = () => setStep(prev => Math.max(prev - 1, 0));
-
+    
     return (
         <FormProvider {...form}>
             <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="travel-module">
-                <div className="viaticos-sidebar">
-                    <div className={cn("viaticos-step", step === 0 && "active")}>1. General</div>
-                    <div className={cn("viaticos-step", step === 1 && "active")}>2. Itinerario</div>
-                    <div className={cn("viaticos-step", step === 2 && "active")}>3. Firma</div>
+                <div className="sidebar">
+                    {['General', 'Itinerario', 'Firma'].map((label, index) => (
+                        <div 
+                            key={index}
+                            className={cn(
+                                "step", 
+                                step === index && "active", 
+                                !unlockedSteps[index] && "bloqueado"
+                            )}
+                            style={{ 
+                                pointerEvents: unlockedSteps[index] ? "auto" : "none",
+                                opacity: unlockedSteps[index] ? 1 : 0.5
+                            }}
+                            onClick={() => unlockedSteps[index] && setStep(index)}
+                        >
+                           {index + 1}. {label}
+                        </div>
+                    ))}
                 </div>
                 <div className="viaticos-main-content">
                     <header>
@@ -329,9 +327,9 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                     {step === 2 && <Step3 />}
                     
                     <div className="flex justify-between mt-8">
-                        <Button type="button" variant="outline" onClick={prevStep} disabled={step === 0}>Anterior</Button>
+                        <Button type="button" variant="outline" onClick={() => handleStepNavigation(step - 1)} disabled={step === 0}>Anterior</Button>
                         {step < 2 ? (
-                            <Button type="button" onClick={nextStep}>Siguiente</Button>
+                            <Button type="button" onClick={() => handleStepNavigation(step + 1)}>Siguiente</Button>
                         ) : (
                            <Button size="lg" type="submit" disabled={isLoading}>
                                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
@@ -355,3 +353,5 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
+
+    
