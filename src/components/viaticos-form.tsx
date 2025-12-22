@@ -72,12 +72,12 @@ const Step1 = ({ onSearch, isSearching }: { onSearch: () => void, isSearching: b
     return (
         <div className="space-y-4">
             <FormField control={control} name="fecha" render={({ field }) => ( <FormItem><FormLabel>Fecha Solicitud</FormLabel><DatePicker date={field.value ? new Date(field.value) : undefined} setDate={field.onChange} /></FormItem> )} />
-            <FormField control={control} name="nombreTrabajador" render={({ field }) => (<FormItem><FormLabel>Nombre del trabajador</FormLabel><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={control} name="nombreTrabajador" render={({ field }) => (<FormItem><FormLabel>Nombre del trabajador</FormLabel><FormControl><Input {...field} readOnly className="field-readonly" /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={control} name="documentoIdentidad" render={({ field }) => (<FormItem><FormLabel>Documento</FormLabel><div className="flex gap-2"><FormControl><Input {...field} onKeyDown={handleKeyDown} /></FormControl><Button type="button" onClick={onSearch} disabled={isSearching} size="icon" className="h-10 w-10"><Search className="h-4 w-4" /></Button></div><FormMessage /></FormItem> )}/>
-            <FormField control={control} name="cargo" render={({ field }) => (<FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl><FormMessage /></FormItem>)} />
-            <FormField control={control} name="dependencia" render={({ field }) => (<FormItem><FormLabel>Dependencia</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={control} name="cargo" render={({ field }) => (<FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} readOnly className="field-readonly" /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={control} name="dependencia" render={({ field }) => (<FormItem><FormLabel>Dependencia</FormLabel><FormControl><Input {...field} readOnly className="field-readonly" /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={control} name="nombreSuperior" render={({ field }) => (<FormItem><FormLabel>Nombre superior</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-            <FormField control={control} name="cargoSuperior" render={({ field }) => (<FormItem><FormLabel>Cargo del Superior</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={control} name="cargoSuperior" render={({ field }) => (<FormItem><FormLabel>Cargo del Superior</FormLabel><FormControl><Input {...field} readOnly className="field-readonly" /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={control} name="ciudadMunicipio" render={({ field }) => (<FormItem><FormLabel>Ciudad/Municipio Base</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{regionOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
             <FormField control={control} name="descripcion" render={({ field }) => ( <FormItem><FormLabel>Descripción de la Actividad</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent><ScrollArea className="h-[200px]">{viaticoDescriptionOptions.map(option => (<SelectItem key={option.label} value={option.value}>{option.label}</SelectItem>))}</ScrollArea></SelectContent></Select><FormMessage /></FormItem> )} />
@@ -279,68 +279,72 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     };
     
     const handleStepNavigation = async (targetStep: number) => {
+        if (!unlockedSteps[targetStep]) return;
+        
         if (targetStep > step) { // Moving forward
             const isValid = await trigger(stepsFields[step] as any);
             if (isValid) {
-                const newUnlocked = [...unlockedSteps];
-                newUnlocked[targetStep] = true;
-                setUnlockedSteps(newUnlocked);
                 setStep(targetStep);
             }
         } else { // Moving backward
             setStep(targetStep);
         }
     };
+    
+    useEffect(() => {
+        const validateCurrentStep = async () => {
+            const isValid = await trigger(stepsFields[step] as any);
+            if (isValid && step + 1 < unlockedSteps.length && !unlockedSteps[step + 1]) {
+                const newUnlocked = [...unlockedSteps];
+                newUnlocked[step + 1] = true;
+                setUnlockedSteps(newUnlocked);
+            }
+        };
+        validateCurrentStep();
+    }, [form.watch()]); 
+
 
     const handleFinalSubmit = async (data: ViaticosData) => { if (!readOnly && onSubmit) await onSubmit(data); };
+    const stepLabels = ['General', 'Itinerario', 'Firma'];
     
     return (
         <FormProvider {...form}>
-            <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="travel-module">
-                <div className="sidebar">
-                    {['General', 'Itinerario', 'Firma'].map((label, index) => (
-                        <div 
-                            key={index}
-                            className={cn(
-                                "step", 
-                                step === index && "active", 
-                                !unlockedSteps[index] && "bloqueado"
-                            )}
-                            style={{ 
-                                pointerEvents: unlockedSteps[index] ? "auto" : "none",
-                                opacity: unlockedSteps[index] ? 1 : 0.5
-                            }}
-                            onClick={() => unlockedSteps[index] && setStep(index)}
-                        >
-                           {index + 1}. {label}
+            <div className="travel-module">
+                <div className="stepper-wrapper">
+                    {stepLabels.map((label, index) => (
+                        <div key={label} className={cn("step", step === index && 'active', step > index && 'completed', !unlockedSteps[index] && 'disabled')} onClick={() => handleStepNavigation(index)}>
+                            <div className="circle">{index + 1}</div>
+                            <span>{label}</span>
                         </div>
                     ))}
                 </div>
-                <div className="viaticos-main-content">
-                    <header>
-                        <h2>Módulo de Viáticos y Transportes</h2>
-                        <span className="badge">FOR-ADM-03</span>
-                    </header>
-                    
-                    <div className="main-content-container">
-                        {step === 0 && <Step1 onSearch={handleSearchByCedula} isSearching={isSearching} />}
-                        {step === 1 && <Step2 />}
-                        {step === 2 && <Step3 />}
+                <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="w-full">
+                    <div className="main-content">
+                        <header>
+                            <h2>Módulo de Viáticos y Transportes</h2>
+                            <span className="badge">FOR-ADM-03</span>
+                        </header>
+                        
+                        <div className="main-content-container">
+                            {step === 0 && <Step1 onSearch={handleSearchByCedula} isSearching={isSearching} />}
+                            {step === 1 && <Step2 />}
+                            {step === 2 && <Step3 />}
+                        </div>
+                        
+                        <div className="flex justify-between mt-8 p-6 border-t">
+                            <Button type="button" variant="outline" onClick={() => handleStepNavigation(step - 1)} disabled={step === 0}>Anterior</Button>
+                            {step < 2 ? (
+                                <Button type="button" onClick={() => handleStepNavigation(step + 1)}>Siguiente</Button>
+                            ) : (
+                               <Button size="lg" type="submit" disabled={isLoading}>
+                                   {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                                   Guardar Solicitud
+                               </Button>
+                            )}
+                        </div>
                     </div>
-                    
-                    <div className="flex justify-between mt-8">
-                        <Button type="button" variant="outline" onClick={() => handleStepNavigation(step - 1)} disabled={step === 0}>Anterior</Button>
-                        {step < 2 ? (
-                            <Button type="button" onClick={() => handleStepNavigation(step + 1)}>Siguiente</Button>
-                        ) : (
-                           <Button size="lg" type="submit" disabled={isLoading}>
-                               {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                               Guardar Solicitud
-                           </Button>
-                        )}
-                    </div>
-                </div>
-            </form>
+                </form>
+            </div>
              <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
                 <AlertDialogContent>
                     <AlertDialogHeader>

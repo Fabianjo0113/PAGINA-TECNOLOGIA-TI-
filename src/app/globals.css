@@ -352,55 +352,31 @@
 }
 
 /* VIATICOS FORM STYLES */
-.travel-module { 
-    display: flex; 
+.travel-module {
     width: 100%;
-    max-width: 1200px; 
-    margin: 0 auto; 
-    background: white; 
-    border-radius: 15px; 
-    box-shadow: 0 10px 30px rgba(0,0,0,0.1); 
-    overflow: hidden; 
-    height: calc(100vh - 200px);
-}
-.viaticos-sidebar { 
-    width: 200px; 
-    background: var(--primary-blue); 
-    padding: 40px 20px; 
-    color: white; 
-    flex-shrink: 0;
-}
-.step { 
-    margin-bottom: 25px; 
-    opacity: 0.5; 
-    font-weight: bold; 
-    font-size: 14px;
-    cursor: pointer;
-    transition: all 0.2s ease-in-out;
-}
-.step.active { 
-    opacity: 1; 
-    border-left: 3px solid var(--accent); 
-    padding-left: 10px;
-    font-size: 16px;
-}
-.step.bloqueado {
-    cursor: not-allowed;
-    opacity: 0.3;
+    max-width: 1200px;
+    margin: 0 auto;
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
 }
 
-.viaticos-main-content { 
-    flex: 1; 
+.viaticos-main-content {
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    flex: 1;
 }
-.viaticos-main-content header { 
+
+.viaticos-main-content header {
     padding: 20px 40px;
-    display: flex; 
-    justify-content: space-between; 
-    align-items: center; 
-    border-bottom: 2px solid #eee; 
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #eee;
     flex-shrink: 0;
 }
 
@@ -408,6 +384,7 @@
     flex-grow: 1;
     overflow-y: auto;
     padding: 40px;
+    max-height: 80vh;
     padding-bottom: 50px;
 }
 
@@ -464,3 +441,22 @@
     font-size: 13px; 
 }
 .btn-secondary { background: white; border: 1.5px solid #004085; color: #004085; padding: 8px 15px; border-radius: 6px; cursor: pointer; }
+
+.field-readonly {
+    background-color: #f0f4f8; /* Un gris azulado suave */
+    border: 1px solid #d1d9e0;
+    color: #4a5568;
+    font-weight: 600;
+    cursor: not-allowed;
+}
+
+.stepper-wrapper { display: flex; justify-content: center; padding: 20px; background: #fff; border-bottom: 1px solid #eee; }
+.step { display: flex; flex-direction: column; align-items: center; width: 100px; cursor: pointer; position: relative; }
+.step .circle { width: 30px; height: 30px; border-radius: 50%; background: #ccc; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; margin-bottom: 5px; z-index: 2; }
+
+.step.active .circle { background: hsl(var(--secondary)); transform: scale(1.2); }
+.step.completed .circle { background: hsl(var(--primary)); }
+.step.disabled { cursor: not-allowed; opacity: 0.5; }
+
+/* Línea conectora entre pasos */
+.step:not(:last-child)::after { content: ''; position: absolute; width: 100%; height: 2px; background: #eee; top: 15px; left: 50%; z-index: 1; }
