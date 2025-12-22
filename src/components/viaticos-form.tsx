@@ -65,46 +65,18 @@ interface ViaticosFormProps {
   allViaticosData: any[];
 }
 
-const Step1 = ({ onSearch, isSearching, plantaPersonal, nextStep }: { onSearch: () => void; isSearching: boolean; plantaPersonal: (PlantaPersonalData & { id: string })[], nextStep: () => void; }) => {
+const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
     const { control, getValues, setValue, watch } = useFormContext<ViaticosData>();
     
     const [dateValidationMessage, setDateValidationMessage] = useState<React.ReactNode>('');
     const [isDateError, setIsDateError] = useState(false);
     const [isCalendarPanelOpen, setIsCalendarPanelOpen] = useState(false);
-    
-    const superiorOptions = plantaPersonal.map(p => ({
-        value: `${p.nombres || ''} ${p.apellidos || ''}`.trim(),
-        label: `${p.nombres || ''} ${p.apellidos || ''}`.trim(),
-    }));
-
-    useEffect(() => {
-        const superiorSeleccionado = plantaPersonal.find(p => `${p.nombres} ${p.apellidos}`.trim() === getValues('nombreSuperior'));
-        if(superiorSeleccionado) {
-            setValue('cargoSuperior', superiorSeleccionado.descripcion_cargo || '');
-        }
-    }, [watch('nombreSuperior'), plantaPersonal, setValue, getValues]);
-    
-    const toggleBenefit = (benefit: 'aplicaHotel' | 'aplicaAlimentacion' | 'aplicaTransporte') => {
-        const currentValue = getValues(benefit);
-        setValue(benefit, !currentValue, { shouldValidate: true, shouldDirty: true });
-        
-        const alimentacionActiva = benefit === 'aplicaAlimentacion' ? !currentValue : getValues('aplicaAlimentacion');
-        const hospedajeActivo = benefit === 'aplicaHotel' ? !currentValue : getValues('aplicaHotel');
-
-        const shouldOpenPanel = alimentacionActiva || hospedajeActivo;
-        setIsCalendarPanelOpen(shouldOpenPanel);
-        if (shouldOpenPanel) {
-            validateDates();
-        } else {
-             setDateValidationMessage(''); // Clear message if panel closes
-        }
-    };
 
     const validateDates = useCallback(() => {
         const fInicio = getValues('items.0.fechaSalida');
         const fRegreso = getValues('items.0.fechaRetorno');
         const destino = getValues('descripcion');
-        const rates = getViaticoRates('CIUDAD_ORIGEN', destino, []); // Assuming you'll pass dynamic data later
+        const rates = getViaticoRates('CIUDAD_ORIGEN', destino, []);
         const limiteDias = rates?.diasMaximos || 3;
 
         if (fInicio && fRegreso && isValid(new Date(fInicio)) && isValid(new Date(fRegreso))) {
@@ -124,86 +96,62 @@ const Step1 = ({ onSearch, isSearching, plantaPersonal, nextStep }: { onSearch: 
         }
     }, [getValues]);
 
+    const toggleBenefit = (benefit: 'aplicaHotel' | 'aplicaAlimentacion' | 'aplicaTransporte') => {
+        const currentValue = getValues(benefit);
+        setValue(benefit, !currentValue, { shouldValidate: true, shouldDirty: true });
+        
+        const alimentacionActiva = benefit === 'aplicaAlimentacion' ? !currentValue : getValues('aplicaAlimentacion');
+        const hospedajeActivo = benefit === 'aplicaHotel' ? !currentValue : getValues('aplicaHotel');
+
+        const shouldOpenPanel = alimentacionActiva || hospedajeActivo;
+        setIsCalendarPanelOpen(shouldOpenPanel);
+        if (shouldOpenPanel) {
+            validateDates();
+        } else {
+             setDateValidationMessage('');
+        }
+    };
+    
     const isButtonDisabled = isCalendarPanelOpen && (isDateError || !getValues('items.0.fechaSalida') || !getValues('items.0.fechaRetorno'));
 
     return (
-        <div className="main-unified-container">
-            <div className="profile-banner-premium">
-                <div className="profile-item"><label>Colaborador</label><p>{watch('nombreTrabajador') || 'N/A'}</p></div>
-                <div className="profile-item"><label>Documento</label><p>{watch('documentoIdentidad') || 'N/A'}</p></div>
-                <div className="profile-item"><label>Cargo</label><p>{watch('cargo') || 'N/A'}</p></div>
-                <div className="profile-item"><label>Regional</label><p>{watch('regional') || 'N/A'}</p></div>
-                <div className="profile-item"><label>Aprobador</label><p>{watch('nombreSuperior') || 'N/A'}</p></div>
-            </div>
-
-            <div className="config-grid">
-                <div className="option-card" id="amb-regional" onClick={() => {}}>
-                    <div className="card-content">
-                        <strong>Desplazamiento Regional</strong>
-                        <p>Dentro de la misma ciudad o municipios cercanos.</p>
-                    </div>
-                </div>
-                <div className="option-card selected" id="amb-inter" onClick={() => {}}>
-                    <div className="card-content">
-                        <strong>Desplazamiento Intermunicipal</strong>
-                        <p>El sistema calculará las tarifas según la ruta.</p>
-                    </div>
-                    <span className="check-icon">✔</span>
+      <div className="main-container">
+        <div className="info-general-banner">
+            <div className="info-card"><label>Colaborador</label><p>{watch('nombreTrabajador') || 'N/A'}</p></div>
+            <div className="info-card"><label>Documento</label><p>{watch('documentoIdentidad') || 'N/A'}</p></div>
+            <div className="info-card"><label>Cargo / Regional</label><p>{watch('cargo') || 'N/A'} - {watch('regional') || 'N/A'}</p></div>
+            <div className="info-card"><label>Aprobador</label><p>{watch('nombreSuperior') || 'N/A'}</p></div>
+        </div>
+        <div className="config-wrapper p-6 space-y-6">
+            <div className="step-box">
+                <h4 className="font-semibold text-lg mb-2">Paso 1: Ámbito del Viaje</h4>
+                <div className="options-row flex gap-4">
+                    <div className="option-tile flex-1"><p className="font-bold">Desplazamiento Regional</p><span className="text-sm text-muted-foreground">Dentro de la misma ciudad.</span></div>
+                    <div className="option-tile active flex-1"><p className="font-bold">Desplazamiento Intermunicipal</p><span className="text-sm text-muted-foreground">Cálculo de tarifas según ruta.</span></div>
                 </div>
             </div>
-
-            <div className="section-header">
-                <h3>Seleccione los beneficios de la solicitud</h3>
-            </div>
-            
-            <div className="beneficios-grid">
-                <div className={cn("beneficio-card", watch('aplicaHotel') && "active")} onClick={() => toggleBenefit('aplicaHotel')}>
-                    <span className="icon">🏨</span>
-                    <span className="title">Hospedaje</span>
-                    <div className="selection-indicator"></div>
+            <div className="step-box">
+                <h4 className="font-semibold text-lg mb-2">Paso 2: Destino y Beneficios</h4>
+                <div className="controls-row flex flex-col md:flex-row gap-4">
+                     <div className="search-field flex-1">
+                          <FormField control={control} name="descripcion" render={({ field }) => (
+                            <Combobox options={viaticoDescriptionOptions} value={field.value} onChange={(v) => { field.onChange(v); validateDates(); }} placeholder="Seleccionar destino o actividad..." />
+                        )} />
+                     </div>
+                     <div className="beneficios-cards-row flex gap-2">
+                         <div className={cn("benefit-card", watch('aplicaHotel') && "active")} onClick={() => toggleBenefit('aplicaHotel')}><span className="icon">🏨</span><span className="text-sm">Hospedaje</span></div>
+                         <div className={cn("benefit-card", watch('aplicaAlimentacion') && "active")} onClick={() => toggleBenefit('alimentacion')}><span className="icon">🍽️</span><span className="text-sm">Alimentación</span></div>
+                         <div className={cn("benefit-card", watch('aplicaTransporte') && "active")} onClick={() => toggleBenefit('transporte')}><span className="icon">🚌</span><span className="text-sm">T. Interm.</span></div>
+                     </div>
                 </div>
-                <div className={cn("beneficio-card", watch('aplicaAlimentacion') && "active")} onClick={() => toggleBenefit('aplicaAlimentacion')}>
-                    <span className="icon">🍽️</span>
-                    <span className="title">Alimentación</span>
-                    <div className="selection-indicator"></div>
-                </div>
-                <div className={cn("beneficio-card", watch('aplicaTransporte') && "active")} onClick={() => toggleBenefit('aplicaTransporte')}>
-                    <span className="icon">🚌</span>
-                    <span className="title">T. Intermunicipal</span>
-                    <div className="selection-indicator"></div>
-                </div>
-            </div>
-
-            {isCalendarPanelOpen && (
-                 <div id="panel-dinamico" className="dynamic-panel" style={{display: 'block'}}>
-                    <div className="input-row">
-                        <div className="search-group">
-                            <Label>Oficina de Destino / Actividad</Label>
-                             <FormField control={control} name="descripcion" render={({ field }) => (
-                                <Combobox options={viaticoDescriptionOptions} value={field.value} onChange={(v) => { field.onChange(v); validateDates(); }} placeholder="Buscar destino o actividad..." />
-                            )} />
-                        </div>
-                        <div className="date-group">
-                            <FormField control={control} name="items.0.fechaSalida" render={({ field }) => (
-                                <div><Label>Fecha Salida</Label><DatePicker date={field.value} setDate={(d) => { field.onChange(d); validateDates(); }} /></div>
-                            )} />
-                        </div>
-                        <div className="date-group">
-                             <FormField control={control} name="items.0.fechaRetorno" render={({ field }) => (
-                                <div><Label>Fecha Regreso</Label><DatePicker date={field.value} setDate={(d) => { field.onChange(d); validateDates(); }} /></div>
-                            )} />
-                        </div>
-                    </div>
-                    <div id="status-presupuesto" className={cn("alert-info", isDateError ? "error" : "")}>{dateValidationMessage}</div>
-                </div>
-            )}
-
-            <div className="nav-footer">
-                <Button type="button" onClick={nextStep} className="btn-continuar" disabled={isButtonDisabled}>
-                    Continuar al Itinerario ➜
-                </Button>
             </div>
         </div>
+         <div className="action-bar p-4 bg-gray-50 border-t flex justify-end">
+            <Button type="button" onClick={nextStep} className="btn-primary" disabled={isButtonDisabled}>
+                Continuar al Itinerario ➜
+            </Button>
+        </div>
+      </div>
     );
 };
 
@@ -236,7 +184,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                 const diasLiquidar = Math.max(0, diasCalendario - 1);
                 const aplicaHotel = getValues('aplicaHotel') || false;
 
-                const vInter = (rates.transporte || 0) * 0.5;
+                const vInter = (rates.transporte || 0) * 0.5; // Siempre 50%
                 const vUrbano = (transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000) * diasLiquidar;
                 const vAlim = (alimentacionData.find(a => a.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000) * diasLiquidar;
                 const vPernoctado = aplicaHotel ? (rates.pernoctado || 0) * diasLiquidar : 0;
@@ -349,7 +297,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                     <p id="total-letras" className="letras">{getValues('valorEnLetras')}</p>
                 </div>
             </div>
-             <div className="footer-nav">
+             <div className="nav-footer">
                 <button type="button" className="btn-back" onClick={prevStep}>⬅ Corregir Configuración</button>
                 <button type="button" className="btn-continuar" onClick={nextStep}>Ir a Firmar ➜</button>
             </div>
@@ -361,11 +309,11 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                         <div className="modal-body space-y-4">
                             <div className="field-group">
                                 <Label>Municipio de Origen</Label>
-                                <Combobox options={municipioOptions} value={newLeg.origen} onChange={val => setNewLeg(prev => ({...prev, origen: val}))} placeholder="Buscar origen..."/>
+                                <Combobox options={municipioOptions} value={newLeg.origen} onChange={val => setNewLeg(prev => ({...prev, origen: val}))} placeholder="Buscar municipio de salida..."/>
                             </div>
                             <div className="field-group">
                                 <Label>Municipio de Destino / Actividad</Label>
-                                <Combobox options={municipioOptions} value={newLeg.destino} onChange={val => setNewLeg(prev => ({...prev, destino: val}))} placeholder="Buscar destino..."/>
+                                <Combobox options={municipioOptions} value={newLeg.destino} onChange={val => setNewLeg(prev => ({...prev, destino: val}))} placeholder="Buscar destino o actividad..."/>
                             </div>
                             <div className="date-row grid grid-cols-2 gap-4">
                                 <div>
@@ -470,23 +418,6 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
       loadInitialData();
     }, [initialData, form, plantaPersonal]);
     
-    const handleSearchByCedula = async () => {
-        const cedula = getValues("documentoIdentidad");
-        if (!cedula) {
-            toast({ title: "Error", description: "Por favor ingrese un documento de identidad.", variant: 'destructive' });
-            return;
-        }
-        setIsSearching(true);
-        const result = await findPersonalByCedula(cedula);
-        setIsSearching(false);
-        if (result) {
-            setValue("nombreTrabajador", `${result.nombres || ''} ${result.apellidos || ''}`.trim());
-            setValue("cargo", result.descripcion_cargo || "");
-            setValue("dependencia", result.nombre_centro_costo || "");
-        } else {
-            toast({ title: "No encontrado", description: "No se encontró ningún usuario con ese documento.", variant: 'default' });
-        }
-    };
 
     const handleFinalSubmit = async (data: ViaticosData) => { if (!readOnly && onSubmit) await onSubmit(data); };
     
@@ -511,7 +442,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     if (readOnly) {
       return (
         <div className="main-container">
-          <Step1 onSearch={() => {}} isSearching={false} plantaPersonal={plantaPersonal} nextStep={() => {}}/>
+          <Step1 nextStep={() => {}}/>
           <Step2 allViaticosData={allViaticosData} prevStep={() => {}} nextStep={() => {}}/>
           <Step3 prevStep={() => {}}/>
         </div>
@@ -529,7 +460,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
 
                 <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
                     <div className="viaticos-main-content">
-                        {step === 0 && <Step1 onSearch={handleSearchByCedula} isSearching={isSearching} plantaPersonal={plantaPersonal} nextStep={() => changeStep(1)} />}
+                        {step === 0 && <Step1 nextStep={() => changeStep(1)} />}
                         {step === 1 && <Step2 allViaticosData={allViaticosData} prevStep={() => changeStep(0)} nextStep={() => changeStep(2)} />}
                         {step === 2 && <Step3 prevStep={() => changeStep(1)} />}
                     </div>
