@@ -158,28 +158,26 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
         </div>
         {isCalendarPanelOpen &&
          <div id="panel-dinamico" className="dynamic-panel" style={{display: 'block'}}>
-            <div className="input-row grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
-                 <div className="field lg:col-span-2">
+            <div className="input-row">
+                 <div className="field input-field">
                      <label>Descripción o Actividad</label>
                       <FormField control={control} name="descripcion" render={({ field }) => (
                         <Combobox options={viaticoDescriptionOptions} value={field.value} onChange={(v) => { field.onChange(v); }} placeholder="Seleccionar destino o actividad..." useInternalSearch/>
                       )} />
                  </div>
-                 <div className="field">
+                 <div className="field input-field">
                     <label>Municipio de Destino</label>
                     <FormField control={control} name="items.0.destino" render={({ field }) => (
                         <Combobox options={municipioOptions} value={field.value} onChange={(v) => { field.onChange(v); validateDates(); }} placeholder="Seleccionar municipio..." useInternalSearch/>
                     )} />
                 </div>
-                 <div className="flex gap-2">
-                     <div className="field">
-                        <label>Fecha Salida</label>
-                        <FormField control={control} name="items.0.fechaSalida" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateDates();}} /> )} />
-                     </div>
-                     <div className="field">
-                         <label>Fecha Regreso</label>
-                         <FormField control={control} name="items.0.fechaRetorno" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateDates();}} /> )} />
-                     </div>
+                 <div className="field input-field">
+                    <label>Fecha Salida</label>
+                    <FormField control={control} name="items.0.fechaSalida" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateDates();}} /> )} />
+                 </div>
+                 <div className="field input-field">
+                     <label>Fecha Regreso</label>
+                     <FormField control={control} name="items.0.fechaRetorno" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateDates();}} /> )} />
                  </div>
             </div>
             <div id="status-presupuesto" className={cn("summary-badge", isDateError && "error")}>{dateValidationMessage}</div>
@@ -551,6 +549,3 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
-
-
-    

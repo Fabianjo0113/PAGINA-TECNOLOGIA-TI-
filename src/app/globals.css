@@ -406,23 +406,52 @@ input, select { padding: 12px; border-radius: 10px; border: 1px solid #cbd5e1; f
     100% { background-color: transparent; }
 }
 
-/* Ajuste para el buscador de actividades */
 .dropdown-menu {
-    max-height: 200px; /* Define una altura para que aparezca el scroll */
-    overflow-y: auto;  /* Activa el scroll vertical */
-    z-index: 9999;     /* Asegura que el menú esté por encima de otros elementos */
+    max-height: 200px;
+    overflow-y: auto;
+    z-index: 9999;
     position: absolute;
     background: white;
     width: 100%;
     border: 1px solid #e2e8f0;
-    pointer-events: auto; /* Garantiza que los clics sean detectados */
+    pointer-events: auto;
 }
 
 .dropdown-item {
     padding: 10px;
-    cursor: pointer; /* Cambia el cursor a mano para indicar que es clicable */
+    cursor: pointer;
 }
 
 .dropdown-item:hover {
-    background-color: #f0f7ff; /* Color de Mutualser para el resaltado */
+    background-color: #f0f7ff;
+}
+
+.viewport-wrapper {
+    display: flex;
+    justify-content: center;
+    padding: 20px;
+    width: 100%;
+    box-sizing: border-box; /* Crucial para que el padding no desborde */
+}
+
+.main-card-container {
+    width: 100%;
+    max-width: 1080px; /* Evita que crezca de más en pantallas gigantes */
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 40px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+    margin: 0 auto;
+    overflow: hidden; /* Corta cualquier elemento hijo que intente salirse */
+}
+
+.input-row {
+    display: flex;
+    flex-wrap: wrap; /* Si no caben, bajan automáticamente */
+    gap: 15px;
+    width: 100%;
+}
+
+.input-field {
+    flex: 1 1 200px; /* Se ajustan según el espacio disponible */
 }
