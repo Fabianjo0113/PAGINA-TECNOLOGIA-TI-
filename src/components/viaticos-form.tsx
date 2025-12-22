@@ -79,6 +79,59 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
         return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
     }, [allViaticosData]);
 
+    const recalculateAllCosts = useCallback(() => {
+        const items = getValues().items;
+        const tripOrigin = getValues('ciudadMunicipio') || (items.length > 0 ? items[0].origen : '');
+        const aplicaHotel = getValues('aplicaHotel') || false;
+        const aplicaAlimentacion = getValues('aplicaAlimentacion') || false;
+        const aplicaTransporte = getValues('aplicaTransporte') || false;
+        const aplicaViaticoSinPernotar = getValues('aplicaViaticoSinPernotar') || false;
+    
+        items.forEach((_, index) => {
+            const item = getValues(`items.${index}`);
+            const rates = getViaticoRates(item.origen, item.destino, allViaticosData);
+            
+            let costoTrans = 0, vUrbano = 0, vAlim = 0, vPernoctado = 0, vSinPernotar = 0;
+    
+            if (item.fechaSalida && item.fechaRetorno) {
+                const diasCalendario = differenceInCalendarDays(new Date(item.fechaRetorno), new Date(item.fechaSalida)) + 1;
+                const diasLiquidar = Math.max(0, diasCalendario - 1);
+                
+                const isReturnLeg = item.destino.toUpperCase() === tripOrigin.toUpperCase();
+    
+                if (aplicaTransporte) {
+                    costoTrans = (item.origen.toUpperCase() === item.destino.toUpperCase()) ? 0 : (rates?.transporte || 0) * 0.5;
+                }
+                
+                if (aplicaAlimentacion) {
+                    vAlim = (alimentacionData.find(a => a.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000) * diasLiquidar;
+                }
+    
+                if (aplicaHotel) {
+                    vPernoctado = (rates?.pernoctado || 0) * diasLiquidar;
+                }
+                
+                if (aplicaViaticoSinPernotar) {
+                     if (isReturnLeg) {
+                        vSinPernotar = 30000;
+                    } else if (!aplicaHotel) { // Only apply if not staying overnight
+                        vSinPernotar = (rates?.sinPernotar || 0);
+                    }
+                }
+    
+                vUrbano = (transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000) * diasLiquidar;
+            }
+    
+            setValue(`items.${index}.transporteIntermunicipal`, costoTrans, { shouldDirty: true });
+            setValue(`items.${index}.transporteUrbano`, vUrbano, { shouldDirty: true });
+            setValue(`items.${index}.alimentacion`, vAlim, { shouldDirty: true });
+            setValue(`items.${index}.viaticoPernoctado`, vPernoctado, { shouldDirty: true });
+            setValue(`items.${index}.viaticosSinPernotar`, vSinPernotar, { shouldDirty: true });
+        });
+        const total = getValues().items.reduce((acc, item) => acc + (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0), 0);
+        setValue('valorEnLetras', `${numberToWords(total)} PESOS M/CTE`.toUpperCase());
+    }, [getValues, setValue, allViaticosData]);
+
 
     const validateDates = useCallback(() => {
         const fInicio = getValues('items.0.fechaSalida');
@@ -108,8 +161,8 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
     const toggleBenefit = (benefit: 'aplicaHotel' | 'aplicaAlimentacion' | 'aplicaTransporte' | 'aplicaViaticoSinPernotar') => {
         const currentValue = getValues(benefit);
         setValue(benefit, !currentValue, { shouldValidate: true, shouldDirty: true });
-        
-        // This ensures the panel visibility is updated *after* the state change is processed.
+    
+        // Use a timeout to ensure the state update is processed before the next logic runs
         setTimeout(() => {
             const anyBenefitSelected = getValues('aplicaHotel') || getValues('aplicaAlimentacion') || getValues('aplicaTransporte') || getValues('aplicaViaticoSinPernotar');
             
@@ -117,8 +170,9 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
             if (anyBenefitSelected) {
                 validateDates();
             } else {
-                 setDateValidationMessage('');
+                setDateValidationMessage('');
             }
+            recalculateAllCosts(); // Recalculate costs every time a benefit changes
         }, 10);
     };
     
@@ -192,10 +246,11 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
             <div id="status-presupuesto" className={cn("summary-line", isDateError && "error")}>{dateValidationMessage}</div>
         </div>
         }
-        <div className="action-area">
-          <button type="button" className="btn-submit" onClick={nextStep} disabled={isButtonDisabled}>
-              Continuar al Itinerario ➔
-          </button>
+        <div className="footer-nav">
+            <button type="button" className="btn-back" style={{visibility: 'hidden'}}> </button>
+            <button type="button" className="btn-next" onClick={nextStep} disabled={isButtonDisabled}>
+                Continuar al Itinerario ➔
+            </button>
         </div>
       </div>
     );
@@ -217,7 +272,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
     const [legData, setLegData] = useState<{origen: string, destino: string, fechaSalida: Date, fechaRetorno: Date}>({
         origen: '', destino: '', fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1)
     });
-    
+
     const recalculateAllCosts = useCallback(() => {
         const items = getValues().items;
         const tripOrigin = getValues('ciudadMunicipio') || (items.length > 0 ? items[0].origen : '');
@@ -251,21 +306,21 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                 }
                 
                 if (aplicaViaticoSinPernotar) {
-                    if (isReturnLeg) {
+                     if (isReturnLeg) {
                         vSinPernotar = 30000;
-                    } else {
-                        vSinPernotar = !aplicaHotel ? (rates?.sinPernotar || 0) : 0;
+                    } else if (!aplicaHotel) { // Only apply if not staying overnight
+                        vSinPernotar = (rates?.sinPernotar || 0);
                     }
                 }
 
                 vUrbano = (transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000) * diasLiquidar;
             }
 
-            setValue(`items.${index}.transporteIntermunicipal`, costoTrans);
-            setValue(`items.${index}.transporteUrbano`, vUrbano);
-            setValue(`items.${index}.alimentacion`, vAlim);
-            setValue(`items.${index}.viaticoPernoctado`, vPernoctado);
-            setValue(`items.${index}.viaticosSinPernotar`, vSinPernotar);
+            setValue(`items.${index}.transporteIntermunicipal`, costoTrans, { shouldDirty: true });
+            setValue(`items.${index}.transporteUrbano`, vUrbano, { shouldDirty: true });
+            setValue(`items.${index}.alimentacion`, vAlim, { shouldDirty: true });
+            setValue(`items.${index}.viaticoPernoctado`, vPernoctado, { shouldDirty: true });
+            setValue(`items.${index}.viaticosSinPernotar`, vSinPernotar, { shouldDirty: true });
         });
         const total = getValues().items.reduce((acc, item) => acc + (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0), 0);
         setValue('valorEnLetras', `${numberToWords(total)} PESOS M/CTE`.toUpperCase());
