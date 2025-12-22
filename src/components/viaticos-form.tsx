@@ -127,56 +127,65 @@ const Step1 = ({ onSearch, isSearching, plantaPersonal, nextStep }: { onSearch: 
     const isButtonDisabled = isCalendarPanelOpen && (isDateError || !getValues('items.0.fechaSalida') || !getValues('items.0.fechaRetorno'));
 
     return (
-        <div className="section">
-            <div className="profile-banner">
-                <div className="profile-item"><label>Colaborador</label><p>{watch('nombreTrabajador') || 'N/A'}</p></div>
-                <div className="profile-item"><label>Documento</label><p>{watch('documentoIdentidad') || 'N/A'}</p></div>
-                <div className="profile-item"><label>Cargo</label><p>{watch('cargo') || 'N/A'}</p></div>
-                <div className="profile-item"><label>Regional</label><p>{watch('regional') || 'N/A'}</p></div>
-                <div className="profile-item"><label>Aprobador</label><p>{watch('nombreSuperior') || 'N/A'}</p></div>
+        <div className="main-container">
+            <div className="info-general-banner">
+                <div className="info-card"><label>Colaborador</label><p>{watch('nombreTrabajador') || 'N/A'}</p></div>
+                <div className="info-card"><label>Documento</label><p>{watch('documentoIdentidad') || 'N/A'}</p></div>
+                <div className="info-card"><label>Cargo / Regional</label><p>{watch('cargo') || 'N/A'} - {watch('regional') || 'N/A'}</p></div>
+                <div className="info-card"><label>Aprobador</label><p>{watch('nombreSuperior') || 'N/A'}</p></div>
             </div>
 
-            <div className="section-title">SELECCIONE LOS BENEFICIOS DE LA SOLICITUD</div>
-
-            <div className="beneficios-grid">
-                <div className={cn("beneficio-card", watch('aplicaHotel') && "active")} onClick={() => toggleBenefit('aplicaHotel')}>
-                    <span className="icon">🏨</span>
-                    <span className="title">Hospedaje</span>
-                    <div className="budget-bar"></div>
-                </div>
-                <div className={cn("beneficio-card", watch('aplicaAlimentacion') && "active", isDateError && "exceeded")} onClick={() => toggleBenefit('aplicaAlimentacion')}>
-                    <span className="icon">🍽️</span>
-                    <span className="title">Alimentación</span>
-                    <div id="bar-alim" className={cn("budget-bar", isDateError && "warning")}></div>
-                </div>
-                <div className={cn("beneficio-card", watch('aplicaTransporte') && "active")} onClick={() => toggleBenefit('aplicaTransporte')}>
-                    <span className="icon">🚌</span>
-                    <span className="title">T. Intermunicipal</span>
-                    <div className="budget-bar"></div>
-                </div>
-            </div>
-            
-            {isCalendarPanelOpen && (
-                <div id="panel-calendario" className="calendar-panel" style={{display: 'block'}}>
-                    <div className="date-grid">
-                        <FormField control={control} name="descripcion" render={({ field }) => (
-                            <div><Label>Destino o Actividad</Label><Combobox options={viaticoDescriptionOptions} value={field.value} onChange={(v) => { field.onChange(v); validateDates(); }} placeholder="Buscar destino o actividad..." /></div>
-                        )} />
-                        <FormField control={control} name="items.0.fechaSalida" render={({ field }) => (
-                            <div><Label>Fecha Salida</Label><DatePicker date={field.value} setDate={(d) => { field.onChange(d); validateDates(); }} /></div>
-                        )} />
-                        <FormField control={control} name="items.0.fechaRetorno" render={({ field }) => (
-                            <div><Label>Fecha Regreso</Label><DatePicker date={field.value} setDate={(d) => { field.onChange(d); validateDates(); }} /></div>
-                        )} />
+            <div className="config-wrapper">
+                <div className="step-box">
+                    <h4>Paso 1: Ámbito del Viaje</h4>
+                    <div className="options-row">
+                        <div className="option-tile" onClick={() => { /* Lógica para ámbito regional */ }}>
+                            <strong>Desplazamiento Regional</strong>
+                            <span>Dentro de la misma ciudad.</span>
+                        </div>
+                        <div className="option-tile active" onClick={() => { /* Lógica para ámbito intermunicipal */ }}>
+                            <strong>Desplazamiento Intermunicipal</strong>
+                            <span>Cálculo de tarifas según ruta.</span>
+                        </div>
                     </div>
-                    {dateValidationMessage && <div className={cn("alert-box", isDateError ? 'alert-error' : 'bg-blue-100 text-blue-800')}>{dateValidationMessage}</div>}
                 </div>
-            )}
+                <div className="step-box">
+                    <h4>Paso 2: Destino y Beneficios</h4>
+                    <div className="controls-row">
+                         <div className="search-field">
+                            <FormField control={control} name="descripcion" render={({ field }) => (
+                                <div><Label>Oficina de Destino / Actividad</Label><Combobox options={viaticoDescriptionOptions} value={field.value} onChange={(v) => { field.onChange(v); validateDates(); }} placeholder="Buscar destino o actividad..." /></div>
+                            )} />
+                         </div>
+                        <div className="beneficios-cards-row">
+                           <div className={cn("benefit-card", watch('aplicaHotel') && "active")} onClick={() => toggleBenefit('aplicaHotel')}>
+                                <span className="icon">🏨</span><span>Hospedaje</span>
+                            </div>
+                           <div className={cn("benefit-card", watch('aplicaAlimentacion') && "active")} onClick={() => toggleBenefit('aplicaAlimentacion')}>
+                                <span className="icon">🍽️</span><span>Alimentación</span>
+                            </div>
+                           <div className={cn("benefit-card", watch('aplicaTransporte') && "active")} onClick={() => toggleBenefit('aplicaTransporte')}>
+                                <span className="icon">🚌</span><span>T. Intermunicipal</span>
+                            </div>
+                        </div>
+                    </div>
+                    {isCalendarPanelOpen && (
+                        <div className="date-grid mt-4">
+                            <FormField control={control} name="items.0.fechaSalida" render={({ field }) => (
+                                <div><Label>Fecha Salida</Label><DatePicker date={field.value} setDate={(d) => { field.onChange(d); validateDates(); }} /></div>
+                            )} />
+                            <FormField control={control} name="items.0.fechaRetorno" render={({ field }) => (
+                                <div><Label>Fecha Regreso</Label><DatePicker date={field.value} setDate={(d) => { field.onChange(d); validateDates(); }} /></div>
+                            )} />
+                        </div>
+                    )}
+                </div>
+            </div>
             
-             <div class="footer-nav">
-                <button type="button" onClick={nextStep} className="btn-continuar" disabled={isButtonDisabled}>
+             <div className="action-bar">
+                <Button type="button" onClick={nextStep} className="btn-primary" disabled={isButtonDisabled}>
                     Continuar al Itinerario ➜
-                </button>
+                </Button>
             </div>
         </div>
     );
@@ -224,11 +233,11 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
     }, [getValues, setValue, allViaticosData]);
 
     const openAddLegModal = () => {
-        const lastItem = fields[fields.length - 1];
-        const fechaSalidaInicial = lastItem?.fechaRetorno ? new Date(lastItem.fechaRetorno) : (getValues('items.0.fechaRetorno') || new Date());
-        
+        const lastItem = fields.length > 0 ? fields[fields.length - 1] : getValues('items.0');
+        const fechaSalidaInicial = lastItem?.fechaRetorno ? new Date(lastItem.fechaRetorno) : new Date();
+
         setNewLeg({
-            origen: lastItem?.destino || getValues('items.0.destino') || '',
+            origen: lastItem?.destino || '',
             destino: '',
             fechaSalida: fechaSalidaInicial,
             fechaRetorno: addDays(fechaSalidaInicial, 1)
@@ -329,12 +338,12 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                         <h3>Configurar Nuevo Tramo</h3>
                         <hr className="my-2"/>
                         <div className="modal-body space-y-4">
-                            <div className="field">
-                                <Label>Origen</Label>
-                                <Input type="text" value={newLeg.origen} readOnly className="disabled-field bg-muted" />
+                            <div className="field-group">
+                                <Label>Municipio de Origen</Label>
+                                <Combobox options={viaticoDescriptionOptions} value={newLeg.origen} onChange={val => setNewLeg(prev => ({...prev, origen: val}))} placeholder="Buscar origen..."/>
                             </div>
-                            <div className="field">
-                                <Label>Destino (Buscador con Mouse)</Label>
+                            <div className="field-group">
+                                <Label>Municipio de Destino / Actividad</Label>
                                 <Combobox options={viaticoDescriptionOptions} value={newLeg.destino} onChange={val => setNewLeg(prev => ({...prev, destino: val}))} placeholder="Buscar destino..."/>
                             </div>
                             <div className="date-row grid grid-cols-2 gap-4">
@@ -509,4 +518,4 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     );
 }
 
-    
+  

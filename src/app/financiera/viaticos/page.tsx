@@ -71,7 +71,7 @@ function CreateViaticoPageContent() {
     }
     
     return (
-        <div className="h-full flex flex-col">
+        <div className="main-unified-container">
            <PageHeader
                 title="Diligenciar Solicitud de Viático"
                 description="Completa la información del solicitante, itinerario y costos del viaje."
@@ -98,3 +98,5 @@ export default function CreateViaticoPage() {
         </Suspense>
     );
 }
+
+  
