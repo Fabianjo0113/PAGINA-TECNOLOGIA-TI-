@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -120,7 +121,7 @@ const Step1 = ({ onSearch, isSearching }: { onSearch: () => void; isSearching: b
                     <FormField control={control} name="oficinaDestino" render={({ field }) => (<select {...field}><option value="">Seleccionar...</option><option value="ACHI">ACHÍ</option><option value="MAGANGUE">MAGANGUÉ</option></select>)} />
                 </div>
                  <div className="field-group">
-                    <label>¿Aplica Hotel?</label>
+                    <label>¿Aplica Hospedaje?</label>
                     <FormField control={control} name="aplicaHotel" render={({ field }) => (<select {...field} onChange={e => field.onChange(e.target.value === 'true')}><option value="false">No</option><option value="true">Sí</option></select>)} />
                 </div>
                 
@@ -137,8 +138,7 @@ const Step2 = ({ allViaticosData }: { allViaticosData: any[] }) => {
     const { control, getValues, setValue, watch } = useFormContext<ViaticosData>();
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
     const { toast } = useToast();
-    const [isDateError, setIsDateError] = useState(false);
-    const [dateErrorMessage, setDateErrorMessage] = useState('');
+    const [dateValidationMessage, setDateValidationMessage] = useState<React.ReactNode>('');
 
     const calculateTotals = useCallback(() => {
         const items = getValues().items;
@@ -161,10 +161,10 @@ const Step2 = ({ allViaticosData }: { allViaticosData: any[] }) => {
             const diasMaximos = rates?.diasMaximos || 99;
 
             if (diasCalendario > diasMaximos) {
-                setDateErrorMessage(`Error: Estás intentando liquidar ${diasCalendario} días, pero solo tienes autorizados ${diasMaximos} para esta ruta.`);
-                setIsDateError(true);
+                setDateValidationMessage(<>⚠️ <strong>ADVERTENCIA:</strong> Has seleccionado {diasCalendario} días. El límite para esta ruta es de {diasMaximos} días.</>);
             } else {
-                setIsDateError(false);
+                const diasLiquidar = diasCalendario - 1;
+                setDateValidationMessage(<>✅ Días Totales: {diasCalendario} | <strong>A Liquidar (N-1): {diasLiquidar} días.</strong></>);
                 recalculateCosts(index, rates);
             }
         }
@@ -223,18 +223,13 @@ const Step2 = ({ allViaticosData }: { allViaticosData: any[] }) => {
     
     return (
          <div className="section">
-            <div className="section-header">
+             <div className="section-header">
                 <h3>Liquidación de Itinerario: <span id="lblDestino">{getValues('oficinaDestino')}</span></h3>
                 <span className="badge-form">FOR-ADM-03</span>
             </div>
-
-            <div className="itinerary-container">
-                {isDateError && <div id="error-alerta" className="alert-error">{dateErrorMessage}</div>}
+             <div className="itinerary-container">
+                {dateValidationMessage && <div className={String(dateValidationMessage).includes('ADVERTENCIA') ? 'alert-error' : 'alert-info'}>{dateValidationMessage}</div>}
                 
-                <div className="alert-info">
-                    💡 <strong>Regla Aplicada:</strong> Los conceptos de Urbano y Alimentación se calculan sobre <strong>(Días Totales - 1)</strong>.
-                </div>
-
                 <table className="itinerary-table">
                     <thead>
                         <tr>
@@ -422,9 +417,9 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         <FormProvider {...form}>
             <div className="form-container">
                  <div className="stepper">
-                    <div className={cn("step", step >= 0 && "active")} onClick={() => setStep(0)}>1. Información General</div>
-                    <div className={cn("step", step >= 1 && "active")} onClick={() => changeStep(1)}>2. Itinerario y Costos</div>
-                    <div className={cn("step", step >= 2 && "active")} onClick={() => changeStep(2)}>3. Firma Digital</div>
+                    <div className={cn("step", step >= 0 && "active", step > 0 && "completed")} onClick={() => setStep(0)}>1. Información General</div>
+                    <div className={cn("step", step >= 1 && "active", step > 1 && "completed")} onClick={() => changeStep(1)}>2. Itinerario y Costos</div>
+                    <div className={cn("step", step >= 2 && "active", step > 2 && "completed")} onClick={() => changeStep(2)}>3. Firma Digital</div>
                 </div>
 
                 <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
@@ -436,7 +431,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                 
                     <div className="footer-nav">
                         <Button type="button" className="btn btn-back" onClick={() => changeStep(step - 1)} disabled={step === 0}>
-                            ⬅ Regresar
+                            Regresar
                         </Button>
                         {step < 2 ? (
                             <Button type="button" onClick={() => changeStep(step + 1)} className="btn btn-next ml-auto">
@@ -472,7 +467,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                                 </tr>
                             </thead>
                             <tbody id="resumenCuerpo">
-                               {summaryData.intermunicipal > 0 && <tr><td>Transporte Intermunicipal</td><td>1 tramo(s) de ida, 1 de regreso</td><td className="text-right">{formatCurrency(summaryData.intermunicipal)}</td></tr>}
+                               {summaryData.intermunicipal > 0 && <tr><td>Transporte Intermunicipal</td><td>{getValues('items').length} tramo(s)</td><td className="text-right">{formatCurrency(summaryData.intermunicipal)}</td></tr>}
                                {summaryData.urbano > 0 && <tr><td>Transporte Urbano</td><td>{`${Math.max(0, differenceInCalendarDays(getValues('items.0.fechaRetorno'), getValues('items.0.fechaSalida')))} días`}</td><td className="text-right">{formatCurrency(summaryData.urbano)}</td></tr>}
                                {summaryData.alimentacion > 0 && <tr><td>Alimentación</td><td>{`${Math.max(0, differenceInCalendarDays(getValues('items.0.fechaRetorno'), getValues('items.0.fechaSalida')))} días`}</td><td className="text-right">{formatCurrency(summaryData.alimentacion)}</td></tr>}
                                {summaryData.pernoctado > 0 && <tr><td>Viático Pernoctado</td><td>{`${Math.max(0, differenceInCalendarDays(getValues('items.0.fechaRetorno'), getValues('items.0.fechaSalida')))} noches`}</td><td className="text-right">{formatCurrency(summaryData.pernoctado)}</td></tr>}
@@ -484,8 +479,8 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                         </div>
                     </div>
                     <div className="modal-footer">
-                        <Button type="button" variant="outline" onClick={() => setIsSummaryModalOpen(false)}>Corregir Datos</Button>
-                        <Button type="button" onClick={proceedToSignature}>Todo correcto, ir a Firma ➜</Button>
+                        <Button type="button" className="btn-back" onClick={() => setIsSummaryModalOpen(false)}>Corregir Datos</Button>
+                        <Button type="button" className="btn-next" onClick={proceedToSignature}>Todo correcto, ir a Firma ➜</Button>
                     </div>
                 </DialogContent>
             </Dialog>
