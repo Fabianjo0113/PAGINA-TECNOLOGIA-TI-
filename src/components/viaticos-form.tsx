@@ -114,7 +114,6 @@ const Step1 = ({ onSearch, isSearching, plantaPersonal, nextStep }: { onSearch: 
                 setDateValidationMessage(<>✅ Días Totales: {diasTotales} | <strong>A Liquidar (N-1): {diasLiquidar}</strong></>);
             }
         } else {
-            // If dates are not set, consider it an "error" for button disabling logic, but don't show a message.
             setIsDateError(true); 
             setDateValidationMessage('');
         }
@@ -129,7 +128,7 @@ const Step1 = ({ onSearch, isSearching, plantaPersonal, nextStep }: { onSearch: 
                 <div className="profile-item"><label>Documento</label><p>{watch('documentoIdentidad') || 'N/A'}</p></div>
                 <div className="profile-item"><label>Cargo</label><p>{watch('cargo') || 'N/A'}</p></div>
                 <div className="profile-item"><label>Regional</label><p>{watch('regional') || 'N/A'}</p></div>
-                <div className="profile-item"><label>Autoriza</label><p>{watch('nombreSuperior') || 'N/A'}</p></div>
+                <div className="profile-item"><label>Aprobador</label><p>{watch('nombreSuperior') || 'N/A'}</p></div>
             </div>
 
             <div className="section-title">SELECCIONE LOS BENEFICIOS DE LA SOLICITUD</div>
@@ -153,7 +152,7 @@ const Step1 = ({ onSearch, isSearching, plantaPersonal, nextStep }: { onSearch: 
             </div>
             
             {isCalendarPanelOpen && (
-                <div id="panel-calendario" className="calendar-panel">
+                <div id="panel-calendario" className="calendar-panel" style={{display: 'block'}}>
                     <div className="date-grid">
                         <FormField control={control} name="descripcion" render={({ field }) => (
                             <div><Label>Destino o Actividad</Label><Combobox options={viaticoDescriptionOptions} value={field.value} onChange={(v) => { field.onChange(v); validateDates(); }} placeholder="Buscar destino o actividad..." /></div>
@@ -347,9 +346,6 @@ const Step3 = ({ prevStep }: { prevStep: () => void }) => {
                         isRequired
                     />
                 </div>
-                 <div className="canvas-tools">
-                    {/* The clear function is now handled inside SignatureField */}
-                </div>
                  <div className="footer-nav" style={{ justifyContent: 'space-between', background: 'none' }}>
                     <button type="button" className="btn-back" onClick={prevStep}>⬅ Corregir Itinerario</button>
                     <button id="btn-finalizar" className="btn-continuar" style={{ background: 'var(--success)' }}>
@@ -452,7 +448,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     const stepsFields: (keyof ViaticosData)[][] = [
         ['nombreTrabajador', 'documentoIdentidad', 'cargo', 'dependencia', 'nombreSuperior', 'cargoSuperior', 'descripcion'],
         ['items', 'valorEnLetras'],
-        ['firmaSolicitanteNombre', 'firmaSolicitanteFirma', 'firmaAutorizaNombre', 'firmaAutorizaFirma']
+        ['firmaSolicitanteNombre', 'firmaSolicitanteFirma']
     ];
   
     const changeStep = async (newStep: number) => {

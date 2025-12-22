@@ -290,9 +290,8 @@
 
 .mutual-card:hover {
     transform: translateY(-2px);
-    border-color: var(--primary-blue);
+    border-color: var(--primary);
     box-shadow: 0 10px 20px rgba(0, 82, 204, 0.1);
-    background-color: #f0f9ff;
 }
 
 .dark #workspace.dark-mode-active .mutual-card {
@@ -367,14 +366,12 @@
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     gap: 15px;
-    background: var(--soft-gray);
+    background: #f1f5f9;
     padding: 20px;
-    border-radius: 12px;
-    border: 1px solid var(--border-light);
-    margin-bottom: 25px;
+    border-bottom: 1px solid #e2e8f0;
 }
 .profile-item label { font-size: 10px; color: #64748b; font-weight: 700; text-transform: uppercase; }
-.profile-item p { margin: 5px 0 0; font-size: 13px; font-weight: 600; color: var(--mutualser-blue); }
+.profile-item p { margin: 5px 0 0; font-size: 13px; font-weight: 600; color: var(--primary); }
 
 .beneficios-grid {
     display: grid;
@@ -384,29 +381,22 @@
 }
 
 .beneficio-card {
-    border: 2px solid var(--border-light);
+    border: 2px solid #e2e8f0;
     border-radius: 15px;
     padding: 20px;
     text-align: center;
-    cursor: pointer !important;
-    pointer-events: auto !important;
-    position: relative;
-    z-index: 10;
+    cursor: pointer;
     transition: all 0.3s ease;
+    position: relative;
 }
 
-.beneficio-card:hover { 
-    border-color: #00b4d8; 
-    background: #f0faff; 
-    transform: translateY(-2px);
-    transition: all 0.2s ease;
-}
-.beneficio-card.active { border-color: var(--primary); background: #eef6ff; box-shadow: 0 4px 12px rgba(0, 64, 133, 0.1); }
+.beneficio-card.active { border-color: var(--accent-blue); background: #f0faff; }
 .beneficio-card.exceeded { border-color: var(--error); background: #fef2f2; }
 
 .beneficio-card .icon { font-size: 24px; display: block; margin-bottom: 10px; }
 .beneficio-card .title { font-weight: 700; font-size: 14px; }
 .beneficio-card .desc { font-size: 11px; color: #64748b; margin-top: 5px; }
+
 
 .budget-bar { height: 4px; width: 50%; margin: 10px auto 0; background: var(--success); border-radius: 2px; }
 .budget-bar.warning { background: var(--error); }
@@ -534,6 +524,13 @@ canvas {
     pointer-events: auto !important;
     position: relative;
     z-index: 10;
+}
+
+.beneficio-card:hover {
+    background-color: #f0f9ff;
+    border-color: #00b4d8;
+    transform: translateY(-2px);
+    transition: all 0.2s ease;
 }
 
 .custom-select { position: relative; width: 100%; }
