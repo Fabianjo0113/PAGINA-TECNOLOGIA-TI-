@@ -97,7 +97,7 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                 }
                 if (supersaludLogoBase64) {
                   const logoProps = doc.getImageProperties(supersaludLogoBase64);
-                  const logoHeight = 20; // Doubled the size
+                  const logoHeight = 40; // Quadrupled the size
                   const logoWidth = (logoProps.width * logoHeight) / logoProps.height;
                   const xPos = (pageWidth - logoWidth) / 2; // Centered
                   const yPos = headerEndPos + 5; // Positioned below the header
