@@ -62,7 +62,7 @@ export const navConfig = [
                 permissions: 'view:viaticos',
                 subItems: [
                     { href: '/financiera', label: 'Solicitar Viático', icon: FilePlus, permissions: 'create:viatico' },
-                    { href: '/viaticos', label: 'Dashboard de Viáticos', icon: LayoutDashboard, permissions: 'manage:viaticos' },
+                    { href: '/financiera/dashboard', label: 'Dashboard de Viáticos', icon: LayoutDashboard, permissions: 'manage:viaticos' },
                     { href: '/financiera/viaticos/gestion', label: 'Aprobaciones', icon: Check, permissions: 'manage:viaticos' },
                     { href: '/financiera/viaticos/historial', label: 'Historial de Solicitudes', icon: List, permissions: 'view:viaticos:historial' },
                     { href: '/financiera/tabla-viaticos', label: 'Tabla de Viáticos', icon: ClipboardCheck, permissions: 'manage:viaticos_table' },
