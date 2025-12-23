@@ -72,7 +72,7 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
             const footerHeight = 15;
             const pageWidth = pdf.internal.pageSize.getWidth();
             const pageHeight = pdf.internal.pageSize.getHeight();
-            let y = margin + 25; // Initial y position after header
+            let y = margin; // Initial y position
 
             // Header Images
             const [headerImgBase64, pieDePagina, firmaSolicitanteBase64, firmaAutorizaBase64, supersaludLogoBase64] = await Promise.all([
@@ -83,7 +83,7 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                 fetchImageAsBase64("https://i.ibb.co/1fjd4ccX/logo-supersalud.png"),
             ]);
             
-            const addHeaderAndFooter = (doc: jsPDF) => {
+             const addHeaderAndFooter = (doc: jsPDF) => {
                 let headerEndPos = 0;
                 if (headerImgBase64) {
                     const imgProps = doc.getImageProperties(headerImgBase64);
@@ -91,19 +91,19 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                     const imgHeight = (imgProps.height * imgWidth) / imgProps.width;
                     headerEndPos = imgHeight;
                     doc.addImage(headerImgBase64, 'PNG', 0, 0, imgWidth, imgHeight);
-                    doc.setFontSize(14).setFont(undefined, 'bold');
-                    doc.setTextColor(0, 0, 0); // Set text to black
-                    doc.text("FORMATO DE TRANSPORTES Y VIATICOS", 15, (imgHeight / 2) + 5);
                 }
+                
+                y = headerEndPos + 5; 
+
                 if (supersaludLogoBase64) {
                   const logoProps = doc.getImageProperties(supersaludLogoBase64);
-                  const logoHeight = 40; // Quadrupled the size
+                  const logoHeight = 40;
                   const logoWidth = (logoProps.width * logoHeight) / logoProps.height;
-                  const xPos = (pageWidth - logoWidth) / 2; // Centered
-                  const yPos = headerEndPos + 5; // Positioned below the header
-                  doc.addImage(supersaludLogoBase64, 'PNG', xPos, yPos, logoWidth, logoHeight);
-                  y = yPos + logoHeight + 5; // Adjust starting Y position for tables
+                  const xPos = pageWidth - margin - logoWidth; // Aligned to the right
+                  doc.addImage(supersaludLogoBase64, 'PNG', xPos, y, logoWidth, logoHeight);
+                  y += logoHeight + 5;
                 }
+                
                 if (pieDePagina) {
                     const footerProps = doc.getImageProperties(pieDePagina);
                     const footerWidth = pageWidth;
@@ -117,8 +117,13 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
             if (viatico.consecutivo) {
               pdf.setFontSize(12);
               pdf.setTextColor(255, 0, 0);
-              pdf.text(viatico.consecutivo, pageWidth - margin, 35, { align: 'right' });
+              pdf.text(viatico.consecutivo, pageWidth - margin, 15, { align: 'right' });
             }
+            
+            pdf.setFontSize(14).setFont(undefined, 'bold');
+            pdf.setTextColor(0, 0, 0); 
+            pdf.text("FORMATO DE TRANSPORTES Y VIATICOS", margin, 25);
+
 
             const headerTableBody = [
               [{ content: 'REGIONAL:', styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, { content: viatico.regional || '', colSpan: 1 }, { content: `CIUDAD/MUNICIPIO:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, { content: viatico.ciudadMunicipio || '', colSpan: 1}, { content: `FECHA:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, { content: viatico.fecha ? format(new Date(viatico.fecha), 'dd/MM/yyyy') : '' }],
