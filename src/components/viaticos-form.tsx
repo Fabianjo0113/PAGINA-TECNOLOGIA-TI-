@@ -69,8 +69,8 @@ interface ViaticosFormProps {
   allViaticosData: any[];
 }
 
-const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
-    const { getValues, setValue, watch, trigger } = useFormContext<ViaticosData>();
+const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViaticosData: any[] }) => {
+    const { getValues, setValue, watch, trigger, control } = useFormContext<ViaticosData>();
     
     const [benefits, setBenefits] = useState({
       aplicaHotel: getValues('aplicaHotel') || false,
@@ -82,8 +82,6 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
     const [dateValidationMessage, setDateValidationMessage] = useState<React.ReactNode>('');
     const [isDateError, setIsDateError] = useState(false);
     const [isCalendarPanelOpen, setIsCalendarPanelOpen] = useState(false);
-
-    const allViaticosData = getValues('allViaticosData') || [];
     
     const municipioOptions = useMemo(() => {
         const uniqueMunicipios = [...new Set(allViaticosData.map(item => item.municipio.trim()))];
@@ -116,7 +114,6 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
                     vPernoctado = (rates?.pernoctado || 0) * diasLiquidar;
                 }
 
-                // Check if this is the return leg
                 const isReturnLeg = items.length > 1 
                     ? index > 0 && item.destino?.toUpperCase() === tripOrigin?.toUpperCase() 
                     : item.destino?.toUpperCase() === tripOrigin?.toUpperCase();
@@ -159,21 +156,22 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
     }, [getValues, allViaticosData]);
 
     const toggleBenefit = (benefit: keyof typeof benefits) => {
-        const newState = { ...benefits, [benefit]: !benefits[benefit] };
-        setBenefits(newState);
+        setBenefits(prev => {
+            const newState = { ...prev, [benefit]: !prev[benefit] };
+            
+            setValue('aplicaHotel', newState.aplicaHotel, { shouldDirty: true });
+            setValue('aplicaAlimentacion', newState.aplicaAlimentacion, { shouldDirty: true });
+            setValue('aplicaTransporte', newState.aplicaTransporte, { shouldDirty: true });
+            setValue('aplicaViaticoSinPernotar', newState.aplicaViaticoSinPernotar, { shouldDirty: true });
 
-        // Update form values
-        setValue('aplicaHotel', newState.aplicaHotel);
-        setValue('aplicaAlimentacion', newState.aplicaAlimentacion);
-        setValue('aplicaTransporte', newState.aplicaTransporte);
-        setValue('aplicaViaticoSinPernotar', newState.aplicaViaticoSinPernotar);
-        
-        const anyBenefitSelected = Object.values(newState).some(v => v);
-        setIsCalendarPanelOpen(anyBenefitSelected);
+            const anyBenefitSelected = Object.values(newState).some(v => v);
+            setIsCalendarPanelOpen(anyBenefitSelected);
 
-        if(!anyBenefitSelected) {
-            setDateValidationMessage('');
-        }
+            if(!anyBenefitSelected) {
+                setDateValidationMessage('');
+            }
+            return newState;
+        });
     };
     
     const isButtonDisabled = isCalendarPanelOpen && (isDateError || !getValues('items.0.fechaSalida') || !getValues('items.0.fechaRetorno'));
@@ -589,7 +587,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                   nombreSuperior: profile.nombreSuperior || '',
                   cargoSuperior: superiorInfo?.descripcion_cargo || profile.cargoSuperior || '',
                   ciudadMunicipio: profile.location || '',
-                  regional: profile.regional || '',
+                  regional: plantaInfo?.nombre_centro_costo || profile.regional || '',
                   firmaSolicitanteNombre: profile.displayName || '',
                   items: [{ ...defaultFormValues.items[0], origen: profile.location || '' }],
                 };
@@ -632,7 +630,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         <FormProvider {...form}>
             <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
                 
-                    {step === 0 && <Step1 nextStep={() => changeStep(1)} />}
+                    {step === 0 && <Step1 nextStep={() => changeStep(1)} allViaticosData={allViaticosData} />}
                     {step === 1 && <Step2 allViaticosData={allViaticosData} prevStep={() => changeStep(0)} nextStep={() => changeStep(2)} />}
                     {step === 2 && <Step3 prevStep={() => changeStep(1)} />}
                 
@@ -640,4 +638,3 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
-
