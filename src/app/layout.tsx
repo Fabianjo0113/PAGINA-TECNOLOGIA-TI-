@@ -9,12 +9,7 @@ export const metadata = {
   title: 'Soporte Mutual SER',
   description: 'Portal de Soporte y Operaciones de TI',
   icons: {
-    icon: [
-      {
-        url: 'https://i.ibb.co/CkMz0JR/Logo-Gerencia-de-TI-Icono.png',
-        href: 'https://i.ibb.co/CkMz0JR/Logo-Gerencia-de-TI-Icono.png',
-      },
-    ],
+    icon: 'https://i.ibb.co/CkMz0JR/Logo-Gerencia-de-TI-Icono.png',
   },
 };
 
@@ -26,6 +21,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="es" suppressHydrationWarning>
+      <head>
+        <link rel="icon" href="https://i.ibb.co/CkMz0JR/Logo-Gerencia-de-TI-Icono.png" sizes="any" />
+      </head>
       <body className={inter.className}>
         <AppProviders>{children}</AppProviders>
       </body>
