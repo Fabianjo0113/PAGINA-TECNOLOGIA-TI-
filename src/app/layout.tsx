@@ -8,6 +8,9 @@ const inter = Inter({ subsets: ['latin'] });
 export const metadata = {
   title: 'Soporte Mutual SER',
   description: 'Portal de Soporte y Operaciones de TI',
+  icons: {
+    icon: 'https://i.ibb.co/CkMz0JR/Logo-Gerencia-de-TI-Icono.png',
+  },
 };
 
 // This is now a pure server component.
