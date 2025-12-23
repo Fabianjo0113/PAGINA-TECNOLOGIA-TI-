@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import type { ViaticosData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
-import { Printer, Loader2 } from 'lucide-react';
+import { Download, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
@@ -61,7 +61,9 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
         try {
             const pdf = new jsPDF('p', 'mm', 'letter') as jsPDFWithAutoTable;
             const margin = 15;
+            const footerHeight = 15;
             const pageWidth = pdf.internal.pageSize.getWidth();
+            const pageHeight = pdf.internal.pageSize.getHeight();
             let y = margin + 25; // Initial y position after header
 
             // Header Images
@@ -150,7 +152,58 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                 columnStyles: { 4: { halign: 'right' }, 5: { halign: 'right' }, 6: { halign: 'right' }, 7: { halign: 'right' }, 8: { halign: 'right' }, 9: { halign: 'right' } },
                 margin: { left: margin, right: margin }
             });
+            y = (pdf as any).lastAutoTable.finalY;
             
+            // Valor en letras
+            (pdf as any).autoTable({
+                startY: y,
+                body: [[{ content: 'Valor en letras:', styles: { fontStyle: 'bold', cellWidth: 30 } }, { content: viatico.valorEnLetras || '', colSpan: 9 }]],
+                theme: 'grid',
+                styles: { fontSize: 8, cellPadding: 2, lineWidth: 0.1, lineColor: 0 },
+                margin: { left: margin, right: margin }
+            });
+            y = (pdf as any).lastAutoTable.finalY + 10;
+            
+            // Signatures
+            (pdf as any).autoTable({
+                startY: y,
+                body: [
+                    [
+                        { content: '', styles: { minCellHeight: 25, halign: 'center' } },
+                        { content: '', styles: { minCellHeight: 25, halign: 'center' } }
+                    ],
+                    [
+                        { content: `${viatico.firmaSolicitanteNombre || ''}\nFirma Solicitante`, styles: { halign: 'center', valign: 'top' } },
+                        { content: `${viatico.firmaAutorizaNombre || ''}\nFirma de quien autoriza`, styles: { halign: 'center', valign: 'top' } }
+                    ]
+                ],
+                theme: 'grid', styles: { fontSize: 8, lineWidth: 0.1, lineColor: 0, cellPadding: 2 },
+                margin: { left: margin, right: margin },
+                didDrawCell: (data: any) => {
+                  if (data.row.index === 0 && data.column.index === 0 && firmaSolicitanteBase64) {
+                    try {
+                        const imgProps = pdf.getImageProperties(firmaSolicitanteBase64);
+                        const imgHeight = 20;
+                        const imgWidth = (imgProps.width * imgHeight) / imgProps.height;
+                        const x = data.cell.x + (data.cell.width - imgWidth) / 2;
+                        const ypos = data.cell.y + (data.cell.height - imgHeight) / 2 - 5;
+                        pdf.addImage(firmaSolicitanteBase64, 'PNG', x, ypos, imgWidth, imgHeight);
+                    } catch(e) { console.error("Error adding solicitante signature", e); }
+                  }
+                  if (data.row.index === 0 && data.column.index === 1 && firmaAutorizaBase64) {
+                    try {
+                        const imgProps = pdf.getImageProperties(firmaAutorizaBase64);
+                        const imgHeight = 20;
+                        const imgWidth = (imgProps.width * imgHeight) / imgProps.height;
+                        const x = data.cell.x + (data.cell.width - imgWidth) / 2;
+                        const ypos = data.cell.y + (data.cell.height - imgHeight) / 2 - 5;
+                        pdf.addImage(firmaAutorizaBase64, 'PNG', x, ypos, imgWidth, imgHeight);
+                    } catch(e) { console.error("Error adding autoriza signature", e); }
+                  }
+                }
+            });
+
+
             // Finalization and save
             const safeConsecutivo = viatico.consecutivo ? viatico.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : 'viatico';
             const blob = pdf.output('blob');
@@ -159,7 +212,7 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
 
         } catch (error) {
             console.error("Error generating PDF:", error);
-            toast({ title: "Error", description: "No se pudo generar el PDF.", variant: "destructive" });
+            toast({ title: "Error", description: "No se pudo generar el PDF. " + (error instanceof Error ? error.message : ''), variant: "destructive" });
         } finally {
             setIsDownloading(false);
         }
@@ -173,12 +226,10 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                 </>
             ) : (
                 <>
-                    <Printer className="mr-2 h-4 w-4" /> Imprimir/Descargar
+                    <Download className="mr-2 h-4 w-4" />
+                    Descargar PDF
                 </>
             )}
         </Button>
     );
 }
-
-
-    
