@@ -91,7 +91,7 @@ export default function GestionViaticosPage() {
             <div className="grid grid-cols-1 gap-6">
                 <div className="space-y-4">
                     {viaticos.length > 0 ? (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
                             {viaticos.map((v) => {
                                 const total = calculateTotal(v.items);
                                 const statusClass = statusClasses[v.status!] || 'pending';
@@ -132,7 +132,7 @@ export default function GestionViaticosPage() {
                 </div>
             </div>
              <Dialog open={isDetailViewOpen} onOpenChange={setIsDetailViewOpen}>
-                <DialogContent className="max-w-7xl h-[90vh] flex flex-col p-0">
+                <DialogContent className="max-w-7xl h-[90vh] flex flex-col p-0 sm:rounded-2xl">
                     <DialogHeader className="bg-primary text-primary-foreground p-4 rounded-t-lg">
                         <DialogTitle>Detalle del Viático: {selectedViatico?.consecutivo}</DialogTitle>
                     </DialogHeader>
@@ -142,9 +142,7 @@ export default function GestionViaticosPage() {
                     <DialogFooter className="p-4 border-t flex-row justify-between items-center">
                          {selectedViatico && <ViaticoStatusActions viaticoId={selectedViatico.id} currentStatus={selectedViatico.status!} onActionSuccess={fetchPendingViaticos} />}
                         <DialogClose asChild>
-                            <Button type="button" variant="secondary">
-                                Cerrar
-                            </Button>
+                            <Button type="button" variant="secondary">Cerrar</Button>
                         </DialogClose>
                     </DialogFooter>
                 </DialogContent>

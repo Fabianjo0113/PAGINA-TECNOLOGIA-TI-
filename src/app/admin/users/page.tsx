@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
-import { getUsers, type UserProfileData } from '@/lib/actions';
+import { getUsers, type UserProfileData } from '@/lib/actions/users';
 import { PageHeader } from '@/components/page-header';
 import { UsersTable } from '@/components/admin/users-table';
 import { Skeleton } from '@/components/ui/skeleton';
