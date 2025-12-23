@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -15,11 +16,10 @@ import { Loader2, Save, Camera, Pencil, X, ArrowLeft } from 'lucide-react';
 import PerfilLoading from '../../app/perfil/loading';
 import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { lideresDeProceso } from '@/lib/viaticos-data';
 import { nomenclatureData } from '@/lib/nomenclatura-data';
 import { regions } from '@/lib/regional-data';
 import { dependenciaOptions } from '@/lib/options';
-import { findPersonalByEmail, getPlantaPersonal } from '@/lib/actions';
+import { findPersonalByEmail, getPlantaPersonal } from '@/lib/actions/planta-personal';
 import type { PlantaPersonalData, UserProfileData } from '@/lib/schema';
 import { Combobox } from '@/components/ui/combobox';
 
@@ -104,7 +104,7 @@ export default function PerfilFormComponent() {
                 firstName: personalData?.nombres || '',
                 lastName: personalData?.apellidos || '',
                 documentoIdentidad: personalData?.identificacion || '',
-                cargo: personalData?.cargo || "AUXILIAR DE SERVICIO TI",
+                cargo: personalData?.descripcion_cargo || "AUXILIAR DE SERVICIO TI",
             };
         }
 
@@ -139,7 +139,7 @@ export default function PerfilFormComponent() {
     if (nombreSuperior) {
         const superior = plantaPersonal.find(p => `${p.nombres} ${p.apellidos}`.trim() === nombreSuperior.trim());
         if (superior) {
-          setCargoSuperior(superior.cargo || '');
+          setCargoSuperior(superior.descripcion_cargo || '');
         }
     } else {
         setCargoSuperior('');
