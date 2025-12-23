@@ -1,7 +1,6 @@
+'use client';
 
-"use client";
-
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { getViaticos, exportCsv, calculateTotalViatico } from '@/lib/actions/viaticos';
 import type { ViaticosData } from '@/lib/schema';
 import { WidgetsBoard } from '@/components/viaticos/WidgetsBoard';
@@ -9,6 +8,7 @@ import { DashboardTable } from '@/components/viaticos/DashboardTable';
 import { ReportBuilder } from '@/components/viaticos/ReportBuilder';
 import { useToast } from '@/hooks/use-toast';
 import { PageHeader } from '@/components/page-header';
+import { useAuth } from '@/hooks/use-auth';
 
 export default function ViaticosPage(){
   const [rows, setRows] = useState<(ViaticosData & { id: string })[]>([]);
@@ -16,15 +16,25 @@ export default function ViaticosPage(){
   const [openReport, setOpenReport] = useState(false);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  const { user, userProfile } = useAuth();
 
-  useEffect(()=>{ 
-    (async ()=> {
-      setLoading(true);
-      const data = await getViaticos();
-      setRows(data);
-      setLoading(false);
-    })(); 
-  }, []);
+  const fetchViaticos = useCallback(async () => {
+    if (!user || !userProfile) return;
+    setLoading(true);
+    const data = await getViaticos({
+        userId: user.uid,
+        userRoles: Array.isArray(userProfile.role) ? userProfile.role : [userProfile.role || 'usuario'],
+        userName: userProfile.displayName || ''
+    });
+    setRows(data);
+    setLoading(false);
+  }, [user, userProfile]);
+
+  useEffect(() => {
+    if(user && userProfile) {
+        fetchViaticos();
+    }
+  }, [user, userProfile, fetchViaticos]);
 
   const handleExport = async ()=>{
     toast({ title: "Exportando...", description: "Generando archivo CSV." });
