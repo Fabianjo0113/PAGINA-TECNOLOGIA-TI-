@@ -99,7 +99,7 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                   const logoProps = doc.getImageProperties(supersaludLogoBase64);
                   const logoHeight = 40;
                   const logoWidth = (logoProps.width * logoHeight) / logoProps.height;
-                  const xPos = pageWidth - margin - logoWidth; // Aligned to the right
+                  const xPos = pageWidth - margin - logoWidth; 
                   const yPos = (pageHeight / 2) - (logoHeight / 2); // Centered vertically
                   doc.addImage(supersaludLogoBase64, 'PNG', xPos, yPos, logoWidth, logoHeight);
                 }
@@ -135,7 +135,7 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
             ];
 
             pdf.autoTable({
-                startY: 45,
+                startY: 35,
                 body: headerTableBody,
                 theme: 'grid',
                 styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
