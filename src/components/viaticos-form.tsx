@@ -87,11 +87,11 @@ const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViatico
         const uniqueMunicipios = [...new Set(allViaticosData.map(item => item.municipio.trim()))];
         return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
     }, [allViaticosData]);
-    
-    const recalculateAllCosts = useCallback(() => {
+
+     const recalculateAllCosts = useCallback(() => {
         const items = getValues().items;
         const tripOrigin = getValues('ciudadMunicipio') || (items.length > 0 ? items[0].origen : '');
-        
+    
         items.forEach((_, index) => {
             const item = getValues(`items.${index}`);
             const rates = getViaticoRates(item.origen, item.destino, allViaticosData);
@@ -114,12 +114,9 @@ const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViatico
                     vPernoctado = (rates?.pernoctado || 0) * diasLiquidar;
                 }
 
-                const isReturnLeg = items.length > 1 
-                    ? index > 0 && item.destino?.toUpperCase() === tripOrigin?.toUpperCase() 
-                    : item.destino?.toUpperCase() === tripOrigin?.toUpperCase();
-
-                if (item.aplicaViaticoSinPernotar && isReturnLeg) {
-                    vSinPernotar = 30000;
+                const isReturnToOrigin = item.destino?.toUpperCase() === tripOrigin?.toUpperCase();
+                 if (item.aplicaViaticoSinPernotar && (diasCalendario === 1 || isReturnToOrigin)) {
+                    vSinPernotar = rates?.sinPernotar || 30000;
                 }
     
                 vUrbano = (transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000) * diasLiquidar;
@@ -163,6 +160,12 @@ const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViatico
             setValue('aplicaAlimentacion', newState.aplicaAlimentacion, { shouldDirty: true });
             setValue('aplicaTransporte', newState.aplicaTransporte, { shouldDirty: true });
             setValue('aplicaViaticoSinPernotar', newState.aplicaViaticoSinPernotar, { shouldDirty: true });
+            
+            // Also update the first item in the array
+            setValue('items.0.aplicaHotel', newState.aplicaHotel, { shouldDirty: true });
+            setValue('items.0.aplicaAlimentacion', newState.aplicaAlimentacion, { shouldDirty: true });
+            setValue('items.0.aplicaTransporte', newState.aplicaTransporte, { shouldDirty: true });
+            setValue('items.0.aplicaViaticoSinPernotar', newState.aplicaViaticoSinPernotar, { shouldDirty: true });
 
             const anyBenefitSelected = Object.values(newState).some(v => v);
             setIsCalendarPanelOpen(anyBenefitSelected);
@@ -271,7 +274,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
         origen: '', destino: '', fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1), aplicaHotel: false, aplicaAlimentacion: false, aplicaTransporte: false, aplicaViaticoSinPernotar: false
     });
 
-    const recalculateAllCosts = useCallback(() => {
+     const recalculateAllCosts = useCallback(() => {
         const items = getValues().items;
         const tripOrigin = getValues('ciudadMunicipio') || (items.length > 0 ? items[0].origen : '');
     
@@ -297,12 +300,9 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                     vPernoctado = (rates?.pernoctado || 0) * diasLiquidar;
                 }
 
-                const isReturnLeg = items.length > 1 
-                    ? index > 0 && item.destino?.toUpperCase() === tripOrigin?.toUpperCase() 
-                    : item.destino?.toUpperCase() === tripOrigin?.toUpperCase();
-
-                if (item.aplicaViaticoSinPernotar && isReturnLeg) {
-                    vSinPernotar = 30000;
+                const isReturnToOrigin = item.destino?.toUpperCase() === tripOrigin?.toUpperCase();
+                 if (item.aplicaViaticoSinPernotar && (diasCalendario === 1 || isReturnToOrigin)) {
+                    vSinPernotar = rates?.sinPernotar || 30000;
                 }
     
                 vUrbano = (transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000) * diasLiquidar;
@@ -393,8 +393,10 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
     const dias = differenceInCalendarDays(legData.fechaRetorno, legData.fechaSalida) + 1;
     const diasLiquidar = Math.max(0, dias - 1);
     const rates = getViaticoRates(legData.origen, legData.destino, allViaticosData);
-    const resumenTransporte = (legData.origen.toUpperCase() === legData.destino.toUpperCase()) ? 0 : (rates?.transporte || 0) * 0.5;
-    const resumenAlimentacion = (alimentacionData.find(a => a.ciudad.toUpperCase() === legData.destino.toUpperCase())?.valorDiario || 30000) * diasLiquidar;
+    const resumenTransporte = legData.aplicaTransporte ? (legData.origen.toUpperCase() === legData.destino.toUpperCase()) ? 0 : (rates?.transporte || 0) * 0.5 : 0;
+    const resumenAlimentacion = legData.aplicaAlimentacion ? (alimentacionData.find(a => a.ciudad.toUpperCase() === legData.destino.toUpperCase())?.valorDiario || 30000) * diasLiquidar : 0;
+    const resumenPernoctado = legData.aplicaHotel ? (rates?.pernoctado || 0) * diasLiquidar : 0;
+    const resumenSinPernotar = legData.aplicaViaticoSinPernotar && (dias === 1 || legData.destino?.toUpperCase() === (getValues('ciudadMunicipio') || '').toUpperCase()) ? (rates?.sinPernotar || 30000) : 0;
 
     const handleSaveTemplate = () => {
         const currentData = getValues();
@@ -505,10 +507,12 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                             </div>
                         </div>
                     </div>
-                    <div className="mini-summary mt-4 p-3 bg-blue-50 border border-blue-200 rounded-md text-sm">
+                     <div className="mini-summary mt-4 p-3 bg-blue-50 border border-blue-200 rounded-md text-sm">
                         <p>Días de estancia: <span className="font-semibold">{dias}</span></p>
                         {legData.aplicaAlimentacion && <p>Alimentación (N-1): <span className="font-semibold">{formatCurrency(resumenAlimentacion)}</span></p>}
                         {legData.aplicaTransporte && <p>Transporte (50% Tarifa): <span className="font-semibold">{formatCurrency(resumenTransporte)}</span></p>}
+                        {legData.aplicaHotel && <p>Hospedaje: <span className="font-semibold">{formatCurrency(resumenPernoctado)}</span></p>}
+                        {legData.aplicaViaticoSinPernotar && <p>Viático Sin Pernotar: <span className="font-semibold">{formatCurrency(resumenSinPernotar)}</span></p>}
                     </div>
                     <DialogFooter className="mt-6">
                         <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>Cancelar</Button>
@@ -598,8 +602,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
           form.reset({
             ...defaultFormValues,
             ...loadedProfileData,
-            allViaticosData: allViaticosData,
-          } as any);
+          } as ViaticosData);
         };
       
         loadInitialData();
