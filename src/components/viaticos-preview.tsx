@@ -54,7 +54,12 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
       {/* Header */}
        <div className="relative w-full mb-2">
           <Image src="https://i.ibb.co/gMPKRrc7/ECABEZADO-TABLA-DE-VIATICOS.png" alt="Encabezado de Viáticos" width={1200} height={200} className="w-full h-auto" />
-          <div className="absolute top-[70%] left-[5%]">
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center text-white">
+              <h1 className="text-xl font-bold" style={{ textShadow: '1px 1px 2px rgba(0,0,0,0.5)' }}>
+                  FORMATO DE TRANSPORTES Y VIATICOS
+              </h1>
+          </div>
+          <div className="absolute top-[80%] left-[5%]">
               <p className="text-red-600 font-bold text-lg">{data.consecutivo}</p>
           </div>
       </div>

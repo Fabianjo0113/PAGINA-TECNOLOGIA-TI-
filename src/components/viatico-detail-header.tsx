@@ -97,6 +97,10 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
                 const imgWidth = pageWidth;
                 const imgHeight = (imgProps.height * imgWidth) / imgProps.width;
                 doc.addImage(headerImgBase64, 'PNG', 0, 0, imgWidth, imgHeight);
+                 doc.setFontSize(14).setFont(undefined, 'bold');
+                doc.setTextColor(255, 255, 255);
+                doc.text("FORMATO DE TRANSPORTES Y VIATICOS", pageWidth / 2, imgHeight / 2, { align: 'center' });
+                doc.setTextColor(0, 0, 0); // Reset color
             }
              if (pieDePagina) {
                 const footerProps = doc.getImageProperties(pieDePagina);
