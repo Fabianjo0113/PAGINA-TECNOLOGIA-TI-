@@ -8,6 +8,19 @@ import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { scheduleNextMaintenance } from './maintenance-schedule';
 import { auth } from '@/lib/firebase'; // Import auth to get current user
+import { fetchInventoryFromDB, fetchMovementsFromDB, saveMovementToDB, updateProductStockInDB } from '../services';
+
+// Helper to convert Firestore Timestamp or other date formats to an ISO string, or null.
+const toISOStringOrNull = (date: any): string | null => {
+    if (!date) return null;
+    if (date instanceof Timestamp) return date.toDate().toISOString();
+    if (date instanceof Date) return date.toISOString();
+    if (typeof date === 'string' || typeof date === 'number') {
+        const d = new Date(date);
+        if (!isNaN(d.getTime())) return d.toISOString();
+    }
+    return null;
+};
 
 // Helper function to compare old and new data to find changes
 function getChanges(oldData: Partial<InventarioEquipoData>, newData: Partial<InventarioEquipoData>): Record<string, { from: any; to: any }> {
@@ -26,30 +39,51 @@ function getChanges(oldData: Partial<InventarioEquipoData>, newData: Partial<Inv
 }
 
 export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { id: string })[]> {
-  try {
-    const collectionRef = collection(db, 'inventario');
-    const q = query(collectionRef, orderBy('createdAt', 'desc'));
-    const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => {
-      const data = doc.data();
-      // Safe date conversion
-      const createdAt = data.createdAt ? (data.createdAt as Timestamp).toDate() : undefined;
-      const fechaCompra = data.fechaCompra ? (data.fechaCompra as Timestamp).toDate() : undefined;
-      const fechaGarantia = data.fechaGarantia ? (data.fechaGarantia as Timestamp).toDate() : undefined;
-
-      return {
-        id: doc.id,
-        ...data,
-        createdAt,
-        fechaCompra,
-        fechaGarantia,
-      } as InventarioEquipoData & { id: string };
-    });
-  } catch (error) {
-    console.error("Error fetching inventory items: ", error);
-    return [];
-  }
+    return await fetchInventoryFromDB();
 }
+
+export async function getStockMovements(): Promise<StockMovementData[]> {
+    return await fetchMovementsFromDB();
+}
+
+export async function saveStockMovement(movement: Omit<StockMovementData, 'id'>): Promise<{ success: boolean; error?: string; }> {
+    const product = (await getInventarioEquipos()).find(p => p.id === movement.productId);
+    if (!product) {
+        return { success: false, error: "Producto no encontrado." };
+    }
+    
+    const currentStock = product.stock || 0;
+    let newStock;
+
+    if (movement.type === 'in') {
+        newStock = currentStock + movement.quantity;
+    } else {
+        if (currentStock < movement.quantity) {
+            return { success: false, error: `Stock insuficiente para ${product.nombre}.` };
+        }
+        newStock = currentStock - movement.quantity;
+    }
+
+    const stockUpdateResult = await updateProductStockInDB(movement.productId, newStock);
+    if (!stockUpdateResult.success) {
+        return { success: false, error: stockUpdateResult.error };
+    }
+    
+    const movementSaveResult = await saveMovementToDB(movement);
+    if (!movementSaveResult.success) {
+        // Attempt to revert stock change if movement save fails
+        await updateProductStockInDB(movement.productId, currentStock);
+        return { success: false, error: movementSaveResult.error };
+    }
+    
+    revalidatePath('/inventario-admin/entradas');
+    revalidatePath('/inventario-admin/salidas');
+    revalidatePath('/inventario-admin/devoluciones');
+    revalidatePath('/inventario-admin/recuperados');
+
+    return { success: true };
+}
+
 
 export async function saveInventarioEquipo(data: Omit<InventarioEquipoData, 'id'>): Promise<{ success: boolean; id?: string; error?: string; issues?: ZodIssue[], message?: string }> {
   // Use the simpler form schema for initial validation as it's less strict
@@ -426,3 +460,4 @@ export async function importStockMovements(movements: Omit<StockMovementData, 'i
         return { success: false, error: error.message };
     }
 }
+
