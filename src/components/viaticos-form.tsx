@@ -89,7 +89,9 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
         const aplicaTransporte = getValues('aplicaTransporte') || false;
         const aplicaViaticoSinPernotar = getValues('aplicaViaticoSinPernotar') || false;
     
-        const returnLegIndex = items.length > 1 ? items.findIndex((item, idx) => idx > 0 && item.destino.toUpperCase() === tripOrigin.toUpperCase()) : (items.length === 1 && items[0].destino.toUpperCase() === tripOrigin.toUpperCase() ? 0 : -1);
+        const returnLegIndex = items.length > 1 
+            ? items.findIndex((item, idx) => idx > 0 && item.destino?.toUpperCase() === tripOrigin?.toUpperCase()) 
+            : (items.length === 1 && items[0].destino?.toUpperCase() === tripOrigin?.toUpperCase() ? 0 : -1);
 
 
         items.forEach((_, index) => {
@@ -144,14 +146,12 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
         if (fInicio && fRegreso && isValid(new Date(fInicio)) && isValid(new Date(fRegreso))) {
             const diasTotales = differenceInCalendarDays(new Date(fRegreso), new Date(fInicio)) + 1;
             
-            if (diasTotales > limiteDias) {
-                setIsDateError(true);
-                setDateValidationMessage(<>⚠️ <strong>ADVERTENCIA:</strong> Has seleccionado {diasTotales} días. El límite para esta zona es de {limiteDias} días.</>);
-            } else {
-                setIsDateError(false);
-                const diasLiquidar = diasTotales - 1;
-                setDateValidationMessage(<>✅ Días Totales: {diasTotales} | <strong>A Liquidar (N-1): {diasLiquidar}</strong></>);
-            }
+            // The warning has been removed as per the user's request.
+            // We just show the calculation.
+            setIsDateError(false);
+            const diasLiquidar = diasTotales - 1;
+            setDateValidationMessage(<>✅ Días Totales: {diasTotales} | <strong>A Liquidar (N-1): {diasLiquidar}</strong></>);
+
         } else {
             setIsDateError(true); 
             setDateValidationMessage('');
@@ -279,7 +279,9 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
         const aplicaTransporte = getValues('aplicaTransporte') || false;
         const aplicaViaticoSinPernotar = getValues('aplicaViaticoSinPernotar') || false;
     
-        const returnLegIndex = items.length > 1 ? items.findIndex((item, idx) => idx > 0 && item.destino.toUpperCase() === tripOrigin.toUpperCase()) : (items.length === 1 && items[0].destino.toUpperCase() === tripOrigin.toUpperCase() ? 0 : -1);
+        const returnLegIndex = items.length > 1 
+            ? items.findIndex((item, idx) => idx > 0 && item.destino?.toUpperCase() === tripOrigin?.toUpperCase()) 
+            : (items.length === 1 && items[0].destino?.toUpperCase() === tripOrigin?.toUpperCase() ? 0 : -1);
 
         items.forEach((_, index) => {
             const item = getValues(`items.${index}`);
