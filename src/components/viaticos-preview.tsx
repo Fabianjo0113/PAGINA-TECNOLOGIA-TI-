@@ -62,7 +62,7 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
               <p className="text-red-600 font-bold text-lg">{data.consecutivo}</p>
           </div>
       </div>
-       <div className="absolute top-1/2 -translate-y-1/2 right-10">
+       <div className="absolute top-1/2 -translate-y-1/2 right-4 opacity-50">
           <Image src="https://i.ibb.co/1fjd4ccX/logo-supersalud.png" alt="Logo Supersalud" width={50} height={20} className="object-contain" />
       </div>
       
