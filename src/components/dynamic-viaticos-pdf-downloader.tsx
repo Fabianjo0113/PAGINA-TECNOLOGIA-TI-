@@ -84,10 +84,12 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
             ]);
             
             const addHeaderAndFooter = (doc: jsPDF) => {
+                let headerEndPos = 0;
                 if (headerImgBase64) {
                     const imgProps = doc.getImageProperties(headerImgBase64);
                     const imgWidth = pageWidth;
                     const imgHeight = (imgProps.height * imgWidth) / imgProps.width;
+                    headerEndPos = imgHeight;
                     doc.addImage(headerImgBase64, 'PNG', 0, 0, imgWidth, imgHeight);
                     doc.setFontSize(14).setFont(undefined, 'bold');
                     doc.setTextColor(0, 0, 0); // Set text to black
@@ -95,9 +97,12 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                 }
                 if (supersaludLogoBase64) {
                   const logoProps = doc.getImageProperties(supersaludLogoBase64);
-                  const logoHeight = 10;
+                  const logoHeight = 20; // Doubled the size
                   const logoWidth = (logoProps.width * logoHeight) / logoProps.height;
-                  doc.addImage(supersaludLogoBase64, 'PNG', pageWidth - margin - logoWidth, 5, logoWidth, logoHeight);
+                  const xPos = (pageWidth - logoWidth) / 2; // Centered
+                  const yPos = headerEndPos + 5; // Positioned below the header
+                  doc.addImage(supersaludLogoBase64, 'PNG', xPos, yPos, logoWidth, logoHeight);
+                  y = yPos + logoHeight + 5; // Adjust starting Y position for tables
                 }
                 if (pieDePagina) {
                     const footerProps = doc.getImageProperties(pieDePagina);
