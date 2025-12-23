@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { UserPlus, Eye, EyeOff, LogIn } from 'lucide-react';
-import { findPersonalByEmail } from '@/lib/actions';
+import { findPersonalByEmail } from '@/lib/actions/planta-personal';
 import Image from 'next/image';
 import Link from 'next/link';
 
