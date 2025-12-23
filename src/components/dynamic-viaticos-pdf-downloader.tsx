@@ -121,7 +121,7 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
             if (viatico.consecutivo) {
               pdf.setFontSize(12);
               pdf.setTextColor(255, 0, 0);
-              pdf.text(viatico.consecutivo, pageWidth - margin, 30, { align: 'right' });
+              pdf.text(viatico.consecutivo, margin, 30);
             }
 
             const headerTableBody = [
@@ -256,5 +256,3 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
         </Button>
     );
 }
-
-    
