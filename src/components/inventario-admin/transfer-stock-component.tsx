@@ -40,9 +40,9 @@ import {
 } from '@tanstack/react-table';
 import { DataTableColumnHeader } from "@/components/data-table-column-header";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
-import { DataTableViewOptions } from "@/components/data-table-view-options";
+import { DataTableViewOptions } from "@/components/ui/data-table-view-options";
 import BarcodeScanner from "@/components/barcode-scanner";
-import { findInventarioBySerial } from "@/lib/actions";
+import { findInventarioBySerial } from "@/lib/actions/inventory";
 import { DatePicker } from "../ui/date-picker";
 
 
@@ -344,5 +344,4 @@ export function TransferenciasComponent() {
     );
 }
 
-export default TransferenciasComponent;
-
+    

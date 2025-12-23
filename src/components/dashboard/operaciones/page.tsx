@@ -2,7 +2,8 @@
 "use client";
 
 import { useEffect, useState, useMemo } from 'react';
-import { getActas, getPrestamosEquipos } from '@/lib/actions/prestamos';
+import { getActas } from '@/lib/actions/actas';
+import { getPrestamosEquipos } from '@/lib/actions/prestamos';
 import type { ActaData, PrestamoEquipoData } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell, Legend } from 'recharts';
@@ -150,3 +151,5 @@ export default function OperacionesDashboardPage() {
         </div>
     );
 }
+
+    
