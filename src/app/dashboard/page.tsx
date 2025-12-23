@@ -28,7 +28,7 @@ import { cn } from "@/lib/utils";
 import Link from 'next/link';
 import { getPrestamosEquipos } from '@/lib/actions/prestamos';
 import { getPendingViaticosCount } from '@/lib/actions/notifications';
-import { getPendingOrdersCount } from '@/lib/actions/elab-orders';
+import { getPendingOrdersCount } from '@/lib/actions/notifications';
 import { getMaintenanceVisits, checkOverdueMaintenance } from '@/lib/actions/maintenance-schedule';
 import { getActas } from '@/lib/actions/actas';
 
