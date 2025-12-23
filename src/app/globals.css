@@ -361,7 +361,7 @@
   color: var(--mutual-blue);
   opacity: 1;
 }
-.step.done {
+.done {
   color: var(--success-vibrant);
   opacity: 1;
   font-weight: 700;
@@ -534,41 +534,15 @@
 }
 
 .card-viatico {
-    background: #ffffff;
-    border-radius: 16px; /* Bordes más redondeados */
-    padding: 16px; /* Adjusted padding */
-    border: 1px solid #f1f5f9;
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     display: flex;
     flex-direction: column;
-}
-
-.card-viatico:hover {
-    transform: translateY(-5px); /* Efecto de levitación */
-    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.08);
-}
-
-.id-tag {
-    font-size: 0.75rem; /* 12px */
-    font-weight: 600;
-    color: #475569;
-    background-color: #f1f5f9;
-    padding: 2px 8px;
-    border-radius: 9999px;
-}
-
-.user-name {
-    font-size: 1rem; /* 16px */
-    font-weight: 700;
-    color: #1e293b;
-}
-
-.route-info {
-    font-size: 0.875rem; /* 14px */
-    color: #64748b;
-    display: flex;
-    align-items: center;
-    gap: 4px;
 }
 
 .monto {
@@ -578,10 +552,42 @@
     letter-spacing: -0.5px;
 }
 
-.status-badge {
+.badge-pendiente {
+    background: #fef3c7;
+    color: #d97706;
+    padding: 4px 12px;
+    border-radius: 99px;
     font-size: 0.75rem;
-    font-weight: 600;
-    padding: 4px 10px;
-    border-radius: 9999px;
-    border-width: 1px;
+}
+
+.card-viatico:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 15px 45px rgba(0, 0, 0, 0.1);
+    border: 1px solid #3b82f6; /* Borde azul suave al tocarlo */
+}
+
+.glass-card {
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(10px); /* Efecto cristal */
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.glass-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 15px 45px rgba(0, 0, 0, 0.1);
+    border: 1px solid #3b82f6; /* Borde azul suave al tocarlo */
+}
+
+.amount-tag {
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: #1e293b;
+    background: #f1f5f9;
+    padding: 8px 15px;
+    border-radius: 12px;
+    display: inline-block;
 }
