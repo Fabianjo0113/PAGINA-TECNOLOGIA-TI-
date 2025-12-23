@@ -3,7 +3,8 @@
 "use client";
 
 import { useState, useRef, useMemo, useEffect } from 'react';
-import { updateViaticoStatus, getUserProfile } from '@/lib/actions';
+import { updateViaticoStatus } from '@/lib/actions/viaticos';
+import { getUserProfile } from '@/lib/actions/users';
 import type { ViaticosData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
