@@ -9,7 +9,12 @@ export const metadata = {
   title: 'Soporte Mutual SER',
   description: 'Portal de Soporte y Operaciones de TI',
   icons: {
-    icon: 'https://i.ibb.co/CkMz0JR/Logo-Gerencia-de-TI-Icono.png',
+    icon: [
+      {
+        url: 'https://i.ibb.co/CkMz0JR/Logo-Gerencia-de-TI-Icono.png',
+        href: 'https://i.ibb.co/CkMz0JR/Logo-Gerencia-de-TI-Icono.png',
+      },
+    ],
   },
 };
 
