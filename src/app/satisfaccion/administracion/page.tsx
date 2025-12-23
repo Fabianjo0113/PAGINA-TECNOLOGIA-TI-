@@ -13,7 +13,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { getEncuestaPreguntas, saveEncuestaPregunta, updateEncuestaPregunta, deleteEncuestaPregunta, getUsers } from '@/lib/actions';
+import { getEncuestaPreguntas, saveEncuestaPregunta, updateEncuestaPregunta, deleteEncuestaPregunta } from '@/lib/actions/surveys';
+import { getUsers } from '@/lib/actions/users';
 import { Loader2, PlusCircle, Edit, Trash2, Users } from 'lucide-react';
 import {
   AlertDialog,
