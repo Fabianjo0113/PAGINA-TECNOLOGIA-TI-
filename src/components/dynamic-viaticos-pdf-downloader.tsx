@@ -67,7 +67,7 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
         toast({ title: 'Generando PDF...', description: 'Por favor, espera.' });
         
         try {
-            const pdf = new jsPDF('p', 'mm', 'letter') as jsPDFWithAutoTable;
+            const pdf = new jsPDF('l', 'mm', 'letter') as jsPDFWithAutoTable;
             const margin = 15;
             const footerHeight = 15;
             const pageWidth = pdf.internal.pageSize.getWidth();
@@ -138,7 +138,7 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                 startY: 35,
                 body: headerTableBody,
                 theme: 'grid',
-                styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
+                styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0, 0, 0], textColor: [0, 0, 0], fillColor: false },
                 margin: { left: margin, right: margin }
             });
             y = (pdf as any).lastAutoTable.finalY + 5;
@@ -171,7 +171,7 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                 foot: [[{ content: 'Total', colSpan: 4, styles: { halign: 'right', fontStyle: 'bold' } }, formatCurrency(totals.transporteIntermunicipal), formatCurrency(totals.transporteUrbano), formatCurrency(totals.viaticoPernoctado), formatCurrency(totals.viaticosSinPernotar), formatCurrency(totals.alimentacion), { content: formatCurrency(totals.total), styles: { fontStyle: 'bold' } }]],
                 theme: 'grid',
                 headStyles: { fontStyle: 'bold', fontSize: 6, halign: 'center', fillColor: '#f3f4f6', textColor: 0 },
-                styles: { fontSize: 7, cellPadding: 1, lineWidth: 0.1, lineColor: 0, halign: 'center', textColor: [0, 0, 0] },
+                styles: { fontSize: 7, cellPadding: 1, lineWidth: 0.1, lineColor: 0, halign: 'center', textColor: [0, 0, 0], fillColor: false },
                 columnStyles: { 4: { halign: 'right' }, 5: { halign: 'right' }, 6: { halign: 'right' }, 7: { halign: 'right' }, 8: { halign: 'right' }, 9: { halign: 'right' } },
                 margin: { left: margin, right: margin }
             });
@@ -182,7 +182,7 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                 startY: y,
                 body: [[{ content: 'Valor en letras:', styles: { fontStyle: 'bold', cellWidth: 30 } }, { content: viatico.valorEnLetras || '', colSpan: 9 }]],
                 theme: 'grid',
-                styles: { fontSize: 8, cellPadding: 2, lineWidth: 0.1, lineColor: 0 },
+                styles: { fontSize: 8, cellPadding: 2, lineWidth: 0.1, lineColor: 0, fillColor: false },
                 margin: { left: margin, right: margin }
             });
             y = (pdf as any).lastAutoTable.finalY + 10;
@@ -200,7 +200,7 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                         { content: `${viatico.firmaAutorizaNombre || ''}\nFirma de quien autoriza`, styles: { halign: 'center', valign: 'top' } }
                     ]
                 ],
-                theme: 'grid', styles: { fontSize: 8, lineWidth: 0.1, lineColor: 0, cellPadding: 2 },
+                theme: 'grid', styles: { fontSize: 8, lineWidth: 0.1, lineColor: 0, cellPadding: 2, fillColor: false },
                 margin: { left: margin, right: margin },
                 didDrawCell: (data: any) => {
                   if (data.row.index === 0 && data.column.index === 0 && firmaSolicitanteBase64) {
