@@ -122,9 +122,9 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
 
         // --- Main Info Table ---
         const headerTableBody = [
-          [{ content: `REGIONAL:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, viatico.regional || '', { content: `CIUDAD/MUNICIPIO:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, viatico.ciudadMunicipio || '', { content: `FECHA:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, viatico.fecha ? format(new Date(viatico.fecha), 'dd/MM/yyyy') : ''],
-          [{ content: `Nombre del trabajador:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, { content: viatico.nombreTrabajador || '', colSpan: 3 }, { content: `Documento de identidad:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, viatico.documentoIdentidad || ''],
-          [{ content: `Cargo:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, { content: viatico.cargo || '', colSpan: 3 }, { content: `Dependencia/área:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, viatico.dependencia || ''],
+          [{ content: 'REGIONAL:', styles: { fontStyle: 'bold', fillColor: '#f3f4f6', cellWidth: 35 } }, { content: viatico.regional || '', colSpan: 1 }, { content: `CIUDAD/MUNICIPIO:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6', cellWidth: 40 } }, { content: viatico.ciudadMunicipio || '', colSpan: 1 }, { content: `FECHA:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6', cellWidth: 20 } }, { content: viatico.fecha ? format(new Date(viatico.fecha), 'dd/MM/yyyy') : '', colSpan: 1 }],
+          [{ content: `Nombre del trabajador:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6', cellWidth: 50 } }, { content: viatico.nombreTrabajador || '', colSpan: 3 }, { content: `Documento de identidad:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, { content: viatico.documentoIdentidad || '' }],
+          [{ content: `Cargo:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, { content: viatico.cargo || '', colSpan: 3 }, { content: `Dependencia/área:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, { content: viatico.dependencia || '' }],
           [{ content: `Nombre superior inmediato:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, { content: viatico.nombreSuperior || '', colSpan: 5 }],
           [{ content: `Descripción:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6', valign: 'middle' } }, { content: viatico.descripcion || '', colSpan: 5, styles: { minCellHeight: 20, valign: 'top' } }],
         ];

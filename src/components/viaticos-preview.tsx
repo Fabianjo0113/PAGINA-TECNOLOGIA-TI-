@@ -59,24 +59,40 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
           </div>
       </div>
       
-      {/* Info */}
-      <div className="border border-black text-[9px]">
-          <div className="grid grid-cols-6">
-              <div className="col-span-2 border-r border-black p-1"><span className="font-bold">REGIONAL:</span> {data.regional}</div>
-              <div className="col-span-2 border-r border-black p-1"><span className="font-bold">CIUDAD/MUNICIPIO:</span> {data.ciudadMunicipio}</div>
-              <div className="col-span-2 p-1"><span className="font-bold">FECHA:</span> {data.fecha ? format(new Date(data.fecha as string), 'dd/MM/yyyy') : ''}</div>
-          </div>
-          <div className="grid grid-cols-6 border-t border-black">
-              <div className="col-span-4 border-r border-black p-1"><span className="font-bold">Nombre del trabajador:</span> {data.nombreTrabajador}</div>
-              <div className="col-span-2 p-1"><span className="font-bold">Documento de identidad:</span> {data.documentoIdentidad}</div>
-          </div>
-           <div className="grid grid-cols-6 border-t border-black">
-              <div className="col-span-4 border-r border-black p-1"><span className="font-bold">Cargo:</span> {data.cargo}</div>
-              <div className="col-span-2 p-1"><span className="font-bold">Dependencia/área:</span> {data.dependencia}</div>
-          </div>
-          <div className="border-t border-black p-1"><span className="font-bold">Nombre superior inmediato:</span> {data.nombreSuperior}</div>
-          <div className="border-t border-black p-1 min-h-[50px]"><span className="font-bold">Descripción: </span>{data.descripcion}</div>
-      </div>
+      {/* Info Table */}
+      <table className="w-full border-collapse border border-black text-[9px] mb-2">
+        <tbody>
+            <tr className="border-b border-black">
+                <td className="font-bold bg-gray-100 p-1 border-r border-black w-1/6">REGIONAL:</td>
+                <td className="p-1 border-r border-black w-1/3">{data.regional}</td>
+                <td className="font-bold bg-gray-100 p-1 border-r border-black w-1/6">CIUDAD/MUNICIPIO:</td>
+                <td className="p-1 border-r border-black">{data.ciudadMunicipio}</td>
+                <td className="font-bold bg-gray-100 p-1 border-r border-black w-1/12">FECHA:</td>
+                <td className="p-1">{data.fecha ? format(new Date(data.fecha as string), 'dd/MM/yyyy') : ''}</td>
+            </tr>
+            <tr className="border-b border-black">
+                <td className="font-bold bg-gray-100 p-1 border-r border-black">Nombre del trabajador:</td>
+                <td className="p-1 border-r border-black" colSpan={3}>{data.nombreTrabajador}</td>
+                <td className="font-bold bg-gray-100 p-1 border-r border-black">Documento de identidad:</td>
+                <td className="p-1">{data.documentoIdentidad}</td>
+            </tr>
+            <tr className="border-b border-black">
+                <td className="font-bold bg-gray-100 p-1 border-r border-black">Cargo:</td>
+                <td className="p-1 border-r border-black" colSpan={3}>{data.cargo}</td>
+                <td className="font-bold bg-gray-100 p-1 border-r border-black">Dependencia/área:</td>
+                <td className="p-1">{data.dependencia}</td>
+            </tr>
+             <tr className="border-b border-black">
+                <td className="font-bold bg-gray-100 p-1 border-r border-black">Nombre superior inmediato:</td>
+                <td className="p-1" colSpan={5}>{data.nombreSuperior}</td>
+            </tr>
+             <tr>
+                <td className="font-bold bg-gray-100 p-1 border-r border-black align-top">Descripción:</td>
+                <td className="p-1 align-top" colSpan={5}>{data.descripcion}</td>
+            </tr>
+        </tbody>
+      </table>
+
 
       {/* Items Table */}
       <div className="my-2 overflow-x-auto">
