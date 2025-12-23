@@ -63,26 +63,30 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
       <table className="w-full border-collapse border border-black text-[9px] mb-2">
         <tbody>
             <tr className="border-b border-black">
-                <td className="font-bold bg-gray-100 p-1 border-r border-black w-1/6">REGIONAL:</td>
-                <td className="p-1 border-r border-black w-1/3">{data.regional}</td>
-                <td className="font-bold bg-gray-100 p-1 border-r border-black w-1/6">CIUDAD/MUNICIPIO:</td>
+                <td className="font-bold bg-gray-100 p-1 border-r border-black w-[15%]">REGIONAL:</td>
+                <td className="p-1 border-r border-black w-[25%]">{data.regional}</td>
+                <td className="font-bold bg-gray-100 p-1 border-r border-black w-[18%]">CIUDAD/MUNICIPIO:</td>
                 <td className="p-1 border-r border-black">{data.ciudadMunicipio}</td>
-                <td className="font-bold bg-gray-100 p-1 border-r border-black w-1/12">FECHA:</td>
+                <td className="font-bold bg-gray-100 p-1 border-r border-black w-[10%]">FECHA:</td>
                 <td className="p-1">{data.fecha ? format(new Date(data.fecha as string), 'dd/MM/yyyy') : ''}</td>
             </tr>
             <tr className="border-b border-black">
                 <td className="font-bold bg-gray-100 p-1 border-r border-black">Nombre del trabajador:</td>
-                <td className="p-1 border-r border-black" colSpan={3}>{data.nombreTrabajador}</td>
-                <td className="font-bold bg-gray-100 p-1 border-r border-black">Documento de identidad:</td>
-                <td className="p-1">{data.documentoIdentidad}</td>
-            </tr>
-            <tr className="border-b border-black">
-                <td className="font-bold bg-gray-100 p-1 border-r border-black">Cargo:</td>
-                <td className="p-1 border-r border-black" colSpan={3}>{data.cargo}</td>
-                <td className="font-bold bg-gray-100 p-1 border-r border-black">Dependencia/área:</td>
-                <td className="p-1">{data.dependencia}</td>
+                <td className="p-1" colSpan={5}>{data.nombreTrabajador}</td>
             </tr>
              <tr className="border-b border-black">
+                <td className="font-bold bg-gray-100 p-1 border-r border-black">Documento de identidad:</td>
+                <td className="p-1" colSpan={5}>{data.documentoIdentidad}</td>
+            </tr>
+             <tr className="border-b border-black">
+                <td className="font-bold bg-gray-100 p-1 border-r border-black">Cargo:</td>
+                <td className="p-1" colSpan={5}>{data.cargo}</td>
+            </tr>
+             <tr className="border-b border-black">
+                <td className="font-bold bg-gray-100 p-1 border-r border-black">Dependencia/área:</td>
+                <td className="p-1" colSpan={5}>{data.dependencia}</td>
+            </tr>
+            <tr className="border-b border-black">
                 <td className="font-bold bg-gray-100 p-1 border-r border-black">Nombre superior inmediato:</td>
                 <td className="p-1" colSpan={5}>{data.nombreSuperior}</td>
             </tr>
