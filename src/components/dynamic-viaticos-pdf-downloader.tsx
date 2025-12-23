@@ -22,9 +22,15 @@ interface jsPDFWithAutoTable extends jsPDF {
 }
 
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
-    if (!url || !url.startsWith('data:image')) return null;
-    try {
-        const response = await fetch(url);
+    if (!url || !url.startsWith('data:image')) {
+      // For external URLs, we need a CORS proxy in production environments
+      // For simplicity in this context, we assume direct fetch is possible or URLs are data URIs
+      try {
+        const response = await fetch(url.startsWith('http') ? `https://images.weserv.nl/?url=${encodeURIComponent(url)}` : url);
+        if (!response.ok) {
+          console.error(`Failed to fetch image: ${response.statusText} for URL: ${url}`);
+          return null;
+        }
         const blob = await response.blob();
         return new Promise((resolve, reject) => {
             const reader = new FileReader();
@@ -38,10 +44,12 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
             reader.onerror = reject;
             reader.readAsDataURL(blob);
         });
-    } catch (error) {
+      } catch (error) {
         console.error("Error fetching or converting image:", error);
         return null;
+      }
     }
+    return url;
 };
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -84,6 +92,12 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                     doc.setFontSize(14).setFont(undefined, 'bold');
                     doc.setTextColor(0, 0, 0); // Set text to black
                     doc.text("FORMATO DE TRANSPORTES Y VIATICOS", 15, (imgHeight / 2) + 5);
+                }
+                if (supersaludLogoBase64) {
+                  const logoProps = doc.getImageProperties(supersaludLogoBase64);
+                  const logoHeight = 10;
+                  const logoWidth = (logoProps.width * logoHeight) / logoProps.height;
+                  doc.addImage(supersaludLogoBase64, 'PNG', pageWidth - margin - logoWidth, 5, logoWidth, logoHeight);
                 }
                 if (pieDePagina) {
                     const footerProps = doc.getImageProperties(pieDePagina);
