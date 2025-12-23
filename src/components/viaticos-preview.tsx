@@ -7,6 +7,7 @@ import Image from 'next/image';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { cn } from '@/lib/utils';
 
 interface ViaticosPreviewProps {
   data: Partial<ViaticosData>;
@@ -51,10 +52,10 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
   return (
     <div className="bg-white rounded-lg shadow-lg p-4 sm:p-6 border border-gray-300 text-[8px]/[10px] w-full max-w-5xl mx-auto printable-area">
       {/* Header */}
-      <div className="relative w-full h-[80px] mb-2">
+       <div className="relative w-full h-[80px] mb-2">
           <Image src="https://i.ibb.co/hRmNq6qD/Imagen4.png" alt="Encabezado" layout="fill" className="object-contain object-left-top" />
-          <div className="absolute top-[55%] right-[2%]">
-              <p className="text-red-600 font-bold text-lg">{data.consecutivo}</p>
+          <div className="absolute top-1/2 -translate-y-1/2 right-[2%]">
+              <p className="text-red-600 font-bold text-xl">{data.consecutivo}</p>
           </div>
           <div className="absolute top-1/2 -translate-y-1/2 right-[20%] text-center">
                <Image src="https://i.ibb.co/9gmqJjh/logos-iso.png" alt="Logos ISO" width={100} height={50} />
@@ -68,7 +69,7 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
           <div className="grid grid-cols-6">
               <div className="col-span-2 border-r border-black p-1"><span className="font-bold">REGIONAL:</span> {data.regional}</div>
               <div className="col-span-2 border-r border-black p-1"><span className="font-bold">CIUDAD/MUNICIPIO:</span> {data.ciudadMunicipio}</div>
-              <div className="col-span-2 p-1"><span className="font-bold">FECHA:</span> {data.fecha ? format(new Date(data.fecha), 'dd/MM/yyyy') : ''}</div>
+              <div className="col-span-2 p-1"><span className="font-bold">FECHA:</span> {data.fecha ? format(new Date(data.fecha as string), 'dd/MM/yyyy') : ''}</div>
           </div>
           <div className="grid grid-cols-6 border-t border-black">
               <div className="col-span-4 border-r border-black p-1"><span className="font-bold">Nombre del trabajador:</span> {data.nombreTrabajador}</div>
