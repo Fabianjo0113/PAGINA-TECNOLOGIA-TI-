@@ -245,7 +245,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="app-container">
             <aside className="hidden lg:block">{sidebarContent}</aside>
             <div className="main-content">
-                <header className="top-header h-16 flex items-center justify-between px-6">
+                <header className="top-header h-16 flex items-center justify-between px-6" style={{ backgroundColor: '#003366', borderBottomColor: 'rgba(255, 255, 255, 0.1)' }}>
                     <Sheet open={openMobile} onOpenChange={setOpenMobile}>
                         <SheetTrigger asChild>
                             <Button size="icon" variant="outline" className="lg:hidden">
@@ -263,7 +263,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         <ThemeToggle />
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon" className="relative h-10 w-10 text-muted-foreground hover:text-foreground">
+                                <Button variant="ghost" size="icon" className="relative h-10 w-10 text-white/80 hover:text-white hover:bg-white/10">
                                     <Bell className="h-5 w-5" />
                                     {!isNotifLoading && Object.values(notificationCounts).reduce((a, b) => a + b, 0) > 0 &&
                                     <Badge variant="destructive" className="absolute top-1.5 right-1.5 h-5 w-5 justify-center p-0 text-[10px]">
@@ -282,12 +282,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                         </DropdownMenu>
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                                 <Button variant="ghost" className="flex items-center gap-2">
+                                 <Button variant="ghost" className="flex items-center gap-2 hover:bg-white/10">
                                     <Avatar className="h-8 w-8">
                                         <AvatarImage src={userProfile?.photoURL || user?.photoURL || undefined} alt={user?.displayName || 'Avatar'} />
                                         <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
                                     </Avatar>
-                                     <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                                     <ChevronDown className="h-4 w-4 text-white/80" />
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
