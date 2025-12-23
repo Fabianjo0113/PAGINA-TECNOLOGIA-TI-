@@ -7,7 +7,6 @@ import Image from 'next/image';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { cn } from '@/lib/utils';
 
 interface ViaticosPreviewProps {
   data: Partial<ViaticosData>;
@@ -54,7 +53,7 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
       {/* Header */}
        <div className="relative w-full mb-2">
           <Image src="https://i.ibb.co/gMPKRrc7/ECABEZADO-TABLA-DE-VIATICOS.png" alt="Encabezado de Viáticos" width={1200} height={200} className="w-full h-auto" />
-          <div className="absolute top-1/2 left-10 -translate-y-1/2 text-center">
+          <div className="absolute top-[55%] left-10 -translate-y-1/2">
             <h1 className="text-xl font-bold text-black" style={{ textShadow: '1px 1px 2px rgba(0,0,0,0.5)' }}>
                 FORMATO DE TRANSPORTES Y VIATICOS
             </h1>
@@ -62,7 +61,7 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
           <div className="absolute top-[60%] left-[5%]">
               <p className="text-red-600 font-bold text-lg">{data.consecutivo}</p>
           </div>
-          <div className="absolute top-4 right-4">
+          <div className="absolute top-10 right-10">
             <Image src="https://i.ibb.co/1fjd4ccX/logo-supersalud.png" alt="Logo Supersalud" width={50} height={20} className="object-contain" />
           </div>
       </div>

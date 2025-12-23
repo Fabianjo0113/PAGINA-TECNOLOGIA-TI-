@@ -25,31 +25,43 @@ interface ViaticoDetailHeaderProps {
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     if (!url) return null;
     try {
-        // Use a CORS proxy for non-data URLs to avoid tainted canvas issues
-        const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
-        const response = await fetch(proxyUrl);
-        if (!response.ok) {
-             console.error(`Proxy fetch failed for ${url}. Status: ${response.status} ${response.statusText}`);
-             // Fallback to direct fetch if proxy fails
-             const directResponse = await fetch(url);
-             if (!directResponse.ok) {
-                 console.error(`Direct fetch also failed for ${url}. Status: ${directResponse.status} ${directResponse.statusText}`);
-                 return null;
-             }
-             const directBlob = await directResponse.blob();
-             return new Promise((resolve, reject) => {
+        // If it's already a data URL, return it directly
+        if (url.startsWith('data:image') || url.startsWith('blob:')) {
+            const response = await fetch(url);
+            const blob = await response.blob();
+            return new Promise((resolve, reject) => {
                 const reader = new FileReader();
-                reader.onloadend = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error("Failed to read blob."));
+                reader.onloadend = () => {
+                    if (typeof reader.result === 'string') {
+                        resolve(reader.result);
+                    } else {
+                        reject(new Error("Failed to read file as Base64."));
+                    }
+                };
                 reader.onerror = reject;
-                reader.readAsDataURL(directBlob);
+                reader.readAsDataURL(blob);
             });
         }
-         const proxyBlob = await response.blob();
-         return new Promise((resolve, reject) => {
+        
+        // For external URLs, fetch them directly without a proxy
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            console.error(`Failed to fetch image from ${url}. Status: ${response.status} ${response.statusText}`);
+            return null;
+        }
+        const blob = await response.blob();
+        return new Promise((resolve, reject) => {
             const reader = new FileReader();
-            reader.onloadend = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error("Failed to read blob."));
+            reader.onloadend = () => {
+                if (typeof reader.result === 'string') {
+                    resolve(reader.result);
+                } else {
+                    reject(new Error("Failed to read file as Base64."));
+                }
+            };
             reader.onerror = reject;
-            reader.readAsDataURL(proxyBlob);
+            reader.readAsDataURL(blob);
         });
     } catch (error) {
         console.error("Error fetching or converting image:", error);
