@@ -1,4 +1,3 @@
-
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { AlertTriangle } from 'lucide-react'
@@ -12,7 +11,7 @@ export default function NotFound() {
         No pudimos encontrar el acta de entrega/retiro que estás buscando.
       </p>
       <Button asChild>
-        <Link href="/actas-entrega-retiro">Volver al listado</Link>
+        <Link href="/actas/entrega-retiro/historial">Volver al listado</Link>
       </Button>
     </div>
   )

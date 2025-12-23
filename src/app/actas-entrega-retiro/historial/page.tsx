@@ -1,16 +1,15 @@
-
 "use client";
 
-import { getRemisiones } from '@/lib/actions';
+import { getEntregaRetiroActas } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Eye, FilePlus, MoreHorizontal, Truck } from 'lucide-react';
+import { Eye, FilePlus, MoreHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { type RemisionData } from '@/lib/schema';
+import type { EntregaRetiroActaData } from '@/lib/schema';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import {
@@ -21,74 +20,60 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { PageHeader } from '@/components/page-header';
 
-const statusColors: { [key in RemisionData['estado']]: string } = {
-  Pendiente: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-  Recibido: 'bg-green-100 text-green-800 border-green-200',
-};
-
-
-export default function HistorialRemisionesPage() {
-  const [remisiones, setRemisiones] = useState<(RemisionData & { id: string })[]>([]);
+export default function HistorialEntregaRetiroPage() {
+  const [actas, setActas] = useState<(EntregaRetiroActaData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchRemisiones = async () => {
+  const fetchActas = async () => {
     setLoading(true);
-    const data = await getRemisiones();
-    setRemisiones(data);
+    const data = await getEntregaRetiroActas();
+    setActas(data);
     setLoading(false);
   }
 
   useEffect(() => {
-    fetchRemisiones();
+    fetchActas();
   }, []);
 
   return (
     <div className="w-full space-y-6">
-      <PageHeader 
-        title="Historial de Remisiones"
-        description="Consulta todas las guías de remisión generadas en el sistema."
+      <PageHeader
+        title="Historial de Actas de Entrega/Retiro"
+        description="Consulta y gestiona todas las actas de entrega y retiro de equipos."
       >
-        <Button asChild>
-          <Link href="/remisiones">
-            <FilePlus className="mr-2 h-4 w-4" /> Nueva Remisión
+        <Button asChild className="bg-[#2a2a2a] text-white hover:bg-gray-700">
+          <Link href="/entrega-retiro-equipos">
+            <FilePlus className="mr-2 h-4 w-4" /> Nueva Acta
           </Link>
         </Button>
       </PageHeader>
       
-      {loading ? (
-        <Card><CardContent className="pt-10 text-center text-muted-foreground"><p>Cargando...</p></CardContent></Card>
-      ) : remisiones.length === 0 ? (
-        <Card>
-          <CardContent className="pt-10 text-center text-muted-foreground">
-            <Truck className="mx-auto h-12 w-12" />
-            <h3 className="mt-4 text-lg font-semibold">No hay remisiones</h3>
-            <p className="mt-2 text-sm">Aún no se han generado guías de remisión.</p>
-          </CardContent>
-        </Card>
-      ) : (
-        <Card>
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="text-xs">Consecutivo</TableHead>
-                  <TableHead className="text-xs">Fecha</TableHead>
-                  <TableHead className="text-xs">Origen</TableHead>
-                  <TableHead className="text-xs">Destino</TableHead>
-                  <TableHead className="text-xs">Estado</TableHead>
-                  <TableHead className="text-right text-xs">Acciones</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {remisiones.map((remision) => (
-                  <TableRow key={remision.id} className="text-xs">
-                    <TableCell className="font-medium">{remision.consecutivo}</TableCell>
-                    <TableCell>{remision.fechaSolicitud ? format(new Date(remision.fechaSolicitud as string), 'dd/MM/yyyy') : 'N/A'}</TableCell>
-                    <TableCell>{remision.origen}</TableCell>
-                    <TableCell>{remision.destino}</TableCell>
+      <Card>
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Consecutivo</TableHead>
+                <TableHead>Fecha Creación</TableHead>
+                <TableHead>Usuario</TableHead>
+                <TableHead>Tipo</TableHead>
+                <TableHead>Estado</TableHead>
+                <TableHead className="text-right">Acciones</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                <TableRow><TableCell colSpan={6} className="h-24 text-center">Cargando...</TableCell></TableRow>
+              ) : actas.length > 0 ? (
+                actas.map((acta) => (
+                  <TableRow key={acta.id}>
+                    <TableCell className="font-medium">{acta.consecutivo}</TableCell>
+                    <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion), 'dd/MM/yyyy') : 'N/A'}</TableCell>
+                    <TableCell>{acta.nombreUsuario}</TableCell>
                     <TableCell>
-                      <Badge variant="outline" className={cn("text-xs", statusColors[remision.estado])}>{remision.estado}</Badge>
+                      <Badge variant={acta.tipoActa === 'ENTREGA' ? 'default' : 'secondary'}>{acta.tipoActa}</Badge>
                     </TableCell>
+                    <TableCell>{/* Placeholder for status if it exists */}</TableCell>
                     <TableCell className="text-right">
                        <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -99,7 +84,7 @@ export default function HistorialRemisionesPage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem asChild>
-                             <Link href={`/remisiones/${remision.id}`}>
+                             <Link href={`/actas/entrega-retiro/${acta.id}`}>
                                 <Eye className="mr-2 h-4 w-4" /> Ver Detalles
                             </Link>
                           </DropdownMenuItem>
@@ -107,12 +92,16 @@ export default function HistorialRemisionesPage() {
                       </DropdownMenu>
                     </TableCell>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      )}
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={6} className="h-24 text-center">No se encontraron actas.</TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
     </div>
   );
 }

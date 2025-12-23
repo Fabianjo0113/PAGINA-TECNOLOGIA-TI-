@@ -44,7 +44,7 @@ export default function EditEntregaRetiroActaPage() {
         title: "Acta Actualizada",
         description: `El acta ${initialData?.consecutivo || id} ha sido actualizada correctamente.`,
       });
-      router.push(`/actas-entrega-retiro/${id}`);
+      router.push(`/actas/entrega-retiro/${id}`);
     } else {
       toast({
         title: "Error al Actualizar",
