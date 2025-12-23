@@ -159,8 +159,8 @@
 }
 
 .top-header {
-    background-color: var(--card-bg);
-    border-bottom: 1px solid var(--border);
+    background-color: #003366;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     flex-shrink: 0;
 }
 
@@ -531,4 +531,33 @@
 
 .btn-next:hover {
     background-color: var(--mutual-dark);
+}
+
+/* Custom Viaticos Card Styles */
+.card-viatico {
+    background: #ffffff;
+    border-radius: 16px; /* Bordes más redondeados */
+    padding: 24px;
+    border: 1px solid #f1f5f9;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.card-viatico:hover {
+    transform: translateY(-5px); /* Efecto de levitación */
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+}
+
+.monto {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #0f172a;
+    letter-spacing: -0.5px;
+}
+
+.badge-pendiente {
+    background: #fef3c7;
+    color: #d97706;
+    padding: 4px 12px;
+    border-radius: 99px;
+    font-size: 0.75rem;
 }
