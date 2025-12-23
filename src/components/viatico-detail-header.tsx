@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
@@ -85,15 +84,14 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         let y = 0; 
 
         // --- Header Images ---
-        const [headerImgBase64, pieDePagina, supersaludImgBase64, firmaSolicitanteBase64, firmaAutorizaBase64] = await Promise.all([
-            fetchImageAsBase64("https://i.ibb.co/hRmNq6qD/Imagen4.png"),
-            fetchImageAsBase64("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png"),
-            fetchImageAsBase64("https://i.ibb.co/1fjd4ccX/logo-supersalud.png"),
+        const [headerImgBase64, pieDePagina, firmaSolicitanteBase64, firmaAutorizaBase64] = await Promise.all([
+            fetchImageAsBase64("https://i.ibb.co/gMPKRrc7/ECABEZADO-TABLA-DE-VIATICOS.png"),
+            fetchImageAsBase64("https://i.ibb.co/3yZHWdwP/PIE-DE-PAGINA-VIATICOS.png"),
             fetchImageAsBase64(viatico.firmaSolicitanteFirma || ''),
             fetchImageAsBase64(viatico.firmaAutorizaFirma || ''),
         ]);
         
-         const addHeaderAndFooter = (doc: jsPDF, pageNumber: number, totalPages: number) => {
+         const addHeaderAndFooter = (doc: jsPDF) => {
              if (headerImgBase64) {
                 const imgProps = doc.getImageProperties(headerImgBase64);
                 const imgWidth = pageWidth;
@@ -106,22 +104,21 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
                 const footerHeight = (footerProps.height * footerWidth) / footerProps.width;
                 doc.addImage(pieDePagina, 'PNG', 0, doc.internal.pageSize.getHeight() - footerHeight, footerWidth, footerHeight);
             }
-
-            if (supersaludImgBase64) {
-                const logoHeight = 40; 
-                const imgProps = doc.getImageProperties(supersaludImgBase64);
-                const logoWidth = (imgProps.width * logoHeight) / imgProps.height;
-                doc.addImage(supersaludImgBase64, 'PNG', pageWidth - logoWidth - 5, 40, logoWidth, logoHeight);
-            }
         };
 
-        const headerHeight = 35; // approximate height of the image header
-        y = headerHeight + 5; 
+        addHeaderAndFooter(pdf);
+        const headerHeight = headerImgBase64 ? (pageWidth * pdf.getImageProperties(headerImgBase64).height / pdf.getImageProperties(headerImgBase64).width) : 35;
+        y = headerHeight - 8;
 
-        pdf.setFontSize(10);
-        pdf.setFont(undefined, 'bold');
-        pdf.text('FORMATO DE TRANSPORTES Y VIATICOS', pageWidth / 2, y, { align: 'center' });
-        y += 8;
+        // --- Consecutivo ---
+        if (viatico.consecutivo) {
+          pdf.setFontSize(10);
+          pdf.setTextColor(255, 0, 0);
+          pdf.text(viatico.consecutivo, pageWidth - margin, headerHeight - 15, { align: 'right' });
+          pdf.setTextColor(0, 0, 0); // Reset color
+        }
+        
+        y += 2;
 
         // --- Main Info Table ---
         const headerTableBody = [
@@ -137,22 +134,10 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
             body: headerTableBody,
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
-            didDrawPage: (data: any) => {
-                addHeaderAndFooter(pdf, data.pageNumber, data.pageCount);
-            },
-            margin: { left: margin, right: margin, top: headerHeight }
+            margin: { left: margin, right: margin }
         });
-        y = (pdf as any).lastAutoTable.finalY;
+        y = (pdf as any).lastAutoTable.finalY + 5;
         
-        if (viatico.consecutivo) {
-          pdf.setFontSize(10);
-          pdf.setTextColor(255, 0, 0);
-          pdf.text(viatico.consecutivo, pageWidth - margin, headerHeight + 2, { align: 'right' });
-          pdf.setTextColor(0, 0, 0); // Reset color
-        }
-        
-        y += 2;
-
         const items = viatico.items || [];
         const itineraryBody = items.map(item => {
             const rowTotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0);
@@ -214,7 +199,7 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         });
         y = (pdf as any).lastAutoTable.finalY + 5;
         
-        const signatureY = y + 25; // Estimate space for signature images
+        const signatureY = y + 25; 
 
         if (signatureY > pageHeight - footerHeight - margin) {
             pdf.addPage();
@@ -233,8 +218,7 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
                     { content: `${viatico.firmaAutorizaNombre || ''}\nFirma de quien autoriza`, styles: { halign: 'center', valign: 'top' } }
                 ]
             ],
-            theme: 'grid',
-            styles: { fontSize: 8, lineWidth: 0.1, lineColor: 0, cellPadding: 2 },
+            theme: 'grid', styles: { fontSize: 8, lineWidth: 0.1, lineColor: 0, cellPadding: 2 },
             margin: { left: margin, right: margin },
             didDrawCell: (data: any) => {
               if (data.row.index === 0 && data.column.index === 0 && firmaSolicitanteBase64) {
@@ -260,11 +244,10 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
             }
         });
         
-        // Redraw footer on all pages
         const pageCount = (pdf as any).internal.getNumberOfPages();
         for (let i = 1; i <= pageCount; i++) {
             pdf.setPage(i);
-            addHeaderAndFooter(pdf, i, pageCount);
+            addHeaderAndFooter(pdf);
         }
             
         const safeConsecutivo = viatico.consecutivo ? viatico.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : 'viatico';

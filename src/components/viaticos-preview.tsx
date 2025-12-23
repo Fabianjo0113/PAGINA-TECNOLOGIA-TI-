@@ -52,17 +52,12 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
   return (
     <div className="bg-white rounded-lg shadow-lg p-4 sm:p-6 border border-gray-300 text-[8px]/[10px] w-full max-w-5xl mx-auto printable-area">
       {/* Header */}
-       <div className="relative w-full h-[80px] mb-2">
-          <Image src="https://i.ibb.co/hRmNq6qD/Imagen4.png" alt="Encabezado" layout="fill" className="object-contain object-left-top" />
-          <div className="absolute top-1/2 -translate-y-1/2 right-[2%]">
-              <p className="text-red-600 font-bold text-xl">{data.consecutivo}</p>
-          </div>
-          <div className="absolute top-1/2 -translate-y-1/2 right-[20%] text-center">
-               <Image src="https://i.ibb.co/9gmqJjh/logos-iso.png" alt="Logos ISO" width={100} height={50} />
+       <div className="relative w-full mb-2">
+          <Image src="https://i.ibb.co/gMPKRrc7/ECABEZADO-TABLA-DE-VIATICOS.png" alt="Encabezado de Viáticos" width={1200} height={200} className="w-full h-auto" />
+          <div className="absolute top-[55%] right-[5%]">
+              <p className="text-red-600 font-bold text-lg">{data.consecutivo}</p>
           </div>
       </div>
-      
-      <h2 className="text-center font-bold text-sm my-2">FORMATO DE TRANSPORTES Y VIATICOS</h2>
       
       {/* Info */}
       <div className="border border-black text-[9px]">
