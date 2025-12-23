@@ -114,16 +114,15 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
             
             addHeaderAndFooter(pdf);
             
-            if (viatico.consecutivo) {
-              pdf.setFontSize(12);
-              pdf.setTextColor(255, 0, 0);
-              pdf.text(viatico.consecutivo, pageWidth - margin, 15, { align: 'right' });
-            }
-            
             pdf.setFontSize(14).setFont(undefined, 'bold');
             pdf.setTextColor(0, 0, 0); 
             pdf.text("FORMATO DE TRANSPORTES Y VIATICOS", margin, 25);
 
+            if (viatico.consecutivo) {
+              pdf.setFontSize(12);
+              pdf.setTextColor(255, 0, 0);
+              pdf.text(viatico.consecutivo, pageWidth - margin, 30, { align: 'right' });
+            }
 
             const headerTableBody = [
               [{ content: 'REGIONAL:', styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, { content: viatico.regional || '', colSpan: 1 }, { content: `CIUDAD/MUNICIPIO:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, { content: viatico.ciudadMunicipio || '', colSpan: 1}, { content: `FECHA:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, { content: viatico.fecha ? format(new Date(viatico.fecha), 'dd/MM/yyyy') : '' }],
@@ -257,3 +256,5 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
         </Button>
     );
 }
+
+    
