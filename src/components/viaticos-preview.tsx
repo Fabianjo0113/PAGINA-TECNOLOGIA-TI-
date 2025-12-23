@@ -49,7 +49,7 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
   }, [items]);
 
   return (
-    <div className="bg-white rounded-lg shadow-md p-4 sm:p-6 border border-gray-300 text-[8px]/[10px] w-full max-w-5xl mx-auto printable-area">
+    <div className="bg-white rounded-lg shadow-md p-4 sm:p-6 border border-gray-300 text-[8px]/[10px] w-full max-w-5xl mx-auto printable-area relative">
       {/* Header */}
        <div className="relative w-full mb-2">
           <Image src="https://i.ibb.co/gMPKRrc7/ECABEZADO-TABLA-DE-VIATICOS.png" alt="Encabezado de Viáticos" width={1200} height={200} className="w-full h-auto" />
@@ -61,9 +61,9 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
           <div className="absolute top-[60%] left-[5%]">
               <p className="text-red-600 font-bold text-lg">{data.consecutivo}</p>
           </div>
-          <div className="absolute top-10 right-10">
-            <Image src="https://i.ibb.co/1fjd4ccX/logo-supersalud.png" alt="Logo Supersalud" width={50} height={20} className="object-contain" />
-          </div>
+      </div>
+       <div className="absolute top-1/2 -translate-y-1/2 right-10">
+          <Image src="https://i.ibb.co/1fjd4ccX/logo-supersalud.png" alt="Logo Supersalud" width={50} height={20} className="object-contain" />
       </div>
       
       {/* Info Table */}
