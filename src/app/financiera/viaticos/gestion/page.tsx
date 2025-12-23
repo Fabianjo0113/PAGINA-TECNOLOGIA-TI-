@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -138,7 +139,7 @@ export default function GestionViaticosPage() {
                     <ScrollArea className="flex-grow p-6">
                         {selectedViatico && <ViaticosPreview data={selectedViatico} />}
                     </ScrollArea>
-                    <DialogFooter className="p-4 border-t">
+                    <DialogFooter className="p-4 border-t flex-row justify-between items-center">
                          {selectedViatico && <ViaticoStatusActions viaticoId={selectedViatico.id} currentStatus={selectedViatico.status!} onActionSuccess={fetchPendingViaticos} />}
                         <DialogClose asChild>
                             <Button type="button" variant="secondary">

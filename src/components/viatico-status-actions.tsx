@@ -280,7 +280,7 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
 
   return (
     <>
-        <div className="space-y-2">
+        <div className="flex-grow space-y-2">
             <Label>Gestión de la Solicitud</Label>
             <div className="flex items-center gap-2">
                 <Select 
