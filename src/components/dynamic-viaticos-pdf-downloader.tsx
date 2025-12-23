@@ -22,21 +22,54 @@ interface jsPDFWithAutoTable extends jsPDF {
 }
 
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
-    if (!url || !url.startsWith('data:image')) {
-      // For external URLs, we need a CORS proxy in production environments
-      // For simplicity in this context, we assume direct fetch is possible or URLs are data URIs
-      try {
-        const response = await fetch(url.startsWith('http') ? `https://images.weserv.nl/?url=${encodeURIComponent(url)}` : url);
+    if (!url) return null;
+    try {
+        const isDataUrl = url.startsWith('data:image');
+        
+        let finalUrl = url;
+        if (!isDataUrl) {
+            finalUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
+        }
+
+        const response = await fetch(finalUrl);
         if (!response.ok) {
-          console.error(`Failed to fetch image: ${response.statusText} for URL: ${url}`);
-          return null;
+            console.error(`Failed to fetch image: ${response.statusText} for URL: ${url}`);
+            return null;
         }
         const blob = await response.blob();
+        
         return new Promise((resolve, reject) => {
             const reader = new FileReader();
             reader.onloadend = () => {
                 if (typeof reader.result === 'string') {
-                    resolve(reader.result);
+                    if (isDataUrl) { // If it's a signature, make background transparent
+                        const img = new Image();
+                        img.onload = () => {
+                            const canvas = document.createElement('canvas');
+                            canvas.width = img.width;
+                            canvas.height = img.height;
+                            const ctx = canvas.getContext('2d');
+                            if (ctx) {
+                                ctx.drawImage(img, 0, 0);
+                                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                                const data = imageData.data;
+                                for (let i = 0; i < data.length; i += 4) {
+                                    // if white, make transparent
+                                    if (data[i] > 240 && data[i + 1] > 240 && data[i + 2] > 240) {
+                                        data[i + 3] = 0;
+                                    }
+                                }
+                                ctx.putImageData(imageData, 0, 0);
+                                resolve(canvas.toDataURL('image/png'));
+                            } else {
+                                resolve(reader.result as string); // fallback
+                            }
+                        };
+                        img.onerror = () => resolve(reader.result as string); // fallback on error
+                        img.src = reader.result as string;
+                    } else {
+                        resolve(reader.result);
+                    }
                 } else {
                     reject(new Error("Failed to read file as Base64."));
                 }
@@ -44,13 +77,12 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
             reader.onerror = reject;
             reader.readAsDataURL(blob);
         });
-      } catch (error) {
+    } catch (error) {
         console.error("Error fetching or converting image:", error);
         return null;
-      }
     }
-    return url;
 };
+
 
 const formatCurrency = (value: number | undefined | null) => {
     if (value === undefined || value === null) return '$ 0';
@@ -96,11 +128,11 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                 y = headerEndPos + 5; 
 
                 if (supersaludLogoBase64) {
-                  const logoProps = doc.getImageProperties(supersaludLogoBase64);
                   const logoHeight = 40;
+                  const logoProps = doc.getImageProperties(supersaludLogoBase64);
                   const logoWidth = (logoProps.width * logoHeight) / logoProps.height;
                   const xPos = pageWidth - margin - logoWidth; 
-                  const yPos = (pageHeight / 2) - (logoHeight / 2); // Centered vertically
+                  const yPos = (pageHeight / 2) - (logoHeight / 2);
                   doc.addImage(supersaludLogoBase64, 'PNG', xPos, yPos, logoWidth, logoHeight);
                 }
                 
@@ -189,7 +221,7 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
             
             // Signatures
             (pdf as any).autoTable({
-                startY: y,
+                startY: y + 5, // Move down a bit
                 body: [
                     [
                         { content: '', styles: { minCellHeight: 25, halign: 'center' } },
