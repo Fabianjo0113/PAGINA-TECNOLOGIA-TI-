@@ -55,12 +55,15 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
        <div className="relative w-full mb-2">
           <Image src="https://i.ibb.co/gMPKRrc7/ECABEZADO-TABLA-DE-VIATICOS.png" alt="Encabezado de Viáticos" width={1200} height={200} className="w-full h-auto" />
           <div className="absolute top-1/2 left-10 -translate-y-1/2 text-center text-black">
-            <h1 className="text-xl font-bold" style={{ textShadow: '1px 1px 3px rgba(255,255,255,0.5)' }}>
+            <h1 className="text-xl font-bold" style={{ textShadow: '1px 1px 2px rgba(0,0,0,0.5)' }}>
                 FORMATO DE TRANSPORTES Y VIATICOS
             </h1>
           </div>
           <div className="absolute top-[80%] left-[5%]">
               <p className="text-red-600 font-bold text-lg">{data.consecutivo}</p>
+          </div>
+          <div className="absolute top-4 right-4">
+            <Image src="https://i.ibb.co/1fjd4ccX/logo-supersalud.png" alt="Logo Supersalud" width={100} height={40} className="object-contain" />
           </div>
       </div>
       

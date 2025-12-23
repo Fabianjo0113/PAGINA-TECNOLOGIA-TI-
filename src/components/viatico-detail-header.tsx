@@ -84,11 +84,12 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         let y = 0; 
 
         // --- Header Images ---
-        const [headerImgBase64, pieDePagina, firmaSolicitanteBase64, firmaAutorizaBase64] = await Promise.all([
+        const [headerImgBase64, pieDePagina, firmaSolicitanteBase64, firmaAutorizaBase64, supersaludLogoBase64] = await Promise.all([
             fetchImageAsBase64("https://i.ibb.co/gMPKRrc7/ECABEZADO-TABLA-DE-VIATICOS.png"),
             fetchImageAsBase64("https://i.ibb.co/3yZHWdwP/PIE-DE-PAGINA-VIATICOS.png"),
             fetchImageAsBase64(viatico.firmaSolicitanteFirma || ''),
             fetchImageAsBase64(viatico.firmaAutorizaFirma || ''),
+            fetchImageAsBase64("https://i.ibb.co/1fjd4ccX/logo-supersalud.png"),
         ]);
         
          const addHeaderAndFooter = (doc: jsPDF) => {
@@ -97,9 +98,10 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
                 const imgWidth = pageWidth;
                 const imgHeight = (imgProps.height * imgWidth) / imgProps.width;
                 doc.addImage(headerImgBase64, 'PNG', 0, 0, imgWidth, imgHeight);
-                 doc.setFontSize(14).setFont(undefined, 'bold');
-                doc.setTextColor(255, 255, 255);
-                doc.text("FORMATO DE TRANSPORTES Y VIATICOS", pageWidth / 2, imgHeight / 2, { align: 'center' });
+
+                doc.setFontSize(14).setFont(undefined, 'bold');
+                doc.setTextColor(0, 0, 0);
+                doc.text("FORMATO DE TRANSPORTES Y VIATICOS", 15, imgHeight / 2 + 5);
                 doc.setTextColor(0, 0, 0); // Reset color
             }
              if (pieDePagina) {
@@ -107,6 +109,12 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
                 const footerWidth = pageWidth;
                 const footerHeight = (footerProps.height * footerWidth) / footerProps.width;
                 doc.addImage(pieDePagina, 'PNG', 0, doc.internal.pageSize.getHeight() - footerHeight, footerWidth, footerHeight);
+            }
+            if (supersaludLogoBase64) {
+                const logoProps = doc.getImageProperties(supersaludLogoBase64);
+                const logoWidth = 30;
+                const logoHeight = (logoProps.height * logoWidth) / logoProps.width;
+                doc.addImage(supersaludLogoBase64, 'PNG', pageWidth - margin - logoWidth, 10, logoWidth, logoHeight);
             }
         };
 
@@ -116,17 +124,17 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
 
         // --- Consecutivo ---
         if (viatico.consecutivo) {
-          pdf.setFontSize(10);
+          pdf.setFontSize(12);
           pdf.setTextColor(255, 0, 0);
-          pdf.text(viatico.consecutivo, pageWidth - margin, headerHeight - 15, { align: 'right' });
+          pdf.text(viatico.consecutivo, 15, headerHeight + 10);
           pdf.setTextColor(0, 0, 0); // Reset color
         }
         
-        y += 2;
+        y = headerHeight + 15;
 
         // --- Main Info Table ---
         const headerTableBody = [
-          [{ content: 'REGIONAL:', styles: { fontStyle: 'bold', fillColor: '#f3f4f6', cellWidth: 'auto' } }, { content: viatico.regional || '', styles: { cellWidth: 'auto'} }, { content: `CIUDAD/MUNICIPIO:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, { content: viatico.ciudadMunicipio || '' }, { content: `FECHA:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, { content: viatico.fecha ? format(new Date(viatico.fecha), 'dd/MM/yyyy') : '' }],
+          [{ content: 'REGIONAL:', styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, { content: viatico.regional || '', colSpan: 1 }, { content: `CIUDAD/MUNICIPIO:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, { content: viatico.ciudadMunicipio || '', colSpan: 1}, { content: `FECHA:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, { content: viatico.fecha ? format(new Date(viatico.fecha), 'dd/MM/yyyy') : '' }],
           [{ content: `Nombre del trabajador:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, { content: viatico.nombreTrabajador || '', colSpan: 5 }],
           [{ content: `Documento de identidad:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, { content: viatico.documentoIdentidad || '', colSpan: 5 }],
           [{ content: `Cargo:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, { content: viatico.cargo || '', colSpan: 5 }],
