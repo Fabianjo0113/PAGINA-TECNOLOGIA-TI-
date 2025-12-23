@@ -131,9 +131,15 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                   const logoHeight = 40;
                   const logoProps = doc.getImageProperties(supersaludLogoBase64);
                   const logoWidth = (logoProps.width * logoHeight) / logoProps.height;
-                  const xPos = pageWidth - margin - logoWidth; 
+                  
+                  // Right Logo
+                  const xPosRight = pageWidth - margin - logoWidth; 
                   const yPos = (pageHeight / 2) - (logoHeight / 2);
-                  doc.addImage(supersaludLogoBase64, 'PNG', xPos, yPos, logoWidth, logoHeight);
+                  doc.addImage(supersaludLogoBase64, 'PNG', xPosRight, yPos, logoWidth, logoHeight);
+
+                  // Left Logo
+                  const xPosLeft = margin;
+                  doc.addImage(supersaludLogoBase64, 'PNG', xPosLeft, yPos, logoWidth, logoHeight);
                 }
                 
                 if (pieDePagina) {
@@ -288,3 +294,5 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
         </Button>
     );
 }
+
+    
