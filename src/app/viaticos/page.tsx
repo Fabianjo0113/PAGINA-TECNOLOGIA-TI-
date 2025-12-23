@@ -1,7 +1,8 @@
+
 "use client";
 
-import { useEffect, useState } from 'react';
-import { getViaticos, exportCsv } from '@/lib/actions';
+import React, { useEffect, useState } from 'react';
+import { getViaticos, exportCsv, calculateTotalViatico } from '@/lib/actions';
 import type { ViaticosData } from '@/lib/schema';
 import { WidgetsBoard } from '@/components/viaticos/WidgetsBoard';
 import { DashboardTable } from '@/components/viaticos/DashboardTable';
@@ -49,3 +50,5 @@ export default function ViaticosPage(){
     </div>
   );
 }
+
+    

@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -35,6 +36,7 @@ import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import type { UserOptions } from 'jspdf-autotable';
 import { useToast } from '@/hooks/use-toast';
+import { calculateTotalViatico } from '@/lib/actions';
 
 const statusColors: Record<string, string> = {
   'Pendiente': 'bg-yellow-100 text-yellow-800 border-yellow-200',
@@ -54,11 +56,6 @@ const statusLabels: Record<string, string> = {
   'Rechazado': 'Rechazado',
   'Programado': 'Programado',
   'Pagado': 'Pagado',
-};
-
-const calculateTotal = (items: ViaticosData['items']) => {
-  if (!items) return 0;
-  return items.reduce((total, item) => total + (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0), 0);
 };
 
 const uniqueRegionales = ['Todos', ...regions.flatMap(r => r.subRegions ? r.subRegions.map(s => s.name) : r.name).filter(name => name !== 'General')];
@@ -102,7 +99,7 @@ export function DashboardTable({ rows, onFilterChange, onExportCsv, onOpenReport
         { accessorKey: 'fecha', header: ({ column }) => <DataTableColumnHeader column={column} title="Fecha" />, cell: ({ row }) => row.original.fecha ? format(new Date(row.original.fecha), "dd MMM, yyyy", { locale: es }) : 'N/A' },
         { accessorKey: 'nombreTrabajador', header: ({ column }) => <DataTableColumnHeader column={column} title="Solicitante" /> },
         { accessorKey: 'regional', header: ({ column }) => <DataTableColumnHeader column={column} title="Regional" /> },
-        { id: 'total', header: ({ column }) => <DataTableColumnHeader column={column} title="Total" />, cell: ({ row }) => formatCurrency(calculateTotal(row.original.items)) },
+        { id: 'total', header: ({ column }) => <DataTableColumnHeader column={column} title="Total" />, cell: ({ row }) => formatCurrency(calculateTotalViatico(row.original.items)) },
         { accessorKey: 'status', header: ({ column }) => <DataTableColumnHeader column={column} title="Estado" />, cell: ({ row }) => <Badge variant="outline" className={cn(statusColors[row.original.status!])}>{statusLabels[row.original.status!]}</Badge> },
         { id: 'actions', cell: ({ row }) => <Button asChild variant="outline" size="sm"><Link href={`/financiera/viaticos/${row.original.id}`}><Eye className="mr-2 h-4 w-4" />Ver</Link></Button> },
     ], []);
@@ -136,7 +133,7 @@ export function DashboardTable({ rows, onFilterChange, onExportCsv, onOpenReport
             fecha: row.original.fecha ? format(new Date(row.original.fecha), 'yyyy-MM-dd') : '',
             solicitante: row.original.nombreTrabajador || '',
             regional: row.original.regional || '',
-            total: formatCurrency(calculateTotal(row.original.items)),
+            total: formatCurrency(calculateTotalViatico(row.original.items)),
             estado: row.original.status || '',
         }));
 
@@ -190,3 +187,5 @@ export function DashboardTable({ rows, onFilterChange, onExportCsv, onOpenReport
         </Card>
     );
 }
+
+    

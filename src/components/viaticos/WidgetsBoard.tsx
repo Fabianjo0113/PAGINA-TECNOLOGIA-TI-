@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useMemo } from 'react';
@@ -5,11 +6,7 @@ import type { ViaticosData } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatCurrency } from '@/lib/utils';
 import { DollarSign, Plane, Clock, CheckCircle } from 'lucide-react';
-
-const calculateTotal = (items: ViaticosData['items']) => {
-    if (!items) return 0;
-    return items.reduce((total, item) => total + (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0), 0);
-};
+import { calculateTotalViatico } from '@/lib/actions';
 
 const StatCard = ({ title, value, icon: Icon }: { title: string; value: string | number; icon: React.ElementType }) => (
     <Card>
@@ -30,7 +27,7 @@ interface WidgetsBoardProps {
 export function WidgetsBoard({ rows }: WidgetsBoardProps) {
     const stats = useMemo(() => {
         const approvedOrPaid = rows.filter(v => v.status === 'Pagado' || v.status === 'Programado' || v.status === 'Aprobado por Gerencia');
-        const totalSpent = approvedOrPaid.reduce((acc, v) => acc + calculateTotal(v.items), 0);
+        const totalSpent = approvedOrPaid.reduce((acc, v) => acc + calculateTotalViatico(v.items), 0);
         const pendingCount = rows.filter(v => v.status === 'Pendiente' || v.status === 'Aprobado por Lider').length;
         const totalTrips = rows.length;
         const completedTrips = rows.filter(v => v.status === 'Pagado').length;
@@ -46,3 +43,5 @@ export function WidgetsBoard({ rows }: WidgetsBoardProps) {
         </div>
     );
 }
+
+    

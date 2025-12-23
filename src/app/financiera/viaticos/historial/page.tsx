@@ -1,7 +1,7 @@
 
 "use client";
 
-import { getViaticos } from '@/lib/actions';
+import { getViaticos, calculateTotalViatico } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -32,18 +32,6 @@ const statusColors: { [key in NonNullable<ViaticosData['status']>]: string } = {
   'Rechazado': 'bg-red-100 text-red-800 border-red-200',
   'Programado': 'bg-purple-100 text-purple-800 border-purple-200',
   'Pagado': 'bg-green-100 text-green-800 border-green-200',
-};
-
-const calculateTotal = (items: ViaticosData['items']) => {
-    if (!items) return 0;
-    return items.reduce((total, item) => {
-      return total + 
-        (Number(item.transporteIntermunicipal) || 0) +
-        (Number(item.transporteUrbano) || 0) +
-        (Number(item.viaticoPernoctado) || 0) +
-        (Number(item.viaticosSinPernotar) || 0) +
-        (Number(item.alimentacion) || 0);
-    }, 0);
 };
 
 export default function HistorialViaticosPage() {
@@ -125,7 +113,7 @@ export default function HistorialViaticosPage() {
                     <TableCell className="max-w-[200px] truncate">
                         {viatico.items?.map(i => i.destino).join(', ') || 'N/A'}
                     </TableCell>
-                     <TableCell>{formatCurrency(calculateTotal(viatico.items))}</TableCell>
+                     <TableCell>{formatCurrency(calculateTotalViatico(viatico.items))}</TableCell>
                     <TableCell>
                       <Badge variant="outline" className={cn(statusColors[viatico.status || 'Pendiente'])}>
                         {viatico.status}
@@ -158,3 +146,5 @@ export default function HistorialViaticosPage() {
     </div>
   );
 }
+
+    

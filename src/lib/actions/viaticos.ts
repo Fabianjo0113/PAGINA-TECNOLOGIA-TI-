@@ -394,7 +394,7 @@ export async function getViaticosForApi(request: Request) {
     }
 }
 
-const calculateTotal = (items: ViaticosData['items']) => {
+export const calculateTotalViatico = (items: ViaticosData['items']) => {
     if (!items) return 0;
     return items.reduce((total, item) => total + (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0), 0);
 };
@@ -433,10 +433,12 @@ export async function exportCsv(filters: { estado?: string, regional?: string, q
       x.fecha ? format(new Date(x.fecha as any), 'yyyy-MM-dd') : '', 
       `"${x.nombreTrabajador}"`, 
       x.regional, 
-      calculateTotal(x.items), 
+      calculateTotalViatico(x.items), 
       x.status
     ].join(','));
     return [head.join(','), ...lines].join('\n');
 }
+
+    
 
     
