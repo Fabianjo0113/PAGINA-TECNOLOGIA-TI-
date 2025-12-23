@@ -27,8 +27,10 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
         const isDataUrl = url.startsWith('data:image');
         
         let finalUrl = url;
-        if (!isDataUrl) {
-            finalUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
+        // Use a CORS proxy for non-data URLs to avoid tainted canvas issues if necessary
+        // In this case, we assume direct fetching is fine or URLs are from trusted sources.
+        if (!isDataUrl && !url.startsWith('blob:')) {
+             finalUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
         }
 
         const response = await fetch(finalUrl);
@@ -42,7 +44,8 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
             const reader = new FileReader();
             reader.onloadend = () => {
                 if (typeof reader.result === 'string') {
-                    if (isDataUrl) { // If it's a signature, make background transparent
+                    // If it's a signature (data URL), make its background transparent
+                    if (isDataUrl && reader.result.startsWith('data:image/png')) {
                         const img = new Image();
                         img.onload = () => {
                             const canvas = document.createElement('canvas');
@@ -53,10 +56,10 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
                                 ctx.drawImage(img, 0, 0);
                                 const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
                                 const data = imageData.data;
+                                // Simple white background removal
                                 for (let i = 0; i < data.length; i += 4) {
-                                    // if white, make transparent
-                                    if (data[i] > 240 && data[i + 1] > 240 && data[i + 2] > 240) {
-                                        data[i + 3] = 0;
+                                    if (data[i] > 240 && data[i + 1] > 240 && data[i + 2] > 240) { // is white-ish
+                                        data[i + 3] = 0; // make transparent
                                     }
                                 }
                                 ctx.putImageData(imageData, 0, 0);
@@ -128,16 +131,18 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                 y = headerEndPos + 5; 
 
                 if (supersaludLogoBase64) {
-                  const logoHeight = 50; // Aumentado el tamaño del logo
+                  const logoHeight = 50; 
                   const logoProps = doc.getImageProperties(supersaludLogoBase64);
                   const logoWidth = (logoProps.width * logoHeight) / logoProps.height;
                   
-                  // Posiciona el logo a la derecha, centrado verticalmente
-                  const xPosRight = pageWidth - margin - logoWidth; 
+                  const xPosRight = pageWidth - margin - logoWidth;
                   const yPos = (pageHeight / 2) - (logoHeight / 2);
                   
-                  // Añade la imagen con compresión lenta para mayor opacidad
-                  doc.addImage(supersaludLogoBase64, 'PNG', xPosRight, yPos, logoWidth, logoHeight, undefined, 'SLOW');
+                  // Set opacity before drawing the image
+                  (doc as any).gcs.pushGState(new (doc as any).GState({opacity: 0.1}));
+                  doc.addImage(supersaludLogoBase64, 'PNG', xPosRight, yPos, logoWidth, logoHeight);
+                  // Restore opacity
+                  (doc as any).gcs.popGState();
                 }
                 
                 if (pieDePagina) {
@@ -215,7 +220,7 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
             
             // Valor en letras
             (pdf as any).autoTable({
-                startY: y,
+                startY: y + 2,
                 body: [[{ content: 'Valor en letras:', styles: { fontStyle: 'bold', cellWidth: 30 } }, { content: viatico.valorEnLetras || '', colSpan: 9 }]],
                 theme: 'grid',
                 styles: { fontSize: 8, cellPadding: 2, lineWidth: 0.1, lineColor: 0, fillColor: false },
@@ -225,7 +230,7 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
             
             // Signatures
             (pdf as any).autoTable({
-                startY: y + 5, // Move down a bit
+                startY: y, 
                 body: [
                     [
                         { content: '', styles: { minCellHeight: 25, halign: 'center' } },
