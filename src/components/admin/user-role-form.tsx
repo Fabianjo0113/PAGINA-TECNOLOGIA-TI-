@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { type UserProfileData, type RoleData } from '@/lib/schema';
-import { updateUserProfileByAdmin, getRolesAndPermissions } from '@/lib/actions';
+import { updateUserProfileByAdmin, getRolesAndPermissions } from '@/lib/actions/users';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from "@/hooks/use-toast";

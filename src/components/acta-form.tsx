@@ -21,7 +21,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue, SelectLabel } from "@/components/ui/select";
-import { findLatestActaByCedula, findInventarioBySerial, getInventarioEquipos, findLatestActaByCedula as getActasByCedula, getInventarioEquiposByCedula } from '@/lib/actions';
+import { findLatestActaByCedula, findInventarioBySerial, getInventarioEquipos, findLatestActaByCedula as getActasByCedula, getInventarioEquiposByCedula } from '@/lib/actions/actas';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SignatureField } from './signature-field';
 import { MantenimientoPreview } from './acta/mantenimiento-preview';

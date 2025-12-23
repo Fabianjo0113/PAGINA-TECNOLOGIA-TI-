@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { getViatico, updateViatico } from '@/lib/actions';
+import { getViatico, updateViatico } from '@/lib/actions/viaticos';
 import { ViaticosForm } from '@/components/viaticos-form';
 import type { ViaticosData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";

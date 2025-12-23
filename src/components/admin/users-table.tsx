@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { type UserProfileData, deleteUserProfile, getRolesAndPermissions, updateUserProfileByAdmin, type RoleData } from '@/lib/actions';
+import { type UserProfileData, deleteUserProfile, getRolesAndPermissions, updateUserProfileByAdmin, type RoleData } from '@/lib/actions/users';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';

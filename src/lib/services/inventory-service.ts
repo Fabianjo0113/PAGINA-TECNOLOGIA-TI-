@@ -2,14 +2,14 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, updateDoc, writeBatch } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, updateDoc, writeBatch, getDoc, where } from 'firebase/firestore';
 import type { InventarioEquipoData, StockMovementData } from '@/lib/schema';
 
 // This function now acts as our direct database access layer for fetching inventory.
 export async function fetchInventoryFromDB(): Promise<(InventarioEquipoData & { id: string })[]> {
   try {
     const collectionRef = collection(db, 'inventario');
-    const q = query(collectionRef, orderBy('createdAt', 'desc'));
+    const q = query(collectionRef, orderBy('nombre', 'asc'));
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map(doc => {
       const data = doc.data();
@@ -30,9 +30,22 @@ export async function fetchInventoryFromDB(): Promise<(InventarioEquipoData & { 
 // This function now acts as our direct database access layer for fetching movements.
 // Currently, it's a placeholder as movements are in local storage, but it's ready for migration.
 export async function fetchMovementsFromDB(): Promise<StockMovementData[]> {
-    // In a real app, this would fetch from a 'stockMovements' collection in Firestore.
-    // For now, we return an empty array as the logic resides on the client.
-    return [];
+    try {
+      const collectionRef = collection(db, 'stockMovements');
+      const q = query(collectionRef, orderBy('date', 'desc'));
+      const querySnapshot = await getDocs(q);
+      return querySnapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          date: (data.date as Timestamp).toDate().toISOString(),
+        } as StockMovementData;
+      });
+    } catch (error) {
+        console.error("Error fetching stock movements from DB:", error);
+        return [];
+    }
 }
 
 // This function updates the stock for a single product.
@@ -48,14 +61,14 @@ export async function updateProductStockInDB(productId: string, newStock: number
 }
 
 // This function saves a new stock movement.
-export async function saveMovementToDB(movement: Omit<StockMovementData, 'id'>): Promise<{ success: boolean; error?: string }> {
+export async function saveMovementToDB(movement: Omit<StockMovementData, 'id'>): Promise<{ success: boolean; error?: string, id?: string }> {
     try {
         const collectionRef = collection(db, 'stockMovements');
-        await addDoc(collectionRef, {
+        const docRef = await addDoc(collectionRef, {
             ...movement,
-            date: Timestamp.now(), // Use server timestamp for consistency
+            date: Timestamp.fromDate(new Date(movement.date)), // Use server timestamp for consistency
         });
-        return { success: true };
+        return { success: true, id: docRef.id };
     } catch (error: any) {
         console.error("Error saving movement to DB:", error);
         return { success: false, error: error.message };

@@ -1,0 +1,405 @@
+
+"use client";
+
+import React, { useState, useEffect } from 'react';
+import type { InventarioEquipoData, ActaData } from '@/lib/schema';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import { format, differenceInDays, isValid } from 'date-fns';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon } from 'lucide-react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
+import { findActas } from '@/lib/actions/actas';
+import { analyzeEquipment, redactarSolicitudSoporte } from '@/ai/flows';
+import Link from 'next/link';
+import { es } from 'date-fns/locale';
+import QRCode from 'qrcode.react';
+import Barcode from 'react-barcode';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog"
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { InventarioForm } from '@/components/inventario-form';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
+import { Skeleton } from '../ui/skeleton';
+import { useToast } from '@/hooks/use-toast';
+import { Textarea } from '../ui/textarea';
+import { Label } from '../ui/label';
+import { Input } from '../ui/input';
+import { useRouter } from 'next/navigation';
+
+interface ViewModeDisplayProps {
+    item: Partial<InventarioEquipoData & { id: string }>;
+    onSuccess: () => void;
+}
+
+const getIconForDeviceType = (type?: string) => {
+    if (!type) return Package;
+    const lowerType = type.toLowerCase();
+    if (lowerType.includes('laptop') || lowerType.includes('portatil')) return Laptop;
+    if (lowerType.includes('escritorio') || lowerType.includes('todo en uno')) return Monitor;
+    if (lowerType.includes('impresora')) return Printer;
+    if (lowerType.includes('escaner')) return Scan;
+    if (lowerType.includes('servidor')) return Server;
+    if (lowerType.includes('cpu')) return Cpu;
+    return Package;
+};
+
+const InfoRow = ({ label, value, icon: Icon, fullWidth = false, className }: { label: string, value: React.ReactNode, icon?: React.ElementType, fullWidth?: boolean, className?: string }) => (
+    <div className={cn("flex flex-col space-y-1", fullWidth && "md:col-span-full", className)}>
+        <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+            {Icon && <Icon className="h-3.5 w-3.5" />}
+            {label}
+        </span>
+        <span className="text-sm text-foreground break-words">{value || <span className="italic text-muted-foreground">No especificado</span>}</span>
+    </div>
+);
+
+const getStatusClass = (status?: string): string => {
+    if (!status) return "status-n_a";
+    const s = status.toLowerCase();
+    if (s.includes("activo")) return "status-activo";
+    if (s.includes("falla") || s.includes("baja")) return "status-falla";
+    if (s.includes("reparacion") || s.includes("mantenimiento")) return "status-mantenimiento";
+    return "status-n_a";
+};
+
+const HealthIndicator = ({ lastScan }: { lastScan: string | Date | undefined }) => {
+    if (!lastScan || !isValid(new Date(lastScan))) {
+        return (
+            <div className="flex items-center gap-2 font-bold text-gray-500">
+                <HeartPulse />
+                <span className="text-xs uppercase">Sin registro de Mantenimiento</span>
+            </div>
+        );
+    }
+    
+    const days = differenceInDays(new Date(), new Date(lastScan));
+    let color = "text-green-500";
+    let mensaje = "Equipo al día";
+
+    if (days > 180) { 
+        color = "text-red-500 animate-pulse"; 
+        mensaje = "Requiere Mantenimiento Urgente";
+    } else if (days > 120) {
+        color = "text-yellow-500";
+        mensaje = "Próximo a revisión";
+    }
+
+    return (
+        <div className={`flex items-center gap-2 font-bold ${color}`}>
+            <HeartPulse />
+            <span className="text-xs uppercase">{mensaje}</span>
+        </div>
+    );
+};
+
+export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
+    const router = useRouter();
+    const DeviceIcon = getIconForDeviceType(item.tipo);
+    const [maintenanceHistory, setMaintenanceHistory] = useState<ActaData[]>([]);
+    const [loadingHistory, setLoadingHistory] = useState(false);
+    const [isEditing, setIsEditing] = useState(false);
+    const [aiAnalysis, setAiAnalysis] = useState<string>('');
+    const [loadingAnalysis, setLoadingAnalysis] = useState(true);
+    const [solicitudGenerada, setSolicitudGenerada] = useState<{asunto: string; cuerpo: string} | null>(null);
+    const [isGeneratingSolicitud, setIsGeneratingSolicitud] = useState(false);
+    const { toast } = useToast();
+    
+    useEffect(() => {
+        async function fetchDetails() {
+            if (item.serial) {
+                setLoadingHistory(true);
+                const history = await findActas(item.serial);
+                setMaintenanceHistory(history as ActaData[]);
+                setLoadingHistory(false);
+            }
+            
+            setLoadingAnalysis(true);
+            try {
+                const analysis = await analyzeEquipment({
+                    nombre: item.nombreEquipo,
+                    serial: item.serial,
+                    sede: item.ubicacion,
+                    area: item.area,
+                    usuario: item.usuarioAsignado
+                });
+                setAiAnalysis(analysis);
+            } catch (error) {
+                console.error("AI Analysis failed:", error);
+                setAiAnalysis("No se pudo generar el análisis en este momento.");
+            } finally {
+                setLoadingAnalysis(false);
+            }
+        }
+        if (item) {
+            fetchDetails();
+        }
+    }, [item]);
+
+    const redactarSolicitudMantenimiento = async () => {
+        setIsGeneratingSolicitud(true);
+        try {
+            const result = await redactarSolicitudSoporte({
+                nombreEquipo: item.nombreEquipo,
+                serial: item.serial,
+                usuarioAsignado: item.usuarioAsignado,
+                ubicacion: item.ubicacion,
+                analisisIA: aiAnalysis,
+            });
+            setSolicitudGenerada(result);
+        } catch (error) {
+            console.error("Failed to generate support request:", error);
+            toast({
+                title: "Error",
+                description: "No se pudo generar la solicitud de soporte.",
+                variant: "destructive",
+            });
+        } finally {
+            setIsGeneratingSolicitud(false);
+        }
+    };
+
+
+    const formatDate = (date: any) => {
+        if (!date) return null;
+        try {
+            return format(new Date(date), 'dd/MM/yyyy');
+        } catch {
+            return "Fecha inválida";
+        }
+    };
+    
+    const qrValue = item.id ? `${window.location.origin}/inventario/${item.id}` : 'No ID';
+
+    const handleSuccess = () => {
+        setIsEditing(false); 
+        onSuccess(); 
+    };
+    
+    const [hasCopiedSubject, setHasCopiedSubject] = useState(false);
+    const [hasCopiedBody, setHasCopiedBody] = useState(false);
+
+    const copyToClipboard = (text: string, type: 'subject' | 'body') => {
+        navigator.clipboard.writeText(text);
+        if(type === 'subject') {
+            setHasCopiedSubject(true);
+            setTimeout(() => setHasCopiedSubject(false), 2000);
+        } else {
+            setHasCopiedBody(true);
+            setTimeout(() => setHasCopiedBody(false), 2000);
+        }
+    };
+
+    if (isEditing) {
+        return (
+            <div className="p-4">
+                <InventarioForm initialData={item} onSuccess={handleSuccess} onCancel={() => setIsEditing(false)} />
+            </div>
+        );
+    }
+    
+    return (
+        <div className="flex flex-col h-full bg-background rounded-lg p-6 space-y-6">
+            <div className="flex flex-col items-center bg-muted/50 p-6 rounded-xl border-2 border-dashed border-primary/20">
+                <div className="text-5xl mb-2 text-primary">
+                    <DeviceIcon size={48} />
+                </div>
+                <h2 className="text-xl font-bold text-foreground">{item.nombreEquipo}</h2>
+                <div className={cn("status-badge mt-2", getStatusClass(item.estado))}>
+                    {item.estado}
+                </div>
+                <div className="mt-2">
+                    <HealthIndicator lastScan={item.ultimoEscaneo} />
+                </div>
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4">
+                <div className="bg-background p-3 border rounded-lg">
+                    <p className="text-gray-500 text-xs uppercase">Serial</p>
+                    <p className="font-semibold font-mono text-primary">{item.serial}</p>
+                </div>
+                <div className="bg-background p-3 border rounded-lg">
+                    <p className="text-gray-500 text-xs uppercase">Sede</p>
+                    <p className="font-semibold">{item.ubicacion}</p>
+                </div>
+            </div>
+
+            <div className="ai-insight-card p-5">
+                <div className="flex items-center gap-2 mb-2">
+                    <span className="text-lg">✨</span>
+                    <span className="text-xs font-bold text-primary uppercase tracking-tighter">Análisis de Mutualser IA</span>
+                </div>
+                 {loadingAnalysis ? (
+                    <div className="space-y-2">
+                        <div className="h-3 w-full shimmer rounded"></div>
+                        <div className="h-3 w-4/5 shimmer rounded"></div>
+                    </div>
+                ) : (
+                     <p className="text-sm text-foreground/90 leading-relaxed typing-text" style={{'--animation-duration': `${Math.max(1, aiAnalysis.length / 50)}s`} as React.CSSProperties}>
+                        {aiAnalysis}
+                    </p>
+                )}
+            </div>
+             <Accordion type="single" collapsible className="w-full">
+                 <AccordionItem value="item-1">
+                    <AccordionTrigger>Asignación y Ubicación</AccordionTrigger>
+                    <AccordionContent className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm pt-4">
+                        <InfoRow label="Usuario Asignado" value={item.usuarioAsignado} icon={User} fullWidth />
+                        <InfoRow label="Cédula" value={item.cedula} />
+                        <InfoRow label="Área/Dependencia" value={item.area} icon={Building}/>
+                        <InfoRow label="Sede/Municipio" value={item.ubicacion} icon={MapPin}/>
+                        <InfoRow label="Regional" value={item.regional} icon={MapPin}/>
+                    </AccordionContent>
+                </AccordionItem>
+                 <AccordionItem value="item-2">
+                    <AccordionTrigger>Dispositivos Adicionales</AccordionTrigger>
+                    <AccordionContent className="pt-4 space-y-3">
+                        {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 ? (
+                            item.dispositivosAdicionales.map((device, index) => {
+                                const DeviceIcon = getIconForDeviceType(device.tipo);
+                                return (
+                                    <div key={index} className="p-3 border rounded-md bg-muted/50">
+                                        <div className="flex items-center gap-2 font-semibold mb-2 text-sm">
+                                            <DeviceIcon className="h-4 w-4 text-primary" />
+                                            <span>{device.tipo || 'Dispositivo'}</span>
+                                        </div>
+                                        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-1 text-xs">
+                                            <InfoRow label="Marca" value={device.marca} />
+                                            <InfoRow label="Modelo" value={device.modelo} />
+                                            <InfoRow label="Serial" value={device.serial} />
+                                            <InfoRow label="Placa" value={device.placa} />
+                                        </div>
+                                    </div>
+                                )
+                            })
+                        ) : <p className="text-sm text-muted-foreground p-4 text-center">No hay dispositivos adicionales registrados.</p>}
+                    </AccordionContent>
+                 </AccordionItem>
+                 <AccordionItem value="item-3">
+                    <AccordionTrigger>Especificaciones y Fechas</AccordionTrigger>
+                     <AccordionContent className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm pt-4">
+                        <InfoRow label="Sistema Operativo" value={item.sistemaOperativo} />
+                        <InfoRow label="Procesador" value={item.processorType} icon={Cpu}/>
+                        <InfoRow label="Memoria RAM" value={item.memoria} icon={MemoryStick} />
+                        <InfoRow label="Dirección IP" value={item.ip} />
+                        <InfoRow label="Fecha de Compra" value={formatDate(item.fechaCompra)} icon={Calendar}/>
+                        <InfoRow label="Vencimiento Garantía" value={formatDate(item.fechaGarantia)} icon={ShieldCheck}/>
+                        <InfoRow label="Observaciones" value={item.observaciones} icon={Info} fullWidth />
+                        <InfoRow label="Notas Internas" value={item.notas} fullWidth />
+                    </AccordionContent>
+                 </AccordionItem>
+                 <AccordionItem value="item-4">
+                    <AccordionTrigger>Historial de Mantenimientos</AccordionTrigger>
+                    <AccordionContent className="pt-2">
+                        {loadingHistory ? (
+                            <p>Cargando historial...</p>
+                        ) : maintenanceHistory.length > 0 ? (
+                            <Table>
+                                <TableHeader><TableRow><TableHead>Acta</TableHead><TableHead>Fecha</TableHead><TableHead>Técnico</TableHead><TableHead className="text-right">Acción</TableHead></TableRow></TableHeader>
+                                <TableBody>
+                                    {maintenanceHistory.map(acta => (
+                                        <TableRow key={acta.id}><TableCell>{acta.consecutivo}</TableCell><TableCell>{acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento), 'dd/MM/yyyy', { locale: es }) : 'N/A'}</TableCell><TableCell>{acta.firmaEntregaNombre}</TableCell><TableCell className="text-right"><Button variant="ghost" size="icon" asChild><Link href={`/actas/${acta.id}`}><Eye className="h-4 w-4"/></Link></Button></TableCell></TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        ) : (
+                            <p className="text-sm text-muted-foreground p-4 text-center">No se ha encontrado historial de mantenimiento.</p>
+                        )}
+                    </AccordionContent>
+                 </AccordionItem>
+            </Accordion>
+            
+            <div className="flex flex-col space-y-2 mt-4">
+                <Dialog>
+                    <DialogTrigger asChild>
+                        <Button variant="outline"><QrCode className="mr-2 h-4 w-4"/> Generar Etiqueta</Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader><DialogTitle>Etiqueta del Equipo</DialogTitle></DialogHeader>
+                        <div className="p-4 border border-dashed flex flex-col items-center gap-4 printable-label" id={`label-${item.id}`}>
+                            <h3 className="font-bold text-center">{item.nombreEquipo}</h3>
+                            <div className="flex items-center gap-4">
+                               <QRCode value={qrValue} size={100} level="M" />
+                               <div className="text-center">
+                                   <p className="text-xs font-semibold">USUARIO:</p>
+                                   <p className="text-xs break-all">{item.usuarioAsignado}</p>
+                                   <p className="text-xs font-semibold mt-1">UBICACIÓN:</p>
+                                   <p className="text-xs">{item.ubicacion}</p>
+                               </div>
+                            </div>
+                             {item.serial && <Barcode value={item.serial} height={40} fontSize={12} />}
+                        </div>
+                        <DialogFooter>
+                            <Button variant="outline" onClick={() => window.print()}>Imprimir</Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+                <Button onClick={() => setIsEditing(true)}>
+                    <Pencil className="mr-2 h-4 w-4" />
+                    Editar Equipo
+                </Button>
+                <Button onClick={() => {
+                  const actaData = {
+                    nombreUsuario: item.usuarioAsignado,
+                    cedula: item.cedula,
+                    cargo: item.cargo,
+                    sede: item.ubicacion,
+                    equipos: [{
+                        tipo: item.tipo || '',
+                        marca: item.marca || '',
+                        modelo: item.modelo || '',
+                        serial: item.serial || '',
+                        placa: item.placa || '',
+                    }, ...(item.dispositivosAdicionales || [])],
+                  };
+                  // This is a simplified way to pass data. A more robust solution might involve state management.
+                  router.push(`/crear-acta?inventarioId=${item.id}`);
+                }}>
+                    <FileText className="mr-2 h-4 w-4" />
+                    Generar Acta de Mantenimiento
+                </Button>
+                
+                 <Dialog open={!!solicitudGenerada} onOpenChange={() => setSolicitudGenerada(null)}>
+                    <DialogTrigger asChild>
+                        <Button onClick={redactarSolicitudMantenimiento} variant="outline" className="border-primary text-primary hover:bg-primary/10 hover:text-primary" disabled={isGeneratingSolicitud}>
+                            {isGeneratingSolicitud ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Mail className="mr-2 h-4 w-4"/>}
+                            {isGeneratingSolicitud ? 'Redactando...' : 'Redactar Solicitud de Soporte'}
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-2xl">
+                        <DialogHeader>
+                            <DialogTitle>Borrador de Solicitud de Soporte</DialogTitle>
+                            <DialogDescription>Copia el contenido o ábrelo en tu cliente de correo.</DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-4 py-4">
+                            <div className="space-y-1">
+                                <Label htmlFor="email-subject">Asunto</Label>
+                                <div className="flex items-center gap-2">
+                                    <Input id="email-subject" value={solicitudGenerada?.asunto} readOnly/>
+                                    <Button size="sm" variant="ghost" onClick={() => copyToClipboard(solicitudGenerada?.asunto || '', 'subject')}>
+                                        {hasCopiedSubject ? <Check className="h-4 w-4"/> : <Copy className="h-4 w-4"/>}
+                                    </Button>
+                                </div>
+                            </div>
+                            <div className="space-y-1">
+                                <Label htmlFor="email-body">Cuerpo del correo</Label>
+                                <div className="flex items-start gap-2">
+                                    <Textarea id="email-body" value={solicitudGenerada?.cuerpo} readOnly rows={8}/>
+                                     <Button size="sm" variant="ghost" onClick={() => copyToClipboard(solicitudGenerada?.cuerpo || '', 'body')}>
+                                        {hasCopiedBody ? <Check className="h-4 w-4"/> : <Copy className="h-4 w-4"/>}
+                                    </Button>
+                                </div>
+                            </div>
+                        </div>
+                        <DialogFooter>
+                            <Button variant="outline" asChild>
+                                <a href={`mailto:?subject=${encodeURIComponent(solicitudGenerada?.asunto || '')}&body=${encodeURIComponent(solicitudGenerada?.cuerpo || '')}`} target="_blank">
+                                    Abrir en Cliente de Correo
+                                </a>
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+            </div>
+        </div>
+    );
+}

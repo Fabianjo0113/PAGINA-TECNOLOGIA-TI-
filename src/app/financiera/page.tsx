@@ -5,7 +5,7 @@ import React, { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ViaticosForm } from '@/components/viaticos-form';
 import type { ViaticosData, PlantaPersonalData } from '@/lib/schema';
-import { saveViatico, getPlantaPersonal, getViaticosData } from '@/lib/actions';
+import { saveViatico, getPlantaPersonal, getViaticosData } from '@/lib/actions/viaticos';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';

@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
-import { getViaticos, exportCsv, calculateTotalViatico } from '@/lib/actions';
+import { getViaticos, exportCsv, calculateTotalViatico } from '@/lib/actions/viaticos';
 import type { ViaticosData } from '@/lib/schema';
 import { WidgetsBoard } from '@/components/viaticos/WidgetsBoard';
 import { DashboardTable } from '@/components/viaticos/DashboardTable';

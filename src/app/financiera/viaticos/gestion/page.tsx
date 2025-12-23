@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { getPendingViaticos, updateViaticoStatus, finalizeViaticoApproval } from '@/lib/actions';
+import { getPendingViaticos, updateViaticoStatus, finalizeViaticoApproval } from '@/lib/actions/viaticos';
 import type { ViaticosData } from '@/lib/schema';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';

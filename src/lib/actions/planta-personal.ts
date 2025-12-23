@@ -63,10 +63,10 @@ export async function findPersonalByCedula(cedula: string): Promise<(PlantaPerso
 }
 
 
-export async function savePlantaPersonal(data: PlantaPersonalData): Promise<{ id?: string, error?: string, issues?: ZodIssue[] }> {
+export async function savePlantaPersonal(data: PlantaPersonalData, id?: string): Promise<{ success: boolean; id?: string, error?: string, issues?: ZodIssue[] }> {
     const validation = PlantaPersonalSchema.safeParse(data);
     if (!validation.success) {
-        return { error: "Validation failed", issues: validation.error.issues };
+        return { success: false, error: "Validation failed", issues: validation.error.issues };
     }
     
     try {
@@ -74,6 +74,13 @@ export async function savePlantaPersonal(data: PlantaPersonalData): Promise<{ id
             ...validation.data,
             createdAt: Timestamp.now(),
         };
+
+        if (id) {
+             const docRef = doc(db, 'planta-personal', id);
+             await updateDoc(docRef, { ...payload, updatedAt: Timestamp.now() } as any);
+             revalidatePath('/admin/planta-personal');
+             return { success: true, id: docRef.id };
+        }
 
         const identificacion = payload.identificacion?.trim();
         if (identificacion) {
@@ -83,16 +90,16 @@ export async function savePlantaPersonal(data: PlantaPersonalData): Promise<{ id
                 const docRef = existingDocs.docs[0].ref;
                 await updateDoc(docRef, { ...payload, updatedAt: Timestamp.now() } as any);
                 revalidatePath('/admin/planta-personal');
-                return { id: docRef.id };
+                return { success: true, id: docRef.id };
              }
         }
         
         const newDocRef = await addDoc(collection(db, 'planta-personal'), payload);
         revalidatePath('/admin/planta-personal');
-        return { id: newDocRef.id };
+        return { success: true, id: newDocRef.id };
 
     } catch (error: any) {
-        return { error: `Failed to save personal data. Details: ${error.message}` };
+        return { success: false, error: `Failed to save personal data. Details: ${error.message}` };
     }
 }
 

@@ -3,7 +3,13 @@
 
 import { create } from 'zustand';
 import { type InventarioEquipoData, type StockMovementData } from '@/lib/schema';
-import { fetchInventoryFromDB, fetchMovementsFromDB, updateProductStockInDB, saveMovementToDB, batchUpdateStockInDB } from '@/lib/services';
+import { 
+  fetchInventoryFromDB, 
+  fetchMovementsFromDB, 
+  updateProductStockInDB, 
+  saveMovementToDB, 
+  batchUpdateStockInDB 
+} from '@/lib/services';
 import { revalidatePath } from 'next/cache';
 
 interface InventoryState {
@@ -22,20 +28,31 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
   loading: true,
 
   fetchProducts: async () => {
+    // console.log("Zustand: Fetching products...");
     set({ loading: true });
-    const products = await fetchInventoryFromDB();
-    set({ products, loading: false });
+    try {
+      const products = await fetchInventoryFromDB();
+      set({ products, loading: false });
+      // console.log("Zustand: Products fetched.", products.length);
+    } catch (error) {
+      console.error("Zustand fetchProducts error:", error);
+      set({ loading: false });
+    }
   },
 
   fetchMovements: async () => {
-    // This is ready for when movements are migrated to Firestore.
-    // For now, we rely on the client-side implementation.
-    const movements = await fetchMovementsFromDB();
-    set({ movements });
+    // console.log("Zustand: Fetching movements...");
+    try {
+      const movements = await fetchMovementsFromDB();
+      set({ movements });
+      // console.log("Zustand: Movements fetched.", movements.length);
+    } catch (error) {
+      console.error("Zustand fetchMovements error:", error);
+    }
   },
 
   addStockMovement: async (movement) => {
-    const { products } = get();
+    const { products, fetchProducts, fetchMovements } = get();
     const product = products.find(p => p.id === movement.productId);
 
     if (!product) {
@@ -58,18 +75,24 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
 
     if (stockUpdateResult.success) {
       const movementToSave = { ...movement, date: new Date().toISOString() };
-      await saveMovementToDB(movementToSave); // Save movement record
-      await get().fetchProducts(); // Refresh product list with new stock
-      // We don't fetch movements here as they are not stored in DB yet
-      // In a full Firestore implementation, you would: await get().fetchMovements();
-      return { success: true };
+      const movementResult = await saveMovementToDB(movementToSave); 
+
+      if(movementResult.success) {
+        await fetchProducts();
+        await fetchMovements();
+        return { success: true };
+      } else {
+         // Revert stock change if movement save fails
+         await updateProductStockInDB(movement.productId, currentStock);
+         return { success: false, error: movementResult.error };
+      }
     } else {
       return { success: false, error: stockUpdateResult.error };
     }
   },
 
   importMovements: async (movementsToImport) => {
-    const { products, fetchProducts } = get();
+    const { products, fetchProducts, fetchMovements } = get();
     const productMap = new Map(products.map(p => [p.id, p]));
     const stockUpdates: { productId: string, newStock: number }[] = [];
     const movementRecords: Omit<StockMovementData, 'id'>[] = [];
@@ -105,6 +128,7 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
     }
     
     await fetchProducts(); // Refresh products with updated stock
+    await fetchMovements(); // Refresh movements
     
     return { success: true };
   },
@@ -113,5 +137,5 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
 // Function to initialize the store on the client
 export const initializeInventoryStore = () => {
   useInventoryStore.getState().fetchProducts();
-  // useInventoryStore.getState().fetchMovements(); // This will be used when movements are in DB
+  useInventoryStore.getState().fetchMovements();
 };

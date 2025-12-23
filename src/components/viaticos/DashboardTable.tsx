@@ -36,7 +36,7 @@ import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import type { UserOptions } from 'jspdf-autotable';
 import { useToast } from '@/hooks/use-toast';
-import { calculateTotalViatico } from '@/lib/actions';
+import { calculateTotalViatico } from '@/lib/actions/viaticos';
 
 const statusColors: Record<string, string> = {
   'Pendiente': 'bg-yellow-100 text-yellow-800 border-yellow-200',

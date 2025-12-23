@@ -1,6 +1,6 @@
 
 
-import { getViatico } from '@/lib/actions';
+import { getViatico } from '@/lib/actions/viaticos';
 import { notFound } from 'next/navigation';
 import type { ViaticosData } from '@/lib/schema';
 import { ViaticoStatusActions } from '@/components/viatico-status-actions';

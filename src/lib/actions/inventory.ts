@@ -8,7 +8,7 @@ import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { scheduleNextMaintenance } from './maintenance-schedule';
 import { auth } from '@/lib/firebase'; // Import auth to get current user
-import { fetchInventoryFromDB, fetchMovementsFromDB, saveMovementToDB, updateProductStockInDB } from '../services';
+import { saveMovementToDB } from '../services';
 
 // Helper to convert Firestore Timestamp or other date formats to an ISO string, or null.
 const toISOStringOrNull = (date: any): string | null => {
@@ -37,53 +37,6 @@ function getChanges(oldData: Partial<InventarioEquipoData>, newData: Partial<Inv
 
     return changes;
 }
-
-export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { id: string })[]> {
-    return await fetchInventoryFromDB();
-}
-
-export async function getStockMovements(): Promise<StockMovementData[]> {
-    return await fetchMovementsFromDB();
-}
-
-export async function saveStockMovement(movement: Omit<StockMovementData, 'id'>): Promise<{ success: boolean; error?: string; }> {
-    const product = (await getInventarioEquipos()).find(p => p.id === movement.productId);
-    if (!product) {
-        return { success: false, error: "Producto no encontrado." };
-    }
-    
-    const currentStock = product.stock || 0;
-    let newStock;
-
-    if (movement.type === 'in') {
-        newStock = currentStock + movement.quantity;
-    } else {
-        if (currentStock < movement.quantity) {
-            return { success: false, error: `Stock insuficiente para ${product.nombre}.` };
-        }
-        newStock = currentStock - movement.quantity;
-    }
-
-    const stockUpdateResult = await updateProductStockInDB(movement.productId, newStock);
-    if (!stockUpdateResult.success) {
-        return { success: false, error: stockUpdateResult.error };
-    }
-    
-    const movementSaveResult = await saveMovementToDB(movement);
-    if (!movementSaveResult.success) {
-        // Attempt to revert stock change if movement save fails
-        await updateProductStockInDB(movement.productId, currentStock);
-        return { success: false, error: movementSaveResult.error };
-    }
-    
-    revalidatePath('/inventario-admin/entradas');
-    revalidatePath('/inventario-admin/salidas');
-    revalidatePath('/inventario-admin/devoluciones');
-    revalidatePath('/inventario-admin/recuperados');
-
-    return { success: true };
-}
-
 
 export async function saveInventarioEquipo(data: Omit<InventarioEquipoData, 'id'>): Promise<{ success: boolean; id?: string; error?: string; issues?: ZodIssue[], message?: string }> {
   // Use the simpler form schema for initial validation as it's less strict
@@ -283,138 +236,6 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
 }
 
 
-export async function findInventarioByCedula(cedula: string): Promise<(InventarioEquipoData & { id: string }) | null> {
-  if (!cedula || cedula.trim() === '') {
-      return null;
-  }
-  try {
-      const inventarioCollection = collection(db, 'inventario');
-      const q = query(inventarioCollection, where("cedula", "==", cedula.trim()));
-      const querySnapshot = await getDocs(q);
-
-      if (querySnapshot.empty) return null;
-
-      const allItems = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as (InventarioEquipoData & { id: string })));
-      
-      const foundItem = allItems
-          .filter(item => {
-              const tipo = item.tipo?.toLowerCase();
-              return tipo === 'portátil' || tipo === 'escritorio' || tipo === 'todo en uno';
-          })
-          .sort((a, b) => ((b.createdAt as any)?.toDate()?.getTime() || 0) - ((a.createdAt as any)?.toDate()?.getTime() || 0))[0];
-
-
-      if (!foundItem) return null;
-      
-      const createdAt = foundItem.createdAt ? (foundItem.createdAt as unknown as Timestamp)?.toDate() : undefined;
-      const fechaCompra = foundItem.fechaCompra ? (foundItem.fechaCompra as unknown as Timestamp)?.toDate() : undefined;
-      const fechaGarantia = foundItem.fechaGarantia ? (foundItem.fechaGarantia as unknown as Timestamp)?.toDate() : undefined;
-
-
-      return {
-          ...foundItem,
-          createdAt,
-          fechaCompra,
-          fechaGarantia,
-      };
-  } catch (error) {
-      console.error("Error fetching inventory by cedula: ", error);
-      return null;
-  }
-}
-
-export async function getInventarioEquiposByCedula(cedula: string): Promise<(InventarioEquipoData & { id: string })[]> {
-    if (!cedula || cedula.trim() === '') {
-        return [];
-    }
-    try {
-        const inventarioCollection = collection(db, 'inventario');
-        const q = query(inventarioCollection, where("cedula", "==", cedula.trim()));
-        const querySnapshot = await getDocs(q);
-
-        if (querySnapshot.empty) return [];
-
-        return querySnapshot.docs.map(doc => {
-            const data = doc.data();
-            const createdAt = data.createdAt ? (data.createdAt as unknown as Timestamp)?.toDate() : undefined;
-            const fechaCompra = data.fechaCompra ? (data.fechaCompra as unknown as Timestamp)?.toDate() : undefined;
-            const fechaGarantia = data.fechaGarantia ? (data.fechaGarantia as unknown as Timestamp)?.toDate() : undefined;
-
-            return {
-                id: doc.id,
-                ...data,
-                createdAt,
-                fechaCompra,
-                fechaGarantia,
-            } as InventarioEquipoData & { id: string };
-        });
-    } catch (error) {
-        console.error("Error fetching inventory by cedula: ", error);
-        return [];
-    }
-}
-
-
-export async function findInventarioById(id: string): Promise<(InventarioEquipoData & { id: string }) | null> {
-    if (!id) {
-        return null;
-    }
-    try {
-        const docRef = doc(db, 'inventario', id);
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-            const data = docSnap.data();
-            const createdAt = data.createdAt ? (data.createdAt as Timestamp).toDate() : undefined;
-            const fechaCompra = data.fechaCompra ? (data.fechaCompra as Timestamp).toDate() : undefined;
-            const fechaGarantia = data.fechaGarantia ? (data.fechaGarantia as Timestamp).toDate() : undefined;
-
-            return {
-                id: docSnap.id,
-                ...data,
-                createdAt,
-                fechaCompra,
-                fechaGarantia,
-            } as InventarioEquipoData & { id: string };
-        }
-        return null;
-    } catch (error) {
-        console.error("Error fetching inventory by ID:", error);
-        return null;
-    }
-}
-
-export async function findInventarioBySerial(serial: string): Promise<(InventarioEquipoData & { id: string }) | null> {
-    if (!serial || serial.trim() === '') {
-        return null;
-    }
-    try {
-        const inventarioCollection = collection(db, 'inventario');
-        const q = query(inventarioCollection, where("serial", "==", serial.trim()));
-        const querySnapshot = await getDocs(q);
-
-        if (querySnapshot.empty) return null;
-
-        const docSnap = querySnapshot.docs[0];
-        const data = docSnap.data();
-        
-        const createdAt = data.createdAt ? (data.createdAt as unknown as Timestamp)?.toDate() : undefined;
-        const fechaCompra = data.fechaCompra ? (data.fechaCompra as unknown as Timestamp)?.toDate() : undefined;
-        const fechaGarantia = data.fechaGarantia ? (data.fechaGarantia as unknown as Timestamp)?.toDate() : undefined;
-
-        return {
-            id: docSnap.id,
-            ...data,
-            createdAt,
-            fechaCompra,
-            fechaGarantia,
-        } as InventarioEquipoData & { id: string };
-
-    } catch (error) {
-        console.error("Error fetching inventory by serial: ", error);
-        return null;
-    }
-}
-
 export async function importStockMovements(movements: Omit<StockMovementData, 'id'>[]): Promise<{ success: boolean; error?: string; count?: number; }> {
     const batch = writeBatch(db);
     let count = 0;
@@ -441,9 +262,8 @@ export async function importStockMovements(movements: Omit<StockMovementData, 'i
             const newStock = currentStock + newMovement.quantity;
             batch.update(docRef, { stock: newStock });
             
-            // Note: In a real app, you'd save the movement to a 'movements' collection.
-            // Since the current app uses localStorage for movements, we can't add to it from the server.
-            // This action will just update the stock.
+            await saveMovementToDB(newMovement);
+            
             count++;
         } else {
             console.warn(`Product with ID ${movement.productId} not found. Skipping stock movement.`);
@@ -460,4 +280,3 @@ export async function importStockMovements(movements: Omit<StockMovementData, 'i
         return { success: false, error: error.message };
     }
 }
-

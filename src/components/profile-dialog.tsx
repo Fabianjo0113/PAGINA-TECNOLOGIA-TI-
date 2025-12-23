@@ -27,7 +27,7 @@ import { Combobox } from '@/components/ui/combobox';
 import { Badge } from './ui/badge';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { getPlantaPersonal, getRolesAndPermissions, updateUserProfileByAdmin } from '@/lib/actions';
+import { getPlantaPersonal, getRolesAndPermissions, updateUserProfileByAdmin } from '@/lib/actions/users';
 import type { PlantaPersonalData, UserProfileData, Permission, RoleData } from '@/lib/schema';
 import { PermissionsForm } from './permissions-form';
 

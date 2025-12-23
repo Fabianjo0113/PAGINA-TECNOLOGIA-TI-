@@ -1,7 +1,8 @@
 
 "use client";
 
-import { getViaticos, calculateTotalViatico } from '@/lib/actions';
+import { getViaticos } from '@/lib/actions/viaticos';
+import { calculateTotalViatico } from '@/lib/actions/viaticos';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';

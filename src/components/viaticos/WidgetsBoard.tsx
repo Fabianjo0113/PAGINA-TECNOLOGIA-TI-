@@ -6,7 +6,7 @@ import type { ViaticosData } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatCurrency } from '@/lib/utils';
 import { DollarSign, Plane, Clock, CheckCircle } from 'lucide-react';
-import { calculateTotalViatico } from '@/lib/actions';
+import { calculateTotalViatico } from '@/lib/actions/viaticos';
 
 const StatCard = ({ title, value, icon: Icon }: { title: string; value: string | number; icon: React.ElementType }) => (
     <Card>

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useInventory, InventoryProvider } from "@/contexts/inventory-context";
@@ -7,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { PlusCircle, CalendarIcon, ArrowDown, Search, PackagePlus, ShoppingCart, DollarSign, X, Building, Loader2 } from "lucide-react";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -24,7 +25,7 @@ import { Combobox } from "@/components/ui/combobox";
 import { Label } from "@/components/ui/label";
 import { SupplierForm, type SupplierFormValues } from "@/components/supplier-form";
 import { InventarioProductoForm } from '../inventario-producto-form';
-import { saveProduct } from "@/lib/actions";
+import { saveProduct } from "@/lib/actions/elab-products";
 
 interface PurchaseItem {
     productId: string;
@@ -213,7 +214,7 @@ export default function StockInComponent() {
                 setIsNewPurchaseModalOpen(isOpen)
             }}>
                 <DialogTrigger asChild>
-                     <Button size="lg" className="bg-[#2a2a2a] text-white hover:bg-gray-700"><ShoppingCart className="mr-2 h-5 w-5"/> Registrar Nueva Compra</Button>
+                     <Button size="lg"><ShoppingCart className="mr-2 h-5 w-5"/> Registrar Nueva Compra</Button>
                 </DialogTrigger>
                 <DialogContent className="w-[95vw] max-w-6xl h-auto md:h-[90vh] flex flex-col">
                     <DialogHeader>

@@ -26,7 +26,12 @@ import {
 } from 'recharts';
 import { cn } from "@/lib/utils";
 import Link from 'next/link';
-import { getPrestamosEquipos, getPendingViaticos, getPendingOrdersCount, getMaintenanceVisits, getActas, checkOverdueMaintenance } from '@/lib/actions';
+import { getPrestamosEquipos } from '@/lib/actions/prestamos';
+import { getPendingViaticosCount } from '@/lib/actions/notifications';
+import { getPendingOrdersCount } from '@/lib/actions/elab-orders';
+import { getMaintenanceVisits, checkOverdueMaintenance } from '@/lib/actions/maintenance-schedule';
+import { getActas } from '@/lib/actions/actas';
+
 import { Skeleton } from "@/components/ui/skeleton";
 import type { PrestamoEquipoData, ActaData, MantenimientoProgramadoData, InventarioEquipoData } from "@/lib/schema";
 import { subDays, format, startOfToday, endOfDay } from "date-fns";
@@ -168,14 +173,14 @@ export default function DashboardPage() {
       getActas(),
       getPrestamosEquipos(),
       getMaintenanceVisits(),
-      getPendingViaticos(),
+      getPendingViaticosCount(),
       getPendingOrdersCount(),
       checkOverdueMaintenance(),
     ]);
     setActas(actasData || []);
     setPrestamos(prestamosData || []);
     setMantenimientos(mantenimientosData || []);
-    setPendingViaticos(Array.isArray(viaticosCount) ? viaticosCount.length : 0);
+    setPendingViaticos(viaticosCount);
     setPendingOrders(ordersCount);
     if(overdueResult.success){
         setOverdueMaintenance(overdueResult.overdueItems || []);
