@@ -28,8 +28,9 @@ const statusColors: { [key in NonNullable<ViaticosData['status']>]: string } = {
   'Aprobado por Lider': 'bg-blue-100 text-blue-800 border-blue-200',
   'Aprobado por Gerencia': 'bg-sky-100 text-sky-800 border-sky-200',
   'Rechazado': 'bg-red-100 text-red-800 border-red-200',
-  'Programado': 'bg-purple-100 text-purple-800 border-purple-200',
   'Pagado': 'bg-green-100 text-green-800 border-green-200',
+  'Programado': 'bg-purple-100 text-purple-800 border-purple-200',
+  'Anulado': 'bg-gray-100 text-gray-800 border-gray-200',
 };
 
 const calculateTotal = (items: ViaticosData['items']) => {
@@ -143,48 +144,32 @@ export default function GestionViaticosPage() {
                             {viaticos.map((v) => {
                                 const total = calculateTotal(v.items);
                                 const isPendingApproval = v.status === 'Aprobado (Pendiente)';
-
+                                
                                 return (
-                                     <Card key={v.id} className="flex flex-col overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-                                        <CardHeader className="p-3">
-                                            <div className="flex justify-between items-start">
-                                                <CardTitle className="text-sm">{v.consecutivo}</CardTitle>
-                                                <Badge variant="outline" className={cn("text-xs", statusColors[v.status!])}>{v.status}</Badge>
+                                     <div key={v.id} className="card-viatico">
+                                        <div className="flex justify-between items-start">
+                                            <span className="id-tag">#{v.consecutivo}</span>
+                                            <Badge variant="outline" className={cn("status-badge", statusColors[v.status!])}>{v.status}</Badge>
+                                        </div>
+                                        <div className="mt-4">
+                                            <h3 className="text-sm font-bold truncate">{v.nombreTrabajador}</h3>
+                                            <div className="route-info text-xs text-muted-foreground flex items-center gap-1">
+                                                <MapPin className="h-3 w-3"/>
+                                                <span>{v.items?.map(i => i.destino).join(', ') || 'N/A'}</span>
                                             </div>
-                                            <CardDescription className="text-xxs pt-1">{v.fecha ? format(new Date(v.fecha), "dd 'de' MMM, yyyy", { locale: es }) : 'N/A'}</CardDescription>
-                                        </CardHeader>
-                                        <CardContent className="p-3 pt-0 text-sm space-y-1 flex-grow">
-                                            {isPendingApproval && v.approvedAt ? (
-                                                <ApprovalCountdown approvedAt={v.approvedAt!} onFinalize={() => handleFinalize(v.id)} />
-                                            ) : (
-                                                <>
-                                                    <div className="flex items-center gap-2 text-xs">
-                                                        <User className="h-3.5 w-3.5 shrink-0" />
-                                                        <span className="font-medium truncate">{v.nombreTrabajador}</span>
-                                                    </div>
-                                                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                                                        <MapPin className="h-3.5 w-3.5 shrink-0" />
-                                                        <span className="truncate">{v.items?.map(i => i.destino).join(', ') || 'N/A'}</span>
-                                                    </div>
-                                                    <div className="pt-1">
-                                                        <p className="text-base font-bold">{formatCurrency(total)}</p>
-                                                    </div>
-                                                </>
-                                            )}
-                                        </CardContent>
-                                        <CardFooter className="p-2 bg-muted/50 border-t flex flex-col items-stretch gap-1">
+                                            <div className="monto mt-2">{formatCurrency(total)}</div>
+                                        </div>
+                                         <div className="flex gap-2 mt-4">
+                                            <Button variant="outline" size="sm" className="flex-1 h-8 text-xs" onClick={() => handleViewDetails(v)}>Ver Detalles</Button>
                                             {isPendingApproval ? (
-                                                 <Button variant="secondary" size="sm" className="w-full h-8 text-xs" onClick={() => handleUndoApproval(v.id)}>
-                                                    <Undo className="mr-2 h-3.5 w-3.5" /> Deshacer Aprobación
+                                                <Button variant="secondary" size="sm" className="flex-1 h-8 text-xs" onClick={() => handleUndoApproval(v.id)}>
+                                                    <Undo className="mr-2 h-3.5 w-3.5" /> Deshacer
                                                 </Button>
                                             ) : (
                                                 <ViaticoStatusActions viaticoId={v.id} currentStatus={v.status!} onActionSuccess={fetchPendingViaticos} />
                                             )}
-                                             <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => handleViewDetails(v)}>
-                                                <Eye className="mr-2 h-3.5 w-3.5" /> Ver Detalles
-                                            </Button>
-                                        </CardFooter>
-                                    </Card>
+                                        </div>
+                                    </div>
                                 );
                             })}
                         </div>

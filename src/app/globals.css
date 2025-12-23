@@ -533,31 +533,55 @@
     background-color: var(--mutual-dark);
 }
 
-/* Custom Viaticos Card Styles */
 .card-viatico {
     background: #ffffff;
     border-radius: 16px; /* Bordes más redondeados */
-    padding: 24px;
+    padding: 16px; /* Adjusted padding */
     border: 1px solid #f1f5f9;
     transition: transform 0.3s ease, box-shadow 0.3s ease;
+    display: flex;
+    flex-direction: column;
 }
 
 .card-viatico:hover {
     transform: translateY(-5px); /* Efecto de levitación */
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.08);
+}
+
+.id-tag {
+    font-size: 0.75rem; /* 12px */
+    font-weight: 600;
+    color: #475569;
+    background-color: #f1f5f9;
+    padding: 2px 8px;
+    border-radius: 9999px;
+}
+
+.user-name {
+    font-size: 1rem; /* 16px */
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.route-info {
+    font-size: 0.875rem; /* 14px */
+    color: #64748b;
+    display: flex;
+    align-items: center;
+    gap: 4px;
 }
 
 .monto {
-    font-size: 1.5rem;
+    font-size: 1.5rem; /* 24px */
     font-weight: 800;
     color: #0f172a;
     letter-spacing: -0.5px;
 }
 
-.badge-pendiente {
-    background: #fef3c7;
-    color: #d97706;
-    padding: 4px 12px;
-    border-radius: 99px;
+.status-badge {
     font-size: 0.75rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 9999px;
+    border-width: 1px;
 }
