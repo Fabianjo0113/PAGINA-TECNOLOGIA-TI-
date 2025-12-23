@@ -545,8 +545,33 @@
     flex-direction: column;
 }
 
+.card-viatico:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 15px 45px rgba(0, 0, 0, 0.1);
+    border: 1px solid #3b82f6;
+}
+
+.id-tag {
+    color: var(--text-sub, #64748b);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.status-badge {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 5px 10px;
+    border-radius: 100px;
+    display: inline-block;
+}
+
+.status-badge.pending { background: #fef3c7; color: #b45309; }
+.status-badge.approved { background: #dcfce7; color: #15803d; }
+
+
 .monto {
-    font-size: 1.5rem; /* 24px */
+    font-size: 1.5rem;
     font-weight: 800;
     color: #0f172a;
     letter-spacing: -0.5px;
@@ -560,15 +585,10 @@
     font-size: 0.75rem;
 }
 
-.card-viatico:hover {
-    transform: translateY(-8px);
-    box-shadow: 0 15px 45px rgba(0, 0, 0, 0.1);
-    border: 1px solid #3b82f6; /* Borde azul suave al tocarlo */
-}
-
+/* Glassmorphism Card */
 .glass-card {
     background: rgba(255, 255, 255, 0.8);
-    backdrop-filter: blur(10px); /* Efecto cristal */
+    backdrop-filter: blur(10px);
     border: 1px solid rgba(255, 255, 255, 0.3);
     border-radius: 20px;
     padding: 20px;
@@ -591,3 +611,75 @@
     border-radius: 12px;
     display: inline-block;
 }
+
+/* New Design Styles */
+.card {
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 24px;
+    padding: 24px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+}
+
+.card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.1);
+    border-color: #2563eb;
+}
+
+.badge {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 6px 12px;
+    border-radius: 100px;
+    display: inline-block;
+    margin-bottom: 15px;
+}
+
+.badge.pending { background: #fef3c7; color: #b45309; }
+.badge.approved { background: #dcfce7; color: #15803d; }
+
+.id-viatico { color: #64748b; font-size: 12px; margin-bottom: 5px; }
+.nombre { font-size: 18px; font-weight: 700; margin-bottom: 15px; }
+
+.ruta-visual {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #64748b;
+    font-size: 14px;
+    margin-bottom: 20px;
+}
+
+.dot { width: 8px; height: 8px; background: #2563eb; border-radius: 50%; }
+.line { flex-grow: 1; height: 2px; border-top: 2px dotted #cbd5e1; }
+
+.monto {
+    font-size: 24px;
+    font-weight: 800;
+    color: #2563eb;
+    margin-bottom: 20px;
+}
+
+.actions { display: flex; gap: 10px; }
+
+.btn-view, .btn-approve {
+    flex: 1;
+    padding: 12px;
+    border-radius: 12px;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.btn-view { background: #f1f5f9; color: #1e293b; }
+.btn-approve { background: #2563eb; color: white; }
+
+.btn-view:hover, .btn-approve:hover { opacity: 0.9; transform: scale(1.02); }
+
