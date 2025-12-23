@@ -100,8 +100,8 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
                 doc.addImage(headerImgBase64, 'PNG', 0, 0, imgWidth, imgHeight);
 
                 doc.setFontSize(14).setFont(undefined, 'bold');
-                doc.setTextColor(0, 0, 0);
-                doc.text("FORMATO DE TRANSPORTES Y VIATICOS", 15, imgHeight / 2 + 5);
+                doc.setTextColor(0, 0, 0); // Black color for the title
+                doc.text("FORMATO DE TRANSPORTES Y VIATICOS", 15, (imgHeight / 2) + 5);
                 doc.setTextColor(0, 0, 0); // Reset color
             }
              if (pieDePagina) {
