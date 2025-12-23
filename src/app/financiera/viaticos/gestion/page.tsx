@@ -20,6 +20,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { ViaticosPreview } from '@/components/viaticos-preview';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Progress } from '@/components/ui/progress';
+import DynamicViaticosPDFDownloader from '@/components/dynamic-viaticos-pdf-downloader';
 
 const APPROVAL_TIMEOUT_MS = 2 * 60 * 1000; // 2 minutes
 
@@ -133,8 +134,11 @@ export default function GestionViaticosPage() {
             </div>
              <Dialog open={isDetailViewOpen} onOpenChange={setIsDetailViewOpen}>
                 <DialogContent className="max-w-7xl h-[90vh] flex flex-col p-0 sm:rounded-2xl">
-                    <DialogHeader className="bg-primary text-primary-foreground p-4 rounded-t-lg">
-                        <DialogTitle>Detalle del Viático: {selectedViatico?.consecutivo}</DialogTitle>
+                    <DialogHeader className="bg-primary text-primary-foreground p-4 rounded-t-lg flex flex-row items-center justify-between">
+                        <div className="space-y-1">
+                            <DialogTitle>Detalle del Viático: {selectedViatico?.consecutivo}</DialogTitle>
+                        </div>
+                        {selectedViatico && <DynamicViaticosPDFDownloader viatico={selectedViatico} />}
                     </DialogHeader>
                     <ScrollArea className="flex-grow p-6">
                         {selectedViatico && <ViaticosPreview data={selectedViatico} />}
@@ -150,3 +154,5 @@ export default function GestionViaticosPage() {
         </div>
     );
 }
+
+    
