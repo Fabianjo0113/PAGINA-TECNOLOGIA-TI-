@@ -396,6 +396,10 @@ export const ViaticoItemSchema = z.object({
   viaticoPernoctado: z.coerce.number().default(0),
   viaticosSinPernotar: z.coerce.number().default(0),
   alimentacion: z.coerce.number().default(0),
+  aplicaHotel: z.boolean().optional().default(false),
+  aplicaAlimentacion: z.boolean().optional().default(false),
+  aplicaTransporte: z.boolean().optional().default(false),
+  aplicaViaticoSinPernotar: z.boolean().optional().default(false),
 });
 export type ViaticoItem = z.infer<typeof ViaticoItemSchema>;
 
@@ -405,6 +409,10 @@ export const ViaticosDataSchema = z.object({
   fecha: z.union([z.date(), z.string()]),
   fechaCreacion: z.union([z.date(), z.string()]).optional(),
   equipoSerial: z.string().optional(),
+  aplicaHotel: z.boolean().optional().default(false),
+  aplicaAlimentacion: z.boolean().optional().default(false),
+  aplicaTransporte: z.boolean().optional().default(false),
+  aplicaViaticoSinPernotar: z.boolean().optional().default(false),
   
   nombreTrabajador: z.string().min(1, "El nombre del trabajador es requerido."),
   documentoIdentidad: z.string().min(1, "El documento es requerido."),
@@ -425,7 +433,7 @@ export const ViaticosDataSchema = z.object({
   firmaAutorizaNombre: z.string().optional(),
   firmaAutorizaFirma: z.string().optional(),
   
-  status: z.enum(['Pendiente', 'Aprobado (Pendiente)', 'Aprobado por Lider', 'Aprobado por Gerencia', 'Rechazado', 'Pagado', 'Programado', 'Anulado']),
+  status: z.enum(['Pendiente', 'Aprobado (Pendiente)', 'Aprobado por Lider', 'Aprobado por Gerencia', 'Rechazado', 'Pagado', 'Programado', 'Anulado']).default('Pendiente'),
   rejectionReason: z.string().optional(),
   approvedAt: z.union([z.date(), z.string()]).optional().nullable(),
 });
@@ -787,3 +795,4 @@ export const RedactarSolicitudOutputSchema = z.object({
   cuerpo: z.string().describe("El cuerpo del correo electrónico, redactado de forma profesional y detallada, solicitando el mantenimiento o revisión del equipo."),
 });
 export type RedactarSolicitudOutput = z.infer<typeof RedactarSolicitudOutputSchema>;
+

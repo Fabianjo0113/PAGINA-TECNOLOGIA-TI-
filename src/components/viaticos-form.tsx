@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -30,6 +31,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { Label } from './ui/label';
 import { useRouter } from 'next/navigation';
+import { Checkbox } from './ui/checkbox';
 
 const defaultFormValues: ViaticosData = {
     fecha: new Date(),
@@ -42,7 +44,7 @@ const defaultFormValues: ViaticosData = {
     ciudadMunicipio: '',
     regional: '',
     descripcion: '',
-    items: [{ fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1), origen: '', destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernotar: 0, alimentacion: 0 }],
+    items: [{ fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1), origen: '', destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernotar: 0, alimentacion: 0, aplicaHotel: false, aplicaAlimentacion: false, aplicaTransporte: false, aplicaViaticoSinPernotar: false }],
     valorEnLetras: '',
     firmaSolicitanteNombre: '',
     status: 'Pendiente',
@@ -68,7 +70,14 @@ interface ViaticosFormProps {
 }
 
 const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
-    const { control, getValues, setValue, watch, trigger } = useFormContext<ViaticosData>();
+    const { getValues, setValue, watch, trigger } = useFormContext<ViaticosData>();
+    
+    const [benefits, setBenefits] = useState({
+      aplicaHotel: getValues('aplicaHotel') || false,
+      aplicaAlimentacion: getValues('aplicaAlimentacion') || false,
+      aplicaTransporte: getValues('aplicaTransporte') || false,
+      aplicaViaticoSinPernotar: getValues('aplicaViaticoSinPernotar') || false,
+    });
     
     const [dateValidationMessage, setDateValidationMessage] = useState<React.ReactNode>('');
     const [isDateError, setIsDateError] = useState(false);
@@ -84,16 +93,7 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
     const recalculateAllCosts = useCallback(() => {
         const items = getValues().items;
         const tripOrigin = getValues('ciudadMunicipio') || (items.length > 0 ? items[0].origen : '');
-        const aplicaHotel = getValues('aplicaHotel') || false;
-        const aplicaAlimentacion = getValues('aplicaAlimentacion') || false;
-        const aplicaTransporte = getValues('aplicaTransporte') || false;
-        const aplicaViaticoSinPernotar = getValues('aplicaViaticoSinPernotar') || false;
-    
-        const returnLegIndex = items.length > 1 
-            ? items.findIndex((item, idx) => idx > 0 && item.destino?.toUpperCase() === tripOrigin?.toUpperCase()) 
-            : (items.length === 1 && items[0].destino?.toUpperCase() === tripOrigin?.toUpperCase() ? 0 : -1);
-
-
+        
         items.forEach((_, index) => {
             const item = getValues(`items.${index}`);
             const rates = getViaticoRates(item.origen, item.destino, allViaticosData);
@@ -104,31 +104,35 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
                 const diasCalendario = differenceInCalendarDays(new Date(item.fechaRetorno), new Date(item.fechaSalida)) + 1;
                 const diasLiquidar = Math.max(0, diasCalendario - 1);
                 
-                if (aplicaTransporte) {
+                if (item.aplicaTransporte) {
                     costoTrans = (item.origen.toUpperCase() === item.destino.toUpperCase()) ? 0 : (rates?.transporte || 0) * 0.5;
                 }
                 
-                if (aplicaAlimentacion) {
+                if (item.aplicaAlimentacion) {
                     vAlim = (alimentacionData.find(a => a.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000) * diasLiquidar;
                 }
     
-                if (aplicaHotel) {
+                if (item.aplicaHotel) {
                     vPernoctado = (rates?.pernoctado || 0) * diasLiquidar;
                 }
-                
-                // Only apply 'sin pernotar' on the very last return leg
-                if (aplicaViaticoSinPernotar && index === returnLegIndex) {
+
+                // Check if this is the return leg
+                const isReturnLeg = items.length > 1 
+                    ? index > 0 && item.destino?.toUpperCase() === tripOrigin?.toUpperCase() 
+                    : item.destino?.toUpperCase() === tripOrigin?.toUpperCase();
+
+                if (item.aplicaViaticoSinPernotar && isReturnLeg) {
                     vSinPernotar = 30000;
                 }
     
                 vUrbano = (transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000) * diasLiquidar;
             }
     
-            setValue(`items.${index}.transporteIntermunicipal`, costoTrans, { shouldDirty: true });
-            setValue(`items.${index}.transporteUrbano`, vUrbano, { shouldDirty: true });
-            setValue(`items.${index}.alimentacion`, vAlim, { shouldDirty: true });
-            setValue(`items.${index}.viaticoPernoctado`, vPernoctado, { shouldDirty: true });
-            setValue(`items.${index}.viaticosSinPernotar`, vSinPernotar, { shouldDirty: true });
+            setValue(`items.${index}.transporteIntermunicipal`, costoTrans);
+            setValue(`items.${index}.transporteUrbano`, vUrbano);
+            setValue(`items.${index}.alimentacion`, vAlim);
+            setValue(`items.${index}.viaticoPernoctado`, vPernoctado);
+            setValue(`items.${index}.viaticosSinPernotar`, vSinPernotar);
         });
         const total = getValues().items.reduce((acc, item) => acc + (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0), 0);
         setValue('valorEnLetras', `${numberToWords(total)} PESOS M/CTE`.toUpperCase());
@@ -139,15 +143,11 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
         const fInicio = getValues('items.0.fechaSalida');
         const fRegreso = getValues('items.0.fechaRetorno');
         const destino = getValues('items.0.destino');
-        const allViaticosData = getValues('allViaticosData') || [];
         const rates = getViaticoRates('CIUDAD_ORIGEN', destino, allViaticosData);
         const limiteDias = rates?.diasMaximos || 3;
 
         if (fInicio && fRegreso && isValid(new Date(fInicio)) && isValid(new Date(fRegreso))) {
             const diasTotales = differenceInCalendarDays(new Date(fRegreso), new Date(fInicio)) + 1;
-            
-            // The warning has been removed as per the user's request.
-            // We just show the calculation.
             setIsDateError(false);
             const diasLiquidar = diasTotales - 1;
             setDateValidationMessage(<>✅ Días Totales: {diasTotales} | <strong>A Liquidar (N-1): {diasLiquidar}</strong></>);
@@ -156,22 +156,24 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
             setIsDateError(true); 
             setDateValidationMessage('');
         }
-    }, [getValues]);
+    }, [getValues, allViaticosData]);
 
-    const toggleBenefit = (benefit: 'aplicaHotel' | 'aplicaAlimentacion' | 'aplicaTransporte' | 'aplicaViaticoSinPernotar') => {
-        const currentValue = getValues(benefit);
-        setValue(benefit, !currentValue, { shouldValidate: true, shouldDirty: true });
+    const toggleBenefit = (benefit: keyof typeof benefits) => {
+        const newState = { ...benefits, [benefit]: !benefits[benefit] };
+        setBenefits(newState);
+
+        // Update form values
+        setValue('aplicaHotel', newState.aplicaHotel);
+        setValue('aplicaAlimentacion', newState.aplicaAlimentacion);
+        setValue('aplicaTransporte', newState.aplicaTransporte);
+        setValue('aplicaViaticoSinPernotar', newState.aplicaViaticoSinPernotar);
         
-        setTimeout(() => {
-            const anyBenefitSelected = getValues('aplicaHotel') || getValues('aplicaAlimentacion') || getValues('aplicaTransporte') || getValues('aplicaViaticoSinPernotar');
-            setIsCalendarPanelOpen(anyBenefitSelected);
-            recalculateAllCosts();
-            if(anyBenefitSelected) {
-                validateDates();
-            } else {
-                setDateValidationMessage('');
-            }
-        }, 10);
+        const anyBenefitSelected = Object.values(newState).some(v => v);
+        setIsCalendarPanelOpen(anyBenefitSelected);
+
+        if(!anyBenefitSelected) {
+            setDateValidationMessage('');
+        }
     };
     
     const isButtonDisabled = isCalendarPanelOpen && (isDateError || !getValues('items.0.fechaSalida') || !getValues('items.0.fechaRetorno'));
@@ -195,22 +197,22 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
 
         <p style={{fontWeight: 700}}>Seleccione los beneficios de la solicitud</p>
         <div className="benefits-grid">
-            <div className={cn("benefit-card", watch('aplicaHotel') && "selected")} onClick={() => toggleBenefit('aplicaHotel')}>
+            <div className={cn("benefit-card", benefits.aplicaHotel && "selected")} onClick={() => toggleBenefit('aplicaHotel')}>
                 <span className="emoji">🏨</span>
                 <span className="label">Hospedaje</span>
                 <div className="selection-indicator"></div>
             </div>
-             <div className={cn("benefit-card", watch('aplicaAlimentacion') && "selected")} onClick={() => toggleBenefit('aplicaAlimentacion')}>
+             <div className={cn("benefit-card", benefits.aplicaAlimentacion && "selected")} onClick={() => toggleBenefit('aplicaAlimentacion')}>
                 <span className="emoji">🍽️</span>
                 <span className="label">Alimentación</span>
                 <div className="selection-indicator"></div>
             </div>
-             <div className={cn("benefit-card", watch('aplicaTransporte') && "selected")} onClick={() => toggleBenefit('aplicaTransporte')}>
+             <div className={cn("benefit-card", benefits.aplicaTransporte && "selected")} onClick={() => toggleBenefit('aplicaTransporte')}>
                 <span className="emoji">🚌</span>
                 <span className="label">T. Intermunicipal</span>
                 <div className="selection-indicator"></div>
             </div>
-             <div className={cn("benefit-card", watch('aplicaViaticoSinPernotar') && "selected")} onClick={() => toggleBenefit('aplicaViaticoSinPernotar')}>
+             <div className={cn("benefit-card", benefits.aplicaViaticoSinPernotar && "selected")} onClick={() => toggleBenefit('aplicaViaticoSinPernotar')}>
                 <span className="emoji">💰</span>
                 <span className="label">Viatico sin pernotar</span>
                 <div className="selection-indicator"></div>
@@ -255,7 +257,7 @@ const Step1 = ({ nextStep }: { nextStep: () => void; }) => {
 };
 
 const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[], prevStep: () => void, nextStep: () => void }) => {
-    const { control, getValues, setValue, watch, reset } = useFormContext<ViaticosData>();
+    const { control, getValues, setValue, watch } = useFormContext<ViaticosData>();
     const { fields, append, remove, update } = useFieldArray({ control, name: "items" });
     const { toast } = useToast();
     
@@ -267,22 +269,14 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
         return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
     }, [allViaticosData]);
     
-    const [legData, setLegData] = useState<{origen: string, destino: string, fechaSalida: Date, fechaRetorno: Date}>({
-        origen: '', destino: '', fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1)
+    const [legData, setLegData] = useState<{origen: string, destino: string, fechaSalida: Date, fechaRetorno: Date, aplicaHotel: boolean, aplicaAlimentacion: boolean, aplicaTransporte: boolean, aplicaViaticoSinPernotar: boolean}>({
+        origen: '', destino: '', fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1), aplicaHotel: false, aplicaAlimentacion: false, aplicaTransporte: false, aplicaViaticoSinPernotar: false
     });
 
     const recalculateAllCosts = useCallback(() => {
         const items = getValues().items;
         const tripOrigin = getValues('ciudadMunicipio') || (items.length > 0 ? items[0].origen : '');
-        const aplicaHotel = getValues('aplicaHotel') || false;
-        const aplicaAlimentacion = getValues('aplicaAlimentacion') || false;
-        const aplicaTransporte = getValues('aplicaTransporte') || false;
-        const aplicaViaticoSinPernotar = getValues('aplicaViaticoSinPernotar') || false;
     
-        const returnLegIndex = items.length > 1 
-            ? items.findIndex((item, idx) => idx > 0 && item.destino?.toUpperCase() === tripOrigin?.toUpperCase()) 
-            : (items.length === 1 && items[0].destino?.toUpperCase() === tripOrigin?.toUpperCase() ? 0 : -1);
-
         items.forEach((_, index) => {
             const item = getValues(`items.${index}`);
             const rates = getViaticoRates(item.origen, item.destino, allViaticosData);
@@ -293,30 +287,34 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                 const diasCalendario = differenceInCalendarDays(new Date(item.fechaRetorno), new Date(item.fechaSalida)) + 1;
                 const diasLiquidar = Math.max(0, diasCalendario - 1);
                 
-                if (aplicaTransporte) {
+                if (item.aplicaTransporte) {
                     costoTrans = (item.origen.toUpperCase() === item.destino.toUpperCase()) ? 0 : (rates?.transporte || 0) * 0.5;
                 }
                 
-                if (aplicaAlimentacion) {
+                if (item.aplicaAlimentacion) {
                     vAlim = (alimentacionData.find(a => a.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000) * diasLiquidar;
                 }
     
-                if (aplicaHotel) {
+                if (item.aplicaHotel) {
                     vPernoctado = (rates?.pernoctado || 0) * diasLiquidar;
                 }
-                
-                if (aplicaViaticoSinPernotar && index === returnLegIndex) {
+
+                const isReturnLeg = items.length > 1 
+                    ? index > 0 && item.destino?.toUpperCase() === tripOrigin?.toUpperCase() 
+                    : item.destino?.toUpperCase() === tripOrigin?.toUpperCase();
+
+                if (item.aplicaViaticoSinPernotar && isReturnLeg) {
                     vSinPernotar = 30000;
                 }
     
                 vUrbano = (transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000) * diasLiquidar;
             }
     
-            setValue(`items.${index}.transporteIntermunicipal`, costoTrans, { shouldDirty: true });
-            setValue(`items.${index}.transporteUrbano`, vUrbano, { shouldDirty: true });
-            setValue(`items.${index}.alimentacion`, vAlim, { shouldDirty: true });
-            setValue(`items.${index}.viaticoPernoctado`, vPernoctado, { shouldDirty: true });
-            setValue(`items.${index}.viaticosSinPernotar`, vSinPernotar, { shouldDirty: true });
+            setValue(`items.${index}.transporteIntermunicipal`, costoTrans);
+            setValue(`items.${index}.transporteUrbano`, vUrbano);
+            setValue(`items.${index}.alimentacion`, vAlim);
+            setValue(`items.${index}.viaticoPernoctado`, vPernoctado);
+            setValue(`items.${index}.viaticosSinPernotar`, vSinPernotar);
         });
         const total = getValues().items.reduce((acc, item) => acc + (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0), 0);
         setValue('valorEnLetras', `${numberToWords(total)} PESOS M/CTE`.toUpperCase());
@@ -334,7 +332,11 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                 origen: item.origen,
                 destino: item.destino,
                 fechaSalida: new Date(item.fechaSalida),
-                fechaRetorno: new Date(item.fechaRetorno)
+                fechaRetorno: new Date(item.fechaRetorno),
+                aplicaHotel: item.aplicaHotel || false,
+                aplicaAlimentacion: item.aplicaAlimentacion || false,
+                aplicaTransporte: item.aplicaTransporte || false,
+                aplicaViaticoSinPernotar: item.aplicaViaticoSinPernotar || false,
             });
         } else { // Adding new leg
             const lastItem = fields.length > 0 ? getValues(`items.${fields.length - 1}`) : getValues('items.0');
@@ -343,24 +345,30 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                 origen: lastItem.destino || getValues('ciudadMunicipio') || 'MAGANGUÉ',
                 destino: '',
                 fechaSalida: fechaSalidaInicial,
-                fechaRetorno: addDays(fechaSalidaInicial, 1)
+                fechaRetorno: addDays(fechaSalidaInicial, 1),
+                aplicaHotel: getValues('aplicaHotel') || false,
+                aplicaAlimentacion: getValues('aplicaAlimentacion') || false,
+                aplicaTransporte: getValues('aplicaTransporte') || false,
+                aplicaViaticoSinPernotar: getValues('aplicaViaticoSinPernotar') || false,
             });
         }
         setIsModalOpen(true);
     };
 
     const handleConfirmLeg = () => {
+        const newLegData = {
+            ...legData,
+            transporteIntermunicipal: 0,
+            transporteUrbano: 0,
+            viaticoPernoctado: 0,
+            viaticosSinPernotar: 0,
+            alimentacion: 0
+        };
+
         if (editingLegIndex !== null) {
-            update(editingLegIndex, { ...getValues(`items.${editingLegIndex}`), ...legData });
+            update(editingLegIndex, newLegData);
         } else {
-            append({
-                ...legData,
-                transporteIntermunicipal: 0,
-                transporteUrbano: 0,
-                viaticoPernoctado: 0,
-                viaticosSinPernotar: 0,
-                alimentacion: 0
-            });
+            append(newLegData);
         }
         setIsModalOpen(false);
         setEditingLegIndex(null);
@@ -489,11 +497,20 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                                 <DatePicker date={legData.fechaRetorno} setDate={d => setLegData(prev => ({...prev, fechaRetorno: d!}))} />
                             </div>
                         </div>
+                        <div className="pt-4 space-y-2">
+                            <Label>Beneficios para este tramo:</Label>
+                            <div className="grid grid-cols-2 gap-2">
+                                <div className="flex items-center space-x-2"><Checkbox id="modalHotel" checked={legData.aplicaHotel} onCheckedChange={(c) => setLegData(p => ({...p, aplicaHotel: !!c}))} /><Label htmlFor="modalHotel">🏨 Hospedaje</Label></div>
+                                <div className="flex items-center space-x-2"><Checkbox id="modalAlim" checked={legData.aplicaAlimentacion} onCheckedChange={(c) => setLegData(p => ({...p, aplicaAlimentacion: !!c}))} /><Label htmlFor="modalAlim">🍽️ Alimentación</Label></div>
+                                <div className="flex items-center space-x-2"><Checkbox id="modalTrans" checked={legData.aplicaTransporte} onCheckedChange={(c) => setLegData(p => ({...p, aplicaTransporte: !!c}))} /><Label htmlFor="modalTrans">🚌 T. Intermunicipal</Label></div>
+                                <div className="flex items-center space-x-2"><Checkbox id="modalSinPer" checked={legData.aplicaViaticoSinPernotar} onCheckedChange={(c) => setLegData(p => ({...p, aplicaViaticoSinPernotar: !!c}))} /><Label htmlFor="modalSinPer">💰 Sin Pernotar</Label></div>
+                            </div>
+                        </div>
                     </div>
                     <div className="mini-summary mt-4 p-3 bg-blue-50 border border-blue-200 rounded-md text-sm">
                         <p>Días de estancia: <span className="font-semibold">{dias}</span></p>
-                        <p>Alimentación (N-1): <span className="font-semibold">{formatCurrency(resumenAlimentacion)}</span></p>
-                        <p>Transporte (50% Tarifa): <span className="font-semibold">{formatCurrency(resumenTransporte)}</span></p>
+                        {legData.aplicaAlimentacion && <p>Alimentación (N-1): <span className="font-semibold">{formatCurrency(resumenAlimentacion)}</span></p>}
+                        {legData.aplicaTransporte && <p>Transporte (50% Tarifa): <span className="font-semibold">{formatCurrency(resumenTransporte)}</span></p>}
                     </div>
                     <DialogFooter className="mt-6">
                         <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>Cancelar</Button>
@@ -623,3 +640,4 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
+
