@@ -13,7 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
-import { UserPlus, Eye, EyeOff, LogIn } from 'lucide-react';
+import { UserPlus, Eye, EyeOff, LogIn, Loader2 } from 'lucide-react';
 import { findPersonalByEmail } from '@/lib/actions/planta-personal';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -107,8 +107,8 @@ export function SignupForm({ onSignupSuccess }: SignupFormProps) {
   };
 
   return (
-      <Card className="w-full max-w-md shadow-xl border-none bg-transparent">
-        <CardHeader className="text-center items-center p-0 mb-4">
+      <Card className="w-full shadow-xl border-none bg-transparent p-0">
+        <CardHeader className="text-center items-center p-0 mb-6">
            <Image src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" alt="Logo Gerencia de TI" width={80} height={80} className="mb-4 md:hidden" />
           <CardTitle className="text-2xl font-bold flex items-center justify-center text-[#0ef]">
             <UserPlus className="mr-2 h-6 w-6" /> Crear Cuenta
@@ -145,7 +145,7 @@ export function SignupForm({ onSignupSuccess }: SignupFormProps) {
                           <Input 
                             type={showPassword ? "text" : "password"} 
                             placeholder="Contraseña" 
-                            className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
+                             className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
                             {...field}
                           />
                         </FormControl>
@@ -167,7 +167,7 @@ export function SignupForm({ onSignupSuccess }: SignupFormProps) {
                           <Input 
                             type={showConfirmPassword ? "text" : "password"} 
                             placeholder="Confirmar Contraseña" 
-                            className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
+                             className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
                             {...field}
                           />
                         </FormControl>
@@ -180,9 +180,9 @@ export function SignupForm({ onSignupSuccess }: SignupFormProps) {
                 )}
               />
                <Button type="submit" className="w-full p-3 bg-[#0ef] text-black font-bold rounded-md cursor-pointer transition-colors hover:bg-[#00c0cc]" disabled={isLoading}>
-                 {isLoading ? "Registrando..." : (
+                 {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin"/>Registrando...</> : (
                     <>
-                        <LogIn className="mr-2 h-4 w-4"/>
+                        <UserPlus className="mr-2 h-4 w-4"/>
                         Registrarse
                     </>
                  )}
@@ -190,7 +190,7 @@ export function SignupForm({ onSignupSuccess }: SignupFormProps) {
             </form>
           </Form>
         </CardContent>
-         <CardFooter className="p-0 mt-4 md:hidden">
+         <CardFooter className="p-0 mt-6 md:hidden">
             <p className="text-xs text-gray-400 w-full text-center">
               ¿Ya tienes cuenta?{' '}
               <Link href="/login" className="font-medium text-[#0ef] hover:underline">
