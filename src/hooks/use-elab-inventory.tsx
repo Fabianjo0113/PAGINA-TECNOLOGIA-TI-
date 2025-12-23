@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
-import { getProducts, getOrders } from '@/lib/actions';
+import { getProducts } from '@/lib/actions/elab-products';
+import { getOrders } from '@/lib/actions/elab-orders';
 import type { ProductData, OrderData } from '@/lib/schema';
 
 interface ElabInventoryContextType {

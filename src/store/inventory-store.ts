@@ -9,7 +9,7 @@ import {
   updateProductStockInDB, 
   saveMovementToDB, 
   batchUpdateStockInDB 
-} from '@/lib/services';
+} from '@/lib/services/inventory-service';
 import { revalidatePath } from 'next/cache';
 
 interface InventoryState {
