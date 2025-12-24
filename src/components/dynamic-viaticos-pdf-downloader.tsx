@@ -169,7 +169,6 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
               pdf.setTextColor(255, 0, 0);
               pdf.setFont(undefined, 'bold');
               pdf.text(viatico.consecutivo, margin, currentY);
-              currentY += 2;
             }
             
             const headerTableBody = [
@@ -197,7 +196,7 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                 },
                 margin: { left: margin, right: margin }
             });
-            y = (pdf as any).lastAutoTable.finalY + 5;
+            y = (pdf as any).lastAutoTable.finalY + 2;
             
             const items = viatico.items || [];
             const itineraryBody = items.map(item => {
