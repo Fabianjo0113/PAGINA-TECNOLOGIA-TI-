@@ -169,17 +169,17 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
               pdf.setTextColor(255, 0, 0);
               pdf.setFont(undefined, 'bold');
               pdf.text(viatico.consecutivo, margin, currentY);
-              currentY += 5;
+              currentY += 0;
             }
 
             const headerTableBody = [
-              [{ content: 'REGIONAL:', styles: { fontStyle: 'bold' } }, { content: viatico.regional || '', styles: { halign: 'center' } }, { content: `CIUDAD/MUNICIPIO:`, styles: { fontStyle: 'bold' } }, { content: viatico.ciudadMunicipio || '', styles: { halign: 'center' } }, { content: `FECHA:`, styles: { fontStyle: 'bold' } }, { content: viatico.fecha ? format(new Date(viatico.fecha as string), 'dd/MM/yyyy') : '', styles: { halign: 'center' } }],
-              [{ content: `Nombre del trabajador:`, styles: { fontStyle: 'bold' } }, { content: viatico.nombreTrabajador || '', colSpan: 5, styles: { halign: 'center' } }],
-              [{ content: `Documento de identidad:`, styles: { fontStyle: 'bold' } }, { content: viatico.documentoIdentidad || '', colSpan: 5, styles: { halign: 'center' } }],
-              [{ content: `Cargo:`, styles: { fontStyle: 'bold' } }, { content: viatico.cargo || '', colSpan: 5, styles: { halign: 'center' } }],
-              [{ content: `Dependencia/área:`, styles: { fontStyle: 'bold' } }, { content: viatico.dependencia || '', colSpan: 5, styles: { halign: 'center' } }],
-              [{ content: `Nombre superior inmediato:`, styles: { fontStyle: 'bold' } }, { content: viatico.nombreSuperior || '', colSpan: 5, styles: { halign: 'center' } }],
-              [{ content: `Descripción:`, styles: { fontStyle: 'bold', valign: 'top' } }, { content: viatico.descripcion || '', colSpan: 5 }],
+              [{ content: 'REGIONAL:', styles: { fontStyle: 'bold', cellWidth: 40, fillColor: [230, 230, 230] } }, { content: viatico.regional || '', styles: { halign: 'center' } }, { content: `CIUDAD/MUNICIPIO:`, styles: { fontStyle: 'bold', cellWidth: 40, fillColor: [230, 230, 230] } }, { content: viatico.ciudadMunicipio || '', styles: { halign: 'center' } }, { content: `FECHA:`, styles: { fontStyle: 'bold', cellWidth: 20, fillColor: [230, 230, 230] } }, { content: viatico.fecha ? format(new Date(viatico.fecha as string), 'dd/MM/yyyy') : '', styles: { halign: 'center' } }],
+              [{ content: `Nombre del trabajador:`, styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, { content: viatico.nombreTrabajador || '', colSpan: 5, styles: { halign: 'center' } }],
+              [{ content: `Documento de identidad:`, styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, { content: viatico.documentoIdentidad || '', colSpan: 5, styles: { halign: 'center' } }],
+              [{ content: `Cargo:`, styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, { content: viatico.cargo || '', colSpan: 5, styles: { halign: 'center' } }],
+              [{ content: `Dependencia/área:`, styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, { content: viatico.dependencia || '', colSpan: 5, styles: { halign: 'center' } }],
+              [{ content: `Nombre superior inmediato:`, styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, { content: viatico.nombreSuperior || '', colSpan: 5, styles: { halign: 'center' } }],
+              [{ content: `Descripción:`, styles: { fontStyle: 'bold', valign: 'top', fillColor: [230, 230, 230] } }, { content: viatico.descripcion || '', colSpan: 5 }],
             ];
 
             pdf.autoTable({
@@ -187,7 +187,7 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                 body: headerTableBody,
                 theme: 'grid',
                 styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0, 0, 0], fillColor: false },
-                columnStyles: { 0: { fontStyle: 'bold', cellWidth: 40 }, 2: { fontStyle: 'bold', cellWidth: 40 }, 4: { fontStyle: 'bold', cellWidth: 20 } },
+                columnStyles: { 1: { cellWidth: 50 }, 3: { cellWidth: 50 }, 5: { cellWidth: 30 } },
                 margin: { left: margin, right: margin }
             });
             y = (pdf as any).lastAutoTable.finalY + 5;
@@ -217,9 +217,17 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                 startY: y,
                 head: [['Fecha de salida', 'Fecha de retorno', 'Origen', 'Destino', 'T. Inter.', 'T. Urbano', 'V. Pern.', 'V. s/Per.', 'Alim.', 'Total']],
                 body: itineraryBody,
-                foot: [[{ content: 'Total', colSpan: 4, styles: { halign: 'right', fontStyle: 'bold' } }, formatCurrency(totals.transporteIntermunicipal), formatCurrency(totals.transporteUrbano), formatCurrency(totals.viaticoPernoctado), formatCurrency(totals.viaticosSinPernotar), formatCurrency(totals.alimentacion), { content: formatCurrency(totals.total), styles: { fontStyle: 'bold' } }]],
+                foot: [[
+                    { content: 'Total', colSpan: 4, styles: { halign: 'right', fontStyle: 'bold', fillColor: [230, 230, 230] } },
+                    formatCurrency(totals.transporteIntermunicipal),
+                    formatCurrency(totals.transporteUrbano),
+                    formatCurrency(totals.viaticoPernoctado),
+                    formatCurrency(totals.viaticosSinPernotar),
+                    formatCurrency(totals.alimentacion),
+                    { content: formatCurrency(totals.total), styles: { fontStyle: 'bold' } }
+                ]],
                 theme: 'grid',
-                headStyles: { fontStyle: 'bold', fontSize: 6, halign: 'center', fillColor: false, textColor: 0 },
+                headStyles: { fontStyle: 'bold', fontSize: 6, halign: 'center', fillColor: [230, 230, 230], textColor: 0 },
                 styles: { fontSize: 7, cellPadding: 1, lineWidth: 0.1, lineColor: 0, halign: 'center', textColor: [0, 0, 0], fillColor: false },
                 columnStyles: { 4: { halign: 'right' }, 5: { halign: 'right' }, 6: { halign: 'right' }, 7: { halign: 'right' }, 8: { halign: 'right' }, 9: { halign: 'right' } },
                 margin: { left: margin, right: margin }
@@ -229,7 +237,7 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
             // Valor en letras
             (pdf as any).autoTable({
                 startY: y,
-                body: [[{ content: 'Valor en letras:', styles: { fontStyle: 'bold', cellWidth: 30, fillColor: false } }, { content: viatico.valorEnLetras || '', colSpan: 9 }]],
+                body: [[{ content: 'Valor en letras:', styles: { fontStyle: 'bold', cellWidth: 30, fillColor: [230, 230, 230] } }, { content: viatico.valorEnLetras || '', colSpan: 9 }]],
                 theme: 'grid',
                 styles: { fontSize: 8, cellPadding: 2, lineWidth: 0.1, lineColor: 0, fillColor: false },
                 margin: { left: margin, right: margin }
