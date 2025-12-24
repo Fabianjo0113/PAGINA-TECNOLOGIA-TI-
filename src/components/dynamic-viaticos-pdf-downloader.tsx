@@ -182,7 +182,7 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
             ];
 
             pdf.autoTable({
-                startY: 45,
+                startY: currentY,
                 body: headerTableBody,
                 theme: 'grid',
                 styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0, 0, 0], fillColor: false },
@@ -303,4 +303,3 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
         </Button>
     );
 }
-
