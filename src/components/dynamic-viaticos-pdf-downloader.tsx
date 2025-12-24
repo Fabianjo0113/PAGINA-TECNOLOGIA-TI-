@@ -24,12 +24,19 @@ interface jsPDFWithAutoTable extends jsPDF {
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     if (!url) return null;
     try {
-        const isDataUrl = url.startsWith('data:image');
+        // If it's already a data URL with a transparent background, we don't need to process it.
+        // This is a simple check, more complex logic might be needed if other formats are used.
+        if (url.startsWith('data:image/png;base64,')) {
+            // Check if it's just a blank signature canvas
+            const base64Data = url.split(',')[1];
+            if (base64Data && base64Data.length < 500) { // Arbitrary small size for a blank canvas
+                return null;
+            }
+        }
         
         let finalUrl = url;
         // Use a CORS proxy for non-data URLs to avoid tainted canvas issues if necessary
-        // In this case, we assume direct fetching is fine or URLs are from trusted sources.
-        if (!isDataUrl && !url.startsWith('blob:')) {
+        if (!url.startsWith('data:') && !url.startsWith('blob:')) {
              finalUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
         }
 
@@ -43,38 +50,33 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
         return new Promise((resolve, reject) => {
             const reader = new FileReader();
             reader.onloadend = () => {
-                if (typeof reader.result === 'string') {
-                    // If it's a signature (data URL), make its background transparent
-                    if (isDataUrl && reader.result.startsWith('data:image/png')) {
-                        const img = new Image();
-                        img.onload = () => {
-                            const canvas = document.createElement('canvas');
-                            canvas.width = img.width;
-                            canvas.height = img.height;
-                            const ctx = canvas.getContext('2d');
-                            if (ctx) {
-                                ctx.drawImage(img, 0, 0);
-                                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-                                const data = imageData.data;
-                                // Simple white background removal
-                                for (let i = 0; i < data.length; i += 4) {
-                                    if (data[i] > 240 && data[i + 1] > 240 && data[i + 2] > 240) { // is white-ish
-                                        data[i + 3] = 0; // make transparent
-                                    }
+                const result = reader.result as string;
+                if (result.startsWith('data:image/png')) {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = img.width;
+                        canvas.height = img.height;
+                        const ctx = canvas.getContext('2d');
+                        if (ctx) {
+                            ctx.drawImage(img, 0, 0);
+                            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                            const data = imageData.data;
+                            for (let i = 0; i < data.length; i += 4) {
+                                if (data[i] > 240 && data[i + 1] > 240 && data[i + 2] > 240) {
+                                    data[i + 3] = 0; // Make white-ish pixels transparent
                                 }
-                                ctx.putImageData(imageData, 0, 0);
-                                resolve(canvas.toDataURL('image/png'));
-                            } else {
-                                resolve(reader.result as string); // fallback
                             }
-                        };
-                        img.onerror = () => resolve(reader.result as string); // fallback on error
-                        img.src = reader.result as string;
-                    } else {
-                        resolve(reader.result);
-                    }
+                            ctx.putImageData(imageData, 0, 0);
+                            resolve(canvas.toDataURL('image/png'));
+                        } else {
+                            resolve(result); // Fallback to original if context fails
+                        }
+                    };
+                    img.onerror = () => resolve(result); // Fallback on image load error
+                    img.src = result;
                 } else {
-                    reject(new Error("Failed to read file as Base64."));
+                    resolve(result);
                 }
             };
             reader.onerror = reject;
@@ -118,7 +120,7 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                 fetchImageAsBase64("https://i.ibb.co/1fjd4ccX/logo-supersalud.png"),
             ]);
             
-             const addHeaderAndFooter = (doc: jsPDF) => {
+             const addHeaderAndFooter = (doc: jsPDFWithAutoTable) => {
                 let headerEndPos = 0;
                 if (headerImgBase64) {
                     const imgProps = doc.getImageProperties(headerImgBase64);
@@ -131,18 +133,14 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                 y = headerEndPos + 5; 
 
                 if (supersaludLogoBase64) {
-                  const logoHeight = 50; 
+                  const logoHeight = 40; 
                   const logoProps = doc.getImageProperties(supersaludLogoBase64);
                   const logoWidth = (logoProps.width * logoHeight) / logoProps.height;
                   
                   const xPosRight = pageWidth - margin - logoWidth;
                   const yPos = (pageHeight / 2) - (logoHeight / 2);
                   
-                  // Set opacity before drawing the image
-                  (doc as any).gcs.pushGState(new (doc as any).GState({opacity: 0.1}));
-                  doc.addImage(supersaludLogoBase64, 'PNG', xPosRight, yPos, logoWidth, logoHeight);
-                  // Restore opacity
-                  (doc as any).gcs.popGState();
+                  doc.addImage(supersaludLogoBase64, 'PNG', xPosRight, yPos, logoWidth, logoHeight, undefined, 'SLOW');
                 }
                 
                 if (pieDePagina) {
@@ -166,13 +164,13 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
             }
 
             const headerTableBody = [
-              [{ content: 'REGIONAL:', styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, { content: viatico.regional || '', colSpan: 1 }, { content: `CIUDAD/MUNICIPIO:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, { content: viatico.ciudadMunicipio || '', colSpan: 1}, { content: `FECHA:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, { content: viatico.fecha ? format(new Date(viatico.fecha), 'dd/MM/yyyy') : '' }],
-              [{ content: `Nombre del trabajador:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, { content: viatico.nombreTrabajador || '', colSpan: 5 }],
-              [{ content: `Documento de identidad:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, { content: viatico.documentoIdentidad || '', colSpan: 5 }],
-              [{ content: `Cargo:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, { content: viatico.cargo || '', colSpan: 5 }],
-              [{ content: `Dependencia/área:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, { content: viatico.dependencia || '', colSpan: 5 }],
-              [{ content: `Nombre superior inmediato:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6' } }, { content: viatico.nombreSuperior || '', colSpan: 5 }],
-              [{ content: `Descripción:`, styles: { fontStyle: 'bold', fillColor: '#f3f4f6', valign: 'middle' } }, { content: viatico.descripcion || '', colSpan: 5, styles: { minCellHeight: 20, valign: 'top' } }],
+              [{ content: 'REGIONAL:', styles: { fontStyle: 'bold', fillColor: false } }, { content: viatico.regional || '', colSpan: 1 }, { content: `CIUDAD/MUNICIPIO:`, styles: { fontStyle: 'bold', fillColor: false } }, { content: viatico.ciudadMunicipio || '', colSpan: 1}, { content: `FECHA:`, styles: { fontStyle: 'bold', fillColor: false } }, { content: viatico.fecha ? format(new Date(viatico.fecha as string), 'dd/MM/yyyy') : '' }],
+              [{ content: `Nombre del trabajador:`, styles: { fontStyle: 'bold', fillColor: false } }, { content: viatico.nombreTrabajador || '', colSpan: 5 }],
+              [{ content: `Documento de identidad:`, styles: { fontStyle: 'bold', fillColor: false } }, { content: viatico.documentoIdentidad || '', colSpan: 5 }],
+              [{ content: `Cargo:`, styles: { fontStyle: 'bold', fillColor: false } }, { content: viatico.cargo || '', colSpan: 5 }],
+              [{ content: `Dependencia/área:`, styles: { fontStyle: 'bold', fillColor: false } }, { content: viatico.dependencia || '', colSpan: 5 }],
+              [{ content: `Nombre superior inmediato:`, styles: { fontStyle: 'bold', fillColor: false } }, { content: viatico.nombreSuperior || '', colSpan: 5 }],
+              [{ content: `Descripción:`, styles: { fontStyle: 'bold', fillColor: false, valign: 'middle' } }, { content: viatico.descripcion || '', colSpan: 5, styles: { minCellHeight: 20, valign: 'top' } }],
             ];
 
             pdf.autoTable({
@@ -188,8 +186,8 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
             const itineraryBody = items.map(item => {
                 const rowTotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0);
                 return [
-                    item.fechaSalida ? format(new Date(item.fechaSalida), 'P', { locale: es }) : '',
-                    item.fechaRetorno ? format(new Date(item.fechaRetorno), 'P', { locale: es }) : '',
+                    item.fechaSalida ? format(new Date(item.fechaSalida as string), 'P', { locale: es }) : '',
+                    item.fechaRetorno ? format(new Date(item.fechaRetorno as string), 'P', { locale: es }) : '',
                     item.origen, item.destino,
                     formatCurrency(item.transporteIntermunicipal), formatCurrency(item.transporteUrbano),
                     formatCurrency(item.viaticoPernoctado), formatCurrency(item.viaticosSinPernotar),
@@ -211,7 +209,7 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                 body: itineraryBody,
                 foot: [[{ content: 'Total', colSpan: 4, styles: { halign: 'right', fontStyle: 'bold' } }, formatCurrency(totals.transporteIntermunicipal), formatCurrency(totals.transporteUrbano), formatCurrency(totals.viaticoPernoctado), formatCurrency(totals.viaticosSinPernotar), formatCurrency(totals.alimentacion), { content: formatCurrency(totals.total), styles: { fontStyle: 'bold' } }]],
                 theme: 'grid',
-                headStyles: { fontStyle: 'bold', fontSize: 6, halign: 'center', fillColor: '#f3f4f6', textColor: 0 },
+                headStyles: { fontStyle: 'bold', fontSize: 6, halign: 'center', fillColor: false, textColor: 0 },
                 styles: { fontSize: 7, cellPadding: 1, lineWidth: 0.1, lineColor: 0, halign: 'center', textColor: [0, 0, 0], fillColor: false },
                 columnStyles: { 4: { halign: 'right' }, 5: { halign: 'right' }, 6: { halign: 'right' }, 7: { halign: 'right' }, 8: { halign: 'right' }, 9: { halign: 'right' } },
                 margin: { left: margin, right: margin }
@@ -297,5 +295,3 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
         </Button>
     );
 }
-
-    
