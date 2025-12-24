@@ -37,14 +37,7 @@ const statusClasses: { [key: string]: string } = {
 
 const calculateTotal = (items: ViaticosData['items']) => {
     if (!items) return 0;
-    return items.reduce((total, item) => {
-      return total + 
-        (Number(item.transporteIntermunicipal) || 0) +
-        (Number(item.transporteUrbano) || 0) +
-        (Number(item.viaticoPernoctado) || 0) +
-        (Number(item.viaticosSinPernotar) || 0) +
-        (Number(item.alimentacion) || 0);
-    }, 0);
+    return items.reduce((total, item) => total + (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0), 0);
 };
 
 export default function GestionViaticosPage() {
@@ -143,13 +136,16 @@ export default function GestionViaticosPage() {
                         {selectedViatico && <ViaticosPreview data={selectedViatico} />}
                     </ScrollArea>
                     <DialogFooter className="p-4 border-t flex-row justify-between items-center">
-                         <div className="flex gap-2">
+                        <div className="flex gap-2">
+                           <DialogClose asChild>
+                              <Button type="button" variant="secondary">Cerrar</Button>
+                           </DialogClose>
                            {selectedViatico && <DynamicViaticosPDFDownloader viatico={selectedViatico} />}
+                        </div>
+                        <div className="flex-grow" />
+                        <div className="flex items-center gap-2">
                            {selectedViatico && <ViaticoStatusActions viaticoId={selectedViatico.id} currentStatus={selectedViatico.status!} onActionSuccess={fetchPendingViaticos} />}
-                         </div>
-                        <DialogClose asChild>
-                            <Button type="button" variant="secondary">Cerrar</Button>
-                        </DialogClose>
+                        </div>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
