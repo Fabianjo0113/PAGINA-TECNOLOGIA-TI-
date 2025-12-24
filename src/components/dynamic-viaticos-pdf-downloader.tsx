@@ -26,7 +26,7 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     try {
         if (url.startsWith('data:image/png;base64,')) {
             const base64Data = url.split(',')[1];
-            if (base64Data && base64Data.length < 500) { 
+            if (!base64Data || base64Data.length < 500) { 
                 return null;
             }
         }
@@ -129,11 +129,11 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                 y = headerEndPos + 5; 
 
                 if (supersaludLogoBase64) {
-                  const logoHeight = 40; 
+                  const logoHeight = 50; 
                   const logoProps = doc.getImageProperties(supersaludLogoBase64);
                   const logoWidth = (logoProps.width * logoHeight) / logoProps.height;
                   
-                  const xPosRight = pageWidth - margin - logoWidth + 10;
+                  const xPosRight = pageWidth - margin - logoWidth;
                   const yPos = (pageHeight / 2) - (logoHeight / 2);
                   
                   doc.addImage(supersaludLogoBase64, 'PNG', xPosRight, yPos, logoWidth, logoHeight, undefined, 'SLOW');
@@ -220,7 +220,7 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                 styles: { fontSize: 8, cellPadding: 2, lineWidth: 0.1, lineColor: 0, fillColor: false },
                 margin: { left: margin, right: margin }
             });
-            y = (pdf as any).lastAutoTable.finalY + 10;
+            y = (pdf as any).lastAutoTable.finalY + 2;
             
             // Signatures
             (pdf as any).autoTable({
