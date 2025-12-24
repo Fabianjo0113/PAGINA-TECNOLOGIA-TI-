@@ -574,7 +574,7 @@
 
 .actions { @apply flex gap-2 mt-auto; } 
 .btn-view, .btn-approve {
-    @apply flex-1 py-1.5 px-2 rounded-md text-xs font-semibold transition-all duration-200;
+    @apply flex-1 py-1.5 px-2 rounded-full text-xs font-semibold transition-all duration-200;
 }
 
 .btn-view { @apply bg-muted text-muted-foreground hover:bg-muted/80; }
@@ -585,3 +585,4 @@
     border: 1px solid #334155;
     box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
 }
+
