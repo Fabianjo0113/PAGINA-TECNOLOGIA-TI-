@@ -24,18 +24,14 @@ interface jsPDFWithAutoTable extends jsPDF {
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     if (!url) return null;
     try {
-        // If it's already a data URL with a transparent background, we don't need to process it.
-        // This is a simple check, more complex logic might be needed if other formats are used.
         if (url.startsWith('data:image/png;base64,')) {
-            // Check if it's just a blank signature canvas
             const base64Data = url.split(',')[1];
-            if (base64Data && base64Data.length < 500) { // Arbitrary small size for a blank canvas
+            if (base64Data && base64Data.length < 500) { 
                 return null;
             }
         }
         
         let finalUrl = url;
-        // Use a CORS proxy for non-data URLs to avoid tainted canvas issues if necessary
         if (!url.startsWith('data:') && !url.startsWith('blob:')) {
              finalUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
         }
@@ -137,7 +133,7 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                   const logoProps = doc.getImageProperties(supersaludLogoBase64);
                   const logoWidth = (logoProps.width * logoHeight) / logoProps.height;
                   
-                  const xPosRight = pageWidth - margin - logoWidth;
+                  const xPosRight = pageWidth - margin - logoWidth + 10;
                   const yPos = (pageHeight / 2) - (logoHeight / 2);
                   
                   doc.addImage(supersaludLogoBase64, 'PNG', xPosRight, yPos, logoWidth, logoHeight, undefined, 'SLOW');
@@ -219,7 +215,7 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
             // Valor en letras
             (pdf as any).autoTable({
                 startY: y + 2,
-                body: [[{ content: 'Valor en letras:', styles: { fontStyle: 'bold', cellWidth: 30 } }, { content: viatico.valorEnLetras || '', colSpan: 9 }]],
+                body: [[{ content: 'Valor en letras:', styles: { fontStyle: 'bold', cellWidth: 30, fillColor: false } }, { content: viatico.valorEnLetras || '', colSpan: 9 }]],
                 theme: 'grid',
                 styles: { fontSize: 8, cellPadding: 2, lineWidth: 0.1, lineColor: 0, fillColor: false },
                 margin: { left: margin, right: margin }
