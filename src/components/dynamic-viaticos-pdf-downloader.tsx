@@ -154,16 +154,21 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
             pdf.setTextColor(0, 0, 0); 
             pdf.text("FORMATO DE TRANSPORTES Y VIATICOS", margin, 25);
             
-            if (viatico.consecutivo) {
-              pdf.setFontSize(12);
-              pdf.setTextColor(255, 0, 0);
-              pdf.text(viatico.consecutivo, pageWidth - margin, 25, { align: 'right' });
-            }
+            let currentY = 30;
 
             if (viatico.status) {
               pdf.setFontSize(9);
               pdf.setTextColor(0, 0, 0);
-              pdf.text(`Estado: ${viatico.status}`, margin, 30);
+              pdf.text(`Estado: ${viatico.status}`, margin, currentY);
+              currentY += 5; // Increment Y for the next element
+            }
+
+            if (viatico.consecutivo) {
+              pdf.setFontSize(12);
+              pdf.setTextColor(255, 0, 0);
+              pdf.setFont(undefined, 'bold');
+              pdf.text(viatico.consecutivo, margin, currentY);
+              currentY += 5;
             }
 
             const headerTableBody = [
@@ -177,7 +182,7 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
             ];
 
             pdf.autoTable({
-                startY: 35,
+                startY: 45,
                 body: headerTableBody,
                 theme: 'grid',
                 styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0, 0, 0], fillColor: false },
