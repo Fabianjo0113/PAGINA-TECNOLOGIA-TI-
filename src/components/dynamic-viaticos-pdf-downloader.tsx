@@ -163,7 +163,7 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
             if (viatico.status) {
               pdf.setFontSize(9);
               pdf.setTextColor(0, 0, 0);
-              pdf.text(`Estado: ${viatico.status}`, pageWidth - margin, 30, { align: 'right' });
+              pdf.text(`Estado: ${viatico.status}`, margin, 30);
             }
 
             const headerTableBody = [
