@@ -154,14 +154,14 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
             pdf.setTextColor(0, 0, 0); 
             pdf.text("FORMATO DE TRANSPORTES Y VIATICOS", margin, 25);
             
-            let currentY = 30;
+            let currentY = 28;
 
             if (viatico.status) {
               pdf.setFontSize(9);
               pdf.setTextColor(0, 0, 0);
               pdf.setFont(undefined, 'normal');
               pdf.text(`Estado: ${viatico.status}`, margin, currentY);
-              currentY += 5; 
+              currentY += 4;
             }
 
             if (viatico.consecutivo) {
@@ -169,11 +169,11 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
               pdf.setTextColor(255, 0, 0);
               pdf.setFont(undefined, 'bold');
               pdf.text(viatico.consecutivo, margin, currentY);
-              currentY += 0;
+              currentY += 2;
             }
-
+            
             const headerTableBody = [
-              [{ content: 'REGIONAL:', styles: { fontStyle: 'bold', cellWidth: 40, fillColor: [230, 230, 230] } }, { content: viatico.regional || '', styles: { halign: 'center' } }, { content: `CIUDAD/MUNICIPIO:`, styles: { fontStyle: 'bold', cellWidth: 40, fillColor: [230, 230, 230] } }, { content: viatico.ciudadMunicipio || '', styles: { halign: 'center' } }, { content: `FECHA:`, styles: { fontStyle: 'bold', cellWidth: 20, fillColor: [230, 230, 230] } }, { content: viatico.fecha ? format(new Date(viatico.fecha as string), 'dd/MM/yyyy') : '', styles: { halign: 'center' } }],
+              [{ content: 'REGIONAL:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, { content: viatico.regional || '', styles: { halign: 'center' } }, { content: `CIUDAD/MUNICIPIO:`, styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, { content: viatico.ciudadMunicipio || '', styles: { halign: 'center' } }, { content: `FECHA:`, styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, { content: viatico.fecha ? format(new Date(viatico.fecha as string), 'dd/MM/yyyy') : '', styles: { halign: 'center' } }],
               [{ content: `Nombre del trabajador:`, styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, { content: viatico.nombreTrabajador || '', colSpan: 5, styles: { halign: 'center' } }],
               [{ content: `Documento de identidad:`, styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, { content: viatico.documentoIdentidad || '', colSpan: 5, styles: { halign: 'center' } }],
               [{ content: `Cargo:`, styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, { content: viatico.cargo || '', colSpan: 5, styles: { halign: 'center' } }],
@@ -187,7 +187,14 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                 body: headerTableBody,
                 theme: 'grid',
                 styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0, 0, 0], fillColor: false },
-                columnStyles: { 1: { cellWidth: 50 }, 3: { cellWidth: 50 }, 5: { cellWidth: 30 } },
+                columnStyles: {
+                    0: { cellWidth: 40 },
+                    1: { cellWidth: 'auto' },
+                    2: { cellWidth: 35 },
+                    3: { cellWidth: 'auto' },
+                    4: { cellWidth: 20 },
+                    5: { cellWidth: 'auto' },
+                },
                 margin: { left: margin, right: margin }
             });
             y = (pdf as any).lastAutoTable.finalY + 5;
@@ -313,4 +320,3 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
         </Button>
     );
 }
-
