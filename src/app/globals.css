@@ -534,31 +534,19 @@
 }
 
 .card-viatico {
-    background: rgba(255, 255, 255, 0.8);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    border-radius: 0.75rem; /* 12px */
-    padding: 0.5rem; /* 8px */
+    @apply bg-card border rounded-xl p-4 transition-all;
     box-shadow: 0 4px 16px 0 rgba(31, 38, 135, 0.07);
-    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     display: flex;
     flex-direction: column;
 }
-
 .card-viatico:hover {
     transform: translateY(-4px);
     box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
-    border: 1px solid #3b82f6;
+    border-color: hsl(var(--primary));
 }
 
 .badge {
-    font-size: 9px;
-    font-weight: 600;
-    text-transform: uppercase;
-    padding: 3px 6px;
-    border-radius: 100px;
-    display: inline-block;
-    margin-bottom: 4px;
+    @apply text-xs font-semibold py-1 px-2.5 rounded-full;
 }
 
 .badge.pending { background: #fef3c7; color: #b45309; }
@@ -566,51 +554,34 @@
 .badge.rejected { background: #fee2e2; color: #b91c1c; }
 
 
-.id-viatico { color: #64748b; font-size: 9px; margin-bottom: 2px; }
-.nombre { font-size: 13px; font-weight: 600; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;}
+.id-viatico { @apply text-muted-foreground text-xs mb-1; }
+.nombre { @apply text-sm font-semibold mb-2 truncate; }
 
 .ruta-visual {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    color: #64748b;
-    font-size: 10px;
-    margin-bottom: 4px;
+    @apply flex items-center gap-1 text-muted-foreground text-xs mb-2;
 }
 .ruta-visual span {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    @apply truncate;
     max-width: 80px;
 }
 
-.dot { width: 5px; height: 5px; background: #2563eb; border-radius: 50%; }
-.line { flex-grow: 1; height: 1px; border-top: 1px dotted #cbd5e1; }
+.dot { @apply w-1.5 h-1.5 bg-blue-600 rounded-full; }
+.line { @apply flex-grow h-px border-t border-dashed border-border; }
 
 .monto {
-    font-size: 1rem; /* 16px */
-    font-weight: 700;
-    color: #0f172a;
-    letter-spacing: -0.5px;
-    margin-bottom: 6px; /* 8px */
+    @apply text-lg font-bold text-foreground tracking-tight mb-2;
 }
 
-.actions { display: flex; gap: 4px; margin-top: auto; } /* Added margin-top auto */
-
+.actions { @apply flex gap-2 mt-auto; } 
 .btn-view, .btn-approve {
-    flex: 1;
-    padding: 4px; /* Reduced padding */
-    border-radius: 6px; /* Slightly less rounded */
-    border: none;
-    font-size: 10px; /* Reduced font size */
-    font-weight: 600;
-    cursor: pointer;
-    transition: 0.2s;
+    @apply flex-1 py-1.5 px-2 rounded-md text-xs font-semibold transition-all duration-200;
 }
 
-.btn-view { background: #f1f5f9; color: #1e293b; }
-.btn-approve { background: #2563eb; color: white; }
+.btn-view { @apply bg-muted text-muted-foreground hover:bg-muted/80; }
+.btn-approve { @apply bg-primary text-primary-foreground hover:bg-primary/90; }
 
-.btn-view:hover, .btn-approve:hover { opacity: 0.9; transform: scale(1.02); }
-
-
+.dark .card-viatico {
+    background-color: var(--dark-card);
+    border: 1px solid #334155;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+}

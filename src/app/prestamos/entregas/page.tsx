@@ -2,30 +2,28 @@
 "use client";
 
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
-import { getPrestamosEquipos, updatePrestamoStatus } from '@/lib/actions';
+import { getPrestamosEquipos } from '@/lib/actions';
 import type { PrestamoEquipoData } from '@/lib/schema';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { format, differenceInCalendarDays, startOfDay } from 'date-fns';
-import { es } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { PackageCheck, Clock, AlertTriangle, Wrench, Package, Loader2, Laptop, Monitor, Printer, Scan, User, Check, ShieldX, Save } from 'lucide-react';
+import { format, differenceInCalendarDays, startOfDay } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { Wrench, Package, Loader2, User, Clock, AlertTriangle, PackageCheck } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
 import PrestamosEntregasLoading from './loading';
-import Link from 'next/link';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { PrestamoStatusActions } from '@/components/prestamo-status-actions';
-
+import { PageHeader } from '@/components/page-header';
 
 const statusColors: { [key in NonNullable<PrestamoEquipoData['status']>]: string } = {
-  'Pendiente': 'bg-yellow-100 text-yellow-800 border-yellow-300',
-  'Aprobado': 'bg-blue-100 text-blue-800 border-blue-300',
-  'Rechazado': 'bg-red-100 text-red-800 border-red-300',
-  'Entregado': 'bg-purple-100 text-purple-800 border-purple-300',
-  'Devuelto': 'bg-green-100 text-green-800 border-green-300',
+  'Pendiente': 'pending',
+  'Aprobado': 'approved',
+  'Rechazado': 'rejected',
+  'Entregado': 'processing',
+  'Devuelto': 'approved',
 };
 
 const getReturnStatus = (returnDate: Date | null): { text: string; color: string; daysLeft: number; icon: React.ElementType } => {
@@ -47,7 +45,6 @@ const getReturnStatus = (returnDate: Date | null): { text: string; color: string
     }
     return { text: "En Tiempo", color: 'bg-green-500 text-white', daysLeft, icon: PackageCheck };
 };
-
 
 export default function GestionEntregasPage() {
     const [prestamos, setPrestamos] = useState<(PrestamoEquipoData & { id: string })[]>([]);
@@ -77,67 +74,62 @@ export default function GestionEntregasPage() {
     }
 
     return (
-        <div className="w-full">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Gestión de Préstamos Activos</CardTitle>
-                    <CardDescription>Administra y actualiza el estado de las solicitudes de préstamo que requieren acción.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    {prestamos.length === 0 ? (
-                        <div className="text-center py-10">
-                            <Package className="mx-auto h-12 w-12 text-muted-foreground" />
-                            <p className="mt-4 text-muted-foreground">No hay préstamos activos para gestionar en este momento.</p>
-                        </div>
-                    ) : (
-                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                           {prestamos.map((prestamo, index) => {
-                                const returnStatus = getReturnStatus(prestamo.fechaFin ? new Date(prestamo.fechaFin) : null);
-                                const totalEquipos = Array.isArray(prestamo.equipos) ? prestamo.equipos.filter(e => e.selected).reduce((acc, eq) => acc + (eq.cantidad || 0), 0) : 0;
+        <div className="w-full space-y-6">
+            <PageHeader 
+                title="Gestión de Préstamos Activos"
+                description="Administra y actualiza el estado de las solicitudes de préstamo que requieren acción."
+            />
+            {prestamos.length === 0 ? (
+                <Card>
+                    <CardContent className="pt-10 text-center text-muted-foreground">
+                        <Package className="mx-auto h-12 w-12" />
+                        <p className="mt-4 text-muted-foreground">No hay préstamos activos para gestionar en este momento.</p>
+                    </CardContent>
+                </Card>
+            ) : (
+               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                   {prestamos.map((prestamo, index) => {
+                        const statusClass = statusColors[prestamo.status] || 'pending';
+                        const returnStatus = getReturnStatus(prestamo.fechaFin ? new Date(prestamo.fechaFin) : null);
+                        const totalEquipos = Array.isArray(prestamo.equipos) ? prestamo.equipos.filter(e => e.selected).reduce((acc, eq) => acc + (eq.cantidad || 0), 0) : 0;
 
-                                return (
-                                   <Card key={`${prestamo.id}-${index}`} className="flex flex-col overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-                                       <CardContent className="p-4 flex-grow space-y-2">
-                                            <div className="flex justify-between items-start">
-                                                <p className="font-bold text-gray-800">{prestamo.consecutivo}</p>
-                                                <Badge variant="outline" className={cn(statusColors[prestamo.status])}>
-                                                    {prestamo.status}
-                                                </Badge>
-                                           </div>
-                                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                                                <User className="h-4 w-4 shrink-0" />
-                                                <span className="font-medium truncate">{prestamo.solicitanteNombre || 'N/A'}</span>
-                                            </div>
-                                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                                                <Package className="h-4 w-4 shrink-0" />
-                                                <span>{totalEquipos || 0}x {(prestamo.equipos && prestamo.equipos.length > 0) ? prestamo.equipos.find(e=>e.selected)?.tipo.replace('_', ' ') : 'Equipo'}</span>
-                                            </div>
-                                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                                               <Clock className="h-4 w-4 shrink-0" />
-                                               <span>
-                                                    {prestamo.fechaInicio ? format(new Date(prestamo.fechaInicio), 'dd MMM', { locale: es }) : 'N/A'} - {prestamo.fechaFin ? format(new Date(prestamo.fechaFin), 'dd MMM', { locale: es }) : 'N/A'}
-                                               </span>
-                                            </div>
-                                            {prestamo.status === 'Entregado' && (
-                                                <Badge className={cn("w-full justify-center text-xs", returnStatus.color)}>
-                                                    <returnStatus.icon className="mr-1.5 h-3 w-3" />
-                                                    {returnStatus.text}
-                                                </Badge>
-                                            )}
-                                       </CardContent>
-                                       <div className="p-2 bg-primary">
-                                            <Button size="sm" className="w-full bg-transparent hover:bg-primary/80 text-white shadow-none" onClick={() => setSelectedPrestamo(prestamo)}>
-                                                   <Wrench className="mr-2 h-4 w-4" />
-                                                   Gestionar
-                                            </Button>
-                                       </div>
-                                   </Card>
-                               )
-                           })}
-                       </div>
-                    )}
-                </CardContent>
-            </Card>
+                        return (
+                           <div key={`${prestamo.id}-${index}`} className="card-viatico">
+                                <div className={`badge ${statusClass}`}>{prestamo.status}</div>
+                                <div className="id-viatico">#{prestamo.consecutivo}</div>
+                                <div className="nombre">{prestamo.solicitanteNombre || 'N/A'}</div>
+                                
+                                <div className="text-xs text-muted-foreground space-y-1 mb-2">
+                                     <div className="flex items-center gap-2">
+                                        <Package className="h-4 w-4 shrink-0" />
+                                        <span>{totalEquipos || 0}x {(prestamo.equipos && prestamo.equipos.length > 0) ? prestamo.equipos.find(e=>e.selected)?.tipo.replace('_', ' ') : 'Equipo'}</span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                       <Clock className="h-4 w-4 shrink-0" />
+                                       <span>
+                                            {prestamo.fechaInicio ? format(new Date(prestamo.fechaInicio), 'dd MMM', { locale: es }) : 'N/A'} - {prestamo.fechaFin ? format(new Date(prestamo.fechaFin), 'dd MMM', { locale: es }) : 'N/A'}
+                                       </span>
+                                    </div>
+                                </div>
+                               
+                                {prestamo.status === 'Entregado' && (
+                                    <Badge className={cn("w-full justify-center text-xs mb-2", returnStatus.color)}>
+                                        <returnStatus.icon className="mr-1.5 h-3 w-3" />
+                                        {returnStatus.text}
+                                    </Badge>
+                                )}
+
+                                <div className="actions">
+                                    <button className="w-full btn-approve" onClick={() => setSelectedPrestamo(prestamo)}>
+                                           <Wrench className="mr-2 h-4 w-4" />
+                                           Gestionar
+                                    </button>
+                               </div>
+                           </div>
+                       )
+                   })}
+               </div>
+            )}
 
             <Dialog open={!!selectedPrestamo} onOpenChange={(isOpen) => !isOpen && setSelectedPrestamo(null)}>
                 <DialogContent className="sm:max-w-xl">
@@ -154,5 +146,3 @@ export default function GestionEntregasPage() {
         </div>
     );
 }
-
-    
