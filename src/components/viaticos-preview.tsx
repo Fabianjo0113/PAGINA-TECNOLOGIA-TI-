@@ -77,23 +77,23 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
                 <td className="font-bold bg-gray-100 p-1 border-r border-black w-[10%]">FECHA:</td>
                 <td className="p-1">{data.fecha ? format(new Date(data.fecha as string), 'dd/MM/yyyy') : ''}</td>
             </tr>
-            <tr className="border-b border-black">
+            <tr className="border-b border-black text-center">
                 <td className="font-bold bg-gray-100 p-1 border-r border-black">Nombre del trabajador:</td>
                 <td className="p-1" colSpan={5}>{data.nombreTrabajador}</td>
             </tr>
-             <tr className="border-b border-black">
+             <tr className="border-b border-black text-center">
                 <td className="font-bold bg-gray-100 p-1 border-r border-black">Documento de identidad:</td>
                 <td className="p-1" colSpan={5}>{data.documentoIdentidad}</td>
             </tr>
-             <tr className="border-b border-black">
+             <tr className="border-b border-black text-center">
                 <td className="font-bold bg-gray-100 p-1 border-r border-black">Cargo:</td>
                 <td className="p-1" colSpan={5}>{data.cargo}</td>
             </tr>
-             <tr className="border-b border-black">
+             <tr className="border-b border-black text-center">
                 <td className="font-bold bg-gray-100 p-1 border-r border-black">Dependencia/área:</td>
                 <td className="p-1" colSpan={5}>{data.dependencia}</td>
             </tr>
-            <tr className="border-b border-black">
+            <tr className="border-b border-black text-center">
                 <td className="font-bold bg-gray-100 p-1 border-r border-black">Nombre superior inmediato:</td>
                 <td className="p-1" colSpan={5}>{data.nombreSuperior}</td>
             </tr>
@@ -127,8 +127,8 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
                       const rowTotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0);
                       return (
                           <TableRow key={index} className="text-center text-[9px]">
-                              <TableCell className="p-1 border border-black">{item.fechaSalida ? format(new Date(item.fechaSalida), 'P', { locale: es }) : ''}</TableCell>
-                              <TableCell className="p-1 border border-black">{item.fechaRetorno ? format(new Date(item.fechaRetorno), 'P', { locale: es }) : ''}</TableCell>
+                              <TableCell className="p-1 border border-black">{item.fechaSalida ? format(new Date(item.fechaSalida as string), 'P', { locale: es }) : ''}</TableCell>
+                              <TableCell className="p-1 border border-black">{item.fechaRetorno ? format(new Date(item.fechaRetorno as string), 'P', { locale: es }) : ''}</TableCell>
                               <TableCell className="p-1 border border-black">{item.origen}</TableCell>
                               <TableCell className="p-1 border border-black">{item.destino}</TableCell>
                               <TableCell className="p-1 border border-black text-right">{formatCurrency(item.transporteIntermunicipal)}</TableCell>

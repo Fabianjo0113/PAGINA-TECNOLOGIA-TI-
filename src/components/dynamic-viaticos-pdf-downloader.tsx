@@ -55,6 +55,8 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
                         canvas.height = img.height;
                         const ctx = canvas.getContext('2d');
                         if (ctx) {
+                            ctx.fillStyle = 'white';
+                            ctx.fillRect(0, 0, canvas.width, canvas.height);
                             ctx.drawImage(img, 0, 0);
                             const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
                             const data = imageData.data;
@@ -161,11 +163,11 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
 
             const headerTableBody = [
               [{ content: 'REGIONAL:', styles: { fontStyle: 'bold', fillColor: false } }, { content: viatico.regional || '', colSpan: 1 }, { content: `CIUDAD/MUNICIPIO:`, styles: { fontStyle: 'bold', fillColor: false } }, { content: viatico.ciudadMunicipio || '', colSpan: 1}, { content: `FECHA:`, styles: { fontStyle: 'bold', fillColor: false } }, { content: viatico.fecha ? format(new Date(viatico.fecha as string), 'dd/MM/yyyy') : '' }],
-              [{ content: `Nombre del trabajador:`, styles: { fontStyle: 'bold', fillColor: false } }, { content: viatico.nombreTrabajador || '', colSpan: 5 }],
-              [{ content: `Documento de identidad:`, styles: { fontStyle: 'bold', fillColor: false } }, { content: viatico.documentoIdentidad || '', colSpan: 5 }],
-              [{ content: `Cargo:`, styles: { fontStyle: 'bold', fillColor: false } }, { content: viatico.cargo || '', colSpan: 5 }],
-              [{ content: `Dependencia/área:`, styles: { fontStyle: 'bold', fillColor: false } }, { content: viatico.dependencia || '', colSpan: 5 }],
-              [{ content: `Nombre superior inmediato:`, styles: { fontStyle: 'bold', fillColor: false } }, { content: viatico.nombreSuperior || '', colSpan: 5 }],
+              [{ content: `Nombre del trabajador:`, styles: { fontStyle: 'bold', fillColor: false } }, { content: viatico.nombreTrabajador || '', colSpan: 5, styles: { halign: 'center' } }],
+              [{ content: `Documento de identidad:`, styles: { fontStyle: 'bold', fillColor: false } }, { content: viatico.documentoIdentidad || '', colSpan: 5, styles: { halign: 'center' } }],
+              [{ content: `Cargo:`, styles: { fontStyle: 'bold', fillColor: false } }, { content: viatico.cargo || '', colSpan: 5, styles: { halign: 'center' } }],
+              [{ content: `Dependencia/área:`, styles: { fontStyle: 'bold', fillColor: false } }, { content: viatico.dependencia || '', colSpan: 5, styles: { halign: 'center' } }],
+              [{ content: `Nombre superior inmediato:`, styles: { fontStyle: 'bold', fillColor: false } }, { content: viatico.nombreSuperior || '', colSpan: 5, styles: { halign: 'center' } }],
               [{ content: `Descripción:`, styles: { fontStyle: 'bold', fillColor: false, valign: 'top' } }, { content: viatico.descripcion || '', colSpan: 5 }],
             ];
 
@@ -173,7 +175,7 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                 startY: 35,
                 body: headerTableBody,
                 theme: 'grid',
-                styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0, 0, 0], textColor: [0, 0, 0], fillColor: false },
+                styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0, 0, 0], fillColor: false },
                 margin: { left: margin, right: margin }
             });
             y = (pdf as any).lastAutoTable.finalY + 5;
