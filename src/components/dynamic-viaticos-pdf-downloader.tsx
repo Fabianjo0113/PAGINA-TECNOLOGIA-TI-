@@ -24,14 +24,17 @@ interface jsPDFWithAutoTable extends jsPDF {
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     if (!url) return null;
     try {
+        // If it's already a data URL with significant data, check if it needs conversion
         if (url.startsWith('data:image/png;base64,')) {
             const base64Data = url.split(',')[1];
+            // Don't re-process if it seems empty or is just a placeholder
             if (!base64Data || base64Data.length < 500) { 
                 return null;
             }
         }
         
         let finalUrl = url;
+        // Use a CORS proxy for non-data URLs to avoid tainted canvas issues
         if (!url.startsWith('data:') && !url.startsWith('blob:')) {
              finalUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
         }
@@ -39,7 +42,7 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
         const response = await fetch(finalUrl);
         if (!response.ok) {
             console.error(`Failed to fetch image: ${response.statusText} for URL: ${url}`);
-            return null;
+            return null; // Return null if fetching fails
         }
         const blob = await response.blob();
         
@@ -47,6 +50,7 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
             const reader = new FileReader();
             reader.onloadend = () => {
                 const result = reader.result as string;
+                // Only attempt to make white background transparent for PNGs
                 if (result.startsWith('data:image/png')) {
                     const img = new Image();
                     img.onload = () => {
@@ -59,8 +63,9 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
                             const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
                             const data = imageData.data;
                             for (let i = 0; i < data.length; i += 4) {
+                                // if pixel is very close to white
                                 if (data[i] > 240 && data[i + 1] > 240 && data[i + 2] > 240) {
-                                    data[i + 3] = 0; // Make white-ish pixels transparent
+                                    data[i + 3] = 0; // Make it transparent
                                 }
                             }
                             ctx.putImageData(imageData, 0, 0);
@@ -72,7 +77,7 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
                     img.onerror = () => resolve(result); // Fallback on image load error
                     img.src = result;
                 } else {
-                    resolve(result);
+                    resolve(result); // Return other image types as is
                 }
             };
             reader.onerror = reject;
@@ -133,7 +138,7 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                   const logoProps = doc.getImageProperties(supersaludLogoBase64);
                   const logoWidth = (logoProps.width * logoHeight) / logoProps.height;
                   
-                  const xPosRight = pageWidth - margin - logoWidth;
+                  const xPosRight = pageWidth - margin - logoWidth + 10; // +10 for 1cm to the right
                   const yPos = (pageHeight / 2) - (logoHeight / 2);
                   
                   doc.addImage(supersaludLogoBase64, 'PNG', xPosRight, yPos, logoWidth, logoHeight, undefined, 'SLOW');
@@ -210,11 +215,11 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                 columnStyles: { 4: { halign: 'right' }, 5: { halign: 'right' }, 6: { halign: 'right' }, 7: { halign: 'right' }, 8: { halign: 'right' }, 9: { halign: 'right' } },
                 margin: { left: margin, right: margin }
             });
-            y = (pdf as any).lastAutoTable.finalY;
+            y = (pdf as any).lastAutoTable.finalY + 2;
             
             // Valor en letras
             (pdf as any).autoTable({
-                startY: y + 2,
+                startY: y,
                 body: [[{ content: 'Valor en letras:', styles: { fontStyle: 'bold', cellWidth: 30, fillColor: false } }, { content: viatico.valorEnLetras || '', colSpan: 9 }]],
                 theme: 'grid',
                 styles: { fontSize: 8, cellPadding: 2, lineWidth: 0.1, lineColor: 0, fillColor: false },
@@ -227,8 +232,8 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                 startY: y, 
                 body: [
                     [
-                        { content: '', styles: { minCellHeight: 25, halign: 'center' } },
-                        { content: '', styles: { minCellHeight: 25, halign: 'center' } }
+                        { content: '', styles: { minCellHeight: 20, halign: 'center' } },
+                        { content: '', styles: { minCellHeight: 20, halign: 'center' } }
                     ],
                     [
                         { content: `${viatico.firmaSolicitanteNombre || ''}\nFirma Solicitante`, styles: { halign: 'center', valign: 'top' } },
@@ -241,20 +246,20 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                   if (data.row.index === 0 && data.column.index === 0 && firmaSolicitanteBase64) {
                     try {
                         const imgProps = pdf.getImageProperties(firmaSolicitanteBase64);
-                        const imgHeight = 20;
+                        const imgHeight = 15;
                         const imgWidth = (imgProps.width * imgHeight) / imgProps.height;
                         const x = data.cell.x + (data.cell.width - imgWidth) / 2;
-                        const ypos = data.cell.y + (data.cell.height - imgHeight) / 2 - 5;
+                        const ypos = data.cell.y + (data.cell.height - imgHeight) / 2; // Adjusted for better alignment
                         pdf.addImage(firmaSolicitanteBase64, 'PNG', x, ypos, imgWidth, imgHeight);
                     } catch(e) { console.error("Error adding solicitante signature", e); }
                   }
                   if (data.row.index === 0 && data.column.index === 1 && firmaAutorizaBase64) {
                     try {
                         const imgProps = pdf.getImageProperties(firmaAutorizaBase64);
-                        const imgHeight = 20;
+                        const imgHeight = 15;
                         const imgWidth = (imgProps.width * imgHeight) / imgProps.height;
                         const x = data.cell.x + (data.cell.width - imgWidth) / 2;
-                        const ypos = data.cell.y + (data.cell.height - imgHeight) / 2 - 5;
+                        const ypos = data.cell.y + (data.cell.height - imgHeight) / 2; // Adjusted for better alignment
                         pdf.addImage(firmaAutorizaBase64, 'PNG', x, ypos, imgWidth, imgHeight);
                     } catch(e) { console.error("Error adding autoriza signature", e); }
                   }
