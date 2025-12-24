@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState } from 'react';
@@ -24,17 +25,14 @@ interface jsPDFWithAutoTable extends jsPDF {
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     if (!url) return null;
     try {
-        // If it's already a data URI and has substantial content, assume it's valid.
         if (url.startsWith('data:image/png;base64,')) {
             const base64Data = url.split(',')[1];
-            // Basic check to see if it's not just an empty "data:," URI
             if (!base64Data || base64Data.length < 100) { 
                 return null;
             }
         }
         
         let finalUrl = url;
-        // Use a CORS proxy for non-data URLs to avoid tainted canvas issues
         if (!url.startsWith('data:') && !url.startsWith('blob:')) {
             finalUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
         }
@@ -50,7 +48,6 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
             const reader = new FileReader();
             reader.onloadend = () => {
                 const result = reader.result as string;
-                // Only attempt to process if it's a PNG, to avoid issues with other formats
                 if (result.startsWith('data:image/png')) {
                     const img = new Image();
                     img.onload = () => {
@@ -59,32 +56,26 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
                         canvas.height = img.height;
                         const ctx = canvas.getContext('2d');
                         if (ctx) {
-                            // Draw a white background
                             ctx.fillStyle = 'white';
                             ctx.fillRect(0, 0, canvas.width, canvas.height);
-                            
-                            // Draw the signature image on top
                             ctx.drawImage(img, 0, 0);
-
-                            // Get image data to process transparency
                             const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
                             const data = imageData.data;
                             for (let i = 0; i < data.length; i += 4) {
-                                // Simple thresholding for white background
                                 if (data[i] > 240 && data[i + 1] > 240 && data[i + 2] > 240) {
-                                    data[i + 3] = 0; // Make it transparent
+                                    data[i + 3] = 0; 
                                 }
                             }
                             ctx.putImageData(imageData, 0, 0);
                             resolve(canvas.toDataURL('image/png'));
                         } else {
-                            resolve(result); // Fallback if context is not available
+                            resolve(result); 
                         }
                     };
-                    img.onerror = () => resolve(result); // Fallback on image load error
+                    img.onerror = () => resolve(result); 
                     img.src = result;
                 } else {
-                    resolve(result); // Return other formats directly
+                    resolve(result); 
                 }
             };
             reader.onerror = reject;
@@ -144,10 +135,8 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                   const logoHeight = 50; 
                   const logoProps = doc.getImageProperties(supersaludLogoBase64);
                   const logoWidth = (logoProps.width * logoHeight) / logoProps.height;
-                  
-                  const xPosRight = pageWidth - margin - logoWidth + 10;
+                  const xPosRight = pageWidth - margin - logoWidth;
                   const yPos = (pageHeight / 2) - (logoHeight / 2);
-                  
                   doc.addImage(supersaludLogoBase64, 'PNG', xPosRight, yPos, logoWidth, logoHeight, undefined, 'SLOW');
                 }
                 
@@ -294,7 +283,7 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
     };
     
     return (
-        <Button onClick={handleDownload} disabled={isDownloading} variant="outline" className="text-primary-foreground border-primary-foreground/50 hover:bg-primary-foreground/10 hover:text-primary-foreground">
+        <Button onClick={handleDownload} disabled={isDownloading} variant="outline">
             {isDownloading ? (
                 <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Descargando...

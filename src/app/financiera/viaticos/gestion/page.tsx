@@ -138,13 +138,15 @@ export default function GestionViaticosPage() {
                         <div className="space-y-1">
                             <DialogTitle>Detalle del Viático: {selectedViatico?.consecutivo}</DialogTitle>
                         </div>
-                        {selectedViatico && <DynamicViaticosPDFDownloader viatico={selectedViatico} />}
                     </DialogHeader>
                     <ScrollArea className="flex-grow p-6">
                         {selectedViatico && <ViaticosPreview data={selectedViatico} />}
                     </ScrollArea>
                     <DialogFooter className="p-4 border-t flex-row justify-between items-center">
-                         {selectedViatico && <ViaticoStatusActions viaticoId={selectedViatico.id} currentStatus={selectedViatico.status!} onActionSuccess={fetchPendingViaticos} />}
+                         <div className="flex gap-2">
+                           {selectedViatico && <DynamicViaticosPDFDownloader viatico={selectedViatico} />}
+                           {selectedViatico && <ViaticoStatusActions viaticoId={selectedViatico.id} currentStatus={selectedViatico.status!} onActionSuccess={fetchPendingViaticos} />}
+                         </div>
                         <DialogClose asChild>
                             <Button type="button" variant="secondary">Cerrar</Button>
                         </DialogClose>
