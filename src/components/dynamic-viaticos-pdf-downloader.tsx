@@ -132,12 +132,12 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                 y = headerEndPos + 5; 
 
                 if (supersaludLogoBase64) {
-                  const logoHeight = 50; 
-                  const logoProps = doc.getImageProperties(supersaludLogoBase64);
-                  const logoWidth = (logoProps.width * logoHeight) / logoProps.height;
-                  const xPosRight = pageWidth - margin - logoWidth;
-                  const yPos = (pageHeight / 2) - (logoHeight / 2);
-                  doc.addImage(supersaludLogoBase64, 'PNG', xPosRight, yPos, logoWidth, logoHeight, undefined, 'SLOW');
+                    const logoHeight = 50; 
+                    const logoProps = doc.getImageProperties(supersaludLogoBase64);
+                    const logoWidth = (logoProps.width * logoHeight) / logoProps.height;
+                    const xPosRight = pageWidth - margin - logoWidth + 10;
+                    const yPos = (pageHeight / 2) - (logoHeight / 2);
+                    doc.addImage(supersaludLogoBase64, 'PNG', xPosRight, yPos, logoWidth, logoHeight, undefined, 'SLOW');
                 }
                 
                 if (pieDePagina) {
@@ -153,15 +153,21 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
             pdf.setFontSize(14).setFont(undefined, 'bold');
             pdf.setTextColor(0, 0, 0); 
             pdf.text("FORMATO DE TRANSPORTES Y VIATICOS", margin, 25);
-
+            
             if (viatico.consecutivo) {
               pdf.setFontSize(12);
               pdf.setTextColor(255, 0, 0);
-              pdf.text(viatico.consecutivo, margin, 30);
+              pdf.text(viatico.consecutivo, pageWidth - margin, 25, { align: 'right' });
+            }
+
+            if (viatico.status) {
+              pdf.setFontSize(9);
+              pdf.setTextColor(0, 0, 0);
+              pdf.text(`Estado: ${viatico.status}`, pageWidth - margin, 30, { align: 'right' });
             }
 
             const headerTableBody = [
-              [{ content: 'REGIONAL:', styles: { fontStyle: 'bold' } }, { content: viatico.regional || '', styles: { halign: 'center' } }, { content: `CIUDAD/MUNICIPIO:`, styles: { fontStyle: 'bold' } }, { content: viatico.ciudadMunicipio || '', styles: { halign: 'center' } }, { content: `FECHA:`, styles: { fontStyle: 'bold' } }, { content: viatico.fecha ? format(new Date(viatico.fecha as string), 'dd/MM/yyyy') : '', styles: { halign: 'center' } }],
+              [{ content: 'REGIONAL:', styles: { fontStyle: 'bold', cellWidth: 40 } }, { content: viatico.regional || '', styles: { cellWidth: 'auto', halign: 'center' } }, { content: `CIUDAD/MUNICIPIO:`, styles: { fontStyle: 'bold', cellWidth: 40 } }, { content: viatico.ciudadMunicipio || '', styles: { cellWidth: 'auto', halign: 'center' } }, { content: `FECHA:`, styles: { fontStyle: 'bold', cellWidth: 20 } }, { content: viatico.fecha ? format(new Date(viatico.fecha as string), 'dd/MM/yyyy') : '', styles: { cellWidth: 'auto', halign: 'center' } }],
               [{ content: `Nombre del trabajador:`, styles: { fontStyle: 'bold' } }, { content: viatico.nombreTrabajador || '', colSpan: 5, styles: { halign: 'center' } }],
               [{ content: `Documento de identidad:`, styles: { fontStyle: 'bold' } }, { content: viatico.documentoIdentidad || '', colSpan: 5, styles: { halign: 'center' } }],
               [{ content: `Cargo:`, styles: { fontStyle: 'bold' } }, { content: viatico.cargo || '', colSpan: 5, styles: { halign: 'center' } }],
@@ -175,11 +181,6 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                 body: headerTableBody,
                 theme: 'grid',
                 styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0, 0, 0], fillColor: false },
-                columnStyles: {
-                    0: { cellWidth: 40 },
-                    2: { cellWidth: 40 },
-                    4: { cellWidth: 20 },
-                },
                 margin: { left: margin, right: margin }
             });
             y = (pdf as any).lastAutoTable.finalY + 5;
@@ -297,3 +298,4 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
         </Button>
     );
 }
+
