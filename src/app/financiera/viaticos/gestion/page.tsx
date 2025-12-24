@@ -127,7 +127,7 @@ export default function GestionViaticosPage() {
             </div>
              <Dialog open={isDetailViewOpen} onOpenChange={setIsDetailViewOpen}>
                 <DialogContent className="max-w-7xl h-[90vh] flex flex-col p-0 sm:rounded-2xl">
-                    <DialogHeader className="bg-primary text-primary-foreground p-4 rounded-t-lg flex flex-row items-center justify-between">
+                    <DialogHeader className="bg-primary text-primary-foreground p-4 rounded-t-2xl flex flex-row items-center justify-between">
                         <div className="space-y-1">
                             <DialogTitle>Detalle del Viático: {selectedViatico?.consecutivo}</DialogTitle>
                         </div>
@@ -135,14 +135,13 @@ export default function GestionViaticosPage() {
                     <ScrollArea className="flex-grow p-6">
                         {selectedViatico && <ViaticosPreview data={selectedViatico} />}
                     </ScrollArea>
-                    <DialogFooter className="p-4 border-t flex-row justify-between items-center">
+                    <DialogFooter className="p-4 border-t flex flex-row justify-between items-center">
                         <div className="flex gap-2">
                            <DialogClose asChild>
                               <Button type="button" variant="secondary">Cerrar</Button>
                            </DialogClose>
                            {selectedViatico && <DynamicViaticosPDFDownloader viatico={selectedViatico} />}
                         </div>
-                        <div className="flex-grow" />
                         <div className="flex items-center gap-2">
                            {selectedViatico && <ViaticoStatusActions viaticoId={selectedViatico.id} currentStatus={selectedViatico.status!} onActionSuccess={fetchPendingViaticos} />}
                         </div>
