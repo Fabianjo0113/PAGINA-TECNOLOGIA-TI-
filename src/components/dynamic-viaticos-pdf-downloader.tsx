@@ -24,16 +24,19 @@ interface jsPDFWithAutoTable extends jsPDF {
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     if (!url) return null;
     try {
+        // If it's already a data URI and has substantial content, assume it's valid.
         if (url.startsWith('data:image/png;base64,')) {
             const base64Data = url.split(',')[1];
+            // Basic check to see if it's not just an empty "data:," URI
             if (!base64Data || base64Data.length < 100) { 
                 return null;
             }
         }
         
         let finalUrl = url;
+        // Use a CORS proxy for non-data URLs to avoid tainted canvas issues
         if (!url.startsWith('data:') && !url.startsWith('blob:')) {
-             finalUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
+            finalUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
         }
 
         const response = await fetch(finalUrl);
@@ -47,6 +50,7 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
             const reader = new FileReader();
             reader.onloadend = () => {
                 const result = reader.result as string;
+                // Only attempt to process if it's a PNG, to avoid issues with other formats
                 if (result.startsWith('data:image/png')) {
                     const img = new Image();
                     img.onload = () => {
@@ -55,12 +59,18 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
                         canvas.height = img.height;
                         const ctx = canvas.getContext('2d');
                         if (ctx) {
+                            // Draw a white background
                             ctx.fillStyle = 'white';
                             ctx.fillRect(0, 0, canvas.width, canvas.height);
+                            
+                            // Draw the signature image on top
                             ctx.drawImage(img, 0, 0);
+
+                            // Get image data to process transparency
                             const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
                             const data = imageData.data;
                             for (let i = 0; i < data.length; i += 4) {
+                                // Simple thresholding for white background
                                 if (data[i] > 240 && data[i + 1] > 240 && data[i + 2] > 240) {
                                     data[i + 3] = 0; // Make it transparent
                                 }
@@ -68,13 +78,13 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
                             ctx.putImageData(imageData, 0, 0);
                             resolve(canvas.toDataURL('image/png'));
                         } else {
-                            resolve(result); 
+                            resolve(result); // Fallback if context is not available
                         }
                     };
-                    img.onerror = () => resolve(result); 
+                    img.onerror = () => resolve(result); // Fallback on image load error
                     img.src = result;
                 } else {
-                    resolve(result); 
+                    resolve(result); // Return other formats directly
                 }
             };
             reader.onerror = reject;
@@ -162,13 +172,13 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
             }
 
             const headerTableBody = [
-              [{ content: 'REGIONAL:', styles: { fontStyle: 'bold', fillColor: false } }, { content: viatico.regional || '', colSpan: 1 }, { content: `CIUDAD/MUNICIPIO:`, styles: { fontStyle: 'bold', fillColor: false } }, { content: viatico.ciudadMunicipio || '', colSpan: 1}, { content: `FECHA:`, styles: { fontStyle: 'bold', fillColor: false } }, { content: viatico.fecha ? format(new Date(viatico.fecha as string), 'dd/MM/yyyy') : '' }],
-              [{ content: `Nombre del trabajador:`, styles: { fontStyle: 'bold', fillColor: false } }, { content: viatico.nombreTrabajador || '', colSpan: 5, styles: { halign: 'center' } }],
-              [{ content: `Documento de identidad:`, styles: { fontStyle: 'bold', fillColor: false } }, { content: viatico.documentoIdentidad || '', colSpan: 5, styles: { halign: 'center' } }],
-              [{ content: `Cargo:`, styles: { fontStyle: 'bold', fillColor: false } }, { content: viatico.cargo || '', colSpan: 5, styles: { halign: 'center' } }],
-              [{ content: `Dependencia/área:`, styles: { fontStyle: 'bold', fillColor: false } }, { content: viatico.dependencia || '', colSpan: 5, styles: { halign: 'center' } }],
-              [{ content: `Nombre superior inmediato:`, styles: { fontStyle: 'bold', fillColor: false } }, { content: viatico.nombreSuperior || '', colSpan: 5, styles: { halign: 'center' } }],
-              [{ content: `Descripción:`, styles: { fontStyle: 'bold', fillColor: false, valign: 'top' } }, { content: viatico.descripcion || '', colSpan: 5 }],
+              [{ content: 'REGIONAL:', styles: { fontStyle: 'bold' } }, { content: viatico.regional || '', styles: { halign: 'center' } }, { content: `CIUDAD/MUNICIPIO:`, styles: { fontStyle: 'bold' } }, { content: viatico.ciudadMunicipio || '', styles: { halign: 'center' } }, { content: `FECHA:`, styles: { fontStyle: 'bold' } }, { content: viatico.fecha ? format(new Date(viatico.fecha as string), 'dd/MM/yyyy') : '', styles: { halign: 'center' } }],
+              [{ content: `Nombre del trabajador:`, styles: { fontStyle: 'bold' } }, { content: viatico.nombreTrabajador || '', colSpan: 5, styles: { halign: 'center' } }],
+              [{ content: `Documento de identidad:`, styles: { fontStyle: 'bold' } }, { content: viatico.documentoIdentidad || '', colSpan: 5, styles: { halign: 'center' } }],
+              [{ content: `Cargo:`, styles: { fontStyle: 'bold' } }, { content: viatico.cargo || '', colSpan: 5, styles: { halign: 'center' } }],
+              [{ content: `Dependencia/área:`, styles: { fontStyle: 'bold' } }, { content: viatico.dependencia || '', colSpan: 5, styles: { halign: 'center' } }],
+              [{ content: `Nombre superior inmediato:`, styles: { fontStyle: 'bold' } }, { content: viatico.nombreSuperior || '', colSpan: 5, styles: { halign: 'center' } }],
+              [{ content: `Descripción:`, styles: { fontStyle: 'bold', valign: 'top' } }, { content: viatico.descripcion || '', colSpan: 5 }],
             ];
 
             pdf.autoTable({
@@ -176,6 +186,11 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
                 body: headerTableBody,
                 theme: 'grid',
                 styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0, 0, 0], fillColor: false },
+                columnStyles: {
+                    0: { cellWidth: 40 },
+                    2: { cellWidth: 40 },
+                    4: { cellWidth: 20 },
+                },
                 margin: { left: margin, right: margin }
             });
             y = (pdf as any).lastAutoTable.finalY + 5;
