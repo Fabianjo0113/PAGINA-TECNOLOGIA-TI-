@@ -73,11 +73,7 @@ import { differenceInDays, format, isToday, isValid } from 'date-fns';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import type { UserOptions } from 'jspdf-autotable';
-import html2canvas from 'html2canvas';
-import { MantenimientoPreview } from './acta/mantenimiento-preview';
-import { Label } from './ui/label';
-import { Switch } from './ui/switch';
-import { findInventarioBySerial } from '@/lib/actions/inventory';
+import { abrirModal } from '@/lib/app-global';
 
 
 interface jsPDFWithAutoTable extends jsPDF {
@@ -347,6 +343,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   }
 
   const handleOpenModal = (item: (InventarioEquipoData & { id: string }) | null) => {
+    if (item) {
+        abrirModal(`modal-${item.id}`);
+    }
     const itemWithExtras = item ? { ...item, dispositivosAdicionales: item.dispositivosAdicionales || [] } : null;
     setSelectedItem(itemWithExtras);
   };
@@ -736,11 +735,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
                                         {tableLoading ? Array.from({length: 10}).map((_, i) => <Card key={i}><CardContent className="h-48 animate-pulse bg-muted"></CardContent></Card>)
                                         : table.getRowModel().rows.map(row => (
-                                            <EquipoCard 
-                                                key={row.id} 
-                                                equipo={row.original} 
-                                                onSelect={() => handleOpenModal(row.original)}
-                                            />
+                                            <div key={row.id} className="card-interactiva" onClick={() => handleOpenModal(row.original)}>
+                                                <h3 style={{ color: 'var(--azul-mutualser)' }}>{row.original.nombreEquipo}</h3>
+                                                <p>Asignado a: {row.original.usuarioAsignado || 'N/A'}</p>
+                                                <span className="btn-mutualser">Ver Detalles</span>
+                                            </div>
                                         ))}
                                     </div>
                                 </ScrollArea>
@@ -801,26 +800,21 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           </div>
       </main>
 
-      {/* Details Sidebar */}
-      <aside className={cn(
-        "fixed top-0 right-0 h-full w-[30rem] bg-white border-l shadow-2xl transition-transform duration-300 ease-in-out z-40 transform translate-x-full",
-        selectedItem && 'translate-x-0'
-      )}>
+      {/* Details Modal */}
         {selectedItem && (
-            <div className="h-full flex flex-col">
-              <div className="p-4 border-b">
-                 <Button variant="ghost" size="icon" onClick={() => setSelectedItem(null)} className="absolute top-2 right-2 h-8 w-8 rounded-full">
-                    <X className="h-4 w-4" />
-                </Button>
-                <h2 className="text-lg font-bold">Detalles del Equipo</h2>
-              </div>
-              <ScrollArea className="flex-grow">
-                <ViewModeDisplay item={selectedItem} onSuccess={handleFormSuccess} />
-              </ScrollArea>
+             <div id={`modal-${selectedItem.id}`} className="modal-overlay" style={{display: 'flex'}}>
+                <div className="modal-content w-full max-w-4xl h-[90vh] flex flex-col">
+                    <div className="flex justify-between items-center mb-4">
+                        <h2 className="text-lg font-bold">Detalle del Equipo</h2>
+                        <button onClick={() => setSelectedItem(null)} className="p-2 -mr-2"><X className="h-5 w-5" /></button>
+                    </div>
+                    <ScrollArea className="flex-grow pr-4 -mr-4">
+                        <ViewModeDisplay item={selectedItem} onSuccess={handleFormSuccess} />
+                    </ScrollArea>
+                </div>
             </div>
         )}
-      </aside>
-      
+
       {/* Sede Management Sidebar */}
       <aside className={cn(
         "fixed top-0 right-0 h-full w-[30rem] bg-white border-l shadow-2xl transition-transform duration-300 ease-in-out z-30 transform translate-x-full",

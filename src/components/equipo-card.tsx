@@ -37,32 +37,10 @@ export function EquipoCard({ equipo, onSelect }: EquipoCardProps) {
     const DeviceIcon = getIconForDeviceType(equipo.tipo);
 
     return (
-        <Card 
-            className="flex flex-col h-full overflow-hidden transition-all duration-300 hover:shadow-lg hover:border-primary cursor-pointer group"
-            onClick={onSelect}
-        >
-            <CardHeader className="p-4">
-                <div className="flex justify-between items-start">
-                    <div className="p-3 bg-muted rounded-md">
-                        <DeviceIcon className="h-6 w-6 text-primary" />
-                    </div>
-                    <div className={cn("status-badge", getStatusClass(equipo.estado))}>
-                        {equipo.estado}
-                    </div>
-                </div>
-                <CardTitle className="text-base pt-2 line-clamp-2 group-hover:text-primary">{equipo.nombreEquipo}</CardTitle>
-                <CardDescription className="text-xs">{equipo.tipo}</CardDescription>
-            </CardHeader>
-            <CardContent className="p-4 pt-0 text-xs text-muted-foreground flex-grow space-y-2">
-                 <div className="flex items-start gap-2">
-                    <User className="h-4 w-4 shrink-0 mt-0.5" />
-                    <span>{equipo.usuarioAsignado || 'Sin asignar'}</span>
-                </div>
-                <div className="flex items-start gap-2">
-                    <MapPin className="h-4 w-4 shrink-0 mt-0.5" />
-                    <span>{equipo.ubicacion || 'Sin ubicación'}</span>
-                </div>
-            </CardContent>
-        </Card>
+        <div className="card-interactiva" onClick={onSelect}>
+            <h3 style={{ color: 'var(--azul-mutualser)' }}>{equipo.nombreEquipo}</h3>
+            <p>Asignado a: {equipo.usuarioAsignado || 'N/A'}</p>
+            <span className="btn-mutualser">Ver Detalles</span>
+        </div>
     );
 }

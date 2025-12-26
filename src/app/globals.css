@@ -62,11 +62,6 @@
     --mutual-blue-action: #004b8d;
     --success-vibrant: #059669;
     --bg-subtle: #f1f5f9;
-     --azul-mutualser: #004b8d;
-    --azul-oscuro: #003366;
-    --rojo-alerta: #ff0000;
-    --blanco-vidrio: rgba(255, 255, 255, 0.7);
-    --sombra-suave: 0 10px 30px rgba(0, 75, 141, 0.15);
   }
 
   .dark {
@@ -285,38 +280,6 @@
     color: #7AB929; /* Verde Mutualser */
 }
 
-/* 1. VENTANAS EMERGENTES (MODALES) PROFESIONALES */
-.modal-overlay {
-    background: rgba(255, 255, 255, 0.4);
-    backdrop-filter: blur(8px); /* Efecto vidrio */
-}
-
-.modal-content {
-    background: white;
-    padding: 30px;
-    border-radius: 20px;
-    box-shadow: var(--sombra-suave);
-    border: 1px solid rgba(255, 255, 255, 0.5);
-    animation: reboteEntrada 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-
-/* 2. TARJETAS CON EFECTO REBOTE (Para Inventario y Viáticos) */
-.card-interactiva {
-    background: white;
-    border-radius: 15px;
-    padding: 20px;
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-    border: 1px solid #e2e8f0;
-    cursor: pointer;
-}
-
-.card-interactiva:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 15px 30px rgba(0, 75, 141, 0.2);
-    border-color: var(--azul-mutualser);
-}
-
-/* 3. BOTONES ESTÁNDAR */
 .btn-mutualser {
     background: var(--azul-mutualser);
     color: white;
@@ -331,19 +294,6 @@
 .btn-mutualser:hover {
     background: var(--azul-oscuro);
     transform: scale(1.05);
-}
-
-/* 4. HOJA DE IMPRESIÓN OFICIAL (Ondas Azules) */
-.hoja-oficial {
-    width: 297mm; min-height: 210mm;
-    background: white; position: relative;
-    padding-bottom: 60px;
-    margin: auto;
-}
-
-@keyframes reboteEntrada {
-    from { opacity: 0; transform: scale(0.8); }
-    to { opacity: 1; transform: scale(1); }
 }
 
 .main-unified-container {
@@ -587,3 +537,49 @@
     border: 1px solid #334155;
     box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
 }
+
+/* Nuevas clases de la guía de estilos */
+.modal-overlay {
+    @apply fixed inset-0 z-50;
+    background: rgba(255, 255, 255, 0.4);
+    backdrop-filter: blur(8px);
+}
+
+.modal-content {
+    @apply fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 p-6 shadow-lg sm:rounded-2xl;
+    background: white;
+    border-radius: 20px;
+    box-shadow: var(--sombra-suave);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    animation: reboteEntrada 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.card-interactiva {
+    background: white;
+    border-radius: 15px;
+    padding: 20px;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    border: 1px solid #e2e8f0;
+    cursor: pointer;
+}
+
+.card-interactiva:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 30px rgba(0, 75, 141, 0.2);
+    border-color: var(--azul-mutualser);
+}
+
+.hoja-oficial {
+    width: 297mm; 
+    min-height: 210mm;
+    background: white; 
+    position: relative;
+    padding-bottom: 60px;
+    margin: auto;
+}
+
+@keyframes reboteEntrada {
+    from { opacity: 0; transform: scale(0.8); }
+    to { opacity: 1; transform: scale(1); }
+}
+
