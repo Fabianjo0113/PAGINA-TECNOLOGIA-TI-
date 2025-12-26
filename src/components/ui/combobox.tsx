@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -22,7 +23,7 @@ import { ScrollArea } from "./scroll-area"
 import { Input } from "./input"
 
 interface ComboboxProps {
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; icon?: string }[];
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
@@ -47,7 +48,7 @@ function StandardCombobox({ options, value, onChange, placeholder, disabled }: O
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+            <PopoverContent className="w-[--radix-popover-trigger-width] p-0 lista-elegante">
                 <Command>
                     <CommandInput placeholder="Buscar..." />
                     <CommandList>
@@ -58,9 +59,14 @@ function StandardCombobox({ options, value, onChange, placeholder, disabled }: O
                                     <CommandItem
                                         key={option.value}
                                         value={option.label}
+                                        className="opcion-elegante"
                                         onSelect={() => {
                                             onChange(option.value === value ? "" : option.value)
                                             setOpen(false)
+                                        }}
+                                        onMouseDown={(e) => {
+                                          e.preventDefault();
+                                          e.stopPropagation();
                                         }}
                                     >
                                         <Check
@@ -69,6 +75,7 @@ function StandardCombobox({ options, value, onChange, placeholder, disabled }: O
                                                 value === option.value ? "opacity-100" : "opacity-0"
                                             )}
                                         />
+                                        {option.icon && <span className="mr-2">{option.icon}</span>}
                                         {option.label}
                                     </CommandItem>
                                 ))}
@@ -119,7 +126,7 @@ function SearchableCombobox({ options, value, onChange, placeholder, disabled }:
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+            <PopoverContent className="w-[--radix-popover-trigger-width] p-0 lista-elegante">
                 <Command>
                     <Input 
                         placeholder="Buscar..."
@@ -136,13 +143,19 @@ function SearchableCombobox({ options, value, onChange, placeholder, disabled }:
                                 <CommandItem
                                     key={option.value}
                                     value={option.label}
+                                    className="opcion-elegante"
                                     onSelect={() => {
                                         onChange(option.value);
                                         setSearchTerm('');
                                         setOpen(false);
                                     }}
+                                    onMouseDown={(e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                    }}
                                 >
                                     <Check className={cn("mr-2 h-4 w-4", value === option.value ? "opacity-100" : "opacity-0")} />
+                                    {option.icon && <span className="mr-2">{option.icon}</span>}
                                     {option.label}
                                 </CommandItem>
                                 ))}
