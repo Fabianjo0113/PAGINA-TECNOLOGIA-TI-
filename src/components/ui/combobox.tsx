@@ -68,6 +68,8 @@ function StandardCombobox({ options, value, onChange, placeholder, disabled }: O
                                         onMouseDown={(e) => {
                                           e.preventDefault();
                                           e.stopPropagation();
+                                          onChange(option.value === value ? "" : option.value)
+                                          setOpen(false)
                                         }}
                                     >
                                         <Check
@@ -153,6 +155,9 @@ function SearchableCombobox({ options, value, onChange, placeholder, disabled }:
                                     onMouseDown={(e) => {
                                         e.preventDefault();
                                         e.stopPropagation();
+                                        onChange(option.value);
+                                        setSearchTerm('');
+                                        setOpen(false);
                                     }}
                                 >
                                     <Check className={cn("mr-2 h-4 w-4", value === option.value ? "opacity-100" : "opacity-0")} />
