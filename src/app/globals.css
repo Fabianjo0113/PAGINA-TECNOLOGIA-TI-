@@ -150,7 +150,7 @@
     .modal-body { padding: 30px; }
 
     .input-grid {
-      @apply grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end mb-6;
+      @apply grid grid-cols-1 md:grid-cols-2 gap-4 items-end mb-6;
     }
     .input-group label {
         display: block; font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 6px;
@@ -182,7 +182,7 @@
     .benefit-card span { font-size: 11px; font-weight: 600; }
 
     .benefit-card input:checked + .card-content {
-        border-color: #004b8d;
+        border-color: #004b8d; /* Azul Mutualser */
         background-color: #f0f9ff;
         color: #004b8d;
         transform: translateY(-2px);
@@ -202,60 +202,11 @@
         padding: 20px 30px; border-top: 1px solid #f1f5f9;
         display: flex; gap: 15px; justify-content: flex-end;
     }
-    .btn-ghost { background: none; border: none; color: #64748b; font-weight: 600; cursor: pointer; }
+    .btn-ghost {
+        @apply btn-cancelar-pro;
+    }
     .btn-primary-wide {
-        background: #004b8d; color: white; border: none;
-        padding: 12px 24px; border-radius: 10px; font-weight: 700;
-        cursor: pointer; transition: 0.2s;
-    }
-    .btn-primary-wide:hover { background: #003366; transform: translateY(-1px); }
-
-    .input-elegante {
-      @apply w-full border border-input bg-background text-sm transition-all duration-300;
-      padding: 14px 18px;
-      border-radius: 16px;
-      box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.02);
-      outline: none;
-    }
-
-    .input-elegante:focus {
-      @apply bg-card border-primary;
-      box-shadow: 0 0 0 4px hsl(var(--primary) / 0.1);
-    }
-    .lista-elegante {
-        padding: 8px;
-    }
-    .lista-elegante::-webkit-scrollbar {
-        width: 6px;
-    }
-    .lista-elegante::-webkit-scrollbar-track {
-        background: transparent;
-    }
-    .lista-elegante::-webkit-scrollbar-thumb {
-        background-color: #cbd5e1;
-        border-radius: 20px;
-    }
-    .opcion-elegante {
-        display: flex;
-        align-items: center;
-        padding: 12px 15px;
-        margin-bottom: 4px;
-        border-radius: 10px;
-        color: #475569;
-        font-size: 13px;
-        font-weight: 500;
-        text-decoration: none;
-        transition: all 0.2s ease;
-        cursor: pointer !important;
-    }
-    .opcion-elegante:hover {
-        background-color: #f0f9ff !important;
-        color: #004b8d !important;
-        transform: translateX(5px);
-    }
-    .dark .opcion-elegante:hover {
-        background-color: hsl(var(--primary) / 0.1) !important;
-        color: hsl(var(--primary-foreground)) !important;
+       @apply btn-guardar-pro;
     }
 
     @keyframes scaleIn {
@@ -267,7 +218,6 @@
         background: white;
         border-radius: 24px;
         padding: 40px;
-        box-shadow: 0 10px 25px rgba(0,0,0,0.03);
         box-sizing: border-box; 
     }
 
@@ -627,3 +577,4 @@
     
 
     
+

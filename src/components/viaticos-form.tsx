@@ -1,4 +1,5 @@
 
+
       
 "use client";
 
@@ -465,10 +466,10 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                             <h2>{editingLegIndex !== null ? 'Editar Tramo' : 'Configurar Nuevo Tramo'}</h2>
                             <p>Define el destino, las fechas y los rubros a cubrir.</p>
                         </div>
-                        <DialogClose asChild><button className="btn-close">×</button></DialogClose>
+                        <button onClick={() => setIsModalOpen(false)} className="btn-close">×</button>
                     </div>
-                     <div className="modal-body">
-                         <div className="input-grid">
+                    <div className="modal-body">
+                        <div className="input-grid">
                            <div className="input-group"><label>Municipio de Origen</label><div className="input-readonly">{legData.origen}</div></div>
                            <div className="input-group"><label>Destino / Actividad</label><Combobox options={municipioOptions} value={legData.destino} onChange={val => setLegData(prev => ({...prev, destino: val}))} placeholder="Buscar destino..." useInternalSearch/></div>
                            <div className="input-group"><label>Llegada al Destino</label><DatePicker date={legData.fechaSalida} setDate={d => setLegData(prev => ({...prev, fechaSalida: d!}))} /></div>
@@ -476,24 +477,22 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                         </div>
                         <label className="seccion-titulo">Beneficios para este tramo:</label>
                         <div className="benefits-container">
-                            <label className={cn("benefit-card", legData.aplicaHotel && "selected")}><div className="card-content"><span className="icon">🏨</span><span>Hospedaje</span></div></label>
-                            <label className={cn("benefit-card", legData.aplicaAlimentacion && "selected")}><div className="card-content"><span className="icon">🍽️</span><span>Alimentación</span></div></label>
-                            <label className={cn("benefit-card", legData.aplicaTransporte && "selected")}><div className="card-content"><span className="icon">🚌</span><span>Transporte</span></div></label>
-                            <label className={cn("benefit-card", legData.aplicaViaticoSinPernotar && "selected")}><div className="card-content"><span className="icon">⚡</span><span>Sin Pernotar</span></div></label>
+                             <label className="benefit-card"><input type="checkbox" checked={legData.aplicaHotel} onChange={e => setLegData(prev => ({...prev, aplicaHotel: e.target.checked}))} /><div className="card-content"><span className="icon">🏨</span><span>Hospedaje</span></div></label>
+                            <label className="benefit-card"><input type="checkbox" checked={legData.aplicaAlimentacion} onChange={e => setLegData(prev => ({...prev, aplicaAlimentacion: e.target.checked}))} /><div className="card-content"><span className="icon">🍽️</span><span>Alimentación</span></div></label>
+                            <label className="benefit-card"><input type="checkbox" checked={legData.aplicaTransporte} onChange={e => setLegData(prev => ({...prev, aplicaTransporte: e.target.checked}))} /><div className="card-content"><span className="icon">🚌</span><span>Transporte</span></div></label>
+                            <label className="benefit-card"><input type="checkbox" checked={legData.aplicaViaticoSinPernotar} onChange={e => setLegData(prev => ({...prev, aplicaViaticoSinPernotar: e.target.checked}))} /><div className="card-content"><span className="icon">⚡</span><span>Sin Pernotar</span></div></label>
                         </div>
                          <div className="resumen-box">
                             <div className="resumen-row"><span>Días de estancia:</span> <strong>{dias}</strong></div>
                             <div className="resumen-row"><span>Alimentación (N-1):</span> <span>{formatCurrency(resumenAlimentacion)}</span></div>
                             <div className="resumen-row"><span>Transporte (50%):</span> <span>{formatCurrency(resumenTransporte)}</span></div>
-                             <div className="resumen-row"><span>Hospedaje:</span> <span>{formatCurrency(resumenPernoctado)}</span></div>
-                            <div className="resumen-row"><span>Viático Sin Pernotar:</span> <span>{formatCurrency(resumenSinPernotar)}</span></div>
                             <div className="resumen-separator"></div>
                             <div className="resumen-total"><span>Total Estimado</span><span className="monto-azul">{formatCurrency(totalEstimadoTramo)}</span></div>
                         </div>
                     </div>
                      <div className="modal-footer">
-                        <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)}>Cancelar</Button>
-                        <Button type="button" className="btn-primary-wide" onClick={handleConfirmLeg}>{editingLegIndex !== null ? 'Actualizar Tramo' : 'Agregar al Itinerario ➔'}</Button>
+                        <button type="button" className="btn-ghost" onClick={() => setIsModalOpen(false)}>Cancelar</button>
+                        <button type="button" className="btn-primary-wide" onClick={handleConfirmLeg}>{editingLegIndex !== null ? 'Actualizar Tramo' : 'Agregar al Itinerario ➔'}</button>
                     </div>
                 </DialogContent>
             </Dialog>
@@ -623,4 +622,5 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
 
     
+
 
