@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -113,16 +114,27 @@ CommandSeparator.displayName = CommandPrimitive.Separator.displayName
 const CommandItem = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Item>,
   React.ComponentPropsWithoutRef<typeof CommandPrimitive.Item>
->(({ className, ...props }, ref) => (
-  <CommandPrimitive.Item
-    ref={ref}
-    className={cn(
-      "relative flex cursor-pointer select-none items-center rounded-sm px-3 py-2.5 text-sm outline-none transition-colors aria-selected:bg-sky-100 aria-selected:text-sky-800 aria-selected:font-semibold data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-      className
-    )}
-    {...props}
-  />
-))
+>(({ className, ...props }, ref) => {
+  const handleMouseDown = (e: React.MouseEvent) => {
+    e.preventDefault(); // Prevent the input from losing focus
+    props.onSelect?.(props.value || '');
+  };
+
+  return (
+    <CommandPrimitive.Item
+      ref={ref}
+      className={cn(
+        "relative flex cursor-pointer select-none items-center rounded-sm px-3 py-2.5 text-sm outline-none transition-colors aria-selected:bg-sky-100 aria-selected:text-sky-800 aria-selected:font-semibold data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+        className
+      )}
+      onMouseDown={handleMouseDown}
+      // We pass the other props but omit onSelect to prevent it from being called twice
+      {...{...props, onSelect: undefined}}
+    >
+      {props.children}
+    </CommandPrimitive.Item>
+  )
+})
 
 CommandItem.displayName = CommandPrimitive.Item.displayName
 
