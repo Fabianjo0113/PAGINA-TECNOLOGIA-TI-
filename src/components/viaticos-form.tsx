@@ -197,7 +197,33 @@ const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViatico
             <div className="data-item"><label>Aprobador</label><span>{watch('nombreSuperior') || 'N/A'}</span></div>
         </div>
 
-         <div className="seccion-beneficios-pro">
+        <div className="contenedor-tramo">
+            <div className="fila-configuracion">
+                <div className="grupo-input">
+                    <label>ACTIVIDAD A REALIZAR</label>
+                    <FormField control={control} name="descripcion" render={({ field }) => (
+                        <Combobox options={viaticoDescriptionOptions} value={field.value} onChange={(v) => { field.onChange(v); }} placeholder="Buscar..." useInternalSearch={true}/>
+                      )} />
+                </div>
+                <div className="grupo-input">
+                    <label>Municipio de Destino</label>
+                    <FormField control={control} name="items.0.destino" render={({ field }) => (
+                        <Combobox options={municipioOptions} value={field.value} onChange={(v) => { field.onChange(v); validateDates(); }} placeholder="Seleccionar municipio..." useInternalSearch/>
+                    )} />
+                </div>
+                <div className="grupo-input">
+                    <label>Llegada al Destino</label>
+                    <FormField control={control} name="items.0.fechaSalida" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateDates();}} /> )} />
+                </div>
+                <div className="grupo-input">
+                    <label>Salida del Destino</label>
+                    <FormField control={control} name="items.0.fechaRetorno" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateDates();}} /> )} />
+                </div>
+            </div>
+        </div>
+
+
+        <div className="seccion-beneficios-pro">
             <label className="titulo-seccion">Seleccione los beneficios de la solicitud:</label>
             <div className="grid-beneficios">
                 {(Object.keys(benefits) as Array<keyof typeof benefits>).map(key => {
@@ -217,33 +243,6 @@ const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViatico
             </div>
         </div>
 
-        {isCalendarPanelOpen &&
-         <div id="panel-dinamico" className="dynamic-panel" style={{display: 'block'}}>
-             <div className="input-grid lg:grid-cols-4">
-                 <div className="input-group md:col-span-2 lg:col-span-1">
-                     <label>ACTIVIDAD A REALIZAR</label>
-                      <FormField control={control} name="descripcion" render={({ field }) => (
-                        <Combobox options={viaticoDescriptionOptions} value={field.value} onChange={(v) => { field.onChange(v); }} placeholder="Buscar..." useInternalSearch={true}/>
-                      )} />
-                 </div>
-                 <div className="input-group">
-                    <label>Municipio de Destino</label>
-                    <FormField control={control} name="items.0.destino" render={({ field }) => (
-                        <Combobox options={municipioOptions} value={field.value} onChange={(v) => { field.onChange(v); validateDates(); }} placeholder="Seleccionar municipio..." useInternalSearch/>
-                    )} />
-                </div>
-                 <div className="input-group">
-                    <label>Llegada al Destino</label>
-                    <FormField control={control} name="items.0.fechaSalida" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateDates();}} /> )} />
-                 </div>
-                 <div className="input-group">
-                     <label>Salida del Destino</label>
-                     <FormField control={control} name="items.0.fechaRetorno" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateDates();}} /> )} />
-                 </div>
-            </div>
-            <div id="status-presupuesto" className={cn("summary-line", isDateError && "error")}>{dateValidationMessage}</div>
-        </div>
-        }
         <div className="footer-nav">
             <button type="button" className="btn-back" style={{visibility: 'hidden'}}> </button>
             <button type="button" className="btn-next" onClick={nextStep} disabled={isButtonDisabled}>
@@ -647,6 +646,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
 
     
+
 
 
 
