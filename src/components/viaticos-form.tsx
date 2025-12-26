@@ -1,4 +1,5 @@
 
+
       
 "use client";
 
@@ -197,29 +198,27 @@ const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViatico
             <div className="data-item"><label>Aprobador</label><span>{watch('nombreSuperior') || 'N/A'}</span></div>
         </div>
 
-        <div className="contenedor-tramo">
-            <div className="fila-configuracion">
-                <div className="grupo-input">
-                    <label>ACTIVIDAD A REALIZAR</label>
-                    <FormField control={control} name="descripcion" render={({ field }) => (
-                        <Combobox options={viaticoDescriptionOptions} value={field.value} onChange={(v) => { field.onChange(v); }} placeholder="Buscar..." useInternalSearch={true}/>
-                      )} />
-                </div>
-                <div className="grupo-input">
-                    <label>Municipio de Destino</label>
-                    <FormField control={control} name="items.0.destino" render={({ field }) => (
-                        <Combobox options={municipioOptions} value={field.value} onChange={(v) => { field.onChange(v); validateDates(); }} placeholder="Seleccionar municipio..." useInternalSearch/>
-                    )} />
-                </div>
-                <div className="grupo-input">
-                    <label>Llegada al Destino</label>
-                    <FormField control={control} name="items.0.fechaSalida" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateDates();}} /> )} />
-                </div>
-                <div className="grupo-input">
-                    <label>Salida del Destino</label>
-                    <FormField control={control} name="items.0.fechaRetorno" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateDates();}} /> )} />
-                </div>
-            </div>
+        <div className="fila-configuracion">
+          <div className="grupo-input">
+              <label>Actividad a Realizar</label>
+              <FormField control={control} name="descripcion" render={({ field }) => (
+                  <Combobox options={viaticoDescriptionOptions} value={field.value} onChange={field.onChange} placeholder="Buscar..." useInternalSearch />
+              )} />
+          </div>
+          <div className="grupo-input">
+              <label>Municipio de Destino</label>
+              <FormField control={control} name="items.0.destino" render={({ field }) => (
+                  <Combobox options={municipioOptions} value={field.value} onChange={(v) => { field.onChange(v); validateDates(); }} placeholder="Seleccionar municipio..." useInternalSearch/>
+              )} />
+          </div>
+          <div className="grupo-input">
+              <label>Llegada al Destino</label>
+              <FormField control={control} name="items.0.fechaSalida" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateDates();}} /> )} />
+          </div>
+          <div className="grupo-input">
+              <label>Salida del Destino</label>
+              <FormField control={control} name="items.0.fechaRetorno" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateDates();}} /> )} />
+          </div>
         </div>
 
 
@@ -485,7 +484,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                             <div className="input-group"><label>Llegada al Destino</label><DatePicker date={legData.fechaSalida} setDate={d => setLegData(prev => ({...prev, fechaSalida: d!}))} /></div>
                             <div className="input-group"><label>Salida del Destino</label><DatePicker date={legData.fechaRetorno} setDate={d => setLegData(prev => ({...prev, fechaRetorno: d!}))} /></div>
                         </div>
-                        <label className="seccion-titulo">Beneficios para este tramo:</label>
+                        <label className="titulo-seccion">Beneficios para este tramo:</label>
                         <div className="benefits-container">
                             <label className="benefit-card">
                                 <input type="checkbox" checked={legData.aplicaHotel} onChange={e => setLegData(prev => ({...prev, aplicaHotel: e.target.checked}))} />
@@ -646,6 +645,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
 
     
+
 
 
 
