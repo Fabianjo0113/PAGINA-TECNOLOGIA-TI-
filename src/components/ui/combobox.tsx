@@ -41,14 +41,14 @@ function StandardCombobox({ options, value, onChange, placeholder, disabled }: O
                     variant="outline"
                     role="combobox"
                     aria-expanded={open}
-                    className="input-elegante h-auto justify-between px-[18px] py-[14px] text-sm font-normal"
+                    className="w-full justify-between font-normal"
                     disabled={disabled}
                 >
                     {value ? options.find((option) => option.value === value)?.label : placeholder}
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-[--radix-popover-trigger-width] p-0 lista-elegante">
+            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
                 <Command>
                     <CommandInput placeholder="Buscar..." />
                     <CommandList>
@@ -59,7 +59,6 @@ function StandardCombobox({ options, value, onChange, placeholder, disabled }: O
                                     <CommandItem
                                         key={option.value}
                                         value={option.label}
-                                        className="opcion-elegante"
                                         onSelect={() => {
                                             onChange(option.value === value ? "" : option.value)
                                             setOpen(false)
@@ -126,7 +125,7 @@ function SearchableCombobox({ options, value, onChange, placeholder, disabled }:
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-[--radix-popover-trigger-width] p-0 lista-elegante">
+            <PopoverContent className="w-[--radix-popover-trigger-width] p-0 lista-elegante rounded-2xl">
                 <Command>
                     <Input 
                         placeholder="Buscar..."
