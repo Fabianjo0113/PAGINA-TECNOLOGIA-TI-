@@ -116,7 +116,8 @@ const CommandItem = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof CommandPrimitive.Item>
 >(({ className, ...props }, ref) => {
   const handleMouseDown = (e: React.MouseEvent) => {
-    e.preventDefault(); // Prevent the input from losing focus
+    e.preventDefault(); // This is the key change to prevent blur before select
+    e.stopPropagation();
     props.onSelect?.(props.value || '');
   };
 
@@ -124,12 +125,11 @@ const CommandItem = React.forwardRef<
     <CommandPrimitive.Item
       ref={ref}
       className={cn(
-        "relative flex cursor-pointer select-none items-center rounded-sm px-3 py-2.5 text-sm outline-none transition-colors aria-selected:bg-sky-100 aria-selected:text-sky-800 aria-selected:font-semibold data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+        "relative flex cursor-pointer select-none items-center rounded-sm px-3 py-2.5 text-sm outline-none transition-colors aria-selected:bg-sky-100 aria-selected:font-semibold aria-selected:text-sky-800 data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         className
       )}
       onMouseDown={handleMouseDown}
-      // We pass the other props but omit onSelect to prevent it from being called twice
-      {...{...props, onSelect: undefined}}
+      {...props}
     >
       {props.children}
     </CommandPrimitive.Item>
