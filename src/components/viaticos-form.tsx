@@ -613,10 +613,11 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
   
     const changeStep = async (newStep: number) => {
         if (newStep > step) {
-            const fieldsToValidate = stepsFields[step];
+            const fieldsToValidate: (keyof ViaticosData)[] = ['descripcion', 'items.0.destino'];
             const isValid = await trigger(fieldsToValidate as any, { shouldFocus: true });
+            
             if (!isValid) {
-                toast({ title: "Formulario Incompleto", description: "Completa todos los campos requeridos antes de continuar.", variant: "destructive" });
+                toast({ title: "Formulario Incompleto", description: "La actividad a realizar y el municipio de destino son obligatorios para continuar.", variant: "destructive" });
                 return;
             }
         }
@@ -636,6 +637,8 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     );
 }
       
+    
+
     
 
     
