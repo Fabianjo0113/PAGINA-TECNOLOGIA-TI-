@@ -15,7 +15,7 @@ interface DynamicRemisionPreviewLoaderProps {
   remision: RemisionData & { id: string };
 }
 
-const RemisionPreviewClientDynamic = dynamic(() => import('@/components/remision-preview-client'), {
+const RemisionPreviewClientDynamic = dynamic(() => import('@/components/remision-preview'), {
   ssr: false,
   loading: () => <RemisionesLoading />,
 });
@@ -64,7 +64,7 @@ export default function DynamicRemisionPreviewLoader({ remision }: DynamicRemisi
         )}
       </Button>
       <div id={`remision-preview-${remision.id}`} className="print-only">
-        <RemisionPreviewClientDynamic remision={remision} />
+        <RemisionPreview data={remision} />
       </div>
     </>
   );
