@@ -33,11 +33,20 @@ interface ComboboxProps {
 
 function StandardCombobox({ options, value, onChange, placeholder, disabled }: Omit<ComboboxProps, 'useInternalSearch'>) {
     const [open, setOpen] = React.useState(false);
+    const triggerRef = React.useRef<HTMLButtonElement>(null);
+    const contentRef = React.useRef<HTMLDivElement>(null);
+
+    const handleSelect = (currentValue: string) => {
+      onChange(currentValue === value ? "" : currentValue);
+      setOpen(false);
+      triggerRef.current?.focus();
+    };
 
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
                 <button
+                    ref={triggerRef}
                     type="button"
                     role="combobox"
                     aria-expanded={open}
@@ -50,7 +59,11 @@ function StandardCombobox({ options, value, onChange, placeholder, disabled }: O
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </button>
             </PopoverTrigger>
-            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+            <PopoverContent 
+              ref={contentRef}
+              className="w-[--radix-popover-trigger-width] p-0"
+              onOpenAutoFocus={(e) => e.preventDefault()}
+            >
                 <Command>
                     <CommandInput placeholder="Buscar..." />
                     <CommandList>
@@ -61,10 +74,7 @@ function StandardCombobox({ options, value, onChange, placeholder, disabled }: O
                                     <CommandItem
                                         key={option.value}
                                         value={option.label}
-                                        onSelect={() => {
-                                            onChange(option.value === value ? "" : option.value)
-                                            setOpen(false)
-                                        }}
+                                        onSelect={handleSelect}
                                     >
                                         <Check
                                             className={cn(
@@ -88,6 +98,8 @@ function StandardCombobox({ options, value, onChange, placeholder, disabled }: O
 function SearchableCombobox({ options, value, onChange, placeholder, disabled }: Omit<ComboboxProps, 'useInternalSearch'>) {
     const [open, setOpen] = React.useState(false);
     const [searchTerm, setSearchTerm] = React.useState('');
+    const inputRef = React.useRef<HTMLInputElement>(null);
+    const listRef = React.useRef<HTMLDivElement>(null);
 
     const selectedLabel = React.useMemo(() => {
         return options.find(option => option.value === value)?.label || value;
@@ -106,6 +118,12 @@ function SearchableCombobox({ options, value, onChange, placeholder, disabled }:
         setSearchTerm('');
       }
     }, [value]);
+    
+    const handleSelect = (optionValue: string) => {
+        onChange(optionValue);
+        setSearchTerm('');
+        setOpen(false);
+    };
 
     return (
         <Popover open={open} onOpenChange={setOpen}>
@@ -126,13 +144,14 @@ function SearchableCombobox({ options, value, onChange, placeholder, disabled }:
             <PopoverContent className="w-[--radix-popover-trigger-width] p-0 lista-elegante rounded-2xl">
                 <Command>
                     <Input 
+                        ref={inputRef}
                         placeholder="Buscar..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                         className="h-9 border-none focus-visible:ring-0"
                         autoFocus
                     />
-                    <CommandList>
+                    <CommandList ref={listRef}>
                         <ScrollArea className="h-60">
                             <CommandEmpty>No se encontraron resultados.</CommandEmpty>
                             <CommandGroup>
@@ -141,11 +160,7 @@ function SearchableCombobox({ options, value, onChange, placeholder, disabled }:
                                     key={option.value}
                                     value={option.label}
                                     className="opcion-elegante"
-                                    onSelect={() => {
-                                        onChange(option.value);
-                                        setSearchTerm('');
-                                        setOpen(false);
-                                    }}
+                                    onSelect={() => handleSelect(option.value)}
                                 >
                                     <Check className={cn("mr-2 h-4 w-4", value === option.value ? "opacity-100" : "opacity-0")} />
                                     {option.icon && <span className="mr-2">{option.icon}</span>}
