@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -115,12 +114,6 @@ const CommandItem = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Item>,
   React.ComponentPropsWithoutRef<typeof CommandPrimitive.Item>
 >(({ className, ...props }, ref) => {
-  const handleMouseDown = (e: React.MouseEvent) => {
-    e.preventDefault(); // This is the key change to prevent blur before select
-    e.stopPropagation();
-    props.onSelect?.(props.value || '');
-  };
-
   return (
     <CommandPrimitive.Item
       ref={ref}
@@ -128,7 +121,13 @@ const CommandItem = React.forwardRef<
         "relative flex cursor-pointer select-none items-center rounded-sm px-3 py-2.5 text-sm outline-none transition-colors aria-selected:bg-sky-100 aria-selected:font-semibold aria-selected:text-sky-800 data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         className
       )}
-      onMouseDown={handleMouseDown}
+      onSelect={(value) => {
+        // This logic ensures the selection happens
+        // and can be handled by the parent Combobox component
+        if (props.onSelect) {
+          props.onSelect(value);
+        }
+      }}
       {...props}
     >
       {props.children}
