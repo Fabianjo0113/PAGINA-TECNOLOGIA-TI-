@@ -16,17 +16,17 @@ export function descargarPDFOficial(idElemento: string, nombreArchivo: string) {
         margin: 0,
         filename: nombreArchivo + '.pdf',
         image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: {
-            scale: 2,
-            useCORS: true,
-            scrollY: 0
+        html2canvas: { 
+            scale: 2, 
+            useCORS: true, 
+            scrollY: 0 
         },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
     };
 
+    // Usamos la librería global html2pdf
     html2pdf().set(opciones).from(elemento).save();
 }
-
 
 // Función para abrir cualquier modal
 export function abrirModal(idModal: string) {

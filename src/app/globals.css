@@ -591,3 +591,38 @@
     from { opacity: 0; transform: scale(0.8); }
     to { opacity: 1; transform: scale(1); }
 }
+
+.buscador-contenedor {
+    position: relative;
+    width: 100%;
+}
+
+.lista-desplegable {
+    display: none; /* Oculto por defecto */
+    position: absolute;
+    top: 105%; /* Justo debajo del input */
+    left: 0;
+    width: 100%;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    z-index: 1000; /* Para que flote encima de todo */
+    max-height: 200px;
+    overflow-y: auto; /* Scroll si hay muchas opciones */
+}
+
+.opcion-item {
+    padding: 12px 15px;
+    cursor: pointer; /* IMPORTANTE: Muestra la manito */
+    font-size: 13px;
+    color: #334155;
+    border-bottom: 1px solid #f1f5f9;
+    transition: background 0.2s;
+}
+
+.opcion-item:hover {
+    background-color: #f0f9ff; /* Azul muy clarito */
+    color: #004b8d;
+    font-weight: 600;
+}
