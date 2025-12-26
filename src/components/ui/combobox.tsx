@@ -65,12 +65,6 @@ function StandardCombobox({ options, value, onChange, placeholder, disabled }: O
                                             onChange(option.value === value ? "" : option.value)
                                             setOpen(false)
                                         }}
-                                        onMouseDown={(e) => {
-                                          e.preventDefault();
-                                          e.stopPropagation();
-                                          onChange(option.value === value ? "" : option.value)
-                                          setOpen(false)
-                                        }}
                                     >
                                         <Check
                                             className={cn(
@@ -148,13 +142,6 @@ function SearchableCombobox({ options, value, onChange, placeholder, disabled }:
                                     value={option.label}
                                     className="opcion-elegante"
                                     onSelect={() => {
-                                        onChange(option.value);
-                                        setSearchTerm('');
-                                        setOpen(false);
-                                    }}
-                                    onMouseDown={(e) => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
                                         onChange(option.value);
                                         setSearchTerm('');
                                         setOpen(false);
