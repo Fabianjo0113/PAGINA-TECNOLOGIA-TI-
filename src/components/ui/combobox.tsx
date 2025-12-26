@@ -41,7 +41,7 @@ function StandardCombobox({ options, value, onChange, placeholder, disabled }: O
                     type="button"
                     role="combobox"
                     aria-expanded={open}
-                    className="input-select w-full justify-between flex items-center"
+                    className="input-redondo w-full justify-between flex items-center"
                     disabled={disabled}
                 >
                     <span className="truncate">
@@ -118,7 +118,7 @@ function SearchableCombobox({ options, value, onChange, placeholder, disabled }:
                     type="button"
                     role="combobox"
                     aria-expanded={open}
-                    className="input-select w-full justify-between flex items-center"
+                    className="input-redondo w-full justify-between flex items-center"
                     disabled={disabled}
                 >
                     <span className="truncate">

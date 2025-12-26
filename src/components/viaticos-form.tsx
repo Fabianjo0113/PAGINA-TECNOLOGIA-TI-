@@ -26,7 +26,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { SignatureField } from './signature-field';
 import { DatePicker } from './ui/date-picker';
-import { Combobox } from '@/components/ui/combobox';
+import { Combobox } from './ui/combobox';
 import { viaticoDescriptionOptions, getViaticoRates, alimentacionData, transporteUrbanoData } from '@/lib/viaticos-data';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogFooter as ShadcnAlertDialogFooter } from "./ui/alert-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from './ui/dialog';
@@ -198,8 +198,8 @@ const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViatico
             <div className="data-item"><label>Aprobador</label><span>{watch('nombreSuperior') || 'N/A'}</span></div>
         </div>
 
-        <div className="input-grid">
-            <div className="input-group">
+        <div className="fila-configuracion">
+            <div className="grupo-input">
                 <label>Actividad a Realizar</label>
                 <div className="input-wrapper">
                     <FormField control={control} name="descripcion" render={({ field }) => (
@@ -207,7 +207,7 @@ const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViatico
                     )} />
                 </div>
             </div>
-            <div className="input-group">
+            <div className="grupo-input">
                 <label>Municipio de Destino</label>
                 <div className="input-wrapper">
                     <FormField control={control} name="items.0.destino" render={({ field }) => (
@@ -215,11 +215,11 @@ const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViatico
                     )} />
                 </div>
             </div>
-            <div className="input-group">
+            <div className="grupo-input">
                 <label>Llegada al Destino</label>
                 <FormField control={control} name="items.0.fechaSalida" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateDates();}} /> )} />
             </div>
-            <div className="input-group">
+            <div className="grupo-input">
                 <label>Salida del Destino</label>
                 <FormField control={control} name="items.0.fechaRetorno" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateDates();}} /> )} />
             </div>
@@ -653,6 +653,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
 
     
+
 
 
 
