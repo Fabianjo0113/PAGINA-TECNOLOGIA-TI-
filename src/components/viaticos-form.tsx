@@ -207,7 +207,7 @@ const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViatico
 
         {isCalendarPanelOpen &&
          <div id="panel-dinamico" className="dynamic-panel" style={{display: 'block'}}>
-             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+             <div className="input-grid">
                  <div className="input-group">
                      <label>ACTIVIDAD A REALIZAR</label>
                       <FormField control={control} name="descripcion" render={({ field }) => (
@@ -458,7 +458,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                 <button type="button" className="btn-next" onClick={nextStep}>Ir a Firmar ➜</button>
             </div>
             <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-                <DialogContent className="modal-tramo-pro p-0">
+                <DialogContent className="modal-tramo-pro">
                     <div className="modal-header">
                         <div className="header-icon">✈️</div>
                         <div>
@@ -476,10 +476,10 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                         </div>
                         <label className="seccion-titulo">Beneficios para este tramo:</label>
                         <div className="benefits-container">
-                            <label className="benefit-card"><input type="checkbox" checked={legData.aplicaHotel} onChange={(e) => setLegData(p => ({...p, aplicaHotel: e.target.checked}))} /><div className="card-content"><span className="icon">🏨</span><span>Hospedaje</span></div></label>
-                            <label className="benefit-card"><input type="checkbox" checked={legData.aplicaAlimentacion} onChange={(e) => setLegData(p => ({...p, aplicaAlimentacion: e.target.checked}))} /><div className="card-content"><span className="icon">🍽️</span><span>Alimentación</span></div></label>
-                            <label className="benefit-card"><input type="checkbox" checked={legData.aplicaTransporte} onChange={(e) => setLegData(p => ({...p, aplicaTransporte: e.target.checked}))} /><div className="card-content"><span className="icon">🚌</span><span>Transporte</span></div></label>
-                            <label className="benefit-card"><input type="checkbox" checked={legData.aplicaViaticoSinPernotar} onChange={(e) => setLegData(p => ({...p, aplicaViaticoSinPernotar: e.target.checked}))} /><div className="card-content"><span className="icon">⚡</span><span>Sin Pernotar</span></div></label>
+                            <label className={cn("benefit-card", legData.aplicaHotel && "selected")}><div className="card-content"><span className="icon">🏨</span><span>Hospedaje</span></div></label>
+                            <label className={cn("benefit-card", legData.aplicaAlimentacion && "selected")}><div className="card-content"><span className="icon">🍽️</span><span>Alimentación</span></div></label>
+                            <label className={cn("benefit-card", legData.aplicaTransporte && "selected")}><div className="card-content"><span className="icon">🚌</span><span>Transporte</span></div></label>
+                            <label className={cn("benefit-card", legData.aplicaViaticoSinPernotar && "selected")}><div className="card-content"><span className="icon">⚡</span><span>Sin Pernotar</span></div></label>
                         </div>
                          <div className="resumen-box">
                             <div className="resumen-row"><span>Días de estancia:</span> <strong>{dias}</strong></div>
@@ -623,3 +623,4 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
 
     
+
