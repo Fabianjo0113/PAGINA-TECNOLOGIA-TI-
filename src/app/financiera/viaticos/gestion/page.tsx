@@ -91,7 +91,7 @@ export default function GestionViaticosPage() {
                                 const statusClass = statusClasses[v.status!] || 'pending';
                                 
                                 return (
-                                     <div key={v.id} className="card-viatico">
+                                     <div key={v.id} className="card-interactiva">
                                         <div className={`badge ${statusClass}`}>{v.status}</div>
                                         <div className="id-viatico">#{v.consecutivo} • {v.fechaCreacion ? format(new Date(v.fechaCreacion), 'dd MMM yyyy', { locale: es }) : 'N/A'}</div>
                                         <div className="nombre">{v.nombreTrabajador}</div>

@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -23,7 +24,10 @@ async function fetchImageAsBuffer(url: string): Promise<Buffer | null> {
         let finalUrl = url;
         // Use a CORS proxy for non-data URLs to avoid tainted canvas issues
         if (!url.startsWith('data:') && !url.startsWith('blob:')) {
-            finalUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
+            const response = await fetch(`/api/download-media?url=${encodeURIComponent(url)}`);
+            if (!response.ok) throw new Error(`Failed to fetch image via proxy: ${response.statusText}`);
+            const dataUrl = await response.text();
+            finalUrl = dataUrl;
         }
         
         const response = await fetch(finalUrl);
@@ -62,10 +66,6 @@ export default function DynamicEntregaRetiroPreviewLoader({ acta }: DynamicEntre
           throw new Error("Could not load header image.");
         }
 
-        const createHeaderCell = (text: string) => new TableCell({
-            children: [new Paragraph({ children: [new TextRun({ text, bold: true, color: "FFFFFF" })] })],
-        });
-
         const doc = new Document({
             sections: [{
                 headers: {
@@ -100,17 +100,17 @@ export default function DynamicEntregaRetiroPreviewLoader({ acta }: DynamicEntre
                         rows: [
                             new TableRow({
                                 children: [
-                                    createHeaderCell("Entregado por:"),
-                                    createHeaderCell("Recibido por:"),
+                                    new TableCell({ children: [new Paragraph({ text: "Entregado por:" }), new Paragraph({ text: actaData.entregadoPorNombre || '' })] }),
+                                    new TableCell({ children: [new Paragraph({ text: "Recibido por:" }), new Paragraph({ text: actaData.recibidoPorNombre || '' })] }),
                                 ]
                             }),
                              new TableRow({
                                 children: [
                                     new TableCell({
-                                        children: entregadoPorFirmaBuffer ? [new Paragraph({ children: [new ImageRun({ data: entregadoPorFirmaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ text: actaData.entregadoPorNombre || '' })]
+                                        children: entregadoPorFirmaBuffer ? [new Paragraph({ children: [new ImageRun({ data: entregadoPorFirmaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ text: "" })]
                                     }),
                                     new TableCell({
-                                        children: recibidoPorFirmaBuffer ? [new Paragraph({ children: [new ImageRun({ data: recibidoPorFirmaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ text: actaData.recibidoPorNombre || '' })]
+                                        children: recibidoPorFirmaBuffer ? [new Paragraph({ children: [new ImageRun({ data: recibidoPorFirmaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ text: "" })]
                                     }),
                                 ]
                             })
