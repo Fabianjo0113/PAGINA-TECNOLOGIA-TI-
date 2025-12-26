@@ -197,18 +197,30 @@ const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViatico
             <div className="data-item"><label>Aprobador</label><span>{watch('nombreSuperior') || 'N/A'}</span></div>
         </div>
 
-        <p style={{fontWeight: 700}}>Seleccione los beneficios de la solicitud</p>
-        <div className="benefits-grid">
-            <label className={cn("benefit-card", benefits.aplicaHotel && "selected")}><input type="checkbox" checked={benefits.aplicaHotel} onChange={() => toggleBenefit('aplicaHotel')} hidden /><span className="benefit-icon">🏨</span><span className="benefit-name">Hospedaje</span></label>
-            <label className={cn("benefit-card", benefits.aplicaAlimentacion && "selected")}><input type="checkbox" checked={benefits.aplicaAlimentacion} onChange={() => toggleBenefit('aplicaAlimentacion')} hidden /><span className="benefit-icon">🍽️</span><span className="benefit-name">Alimentación</span></label>
-            <label className={cn("benefit-card", benefits.aplicaTransporte && "selected")}><input type="checkbox" checked={benefits.aplicaTransporte} onChange={() => toggleBenefit('aplicaTransporte')} hidden /><span className="benefit-icon">🚌</span><span className="benefit-name">T. Intermunicipal</span></label>
-            <label className={cn("benefit-card", benefits.aplicaViaticoSinPernotar && "selected")}><input type="checkbox" checked={benefits.aplicaViaticoSinPernotar} onChange={() => toggleBenefit('aplicaViaticoSinPernotar')} hidden /><span className="benefit-icon">💰</span><span className="benefit-name">Sin Pernotar</span></label>
+         <div className="seccion-beneficios-pro">
+            <label className="titulo-seccion">Seleccione los beneficios de la solicitud:</label>
+            <div className="grid-beneficios">
+                {(Object.keys(benefits) as Array<keyof typeof benefits>).map(key => {
+                    const icons = { aplicaHotel: '🏨', aplicaAlimentacion: '🍽️', aplicaTransporte: '🚌', aplicaViaticoSinPernotar: '💰' };
+                    const names = { aplicaHotel: 'Hospedaje', aplicaAlimentacion: 'Alimentación', aplicaTransporte: 'T. Intermunicipal', aplicaViaticoSinPernotar: 'Sin Pernotar' };
+                    return (
+                        <label key={key} className="tarjeta-selector">
+                            <input type="checkbox" name="beneficios" checked={benefits[key]} onChange={() => toggleBenefit(key)} />
+                            <div className="contenido-tarjeta">
+                                <div className="icono-flotante">{icons[key]}</div>
+                                <span className="titulo-tarjeta">{names[key]}</span>
+                                <div className="check-estado">✓</div>
+                            </div>
+                        </label>
+                    )
+                })}
+            </div>
         </div>
 
         {isCalendarPanelOpen &&
          <div id="panel-dinamico" className="dynamic-panel" style={{display: 'block'}}>
-             <div className="input-grid">
-                 <div className="input-group">
+             <div className="input-grid lg:grid-cols-4">
+                 <div className="input-group md:col-span-2 lg:col-span-1">
                      <label>ACTIVIDAD A REALIZAR</label>
                       <FormField control={control} name="descripcion" render={({ field }) => (
                         <Combobox options={viaticoDescriptionOptions} value={field.value} onChange={(v) => { field.onChange(v); }} placeholder="Buscar..." useInternalSearch={true}/>
@@ -457,8 +469,8 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                 <button type="button" className="btn-back" onClick={prevStep}>⬅ Corregir Configuración</button>
                 <button type="button" className="btn-next" onClick={nextStep}>Ir a Firmar ➜</button>
             </div>
-            <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-                <DialogContent>
+             <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+                <DialogContent className="p-0 border-0 modal-tramo-pro">
                     <div className="modal-header">
                         <div className="header-icon">✈️</div>
                         <div>
@@ -467,7 +479,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                         </div>
                         <DialogClose asChild><button className="btn-close">×</button></DialogClose>
                     </div>
-                    <div className="modal-body-pro">
+                    <div className="modal-body">
                          <div className="input-grid">
                             <div className="input-group"><label>Municipio de Origen</label><div className="input-readonly">{legData.origen}</div></div>
                             <div className="input-group"><label>Destino / Actividad</label><Combobox options={municipioOptions} value={legData.destino} onChange={val => setLegData(prev => ({...prev, destino: val}))} placeholder="Buscar destino..." useInternalSearch/></div>
@@ -498,7 +510,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                             <div className="resumen-row"><span>Alimentación (N-1):</span> <span>{formatCurrency(resumenAlimentacion)}</span></div>
                             <div className="resumen-row"><span>Transporte (50%):</span> <span>{formatCurrency(resumenTransporte)}</span></div>
                             <div className="resumen-row"><span>Hospedaje:</span> <span>{formatCurrency(resumenPernoctado)}</span></div>
-                            <div className="resumen-row"><span>Viático Sin Pernotar:</span> <span>{formatCurrency(resumenSinPernotar)}</span></div>
+                             <div className="resumen-row"><span>Viático Sin Pernotar:</span> <span>{formatCurrency(resumenSinPernotar)}</span></div>
                             <div className="resumen-separator"></div>
                             <div className="resumen-total"><span>Total Estimado</span><span className="monto-azul">{formatCurrency(totalEstimadoTramo)}</span></div>
                         </div>
@@ -635,6 +647,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
 
     
+
 
 
 
