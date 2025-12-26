@@ -201,15 +201,19 @@ const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViatico
         <div className="fila-configuracion">
           <div className="grupo-input">
               <label>Actividad a Realizar</label>
-              <FormField control={control} name="descripcion" render={({ field }) => (
-                  <Combobox options={viaticoDescriptionOptions} value={field.value} onChange={field.onChange} placeholder="Buscar..." useInternalSearch />
-              )} />
+              <div className="input-wrapper">
+                <FormField control={control} name="descripcion" render={({ field }) => (
+                    <Combobox options={viaticoDescriptionOptions} value={field.value} onChange={field.onChange} placeholder="Buscar..." />
+                )} />
+              </div>
           </div>
           <div className="grupo-input">
               <label>Municipio de Destino</label>
-              <FormField control={control} name="items.0.destino" render={({ field }) => (
-                  <Combobox options={municipioOptions} value={field.value} onChange={(v) => { field.onChange(v); validateDates(); }} placeholder="Seleccionar municipio..." useInternalSearch/>
-              )} />
+              <div className="input-wrapper">
+                  <FormField control={control} name="items.0.destino" render={({ field }) => (
+                      <Combobox options={municipioOptions} value={field.value} onChange={(v) => { field.onChange(v); validateDates(); }} placeholder="Seleccionar municipio..." />
+                  )} />
+              </div>
           </div>
           <div className="grupo-input">
               <label>Llegada al Destino</label>
@@ -645,6 +649,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
 
     
+
 
 
 

@@ -141,34 +141,36 @@
         grid-template-columns: repeat(4, 1fr);
       }
     }
-
+    
     .grupo-input label {
         display: block;
         font-size: 11px;
         font-weight: 700;
         color: #64748b;
         text-transform: uppercase;
-        margin-bottom: 8px;
+        margin-bottom: 8px; /* Espacio entre letra e input */
         letter-spacing: 0.5px;
     }
-
+    
     .input-redondo {
         width: 100%;
-        border-radius: 12px;
+        border-radius: 12px; /* Usa 25px si los quieres tipo "píldora" completa */
         border: 1px solid #cbd5e1;
-        padding: 12px 15px;
+        padding: 12px 15px; /* Buen espacio interno */
         font-size: 13px;
         color: #334155;
-        background-color: #f8fafc;
+        background-color: #f8fafc; /* Gris muy tenue de fondo */
         transition: all 0.3s ease;
         outline: none;
         box-shadow: 0 2px 5px rgba(0,0,0,0.02);
     }
+    
     .input-redondo:focus {
-        border-color: #004b8d;
+        border-color: #004b8d; /* Azul Mutualser */
         background-color: #ffffff;
-        box-shadow: 0 0 0 3px rgba(0, 75, 141, 0.1);
+        box-shadow: 0 0 0 3px rgba(0, 75, 141, 0.1); /* Resplandor azul */
     }
+
     .input-wrapper {
         position: relative;
     }
@@ -283,7 +285,7 @@
       color: white;
     }
     .btn-next:hover { background-color: var(--mutual-dark); }
-    .summary-banner { background: var(--mutual-blue); color: white; padding: 8px 20px; font-size: 12px; border-bottom: 3px solid var(--accent-blue); }
+    .summary-banner { background: var(--mutual-blue); color: white; padding: 8px 20px; font-size: 12px; border-bottom: 3px solid #7ab929; }
     .itinerary-container { padding: 25px; }
     .itinerary-table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
     .itinerary-table th { background: #f8fafc; color: #475569; padding: 12px; font-size: 10px; text-align: left; text-transform: uppercase; }
@@ -315,7 +317,7 @@
         background-color: #f0f7ff;
     }
     .input-elegante {
-      @apply w-full justify-between rounded-full border-2 border-slate-200 bg-slate-50 px-5 py-3 text-sm font-medium text-slate-600 transition-all duration-300;
+      @apply w-full justify-between rounded-md border-2 border-slate-200 bg-slate-50 px-5 py-3 text-sm font-medium text-slate-600 transition-all duration-300;
       @apply hover:border-slate-300 hover:bg-slate-100;
       @apply focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-500/10;
     }
@@ -432,7 +434,88 @@
     .card-viatico .btn-approve {
         @apply flex-1 text-center bg-primary text-white px-3 py-1.5 rounded-md text-xs font-semibold hover:bg-primary/90;
     }
-    
+    .seccion-beneficios-pro {
+        margin-top: 20px;
+    }
+    .titulo-seccion {
+        display: block;
+        font-size: 14px;
+        font-weight: 700;
+        color: #334155; /* Gris oscuro elegante */
+        margin-bottom: 15px;
+    }
+    .grid-beneficios {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); /* Adaptable */
+        gap: 15px;
+    }
+    .tarjeta-selector input[type="checkbox"] {
+        display: none;
+    }
+    .contenido-tarjeta {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 15px;
+        background: #ffffff;
+        border: 2px solid #e2e8f0; /* Borde gris suave */
+        border-radius: 16px;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); /* Animación suave */
+        position: relative;
+        overflow: hidden;
+    }
+    .icono-flotante {
+        font-size: 24px;
+        margin-bottom: 8px;
+        filter: grayscale(100%); /* Icono gris cuando está inactivo */
+        transition: 0.3s;
+        opacity: 0.6;
+    }
+    .titulo-tarjeta {
+        font-size: 13px;
+        font-weight: 600;
+        color: #94a3b8; /* Texto gris */
+        transition: 0.3s;
+    }
+    .check-estado {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        width: 20px; height: 20px;
+        background: #004b8d;
+        color: white;
+        border-radius: 50%;
+        font-size: 12px;
+        display: flex; align-items: center; justify-content: center;
+        opacity: 0; /* Invisible */
+        transform: scale(0);
+        transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); /* Efecto rebote */
+    }
+    .contenido-tarjeta:hover {
+        border-color: #cbd5e1;
+        transform: translateY(-2px); /* Se levanta un poco */
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    }
+    .tarjeta-selector input:checked + .contenido-tarjeta {
+        border-color: #004b8d; /* Azul Mutualser */
+        background-color: #f0f9ff; /* Fondo azul muy clarito */
+        box-shadow: 0 10px 15px -3px rgba(0, 75, 141, 0.15); /* Resplandor azul */
+    }
+    .tarjeta-selector input:checked + .contenido-tarjeta .icono-flotante {
+        filter: grayscale(0%); /* Icono a todo color */
+        opacity: 1;
+        transform: scale(1.1); /* Crece un poquito */
+    }
+    .tarjeta-selector input:checked + .contenido-tarjeta .titulo-tarjeta {
+        color: #004b8d; /* Texto azul fuerte */
+        font-weight: 700;
+    }
+    .tarjeta-selector input:checked + .contenido-tarjeta .check-estado {
+        opacity: 1; /* Aparece */
+        transform: scale(1); /* Efecto pop */
+    }
 }
 @keyframes scaleIn {
     from { transform: scale(0.9); opacity: 0; }

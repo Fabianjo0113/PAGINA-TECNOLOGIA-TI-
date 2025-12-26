@@ -28,10 +28,10 @@ export function DatePicker({ date, setDate, disabled }: DatePickerProps) {
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
-        <Button
-          variant={"outline"}
+        <button
+          type="button"
           className={cn(
-            "input-elegante h-auto justify-between px-[18px] py-[14px] text-sm font-normal",
+            "input-redondo w-full justify-between text-left font-normal flex items-center",
             !date && "text-muted-foreground"
           )}
           disabled={disabled}
@@ -40,7 +40,7 @@ export function DatePicker({ date, setDate, disabled }: DatePickerProps) {
             <CalendarIcon className="mr-2 h-4 w-4" />
             {date ? format(date, "PPP", { locale: es }) : <span>Selecciona una fecha</span>}
           </div>
-        </Button>
+        </button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0">
         <Calendar

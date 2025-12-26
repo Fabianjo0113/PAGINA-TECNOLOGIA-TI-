@@ -37,16 +37,18 @@ function StandardCombobox({ options, value, onChange, placeholder, disabled }: O
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-                <Button
-                    variant="outline"
+                <button
+                    type="button"
                     role="combobox"
                     aria-expanded={open}
-                    className="w-full justify-between font-normal"
+                    className="input-redondo w-full justify-between flex items-center"
                     disabled={disabled}
                 >
-                    {value ? options.find((option) => option.value === value)?.label : placeholder}
+                    <span className="truncate">
+                      {value ? options.find((option) => option.value === value)?.label : placeholder}
+                    </span>
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                </Button>
+                </button>
             </PopoverTrigger>
             <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
                 <Command>
@@ -112,18 +114,18 @@ function SearchableCombobox({ options, value, onChange, placeholder, disabled }:
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-                <Button
-                    variant="outline"
+                <button
+                    type="button"
                     role="combobox"
                     aria-expanded={open}
-                    className="input-elegante h-auto justify-between px-[18px] py-[14px] text-sm font-normal"
+                    className="input-redondo w-full justify-between flex items-center"
                     disabled={disabled}
                 >
                     <span className="truncate">
                         {selectedLabel || placeholder}
                     </span>
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                </Button>
+                </button>
             </PopoverTrigger>
             <PopoverContent className="w-[--radix-popover-trigger-width] p-0 lista-elegante rounded-2xl">
                 <Command>
