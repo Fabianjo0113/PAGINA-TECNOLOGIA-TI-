@@ -467,7 +467,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                         </div>
                         <DialogClose asChild><button className="btn-close">×</button></DialogClose>
                     </div>
-                    <div className="modal-body">
+                    <div className="modal-body-pro">
                          <div className="input-grid">
                             <div className="input-group"><label>Municipio de Origen</label><div className="input-readonly">{legData.origen}</div></div>
                             <div className="input-group"><label>Destino / Actividad</label><Combobox options={municipioOptions} value={legData.destino} onChange={val => setLegData(prev => ({...prev, destino: val}))} placeholder="Buscar destino..." useInternalSearch/></div>
@@ -635,6 +635,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
 
     
+
 
 
 
