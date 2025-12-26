@@ -90,7 +90,7 @@ const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViatico
         return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
     }, [allViaticosData]);
 
-     const recalculateAllCosts = useCallback(() => {
+    const recalculateAllCosts = useCallback(() => {
         const items = getValues().items;
         const tripOrigin = getValues('ciudadMunicipio') || (items.length > 0 ? items[0].origen : '');
     
@@ -198,31 +198,31 @@ const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViatico
             <div className="data-item"><label>Aprobador</label><span>{watch('nombreSuperior') || 'N/A'}</span></div>
         </div>
 
-        <div className="fila-configuracion">
-          <div className="grupo-input">
-              <label>Actividad a Realizar</label>
-              <div className="input-wrapper">
-                <FormField control={control} name="descripcion" render={({ field }) => (
-                    <Combobox options={viaticoDescriptionOptions} value={field.value} onChange={field.onChange} placeholder="Buscar..." />
-                )} />
-              </div>
-          </div>
-          <div className="grupo-input">
-              <label>Municipio de Destino</label>
-              <div className="input-wrapper">
-                  <FormField control={control} name="items.0.destino" render={({ field }) => (
-                      <Combobox options={municipioOptions} value={field.value} onChange={(v) => { field.onChange(v); validateDates(); }} placeholder="Seleccionar municipio..." />
-                  )} />
-              </div>
-          </div>
-          <div className="grupo-input">
-              <label>Llegada al Destino</label>
-              <FormField control={control} name="items.0.fechaSalida" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateDates();}} /> )} />
-          </div>
-          <div className="grupo-input">
-              <label>Salida del Destino</label>
-              <FormField control={control} name="items.0.fechaRetorno" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateDates();}} /> )} />
-          </div>
+        <div className="input-grid">
+            <div className="input-group">
+                <label>Actividad a Realizar</label>
+                <div className="input-wrapper">
+                    <FormField control={control} name="descripcion" render={({ field }) => (
+                        <Combobox options={viaticoDescriptionOptions} value={field.value} onChange={field.onChange} placeholder="Buscar..." />
+                    )} />
+                </div>
+            </div>
+            <div className="input-group">
+                <label>Municipio de Destino</label>
+                <div className="input-wrapper">
+                    <FormField control={control} name="items.0.destino" render={({ field }) => (
+                        <Combobox options={municipioOptions} value={field.value} onChange={(v) => { field.onChange(v); validateDates(); }} placeholder="Seleccionar municipio..." useInternalSearch/>
+                    )} />
+                </div>
+            </div>
+            <div className="input-group">
+                <label>Llegada al Destino</label>
+                <FormField control={control} name="items.0.fechaSalida" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateDates();}} /> )} />
+            </div>
+            <div className="input-group">
+                <label>Salida del Destino</label>
+                <FormField control={control} name="items.0.fechaRetorno" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateDates();}} /> )} />
+            </div>
         </div>
 
 
@@ -230,7 +230,7 @@ const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViatico
             <label className="titulo-seccion">Seleccione los beneficios de la solicitud:</label>
             <div className="grid-beneficios">
                 {(Object.keys(benefits) as Array<keyof typeof benefits>).map(key => {
-                    const icons = { aplicaHotel: '🏨', aplicaAlimentacion: '🍽️', aplicaTransporte: '🚌', aplicaViaticoSinPernotar: '💰' };
+                    const icons = { aplicaHotel: '🏨', aplicaAlimentacion: '🍽️', aplicaTransporte: '🚌', aplicaViaticoSinPernotar: '⚡' };
                     const names = { aplicaHotel: 'Hospedaje', aplicaAlimentacion: 'Alimentación', aplicaTransporte: 'T. Intermunicipal', aplicaViaticoSinPernotar: 'Sin Pernotar' };
                     return (
                         <label key={key} className="tarjeta-selector">
@@ -472,54 +472,58 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                 <button type="button" className="btn-next" onClick={nextStep}>Ir a Firmar ➜</button>
             </div>
              <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-                <DialogContent className="p-0 border-0 modal-tramo-pro">
-                    <div className="modal-header">
-                        <div className="header-icon">✈️</div>
-                        <div>
-                            <h2>{editingLegIndex !== null ? 'Editar Tramo' : 'Configurar Nuevo Tramo'}</h2>
-                            <p>Define el destino, las fechas y los rubros a cubrir.</p>
+                <DialogContent className="modal-tramo-pro">
+                    <div className="modal-header-pro">
+                        <div className="header-info">
+                            <div className="icono-avion">✈️</div>
+                            <div>
+                                <h2>{editingLegIndex !== null ? 'Editar Tramo' : 'Nuevo Tramo'}</h2>
+                                <p>Configuración del trayecto</p>
+                            </div>
                         </div>
-                        <DialogClose asChild><button className="btn-close">×</button></DialogClose>
+                        <DialogClose asChild><button className="btn-cerrar">×</button></DialogClose>
                     </div>
-                    <div className="modal-body">
-                         <div className="input-grid">
-                            <div className="input-group"><label>Municipio de Origen</label><div className="input-readonly">{legData.origen}</div></div>
-                            <div className="input-group"><label>Destino / Actividad</label><Combobox options={municipioOptions} value={legData.destino} onChange={val => setLegData(prev => ({...prev, destino: val}))} placeholder="Buscar destino..." useInternalSearch/></div>
-                            <div className="input-group"><label>Llegada al Destino</label><DatePicker date={legData.fechaSalida} setDate={d => setLegData(prev => ({...prev, fechaSalida: d!}))} /></div>
-                            <div className="input-group"><label>Salida del Destino</label><DatePicker date={legData.fechaRetorno} setDate={d => setLegData(prev => ({...prev, fechaRetorno: d!}))} /></div>
+                    <div className="modal-body-pro">
+                        <label className="titulo-linea">Detalles del Trayecto</label>
+                        <div className="fila-horizontal">
+                            <div className="campo-redondo">
+                                <label>Origen</label>
+                                <div className="input-fijo">{legData.origen}</div>
+                            </div>
+                            <div className="campo-redondo">
+                                <label>Destino / Actividad</label>
+                                <Combobox options={municipioOptions} value={legData.destino} onChange={val => setLegData(prev => ({...prev, destino: val}))} placeholder="Buscar destino..." useInternalSearch/>
+                            </div>
+                            <div className="campo-redondo">
+                                <label>Llegada</label>
+                                <DatePicker date={legData.fechaSalida} setDate={d => setLegData(prev => ({...prev, fechaSalida: d!}))} />
+                            </div>
+                            <div className="campo-redondo">
+                                <label>Salida</label>
+                                <DatePicker date={legData.fechaRetorno} setDate={d => setLegData(prev => ({...prev, fechaRetorno: d!}))} />
+                            </div>
                         </div>
-                        <label className="titulo-seccion">Beneficios para este tramo:</label>
-                        <div className="benefits-container">
-                            <label className="benefit-card">
-                                <input type="checkbox" checked={legData.aplicaHotel} onChange={e => setLegData(prev => ({...prev, aplicaHotel: e.target.checked}))} />
-                                <div className="card-content"><span className="icon">🏨</span><span>Hospedaje</span></div>
-                            </label>
-                            <label className="benefit-card">
-                                <input type="checkbox" checked={legData.aplicaAlimentacion} onChange={e => setLegData(prev => ({...prev, aplicaAlimentacion: e.target.checked}))} />
-                                <div className="card-content"><span className="icon">🍽️</span><span>Alimentación</span></div>
-                            </label>
-                            <label className="benefit-card">
-                                <input type="checkbox" checked={legData.aplicaTransporte} onChange={e => setLegData(prev => ({...prev, aplicaTransporte: e.target.checked}))} />
-                                <div className="card-content"><span className="icon">🚌</span><span>Transporte</span></div>
-                            </label>
-                             <label className="benefit-card">
-                                <input type="checkbox" checked={legData.aplicaViaticoSinPernotar} onChange={e => setLegData(prev => ({...prev, aplicaViaticoSinPernotar: e.target.checked}))} />
-                                <div className="card-content"><span className="icon">⚡</span><span>Sin Pernotar</span></div>
-                            </label>
+
+                        <label className="titulo-linea" style={{ marginTop: '25px' }}>Beneficios Incluidos</label>
+                        <div className="fila-horizontal">
+                             {(['aplicaHotel', 'aplicaAlimentacion', 'aplicaTransporte', 'aplicaViaticoSinPernotar'] as const).map(key => {
+                                const icons = { aplicaHotel: '🏨', aplicaAlimentacion: '🍽️', aplicaTransporte: '🚌', aplicaViaticoSinPernotar: '⚡' };
+                                const names = { aplicaHotel: 'Hospedaje', aplicaAlimentacion: 'Alimentación', aplicaTransporte: 'Transporte', aplicaViaticoSinPernotar: 'Sin Pernotar' };
+                                return (
+                                    <label key={key} className="card-beneficio-redonda">
+                                        <input type="checkbox" checked={legData[key]} onChange={e => setLegData(prev => ({ ...prev, [key]: e.target.checked }))} />
+                                        <div className="card-body">
+                                            <span className="icono">{icons[key]}</span>{names[key]}
+                                        </div>
+                                    </label>
+                                )
+                            })}
                         </div>
-                         <div className="resumen-box">
-                            <div className="resumen-row"><span>Días de estancia:</span> <strong>{dias}</strong></div>
-                            <div className="resumen-row"><span>Alimentación (N-1):</span> <span>{formatCurrency(resumenAlimentacion)}</span></div>
-                            <div className="resumen-row"><span>Transporte (50%):</span> <span>{formatCurrency(resumenTransporte)}</span></div>
-                            <div className="resumen-row"><span>Hospedaje:</span> <span>{formatCurrency(resumenPernoctado)}</span></div>
-                             <div className="resumen-row"><span>Viático Sin Pernotar:</span> <span>{formatCurrency(resumenSinPernotar)}</span></div>
-                            <div className="resumen-separator"></div>
-                            <div className="resumen-total"><span>Total Estimado</span><span className="monto-azul">{formatCurrency(totalEstimadoTramo)}</span></div>
+                        
+                        <div className="footer-resumen">
+                            <span>Total Estimado: <strong>{formatCurrency(totalEstimadoTramo)}</strong></span>
+                            <button type="button" className="btn-agregar-redondo" onClick={handleConfirmLeg}>{editingLegIndex !== null ? 'Actualizar Tramo' : 'Agregar Tramo'} ➔</button>
                         </div>
-                    </div>
-                     <div className="modal-footer">
-                        <button type="button" className="btn-ghost" onClick={() => setIsModalOpen(false)}>Cancelar</button>
-                        <button type="button" className="btn-primary-wide" onClick={handleConfirmLeg}>{editingLegIndex !== null ? 'Actualizar Tramo' : 'Agregar al Itinerario ➔'}</button>
                     </div>
                 </DialogContent>
             </Dialog>
@@ -649,6 +653,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
 
     
+
 
 
 
