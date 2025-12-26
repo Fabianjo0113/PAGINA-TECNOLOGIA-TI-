@@ -253,19 +253,6 @@
     .dropdown-item:hover {
         background-color: #f0f7ff;
     }
-    .input-elegante {
-      @apply w-full justify-between rounded-full border-2 border-slate-200 bg-slate-50 px-5 py-3 text-sm font-medium text-slate-600 transition-all duration-300;
-      @apply hover:border-slate-300 hover:bg-slate-100;
-      @apply focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-500/10;
-    }
-    .lista-elegante {
-      @apply mt-2 w-[--radix-popover-trigger-width] rounded-2xl border border-slate-100 bg-white p-2 shadow-lg;
-    }
-    .opcion-elegante {
-      @apply flex cursor-pointer items-center gap-2 rounded-xl p-3 text-sm font-medium text-slate-600;
-      @apply hover:bg-slate-50;
-      @apply aria-selected:bg-blue-50 aria-selected:text-blue-600;
-    }
     .card-interactiva {
       @apply bg-white p-6 rounded-2xl border border-transparent shadow-sm transition-all duration-300;
       @apply hover:border-blue-500 hover:shadow-lg hover:-translate-y-1;
@@ -372,104 +359,90 @@
         @apply flex-1 text-center bg-primary text-white px-3 py-1.5 rounded-md text-xs font-semibold hover:bg-primary/90;
     }
     
-    .input-grid {
-      @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-end mb-6;
-    }
-    .input-group label {
-      @apply block text-[11px] font-bold text-slate-500 uppercase mb-2 tracking-wider;
-    }
-    .input-group .input-elegante {
-      @apply h-auto py-[14px] px-[18px];
-    }
-    
-    .seccion-beneficios-pro {
-      @apply mt-5;
-    }
-    .titulo-seccion {
-        @apply block text-sm font-bold text-slate-700 mb-4;
-    }
-    .grid-beneficios {
-        @apply grid gap-4;
-        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-    }
-    .tarjeta-selector input[type="checkbox"] {
-        @apply hidden;
-    }
-    .contenido-tarjeta {
-        @apply flex flex-col items-center justify-center p-4 bg-white border-2 border-slate-200 rounded-2xl cursor-pointer transition-all duration-300 relative overflow-hidden;
-    }
-    .icono-flotante {
-        @apply text-2xl mb-2 grayscale opacity-60 transition-all duration-300;
-    }
-    .titulo-tarjeta {
-        @apply text-sm font-semibold text-slate-400 transition-all duration-300;
-    }
-    .check-estado {
-        @apply absolute top-2 right-2 w-5 h-5 bg-blue-800 text-white rounded-full text-xs flex items-center justify-center opacity-0 scale-0 transition-all duration-300;
-    }
-    .contenido-tarjeta:hover {
-        @apply border-slate-300 -translate-y-0.5 shadow-sm;
-    }
-    .tarjeta-selector input:checked + .contenido-tarjeta {
-        @apply border-blue-800 bg-blue-50 shadow-lg;
-    }
-    .tarjeta-selector input:checked + .contenido-tarjeta .icono-flotante {
-        @apply grayscale-0 opacity-100 scale-110;
-    }
-    .tarjeta-selector input:checked + .contenido-tarjeta .titulo-tarjeta {
-        @apply text-blue-800 font-bold;
-    }
-    .tarjeta-selector input:checked + .contenido-tarjeta .check-estado {
-        @apply opacity-100 scale-100;
-        transition-timing-function: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    .fila-configuracion {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr); 
+        gap: 20px; 
+        align-items: end; 
+        margin-bottom: 25px;
+        width: 100%;
     }
     
-    /* MODAL TRAMO HORIZONTAL */
-    .modal-tramo-pro {
-        @apply bg-white p-0 rounded-2xl overflow-hidden shadow-2xl;
-        max-width: 900px;
-    }
-    .modal-header-pro {
-        @apply flex justify-between items-center p-5 bg-slate-50 border-b;
-    }
-    .header-info { @apply flex items-center gap-4; }
-    .icono-avion { @apply text-2xl; }
-    .header-info h2 { @apply text-lg font-bold text-slate-800; }
-    .header-info p { @apply text-sm text-slate-500; }
-    .btn-cerrar { @apply bg-transparent border-0 text-2xl text-slate-400 cursor-pointer; }
-
-    .modal-body-pro { @apply p-6; }
-    .titulo-linea { @apply block text-xs font-bold text-slate-500 uppercase tracking-wider mb-3; }
-
-    .fila-horizontal { @apply grid grid-cols-1 md:grid-cols-4 gap-4 items-end; }
-    .campo-redondo { @apply flex flex-col gap-1; }
-    .campo-redondo label { @apply text-[10px] font-bold text-slate-500 uppercase pl-3; }
-    .input-fijo { @apply h-11 flex items-center px-4 rounded-full bg-slate-100 text-slate-700 font-semibold text-sm; }
-
-    .card-beneficio-redonda { @apply cursor-pointer; }
-    .card-beneficio-redonda input { @apply hidden; }
-    .card-beneficio-redonda .card-body {
-        @apply h-full w-full flex flex-col items-center justify-center p-3 border-2 border-slate-200 rounded-2xl text-slate-500 font-semibold text-sm transition-all;
-    }
-    .card-beneficio-redonda .icono { @apply text-xl mb-1; }
-    .card-beneficio-redonda:hover .card-body { @apply border-blue-300; }
-    .card-beneficio-redonda input:checked + .card-body {
-        @apply bg-blue-600 text-white border-blue-700 shadow-md -translate-y-1;
+    .grupo-input label {
+        display: block;
+        font-size: 11px;
+        font-weight: 700;
+        color: #64748b;
+        text-transform: uppercase;
+        margin-bottom: 8px; 
+        letter-spacing: 0.5px;
     }
 
-    .footer-resumen {
-        @apply mt-6 flex justify-between items-center p-4 bg-slate-800 rounded-xl text-white;
+    .input-redondo, .input-elegante {
+        width: 100%;
+        border-radius: 12px;
+        border: 1px solid #cbd5e1;
+        padding: 12px 15px; 
+        font-size: 13px;
+        color: #334155;
+        background-color: #f8fafc; 
+        transition: all 0.3s ease;
+        outline: none;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.02);
     }
-    .footer-resumen span strong { @apply text-xl; }
-    .btn-agregar-redondo {
-        @apply bg-blue-500 text-white font-bold py-2 px-5 rounded-full hover:bg-blue-600;
+    .input-redondo:focus, .input-elegante:focus {
+        border-color: #004b8d;
+        background-color: #ffffff;
+        box-shadow: 0 0 0 3px rgba(0, 75, 141, 0.1); 
     }
+    .input-wrapper { position: relative; }
+    .icono-derecha {
+        position: absolute;
+        right: 15px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #94a3b8;
+        pointer-events: none;
+        font-size: 10px;
+    }
+    .seccion-beneficios-pro { margin-top: 20px; }
+    .titulo-seccion { display: block; font-size: 14px; font-weight: 700; color: #334155; margin-bottom: 15px; }
+    .grid-beneficios { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 15px; }
+    .tarjeta-selector input[type="checkbox"] { display: none; }
+    .contenido-tarjeta { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 15px; background: #ffffff; border: 2px solid #e2e8f0; border-radius: 16px; cursor: pointer; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); position: relative; overflow: hidden; }
+    .icono-flotante { font-size: 24px; margin-bottom: 8px; filter: grayscale(100%); transition: 0.3s; opacity: 0.6; }
+    .titulo-tarjeta { font-size: 13px; font-weight: 600; color: #94a3b8; transition: 0.3s; }
+    .check-estado { position: absolute; top: 8px; right: 8px; width: 20px; height: 20px; background: #004b8d; color: white; border-radius: 50%; font-size: 12px; display: flex; align-items: center; justify-content: center; opacity: 0; transform: scale(0); transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+    .contenido-tarjeta:hover { border-color: #cbd5e1; transform: translateY(-2px); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); }
+    .tarjeta-selector input:checked + .contenido-tarjeta { border-color: #004b8d; background-color: #f0f9ff; box-shadow: 0 10px 15px -3px rgba(0, 75, 141, 0.15); }
+    .tarjeta-selector input:checked + .contenido-tarjeta .icono-flotante { filter: grayscale(0%); opacity: 1; transform: scale(1.1); }
+    .tarjeta-selector input:checked + .contenido-tarjeta .titulo-tarjeta { color: #004b8d; font-weight: 700; }
+    .tarjeta-selector input:checked + .contenido-tarjeta .check-estado { opacity: 1; transform: scale(1); }
+    
+    @keyframes scaleIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .modal-tramo-pro { width: 95%; max-width: 900px; border-radius: 25px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.2); overflow: hidden; font-family: 'Arial', sans-serif; animation: slideDown 0.3s ease; }
+    .modal-header-pro { padding: 20px 30px; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center; }
+    .header-info { display: flex; align-items: center; gap: 15px; }
+    .icono-avion { width: 40px; height: 40px; background: #e0f2fe; color: #004b8d; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+    .modal-header-pro h2 { margin: 0; font-size: 18px; color: #1e293b; }
+    .modal-header-pro p { margin: 0; font-size: 13px; color: #64748b; }
+    .btn-cerrar { background: none; border: none; font-size: 24px; color: #cbd5e1; cursor: pointer; }
+    .modal-body-pro { padding: 30px; }
+    .titulo-linea { display: block; font-size: 12px; font-weight: 700; color: #94a3b8; text-transform: uppercase; margin-bottom: 10px; letter-spacing: 0.5px; }
+    .fila-horizontal { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; width: 100%; }
+    .campo-redondo label { display: block; font-size: 11px; font-weight: 700; color: #64748b; margin-bottom: 5px; margin-left: 5px; }
+    .input-fijo, .input-select, .input-date { width: 100%; box-sizing: border-box; padding: 12px 15px; border-radius: 15px; border: 1px solid #cbd5e1; background: #f8fafc; font-size: 14px; color: #334155; outline: none; transition: 0.3s; }
+    .input-fijo { background: #f1f5f9; color: #94a3b8; border-color: #e2e8f0; }
+    .input-select:focus, .input-date:focus { background: white; border-color: #004b8d; box-shadow: 0 0 0 3px rgba(0, 75, 141, 0.1); }
+    .card-beneficio-redonda input { display: none; }
+    .card-body { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; border: 1px solid #cbd5e1; border-radius: 15px; background: white; color: #64748b; font-weight: 600; font-size: 13px; cursor: pointer; transition: 0.2s; }
+    .icono { font-size: 18px; }
+    .card-beneficio-redonda input:checked + .card-body { background: #004b8d; color: white; border-color: #004b8d; box-shadow: 0 5px 15px rgba(0, 75, 141, 0.3); transform: translateY(-2px); }
+    .footer-resumen { margin-top: 30px; padding-top: 20px; border-top: 1px dashed #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+    .btn-agregar-redondo { background: #004b8d; color: white; border: none; padding: 12px 30px; border-radius: 50px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+    .btn-agregar-redondo:hover { background: #003366; transform: scale(1.05); }
+    @keyframes slideDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
 }
-@keyframes scaleIn {
-    from { transform: scale(0.9); opacity: 0; }
-    to { transform: scale(1); opacity: 1; }
-}
-
 @media print {
     body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .print-hide, .no-print { display: none !important; }

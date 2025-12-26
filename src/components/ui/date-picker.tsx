@@ -31,7 +31,7 @@ export function DatePicker({ date, setDate, disabled }: DatePickerProps) {
         <button
           type="button"
           className={cn(
-            "input-redondo w-full justify-between text-left font-normal flex items-center",
+            "input-date w-full justify-between text-left font-normal flex items-center",
             !date && "text-muted-foreground"
           )}
           disabled={disabled}
