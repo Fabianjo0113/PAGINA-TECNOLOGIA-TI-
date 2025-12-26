@@ -11,7 +11,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "btn-mutualser", // Use the new class
+          "btn-mutualser",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         outline:

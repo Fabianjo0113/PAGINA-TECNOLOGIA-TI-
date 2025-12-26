@@ -7,10 +7,7 @@ import type { ViaticosData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Download, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { ViaticosPreview } from './viaticos-preview';
-import { generatePdfFromHtml } from '@/lib/actions/downloads';
-import { saveAs } from 'file-saver';
+import html2pdf from 'html2pdf.js';
 
 interface DynamicViaticosPDFDownloaderProps {
   viatico: ViaticosData & { id: string };
@@ -20,37 +17,41 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
     const [isDownloading, setIsDownloading] = useState(false);
     const { toast } = useToast();
 
-    const handleDownload = async () => {
+    const handleDownload = () => {
         setIsDownloading(true);
-        toast({ title: 'Generando PDF...', description: 'Por favor, espera.' });
-        
-        try {
-            const htmlContent = renderToStaticMarkup(<ViaticosPreview data={viatico} />);
-            const result = await generatePdfFromHtml(htmlContent, `viatico-${viatico.consecutivo || 'doc'}.pdf`, 'landscape');
+        toast({ title: 'Generando PDF...', description: 'Por favor, espera. Esto puede tardar.' });
 
-             if (result.success && result.pdfData) {
-                const byteCharacters = atob(result.pdfData);
-                const byteNumbers = new Array(byteCharacters.length);
-                for (let i = 0; i < byteCharacters.length; i++) {
-                    byteNumbers[i] = byteCharacters.charCodeAt(i);
-                }
-                const byteArray = new Uint8Array(byteNumbers);
-                const blob = new Blob([byteArray], { type: 'application/pdf' });
+        const element = document.querySelector('.printable-area');
 
-                saveAs(blob, `viatico-${viatico.consecutivo || 'doc'}.pdf`);
-                toast({ title: "PDF Generado", description: "El viático se ha descargado." });
-            } else {
-                throw new Error(result.error || "La generación del PDF falló en el servidor.");
-            }
-
-        } catch (error) {
-            console.error("Error generating PDF:", error);
-            toast({ title: "Error", description: "No se pudo generar el PDF. " + (error instanceof Error ? error.message : ''), variant: "destructive" });
-        } finally {
+        if (!element) {
+            toast({
+                title: 'Error de Contenido',
+                description: 'No se pudo encontrar el contenido para generar el PDF.',
+                variant: 'destructive',
+            });
             setIsDownloading(false);
+            return;
         }
+
+        const safeConsecutivo = viatico.consecutivo ? viatico.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : 'viatico';
+        const opt = {
+            margin:       [5, 5, 5, 5], // top, right, bottom, left in mm
+            filename:     `viatico-${safeConsecutivo}.pdf`,
+            image:        { type: 'jpeg', quality: 0.98 },
+            html2canvas:  { scale: 2, useCORS: true, logging: false },
+            jsPDF:        { unit: 'mm', format: 'a4', orientation: 'landscape' }
+        };
+
+        html2pdf().from(element).set(opt).save().then(() => {
+            setIsDownloading(false);
+            toast({ title: 'PDF Generado', description: 'El viático se ha descargado correctamente.' });
+        }).catch(err => {
+            setIsDownloading(false);
+            toast({ title: 'Error', description: 'No se pudo generar el PDF.', variant: 'destructive' });
+            console.error(err);
+        });
     };
-    
+
     return (
         <Button onClick={handleDownload} disabled={isDownloading} variant="outline">
             {isDownloading ? (

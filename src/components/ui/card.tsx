@@ -10,7 +10,7 @@ const Card = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "card-interactiva", // Use the new class
+      "card-interactiva",
       className
     )}
     {...props}
