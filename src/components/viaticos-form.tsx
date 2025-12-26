@@ -460,16 +460,16 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
             </div>
             <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
                 <DialogContent className="modal-tramo-pro">
-                    <div className="modal-header">
+                     <div className="modal-header">
                         <div className="header-icon">✈️</div>
                         <div>
                             <h2>{editingLegIndex !== null ? 'Editar Tramo' : 'Configurar Nuevo Tramo'}</h2>
                             <p>Define el destino, las fechas y los rubros a cubrir.</p>
                         </div>
-                        <button onClick={() => setIsModalOpen(false)} className="btn-close">×</button>
+                        <DialogClose asChild><button className="btn-close">×</button></DialogClose>
                     </div>
                     <div className="modal-body">
-                        <div className="input-grid">
+                         <div className="input-grid lg:grid-cols-4 md:grid-cols-2 grid-cols-1">
                            <div className="input-group"><label>Municipio de Origen</label><div className="input-readonly">{legData.origen}</div></div>
                            <div className="input-group"><label>Destino / Actividad</label><Combobox options={municipioOptions} value={legData.destino} onChange={val => setLegData(prev => ({...prev, destino: val}))} placeholder="Buscar destino..." useInternalSearch/></div>
                            <div className="input-group"><label>Llegada al Destino</label><DatePicker date={legData.fechaSalida} setDate={d => setLegData(prev => ({...prev, fechaSalida: d!}))} /></div>
@@ -595,7 +595,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
   
     const changeStep = async (newStep: number) => {
         if (newStep > step) {
-            const fieldsToValidate: (keyof ViaticosData)[] = ['descripcion', 'items.0.destino'];
+            const fieldsToValidate = stepsFields[step];
             const isValid = await trigger(fieldsToValidate as any, { shouldFocus: true });
             
             if (!isValid) {
@@ -622,5 +622,6 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
 
     
+
 
 
