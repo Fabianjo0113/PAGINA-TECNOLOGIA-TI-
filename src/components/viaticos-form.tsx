@@ -1,4 +1,5 @@
 
+      
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -472,8 +473,8 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                 <button type="button" className="btn-back" onClick={prevStep}>⬅ Corregir Configuración</button>
                 <button type="button" className="btn-next" onClick={nextStep}>Ir a Firmar ➜</button>
             </div>
-            <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-                <DialogContent className="modal-card-pro sm:max-w-xl">
+             <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+                <DialogContent className="modal-card-pro">
                     <div className="modal-header-pro">
                         <h2>{editingLegIndex !== null ? 'Editar Tramo' : 'Configurar Nuevo Tramo'}</h2>
                         <DialogClose asChild><button className="btn-cerrar-pro">×</button></DialogClose>
@@ -508,8 +509,8 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                         </div>
                     </div>
                      <div className="modal-footer-pro">
-                        <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)} className="btn-cancelar-pro">Cancelar</Button>
-                        <Button type="button" className="btn-guardar-pro" onClick={handleConfirmLeg}>{editingLegIndex !== null ? 'Actualizar Tramo' : 'Agregar al Itinerario'}</Button>
+                        <button type="button" className="btn-cancelar-pro" onClick={() => setIsModalOpen(false)}>Cancelar</button>
+                        <button type="button" className="btn-guardar-pro" onClick={handleConfirmLeg}>{editingLegIndex !== null ? 'Actualizar Tramo' : 'Agregar al Itinerario'}</button>
                     </div>
                 </DialogContent>
             </Dialog>
@@ -634,3 +635,5 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
+      
+    

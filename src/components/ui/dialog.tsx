@@ -1,4 +1,5 @@
 
+      
 "use client"
 
 import * as React from "react"
@@ -55,7 +56,7 @@ const DialogContent = React.forwardRef<
         <DialogPrimitive.Content
           ref={ref}
           id={id}
-          className={cn("modal-content", className)}
+          className={cn(className)}
           {...props}
         >
           {children}
@@ -138,3 +139,5 @@ export {
   DialogTitle,
   DialogDescription,
 }
+      
+    
