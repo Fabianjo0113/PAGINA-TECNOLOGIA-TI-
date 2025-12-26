@@ -120,6 +120,88 @@
   }
 }
 
+@layer components {
+    /* Estilos para el modal del formulario de viáticos */
+  .modal-card-pro {
+    @apply bg-background p-0 rounded-2xl shadow-2xl border flex flex-col;
+  }
+  .modal-header-pro {
+    @apply p-6 border-b flex justify-between items-center;
+  }
+  .modal-header-pro h2 {
+    @apply text-xl font-bold text-foreground;
+  }
+  .btn-cerrar-pro {
+    @apply text-muted-foreground hover:text-foreground;
+  }
+  .modal-body-pro {
+    @apply p-6 space-y-6 overflow-y-auto flex-grow;
+  }
+  .form-row {
+    @apply grid grid-cols-1 sm:grid-cols-2 gap-4;
+  }
+  .form-group {
+    @apply space-y-1.5;
+  }
+  .form-group label {
+    @apply text-xs font-bold text-muted-foreground uppercase;
+  }
+  .input-moderno {
+    @apply w-full px-4 py-3 border border-input rounded-xl bg-muted/50 text-sm transition-all duration-300;
+    @apply focus:bg-background focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/20;
+    outline: none;
+  }
+  .form-section .section-title {
+    @apply text-sm font-bold text-foreground mb-2;
+  }
+
+  .benefits-grid {
+    @apply grid grid-cols-2 sm:grid-cols-4 gap-3;
+  }
+  .benefit-card {
+    @apply border-2 border-border p-3 rounded-lg text-center cursor-pointer transition-all duration-200 relative;
+    @apply hover:border-primary/50 hover:-translate-y-1;
+  }
+  .benefit-card.selected {
+    @apply border-primary bg-primary/10 text-primary shadow-lg;
+  }
+  .benefit-icon {
+    @apply text-2xl;
+  }
+  .benefit-name {
+    @apply text-xs font-medium mt-1 block;
+  }
+
+  .summary-card-pro {
+    @apply bg-muted/50 border-t border-dashed p-4 rounded-lg space-y-2;
+  }
+  .summary-title {
+    @apply font-bold text-center text-foreground mb-2;
+  }
+  .summary-details {
+    @apply space-y-1 text-sm text-muted-foreground;
+  }
+  .summary-item {
+    @apply flex justify-between;
+  }
+  .summary-item strong {
+    @apply font-semibold text-foreground;
+  }
+  .summary-total {
+    @apply flex justify-between font-bold text-base text-foreground border-t pt-2 mt-2;
+  }
+  
+  .modal-footer-pro {
+    @apply p-6 border-t flex justify-end gap-2;
+  }
+  .btn-cancelar-pro {
+    @apply bg-secondary text-secondary-foreground;
+  }
+  .btn-guardar-pro {
+    @apply bg-primary text-primary-foreground;
+  }
+}
+
 @media print {
     body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .print-hide, .no-print { display: none !important; }
@@ -614,15 +696,66 @@
 
 .opcion-item {
     padding: 12px 15px;
-    cursor: pointer; /* IMPORTANTE: Muestra la manito */
+    cursor: pointer; /* Cambia el cursor a mano para indicar que es clicable */
     font-size: 13px;
     color: #334155;
     border-bottom: 1px solid #f1f5f9;
-    transition: background 0.2s;
+    transition: background 0.2s, color 0.2s;
 }
 
 .opcion-item:hover {
     background-color: #f0f9ff; /* Azul muy clarito */
     color: #004b8d;
     font-weight: 600;
+}
+
+.input-elegante {
+  @apply w-full border border-input bg-background text-sm transition-all duration-300;
+  padding: 14px 18px;
+  border-radius: 16px;
+  box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.02);
+  outline: none;
+}
+
+.input-elegante:focus {
+  @apply bg-card border-primary;
+  box-shadow: 0 0 0 4px hsl(var(--primary) / 0.1);
+}
+
+.lista-elegante {
+    padding: 8px;
+}
+
+.lista-elegante::-webkit-scrollbar {
+    width: 6px;
+}
+.lista-elegante::-webkit-scrollbar-track {
+    background: transparent;
+}
+.lista-elegante::-webkit-scrollbar-thumb {
+    background-color: #cbd5e1;
+    border-radius: 20px;
+}
+.opcion-elegante {
+    display: flex;
+    align-items: center;
+    padding: 12px 15px;
+    margin-bottom: 4px; /* Separación entre opciones */
+    border-radius: 10px; /* Cada opción es una "burbuja" redondeada */
+    color: #475569;
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    cursor: pointer !important;
+}
+
+.opcion-elegante:hover {
+    background-color: #f0f9ff !important; /* Azul muy claro */
+    color: #004b8d !important;
+    transform: translateX(5px);
+}
+.dark .opcion-elegante:hover {
+    background-color: hsl(var(--primary) / 0.1) !important;
+    color: hsl(var(--primary-foreground)) !important;
 }
