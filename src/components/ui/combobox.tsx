@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -68,10 +67,6 @@ function StandardCombobox({ options, value, onChange, placeholder, disabled }: O
                                     <CommandItem
                                         key={option.value}
                                         value={option.label}
-                                        onMouseDown={(e) => {
-                                            e.preventDefault();
-                                            e.stopPropagation();
-                                        }}
                                         onSelect={() => handleSelect(option.value)}
                                     >
                                         <Check
@@ -96,9 +91,6 @@ function StandardCombobox({ options, value, onChange, placeholder, disabled }: O
 function SearchableCombobox({ options, value, onChange, placeholder, disabled }: Omit<ComboboxProps, 'useInternalSearch'>) {
     const [open, setOpen] = React.useState(false);
     const [searchTerm, setSearchTerm] = React.useState('');
-    const inputRef = React.useRef<HTMLInputElement>(null);
-    const listRef = React.useRef<HTMLDivElement>(null);
-    const popoverContentRef = React.useRef<HTMLDivElement>(null);
 
     const selectedLabel = React.useMemo(() => {
         return options.find(option => option.value === value)?.label || value;
@@ -110,12 +102,6 @@ function SearchableCombobox({ options, value, onChange, placeholder, disabled }:
             option.label.toLowerCase().includes(searchTerm.toLowerCase())
         );
     }, [options, searchTerm]);
-    
-    React.useEffect(() => {
-      if (value) {
-        setSearchTerm('');
-      }
-    }, [value]);
     
     const handleSelect = (optionValue: string) => {
         onChange(optionValue);
@@ -140,30 +126,26 @@ function SearchableCombobox({ options, value, onChange, placeholder, disabled }:
                 </button>
             </PopoverTrigger>
             <PopoverContent
-                ref={popoverContentRef}
                 className="w-[--radix-popover-trigger-width] lista-elegante rounded-2xl"
-                onBlur={(e) => {
-                    if (popoverContentRef.current && !popoverContentRef.current.contains(e.relatedTarget as Node)) {
-                      setOpen(false);
-                    }
-                }}
+                onOpenAutoFocus={(e) => e.preventDefault()}
             >
-                <div onBlur={() => setTimeout(() => setOpen(false), 150)}>
+                <div>
                     <Input 
-                        ref={inputRef}
                         placeholder="Buscar..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                         className="input-moderno"
-                        autoFocus
                     />
-                    <div ref={listRef} className="mt-2">
+                    <div className="mt-2">
                         <ScrollArea className="h-60">
                             {filteredOptions.length > 0 ? filteredOptions.map((option) => (
                                 <div
                                     key={option.value}
                                     className="opcion-elegante"
-                                    onClick={() => handleSelect(option.value)}
+                                    onMouseDown={(e) => {
+                                        e.preventDefault();
+                                        handleSelect(option.value);
+                                    }}
                                 >
                                     {option.icon && <span className="mr-2">{option.icon}</span>}
                                     {option.label}
