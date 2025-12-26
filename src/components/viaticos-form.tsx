@@ -477,7 +477,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                 <DialogContent className="modal-card-pro">
                     <div className="modal-header-pro">
                         <h2>{editingLegIndex !== null ? 'Editar Tramo' : 'Configurar Nuevo Tramo'}</h2>
-                        <DialogClose asChild><button className="btn-cerrar-pro">×</button></DialogClose>
+                        <button className="btn-cerrar-pro" onClick={() => setIsModalOpen(false)}>×</button>
                     </div>
                     <div className="modal-body-pro">
                         <div className="form-row">
@@ -642,3 +642,4 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
 
     
+
