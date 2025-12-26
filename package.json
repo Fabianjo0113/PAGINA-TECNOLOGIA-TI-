@@ -60,6 +60,7 @@
     "axios": "^1.7.2",
     "framer-motion": "^11.2.12",
     "html2canvas": "^1.4.1",
+    "html2pdf.js": "^0.10.1",
     "mermaid": "^10.9.1",
     "pdfjs-dist": "^4.4.168",
     "mammoth": "^1.8.0",
@@ -82,6 +83,8 @@
     "@types/file-saver": "^2.0.7",
     "@types/papaparse": "^5.3.14",
     "@types/leaflet": "^1.9.10",
-    "@types/react-leaflet": "^3.0.0"
+    "@types/react-leaflet": "^3.0.0",
+    "puppeteer": "^22.13.1",
+    "string-replace-loader": "^3.1.0"
   }
 }

@@ -6,43 +6,20 @@ import { Button } from "@/components/ui/button";
 import { Download, Loader2, Mail, Copy, Check } from 'lucide-react';
 import { useState, useCallback } from 'react';
 import { useToast } from "@/hooks/use-toast";
-import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType, ImageRun, Header, Footer } from 'docx';
-import { saveAs } from 'file-saver';
 import type { EntregaRetiroActaData } from '@/lib/schema';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { uploadPdfAndGetUrl } from '@/lib/actions';
+import { generatePdfFromHtml } from '@/lib/actions/downloads';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { EntregaRetiroPreview } from './entrega-retiro-preview';
+import { saveAs } from 'file-saver';
 
 interface DynamicEntregaRetiroPreviewLoaderProps {
   acta: EntregaRetiroActaData & { id: string };
 }
 
-async function fetchImageAsBuffer(url: string): Promise<Buffer | null> {
-    if (!url) return null;
-    try {
-        let finalUrl = url;
-        // Use a CORS proxy for non-data URLs to avoid tainted canvas issues
-        if (!url.startsWith('data:') && !url.startsWith('blob:')) {
-            const response = await fetch(`/api/download-media?url=${encodeURIComponent(url)}`);
-            if (!response.ok) throw new Error(`Failed to fetch image via proxy: ${response.statusText}`);
-            const dataUrl = await response.text();
-            finalUrl = dataUrl;
-        }
-        
-        const response = await fetch(finalUrl);
-
-        if (!response.ok) {
-            console.error(`Failed to fetch image from ${url}: ${response.status} ${response.statusText}`);
-            return null;
-        }
-        const arrayBuffer = await response.arrayBuffer();
-        return Buffer.from(arrayBuffer);
-    } catch (error) {
-        console.error("Error fetching or converting image:", error);
-        return null;
-    }
-}
 
 export default function DynamicEntregaRetiroPreviewLoader({ acta }: DynamicEntregaRetiroPreviewLoaderProps) {
   const { toast } = useToast();
@@ -53,102 +30,48 @@ export default function DynamicEntregaRetiroPreviewLoader({ acta }: DynamicEntre
   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
   const [hasCopied, setHasCopied] = useState(false);
 
-  const generateDocx = async (actaData: EntregaRetiroActaData & { id: string }) => {
-    try {
-        const [headerImageBuffer, entregadoPorFirmaBuffer, recibidoPorFirmaBuffer, footerImageBuffer] = await Promise.all([
-          fetchImageAsBuffer("https://i.ibb.co/hRmNq6qD/Imagen4.png"),
-          fetchImageAsBuffer(actaData.entregadoPorFirma || ''),
-          fetchImageAsBuffer(actaData.recibidoPorFirma || ''),
-          fetchImageAsBuffer("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png")
-        ]);
-        
-        if (!headerImageBuffer) {
-          throw new Error("Could not load header image.");
-        }
-
-        const doc = new Document({
-            sections: [{
-                headers: {
-                    default: new Header({
-                        children: [new Paragraph({
-                            children: [new ImageRun({ data: headerImageBuffer, transformation: { width: 600, height: 75 } })],
-                        })],
-                    }),
-                },
-                 footers: {
-                    default: new Footer({
-                        children: footerImageBuffer ? [new Paragraph({
-                            children: [new ImageRun({ data: footerImageBuffer, transformation: { width: 600, height: 30 } })],
-                            alignment: AlignmentType.CENTER
-                        })] : [],
-                    }),
-                },
-                children: [
-                    new Paragraph({
-                        children: [
-                            new TextRun({ text: "ACTA DE ENTREGA Y RETIRO DE EQUIPO", bold: true }),
-                            new TextRun({ text: `\t${actaData.consecutivo || acta.id}`, color: "FF0000", bold: true }),
-                        ],
-                        alignment: AlignmentType.END,
-                    }),
-                    new Paragraph({ text: `No. Caso Zonatic: ${actaData.noCasoZonatic || 'N/A'}` }),
-                    new Paragraph({ text: `Fecha: ${actaData.fecha || 'N/A'}` }),
-                    new Paragraph({ text: `Ubicación: ${actaData.ubicacion || 'N/A'}` }),
-                    new Paragraph({ text: `Observaciones: ${actaData.observacionesActa || 'N/A'}` }),
-                     new Table({
-                        width: { size: 100, type: WidthType.PERCENTAGE },
-                        rows: [
-                            new TableRow({
-                                children: [
-                                    new TableCell({ children: [new Paragraph({ text: "Entregado por:" }), new Paragraph({ text: actaData.entregadoPorNombre || '' })] }),
-                                    new TableCell({ children: [new Paragraph({ text: "Recibido por:" }), new Paragraph({ text: actaData.recibidoPorNombre || '' })] }),
-                                ]
-                            }),
-                             new TableRow({
-                                children: [
-                                    new TableCell({
-                                        children: entregadoPorFirmaBuffer ? [new Paragraph({ children: [new ImageRun({ data: entregadoPorFirmaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ text: "" })]
-                                    }),
-                                    new TableCell({
-                                        children: recibidoPorFirmaBuffer ? [new Paragraph({ children: [new ImageRun({ data: recibidoPorFirmaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ text: "" })]
-                                    }),
-                                ]
-                            })
-                        ]
-                    })
-                ],
-            }],
-        });
-        return doc;
-    } catch (error) {
-        console.error("Error creating DOCX:", error);
-        toast({ title: "Error", description: "No se pudo generar el documento.", variant: "destructive" });
-        return null;
-    }
-  };
-
   const handleDownloadDocx = async () => {
     setIsDownloading(true);
-    toast({ title: "Generando Documento...", description: "Por favor, espera." });
-    
-    const doc = await generateDocx(acta);
-    if (doc) {
-        Packer.toBlob(doc).then(blob => {
-            const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
-            saveAs(blob, `acta-entrega-retiro-${safeConsecutivo}.docx`);
-            toast({ title: "Documento Generado", description: "El archivo .docx se ha descargado." });
-        }).catch(err => {
-            console.error("Error packing DOCX:", err);
-            toast({ title: "Error", description: "No se pudo empaquetar el documento.", variant: "destructive" });
-        });
-    }
-
-    setIsDownloading(false);
+    toast({ title: "Generando Documento...", description: "Esta función está en desarrollo." });
+    // Placeholder for actual DOCX generation logic
+    setTimeout(() => {
+        setIsDownloading(false);
+        toast({ title: "Función no disponible", description: "La descarga en formato DOCX se implementará próximamente.", variant: "default" });
+    }, 1500);
   };
   
   const handleEmailFlow = async () => {
-     toast({ title: "Función no implementada", description: "La generación de PDF para email está en desarrollo.", variant: "default" });
+      if (isGeneratingLink) return;
+      setIsGeneratingLink(true);
+      toast({ title: 'Generando PDF y enlace...', description: 'Esto puede tardar un momento.' });
+
+      try {
+          const htmlContent = renderToStaticMarkup(<EntregaRetiroPreview data={acta} />);
+          const fileName = `acta-entrega-retiro-${acta.consecutivo || acta.id}.pdf`;
+          
+          const result = await generatePdfFromHtml(htmlContent, fileName, 'portrait');
+
+          if (result.success && result.pdfData) {
+              const base64DataUri = `data:application/pdf;base64,${result.pdfData}`;
+              const uploadResult = await uploadPdfAndGetUrl(base64DataUri, fileName);
+              
+              if (uploadResult.url) {
+                  setGeneratedLink(uploadResult.url);
+                  toast({ title: 'Enlace generado', description: 'Puedes copiar el enlace o enviarlo directamente.' });
+              } else {
+                  throw new Error(uploadResult.error || 'Fallo en la subida del PDF.');
+              }
+          } else {
+              throw new Error(result.error || 'La generación del PDF falló en el servidor.');
+          }
+      } catch (error: any) {
+          toast({ title: "Error", description: error.message, variant: "destructive" });
+          setGeneratedLink(null);
+      } finally {
+          setIsGeneratingLink(false);
+      }
   };
+
 
   const openEmailDialog = () => {
     setRecipientEmail('');

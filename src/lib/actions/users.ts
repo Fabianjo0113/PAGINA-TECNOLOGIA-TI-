@@ -7,6 +7,31 @@ import { collection, getDocs, doc, getDoc, Timestamp, orderBy, query, setDoc, up
 import { revalidatePath } from 'next/cache';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { z } from 'zod';
+import { navConfig } from '../nav-config';
+
+const getAllPermissionsFromNav = (items: any[]): Permission[] => {
+    const permissions: Permission[] = [];
+    const seen = new Set<string>();
+
+    const recurse = (subItems: any[]) => {
+        for (const item of subItems) {
+            if (item.permissions && !seen.has(item.permissions)) {
+                permissions.push({
+                    id: item.permissions,
+                    name: item.label,
+                    description: `Acceso al módulo ${item.label}`,
+                });
+                seen.add(item.permissions);
+            }
+            if (item.subItems) {
+                recurse(item.subItems);
+            }
+        }
+    };
+    recurse(items);
+    return permissions;
+};
+
 
 // Hardcoded roles and permissions as a fallback/default
 const defaultRoles: RoleData[] = [
@@ -18,83 +43,7 @@ const defaultRoles: RoleData[] = [
     { id: 'usuario', name: "Usuario Estándar", description: "Acceso limitado a solicitudes y consultas personales.", permissions: ["view:profile", "create:prestamo_solicitud"] }
 ];
 
-const defaultPermissions: Permission[] = [
-    // General
-    { id: "view:dashboard", name: "Ver Dashboard", description: "Acceso a la página principal del dashboard." },
-    { id: "view:profile", name: "Ver Perfil", description: "Permite ver y editar su propio perfil." },
-
-    // Operaciones
-    { id: "view:operaciones:planeador", name: "Ver Planeador Operativo", description: "Acceso al planeador de rutas y actividades." },
-
-    // Actas
-    { id: "view:actas:historial", name: "Ver Historial de Mantenimientos", description: "Acceso al historial de actas de mantenimiento." },
-    { id: "view:actas:consultar", name: "Buscar Acta o Equipo", description: "Permite usar la búsqueda avanzada de actas." },
-    { id: "create:acta", name: "Nueva Acta de Mantenimiento", description: "Permite crear nuevas actas de mantenimiento." },
-    { id: "create:acta_entrega_retiro", name: "Nueva Acta Entrega/Retiro", description: "Permite generar actas para entrega/retiro de equipos." },
-    { id: "view:actas_entrega_retiro:historial", name: "Historial de Entregas", description: "Acceso al historial de actas de entrega/retiro." },
-    { id: "create:informe_tecnico", name: "Nuevo Informe Técnico", description: "Permite generar informes técnicos." },
-    { id: "view:informes_tecnicos:historial", name: "Historial de Informes", description: "Acceso al historial de informes técnicos." },
-
-    // Remisiones
-    { id: "create:remision", name: "Crear Remisión", description: "Permite generar guías de remisión." },
-    { id: "view:remisiones:historial", name: "Historial de Remisiones", description: "Acceso al historial de remisiones." },
-    { id: "manage:remisiones", name: "Gestión Avanzada de Remisiones", description: "Permite gestionar el estado de remisiones pendientes." },
-
-    // Viáticos y Reembolsos
-    { id: 'view:financiero', name: 'Módulo Financiero', description: 'Acceso al módulo financiero.'},
-    { id: "create:viatico", name: "Solicitar Viático", description: "Permite iniciar una nueva solicitud de viáticos." },
-    { id: "manage:viaticos", name: "Aprobaciones de Viáticos", description: "Permite aprobar o rechazar solicitudes de viáticos." },
-    { id: "view:viaticos:historial", name: "Historial de Solicitudes", description: "Acceso al historial de viáticos." },
-    { id: "manage:viaticos_table", name: "Gestionar Tabla de Tarifas", description: "Permite editar las tarifas de viáticos." },
-    { id: 'view:reembolsos', name: 'Ver Reembolsos', description: 'Permite ver los reembolsos de gastos.'},
-    { id: 'create:reembolso', name: 'Crear Reembolso', description: 'Permite crear una nueva solicitud de reembolso.'},
-    
-    // Préstamos
-    { id: "create:prestamo_solicitud", name: "Solicitar Préstamo", description: "Permite solicitar el préstamo de equipos." },
-    { id: "view:prestamos:calendario", name: "Calendario de Disponibilidad", description: "Acceso al calendario de reservas." },
-    { id: "view:prestamos:historial", name: "Historial de Préstamos", description: "Acceso al historial de préstamos." },
-    { id: "manage:prestamos_entrega", name: "Gestionar Entregas", description: "Permite gestionar la entrega y devolución de equipos." },
-
-    // Inventario
-    { id: "view:inventory", name: "Inventario General", description: "Acceso al inventario general de TI." },
-    { id: "view:inventory:telecom", name: "Ver Inventario de Telecom", description: "Permite visualizar el inventario de equipos de telecomunicaciones." },
-    { id: "view:inventory:schedule", name: "Cronograma de Mantenimiento", description: "Acceso a la programación de mantenimientos." },
-    
-    // Tienda e-lab
-    { id: "view:elab", name: "Catálogo de la Tienda", description: "Permite ver el catálogo y solicitar productos." },
-    { id: "manage:products", name: "Administrar Productos (e-lab)", description: "Permite administrar el catálogo de la tienda." },
-    { id: "view:orders", name: "Historial de Pedidos (e-lab)", description: "Acceso al historial de pedidos de la tienda." },
-    { id: "manage:reports", name: "Reportes de Ventas (e-lab)", description: "Acceso a informes y estadísticas de ventas." },
-    { id: "manage:stock_in", name: "Registrar Compras", description: "Permite registrar la entrada de stock por compra." },
-    { id: "manage:stock_out", name: "Registrar Salidas", description: "Permite registrar la salida de repuestos." },
-    { id: "view:inventory_reports", name: "Informes de Movimientos", description: "Acceso a los informes de inventario." },
-    { id: 'manage:stock_transfer', name: 'Transferencias', description: 'Permite mover stock entre bodegas.' },
-    { id: 'manage:stock_return', name: 'Devoluciones a Proveedor', description: 'Permite registrar devoluciones a proveedores.' },
-    { id: 'manage:stock_salvage', name: 'Repuestos Recuperados', description: 'Permite reingresar al stock piezas recuperadas.' },
-
-
-    // Capacitación
-    { id: "view:course", name: "Curso de Inducción", description: "Acceso al curso de inducción." },
-    { id: "view:tutorials", name: "Tutoriales y Guías", description: "Acceso a tutoriales y guías." },
-    { id: "view:knowledge_base", name: "Asistente IA", description: "Permite usar el asistente de IA." },
-    { id: "view:presentations", name: "Presentaciones", description: "Acceso a presentaciones de los módulos." },
-
-    // Administración
-    { id: "view:surveys", name: "Realizar Encuesta de Satisfacción", description: "Permite ver y responder la encuesta de satisfacción."},
-    { id: "view:surveys:results", name: "Resultados de Encuestas", description: "Permite ver y analizar los resultados de las encuestas." },
-    { id: "manage:surveys", name: "Administrar Encuestas", description: "Permite crear y gestionar las preguntas de las encuestas." },
-    { id: "manage:users", name: "Usuarios del Portal", description: "Permite administrar los usuarios del portal." },
-    { id: "manage:personnel", name: "Planta de Personal", description: "Permite administrar la base de datos del personal." },
-    { id: "manage:process_leader", name: "Líderes de Proceso", description: "Permite configurar los líderes de proceso." },
-    { id: "manage:permissions", name: "Permisos y Roles", description: "Permite definir roles y asignar permisos." },
-    
-    // Herramientas Corporativas
-    { id: "view:telepresencia", name: "Agendar Telepresencia", description: "Acceso a la agenda para reserva de salas." },
-    { id: "view:directorio_interno", name: "Directorio Telefónico", description: "Acceso al directorio de contactos." },
-    { id: "use:generador_nomenclatura", name: "Generador Nomenclatura", description: "Permite usar la herramienta para generar nomenclaturas." },
-    { id: "view:nomenclatura", name: "Estándar de Nomenclatura", description: "Permite consultar los estándares de nomenclatura." },
-    { id: "manage:sedes", name: "Administrar Sedes", description: "Permite administrar las sedes de la organización." }
-];
+const defaultPermissions: Permission[] = getAllPermissionsFromNav(navConfig);
 
 
 async function seedInitialData() {
@@ -399,7 +348,3 @@ export async function deleteUserProfile(uid: string): Promise<{ success: boolean
         return { success: false, error: error.message };
     }
 }
-
-    
-
-    
