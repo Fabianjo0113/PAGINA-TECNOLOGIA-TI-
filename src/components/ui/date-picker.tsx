@@ -31,13 +31,15 @@ export function DatePicker({ date, setDate, disabled }: DatePickerProps) {
         <Button
           variant={"outline"}
           className={cn(
-            "w-full justify-start text-left font-normal",
+            "input-elegante h-auto justify-between px-[18px] py-[14px] text-sm font-normal",
             !date && "text-muted-foreground"
           )}
           disabled={disabled}
         >
-          <CalendarIcon className="mr-2 h-4 w-4" />
-          {date ? format(date, "PPP", { locale: es }) : <span>Selecciona una fecha</span>}
+          <div className="flex items-center">
+            <CalendarIcon className="mr-2 h-4 w-4" />
+            {date ? format(date, "PPP", { locale: es }) : <span>Selecciona una fecha</span>}
+          </div>
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0">
