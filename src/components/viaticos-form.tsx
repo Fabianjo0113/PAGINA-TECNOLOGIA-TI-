@@ -208,8 +208,8 @@ const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViatico
         {isCalendarPanelOpen &&
          <div id="panel-dinamico" className="dynamic-panel" style={{display: 'block'}}>
              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
-                 <div className="buscador-contenedor">
-                     <label style={{ fontSize: '12px', fontWeight: 700, color: '#64748b' }}>ACTIVIDAD A REALIZAR</label>
+                 <div className="input-group">
+                     <label>ACTIVIDAD A REALIZAR</label>
                       <FormField control={control} name="descripcion" render={({ field }) => (
                         <Combobox options={viaticoDescriptionOptions} value={field.value} onChange={(v) => { field.onChange(v); }} placeholder="Buscar..." useInternalSearch={true}/>
                       )} />
@@ -221,11 +221,11 @@ const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViatico
                     )} />
                 </div>
                  <div className="input-group">
-                    <label>Fecha Llegada al Destino</label>
+                    <label>Llegada al Destino</label>
                     <FormField control={control} name="items.0.fechaSalida" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateDates();}} /> )} />
                  </div>
                  <div className="input-group">
-                     <label>Fecha Salida del Destino</label>
+                     <label>Salida del Destino</label>
                      <FormField control={control} name="items.0.fechaRetorno" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateDates();}} /> )} />
                  </div>
             </div>
@@ -458,7 +458,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                 <button type="button" className="btn-next" onClick={nextStep}>Ir a Firmar ➜</button>
             </div>
             <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-                <DialogContent>
+                <DialogContent className="modal-tramo-pro p-0">
                     <div className="modal-header">
                         <div className="header-icon">✈️</div>
                         <div>
@@ -485,14 +485,14 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                             <div className="resumen-row"><span>Días de estancia:</span> <strong>{dias}</strong></div>
                             <div className="resumen-row"><span>Alimentación (N-1):</span> <span>{formatCurrency(resumenAlimentacion)}</span></div>
                             <div className="resumen-row"><span>Transporte (50%):</span> <span>{formatCurrency(resumenTransporte)}</span></div>
-                            <div className="resumen-row"><span>Hospedaje:</span> <span>{formatCurrency(resumenPernoctado)}</span></div>
+                             <div className="resumen-row"><span>Hospedaje:</span> <span>{formatCurrency(resumenPernoctado)}</span></div>
                             <div className="resumen-row"><span>Viático Sin Pernotar:</span> <span>{formatCurrency(resumenSinPernotar)}</span></div>
                             <div className="resumen-separator"></div>
                             <div className="resumen-total"><span>Total Estimado</span><span className="monto-azul">{formatCurrency(totalEstimadoTramo)}</span></div>
                         </div>
                     </div>
                      <div className="modal-footer">
-                        <Button type="button" className="btn-ghost" onClick={() => setIsModalOpen(false)}>Cancelar</Button>
+                        <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)}>Cancelar</Button>
                         <Button type="button" className="btn-primary-wide" onClick={handleConfirmLeg}>{editingLegIndex !== null ? 'Actualizar Tramo' : 'Agregar al Itinerario ➔'}</Button>
                     </div>
                 </DialogContent>
@@ -623,6 +623,3 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
 
     
-
-
-
