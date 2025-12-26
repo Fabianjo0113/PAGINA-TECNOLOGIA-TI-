@@ -33,20 +33,16 @@ interface ComboboxProps {
 
 function StandardCombobox({ options, value, onChange, placeholder, disabled }: Omit<ComboboxProps, 'useInternalSearch'>) {
     const [open, setOpen] = React.useState(false);
-    const triggerRef = React.useRef<HTMLButtonElement>(null);
-    const contentRef = React.useRef<HTMLDivElement>(null);
 
     const handleSelect = (currentValue: string) => {
       onChange(currentValue === value ? "" : currentValue);
       setOpen(false);
-      triggerRef.current?.focus();
     };
 
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
                 <button
-                    ref={triggerRef}
                     type="button"
                     role="combobox"
                     aria-expanded={open}
@@ -60,9 +56,7 @@ function StandardCombobox({ options, value, onChange, placeholder, disabled }: O
                 </button>
             </PopoverTrigger>
             <PopoverContent 
-              ref={contentRef}
               className="w-[--radix-popover-trigger-width] p-0"
-              onOpenAutoFocus={(e) => e.preventDefault()}
             >
                 <Command>
                     <CommandInput placeholder="Buscar..." />
@@ -74,7 +68,11 @@ function StandardCombobox({ options, value, onChange, placeholder, disabled }: O
                                     <CommandItem
                                         key={option.value}
                                         value={option.label}
-                                        onSelect={handleSelect}
+                                        onMouseDown={(e) => {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                        }}
+                                        onSelect={() => handleSelect(option.value)}
                                     >
                                         <Check
                                             className={cn(
@@ -100,6 +98,7 @@ function SearchableCombobox({ options, value, onChange, placeholder, disabled }:
     const [searchTerm, setSearchTerm] = React.useState('');
     const inputRef = React.useRef<HTMLInputElement>(null);
     const listRef = React.useRef<HTMLDivElement>(null);
+    const popoverContentRef = React.useRef<HTMLDivElement>(null);
 
     const selectedLabel = React.useMemo(() => {
         return options.find(option => option.value === value)?.label || value;
@@ -113,7 +112,6 @@ function SearchableCombobox({ options, value, onChange, placeholder, disabled }:
     }, [options, searchTerm]);
     
     React.useEffect(() => {
-      // When a value is selected externally, clear the search term
       if (value) {
         setSearchTerm('');
       }
@@ -141,36 +139,41 @@ function SearchableCombobox({ options, value, onChange, placeholder, disabled }:
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </button>
             </PopoverTrigger>
-            <PopoverContent className="w-[--radix-popover-trigger-width] p-0 lista-elegante rounded-2xl">
-                <Command>
+            <PopoverContent
+                ref={popoverContentRef}
+                className="w-[--radix-popover-trigger-width] lista-elegante rounded-2xl"
+                onBlur={(e) => {
+                    if (popoverContentRef.current && !popoverContentRef.current.contains(e.relatedTarget as Node)) {
+                      setOpen(false);
+                    }
+                }}
+            >
+                <div onBlur={() => setTimeout(() => setOpen(false), 150)}>
                     <Input 
                         ref={inputRef}
                         placeholder="Buscar..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        className="h-9 border-none focus-visible:ring-0"
+                        className="input-moderno"
                         autoFocus
                     />
-                    <CommandList ref={listRef}>
+                    <div ref={listRef} className="mt-2">
                         <ScrollArea className="h-60">
-                            <CommandEmpty>No se encontraron resultados.</CommandEmpty>
-                            <CommandGroup>
-                                {filteredOptions.map((option) => (
-                                <CommandItem
+                            {filteredOptions.length > 0 ? filteredOptions.map((option) => (
+                                <div
                                     key={option.value}
-                                    value={option.label}
                                     className="opcion-elegante"
-                                    onSelect={() => handleSelect(option.value)}
+                                    onClick={() => handleSelect(option.value)}
                                 >
-                                    <Check className={cn("mr-2 h-4 w-4", value === option.value ? "opacity-100" : "opacity-0")} />
                                     {option.icon && <span className="mr-2">{option.icon}</span>}
                                     {option.label}
-                                </CommandItem>
-                                ))}
-                            </CommandGroup>
+                                </div>
+                            )) : (
+                                <p className="p-4 text-center text-sm text-slate-500">No se encontraron resultados.</p>
+                            )}
                         </ScrollArea>
-                    </CommandList>
-                </Command>
+                    </div>
+                </div>
             </PopoverContent>
         </Popover>
     );

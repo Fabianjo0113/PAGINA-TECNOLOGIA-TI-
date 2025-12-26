@@ -1,5 +1,6 @@
 
 
+
 export const viaticoDescriptionOptions = [
   {
     label: "Mantenimiento preventivo (Completo)",
@@ -309,3 +310,27 @@ export const auxiliaresPorRegional: { [key: string]: string } = {
     'CENTRAL': 'Ibrahim David Bello Espinosa / David Alberto Thomas Muñoz',
     'SUCRE': 'Jose Gregorio Dominguez Madera',
 };
+
+export const lideresDeProceso = [
+  {
+    nombre: 'DIANA CAROLINA GIRALDO ROSERO',
+    cargo: 'COORDINADOR DE SOPORTE',
+    area: 'GERENCIA DE TI',
+  },
+  {
+    nombre: 'DAYANA ALEJANDRA RODRIGUEZ PEREZ',
+    cargo: 'ASISTENTE ADMINISTRATIVO',
+    area: 'ADMINISTRATIVA',
+  },
+  {
+    nombre: 'NARVAEZ SAENZ ANGELA ESTHER',
+    cargo: 'COORDINADORA REGIONAL BSUR',
+    area: 'SERVICIOS',
+  },
+  {
+    nombre: 'CLAUDIA PATRICIA IBAÑEZ PAREDES',
+    cargo: 'ANALISTA DE OPERACIONES',
+    area: 'OPERACIONES',
+  },
+];
+    

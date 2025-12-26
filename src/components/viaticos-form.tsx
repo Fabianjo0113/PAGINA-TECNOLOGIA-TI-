@@ -90,7 +90,7 @@ const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViatico
         return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
     }, [allViaticosData]);
 
-    const recalculateAllCosts = useCallback(() => {
+     const recalculateAllCosts = useCallback(() => {
         const items = getValues().items;
         const tripOrigin = getValues('ciudadMunicipio') || (items.length > 0 ? items[0].origen : '');
     
@@ -199,15 +199,21 @@ const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViatico
         </div>
 
         <div className="fila-configuracion">
-            <div className="grupo-input">
+             <div className="grupo-input">
                 <label>Actividad a Realizar</label>
-                <div className="input-wrapper">
+                 <div className="input-wrapper">
                     <FormField control={control} name="descripcion" render={({ field }) => (
-                        <Combobox options={viaticoDescriptionOptions} value={field.value} onChange={field.onChange} placeholder="Buscar..." />
+                        <Combobox
+                            options={viaticoDescriptionOptions}
+                            value={field.value}
+                            onChange={field.onChange}
+                            placeholder="Buscar actividad..."
+                            useInternalSearch={true}
+                        />
                     )} />
                 </div>
             </div>
-            <div className="grupo-input">
+             <div className="grupo-input">
                 <label>Municipio de Destino</label>
                 <div className="input-wrapper">
                     <FormField control={control} name="items.0.destino" render={({ field }) => (
@@ -474,7 +480,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
              <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
                 <DialogContent className="modal-tramo-pro">
                     <div className="modal-header-pro">
-                        <div className="header-info">
+                         <div className="header-info">
                             <div className="icono-avion">✈️</div>
                             <div>
                                 <h2>{editingLegIndex !== null ? 'Editar Tramo' : 'Nuevo Tramo'}</h2>
@@ -490,7 +496,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                                 <label>Origen</label>
                                 <div className="input-fijo">{legData.origen}</div>
                             </div>
-                            <div className="campo-redondo">
+                             <div className="campo-redondo">
                                 <label>Destino / Actividad</label>
                                 <Combobox options={municipioOptions} value={legData.destino} onChange={val => setLegData(prev => ({...prev, destino: val}))} placeholder="Buscar destino..." useInternalSearch/>
                             </div>
@@ -619,7 +625,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     const handleFinalSubmit = async (data: ViaticosData) => { if (!readOnly && onSubmit) await onSubmit(data); };
     
     const stepsFields: (keyof ViaticosData)[][] = [
-        ['nombreTrabajador', 'documentoIdentidad', 'cargo', 'dependencia', 'nombreSuperior', 'cargoSuperior', 'descripcion', 'items.0.destino', 'items.0.fechaSalida', 'items.0.fechaRetorno'],
+        ['descripcion', 'items.0.destino', 'items.0.fechaSalida', 'items.0.fechaRetorno'],
         ['items', 'valorEnLetras'],
         ['firmaSolicitanteNombre', 'firmaSolicitanteFirma']
     ];
@@ -630,7 +636,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
             const isValid = await trigger(fieldsToValidate as any, { shouldFocus: true });
             
             if (!isValid) {
-                toast({ title: "Formulario Incompleto", description: "La actividad a realizar y el municipio de destino son obligatorios para continuar.", variant: "destructive" });
+                toast({ title: "Formulario Incompleto", description: "Completa todos los campos requeridos antes de continuar.", variant: "destructive" });
                 return;
             }
         }
@@ -653,6 +659,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
 
     
+
 
 
 
