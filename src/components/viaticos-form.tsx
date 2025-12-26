@@ -205,7 +205,7 @@ const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViatico
                     const names = { aplicaHotel: 'Hospedaje', aplicaAlimentacion: 'Alimentación', aplicaTransporte: 'T. Intermunicipal', aplicaViaticoSinPernotar: 'Sin Pernotar' };
                     return (
                         <label key={key} className="tarjeta-selector">
-                            <input type="checkbox" name="beneficios" checked={benefits[key]} onChange={() => toggleBenefit(key)} />
+                            <input type="checkbox" checked={benefits[key]} onChange={() => toggleBenefit(key)} />
                             <div className="contenido-tarjeta">
                                 <div className="icono-flotante">{icons[key]}</div>
                                 <span className="titulo-tarjeta">{names[key]}</span>
@@ -647,6 +647,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
 
     
+
 
 
 
