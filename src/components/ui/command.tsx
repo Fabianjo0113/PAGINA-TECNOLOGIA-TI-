@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -118,7 +117,7 @@ const CommandItem = React.forwardRef<
   <CommandPrimitive.Item
     ref={ref}
     className={cn(
-      "relative flex cursor-pointer select-none items-center rounded-sm px-3 py-2 text-sm outline-none transition-colors aria-selected:bg-[#f0f9ff] aria-selected:text-[#004b8d] aria-selected:font-semibold data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+      "relative flex cursor-pointer select-none items-center rounded-sm px-3 py-2.5 text-sm outline-none transition-colors aria-selected:bg-sky-100 aria-selected:text-sky-800 aria-selected:font-semibold data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
       className
     )}
     {...props}
