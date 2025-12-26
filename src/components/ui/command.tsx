@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -119,22 +120,10 @@ const CommandItem = React.forwardRef<
       ref={ref}
       className={cn(
         "opcion-elegante",
-        "relative flex cursor-pointer select-none items-center rounded-lg px-3 py-2.5 text-sm outline-none transition-all duration-200 ease-in-out aria-selected:bg-sky-100 aria-selected:font-semibold aria-selected:text-sky-800 aria-selected:translate-x-1 data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         className
       )}
-      onMouseDown={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-      }}
-      onSelect={(value) => {
-        if (props.onSelect) {
-          props.onSelect(value);
-        }
-      }}
       {...props}
-    >
-      {props.children}
-    </CommandPrimitive.Item>
+    />
   )
 })
 
