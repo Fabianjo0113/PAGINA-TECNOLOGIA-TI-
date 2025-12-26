@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -25,7 +24,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { SignatureField } from './signature-field';
 import { DatePicker } from './ui/date-picker';
-import { Combobox } from './ui/combobox';
+import { Combobox } from '@/components/ui/combobox';
 import { viaticoDescriptionOptions, getViaticoRates, alimentacionData, transporteUrbanoData } from '@/lib/viaticos-data';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogFooter as ShadcnAlertDialogFooter } from "./ui/alert-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
@@ -225,9 +224,9 @@ const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViatico
          <div id="panel-dinamico" className="dynamic-panel" style={{display: 'block'}}>
              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                  <div className="input-group">
-                     <label>Descripción o Actividad</label>
+                     <label>ACTIVIDAD A REALIZAR</label>
                       <FormField control={control} name="descripcion" render={({ field }) => (
-                        <Combobox options={viaticoDescriptionOptions} value={field.value} onChange={(v) => { field.onChange(v); }} placeholder="Seleccionar destino o actividad..." useInternalSearch/>
+                        <Combobox options={viaticoDescriptionOptions} value={field.value} onChange={(v) => { field.onChange(v); }} placeholder="Buscar actividad..." useInternalSearch/>
                       )} />
                  </div>
                  <div className="input-group">
@@ -642,3 +641,4 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
+
