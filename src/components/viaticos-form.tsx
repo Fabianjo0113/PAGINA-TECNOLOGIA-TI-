@@ -226,7 +226,7 @@ const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViatico
                  <div className="buscador-contenedor">
                      <label style={{ fontSize: '12px', fontWeight: 700, color: '#64748b' }}>ACTIVIDAD A REALIZAR</label>
                       <FormField control={control} name="descripcion" render={({ field }) => (
-                        <Combobox options={viaticoDescriptionOptions} value={field.value} onChange={(v) => { field.onChange(v); }} placeholder="Buscar actividad..." useInternalSearch={true}/>
+                        <Combobox options={viaticoDescriptionOptions} value={field.value} onChange={(v) => { field.onChange(v); }} placeholder="Buscar..." useInternalSearch={true}/>
                       )} />
                  </div>
                  <div className="input-group">
@@ -641,3 +641,4 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
+
