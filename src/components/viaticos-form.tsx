@@ -199,26 +199,10 @@ const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViatico
 
         <p style={{fontWeight: 700}}>Seleccione los beneficios de la solicitud</p>
         <div className="benefits-grid">
-            <div className={cn("benefit-card", benefits.aplicaHotel && "selected")} onClick={() => toggleBenefit('aplicaHotel')}>
-                <span className="emoji">🏨</span>
-                <span className="label">Hospedaje</span>
-                <div className="selection-indicator"></div>
-            </div>
-             <div className={cn("benefit-card", benefits.aplicaAlimentacion && "selected")} onClick={() => toggleBenefit('aplicaAlimentacion')}>
-                <span className="emoji">🍽️</span>
-                <span className="label">Alimentación</span>
-                <div className="selection-indicator"></div>
-            </div>
-             <div className={cn("benefit-card", benefits.aplicaTransporte && "selected")} onClick={() => toggleBenefit('aplicaTransporte')}>
-                <span className="emoji">🚌</span>
-                <span className="label">T. Intermunicipal</span>
-                <div className="selection-indicator"></div>
-            </div>
-             <div className={cn("benefit-card", benefits.aplicaViaticoSinPernotar && "selected")} onClick={() => toggleBenefit('aplicaViaticoSinPernotar')}>
-                <span className="emoji">💰</span>
-                <span className="label">Sin Pernotar</span>
-                <div className="selection-indicator"></div>
-            </div>
+            <label className={cn("benefit-card", benefits.aplicaHotel && "selected")}><input type="checkbox" checked={benefits.aplicaHotel} onChange={() => toggleBenefit('aplicaHotel')} hidden /><span className="benefit-icon">🏨</span><span className="benefit-name">Hospedaje</span></label>
+            <label className={cn("benefit-card", benefits.aplicaAlimentacion && "selected")}><input type="checkbox" checked={benefits.aplicaAlimentacion} onChange={() => toggleBenefit('aplicaAlimentacion')} hidden /><span className="benefit-icon">🍽️</span><span className="benefit-name">Alimentación</span></label>
+            <label className={cn("benefit-card", benefits.aplicaTransporte && "selected")}><input type="checkbox" checked={benefits.aplicaTransporte} onChange={() => toggleBenefit('aplicaTransporte')} hidden /><span className="benefit-icon">🚌</span><span className="benefit-name">T. Intermunicipal</span></label>
+            <label className={cn("benefit-card", benefits.aplicaViaticoSinPernotar && "selected")}><input type="checkbox" checked={benefits.aplicaViaticoSinPernotar} onChange={() => toggleBenefit('aplicaViaticoSinPernotar')} hidden /><span className="benefit-icon">💰</span><span className="benefit-name">Sin Pernotar</span></label>
         </div>
 
         {isCalendarPanelOpen &&
@@ -477,7 +461,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                 <DialogContent className="modal-card-pro">
                     <div className="modal-header-pro">
                         <h2>{editingLegIndex !== null ? 'Editar Tramo' : 'Configurar Nuevo Tramo'}</h2>
-                        <button className="btn-cerrar-pro" onClick={() => setIsModalOpen(false)}>×</button>
+                        <DialogClose asChild><button className="btn-cerrar-pro">×</button></DialogClose>
                     </div>
                     <div className="modal-body-pro">
                         <div className="form-row">
@@ -509,8 +493,8 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                         </div>
                     </div>
                      <div className="modal-footer-pro">
-                        <button type="button" className="btn-cancelar-pro" onClick={() => setIsModalOpen(false)}>Cancelar</button>
-                        <button type="button" className="btn-guardar-pro" onClick={handleConfirmLeg}>{editingLegIndex !== null ? 'Actualizar Tramo' : 'Agregar al Itinerario'}</button>
+                        <Button type="button" className="btn-cancelar-pro" onClick={() => setIsModalOpen(false)}>Cancelar</Button>
+                        <Button type="button" className="btn-guardar-pro" onClick={handleConfirmLeg}>{editingLegIndex !== null ? 'Actualizar Tramo' : 'Agregar al Itinerario'}</Button>
                     </div>
                 </DialogContent>
             </Dialog>
@@ -641,5 +625,4 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
 
     
 
-    
 

@@ -177,7 +177,7 @@
         background: #f8fafc; border-radius: 16px; padding: 20px;
         border: 1px solid #e2e8f0;
     }
-    .summary-title { margin: 0 0 16px; font-size: 15px; font-weight: bold; color: #334155; }
+    .summary-title { margin: 0 0 16px; font-size: 15px; color: #334155; font-weight: bold; }
     .summary-details { margin-bottom: 16px; }
     .summary-item { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; color: #64748b; }
     .summary-item strong { color: #334155; font-weight: 600; }
@@ -205,11 +205,6 @@
         box-shadow: 0 4px 12px rgba(0, 75, 141, 0.2); transition: all 0.2s;
     }
     .btn-guardar-pro:hover { background: #003366; transform: translateY(-1px); }
-
-    @keyframes slideUp {
-        from { opacity: 0; transform: translateY(20px); }
-        to { opacity: 1; transform: translateY(0); }
-    }
 }
 
 @media print {
@@ -714,7 +709,7 @@
 }
 
 .opcion-item:hover {
-    background-color: #f0f9ff; /* Color de Mutualser para el resaltado */
+    background-color: #f0f7ff; /* Color de Mutualser para el resaltado */
     color: #004b8d;
     font-weight: 600;
 }
