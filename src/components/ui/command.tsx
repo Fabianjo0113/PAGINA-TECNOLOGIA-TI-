@@ -62,7 +62,7 @@ const CommandList = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <CommandPrimitive.List
     ref={ref}
-    className={cn("max-h-[300px] overflow-y-auto overflow-x-hidden", className)}
+    className={cn("max-h-[300px] overflow-y-auto overflow-x-hidden lista-elegante", className)}
     {...props}
   />
 ))
@@ -118,12 +118,15 @@ const CommandItem = React.forwardRef<
     <CommandPrimitive.Item
       ref={ref}
       className={cn(
-        "relative flex cursor-pointer select-none items-center rounded-sm px-3 py-2.5 text-sm outline-none transition-colors aria-selected:bg-sky-100 aria-selected:font-semibold aria-selected:text-sky-800 data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+        "opcion-elegante",
+        "relative flex cursor-pointer select-none items-center rounded-lg px-3 py-2.5 text-sm outline-none transition-all duration-200 ease-in-out aria-selected:bg-sky-100 aria-selected:font-semibold aria-selected:text-sky-800 aria-selected:translate-x-1 data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         className
       )}
+      onMouseDown={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      }}
       onSelect={(value) => {
-        // This logic ensures the selection happens
-        // and can be handled by the parent Combobox component
         if (props.onSelect) {
           props.onSelect(value);
         }

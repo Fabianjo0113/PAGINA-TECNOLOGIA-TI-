@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -41,7 +40,7 @@ function StandardCombobox({ options, value, onChange, placeholder, disabled }: O
                     variant="outline"
                     role="combobox"
                     aria-expanded={open}
-                    className="input-moderno w-full justify-between font-normal focus:border-primary focus:shadow-[0_0_0_3px_rgba(0,75,141,0.1)]"
+                    className="input-elegante h-auto justify-between px-[18px] py-[14px] text-sm font-normal"
                     disabled={disabled}
                 >
                     {value ? options.find((option) => option.value === value)?.label : placeholder}
@@ -111,7 +110,7 @@ function SearchableCombobox({ options, value, onChange, placeholder, disabled }:
                     variant="outline"
                     role="combobox"
                     aria-expanded={open}
-                    className="input-moderno w-full justify-between font-normal focus:border-primary focus:shadow-[0_0_0_3px_rgba(0,75,141,0.1)]"
+                    className="input-elegante h-auto justify-between px-[18px] py-[14px] text-sm font-normal"
                     disabled={disabled}
                 >
                     <span className="truncate">
