@@ -672,50 +672,39 @@
         font-weight: 700; cursor: pointer; transition: 0.2s;
     }
     .btn-agregar-redondo:hover { background: #003366; transform: scale(1.05); }
-
-     /* Nuevos estilos para la bandeja de aprobaciones */
-    .contenedor-aprobaciones { @apply p-4 sm:p-6 lg:p-8; }
-    .header-jefe { @apply flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6; }
-    .filtro-estado { @apply flex items-center gap-2 mt-4 sm:mt-0; }
-    .badge-filtro { @apply px-3 py-1 rounded-full text-sm font-semibold cursor-pointer transition-colors; }
-    .badge-filtro.activo { @apply bg-blue-600 text-white; }
-    .badge-filtro:not(.activo) { @apply bg-gray-200 text-gray-700 hover:bg-gray-300; }
-    
-    .grid-solicitudes { @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6; }
-
-    .card-solicitud { @apply bg-white rounded-2xl shadow-md overflow-hidden relative cursor-pointer transition-all duration-300; }
-    .card-solicitud:hover { @apply shadow-xl -translate-y-1; }
-    .card-status-bar { @apply absolute top-0 left-0 w-full h-1.5; }
-    .card-status-bar.pendiente { @apply bg-yellow-400; }
-    .card-body-solicitud { @apply p-5 pt-7 flex flex-col gap-4; }
-    
-    .info-colaborador { @apply flex items-center gap-3; }
-    .avatar-circle { @apply h-10 w-10 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-base; }
-    .nombre-colab { @apply font-bold text-gray-800; }
-    .cargo-colab { @apply text-xs text-gray-500; }
-    
-    .info-viaje { @apply border-t border-b py-3 space-y-1; }
-    .ruta-viaje { @apply font-semibold text-gray-700; }
-    .fechas-viaje { @apply text-xs text-gray-500 flex items-center gap-1.5; }
-    
-    .info-total { @apply text-right; }
-    .label-total { @apply block text-xs text-gray-500; }
-    .monto-total { @apply block text-xl font-bold text-blue-800; }
-    
-    .badge-estado { @apply absolute bottom-3 right-3 bg-yellow-100 text-yellow-800 text-xs font-bold px-2 py-1 rounded-full; }
-
-    /* Estilos para el Modal */
-    .modal-overlay-glass { @apply fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50; }
-    .modal-content-revision { @apply bg-white rounded-2xl shadow-xl w-full max-w-lg m-4 overflow-hidden; }
-    .modal-header-revision { @apply p-5 border-b flex justify-between items-center; }
-    .modal-body-revision { @apply p-5; }
-    .resumen-rapido { @apply bg-gray-50 p-4 rounded-lg mb-4 text-sm text-gray-600; }
-    .zona-firma-vacia { @apply h-40 border-2 border-dashed rounded-lg flex items-center justify-center text-gray-400; }
-    .modal-footer-revision { @apply p-5 bg-gray-50 border-t flex justify-end gap-3; }
-    .btn-rechazar { @apply px-4 py-2 rounded-lg bg-red-100 text-red-700 font-semibold hover:bg-red-200 transition-colors; }
-    .btn-aprobar { @apply px-4 py-2 rounded-lg bg-green-600 text-white font-semibold hover:bg-green-700 transition-colors; }
-
-
+    @keyframes slideDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+    .contenedor-aprobaciones { max-width: 1000px; margin: 0 auto; padding: 20px; font-family: 'Arial', sans-serif; }
+    .header-jefe { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+    .badge-filtro { padding: 8px 16px; border-radius: 20px; background: #e2e8f0; color: #64748b; cursor: pointer; font-size: 13px; font-weight: 600; }
+    .badge-filtro.activo { background: #004b8d; color: white; }
+    .grid-solicitudes { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+    .card-solicitud { background: white; border-radius: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); display: flex; overflow: hidden; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; border: 1px solid #f1f5f9; }
+    .card-solicitud:hover { transform: translateY(-5px); box-shadow: 0 15px 30px rgba(0, 75, 141, 0.15); border-color: #004b8d; }
+    .card-status-bar { width: 6px; background: #f59e0b; }
+    .card-status-bar.aprobado { background: #10b981; }
+    .card-body-solicitud { padding: 20px; flex: 1; display: flex; flex-direction: column; }
+    .info-colaborador { display: flex; align-items: center; gap: 12px; margin-bottom: 15px; }
+    .avatar-circle { width: 40px; height: 40px; background: #e0f2fe; color: #004b8d; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; flex-shrink: 0; }
+    .nombre-colab { margin: 0; font-size: 15px; color: #1e293b; font-weight: 600; }
+    .cargo-colab { font-size: 11px; color: #64748b; }
+    .info-viaje { background: #f8fafc; padding: 10px; border-radius: 8px; margin-bottom: 15px; font-size: 13px; border: 1px solid #e2e8f0; }
+    .ruta-viaje { font-weight: 700; color: #334155; margin-bottom: 4px; }
+    .fechas-viaje { color: #64748b; font-size: 11px; }
+    .info-total { display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed #e2e8f0; padding-top: 15px; margin-top: auto; }
+    .monto-total { color: #004b8d; font-weight: 800; font-size: 20px; }
+    .label-total { font-size: 10px; color: #64748b; text-transform: uppercase; font-weight: 600; }
+    .badge-estado { background: #fffbeb; color: #d97706; font-size: 11px; padding: 4px 8px; border-radius: 4px; display: inline-block; font-weight: 600; }
+    .modal-overlay-glass { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); backdrop-filter: blur(5px); display: flex; justify-content: center; align-items: center; z-index: 2000; }
+    .modal-content-revision { background: white; width: 90%; max-width: 500px; border-radius: 20px; padding: 0; overflow: hidden; box-shadow: 0 25px 50px rgba(0,0,0,0.25); }
+    .modal-header-revision { background: #004b8d; color: white; padding: 20px; display: flex; justify-content: space-between; align-items: center; }
+    .modal-body-revision { padding: 30px; }
+    .zona-firma-vacia { height: 100px; border: 2px dashed #cbd5e1; border-radius: 10px; display: flex; justify-content: center; align-items: center; margin-top: 20px; background: #f8fafc; color: #94a3b8; }
+    .firma-digital-img { max-height: 80px; }
+    .modal-footer-revision { padding: 20px; background: #f1f5f9; display: flex; gap: 10px; }
+    .btn-aprobar { flex: 1; background: #10b981; color: white; border: none; padding: 12px; border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 14px; }
+    .btn-rechazar { flex: 1; background: white; color: #ef4444; border: 1px solid #ef4444; padding: 12px; border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 14px; }
+    .btn-aprobar:hover { background: #059669; }
+    .btn-rechazar:hover { background: #fef2f2; }
 }
 @media print {
     body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -962,4 +951,5 @@
     .btn-agregar-redondo:hover { background: #003366; transform: scale(1.05); }
     @keyframes slideDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
   
+
 
