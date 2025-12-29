@@ -15,6 +15,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
+import { getColombianHolidays } from "@/lib/holidays";
 
 interface DatePickerProps {
     date: Date | undefined;
@@ -24,6 +25,8 @@ interface DatePickerProps {
 
 export function DatePicker({ date, setDate, disabled }: DatePickerProps) {
   const [isOpen, setIsOpen] = React.useState(false);
+  const year = date ? date.getFullYear() : new Date().getFullYear();
+  const holidays = React.useMemo(() => getColombianHolidays(year), [year]);
 
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
@@ -54,6 +57,7 @@ export function DatePicker({ date, setDate, disabled }: DatePickerProps) {
           defaultMonth={date}
           locale={es}
           disabled={disabled}
+          holidays={holidays}
         />
       </PopoverContent>
     </Popover>
