@@ -1,17 +1,15 @@
-
 "use client";
 
 import React, { useState, useEffect, Suspense } from 'react';
 import { ActaForm } from '@/components/acta-form';
 import { type ActaData } from '@/lib/schema';
-import { saveActa, updateActa, getActa } from '@/lib/actions';
+import { saveActa, updateActa, getActa, findInventarioById } from '@/lib/actions/actas';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, useSearchParams } from 'next/navigation';
 import { auth } from '@/lib/firebase';
 import type { User } from 'firebase/auth';
 import CreateActaLoading from './loading';
 import { PageHeader } from '@/components/page-header';
-import { findInventarioById } from '@/lib/actions';
 
 
 function CreateActaPageContent() {
