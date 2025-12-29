@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { getPendingViaticos, updateViaticoStatus, finalizeViaticoApproval } from '@/lib/actions/viaticos';
+import { getPendingViaticos } from '@/lib/actions/viaticos';
 import type { ViaticosData } from '@/lib/schema';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -21,14 +21,12 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Progress } from '@/components/ui/progress';
 import DynamicViaticosPDFDownloader from '@/components/dynamic-viaticos-pdf-downloader';
 
-const APPROVAL_TIMEOUT_MS = 2 * 60 * 1000; // 2 minutes
-
 const statusClasses: { [key: string]: string } = {
   'Pendiente': 'pending',
   'Aprobado por Lider': 'approved',
   'Aprobado (Pendiente)': 'pending',
   'Aprobado por Gerencia': 'approved',
-  'Rechazado': 'rejected', // You might want to add a style for this
+  'Rechazado': 'rejected',
   'Pagado': 'approved',
   'Programado': 'pending',
   'Anulado': 'rejected',
@@ -60,6 +58,12 @@ export default function GestionViaticosPage() {
         setSelectedViatico(viatico);
         setIsDetailViewOpen(true);
     }
+    
+    const handleActionSuccess = () => {
+        fetchPendingViaticos();
+        setIsDetailViewOpen(false); // Close modal on success
+    };
+
 
     if (loading) {
         return (
@@ -91,7 +95,7 @@ export default function GestionViaticosPage() {
                                 
                                 return (
                                      <div key={v.id} className="card-solicitud" onClick={() => handleViewDetails(v)}>
-                                        <div className={`card-status-bar ${statusClass}`}></div>
+                                        <div className={cn("card-status-bar", statusClass)}></div>
                                         <div className="card-body-solicitud">
                                             <div className="info-colaborador">
                                                 <div className="avatar-circle">{v.nombreTrabajador?.substring(0, 2).toUpperCase()}</div>
@@ -133,7 +137,7 @@ export default function GestionViaticosPage() {
                 <DialogContent className="max-w-7xl h-[90vh] flex flex-col p-0 sm:rounded-2xl">
                     <DialogHeader className="bg-primary text-primary-foreground p-4 rounded-t-2xl flex flex-row items-center justify-between">
                         <div className="space-y-1">
-                            <DialogTitle>Detalle del Viático: {selectedViatico?.consecutivo}</DialogTitle>
+                            <DialogTitle>Revisión de Solicitud: {selectedViatico?.consecutivo}</DialogTitle>
                         </div>
                     </DialogHeader>
                     <ScrollArea className="flex-grow p-6">
@@ -146,7 +150,7 @@ export default function GestionViaticosPage() {
                                 <Button type="button" variant="secondary">Cerrar</Button>
                             </DialogClose>
                             <DynamicViaticosPDFDownloader viatico={selectedViatico} />
-                            <ViaticoStatusActions viaticoId={selectedViatico.id} currentStatus={selectedViatico.status!} onActionSuccess={fetchPendingViaticos} />
+                            <ViaticoStatusActions viaticoId={selectedViatico.id} currentStatus={selectedViatico.status!} onActionSuccess={handleActionSuccess} />
                            </div>
                          )}
                     </DialogFooter>

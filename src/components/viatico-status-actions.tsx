@@ -1,21 +1,11 @@
-
-
 "use client";
 
 import { useState, useRef, useMemo, useEffect } from 'react';
-import { updateViaticoStatus } from '@/lib/actions/viaticos';
-import { getUserProfile } from '@/lib/actions/users';
+import { updateViaticoStatus, getUserProfile } from '@/lib/actions';
 import type { ViaticosData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, UserCheck, ShieldCheck, ShieldX, Check, Upload, Save, Banknote, Ban } from 'lucide-react';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -66,10 +56,10 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
   const [isAdmin, setIsAdmin] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [dialogType, setDialogType] = useState<'approve' | 'reject' | 'cancel' | null>(null);
+  const [dialogType, setDialogType] = useState<'approve' | 'reject' | 'cancel' | 'pay' | null>(null);
 
   const [reason, setReason] = useState("");
-  const [selectedStatus, setSelectedStatus] = useState<ViaticosData['status']>(currentStatus);
+  
   const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
   const [autorizaNombre, setAutorizaNombre] = useState('');
   
@@ -84,19 +74,24 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
       setUser(currentUser);
       if (currentUser) {
         const profile = await getUserProfile(currentUser.uid);
+        let roles: string[] = [];
         if (Array.isArray(profile?.role)) {
-            setUserRole(profile?.role.join(', ') || '');
-        } else {
-            setUserRole(profile?.role || '');
+            roles = profile?.role;
+        } else if (profile?.role) {
+            roles = [profile.role];
         }
-        setIsAdmin(profile?.role === 'admin');
-        if (dialogType === 'approve') {
-          setAutorizaNombre(profile?.displayName || currentUser.displayName || '');
+        setUserRole(roles.join(', '));
+        setIsAdmin(roles.includes('admin'));
+        
+        if (profile?.displayName) {
+          setAutorizaNombre(profile.displayName);
+        } else if (currentUser.displayName) {
+          setAutorizaNombre(currentUser.displayName);
         }
       }
     });
     return () => unsubscribe();
-  }, [dialogType]);
+  }, []);
   
   const canManage = useMemo(() => {
     if (!user) return false;
@@ -105,61 +100,77 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
     return false;
   }, [user, userRole, isAdmin]);
 
-  const handleUpdateClick = () => {
-    if (selectedStatus === currentStatus) return;
-
-    if (selectedStatus === 'Rechazado') {
-      setDialogType('reject');
-      setIsDialogOpen(true);
-    } else if (selectedStatus === 'Aprobado por Lider' || selectedStatus === 'Aprobado por Gerencia') {
-        setDialogType('approve');
-        setIsDialogOpen(true);
-    } else if (selectedStatus === 'Anulado') {
-        setDialogType('cancel');
-        setIsDialogOpen(true);
-    } else {
-      handleConfirmUpdate(selectedStatus);
-    }
-  };
-
-  const handleConfirmUpdate = async (status: ViaticosData['status'], reasonText?: string) => {
-    setIsLoading(true);
-
-    let firma = '';
-    let nombre = '';
-
-    if (status === 'Aprobado por Lider' || status === 'Aprobado por Gerencia') {
-        firma = signatureMethod === 'draw' ? autorizaSignatureRef.current?.toDataURL() || '' : uploadedSignature || '';
-        nombre = autorizaNombre;
-
-        if (!nombre.trim() || !firma) {
-            toast({ title: "Datos incompletos", description: "El nombre y la firma son requeridos para aprobar.", variant: "destructive" });
-            setIsLoading(false);
-            return;
-        }
-    }
-
-    const result = await updateViaticoStatus(viaticoId, status, nombre, firma, reasonText);
-    setIsLoading(false);
-    setIsDialogOpen(false);
-    
+  const resetDialogState = () => {
     setReason('');
     setUploadedSignature(null);
     autorizaSignatureRef.current?.clear();
+  };
 
+  const openDialog = (type: 'approve' | 'reject' | 'cancel' | 'pay') => {
+    resetDialogState();
+    if (user?.displayName && type === 'approve') {
+      setAutorizaNombre(user.displayName);
+    }
+    setDialogType(type);
+    setIsDialogOpen(true);
+  };
+  
+  const handleAction = async () => {
+    let statusToUpdate: ViaticosData['status'] | undefined;
+    let details: any = {};
+    
+    switch (dialogType) {
+        case 'approve':
+            const firma = signatureMethod === 'draw' ? autorizaSignatureRef.current?.toDataURL() || '' : uploadedSignature || '';
+            if (!autorizaNombre.trim() || !firma) {
+                toast({ title: "Datos incompletos", description: "El nombre y la firma son requeridos.", variant: "destructive" });
+                return;
+            }
+            // Logic to determine next approval step
+            if (currentStatus === 'Pendiente') {
+                statusToUpdate = 'Aprobado por Lider';
+            } else if (currentStatus === 'Aprobado por Lider') {
+                statusToUpdate = 'Aprobado por Gerencia';
+            } else {
+                 toast({ title: "Acción no válida", description: "El viático ya ha pasado esta etapa de aprobación.", variant: "default" });
+                 setIsDialogOpen(false);
+                 return;
+            }
+            details = { firmaAutorizaNombre: autorizaNombre, firmaAutorizaFirma: firma };
+            break;
+        case 'reject':
+            if (!reason.trim()) {
+                toast({ title: "Motivo Requerido", description: "Por favor, especifique el motivo del rechazo.", variant: "destructive" });
+                return;
+            }
+            statusToUpdate = 'Rechazado';
+            details = { rejectionReason: reason };
+            break;
+        case 'cancel':
+            if (!reason.trim()) {
+                toast({ title: "Motivo Requerido", description: "Por favor, especifique el motivo de la anulación.", variant: "destructive" });
+                return;
+            }
+            statusToUpdate = 'Anulado';
+            details = { rejectionReason: reason };
+            break;
+        case 'pay':
+            statusToUpdate = 'Pagado';
+            break;
+    }
+    
+    if (!statusToUpdate) return;
+    
+    setIsLoading(true);
+    const result = await updateViaticoStatus(viaticoId, statusToUpdate, details.firmaAutorizaNombre, details.firmaAutorizaFirma, details.rejectionReason);
+    setIsLoading(false);
+    setIsDialogOpen(false);
 
     if (result.success) {
-      toast({
-        title: "Estado Actualizado",
-        description: `La solicitud de viático ahora está en estado: ${status}.`,
-      });
+      toast({ title: "Estado Actualizado", description: `La solicitud ha sido actualizada.` });
       onActionSuccess?.();
     } else {
-      toast({
-        title: "Error al Actualizar",
-        description: result.error || "No se pudo actualizar el estado.",
-        variant: "destructive",
-      });
+      toast({ title: "Error", description: result.error || "No se pudo actualizar el estado.", variant: "destructive" });
     }
   };
 
@@ -175,102 +186,89 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
   };
 
   const renderDialogContent = () => {
-    if (dialogType === 'reject' || dialogType === 'cancel') {
-      const title = dialogType === 'reject' ? 'Confirmar Rechazo' : 'Confirmar Anulación';
-      const description = dialogType === 'reject' ? 'Por favor, especifica el motivo del rechazo.' : 'Por favor, especifica el motivo de la anulación.';
-      const actionText = dialogType === 'reject' ? 'Confirmar Rechazo' : 'Confirmar Anulación';
-      const newStatus = dialogType === 'reject' ? 'Rechazado' : 'Anulado';
-
-      return (
-        <>
-          <AlertDialogHeader>
-              <AlertDialogTitle>{title}</AlertDialogTitle>
-              <AlertDialogDescription>{description}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <div className="py-4 space-y-2">
-              <Label htmlFor="reason-text">Motivo</Label>
-              <Textarea
-                  id="reason-text"
-                  placeholder="Escribe el motivo aquí..."
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-              />
-          </div>
-          <AlertDialogFooter>
-              <AlertDialogCancel onClick={() => setReason("")}>Cancelar</AlertDialogCancel>
-              <AlertDialogAction onClick={() => handleConfirmUpdate(newStatus, reason)} disabled={!reason.trim() || isLoading}>
-                  {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                  {actionText}
-              </AlertDialogAction>
-          </AlertDialogFooter>
-        </>
-      );
+    switch(dialogType){
+        case 'reject':
+        case 'cancel':
+             return (
+                <>
+                  <AlertDialogHeader>
+                      <AlertDialogTitle>Confirmar {dialogType === 'reject' ? 'Rechazo' : 'Anulación'}</AlertDialogTitle>
+                      <AlertDialogDescription>Por favor, especifica el motivo.</AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <div className="py-4 space-y-2">
+                      <Label htmlFor="reason-text">Motivo</Label>
+                      <Textarea id="reason-text" value={reason} onChange={(e) => setReason(e.target.value)} />
+                  </div>
+                  <AlertDialogFooter>
+                      <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                      <AlertDialogAction onClick={handleAction} disabled={isLoading || !reason.trim()}>
+                          {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                          Confirmar
+                      </AlertDialogAction>
+                  </AlertDialogFooter>
+                </>
+              );
+        case 'approve':
+             return (
+                <>
+                  <AlertDialogHeader>
+                      <AlertDialogTitle>Aprobar Solicitud</AlertDialogTitle>
+                      <AlertDialogDescription>Confirma tu nombre y agrega tu firma.</AlertDialogDescription>
+                  </AlertDialogHeader>
+                   <div className="py-4 space-y-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="autorizaNombre">Nombre de quien autoriza</Label>
+                            <Input id="autorizaNombre" value={autorizaNombre} onChange={(e) => setAutorizaNombre(e.target.value)} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Firma</Label>
+                            <Tabs defaultValue="draw" onValueChange={(v) => setSignatureMethod(v as any)} className="w-full">
+                                <TabsList className="grid w-full grid-cols-2 h-9">
+                                    <TabsTrigger value="draw" className="text-xs px-2">Dibujar</TabsTrigger>
+                                    <TabsTrigger value="upload" className="text-xs px-2">Subir</TabsTrigger>
+                                </TabsList>
+                                <TabsContent value="draw"><div className="bg-muted border rounded-md p-1 mt-1"><SignatureCanvas ref={autorizaSignatureRef} className="w-full h-[150px] bg-white rounded-md" /></div><Button type="button" variant="ghost" size="sm" onClick={() => autorizaSignatureRef.current?.clear()} className="mt-1">Limpiar</Button></TabsContent>
+                                <TabsContent value="upload"><div className="bg-muted border rounded-md p-1 mt-1 flex items-center justify-center h-[158px]">{uploadedSignature ? (<div className="relative"><Image src={uploadedSignature} alt="Firma cargada" width={200} height={100} className="object-contain" /><Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={() => setUploadedSignature(null)}><Trash2 className="h-3 w-3"/></Button></div>) : (<Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="h-full"><Upload className="mr-2 h-4 w-4" />Subir imagen</Button>)}<input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/png, image/jpeg" className="hidden"/></div></TabsContent>
+                            </Tabs>
+                        </div>
+                    </div>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleAction} disabled={isLoading || !autorizaNombre.trim()}>
+                            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            Confirmar Aprobación
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </>
+              );
+         case 'pay':
+             return (
+                <>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Confirmar Pago</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            ¿Estás seguro de que deseas marcar esta solicitud de viático como pagada? Esta acción es irreversible.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleAction} disabled={isLoading}>
+                            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            Sí, marcar como Pagado
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </>
+             );
+        default: return null;
     }
-
-    if (dialogType === 'approve') {
-      return (
-        <>
-          <AlertDialogHeader>
-              <AlertDialogTitle>Aprobar Solicitud</AlertDialogTitle>
-              <AlertDialogDescription>
-                  Confirma tu nombre y agrega tu firma para aprobar esta solicitud.
-              </AlertDialogDescription>
-          </AlertDialogHeader>
-           <div className="py-4 space-y-4">
-              <div className="space-y-2">
-                  <Label htmlFor="autorizaNombre">Nombre de quien autoriza</Label>
-                  <Input id="autorizaNombre" value={autorizaNombre} onChange={(e) => setAutorizaNombre(e.target.value)} />
-              </div>
-              <div className="space-y-2">
-                  <Label>Firma</Label>
-                  <Tabs defaultValue="draw" onValueChange={(v) => setSignatureMethod(v as any)} className="w-full">
-                      <TabsList className="grid w-full grid-cols-2 h-9">
-                          <TabsTrigger value="draw" className="text-xs px-2">Dibujar Firma</TabsTrigger>
-                          <TabsTrigger value="upload" className="text-xs px-2">Subir Firma</TabsTrigger>
-                      </TabsList>
-                      <TabsContent value="draw">
-                          <div className="bg-muted border rounded-md p-1 mt-1">
-                          <SignatureCanvas ref={autorizaSignatureRef} className="w-full h-[150px] bg-white rounded-md" />
-                          </div>
-                      </TabsContent>
-                      <TabsContent value="upload">
-                          <div className="bg-muted border rounded-md p-1 mt-1 flex items-center justify-center h-[158px]">
-                          {uploadedSignature ? (
-                              <div className="relative">
-                              <Image src={uploadedSignature} alt="Firma cargada" width={200} height={100} className="object-contain" />
-                              <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={() => setUploadedSignature(null)}><Trash2 className="h-3 w-3"/></Button>
-                              </div>
-                          ) : (
-                              <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="h-full">
-                              <Upload className="mr-2 h-4 w-4" />Subir imagen
-                              </Button>
-                          )}
-                          <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/png, image/jpeg" className="hidden"/>
-                          </div>
-                      </TabsContent>
-                  </Tabs>
-              </div>
-          </div>
-          <AlertDialogFooter>
-              <AlertDialogCancel>Cancelar</AlertDialogCancel>
-              <AlertDialogAction onClick={() => handleConfirmUpdate(selectedStatus)} disabled={isLoading || !autorizaNombre.trim()}>
-                  {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                  Confirmar Aprobación
-              </AlertDialogAction>
-          </AlertDialogFooter>
-        </>
-      );
-    }
-    return null;
   };
 
-  const isFinalState = currentStatus === 'Rechazado' || currentStatus === 'Pagado' || currentStatus === 'Anulado';
-  const canBeCancelled = ['Aprobado por Lider', 'Aprobado por Gerencia', 'Programado'].includes(currentStatus);
+  const isFinalState = ['Rechazado', 'Pagado', 'Anulado'].includes(currentStatus);
 
   if (!canManage) {
     return (
         <div className="flex items-center gap-2">
-            <Label>Estado de la Solicitud:</Label>
+            <Label>Estado:</Label>
             <Badge variant="outline" className={cn("text-base", statusColors[currentStatus])}>
               {currentStatus}
             </Badge>
@@ -280,52 +278,29 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
 
   return (
     <>
-        <div className="flex-grow space-y-2">
-            <Label>Gestión de la Solicitud</Label>
-            <div className="flex items-center gap-2">
-                <Select 
-                  onValueChange={(value: NonNullable<ViaticosData['status']>) => setSelectedStatus(value)} 
-                  defaultValue={currentStatus} 
-                  disabled={isLoading || isFinalState}
-                >
-                    <SelectTrigger className="w-[180px]">
-                        <SelectValue placeholder="Seleccionar estado" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {allStatuses.map(status => (
-                            <SelectItem 
-                                key={status} 
-                                value={status} 
-                                disabled={
-                                    (status !== 'Rechazado' && status !== 'Anulado' && statusOrder.indexOf(status) < statusOrder.indexOf(currentStatus)) ||
-                                    (status === 'Anulado' && !canBeCancelled)
-                                }
-                            >
-                                {status}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-                
-                <Button onClick={handleUpdateClick} disabled={isLoading || isFinalState || selectedStatus === currentStatus}>
-                    {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Actualizar Estado
-                </Button>
-                {currentStatus === 'Aprobado por Gerencia' && isAdmin && (
-                    <Button onClick={() => handleConfirmUpdate('Pagado')} disabled={isLoading}>
-                        <Banknote className="mr-2 h-4 w-4"/> Marcar como Pagado
-                    </Button>
-                )}
-            </div>
-        </div>
-
-        <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-            <AlertDialogContent>
-                {renderDialogContent()}
-            </AlertDialogContent>
-        </AlertDialog>
+      <div className="flex flex-wrap gap-2">
+        {['Pendiente', 'Aprobado por Lider'].includes(currentStatus) && (
+            <Button onClick={() => openDialog('approve')} disabled={isLoading}>
+                <ShieldCheck className="mr-2 h-4 w-4" /> Aprobar
+            </Button>
+        )}
+        <Button variant="destructive" onClick={() => openDialog('reject')} disabled={isLoading || isFinalState}>
+            <ShieldX className="mr-2 h-4 w-4" /> Rechazar
+        </Button>
+         <Button variant="outline" onClick={() => openDialog('cancel')} disabled={isLoading || isFinalState}>
+            <Ban className="mr-2 h-4 w-4" /> Anular
+        </Button>
+         {currentStatus === 'Aprobado por Gerencia' && isAdmin && (
+            <Button onClick={() => openDialog('pay')} disabled={isLoading}>
+                <Banknote className="mr-2 h-4 w-4"/> Marcar como Pagado
+            </Button>
+        )}
+      </div>
+      <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <AlertDialogContent className="max-w-md">
+            {renderDialogContent()}
+          </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
-
-    
