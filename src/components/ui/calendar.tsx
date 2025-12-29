@@ -107,7 +107,7 @@ function Calendar({
           IconLeft: ({ ...props }) => <ChevronLeft className="h-4 w-4" />,
           IconRight: ({ ...props }) => <ChevronRight className="h-4 w-4" />,
           Caption: ({ ...props }) => {
-            const { goToMonth, currentMonth } = useNavigation();
+            const { goToMonth, nextMonth, previousMonth, currentMonth } = useNavigation();
             const { fromYear, toYear } = useDayPicker();
           
             const handleYearChange = (value: string) => {
@@ -124,47 +124,39 @@ function Calendar({
               goToMonth(newDate);
             };
 
-            const years = Array.from({ length: (toYear || new Date().getFullYear()) - (fromYear || 1970) + 1 }, (_, i) => (fromYear || 1970) + i);
+            const years = Array.from({ length: (toYear || new Date().getFullYear() + 1) - (fromYear || 1970) + 1 }, (_, i) => (fromYear || 1970) + i);
             const months = Array.from({ length: 12 }, (_, i) => i);
           
             return (
-              <div className="flex justify-center items-center gap-4">
+              <div className="flex justify-between items-center px-2">
+                <button onClick={() => previousMonth && goToMonth(previousMonth)} disabled={!previousMonth} className={cn(buttonVariants({ variant: 'outline' }), 'h-7 w-7 p-0')}>
+                    <ChevronLeft className="h-4 w-4" />
+                </button>
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium">AÑO</span>
-                  <Select
-                    value={currentMonth.getFullYear().toString()}
-                    onValueChange={handleYearChange}
-                  >
-                    <SelectTrigger className="w-[80px] h-8 text-sm">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {years.map((year) => (
-                        <SelectItem key={year} value={year.toString()}>
-                          {year}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    <Select value={currentMonth.getFullYear().toString()} onValueChange={handleYearChange}>
+                        <SelectTrigger className="w-auto h-8 text-sm font-semibold border-none bg-transparent focus:ring-0">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {years.map((year) => <SelectItem key={year} value={year.toString()}>{year}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                    <Select value={currentMonth.getMonth().toString()} onValueChange={handleMonthChange}>
+                        <SelectTrigger className="w-auto h-8 text-sm font-semibold border-none bg-transparent focus:ring-0 capitalize">
+                             <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {months.map((month) => (
+                                <SelectItem key={month} value={month.toString()}>
+                                    {format(new Date(currentMonth.getFullYear(), month, 1), "LLLL", { locale: es })}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium">MES</span>
-                  <Select
-                    value={currentMonth.getMonth().toString()}
-                    onValueChange={handleMonthChange}
-                  >
-                    <SelectTrigger className="w-[120px] h-8 text-sm">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {months.map((month) => (
-                        <SelectItem key={month} value={month.toString()}>
-                          {format(new Date(currentMonth.getFullYear(), month, 1), "LLLL", { locale: es })}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                <button onClick={() => nextMonth && goToMonth(nextMonth)} disabled={!nextMonth} className={cn(buttonVariants({ variant: 'outline' }), 'h-7 w-7 p-0')}>
+                    <ChevronRight className="h-4 w-4" />
+                </button>
               </div>
             );
           },
