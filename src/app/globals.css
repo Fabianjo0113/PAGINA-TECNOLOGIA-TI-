@@ -672,8 +672,49 @@
         font-weight: 700; cursor: pointer; transition: 0.2s;
     }
     .btn-agregar-redondo:hover { background: #003366; transform: scale(1.05); }
-    @keyframes slideDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
-  
+
+     /* Nuevos estilos para la bandeja de aprobaciones */
+    .contenedor-aprobaciones { @apply p-4 sm:p-6 lg:p-8; }
+    .header-jefe { @apply flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6; }
+    .filtro-estado { @apply flex items-center gap-2 mt-4 sm:mt-0; }
+    .badge-filtro { @apply px-3 py-1 rounded-full text-sm font-semibold cursor-pointer transition-colors; }
+    .badge-filtro.activo { @apply bg-blue-600 text-white; }
+    .badge-filtro:not(.activo) { @apply bg-gray-200 text-gray-700 hover:bg-gray-300; }
+    
+    .grid-solicitudes { @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6; }
+
+    .card-solicitud { @apply bg-white rounded-2xl shadow-md overflow-hidden relative cursor-pointer transition-all duration-300; }
+    .card-solicitud:hover { @apply shadow-xl -translate-y-1; }
+    .card-status-bar { @apply absolute top-0 left-0 w-full h-1.5; }
+    .card-status-bar.pendiente { @apply bg-yellow-400; }
+    .card-body-solicitud { @apply p-5 pt-7 flex flex-col gap-4; }
+    
+    .info-colaborador { @apply flex items-center gap-3; }
+    .avatar-circle { @apply h-10 w-10 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-base; }
+    .nombre-colab { @apply font-bold text-gray-800; }
+    .cargo-colab { @apply text-xs text-gray-500; }
+    
+    .info-viaje { @apply border-t border-b py-3 space-y-1; }
+    .ruta-viaje { @apply font-semibold text-gray-700; }
+    .fechas-viaje { @apply text-xs text-gray-500 flex items-center gap-1.5; }
+    
+    .info-total { @apply text-right; }
+    .label-total { @apply block text-xs text-gray-500; }
+    .monto-total { @apply block text-xl font-bold text-blue-800; }
+    
+    .badge-estado { @apply absolute bottom-3 right-3 bg-yellow-100 text-yellow-800 text-xs font-bold px-2 py-1 rounded-full; }
+
+    /* Estilos para el Modal */
+    .modal-overlay-glass { @apply fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50; }
+    .modal-content-revision { @apply bg-white rounded-2xl shadow-xl w-full max-w-lg m-4 overflow-hidden; }
+    .modal-header-revision { @apply p-5 border-b flex justify-between items-center; }
+    .modal-body-revision { @apply p-5; }
+    .resumen-rapido { @apply bg-gray-50 p-4 rounded-lg mb-4 text-sm text-gray-600; }
+    .zona-firma-vacia { @apply h-40 border-2 border-dashed rounded-lg flex items-center justify-center text-gray-400; }
+    .modal-footer-revision { @apply p-5 bg-gray-50 border-t flex justify-end gap-3; }
+    .btn-rechazar { @apply px-4 py-2 rounded-lg bg-red-100 text-red-700 font-semibold hover:bg-red-200 transition-colors; }
+    .btn-aprobar { @apply px-4 py-2 rounded-lg bg-green-600 text-white font-semibold hover:bg-green-700 transition-colors; }
+
 
 }
 @media print {

@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -85,30 +84,35 @@ export default function GestionViaticosPage() {
             <div className="grid grid-cols-1 gap-6">
                 <div className="space-y-4">
                     {viaticos.length > 0 ? (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+                        <div className="grid-solicitudes">
                             {viaticos.map((v) => {
                                 const total = calculateTotal(v.items);
                                 const statusClass = statusClasses[v.status!] || 'pending';
                                 
                                 return (
-                                     <div key={v.id} className="card-interactiva">
-                                        <div className={`badge ${statusClass}`}>{v.status}</div>
-                                        <div className="id-viatico">#{v.consecutivo} • {v.fechaCreacion ? format(new Date(v.fechaCreacion), 'dd MMM yyyy', { locale: es }) : 'N/A'}</div>
-                                        <div className="nombre">{v.nombreTrabajador}</div>
-                                        
-                                        <div className="ruta-visual">
-                                            <div className="dot"></div>
-                                            <span>{v.items?.[0]?.origen || 'Origen'}</span>
-                                            <div className="line"></div>
-                                            <span>{v.items?.[v.items.length - 1]?.destino || 'Destino'}</span>
-                                            <div className="dot"></div>
-                                        </div>
-
-                                        <div className="monto">{formatCurrency(total)}</div>
-
-                                        <div className="actions">
-                                            <button className="btn-view" onClick={() => handleViewDetails(v)}>Detalles</button>
-                                            <button className="btn-approve" onClick={() => handleViewDetails(v)}>Aprobar</button>
+                                     <div key={v.id} className="card-solicitud" onClick={() => handleViewDetails(v)}>
+                                        <div className={`card-status-bar ${statusClass}`}></div>
+                                        <div className="card-body-solicitud">
+                                            <div className="info-colaborador">
+                                                <div className="avatar-circle">{v.nombreTrabajador?.substring(0, 2).toUpperCase()}</div>
+                                                <div>
+                                                    <h4 className="nombre-colab">{v.nombreTrabajador}</h4>
+                                                    <span className="cargo-colab">{v.cargo}</span>
+                                                </div>
+                                            </div>
+                                            <div className="info-viaje">
+                                                <div className="ruta-viaje">
+                                                    {v.items?.[0]?.origen || 'Origen'} ➝ {v.items?.[v.items.length - 1]?.destino || 'Destino'}
+                                                </div>
+                                                <div className="fechas-viaje">
+                                                    📅 {v.fecha ? format(new Date(v.fecha as string), 'dd MMM', { locale: es }) : ''}
+                                                </div>
+                                            </div>
+                                            <div className="info-total">
+                                                <span className="label-total">Total a Aprobar</span>
+                                                <span className="monto-total">{formatCurrency(total)}</span>
+                                            </div>
+                                            <div className="badge-estado">⏳ Por Aprobar</div>
                                         </div>
                                     </div>
                                 );
@@ -151,5 +155,3 @@ export default function GestionViaticosPage() {
         </div>
     );
 }
-
-    
