@@ -166,20 +166,19 @@ export function AppShell({ children }: { children: ReactNode }) {
               <TooltipTrigger asChild>
                 <div
                   className={cn(
-                    'menu-item',
-                    isActive && 'active',
-                    level > 0 && 'submenu-item'
+                    'item',
+                    isActive && 'active'
                   )}
                   onClick={hasSubItems ? () => handleCategoryClick(currentKey) : undefined}
                 >
                   {item.href && !hasSubItems ? (
-                    <Link href={item.href} className="flex items-center gap-4 w-full">
-                      {item.icon && <item.icon className="h-5 w-5 shrink-0" />}
+                    <Link href={item.href} className="flex items-center gap-3 w-full">
+                      {item.icon && <item.icon className="icon h-5 w-5 shrink-0" />}
                       <span className="truncate">{item.label}</span>
                     </Link>
                   ) : (
-                    <div className="flex items-center gap-4 w-full cursor-pointer">
-                      {item.icon && <item.icon className="h-5 w-5 shrink-0" />}
+                    <div className="flex items-center gap-3 w-full cursor-pointer">
+                      {item.icon && <item.icon className="icon h-5 w-5 shrink-0" />}
                       <span className="truncate flex-grow">{item.label}</span>
                       {hasSubItems && (
                         <ChevronDown className={cn('h-4 w-4 shrink-0 transition-transform', isExpanded && 'rotate-180')} />
@@ -192,8 +191,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <p>{item.label}</p>
               </TooltipContent>
             </Tooltip>
-            {hasSubItems && (
-              <div className={cn("submenu", isExpanded && "open")}>
+            {hasSubItems && isExpanded && (
+              <div className="pl-4 mt-1 space-y-1">
                 {renderNavItems(item.subItems, currentKey, level + 1)}
               </div>
             )}
@@ -224,28 +223,26 @@ export function AppShell({ children }: { children: ReactNode }) {
     
     const sidebarContent = (
       <TooltipProvider>
-        <div className="sidebar-mutualser">
-          <div className="user-profile">
-            <Avatar className="avatar mx-auto cursor-pointer" onClick={() => { setIsProfileOpen(true); setOpenMobile(false); }}>
-              <AvatarImage src={userProfile?.photoURL || user?.photoURL || undefined} alt={user?.displayName || 'Avatar'} />
-              <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
-            </Avatar>
-            <span className="user-name truncate">{userProfile?.displayName}</span>
-          </div>
-          <ScrollArea className="h-[calc(100vh-80px)]">
-            <nav className="accordion-menu flex-grow overflow-y-auto">
-              {renderNavItems(itemsToRender)}
-            </nav>
-          </ScrollArea>
+        <div className="logo-area">
+          <Link href="/dashboard">
+            <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER Logo" width={140} height={40} className="mx-auto" />
+          </Link>
         </div>
+        <ScrollArea className="h-[calc(100vh-80px)]">
+          <nav className="menu-items">
+            {renderNavItems(itemsToRender)}
+          </nav>
+        </ScrollArea>
       </TooltipProvider>
     );
 
     return (
-        <div className="app-container">
-            <aside className="hidden lg:block">{sidebarContent}</aside>
-            <div className="main-content">
-                <header className="top-header h-16 flex items-center justify-between px-6" style={{ backgroundColor: '#003366', borderBottomColor: 'rgba(255, 255, 255, 0.1)' }}>
+        <div className="layout-maestro">
+            <aside className="sidebar-menu hidden lg:flex">
+                {sidebarContent}
+            </aside>
+            <main className="area-trabajo">
+                <header className="top-bar">
                     <Sheet open={openMobile} onOpenChange={setOpenMobile}>
                         <SheetTrigger asChild>
                             <Button size="icon" variant="outline" className="lg:hidden">
@@ -256,14 +253,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                            {sidebarContent}
                         </SheetContent>
                     </Sheet>
-                    <div className="hidden lg:block">
-                        <img src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER Logo" className="h-10 w-auto" />
-                    </div>
                      <div className="flex items-center gap-2">
                         <ThemeToggle />
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon" className="relative h-10 w-10 text-white/80 hover:text-white hover:bg-white/10">
+                                <Button variant="ghost" size="icon" className="relative h-10 w-10 text-gray-500 hover:text-gray-900 hover:bg-gray-100">
                                     <Bell className="h-5 w-5" />
                                     {!isNotifLoading && Object.values(notificationCounts).reduce((a, b) => a + b, 0) > 0 &&
                                     <Badge variant="destructive" className="absolute top-1.5 right-1.5 h-5 w-5 justify-center p-0 text-[10px]">
@@ -282,12 +276,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                         </DropdownMenu>
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                                 <Button variant="ghost" className="flex items-center gap-2 hover:bg-white/10">
+                                 <Button variant="ghost" className="flex items-center gap-2 hover:bg-gray-100 p-1 rounded-full">
                                     <Avatar className="h-8 w-8">
                                         <AvatarImage src={userProfile?.photoURL || user?.photoURL || undefined} alt={user?.displayName || 'Avatar'} />
                                         <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
                                     </Avatar>
-                                     <ChevronDown className="h-4 w-4 text-white/80" />
+                                     <ChevronDown className="h-4 w-4 text-gray-500" />
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
@@ -299,10 +293,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                         </DropdownMenu>
                     </div>
                 </header>
-                <main id="workspace" className="p-6 overflow-y-auto h-[calc(100vh-64px)]">
+                <div id="workspace" className="contenido-pagina">
                     {children}
-                </main>
-            </div>
+                </div>
+            </main>
              <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
                 <DialogContent className="max-w-4xl">
                     {userProfile && <ProfileDialog user={userProfile} onClose={() => setIsProfileOpen(false)} />}

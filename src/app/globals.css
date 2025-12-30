@@ -120,6 +120,47 @@
 }
 
 @layer components {
+    /* New Layout Maestro Styles */
+    .layout-maestro {
+        @apply grid grid-cols-[260px_1fr] h-screen;
+    }
+    .sidebar-menu {
+        @apply bg-[#003366] text-white flex flex-col;
+    }
+    .logo-area {
+        @apply p-6 text-center border-b border-white/10;
+    }
+    .logo-area h2 {
+        @apply text-2xl font-bold text-white tracking-wider;
+    }
+    .menu-items {
+        @apply flex flex-col p-4 space-y-2;
+    }
+    .menu-items .item {
+        @apply flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-gray-300 transition-colors duration-200;
+    }
+    .menu-items .item .icon {
+        @apply text-lg;
+    }
+    .menu-items .item:hover {
+        @apply bg-white/10 text-white;
+    }
+    .menu-items .item.active {
+        @apply bg-[#0ef] text-black shadow-lg;
+    }
+
+    .area-trabajo {
+        @apply flex flex-col;
+    }
+    .top-bar {
+        @apply h-16 bg-white border-b flex items-center justify-end px-6;
+    }
+    .contenido-pagina {
+        @apply flex-grow p-6 bg-gray-50 overflow-y-auto;
+    }
+
+
+    /* Old Styles (to be phased out or integrated) */
     .main-unified-container {
       @apply w-full max-w-7xl mx-auto p-5 box-border;
     }
@@ -446,12 +487,6 @@
         font-weight: 700;
     }
     
-    .grid-solicitudes {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-        gap: 20px;
-    }
-
     .btn-aprobar, .btn-rechazar {
         flex: 1; border: none; padding: 12px;
         border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 14px;
@@ -497,3 +532,4 @@
         }
     }
   
+
