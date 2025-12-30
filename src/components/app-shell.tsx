@@ -68,8 +68,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [openMobile, setOpenMobile] = useState(false);
     const [isChatOpen, setIsChatOpen] = useState(false);
-    const [openCategories, setOpenCategories] = useState<Set<string>>(new Set());
-
+    
     const publicRoutes = ['/login', '/signup', '/forgot-password'];
     const isPublicRoute = publicRoutes.includes(pathname);
     
@@ -109,21 +108,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     }, [userProfile, userPermissions, filterNavItems]);
 
     useEffect(() => {
-        const activeCategories = new Set<string>();
-        const findActive = (items: any[], parentKey: string = '') => {
-            items.forEach(item => {
-                const currentKey = parentKey ? `${parentKey}-${item.label}` : item.label;
-                if (item.subItems && checkActive(item, pathname)) {
-                    activeCategories.add(currentKey);
-                    findActive(item.subItems, currentKey);
-                }
-            });
-        };
-        findActive(itemsToRender);
-        setOpenCategories(activeCategories);
-    }, [pathname, itemsToRender]);
-
-    useEffect(() => {
         const fetchNotifications = async () => {
           setIsNotifLoading(true);
           const [orders, maintenance, remisiones] = await Promise.all([
@@ -141,37 +125,24 @@ export function AppShell({ children }: { children: ReactNode }) {
         }
       }, [user]);
 
-    const handleCategoryClick = (categoryKey: string) => {
-        setOpenCategories(prev => {
-            const newSet = new Set(prev);
-            if (newSet.has(categoryKey)) {
-                newSet.delete(categoryKey);
-            } else {
-                newSet.add(categoryKey);
-            }
-            return newSet;
-        });
-    };
-
     const renderNavItems = (items: any[], parentKey: string = '', level: number = 0) => {
         return items.map((item, index) => {
             const currentKey = parentKey ? `${parentKey}-${item.label}` : item.label;
             const isActive = checkActive(item, pathname);
             const hasSubItems = item.subItems && item.subItems.length > 0;
-            const isExpanded = openCategories.has(currentKey);
 
             if (hasSubItems) {
                 return (
                     <div key={currentKey}>
                         <div
-                            className={cn('item item-padre', isActive && 'activo', isExpanded && 'rotado')}
-                            onClick={() => handleCategoryClick(currentKey)}
+                            className={cn('item item-padre', isActive && 'activo')}
+                            onClick={(e) => (window as any).toggleMenu(e.currentTarget)}
                         >
                             {item.icon && <item.icon className="icon h-5 w-5 shrink-0" />}
                             <span className="truncate flex-grow">{item.label}</span>
                             <span className="flecha">▼</span>
                         </div>
-                        <div className={cn('submenu', isExpanded && 'abierto')}>
+                        <div className='submenu'>
                             {renderNavItems(item.subItems, currentKey, level + 1)}
                         </div>
                     </div>
@@ -214,6 +185,20 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER Logo" width={140} height={40} className="mx-auto" />
           </Link>
         </div>
+        <Script
+            id="menu-toggle-script"
+            dangerouslySetInnerHTML={{
+                __html: `
+                function toggleMenu(elemento) {
+                    const submenu = elemento.nextElementSibling;
+                    if (submenu && submenu.classList.contains('submenu')) {
+                        submenu.classList.toggle('abierto');
+                        elemento.classList.toggle('rotado');
+                    }
+                }
+            `,
+            }}
+        />
         <ScrollArea className="h-[calc(100vh-80px)]">
           <nav className="menu-items">
             {renderNavItems(itemsToRender)}
@@ -314,3 +299,5 @@ function MenuIcon(props: React.SVGProps<SVGSVGElement>) {
         </svg>
     )
 }
+
+    
