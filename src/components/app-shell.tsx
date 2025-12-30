@@ -59,47 +59,45 @@ const checkActive = (item: any, path: string): boolean => {
     return false;
 };
 
-const NavItem = ({ item, level = 0, openMenuKey, setOpenMenuKey }: { item: any; level: number; openMenuKey: string | null; setOpenMenuKey: (key: string | null) => void; }) => {
+const NavItem = ({ item, path, openPath, setOpenPath }: { item: any; path: string[]; openPath: string[]; setOpenPath: (path: string[]) => void; }) => {
     const pathname = usePathname();
-    const currentKey = `${level}-${item.label}`;
+    const currentPathString = path.join('>');
+    const openPathString = openPath.join('>');
+    
     const isActive = useMemo(() => checkActive(item, pathname), [item, pathname]);
     const hasSubItems = item.subItems && item.subItems.length > 0;
-    const isExpanded = openMenuKey === currentKey;
+    const isExpanded = openPathString.startsWith(currentPathString);
 
     const handleMouseEnter = () => {
         if (hasSubItems) {
-            setOpenMenuKey(currentKey);
+            setOpenPath(path);
         }
     };
     
-    const handleMouseLeave = () => {
-       if (hasSubItems) {
-         setOpenMenuKey(null);
-       }
-    };
-
     if (hasSubItems) {
         return (
-            <div className="grupo-menu" onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave}>
+            <div className="grupo-menu" onMouseEnter={handleMouseEnter} onMouseLeave={() => setOpenPath([])}>
                 <div
-                    className={cn('item item-padre', isActive && 'activo', isExpanded && 'rotado')}
+                    className={cn('item item-padre', isActive && 'activo')}
                 >
                     <span className="truncate flex-grow">{item.label}</span>
                     {item.icon && <item.icon className="icon h-5 w-5 shrink-0" />}
                 </div>
-                <div className={cn('submenu', isExpanded && 'abierto')}>
-                    <div className="flex flex-wrap gap-1 p-2">
-                        {item.subItems.map((subItem: any, index: number) => (
-                           <NavItem key={`${currentKey}-${index}`} item={subItem} level={level + 1} openMenuKey={openMenuKey} setOpenMenuKey={setOpenMenuKey} />
-                        ))}
+                {isExpanded && (
+                    <div className="submenu abierto">
+                        <div className="flex flex-col gap-1 p-1">
+                            {item.subItems.map((subItem: any, index: number) => (
+                               <NavItem key={`${currentPathString}-${index}`} item={subItem} path={[...path, subItem.label]} openPath={openPath} setOpenPath={setOpenPath} />
+                            ))}
+                        </div>
                     </div>
-                </div>
+                )}
             </div>
         );
     }
 
     return (
-        <Link key={currentKey} href={item.href || '#'} className={cn('item item-hijo', isActive && 'activo')}>
+        <Link key={currentPathString} href={item.href || '#'} className={cn('item item-hijo', isActive && 'activo')}>
              <span className="truncate">{item.label}</span>
              {item.icon && <item.icon className="icon h-5 w-5 shrink-0" />}
         </Link>
@@ -117,7 +115,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [openMobile, setOpenMobile] = useState(false);
     const [isChatOpen, setIsChatOpen] = useState(false);
-    const [openMenuKey, setOpenMenuKey] = useState<string | null>(null);
+    const [openPath, setOpenPath] = useState<string[]>([]);
     
     const publicRoutes = ['/login', '/signup', '/forgot-password'];
     const isPublicRoute = publicRoutes.includes(pathname);
@@ -179,14 +177,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         }
       }, [user]);
 
-    const renderNavItems = (items: any[], level = 0) => {
+    const renderNavItems = (items: any[]) => {
         return items.map((item, index) => (
             <NavItem 
-                key={`${level}-${item.label}-${index}`} 
+                key={`${item.label}-${index}`} 
                 item={item} 
-                level={level} 
-                openMenuKey={openMenuKey}
-                setOpenMenuKey={setOpenMenuKey}
+                path={[item.label]}
+                openPath={openPath}
+                setOpenPath={setOpenPath}
             />
         ));
     };
@@ -235,20 +233,22 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Script>
         <ScrollArea className="h-[calc(100vh-80px)]">
           <nav className="menu-items">
-            <div className="grupo-menu" onMouseEnter={() => setOpenMenuKey('0-Aprobaciones')} onMouseLeave={() => setOpenMenuKey(null)}>
-                <div className={cn("item item-padre", pathname.startsWith('/financiera/viaticos') && 'activo', openMenuKey === '0-Aprobaciones' && 'rotado')}>
+            <div className="grupo-menu" onMouseEnter={() => setOpenPath(['Aprobaciones'])} onMouseLeave={() => setOpenPath([])}>
+                <div className={cn("item item-padre", pathname.startsWith('/financiera/viaticos') && 'activo', openPath.includes('Aprobaciones') && 'rotado')}>
                     <span className="truncate flex-grow">Aprobaciones</span>
                     <span id="notificacion-aprobaciones" className="badge-notificacion">{notificationCounts.pendingViaticos}</span>
                 </div>
-                <div className={cn("submenu", openMenuKey === '0-Aprobaciones' && "abierto")}>
-                    <div className="flex flex-wrap gap-1 p-2">
-                        <Link href="/financiera/viaticos/gestion" className="item-hijo" style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-                            Pendientes
-                            <span className="badge-mini">{notificationCounts.pendingViaticos}</span>
-                        </Link>
-                        <Link href="/financiera/viaticos/historial" className="item-hijo">Histórico</Link>
+                {openPath.includes('Aprobaciones') && (
+                    <div className="submenu abierto">
+                        <div className="flex flex-col gap-1 p-1">
+                            <Link href="/financiera/viaticos/gestion" className="item-hijo" style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+                                Pendientes
+                                <span className="badge-mini">{notificationCounts.pendingViaticos}</span>
+                            </Link>
+                            <Link href="/financiera/viaticos/historial" className="item-hijo">Histórico</Link>
+                        </div>
                     </div>
-                </div>
+                )}
             </div>
             {renderNavItems(itemsToRender)}
           </nav>

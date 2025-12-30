@@ -220,7 +220,6 @@
 
     /* --- EL SUBMENÚ (Oculto por defecto) --- */
     .submenu {
-        display: none; /* Changed from 'none' to 'flex' by user request */
         background-color: transparent;
         border-left: 2px solid #e2e8f0; /* Línea más fina */
         margin-left: 18px;
@@ -669,14 +668,3 @@
         }
     }
   
-
-
-
-
-
-
-
-
-
-
-
