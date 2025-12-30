@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -7,6 +8,7 @@ import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, ru
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { viaticosData as staticViaticosData } from '../viaticos-data';
+import { getUserProfile } from './users';
 
 
 export async function saveViatico(data: ViaticosData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
@@ -115,6 +117,11 @@ export async function getViaticos(
             fecha: toISOorNull(data.fecha),
             fechaCreacion: toISOorNull(data.fechaCreacion),
             approvedAt: toISOorNull(data.approvedAt),
+            fechaAprobadoLider: toISOorNull(data.fechaAprobadoLider),
+            fechaAprobadoGerencia: toISOorNull(data.fechaAprobadoGerencia),
+            fechaProgramado: toISOorNull(data.fechaProgramado),
+            fechaPagado: toISOorNull(data.fechaPagado),
+            fechaAnulado: toISOorNull(data.fechaAnulado),
             items: (data.items || []).map((item: any) => ({
                 ...item,
                 fechaSalida: toISOorNull(item.fechaSalida),
@@ -167,7 +174,7 @@ export async function getPendingViaticos(): Promise<(ViaticosData & { id: string
   try {
     const q = query(
       collection(db, 'viaticos'), 
-      where('status', 'in', ['Pendiente', 'Aprobado por Lider', 'Aprobado (Pendiente)'])
+      where('status', 'in', ['Pendiente', 'Aprobado por Lider', 'Aprobado por Gerencia', 'Programado'])
     );
     const querySnapshot = await getDocs(q);
     const viaticos = querySnapshot.docs.map(doc => {
@@ -182,7 +189,6 @@ export async function getPendingViaticos(): Promise<(ViaticosData & { id: string
         ...data,
         fecha: toISOorNull(data.fecha),
         fechaCreacion: toISOorNull(data.fechaCreacion),
-        approvedAt: toISOorNull(data.approvedAt),
         items: (data.items || []).map((item: any) => ({
           ...item,
           fechaSalida: toISOorNull(item.fechaSalida),
@@ -229,51 +235,88 @@ export async function getViatico(id: string): Promise<(ViaticosData & { id: stri
   }
 }
 
-export async function updateViaticoStatus(
+const PERMISOS_ESTADOS: Record<string, string[]> = {
+    'Aprobado por Lider': ['lider_proceso', 'admin'],
+    'Aprobado por Gerencia': ['admin'], // Asumiendo que solo un admin/gerente puede hacer la aprobación final
+    'Programado': ['financiero', 'admin'],
+    'Pagado':     ['financiero', 'admin'],
+    'Rechazado':  ['lider_proceso', 'admin', 'financiero'],
+    'Anulado':    ['lider_proceso', 'admin', 'financiero'],
+};
+
+export async function gestionarEstadoViatico(
   id: string,
-  status: ViaticosData['status'],
-  autorizaNombre: string,
-  autorizaFirma: string,
-  rejectionReason?: string
+  nuevoEstado: ViaticosData['status'],
+  usuarioId: string,
+  detalles?: { motivo?: string; firma?: string, fechaProgramadaPago?: Date }
 ): Promise<{ success: boolean; error?: string }> {
+  
+  // 1. Validar Permisos
+  const perfilUsuario = await getUserProfile(usuarioId);
+  if (!perfilUsuario) {
+    return { success: false, error: 'Usuario no encontrado.' };
+  }
+  const rolesUsuario = Array.isArray(perfilUsuario.role) ? perfilUsuario.role : [perfilUsuario.role || 'usuario'];
+  
+  const rolesPermitidos = PERMISOS_ESTADOS[nuevoEstado!] || [];
+  const tienePermiso = rolesUsuario.some(rol => rolesPermitidos.includes(rol));
+
+  if (!tienePermiso) {
+    return { success: false, error: `Acceso Denegado: Tu rol no permite marcar como ${nuevoEstado}.`};
+  }
+
   const docRef = doc(db, 'viaticos', id);
+  const datosActualizacion: any = {
+    status: nuevoEstado,
+  };
+
+  const responsable = perfilUsuario.displayName || perfilUsuario.email;
+
+  // 2. Datos extra según el estado
+  switch(nuevoEstado) {
+    case 'Aprobado por Lider':
+      datosActualizacion.fechaAprobadoLider = Timestamp.now();
+      datosActualizacion.aprobadoPorLiderNombre = responsable;
+      datosActualizacion.aprobadoPorLiderFirma = detalles?.firma || '';
+      break;
+    case 'Aprobado por Gerencia':
+      datosActualizacion.fechaAprobadoGerencia = Timestamp.now();
+      datosActualizacion.aprobadoPorGerenciaNombre = responsable;
+      datosActualizacion.aprobadoPorGerenciaFirma = detalles?.firma || '';
+      break;
+    case 'Programado':
+      datosActualizacion.fechaProgramado = Timestamp.now();
+      datosActualizacion.programadoPorNombre = responsable;
+      if (detalles?.fechaProgramadaPago) {
+        datosActualizacion.fechaProgramadaPago = Timestamp.fromDate(detalles.fechaProgramadaPago);
+      }
+      break;
+    case 'Pagado':
+      datosActualizacion.fechaPagado = Timestamp.now();
+      datosActualizacion.pagadoPorNombre = responsable;
+      break;
+    case 'Rechazado':
+      datosActualizacion.rejectionReason = detalles?.motivo || 'No especificado.';
+      break;
+    case 'Anulado':
+      datosActualizacion.rejectionReason = detalles?.motivo || 'No especificado.';
+      datosActualizacion.fechaAnulado = Timestamp.now();
+      datosActualizacion.anuladoPorNombre = responsable;
+      break;
+  }
+
   try {
-    const payload: any = { status };
-    if (status === 'Aprobado por Lider' || status === 'Aprobado por Gerencia') {
-      payload.status = 'Aprobado (Pendiente)'; // Set to pending approval state
-      payload.approvedAt = Timestamp.now();
-      payload.firmaAutorizaNombre = autorizaNombre;
-      payload.firmaAutorizaFirma = autorizaFirma;
-    } else if (status === 'Rechazado') {
-      payload.rejectionReason = rejectionReason;
-    } else if (status === 'Pendiente') { // Undoing an approval
-        payload.approvedAt = null;
-        payload.firmaAutorizaNombre = '';
-        payload.firmaAutorizaFirma = '';
-    }
-    await updateDoc(docRef, payload);
+    await updateDoc(docRef, datosActualizacion);
     revalidatePath('/financiera/viaticos/historial');
     revalidatePath(`/financiera/viaticos/${id}`);
     revalidatePath('/financiera/viaticos/gestion');
     return { success: true };
-  } catch (error: any) {
-    console.error("Error updating viatico status:", error);
-    return { success: false, error: `Failed to update status. Details: ${error.message}` };
+  } catch (e: any) {
+    console.error(e);
+    return { success: false, error: "Error al actualizar el estado en la base de datos." };
   }
 }
 
-export async function finalizeViaticoApproval(id: string): Promise<{ success: boolean; error?: string }> {
-  const docRef = doc(db, 'viaticos', id);
-  try {
-    // Here you can decide the final status, e.g., 'Aprobado por Gerencia'
-    // This logic might depend on who approved it, which can be stored during the initial approval step.
-    await updateDoc(docRef, { status: 'Aprobado por Lider' });
-    revalidatePath('/financiera/viaticos/gestion');
-    return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message };
-  }
-}
 
 export async function updateViatico(id: string, data: ViaticosData): Promise<{ success: boolean; error?: string }> {
     const validation = ViaticosDataSchema.safeParse(data);
@@ -288,9 +331,15 @@ export async function updateViatico(id: string, data: ViaticosData): Promise<{ s
             ...validation.data,
             status: 'Pendiente' as const, // Reset status to pending
             rejectionReason: '', // Clear rejection reason
-            firmaAutorizaNombre: '', // Clear approval info
-            firmaAutorizaFirma: '', // Clear approval info
         };
+
+        // Clear all approval fields
+        Object.keys(payloadToUpdate).forEach(key => {
+            if (key.startsWith('fechaAprobado') || key.startsWith('aprobadoPor') || key.startsWith('firmaAutoriza') || key.startsWith('fechaProgramado') || key.startsWith('programadoPor') || key.startsWith('fechaPagado') || key.startsWith('pagadoPor') || key.startsWith('fechaAnulado') || key.startsWith('anuladoPor')) {
+                delete (payloadToUpdate as any)[key];
+            }
+        });
+
 
         await updateDoc(docRef, payloadToUpdate as any);
 

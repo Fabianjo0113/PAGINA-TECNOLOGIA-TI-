@@ -429,13 +429,24 @@ export const ViaticosDataSchema = z.object({
   valorEnLetras: z.string().min(1, "El valor en letras es requerido."),
   
   firmaSolicitanteNombre: z.string().min(1, "El nombre del solicitante es requerido."),
-  firmaSolicitanteFirma: z.string().min(1, "La firma del solicitante es requerida."),
-  firmaAutorizaNombre: z.string().optional(),
-  firmaAutorizaFirma: z.string().optional(),
-  
-  status: z.enum(['Pendiente', 'Aprobado (Pendiente)', 'Aprobado por Lider', 'Aprobado por Gerencia', 'Rechazado', 'Pagado', 'Programado', 'Anulado']).default('Pendiente'),
+  status: z.enum(['Pendiente', 'Aprobado por Lider', 'Aprobado por Gerencia', 'Rechazado', 'Pagado', 'Programado', 'Anulado']).default('Pendiente'),
   rejectionReason: z.string().optional(),
-  approvedAt: z.union([z.date(), z.string()]).optional().nullable(),
+  
+  // Campos de Trazabilidad
+  firmaSolicitanteFirma: z.string().optional(),
+  fechaAprobadoLider: z.union([z.date(), z.string()]).optional().nullable(),
+  aprobadoPorLiderNombre: z.string().optional(),
+  aprobadoPorLiderFirma: z.string().optional(),
+  fechaAprobadoGerencia: z.union([z.date(), z.string()]).optional().nullable(),
+  aprobadoPorGerenciaNombre: z.string().optional(),
+  aprobadoPorGerenciaFirma: z.string().optional(),
+  fechaProgramado: z.union([z.date(), z.string()]).optional().nullable(),
+  programadoPorNombre: z.string().optional(),
+  fechaProgramadaPago: z.union([z.date(), z.string()]).optional().nullable(),
+  fechaPagado: z.union([z.date(), z.string()]).optional().nullable(),
+  pagadoPorNombre: z.string().optional(),
+  fechaAnulado: z.union([z.date(), z.string()]).optional().nullable(),
+  anuladoPorNombre: z.string().optional(),
 });
 export type ViaticosData = z.infer<typeof ViaticosDataSchema>;
 
@@ -795,4 +806,5 @@ export const RedactarSolicitudOutputSchema = z.object({
   cuerpo: z.string().describe("El cuerpo del correo electrónico, redactado de forma profesional y detallada, solicitando el mantenimiento o revisión del equipo."),
 });
 export type RedactarSolicitudOutput = z.infer<typeof RedactarSolicitudOutputSchema>;
+
 
