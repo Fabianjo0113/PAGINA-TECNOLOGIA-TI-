@@ -20,7 +20,6 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import { Input } from './ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import Image from 'next/image';
@@ -31,6 +30,7 @@ import { onAuthStateChanged, type User } from 'firebase/auth';
 import { Trash2, Pencil } from 'lucide-react';
 import { useForm, FormProvider } from 'react-hook-form';
 import { SignatureField } from './signature-field';
+import { format } from 'date-fns';
 
 const COORDINADOR_SOPORTE_ROLE = 'COORDINADOR DE SOPORTE';
 
@@ -53,6 +53,44 @@ const statusColors: { [key in NonNullable<ViaticosData['status']>]: string } = {
 
 const allStatuses: NonNullable<ViaticosData['status']>[] = ['Pendiente', 'Aprobado por Lider', 'Aprobado por Gerencia', 'Programado', 'Pagado', 'Rechazado', 'Anulado'];
 const statusOrder: ViaticosData['status'][] = ['Pendiente', 'Aprobado por Lider', 'Aprobado por Gerencia', 'Programado', 'Pagado'];
+
+
+const TimelineDisplay = ({ currentStatus, viatico }: { currentStatus: NonNullable<ViaticosData['status']>, viatico: ViaticosData }) => {
+    const steps = [
+        { label: 'Aprobado', date: viatico.approvedAt, status: ['Aprobado por Lider', 'Aprobado por Gerencia', 'Programado', 'Pagado'] },
+        { label: 'Causado', date: null, status: ['Programado', 'Pagado'] }, // Placeholder, logic to be added
+        { label: 'Programado', date: null, status: ['Programado', 'Pagado'] }, // Placeholder
+        { label: 'Pagado', date: null, status: ['Pagado'] } // Placeholder
+    ];
+    
+    if (currentStatus === 'Anulado' || currentStatus === 'Rechazado') {
+        return (
+            <div className="banner-anulado">
+                ⛔ SOLICITUD ANULADA - Motivo: {viatico.rejectionReason || 'No especificado'}
+            </div>
+        )
+    }
+
+    return (
+        <div className="timeline-contable">
+            {steps.map((step, index) => {
+                const isActive = step.status.includes(currentStatus);
+                const isCompleted = isActive || step.status.some(s => statusOrder.indexOf(s) < statusOrder.indexOf(currentStatus));
+                
+                return (
+                    <React.Fragment key={step.label}>
+                        <div className={cn("step", isCompleted && "completed", isActive && "active")}>
+                            <div className="icon-circle">{isCompleted ? '✅' : '⏳'}</div>
+                            <div className="step-label">{step.label}</div>
+                            <div className="step-date">{step.date ? format(new Date(step.date), 'dd MMM') : '--'}</div>
+                        </div>
+                        {index < steps.length - 1 && <div className={cn("connector", isCompleted && "completed")}></div>}
+                    </React.Fragment>
+                )
+            })}
+        </div>
+    );
+};
 
 export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess }: ViaticoStatusActionsProps) {
   const [user, setUser] = useState<User | null>(null);
@@ -219,7 +257,7 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
           <AlertDialogContent className="max-w-md p-0 overflow-hidden">
                 {dialogType === 'approve' && (
                   <>
-                    <AlertDialogHeader className="bg-primary text-primary-foreground p-6">
+                    <AlertDialogHeader className="bg-primary text-primary-foreground p-6 rounded-t-xl">
                         <AlertDialogTitle>Aprobar Solicitud</AlertDialogTitle>
                         <AlertDialogDescription className="text-primary-foreground/90">Confirma tu nombre y agrega tu firma para autorizar este viático.</AlertDialogDescription>
                     </AlertDialogHeader>
@@ -227,7 +265,6 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
                       <SignatureField
                         label="Firma de quien autoriza"
                         nameFieldName="firmaAutorizaNombre"
-                        ccFieldName={null}
                         signatureFieldName="firmaAutorizaFirma"
                         control={control}
                         isRequired={true}
@@ -248,7 +285,7 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
                   </>
                 )}
                  {dialogType === 'pay' && (
-                    <AlertDialogHeader>
+                    <AlertDialogHeader className="p-6">
                         <AlertDialogTitle>Confirmar Pago</AlertDialogTitle>
                         <AlertDialogDescription>¿Estás seguro de que deseas marcar esta solicitud como pagada? Esta acción es irreversible.</AlertDialogDescription>
                     </AlertDialogHeader>
