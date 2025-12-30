@@ -172,21 +172,21 @@ export function SignatureField({
               </div>
               <Button type="button" variant="ghost" size="sm" onClick={() => signatureCanvasRef.current?.clear()} className="mt-1">Limpiar</Button>
             </TabsContent>
-            <TabsContent value="upload">
-              <div className="bg-muted border rounded-md p-1 mt-1 flex items-center justify-center h-[208px]">
-                {uploadedSignature && signatureMethod === 'upload' ? (
-                  <div className="relative">
-                    <Image src={uploadedSignature} alt="Firma cargada" width={200} height={100} className="object-contain" />
-                    <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={() => {setUploadedSignature(null); signatureField.onChange('');}}><Trash2 className="h-3 w-3"/></Button>
-                  </div>
-                ) : (
-                  <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="h-full">
-                    <Upload className="mr-2 h-4 w-4" />Subir imagen
-                  </Button>
-                )}
-                <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/png, image/jpeg" className="hidden" />
-              </div>
-            </TabsContent>
+             <TabsContent value="upload">
+                <div className="bg-muted border rounded-md p-1 mt-1 flex items-center justify-center h-[208px]">
+                  {uploadedSignature && signatureMethod === 'upload' ? (
+                    <div className="relative">
+                      <Image src={uploadedSignature} alt="Firma cargada" width={200} height={100} className="object-contain" />
+                      <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={() => {setUploadedSignature(null); signatureField.onChange('');}}><Trash2 className="h-3 w-3"/></Button>
+                    </div>
+                  ) : (
+                    <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="h-full">
+                      <Upload className="mr-2 h-4 w-4" />Subir imagen
+                    </Button>
+                  )}
+                  <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/png, image/jpeg" className="hidden" />
+                </div>
+              </TabsContent>
           </Tabs>
           <DialogFooter>
             <DialogClose asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose>
