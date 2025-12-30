@@ -132,13 +132,13 @@
 
     /* 2. La Barra Lateral (Izquierda) */
     .sidebar-menu {
-        width: 260px; /* Ancho fijo */
-        background-color: #ffffff; /* O el color oscuro si prefieres */
+        width: 240px; /* Antes 260px (Más delgado) */
+        background-color: #ffffff;
         border-right: 1px solid #e2e8f0;
         display: flex;
         flex-direction: column;
-        flex-shrink: 0; /* Prohíbe que se encoja */
-        overflow-y: auto; /* Scroll interno si el menú es muy largo */
+        flex-shrink: 0;
+        font-size: 13.5px; /* FUENTE BASE MÁS PEQUEÑA */
         z-index: 100;
     }
 
@@ -154,37 +154,45 @@
 
     /* --- ESTILOS DEL MENÚ (Para que no se vea como lista simple) --- */
     .logo-area {
-        padding: 20px;
+        padding: 15px; /* Menos relleno */
         border-bottom: 1px solid #f1f5f9;
         text-align: center;
-        color: #004b8d;
+    }
+    .logo-area h2 {
+        font-size: 18px; /* Título más pequeño */
+        margin: 0;
     }
 
     .menu-items {
         padding: 15px;
     }
 
+    /* 3. Items Principales (Padres) más compactos */
     .item {
         display: flex;
         align-items: center;
-        padding: 12px 15px;
+        padding: 8px 12px; /* REDUCIDO: Antes era 12px 15px */
         color: #64748b;
         text-decoration: none;
-        border-radius: 10px;
-        margin-bottom: 5px;
-        transition: 0.3s;
+        border-radius: 8px; /* Curva un poco más cerrada */
+        margin-bottom: 2px; /* Menos espacio entre botones */
+        transition: 0.2s;
         font-weight: 500;
+        font-size: 13.5px; /* Letra ajustada */
     }
 
-    .item:hover, .item.activo {
-        background-color: #e0f2fe; /* Azul clarito */
-        color: #004b8d; /* Azul Mutualser */
-    }
-
-    .item i {
+    /* Ajuste de los iconos para que no se vean gigantes */
+    .item .icon {
+        font-size: 16px; /* Icono proporcional al texto */
         margin-right: 10px;
         width: 20px;
         text-align: center;
+    }
+    
+    /* Efecto Hover */
+    .item:hover, .item.activo {
+        background-color: #f1f5f9; /* Gris muy suave al pasar el mouse */
+        color: #004b8d;
     }
     
     .grupo-menu {
@@ -212,11 +220,13 @@
 
     /* --- EL SUBMENÚ (Oculto por defecto) --- */
     .submenu {
-        display: none; /* OCULTO */
-        background-color: #f8fafc; /* Un gris un poquito más oscuro para diferenciar */
-        border-left: 3px solid #e2e8f0; /* Línea guía visual */
-        margin-left: 20px; /* Indentación */
-        padding-left: 5px;
+        display: none;
+        background-color: transparent;
+        border-left: 2px solid #e2e8f0; /* Línea más fina */
+        margin-left: 18px;
+        padding-left: 0;
+        margin-top: 2px;
+        margin-bottom: 5px;
     }
 
     /* Cuando se abre (Lo activa JS) */
@@ -225,21 +235,21 @@
         animation: slideDown 0.3s ease;
     }
 
-    /* Enlaces hijos */
+    /* 4. Submenús (Hijos) aún más pequeños para jerarquía */
     .item-hijo {
         display: block;
-        padding: 10px 15px;
+        padding: 6px 12px; /* Muy compacto */
         color: #64748b;
         text-decoration: none;
-        font-size: 13px;
+        font-size: 12.5px; /* Letra un poco más pequeña que el padre */
+        border-radius: 6px;
         transition: 0.2s;
     }
 
     .item-hijo:hover {
         color: #004b8d;
-        background: white;
-        border-radius: 5px;
-        transform: translateX(5px); /* Efecto de movimiento sutil */
+        background: #f8fafc;
+        transform: translateX(3px); /* Movimiento sutil */
     }
     
     /* --- NOTIFICACIONES EN EL MENÚ --- */
@@ -247,16 +257,16 @@
     .badge-notificacion {
         background-color: #ef4444; /* Rojo Alerta */
         color: white;
-        font-size: 11px;
+        font-size: 10px;
         font-weight: bold;
-        min-width: 20px; /* Para que sea redondito incluso con 1 dígito */
-        height: 20px;
+        min-width: 18px; /* Un poco más chico */
+        height: 18px; /* Un poco más chico */
         border-radius: 50%; /* Círculo perfecto */
         display: flex;
         align-items: center;
         justify-content: center;
         margin-left: auto; /* EMPUJA EL BADGE A LA DERECHA */
-        margin-right: 10px; /* Un poco de aire antes de la flecha */
+        margin-right: 5px; /* Un poco de aire antes de la flecha */
         box-shadow: 0 2px 5px rgba(239, 68, 68, 0.4); /* Resplandor rojo suave */
         animation: pulsoSuave 2s infinite; /* Animación de latido */
     }
@@ -657,6 +667,7 @@
         }
     }
   
+
 
 
 
