@@ -30,7 +30,7 @@ export default async function NotificacionPage({ params }: NotificacionPageProps
         <div style={{ padding: '30px', color: '#333' }}>
             <h2 style={{ color: '#0052cc', fontSize: '24px' }}>Confirmación de Soporte Técnico</h2>
             <p>Estimado(a) <strong>{acta.nombreUsuario || 'Usuario'}</strong>,</p>
-            <p>Le informamos que el día <strong>{acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento), 'dd \'de\' MMMM \'de\' yyyy', { locale: es }) : 'recientemente'}</strong> se realizó el mantenimiento preventivo bajo el formato <strong>{acta.consecutivo}</strong> en la sede <strong>{acta.sede}</strong>.</p>
+            <p>Le informamos que el día <strong>{acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento as string), 'dd \\'de\\' MMMM \\'de\\' yyyy', { locale: es }) : 'recientemente'}</strong> se realizó el mantenimiento preventivo bajo el formato <strong>{acta.consecutivo}</strong> en la sede <strong>{acta.sede}</strong>.</p>
             
             <div style={{ backgroundColor: '#f8fafc', padding: '15px', borderRadius: '8px', margin: '20px 0', border: '1px solid #e2e8f0' }}>
                 <p style={{ margin: 0 }}><strong>Equipo intervenido:</strong> {mainEquipo?.modelo || 'N/A'} - S/N: {mainEquipo?.serial || 'N/A'}</p>
@@ -47,4 +47,3 @@ export default async function NotificacionPage({ params }: NotificacionPageProps
     </div>
   );
 }
-
