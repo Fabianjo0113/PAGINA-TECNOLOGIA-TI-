@@ -216,14 +216,14 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
         )}
       </div>
       <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <AlertDialogContent className="max-w-md">
+          <AlertDialogContent className="max-w-md p-0 overflow-hidden">
                 {dialogType === 'approve' && (
                   <>
-                    <AlertDialogHeader>
+                    <AlertDialogHeader className="bg-primary text-primary-foreground p-6">
                         <AlertDialogTitle>Aprobar Solicitud</AlertDialogTitle>
-                        <AlertDialogDescription>Confirma tu nombre y agrega tu firma para autorizar este viático.</AlertDialogDescription>
+                        <AlertDialogDescription className="text-primary-foreground/90">Confirma tu nombre y agrega tu firma para autorizar este viático.</AlertDialogDescription>
                     </AlertDialogHeader>
-                    <div className="py-4">
+                    <div className="p-6">
                       <SignatureField
                         label="Firma de quien autoriza"
                         nameFieldName="firmaAutorizaNombre"
@@ -241,7 +241,7 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
                         <AlertDialogTitle>Confirmar {dialogType === 'reject' ? 'Rechazo' : 'Anulación'}</AlertDialogTitle>
                         <AlertDialogDescription>Por favor, especifica el motivo.</AlertDialogDescription>
                     </AlertDialogHeader>
-                    <div className="py-4 space-y-2">
+                    <div className="px-6 py-4 space-y-2">
                         <Label htmlFor="reason-text">Motivo</Label>
                         <Textarea id="reason-text" value={reason} onChange={(e) => setReason(e.target.value)} />
                     </div>
@@ -253,7 +253,7 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
                         <AlertDialogDescription>¿Estás seguro de que deseas marcar esta solicitud como pagada? Esta acción es irreversible.</AlertDialogDescription>
                     </AlertDialogHeader>
                  )}
-              <AlertDialogFooter>
+              <AlertDialogFooter className="p-6 pt-0">
                   <AlertDialogCancel>Cancelar</AlertDialogCancel>
                   <AlertDialogAction onClick={handleAction} disabled={isLoading}>
                       {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
