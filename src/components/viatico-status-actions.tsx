@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -98,6 +97,7 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
   const [userRoles, setUserRoles] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [dialogType, setDialogType] = useState<'approve' | 'reject' | 'cancel' | 'pay' | null>(null);
 
   const [reason, setReason] = useState('');
@@ -231,6 +231,25 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
 
     setIsLoading(false);
     setIsDialogOpen(false);
+    setIsConfirmOpen(false);
+  };
+
+  const handleInitialConfirm = () => {
+    if (dialogType === 'reject' || dialogType === 'cancel') {
+        if (!reason.trim()) {
+            toast({ title: "Motivo Requerido", description: "Por favor, especifique el motivo.", variant: "destructive" });
+            return;
+        }
+    }
+     if (dialogType === 'approve') {
+        const firma = getValues('firmaAutorizaFirma');
+        if (!firma) {
+            toast({ title: "Firma Requerida", description: "La firma es obligatoria para aprobar.", variant: "destructive" });
+            return;
+        }
+     }
+    setIsDialogOpen(false);
+    setIsConfirmOpen(true);
   };
 
 
@@ -306,12 +325,29 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
                  )}
               <AlertDialogFooter className="p-6 pt-0 bg-background sm:justify-between">
                   <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleAction} disabled={isLoading}>
-                      {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  <AlertDialogAction onClick={handleInitialConfirm}>
                       Confirmar
                   </AlertDialogAction>
               </AlertDialogFooter>
           </AlertDialogContent>
+      </AlertDialog>
+      
+      <AlertDialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
+        <AlertDialogContent>
+            <AlertDialogHeader>
+                <AlertDialogTitle>¿Estás realmente seguro?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    Esta acción cambiará el estado de la solicitud de viático.
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+                <AlertDialogCancel onClick={() => setIsDialogOpen(true)}>Volver</AlertDialogCancel>
+                <AlertDialogAction onClick={handleAction} disabled={isLoading}>
+                    {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
+                    Sí, confirmar acción
+                </AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
       </AlertDialog>
     </FormProvider>
   );
