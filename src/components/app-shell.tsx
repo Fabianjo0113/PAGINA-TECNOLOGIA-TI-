@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import Script from 'next/script';
 import { useToast } from "@/hooks/use-toast";
+import Image from 'next/image';
 import { 
     LogOut, Loader2, Package, Truck, User as UserIcon, Users, Settings, Bell, Wrench, BookOpen, BarChart, ChevronDown, MessageSquare, ShoppingBag, ShoppingCart, KeyRound, FileBarChart, LandPlot, Building, DollarSign, ClipboardCheck, Recycle, Shield, ArrowLeftRight, PackagePlus, PackageMinus, Handshake, Check, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -297,7 +298,5 @@ function MenuIcon(props: React.SVGProps<SVGSVGElement>) {
         </svg>
     )
 }
-
-    
 
     
