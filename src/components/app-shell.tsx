@@ -66,17 +66,23 @@ const NavItem = ({ item, level = 0, openMenuKey, setOpenMenuKey }: { item: any; 
     const hasSubItems = item.subItems && item.subItems.length > 0;
     const isExpanded = openMenuKey === currentKey;
 
-    const toggleMenu = (e: React.MouseEvent) => {
-        e.preventDefault();
-        setOpenMenuKey(isExpanded ? null : currentKey);
+    const handleMouseEnter = () => {
+        if (hasSubItems) {
+            setOpenMenuKey(currentKey);
+        }
+    };
+    
+    const handleMouseLeave = () => {
+       if (hasSubItems) {
+         setOpenMenuKey(null);
+       }
     };
 
     if (hasSubItems) {
         return (
-            <div className="grupo-menu">
+            <div className="grupo-menu" onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave}>
                 <div
                     className={cn('item item-padre', isActive && 'activo', isExpanded && 'rotado')}
-                    onClick={toggleMenu}
                 >
                     <span className="truncate flex-grow">{item.label}</span>
                     {item.icon && <item.icon className="icon h-5 w-5 shrink-0" />}
@@ -229,8 +235,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Script>
         <ScrollArea className="h-[calc(100vh-80px)]">
           <nav className="menu-items">
-            <div className="grupo-menu">
-                <div className={cn("item item-padre", pathname.startsWith('/financiera/viaticos') && 'activo', openMenuKey === '0-Aprobaciones' && 'rotado')} onClick={() => setOpenMenuKey(openMenuKey === '0-Aprobaciones' ? null : '0-Aprobaciones')}>
+            <div className="grupo-menu" onMouseEnter={() => setOpenMenuKey('0-Aprobaciones')} onMouseLeave={() => setOpenMenuKey(null)}>
+                <div className={cn("item item-padre", pathname.startsWith('/financiera/viaticos') && 'activo', openMenuKey === '0-Aprobaciones' && 'rotado')}>
                     <span className="truncate flex-grow">Aprobaciones</span>
                     <span id="notificacion-aprobaciones" className="badge-notificacion">{notificationCounts.pendingViaticos}</span>
                 </div>

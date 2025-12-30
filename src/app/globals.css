@@ -231,8 +231,8 @@
 
     /* Cuando se abre (Lo activa JS) */
     .submenu.abierto {
-        display: block;
-        animation: slideDown 0.3s ease;
+      display: block;
+      animation: slideDown 0.2s ease-out; /* Animación más rápida */
     }
 
     /* 4. Submenús (Hijos) aún más pequeños para jerarquía */
@@ -669,6 +669,7 @@
         }
     }
   
+
 
 
 
