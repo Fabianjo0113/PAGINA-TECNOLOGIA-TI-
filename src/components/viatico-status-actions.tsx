@@ -161,9 +161,6 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
         return;
     }
 
-    setIsLoading(true);
-    let result;
-    
     let statusToUpdate: ViaticosData['status'] = 'Pendiente';
     let details: any = {};
     
@@ -173,15 +170,12 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
             const nombre = getValues('firmaAutorizaNombre');
             if (!nombre.trim() || !firma) {
                 toast({ title: "Datos incompletos", description: "El nombre y la firma son requeridos.", variant: "destructive" });
-                setIsLoading(false);
                 return;
             }
             if (currentStatus === 'Pendiente') statusToUpdate = 'Aprobado por Lider';
             else if (currentStatus === 'Aprobado por Lider') statusToUpdate = 'Aprobado por Gerencia';
             else {
                  toast({ title: "Acción no válida", description: "No se puede aprobar desde el estado actual.", variant: "default" });
-                 setIsLoading(false);
-                 setIsDialogOpen(false);
                  return;
             }
             details = { firma: firma };
@@ -189,7 +183,6 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
         case 'reject':
              if (!reason.trim()) {
                 toast({ title: "Motivo Requerido", description: "Por favor, especifique el motivo del rechazo.", variant: "destructive" });
-                setIsLoading(false);
                 return;
             }
             statusToUpdate = 'Rechazado';
@@ -198,7 +191,6 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
         case 'cancel':
             if (!reason.trim()) {
                 toast({ title: "Motivo Requerido", description: "Por favor, especifique el motivo de la anulación.", variant: "destructive" });
-                setIsLoading(false);
                 return;
             }
             statusToUpdate = 'Anulado';
@@ -208,17 +200,14 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
             statusToUpdate = 'Pagado';
             break;
         default:
-            setIsLoading(false);
             return;
     }
     
-    result = await gestionarEstadoViatico(viaticoId, statusToUpdate, user.uid, details);
+    setIsLoading(true);
+    const result = await gestionarEstadoViatico(viaticoId, statusToUpdate, user.uid, details);
     
-    setIsLoading(false);
-    setIsDialogOpen(false);
-
+    let toastTitle = 'Estado Actualizado';
     if (result.success) {
-      let toastTitle = 'Estado Actualizado';
       switch(statusToUpdate) {
         case 'Aprobado por Lider':
         case 'Aprobado por Gerencia':
@@ -239,6 +228,9 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
     } else {
       toast({ title: "Error", description: result.error || "No se pudo actualizar el estado.", variant: "destructive" });
     }
+
+    setIsLoading(false);
+    setIsDialogOpen(false);
   };
 
 
