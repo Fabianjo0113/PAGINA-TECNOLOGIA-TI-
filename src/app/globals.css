@@ -187,6 +187,62 @@
         text-align: center;
     }
 
+    /* --- ESTILOS DEL MENÚ ACORDEÓN --- */
+
+    /* El item padre que se puede clicar */
+    .item-padre {
+        cursor: pointer;
+        justify-content: space-between; /* Para separar texto y flecha */
+    }
+
+    /* La flechita rotatoria */
+    .flecha {
+        font-size: 10px;
+        transition: transform 0.3s;
+    }
+
+    /* Cuando el menú está abierto, rotamos la flecha */
+    .item-padre.rotado .flecha {
+        transform: rotate(180deg);
+    }
+
+    /* --- EL SUBMENÚ (Oculto por defecto) --- */
+    .submenu {
+        display: none; /* OCULTO */
+        background-color: #f8fafc; /* Un gris un poquito más oscuro para diferenciar */
+        border-left: 3px solid #e2e8f0; /* Línea guía visual */
+        margin-left: 20px; /* Indentación */
+        padding-left: 5px;
+    }
+
+    /* Cuando se abre (Lo activa JS) */
+    .submenu.abierto {
+        display: block;
+        animation: slideDown 0.3s ease;
+    }
+
+    /* Enlaces hijos */
+    .item-hijo {
+        display: block;
+        padding: 10px 15px;
+        color: #64748b;
+        text-decoration: none;
+        font-size: 13px;
+        transition: 0.2s;
+    }
+
+    .item-hijo:hover {
+        color: #004b8d;
+        background: white;
+        border-radius: 5px;
+        transform: translateX(5px); /* Efecto de movimiento sutil */
+    }
+
+    @keyframes slideDown {
+        from { opacity: 0; transform: translateY(-10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
 
     /* Old Styles (to be phased out or integrated) */
     .main-unified-container {
@@ -394,7 +450,7 @@
     .badge-aprobado { background: #dcfce7; color: #166534; }
     .badge-causado { background: #f3e8ff; color: #6b21a8; }
     .badge-programado { background: #ffedd5; color: #9a3412; }
-    .badge-pagado { background: #e0f2fe; color: #075985; border: 1px solid #bae6fd; }
+    .badge-pagado { background: #e0f2fe; color: #075985; }
     .badge-anulado { background: #fee2e2; color: #991b1b; text-decoration: line-through; }
 }
 
@@ -560,6 +616,7 @@
         }
     }
   
+
 
 
 

@@ -154,51 +154,37 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
 
     const renderNavItems = (items: any[], parentKey: string = '', level: number = 0) => {
-      return items.map((item, index) => {
-        const currentKey = parentKey ? `${parentKey}-${item.label}` : item.label;
-        const isActive = checkActive(item, pathname);
-        const hasSubItems = item.subItems && item.subItems.length > 0;
-        const isExpanded = openCategories.has(currentKey);
-  
-        return (
-          <div key={currentKey}>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <div
-                  className={cn(
-                    'item',
-                    isActive && 'activo'
-                  )}
-                  onClick={hasSubItems ? () => handleCategoryClick(currentKey) : undefined}
-                >
-                  {item.href && !hasSubItems ? (
-                    <Link href={item.href} className="flex items-center gap-3 w-full">
-                      {item.icon && <item.icon className="icon h-5 w-5 shrink-0" />}
-                      <span className="truncate">{item.label}</span>
-                    </Link>
-                  ) : (
-                    <div className="flex items-center gap-3 w-full cursor-pointer">
-                      {item.icon && <item.icon className="icon h-5 w-5 shrink-0" />}
-                      <span className="truncate flex-grow">{item.label}</span>
-                      {hasSubItems && (
-                        <ChevronDown className={cn('h-4 w-4 shrink-0 transition-transform', isExpanded && 'rotate-180')} />
-                      )}
+        return items.map((item, index) => {
+            const currentKey = parentKey ? `${parentKey}-${item.label}` : item.label;
+            const isActive = checkActive(item, pathname);
+            const hasSubItems = item.subItems && item.subItems.length > 0;
+            const isExpanded = openCategories.has(currentKey);
+
+            if (hasSubItems) {
+                return (
+                    <div key={currentKey}>
+                        <div
+                            className={cn('item item-padre', isActive && 'activo', isExpanded && 'rotado')}
+                            onClick={() => handleCategoryClick(currentKey)}
+                        >
+                            {item.icon && <item.icon className="icon h-5 w-5 shrink-0" />}
+                            <span className="truncate flex-grow">{item.label}</span>
+                            <span className="flecha">▼</span>
+                        </div>
+                        <div className={cn('submenu', isExpanded && 'abierto')}>
+                            {renderNavItems(item.subItems, currentKey, level + 1)}
+                        </div>
                     </div>
-                  )}
-                </div>
-              </TooltipTrigger>
-              <TooltipContent side="right" sideOffset={5} className="lg:hidden">
-                <p>{item.label}</p>
-              </TooltipContent>
-            </Tooltip>
-            {hasSubItems && isExpanded && (
-              <div className="pl-4 mt-1 space-y-1">
-                {renderNavItems(item.subItems, currentKey, level + 1)}
-              </div>
-            )}
-          </div>
-        );
-      });
+                );
+            }
+
+            return (
+                <Link key={currentKey} href={item.href || '#'} className={cn('item item-hijo', isActive && 'activo')}>
+                     {item.icon && <item.icon className="icon h-5 w-5 shrink-0" />}
+                     <span className="truncate">{item.label}</span>
+                </Link>
+            );
+        });
     };
     
     if (loading) {
