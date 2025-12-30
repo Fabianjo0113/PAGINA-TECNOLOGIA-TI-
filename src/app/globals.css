@@ -176,7 +176,7 @@
         font-weight: 500;
     }
 
-    .item:hover, .item.active {
+    .item:hover, .item.activo {
         background-color: #e0f2fe; /* Azul clarito */
         color: #004b8d; /* Azul Mutualser */
     }
@@ -560,5 +560,6 @@
         }
     }
   
+
 
 

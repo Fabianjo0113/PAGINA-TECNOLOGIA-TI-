@@ -167,7 +167,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <div
                   className={cn(
                     'item',
-                    isActive && 'active'
+                    isActive && 'activo'
                   )}
                   onClick={hasSubItems ? () => handleCategoryClick(currentKey) : undefined}
                 >
