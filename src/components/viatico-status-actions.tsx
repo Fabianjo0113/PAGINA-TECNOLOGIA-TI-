@@ -8,6 +8,7 @@ import type { ViaticosData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, UserCheck, ShieldCheck, ShieldX, Check, Upload, Save, Banknote, Ban, Calendar } from 'lucide-react';
+import Image from 'next/image';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,7 +23,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Input } from './ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
-import Image from 'next/image';
 import { auth } from '@/lib/firebase';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -38,7 +38,6 @@ import { DatePicker } from './ui/date-picker';
 interface ViaticoStatusActionsProps {
   viaticoId: string;
   currentStatus: NonNullable<ViaticosData['status']>;
-  viatico: ViaticosData;
   onActionSuccess?: () => void;
 }
 
@@ -94,7 +93,7 @@ const TimelineDisplay = ({ currentStatus, viatico }: { currentStatus: NonNullabl
 };
 
 
-export function ViaticoStatusActions({ viaticoId, currentStatus, viatico, onActionSuccess }: ViaticoStatusActionsProps) {
+export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess }: ViaticoStatusActionsProps) {
   const [user, setUser] = useState<User | null>(null);
   const [userRoles, setUserRoles] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
