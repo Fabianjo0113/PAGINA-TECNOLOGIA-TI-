@@ -220,7 +220,7 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
 
     if (result.success) {
       toast({ title: "Estado Actualizado", description: `La solicitud ha sido actualizada a ${statusToUpdate}.` });
-      onActionSuccess?.();
+      if (onActionSuccess) onActionSuccess();
     } else {
       toast({ title: "Error", description: result.error || "No se pudo actualizar el estado.", variant: "destructive" });
     }
