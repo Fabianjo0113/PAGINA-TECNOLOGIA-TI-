@@ -164,7 +164,6 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
     setIsLoading(true);
     let result;
     
-    // Default next status
     let statusToUpdate: ViaticosData['status'] = 'Pendiente';
     let details: any = {};
     
@@ -297,11 +296,11 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
                 )}
                 {(dialogType === 'reject' || dialogType === 'cancel') && (
                   <>
-                    <AlertDialogHeader>
+                    <AlertDialogHeader className="p-6">
                         <AlertDialogTitle>Confirmar {dialogType === 'reject' ? 'Rechazo' : 'Anulación'}</AlertDialogTitle>
                         <AlertDialogDescription>Por favor, especifica el motivo.</AlertDialogDescription>
                     </AlertDialogHeader>
-                    <div className="px-6 py-4 space-y-2">
+                    <div className="px-6 pb-6 space-y-2">
                         <Label htmlFor="reason-text">Motivo</Label>
                         <Textarea id="reason-text" value={reason} onChange={(e) => setReason(e.target.value)} />
                     </div>
@@ -313,7 +312,7 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
                         <AlertDialogDescription>¿Estás seguro de que deseas marcar esta solicitud como pagada? Esta acción es irreversible.</AlertDialogDescription>
                     </AlertDialogHeader>
                  )}
-              <AlertDialogFooter className="p-6 border-t">
+              <AlertDialogFooter className="p-6 pt-0 bg-background sm:justify-between">
                   <AlertDialogCancel>Cancelar</AlertDialogCancel>
                   <AlertDialogAction onClick={handleAction} disabled={isLoading}>
                       {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
