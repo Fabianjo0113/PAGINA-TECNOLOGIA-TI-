@@ -262,6 +262,9 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
     const [legData, setLegData] = useState<{origen: string, destino: string, fechaSalida: Date, fechaRetorno: Date, aplicaHotel: boolean, aplicaAlimentacion: boolean, aplicaTransporte: boolean, aplicaViaticoSinPernotar: boolean}>({
         origen: '', destino: '', fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1), aplicaHotel: false, aplicaAlimentacion: false, aplicaTransporte: false, aplicaViaticoSinPernotar: false
     });
+    
+    const [isAlertOpen, setIsAlertOpen] = useState(false);
+    const [alertInfo, setAlertInfo] = useState({ title: '', description: '' });
 
      const recalculateAllCosts = useCallback(() => {
         const items = getValues().items;
@@ -343,6 +346,17 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
     };
 
     const handleConfirmLeg = () => {
+        if (!legData.destino) {
+            setAlertInfo({ title: 'Campo Requerido', description: 'Por favor, selecciona un municipio de destino para el tramo.' });
+            setIsAlertOpen(true);
+            return;
+        }
+        if (new Date(legData.fechaRetorno) < new Date(legData.fechaSalida)) {
+            setAlertInfo({ title: 'Fechas Inválidas', description: 'La fecha de retorno no puede ser anterior a la de salida.' });
+            setIsAlertOpen(true);
+            return;
+        }
+
         const newLegData = {
             ...legData,
             transporteIntermunicipal: 0,
@@ -462,7 +476,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                 <button type="button" className="btn-next" onClick={nextStep}>Ir a Firmar ➜</button>
             </div>
              <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-                <DialogContent className="sm:max-w-4xl p-0">
+                 <DialogContent className="sm:max-w-4xl p-0">
                     <DialogHeader className="p-6 pb-0">
                         <DialogTitle>{editingLegIndex !== null ? 'Editar Tramo' : 'Nuevo Tramo'}</DialogTitle>
                         <DialogDescription>Configura los detalles del trayecto y los beneficios asociados.</DialogDescription>
@@ -524,6 +538,17 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+            <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>{alertInfo.title}</AlertDialogTitle>
+                        <AlertDialogDescription>{alertInfo.description}</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <ShadcnAlertDialogFooter>
+                        <AlertDialogAction onClick={() => setIsAlertOpen(false)}>Entendido</AlertDialogAction>
+                    </ShadcnAlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     )
 };
@@ -650,6 +675,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
 
     
+
 
 
 
