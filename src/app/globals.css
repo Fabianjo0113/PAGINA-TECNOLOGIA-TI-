@@ -244,16 +244,12 @@
     }
     @keyframes scaleIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
-    .modal-tramo-pro {
-      @apply bg-background w-11/12 max-w-4xl rounded-3xl shadow-2xl overflow-hidden font-sans;
-      animation: slideDown 0.3s ease;
-    }
     .modal-header-pro {
       @apply p-5 border-b border-border flex justify-between items-center; 
     }
     .header-info { @apply flex items-center gap-4; }
-    .icono-avion {
-        @apply w-10 h-10 bg-primary/10 text-primary rounded-full flex items-center justify-center text-xl;
+    .icono-avion { 
+      @apply w-10 h-10 bg-primary/10 text-primary rounded-full flex items-center justify-center text-xl;
     }
     .modal-header-pro h2 { @apply m-0 text-lg text-foreground; }
     .modal-header-pro p { @apply m-0 text-sm text-muted-foreground; }
@@ -447,89 +443,85 @@
     color: #7AB929; /* Verde Mutualser */
 }
     
-.seccion-beneficios-pro {
-    @apply mt-5;
-}
-.titulo-seccion {
-    @apply block text-sm font-bold text-slate-700 mb-4;
-}
-.grid-beneficios {
-    @apply grid gap-4;
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-}
-.tarjeta-selector input[type="checkbox"] {
-    @apply hidden;
-}
-.contenido-tarjeta {
-    @apply flex flex-col items-center justify-center p-4 bg-white border-2 border-slate-200 rounded-2xl cursor-pointer transition-all duration-300 ease-in-out relative overflow-hidden;
-}
-.icono-flotante {
-    @apply text-3xl mb-2 grayscale opacity-60 transition-all duration-300;
-}
-.titulo-tarjeta {
-    @apply text-sm font-semibold text-slate-400 transition-all duration-300;
-}
-.check-estado {
-    @apply absolute top-2 right-2 w-5 h-5 bg-primary text-white rounded-full text-xs flex items-center justify-center opacity-0 scale-0 transition-all duration-300;
-}
-.contenido-tarjeta:hover {
-    @apply border-slate-300 -translate-y-0.5 shadow-sm;
-}
-.tarjeta-selector input:checked + .contenido-tarjeta {
-    @apply border-primary bg-blue-50 shadow-lg;
-}
-.tarjeta-selector input:checked + .contenido-tarjeta .icono-flotante {
-    @apply grayscale-0 opacity-100 scale-110;
-}
-.tarjeta-selector input:checked + .contenido-tarjeta .titulo-tarjeta {
-    @apply text-primary font-bold;
-}
-.tarjeta-selector input:checked + .contenido-tarjeta .check-estado {
-    @apply opacity-100 scale-100;
-    transition-timing-function: cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
+    .seccion-beneficios-pro {
+        @apply mt-5;
+    }
+    .titulo-seccion {
+        @apply block text-sm font-bold text-slate-700 mb-4;
+    }
+    .grid-beneficios {
+        @apply grid gap-4;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    }
+    .tarjeta-selector input[type="checkbox"] {
+        @apply hidden;
+    }
+    .contenido-tarjeta {
+        @apply flex flex-col items-center justify-center p-4 bg-white border-2 border-slate-200 rounded-2xl cursor-pointer transition-all duration-300 ease-in-out relative overflow-hidden;
+    }
+    .icono-flotante {
+        @apply text-3xl mb-2 grayscale opacity-60 transition-all duration-300;
+    }
+    .titulo-tarjeta {
+        @apply text-sm font-semibold text-slate-400 transition-all duration-300;
+    }
+    .check-estado {
+        @apply absolute top-2 right-2 w-5 h-5 bg-primary text-white rounded-full text-xs flex items-center justify-center opacity-0 scale-0 transition-all duration-300;
+    }
+    .contenido-tarjeta:hover {
+        @apply border-slate-300 -translate-y-0.5 shadow-sm;
+    }
+    .tarjeta-selector input:checked + .contenido-tarjeta {
+        @apply border-primary bg-blue-50 shadow-lg;
+    }
+    .tarjeta-selector input:checked + .contenido-tarjeta .icono-flotante {
+        @apply grayscale-0 opacity-100 scale-110;
+    }
+    .tarjeta-selector input:checked + .contenido-tarjeta .titulo-tarjeta {
+        @apply text-primary font-bold;
+    }
+    .tarjeta-selector input:checked + .contenido-tarjeta .check-estado {
+        @apply opacity-100 scale-100;
+        transition-timing-function: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
     
-.modal-tramo-pro { 
-  @apply bg-background w-11/12 max-w-4xl rounded-3xl shadow-2xl overflow-hidden font-sans;
-  animation: slideDown 0.3s ease;
-}
-.modal-header-pro { 
-  @apply p-5 border-b border-border flex justify-between items-center; 
-}
-.header-info { @apply flex items-center gap-4; }
-.icono-avion { 
-  @apply w-10 h-10 bg-primary/10 text-primary rounded-full flex items-center justify-center text-xl;
-}
-.modal-header-pro h2 { @apply m-0 text-lg text-foreground; }
-.modal-header-pro p { @apply m-0 text-sm text-muted-foreground; }
-.btn-cerrar { @apply bg-transparent border-none text-2xl text-slate-300 cursor-pointer; }
-.modal-body-pro { @apply p-8; }
-.titulo-linea { @apply block text-xs font-bold text-muted-foreground uppercase mb-2.5 tracking-wider; }
-.fila-horizontal {
-    @apply grid grid-cols-4 gap-4 w-full;
-}
-.campo-redondo label { @apply block text-xs font-bold text-muted-foreground mb-1.5 ml-1.5; }
-.input-fijo { @apply bg-muted text-muted-foreground border-border; }
-.input-select:focus, .input-date:focus { 
-  @apply bg-background border-primary shadow-[0_0_0_3px_rgba(var(--primary)/0.1)]; 
-}
-.card-beneficio-redonda input { @apply hidden; }
-.card-body {
-    @apply flex items-center justify-center gap-2 p-3 border border-border rounded-2xl bg-background text-muted-foreground font-semibold text-sm cursor-pointer transition-all duration-200;
-}
-.icono { @apply text-lg; }
-.card-beneficio-redonda input:checked + .card-body {
-    @apply bg-primary text-primary-foreground border-primary shadow-lg -translate-y-0.5;
-}
-.footer-resumen {
-    @apply mt-8 pt-5 border-t border-dashed border-border flex justify-between items-center;
-}
-.btn-agregar-redondo {
-    @apply bg-primary text-primary-foreground border-none py-3 px-8 rounded-full font-bold cursor-pointer transition-all duration-200;
-}
-.btn-agregar-redondo:hover { @apply bg-primary/90 scale-105; }
-.form-navigation { @apply mt-8 flex justify-between items-center; }
-.form-section-card { @apply bg-slate-50/50 border border-slate-200/80 rounded-2xl; }
+    .modal-header-pro { 
+      @apply p-5 border-b border-border flex justify-between items-center; 
+    }
+    .header-info { @apply flex items-center gap-4; }
+    .icono-avion { 
+      @apply w-10 h-10 bg-primary/10 text-primary rounded-full flex items-center justify-center text-xl;
+    }
+    .modal-header-pro h2 { @apply m-0 text-lg text-foreground; }
+    .modal-header-pro p { @apply m-0 text-sm text-muted-foreground; }
+    .btn-cerrar { @apply bg-transparent border-none text-2xl text-slate-300 cursor-pointer; }
+    .modal-body-pro { @apply p-8; }
+    .titulo-linea { @apply block text-xs font-bold text-muted-foreground uppercase mb-2.5 tracking-wider; }
+    .fila-horizontal {
+        @apply grid grid-cols-4 gap-4 w-full;
+    }
+    .campo-redondo label { @apply block text-xs font-bold text-muted-foreground mb-1.5 ml-1.5; }
+    .input-fijo { @apply bg-muted text-muted-foreground border-border; }
+    .input-select:focus, .input-date:focus { 
+      @apply bg-background border-primary shadow-[0_0_0_3px_rgba(var(--primary)/0.1)]; 
+    }
+    .card-beneficio-redonda input { @apply hidden; }
+    .card-body {
+        @apply flex items-center justify-center gap-2 p-3 border border-border rounded-2xl bg-background text-muted-foreground font-semibold text-sm cursor-pointer transition-all duration-200;
+    }
+    .icono { @apply text-lg; }
+    .card-beneficio-redonda input:checked + .card-body {
+        @apply bg-primary text-primary-foreground border-primary shadow-lg -translate-y-0.5;
+    }
+    .footer-resumen {
+        @apply mt-8 pt-5 border-t border-dashed border-border flex justify-between items-center;
+    }
+    .btn-agregar-redondo {
+        @apply bg-primary text-primary-foreground border-none py-3 px-8 rounded-full font-bold cursor-pointer transition-all duration-200;
+    }
+    .btn-agregar-redondo:hover { @apply bg-primary/90 scale-105; }
+    .form-navigation { @apply mt-8 flex justify-between items-center; }
+    .form-section-card { @apply bg-slate-50/50 border border-slate-200/80 rounded-2xl; }
 
 @media print {
     body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
