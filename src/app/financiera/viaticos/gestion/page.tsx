@@ -85,53 +85,51 @@ export default function GestionViaticosPage() {
                     </Link>
                 </Button>
             </PageHeader>
-            <div className="grid grid-cols-1 gap-6">
-                <div className="space-y-4">
-                    {viaticos.length > 0 ? (
-                        <div className="grid-solicitudes">
-                            {viaticos.map((v) => {
-                                const total = calculateTotal(v.items);
-                                const statusClass = statusClasses[v.status!] || 'pending';
-                                
-                                return (
-                                     <div key={v.id} className="card-solicitud" onClick={() => handleViewDetails(v)}>
-                                        <div className={cn("card-status-bar", statusClass)}></div>
-                                        <div className="card-body-solicitud">
-                                            <div className="info-colaborador">
-                                                <div className="avatar-circle">{v.nombreTrabajador?.substring(0, 2).toUpperCase()}</div>
-                                                <div>
-                                                    <h4 className="nombre-colab">{v.nombreTrabajador}</h4>
-                                                    <span className="cargo-colab">{v.cargo}</span>
-                                                </div>
+            <div className="space-y-4">
+                {viaticos.length > 0 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
+                        {viaticos.map((v) => {
+                            const total = calculateTotal(v.items);
+                            const statusClass = statusClasses[v.status!] || 'pending';
+                            
+                            return (
+                                 <div key={v.id} className="card-solicitud" onClick={() => handleViewDetails(v)}>
+                                    <div className={cn("card-status-bar", statusClass)}></div>
+                                    <div className="card-body-solicitud">
+                                        <div className="info-colaborador">
+                                            <div className="avatar-circle">{v.nombreTrabajador?.substring(0, 2).toUpperCase()}</div>
+                                            <div>
+                                                <h4 className="nombre-colab">{v.nombreTrabajador}</h4>
+                                                <span className="cargo-colab">{v.cargo}</span>
                                             </div>
-                                            <div className="info-viaje">
-                                                <div className="ruta-viaje">
-                                                    {v.items?.[0]?.origen || 'Origen'} ➝ {v.items?.[v.items.length - 1]?.destino || 'Destino'}
-                                                </div>
-                                                <div className="fechas-viaje">
-                                                    📅 {v.fecha ? format(new Date(v.fecha as string), 'dd MMM', { locale: es }) : ''}
-                                                </div>
-                                            </div>
-                                            <div className="info-total">
-                                                <span className="label-total">Total a Aprobar</span>
-                                                <span className="monto-total">{formatCurrency(total)}</span>
-                                            </div>
-                                            <div className="badge-estado">⏳ Por Aprobar</div>
                                         </div>
+                                        <div className="info-viaje">
+                                            <div className="ruta-viaje">
+                                                {v.items?.[0]?.origen || 'Origen'} ➝ {v.items?.[v.items.length - 1]?.destino || 'Destino'}
+                                            </div>
+                                            <div className="fechas-viaje">
+                                                📅 {v.fecha ? format(new Date(v.fecha as string), 'dd MMM', { locale: es }) : ''}
+                                            </div>
+                                        </div>
+                                        <div className="info-total">
+                                            <span className="label-total">Total a Aprobar</span>
+                                            <span className="monto-total">{formatCurrency(total)}</span>
+                                        </div>
+                                        <div className="badge-estado">⏳ Por Aprobar</div>
                                     </div>
-                                );
-                            })}
-                        </div>
-                    ) : (
-                        <Card>
-                             <CardContent className="pt-10 text-center text-muted-foreground">
-                                <Check className="mx-auto h-12 w-12 text-green-500" />
-                                <h3 className="mt-4 text-lg font-semibold">Todo al día</h3>
-                                <p className="mt-2 text-sm">No hay solicitudes de viáticos pendientes por gestionar.</p>
-                            </CardContent>
-                        </Card>
-                    )}
-                </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                ) : (
+                    <Card>
+                         <CardContent className="pt-10 text-center text-muted-foreground">
+                            <Check className="mx-auto h-12 w-12 text-green-500" />
+                            <h3 className="mt-4 text-lg font-semibold">Todo al día</h3>
+                            <p className="mt-2 text-sm">No hay solicitudes de viáticos pendientes por gestionar.</p>
+                        </CardContent>
+                    </Card>
+                )}
             </div>
              <Dialog open={isDetailViewOpen} onOpenChange={setIsDetailViewOpen}>
                 <DialogContent className="max-w-7xl h-[90vh] flex flex-col p-0 sm:rounded-2xl">
