@@ -219,7 +219,23 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
     setIsDialogOpen(false);
 
     if (result.success) {
-      toast({ title: "Estado Actualizado", description: `La solicitud ha sido actualizada a ${statusToUpdate}.` });
+      let toastTitle = 'Estado Actualizado';
+      switch(statusToUpdate) {
+        case 'Aprobado por Lider':
+        case 'Aprobado por Gerencia':
+          toastTitle = 'Solicitud Aprobada';
+          break;
+        case 'Rechazado':
+          toastTitle = 'Solicitud Rechazada';
+          break;
+        case 'Anulado':
+          toastTitle = 'Solicitud Anulada';
+          break;
+        case 'Pagado':
+            toastTitle = 'Viático Pagado';
+            break;
+      }
+      toast({ title: toastTitle, description: `La solicitud ha sido actualizada a: ${statusToUpdate}.` });
       if (onActionSuccess) onActionSuccess();
     } else {
       toast({ title: "Error", description: result.error || "No se pudo actualizar el estado.", variant: "destructive" });
