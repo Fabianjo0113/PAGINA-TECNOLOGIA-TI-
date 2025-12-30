@@ -73,11 +73,11 @@ export function EntregaRetiroPreview({ data }: EntregaRetiroPreviewProps) {
             <InfoRow label="Responsable del Equipo" value={data.responsable} />
         </div>
 
-        { (data.cpu || data.monitor || data.portatil || data.impresora || data.otroDispositivo) && (
+        { (data.cpu || data.monitor || data.laptop || data.impresora || data.otroDispositivo) && (
             <div className="mt-2 border border-black">
                 <DeviceTable title="CPU" device={data.cpu} />
                 <DeviceTable title="Monitor" device={data.monitor} />
-                <DeviceTable title="Portátil" device={data.portatil} />
+                <DeviceTable title="Portátil" device={data.laptop} />
                 <DeviceTable title="Impresora" device={data.impresora} />
                 <DeviceTable title="Otro Dispositivo" device={data.otroDispositivo} />
             </div>
