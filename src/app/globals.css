@@ -186,6 +186,33 @@
         width: 20px;
         text-align: center;
     }
+    
+    .grupo-menu {
+        margin-bottom: 5px;
+    }
+
+    .badge-notificacion {
+        margin-left: auto;
+        background-color: #ef4444; /* Rojo */
+        color: white;
+        font-size: 10px;
+        font-weight: bold;
+        padding: 2px 6px;
+        border-radius: 10px;
+        min-width: 20px;
+        text-align: center;
+    }
+
+    .badge-mini {
+        background-color: #d1d5db; /* Gris claro */
+        color: #1f2937; /* Gris oscuro */
+        font-size: 10px;
+        font-weight: bold;
+        padding: 1px 5px;
+        border-radius: 8px;
+        margin-left: auto;
+    }
+
 
     /* --- ESTILOS DEL MENÚ ACORDEÓN --- */
 
@@ -616,6 +643,7 @@
         }
     }
   
+
 
 
 

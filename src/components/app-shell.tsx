@@ -140,8 +140,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                             className={cn('item item-padre', isActive && 'activo')}
                             onClick={(e) => (window as any).toggleMenu(e.currentTarget)}
                         >
-                            {item.icon && <item.icon className="icon h-5 w-5 shrink-0" />}
-                            <span className="truncate flex-grow">{item.label}</span>
+                            <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                                {item.icon && <item.icon className="icon h-5 w-5 shrink-0" />}
+                                <span className="truncate flex-grow" style={{ marginLeft: '10px' }}>{item.label}</span>
+                            </div>
                             <span className="flecha">▼</span>
                         </div>
                         <div className='submenu'>
@@ -200,6 +202,23 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Script>
         <ScrollArea className="h-[calc(100vh-80px)]">
           <nav className="menu-items">
+            <div className="grupo-menu">
+                <div className="item item-padre" onClick={(e) => (window as any).toggleMenu(e.currentTarget)}>
+                    <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                        <Check className="icon h-5 w-5 shrink-0" />
+                        <span style={{ marginLeft: '10px' }}>Aprobaciones</span>
+                        <span id="notificacion-aprobaciones" className="badge-notificacion">3</span>
+                    </div>
+                    <span className="flecha">▼</span>
+                </div>
+                <div className="submenu">
+                    <a href="/financiera/viaticos/gestion" className="item-hijo" style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+                        Pendientes
+                        <span className="badge-mini">3</span>
+                    </a>
+                    <a href="/financiera/viaticos/historial" className="item-hijo">Histórico</a>
+                </div>
+            </div>
             {renderNavItems(itemsToRender)}
           </nav>
         </ScrollArea>
