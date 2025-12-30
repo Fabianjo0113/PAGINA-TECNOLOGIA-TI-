@@ -1,7 +1,9 @@
+
 "use client";
 
 import { useState, useRef, useMemo, useEffect } from 'react';
-import { updateViaticoStatus, getUserProfile } from '@/lib/actions';
+import { updateViaticoStatus } from '@/lib/actions/viaticos';
+import { getUserProfile } from '@/lib/actions/users';
 import type { ViaticosData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
@@ -139,8 +141,9 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
             details = { firmaAutorizaNombre: autorizaNombre, firmaAutorizaFirma: firma };
             break;
         case 'reject':
-            if (!reason.trim()) {
+             if (!reason.trim()) {
                 toast({ title: "Motivo Requerido", description: "Por favor, especifique el motivo del rechazo.", variant: "destructive" });
+                setIsLoading(false);
                 return;
             }
             statusToUpdate = 'Rechazado';
