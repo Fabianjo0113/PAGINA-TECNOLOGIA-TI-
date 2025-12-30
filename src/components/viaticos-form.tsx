@@ -478,13 +478,13 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                 <button type="button" className="btn-next" onClick={nextStep}>Ir a Firmar ➜</button>
             </div>
              <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-                <DialogContent className="sm:max-w-4xl">
+                <DialogContent className="sm:max-w-3xl">
                      <DialogHeader>
                         <DialogTitle>{editingLegIndex !== null ? 'Editar Tramo' : 'Nuevo Tramo'}</DialogTitle>
                         <DialogDescription>Configura los detalles del trayecto y los beneficios asociados.</DialogDescription>
                     </DialogHeader>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4">
-                        <div className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-6 px-2">
+                        <div className="space-y-4 pr-6 border-r">
                             <div className="campo-redondo">
                                 <label>Origen</label>
                                 <div className="input-fijo">{legData.origen}</div>
@@ -666,6 +666,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
 
     
+
 
 
 
