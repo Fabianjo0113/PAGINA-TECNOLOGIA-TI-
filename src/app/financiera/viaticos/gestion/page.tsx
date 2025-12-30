@@ -132,7 +132,7 @@ export default function GestionViaticosPage() {
                 )}
             </div>
              <Dialog open={isDetailViewOpen} onOpenChange={setIsDetailViewOpen}>
-                <DialogContent className="max-w-7xl max-h-[90vh] flex flex-col p-0">
+                <DialogContent className="max-w-5xl max-h-[90vh] flex flex-col p-0">
                     <DialogHeader className="bg-primary text-primary-foreground p-4 rounded-t-lg flex flex-row items-center justify-between">
                         <div className="space-y-1">
                             <DialogTitle>Revisión de Solicitud: {selectedViatico?.consecutivo}</DialogTitle>
