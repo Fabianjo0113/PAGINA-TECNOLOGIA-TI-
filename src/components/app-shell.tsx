@@ -59,6 +59,47 @@ const checkActive = (item: any, path: string): boolean => {
     return false;
 };
 
+const NavItem = ({ item, level = 0, openMenuKey, setOpenMenuKey }: { item: any; level: number; openMenuKey: string | null; setOpenMenuKey: (key: string | null) => void; }) => {
+    const pathname = usePathname();
+    const currentKey = `${level}-${item.label}`;
+    const isActive = useMemo(() => checkActive(item, pathname), [item, pathname]);
+    const hasSubItems = item.subItems && item.subItems.length > 0;
+    const isExpanded = openMenuKey === currentKey;
+
+    const toggleMenu = (e: React.MouseEvent) => {
+        e.preventDefault();
+        setOpenMenuKey(isExpanded ? null : currentKey);
+    };
+
+    if (hasSubItems) {
+        return (
+            <div className="grupo-menu">
+                <div
+                    className={cn('item item-padre', isActive && 'activo', isExpanded && 'rotado')}
+                    onClick={toggleMenu}
+                >
+                    <span className="truncate flex-grow">{item.label}</span>
+                    {item.icon && <item.icon className="icon h-5 w-5 shrink-0" />}
+                </div>
+                <div className={cn('submenu', isExpanded && 'abierto')}>
+                    <div className="flex flex-wrap gap-1 p-2">
+                        {item.subItems.map((subItem: any, index: number) => (
+                           <NavItem key={`${currentKey}-${index}`} item={subItem} level={level + 1} openMenuKey={openMenuKey} setOpenMenuKey={setOpenMenuKey} />
+                        ))}
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <Link key={currentKey} href={item.href || '#'} className={cn('item item-hijo', isActive && 'activo')}>
+             <span className="truncate">{item.label}</span>
+             {item.icon && <item.icon className="icon h-5 w-5 shrink-0" />}
+        </Link>
+    );
+};
+
 export function AppShell({ children }: { children: ReactNode }) {
     const { user, userProfile, loading, userPermissions, logout } = useAuth();
     const { theme } = useTheme();
@@ -70,6 +111,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [openMobile, setOpenMobile] = useState(false);
     const [isChatOpen, setIsChatOpen] = useState(false);
+    const [openMenuKey, setOpenMenuKey] = useState<string | null>(null);
     
     const publicRoutes = ['/login', '/signup', '/forgot-password'];
     const isPublicRoute = publicRoutes.includes(pathname);
@@ -131,39 +173,16 @@ export function AppShell({ children }: { children: ReactNode }) {
         }
       }, [user]);
 
-    const renderNavItems = (items: any[], parentKey: string = '', level: number = 0) => {
-        return items.map((item, index) => {
-            const currentKey = parentKey ? `${parentKey}-${item.label}` : item.label;
-            const isActive = checkActive(item, pathname);
-            const hasSubItems = item.subItems && item.subItems.length > 0;
-
-            if (hasSubItems) {
-                return (
-                    <div key={currentKey}>
-                        <div
-                            className={cn('item item-padre', isActive && 'activo')}
-                             onClick={(e) => (window as any).toggleMenu(e.currentTarget)}
-                        >
-                            <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
-                                {item.icon && <item.icon className="icon h-5 w-5 shrink-0" />}
-                                <span className="truncate flex-grow" style={{ marginLeft: '10px' }}>{item.label}</span>
-                            </div>
-                            <span className="flecha">▼</span>
-                        </div>
-                        <div className='submenu'>
-                            {renderNavItems(item.subItems, currentKey, level + 1)}
-                        </div>
-                    </div>
-                );
-            }
-
-            return (
-                <Link key={currentKey} href={item.href || '#'} className={cn('item item-hijo', isActive && 'activo')}>
-                     {item.icon && <item.icon className="icon h-5 w-5 shrink-0" />}
-                     <span className="truncate">{item.label}</span>
-                </Link>
-            );
-        });
+    const renderNavItems = (items: any[], level = 0) => {
+        return items.map((item, index) => (
+            <NavItem 
+                key={`${level}-${item.label}-${index}`} 
+                item={item} 
+                level={level} 
+                openMenuKey={openMenuKey}
+                setOpenMenuKey={setOpenMenuKey}
+            />
+        ));
     };
     
     if (loading) {
@@ -195,13 +214,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         <Script id="menu-toggle-script">
           {`
-            function toggleMenu(elemento) {
-                const submenu = elemento.nextElementSibling;
-                if (submenu && submenu.classList.contains('submenu')) {
-                    submenu.classList.toggle('abierto');
-                    elemento.classList.toggle('rotado');
-                }
-            }
             function actualizarNotificaciones(cantidad) {
                 const badge = document.getElementById('notificacion-aprobaciones');
                 if (!badge) return;
@@ -218,20 +230,18 @@ export function AppShell({ children }: { children: ReactNode }) {
         <ScrollArea className="h-[calc(100vh-80px)]">
           <nav className="menu-items">
             <div className="grupo-menu">
-                <div className="item item-padre" onClick={(e) => (window as any).toggleMenu(e.currentTarget)}>
-                    <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
-                        <Check className="icon h-5 w-5 shrink-0" />
-                        <span style={{ marginLeft: '10px' }}>Aprobaciones</span>
-                        <span id="notificacion-aprobaciones" className="badge-notificacion">{notificationCounts.pendingViaticos}</span>
-                    </div>
-                    <span className="flecha">▼</span>
+                <div className={cn("item item-padre", pathname.startsWith('/financiera/viaticos') && 'activo', openMenuKey === '0-Aprobaciones' && 'rotado')} onClick={() => setOpenMenuKey(openMenuKey === '0-Aprobaciones' ? null : '0-Aprobaciones')}>
+                    <span className="truncate flex-grow">Aprobaciones</span>
+                    <span id="notificacion-aprobaciones" className="badge-notificacion">{notificationCounts.pendingViaticos}</span>
                 </div>
-                <div className="submenu">
-                    <Link href="/financiera/viaticos/gestion" className="item-hijo" style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-                        Pendientes
-                        <span className="badge-mini">{notificationCounts.pendingViaticos}</span>
-                    </Link>
-                    <Link href="/financiera/viaticos/historial" className="item-hijo">Histórico</Link>
+                <div className={cn("submenu", openMenuKey === '0-Aprobaciones' && "abierto")}>
+                    <div className="flex flex-wrap gap-1 p-2">
+                        <Link href="/financiera/viaticos/gestion" className="item-hijo" style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+                            Pendientes
+                            <span className="badge-mini">{notificationCounts.pendingViaticos}</span>
+                        </Link>
+                        <Link href="/financiera/viaticos/historial" className="item-hijo">Histórico</Link>
+                    </div>
                 </div>
             </div>
             {renderNavItems(itemsToRender)}

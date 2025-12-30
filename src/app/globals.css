@@ -171,6 +171,7 @@
     .item {
         display: flex;
         align-items: center;
+        justify-content: space-between;
         padding: 8px 12px; /* REDUCIDO: Antes era 12px 15px */
         color: #64748b;
         text-decoration: none;
@@ -184,7 +185,6 @@
     /* Ajuste de los iconos para que no se vean gigantes */
     .item .icon {
         font-size: 16px; /* Icono proporcional al texto */
-        margin-right: 10px;
         width: 20px;
         text-align: center;
     }
@@ -227,9 +227,6 @@
         padding-left: 0;
         margin-top: 2px;
         margin-bottom: 5px;
-        display: flex; /* Align children in a row */
-        flex-wrap: wrap; /* Allow items to wrap to the next line if needed */
-        gap: 4px; /* Add a small gap between items */
     }
 
     /* Cuando se abre (Lo activa JS) */
@@ -240,7 +237,9 @@
 
     /* 4. Submenús (Hijos) aún más pequeños para jerarquía */
     .item-hijo {
-        display: inline-block; /* Changed from 'block' to 'inline-block' */
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
         padding: 6px 12px; /* Muy compacto */
         color: #64748b;
         text-decoration: none;
@@ -670,6 +669,7 @@
         }
     }
   
+
 
 
 
