@@ -9,7 +9,6 @@
     --azul-mutualser: #004b8d;
     --azul-oscuro: #003366;
     --rojo-alerta: #ff0000;
-    --blanco-vidrio: rgba(255, 255, 255, 0.7);
     --sombra-suave: 0 10px 30px rgba(0, 75, 141, 0.15);
     
     /* Variables de Estado (Contenido) */
@@ -245,7 +244,7 @@
     @keyframes scaleIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
     .modal-header-pro {
-      @apply p-5 border-b border-border flex justify-between items-center; 
+      @apply p-5 border-b border-border flex justify-between items-center bg-white rounded-t-xl; 
     }
     .header-info { @apply flex items-center gap-4; }
     .icono-avion { 
@@ -254,7 +253,7 @@
     .modal-header-pro h2 { @apply m-0 text-lg text-foreground; }
     .modal-header-pro p { @apply m-0 text-sm text-muted-foreground; }
     .btn-cerrar { @apply bg-transparent border-none text-2xl text-slate-300 cursor-pointer; }
-    .modal-body-pro { @apply p-8; }
+    .modal-body-pro { @apply p-8 bg-white; }
     .titulo-linea { @apply block text-xs font-bold text-muted-foreground uppercase mb-2.5 tracking-wider; }
     .fila-horizontal {
         @apply grid grid-cols-4 gap-4 w-full;
