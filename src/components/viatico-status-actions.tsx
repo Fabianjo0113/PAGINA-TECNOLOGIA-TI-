@@ -2,7 +2,8 @@
 "use client";
 
 import { useState, useRef, useMemo, useEffect } from 'react';
-import { updateViaticoStatus, getUserProfile } from '@/lib/actions/viaticos';
+import { updateViaticoStatus } from '@/lib/actions/viaticos';
+import { getUserProfile } from '@/lib/actions/users';
 import type { ViaticosData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
@@ -226,6 +227,7 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
                       <SignatureField
                         label="Firma de quien autoriza"
                         nameFieldName="firmaAutorizaNombre"
+                        ccFieldName={null}
                         signatureFieldName="firmaAutorizaFirma"
                         control={control}
                         isRequired={true}
