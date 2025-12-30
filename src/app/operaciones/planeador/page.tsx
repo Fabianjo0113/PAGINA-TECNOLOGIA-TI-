@@ -13,7 +13,7 @@ import { es } from 'date-fns/locale';
 import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
-import { saveMaintenanceVisit, getMaintenanceVisits, updateMantenimientoProgramado } from '@/lib/actions';
+import { saveMaintenanceVisit, getMaintenanceVisits, updateMantenimientoProgramado } from '@/lib/actions/maintenance-schedule';
 import { useToast } from '@/hooks/use-toast';
 import { useInventory } from '@/contexts/inventory-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -375,4 +375,3 @@ export default function PlaneadorPage() {
         </div>
     );
 }
-
