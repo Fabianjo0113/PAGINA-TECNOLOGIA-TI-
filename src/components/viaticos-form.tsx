@@ -84,75 +84,45 @@ const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViatico
     const [dateValidationMessage, setDateValidationMessage] = useState<React.ReactNode>('');
     const [isDateError, setIsDateError] = useState(false);
     const [isCalendarPanelOpen, setIsCalendarPanelOpen] = useState(false);
+    const [isAlertOpen, setIsAlertOpen] = useState(false);
     
     const municipioOptions = useMemo(() => {
         const uniqueMunicipios = [...new Set(allViaticosData.map(item => item.municipio.trim()))];
         return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
     }, [allViaticosData]);
 
-     const recalculateAllCosts = useCallback(() => {
-        const items = getValues().items;
-        const tripOrigin = getValues('ciudadMunicipio') || (items.length > 0 ? items[0].origen : '');
-    
-        items.forEach((_, index) => {
-            const item = getValues(`items.${index}`);
-            const rates = getViaticoRates(item.origen, item.destino, allViaticosData);
-            
-            let costoTrans = 0, vUrbano = 0, vAlim = 0, vPernoctado = 0, vSinPernotar = 0;
-    
-            if (item.fechaSalida && item.fechaRetorno) {
-                const diasCalendario = differenceInCalendarDays(new Date(item.fechaRetorno), new Date(item.fechaSalida)) + 1;
-                const diasLiquidar = Math.max(0, diasCalendario - 1);
-                
-                if (item.aplicaTransporte) {
-                    costoTrans = (item.origen.toUpperCase() === item.destino.toUpperCase()) ? 0 : (rates?.transporte || 0) * 0.5;
-                }
-                
-                if (item.aplicaAlimentacion) {
-                    vAlim = (alimentacionData.find(a => a.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000) * diasLiquidar;
-                }
-    
-                if (item.aplicaHotel) {
-                    vPernoctado = (rates?.pernoctado || 0) * diasLiquidar;
-                }
-
-                const isReturnToOrigin = item.destino?.toUpperCase() === tripOrigin?.toUpperCase();
-                 if (item.aplicaViaticoSinPernotar && (diasCalendario === 1 || isReturnToOrigin)) {
-                    vSinPernotar = rates?.sinPernotar || 30000;
-                }
-    
-                vUrbano = (transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000) * diasLiquidar;
-            }
-    
-            setValue(`items.${index}.transporteIntermunicipal`, costoTrans);
-            setValue(`items.${index}.transporteUrbano`, vUrbano);
-            setValue(`items.${index}.alimentacion`, vAlim);
-            setValue(`items.${index}.viaticoPernoctado`, vPernoctado);
-            setValue(`items.${index}.viaticosSinPernotar`, vSinPernotar);
-        });
-        const total = getValues().items.reduce((acc, item) => acc + (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0), 0);
-        setValue('valorEnLetras', `${numberToWords(total)} PESOS M/CTE`.toUpperCase());
-    }, [getValues, setValue, allViaticosData]);
-
-
-    const validateDates = useCallback(() => {
+    const validateStep = useCallback(async () => {
         const fInicio = getValues('items.0.fechaSalida');
         const fRegreso = getValues('items.0.fechaRetorno');
         const destino = getValues('items.0.destino');
-        const rates = getViaticoRates('CIUDAD_ORIGEN', destino, allViaticosData);
-        const limiteDias = rates?.diasMaximos || 3;
+
+        if (!destino) {
+            setIsAlertOpen(true);
+            return false;
+        }
 
         if (fInicio && fRegreso && isValid(new Date(fInicio)) && isValid(new Date(fRegreso))) {
-            const diasTotales = differenceInCalendarDays(new Date(fRegreso), new Date(fInicio)) + 1;
+            if (new Date(fRegreso) < new Date(fInicio)) {
+                 setIsDateError(true);
+                 setDateValidationMessage(<span className="text-red-500 font-bold">La fecha de regreso no puede ser anterior a la de llegada.</span>);
+                 return false;
+            }
             setIsDateError(false);
+            const diasTotales = differenceInCalendarDays(new Date(fRegreso), new Date(fInicio)) + 1;
             const diasLiquidar = diasTotales - 1;
             setDateValidationMessage(<>✅ Días Totales: {diasTotales} | <strong>A Liquidar (N-1): {diasLiquidar}</strong></>);
-
-        } else {
-            setIsDateError(true); 
-            setDateValidationMessage('');
+            return true;
         }
-    }, [getValues, allViaticosData]);
+        return true; 
+    }, [getValues]);
+
+    const handleNext = async () => {
+        const isValid = await validateStep();
+        if (isValid) {
+            nextStep();
+        }
+    }
+
 
     const toggleBenefit = (benefit: keyof typeof benefits) => {
         setBenefits(prev => {
@@ -217,17 +187,17 @@ const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViatico
                 <label>Municipio de Destino</label>
                 <div className="input-wrapper">
                     <FormField control={control} name="items.0.destino" render={({ field }) => (
-                        <Combobox options={municipioOptions} value={field.value} onChange={(v) => { field.onChange(v); validateDates(); }} placeholder="Seleccionar municipio..." useInternalSearch/>
+                        <Combobox options={municipioOptions} value={field.value} onChange={(v) => { field.onChange(v); validateStep(); }} placeholder="Seleccionar municipio..." useInternalSearch/>
                     )} />
                 </div>
             </div>
             <div className="grupo-input">
                 <label>Llegada al Destino</label>
-                <FormField control={control} name="items.0.fechaSalida" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateDates();}} /> )} />
+                <FormField control={control} name="items.0.fechaSalida" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateStep();}} /> )} />
             </div>
             <div className="grupo-input">
                 <label>Salida del Destino</label>
-                <FormField control={control} name="items.0.fechaRetorno" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateDates();}} /> )} />
+                <FormField control={control} name="items.0.fechaRetorno" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateStep();}} /> )} />
             </div>
         </div>
 
@@ -251,10 +221,24 @@ const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViatico
                 })}
             </div>
         </div>
+        
+        <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Campo Requerido</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        Por favor, selecciona un municipio de destino antes de continuar.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <ShadcnAlertDialogFooter>
+                    <AlertDialogAction onClick={() => setIsAlertOpen(false)}>Entendido</AlertDialogAction>
+                </ShadcnAlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
 
         <div className="footer-nav">
             <button type="button" className="btn-back" style={{visibility: 'hidden'}}> </button>
-            <button type="button" className="btn-next" onClick={nextStep} disabled={isButtonDisabled}>
+            <button type="button" className="btn-next" onClick={handleNext} disabled={isButtonDisabled}>
                 Continuar al Itinerario ➔
             </button>
         </div>
@@ -478,13 +462,13 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                 <button type="button" className="btn-next" onClick={nextStep}>Ir a Firmar ➜</button>
             </div>
              <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-                <DialogContent className="sm:max-w-3xl">
-                     <DialogHeader>
+                <DialogContent className="sm:max-w-4xl p-0">
+                    <DialogHeader className="p-6 pb-0">
                         <DialogTitle>{editingLegIndex !== null ? 'Editar Tramo' : 'Nuevo Tramo'}</DialogTitle>
                         <DialogDescription>Configura los detalles del trayecto y los beneficios asociados.</DialogDescription>
                     </DialogHeader>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-6 px-2">
-                        <div className="space-y-4 pr-6 border-r">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-6">
+                        <div className="space-y-4">
                             <div className="campo-redondo">
                                 <label>Origen</label>
                                 <div className="input-fijo">{legData.origen}</div>
@@ -534,7 +518,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                             </div>
                         </div>
                     </div>
-                    <DialogFooter>
+                    <DialogFooter className="p-6 pt-0">
                         <DialogClose asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose>
                         <Button type="button" onClick={handleConfirmLeg}>{editingLegIndex !== null ? 'Actualizar Tramo' : 'Agregar Tramo'}</Button>
                     </DialogFooter>
@@ -666,6 +650,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
 
     
+
 
 
 
