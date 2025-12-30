@@ -156,7 +156,7 @@ export function SignatureField({
          <FormMessage>{(control.getFieldState(signatureFieldName).error as any)?.message}</FormMessage>
       </FormItem>
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent>
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Agregar Firma</DialogTitle>
             <DialogDescription>Dibuja en el recuadro o sube una imagen de tu firma.</DialogDescription>
@@ -168,12 +168,12 @@ export function SignatureField({
             </TabsList>
             <TabsContent value="draw">
               <div className="bg-muted border rounded-md p-1 mt-1">
-                <SignatureCanvas ref={signatureCanvasRef} className="w-full h-[150px] bg-white rounded-md" initialDataURL={signatureMethod === 'draw' ? signatureField.value : undefined} />
+                <SignatureCanvas ref={signatureCanvasRef} className="w-full h-[200px] bg-white rounded-md" initialDataURL={signatureMethod === 'draw' ? signatureField.value : undefined} />
               </div>
               <Button type="button" variant="ghost" size="sm" onClick={() => signatureCanvasRef.current?.clear()} className="mt-1">Limpiar</Button>
             </TabsContent>
             <TabsContent value="upload">
-              <div className="bg-muted border rounded-md p-1 mt-1 flex items-center justify-center h-[158px]">
+              <div className="bg-muted border rounded-md p-1 mt-1 flex items-center justify-center h-[208px]">
                 {uploadedSignature && signatureMethod === 'upload' ? (
                   <div className="relative">
                     <Image src={uploadedSignature} alt="Firma cargada" width={200} height={100} className="object-contain" />
