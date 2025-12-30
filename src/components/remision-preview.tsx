@@ -1,3 +1,4 @@
+
 "use client";
 
 import React from 'react';
@@ -40,7 +41,7 @@ export function RemisionPreview({ data }: RemisionPreviewProps) {
            
             {/* Info */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2 mb-4">
-                <p><span className="font-bold">Fecha Solicitud:</span> {data.fechaSolicitud ? format(new Date(data.fechaSolicitud), 'dd/MM/yyyy') : 'N/A'}</p>
+                <p><span className="font-bold">Fecha Solicitud:</span> {data.fechaSolicitud ? format(new Date(data.fechaSolicitud as string), 'dd/MM/yyyy') : 'N/A'}</p>
                 <p><span className="font-bold">Origen:</span> {data.origen}</p>
                 <p><span className="font-bold">Destino:</span> {data.destino}</p>
                 <p><span className="font-bold">Tipos de Ítems:</span> {selectedTypes || 'N/A'}</p>
