@@ -87,7 +87,7 @@ export default function GestionViaticosPage() {
             </PageHeader>
             <div className="space-y-4">
                 {viaticos.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-4">
                         {viaticos.map((v) => {
                             const total = calculateTotal(v.items);
                             const statusClass = statusClasses[v.status!] || 'pending';
