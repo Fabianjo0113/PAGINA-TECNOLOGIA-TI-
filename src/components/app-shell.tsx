@@ -12,7 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuGroup } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
-import { getPendingOrdersCount, getUpcomingMaintenanceCount, getPendingRemisionesCount } from '@/lib/actions/notifications';
+import { getPendingOrdersCount, getUpcomingMaintenanceCount, getPendingRemisionesCount, getPendingViaticosCount } from '@/lib/actions/notifications';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from './ui/input';
 import { navConfig } from '@/lib/nav-config';
@@ -65,7 +65,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     const pathname = usePathname();
     const router = useRouter();
   
-    const [notificationCounts, setNotificationCounts] = useState({ pendingOrders: 0, upcomingMaintenance: 0, pendingRemisiones: 0 });
+    const [notificationCounts, setNotificationCounts] = useState({ pendingOrders: 0, upcomingMaintenance: 0, pendingRemisiones: 0, pendingViaticos: 0 });
     const [isNotifLoading, setIsNotifLoading] = useState(true);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [openMobile, setOpenMobile] = useState(false);
@@ -112,12 +112,16 @@ export function AppShell({ children }: { children: ReactNode }) {
     useEffect(() => {
         const fetchNotifications = async () => {
           setIsNotifLoading(true);
-          const [orders, maintenance, remisiones] = await Promise.all([
+          const [orders, maintenance, remisiones, viaticos] = await Promise.all([
             getPendingOrdersCount(),
             getUpcomingMaintenanceCount(),
             getPendingRemisionesCount(),
+            getPendingViaticosCount(),
           ]);
-          setNotificationCounts({ pendingOrders: orders, upcomingMaintenance: maintenance, pendingRemisiones: remisiones });
+          setNotificationCounts({ pendingOrders: orders, upcomingMaintenance: maintenance, pendingRemisiones: remisiones, pendingViaticos: viaticos });
+          if (typeof window !== 'undefined' && (window as any).actualizarNotificaciones) {
+            (window as any).actualizarNotificaciones(viaticos);
+          }
           setIsNotifLoading(false);
         };
         if(user) {
@@ -138,7 +142,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <div key={currentKey}>
                         <div
                             className={cn('item item-padre', isActive && 'activo')}
-                            onClick={(e) => (window as any).toggleMenu(e.currentTarget)}
+                             onClick={(e) => (window as any).toggleMenu(e.currentTarget)}
                         >
                             <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
                                 {item.icon && <item.icon className="icon h-5 w-5 shrink-0" />}
@@ -198,6 +202,17 @@ export function AppShell({ children }: { children: ReactNode }) {
                     elemento.classList.toggle('rotado');
                 }
             }
+            function actualizarNotificaciones(cantidad) {
+                const badge = document.getElementById('notificacion-aprobaciones');
+                if (!badge) return;
+                
+                if (cantidad > 0) {
+                    badge.style.display = 'flex';
+                    badge.innerText = cantidad > 9 ? '+9' : cantidad;
+                } else {
+                    badge.style.display = 'none';
+                }
+            }
           `}
         </Script>
         <ScrollArea className="h-[calc(100vh-80px)]">
@@ -207,16 +222,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
                         <Check className="icon h-5 w-5 shrink-0" />
                         <span style={{ marginLeft: '10px' }}>Aprobaciones</span>
-                        <span id="notificacion-aprobaciones" className="badge-notificacion">3</span>
+                        <span id="notificacion-aprobaciones" className="badge-notificacion">{notificationCounts.pendingViaticos}</span>
                     </div>
                     <span className="flecha">▼</span>
                 </div>
                 <div className="submenu">
-                    <a href="/financiera/viaticos/gestion" className="item-hijo" style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+                    <Link href="/financiera/viaticos/gestion" className="item-hijo" style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
                         Pendientes
-                        <span className="badge-mini">3</span>
-                    </a>
-                    <a href="/financiera/viaticos/historial" className="item-hijo">Histórico</a>
+                        <span className="badge-mini">{notificationCounts.pendingViaticos}</span>
+                    </Link>
+                    <Link href="/financiera/viaticos/historial" className="item-hijo">Histórico</Link>
                 </div>
             </div>
             {renderNavItems(itemsToRender)}
@@ -261,6 +276,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                                 <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} />
                                 <NotificationItem href="/inventario" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
                                 <NotificationItem href="/remisiones/gestion" icon={Truck} text="Remisiones Pendientes" count={notificationCounts.pendingRemisiones} />
+                                <NotificationItem href="/financiera/viaticos/gestion" icon={Plane} text="Viáticos por Aprobar" count={notificationCounts.pendingViaticos} />
                             </DropdownMenuContent>
                         </DropdownMenu>
                         <DropdownMenu>

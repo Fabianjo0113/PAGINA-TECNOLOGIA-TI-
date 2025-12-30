@@ -72,12 +72,12 @@ export async function getPendingPrestamosCount(): Promise<number> {
 }
 
 /**
- * Gets the count of viaticos (travel expense reports) with a 'Pendiente' status.
+ * Gets the count of viaticos (travel expense reports) that are pending approval.
  * @returns {Promise<number>} The number of pending viaticos.
  */
 export async function getPendingViaticosCount(): Promise<number> {
   try {
-    const q = query(collection(db, 'viaticos'), where('status', '==', 'Pendiente'));
+    const q = query(collection(db, 'viaticos'), where('status', 'in', ['Pendiente', 'Aprobado por Lider']));
     const querySnapshot = await getDocs(q);
     return querySnapshot.size;
   } catch (error) {

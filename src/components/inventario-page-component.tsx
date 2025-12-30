@@ -7,16 +7,18 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { 
     deleteInventarioEquipo, 
     importInventarioEquipos, 
-    getMantenimientosProgramados, 
-    updateMantenimientoProgramado, 
-    saveMantenimientosBatch, 
     deleteMultipleInventarioEquipos, 
-    findActas, 
     getInventarioEquipos, 
-    saveActa, 
-    checkOverdueMaintenance 
 } from '@/lib/actions/inventory';
-import { analyzeEquipment, redactarSolicitudSoporte } from '@/ai/flows';
+import {
+    getMantenimientosProgramados,
+    updateMantenimientoProgramado,
+    saveMantenimientosBatch,
+    checkOverdueMaintenance
+} from '@/lib/actions/maintenance-schedule';
+import { findActas, saveActa } from '@/lib/actions/actas';
+import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
+import { redactarSolicitudSoporte } from '@/ai/flows/redactar-solicitud-flow';
 import type { InventarioEquipoData, MantenimientoProgramadoData, DispositivoAdicionalData, ActaData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
@@ -639,7 +641,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         // Renderizar MantenimientoPreview en el div temporal
         const { createRoot } = await import('react-dom/client');
         const root = createRoot(container);
-        root.render(<MantenimientoPreview acta={acta} />);
+        root.render(<ActaForm initialData={acta} readOnly={true} onSuccess={() => {}} />);
         
         // Esperar un momento para que el componente se renderice completamente
         await new Promise(resolve => setTimeout(resolve, 500));
@@ -925,3 +927,5 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </div>
   );
 }
+
+    
