@@ -7,6 +7,7 @@ import { auth, db, storage } from '@/lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { useToast } from "@/hooks/use-toast";
+import Image from 'next/image';
 
 import {
   DialogHeader,
