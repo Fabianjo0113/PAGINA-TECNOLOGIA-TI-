@@ -4,6 +4,7 @@
 import React, { useEffect, useState, useMemo, useCallback, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import Script from 'next/script';
 import { useToast } from "@/hooks/use-toast";
 import { 
     LogOut, Loader2, Package, Truck, User as UserIcon, Users, Settings, Bell, Wrench, BookOpen, BarChart, ChevronDown, MessageSquare, ShoppingBag, ShoppingCart, KeyRound, FileBarChart, LandPlot, Building, DollarSign, ClipboardCheck, Recycle, Shield, ArrowLeftRight, PackagePlus, PackageMinus, Handshake, Check, Search } from 'lucide-react';
@@ -185,20 +186,17 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER Logo" width={140} height={40} className="mx-auto" />
           </Link>
         </div>
-        <Script
-            id="menu-toggle-script"
-            dangerouslySetInnerHTML={{
-                __html: `
-                function toggleMenu(elemento) {
-                    const submenu = elemento.nextElementSibling;
-                    if (submenu && submenu.classList.contains('submenu')) {
-                        submenu.classList.toggle('abierto');
-                        elemento.classList.toggle('rotado');
-                    }
+        <Script id="menu-toggle-script">
+          {`
+            function toggleMenu(elemento) {
+                const submenu = elemento.nextElementSibling;
+                if (submenu && submenu.classList.contains('submenu')) {
+                    submenu.classList.toggle('abierto');
+                    elemento.classList.toggle('rotado');
                 }
-            `,
-            }}
-        />
+            }
+          `}
+        </Script>
         <ScrollArea className="h-[calc(100vh-80px)]">
           <nav className="menu-items">
             {renderNavItems(itemsToRender)}
@@ -299,5 +297,7 @@ function MenuIcon(props: React.SVGProps<SVGSVGElement>) {
         </svg>
     )
 }
+
+    
 
     
