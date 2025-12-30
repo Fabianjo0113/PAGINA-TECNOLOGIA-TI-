@@ -249,7 +249,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                                 <MenuIcon className="h-6 w-6" />
                             </Button>
                         </SheetTrigger>
-                        <SheetContent side="left" className="p-0 w-64 flex flex-col bg-[#003366] text-white border-r-0">
+                        <SheetContent side="left" className="p-0 w-64 flex flex-col bg-white text-gray-800 border-r-0">
                            {sidebarContent}
                         </SheetContent>
                     </Sheet>

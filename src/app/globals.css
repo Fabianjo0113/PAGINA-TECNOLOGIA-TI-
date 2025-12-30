@@ -120,43 +120,71 @@
 }
 
 @layer components {
-    /* New Layout Maestro Styles */
+    /* --- ARREGLO DEL LAYOUT (MAQUETACIÓN) --- */
+
+    /* 1. El Contenedor Padre: Obliga a los hijos a ponerse lado a lado */
     .layout-maestro {
-        @apply grid grid-cols-[260px_1fr] h-screen;
-    }
-    .sidebar-menu {
-        @apply bg-[#003366] text-white flex flex-col;
-    }
-    .logo-area {
-        @apply p-6 text-center border-b border-white/10;
-    }
-    .logo-area h2 {
-        @apply text-2xl font-bold text-white tracking-wider;
-    }
-    .menu-items {
-        @apply flex flex-col p-4 space-y-2;
-    }
-    .menu-items .item {
-        @apply flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-gray-300 transition-colors duration-200;
-    }
-    .menu-items .item .icon {
-        @apply text-lg;
-    }
-    .menu-items .item:hover {
-        @apply bg-white/10 text-white;
-    }
-    .menu-items .item.active {
-        @apply bg-[#0ef] text-black shadow-lg;
+        display: flex; /* La clave mágica */
+        height: 100vh; /* Ocupa toda la altura de la pantalla */
+        width: 100%;
+        overflow: hidden; /* Evita scrolls dobles feos */
     }
 
+    /* 2. La Barra Lateral (Izquierda) */
+    .sidebar-menu {
+        width: 260px; /* Ancho fijo */
+        background-color: #ffffff; /* O el color oscuro si prefieres */
+        border-right: 1px solid #e2e8f0;
+        display: flex;
+        flex-direction: column;
+        flex-shrink: 0; /* Prohíbe que se encoja */
+        overflow-y: auto; /* Scroll interno si el menú es muy largo */
+        z-index: 100;
+    }
+
+    /* 3. El Área de Trabajo (Derecha) */
     .area-trabajo {
-        @apply flex flex-col;
+        flex-grow: 1; /* Ocupa todo el espacio sobrante */
+        background-color: #f1f5f9; /* Fondo gris suave */
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto; /* IMPORTANTE: Permite scroll en el contenido */
+        position: relative;
     }
-    .top-bar {
-        @apply h-16 bg-white border-b flex items-center justify-end px-6;
+
+    /* --- ESTILOS DEL MENÚ (Para que no se vea como lista simple) --- */
+    .logo-area {
+        padding: 20px;
+        border-bottom: 1px solid #f1f5f9;
+        text-align: center;
+        color: #004b8d;
     }
-    .contenido-pagina {
-        @apply flex-grow p-6 bg-gray-50 overflow-y-auto;
+
+    .menu-items {
+        padding: 15px;
+    }
+
+    .item {
+        display: flex;
+        align-items: center;
+        padding: 12px 15px;
+        color: #64748b;
+        text-decoration: none;
+        border-radius: 10px;
+        margin-bottom: 5px;
+        transition: 0.3s;
+        font-weight: 500;
+    }
+
+    .item:hover, .item.active {
+        background-color: #e0f2fe; /* Azul clarito */
+        color: #004b8d; /* Azul Mutualser */
+    }
+
+    .item i {
+        margin-right: 10px;
+        width: 20px;
+        text-align: center;
     }
 
 
@@ -346,13 +374,13 @@
         flex: 1; height: 3px; background: #e2e8f0; margin-top: 18px; position: relative; z-index: 1;
     }
     .timeline-contable .step.completed .icon-circle { background: #10b981; color: white; }
-    .timeline-contable .step.completed .step-label, .timeline-contable .step.active .step-label { color: #004b8d; }
-    .timeline-contable .step.active .icon-circle {
+    .timeline-contable .connector.completed { background: #10b981; }
+
+    .timeline-contable .step.active .icon-circle { 
         background: #004b8d; color: white; transform: scale(1.3);
         box-shadow: 0 0 0 4px rgba(0, 75, 141, 0.2);
     }
     .timeline-contable .step.active .step-label { color: #004b8d; font-weight: 800; }
-    .timeline-contable .connector.completed { background: #10b981; }
 
     .banner-anulado {
         background: #fef2f2; color: #dc2626; border: 1px solid #fecaca;
@@ -476,15 +504,15 @@
         font-size: 20px;
         text-align: right;
     }
-
+    
     .badge-estado {
-        align-self: flex-start;
-        background: #fffbeb;
-        color: #d97706;
-        font-size: 10px;
-        padding: 3px 8px;
-        border-radius: 99px;
-        font-weight: 700;
+      align-self: flex-start;
+      background: #fffbeb;
+      color: #d97706;
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 99px;
+      font-weight: 700;
     }
     
     .btn-aprobar, .btn-rechazar {
@@ -532,4 +560,5 @@
         }
     }
   
+
 
