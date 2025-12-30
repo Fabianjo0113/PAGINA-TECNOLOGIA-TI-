@@ -191,29 +191,6 @@
         margin-bottom: 5px;
     }
 
-    .badge-notificacion {
-        margin-left: auto;
-        background-color: #ef4444; /* Rojo */
-        color: white;
-        font-size: 10px;
-        font-weight: bold;
-        padding: 2px 6px;
-        border-radius: 10px;
-        min-width: 20px;
-        text-align: center;
-    }
-
-    .badge-mini {
-        background-color: #d1d5db; /* Gris claro */
-        color: #1f2937; /* Gris oscuro */
-        font-size: 10px;
-        font-weight: bold;
-        padding: 1px 5px;
-        border-radius: 8px;
-        margin-left: auto;
-    }
-
-
     /* --- ESTILOS DEL MENÚ ACORDEÓN --- */
 
     /* El item padre que se puede clicar */
@@ -264,10 +241,47 @@
         border-radius: 5px;
         transform: translateX(5px); /* Efecto de movimiento sutil */
     }
+    
+    /* --- NOTIFICACIONES EN EL MENÚ --- */
 
-    @keyframes slideDown {
-        from { opacity: 0; transform: translateY(-10px); }
-        to { opacity: 1; transform: translateY(0); }
+    .badge-notificacion {
+        background-color: #ef4444; /* Rojo Alerta */
+        color: white;
+        font-size: 11px;
+        font-weight: bold;
+        min-width: 20px; /* Para que sea redondito incluso con 1 dígito */
+        height: 20px;
+        border-radius: 50%; /* Círculo perfecto */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-left: auto; /* EMPUJA EL BADGE A LA DERECHA */
+        margin-right: 10px; /* Un poco de aire antes de la flecha */
+        box-shadow: 0 2px 5px rgba(239, 68, 68, 0.4); /* Resplandor rojo suave */
+        animation: pulsoSuave 2s infinite; /* Animación de latido */
+    }
+
+    /* Badge más pequeño para submenús */
+    .badge-mini {
+        background-color: #cbd5e1; /* Gris para submenú */
+        color: #475569;
+        font-size: 10px;
+        padding: 2px 6px;
+        border-radius: 10px;
+        margin-left: 8px;
+    }
+
+    /* Si es urgente, el mini también se pone rojo */
+    .item-hijo:hover .badge-mini {
+        background-color: #ef4444;
+        color: white;
+    }
+
+    /* Animación sutil para llamar la atención */
+    @keyframes pulsoSuave {
+        0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+        70% { transform: scale(1.1); box-shadow: 0 0 0 5px rgba(239, 68, 68, 0); }
+        100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
     }
 
 
@@ -643,6 +657,7 @@
         }
     }
   
+
 
 
 
