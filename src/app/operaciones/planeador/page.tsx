@@ -152,7 +152,7 @@ export default function PlaneadorPage() {
             title: data.titulo,
             municipio: data.municipio,
             equipmentIds: data.equipmentIds,
-            estado: 'Pendiente',
+            status: 'Pendiente',
             startDate: data.startDate,
             endDate: data.endDate,
         });
@@ -375,3 +375,5 @@ export default function PlaneadorPage() {
         </div>
     );
 }
+
+    
