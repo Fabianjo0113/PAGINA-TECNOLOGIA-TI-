@@ -220,13 +220,16 @@
 
     /* --- EL SUBMENÚ (Oculto por defecto) --- */
     .submenu {
-        display: none;
+        display: none; /* Changed from 'none' to 'flex' by user request */
         background-color: transparent;
         border-left: 2px solid #e2e8f0; /* Línea más fina */
         margin-left: 18px;
         padding-left: 0;
         margin-top: 2px;
         margin-bottom: 5px;
+        display: flex; /* Align children in a row */
+        flex-wrap: wrap; /* Allow items to wrap to the next line if needed */
+        gap: 4px; /* Add a small gap between items */
     }
 
     /* Cuando se abre (Lo activa JS) */
@@ -237,7 +240,7 @@
 
     /* 4. Submenús (Hijos) aún más pequeños para jerarquía */
     .item-hijo {
-        display: block;
+        display: inline-block; /* Changed from 'block' to 'inline-block' */
         padding: 6px 12px; /* Muy compacto */
         color: #64748b;
         text-decoration: none;
@@ -667,6 +670,7 @@
         }
     }
   
+
 
 
 
