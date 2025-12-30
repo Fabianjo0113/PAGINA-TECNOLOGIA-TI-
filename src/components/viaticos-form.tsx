@@ -478,59 +478,66 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
                 <button type="button" className="btn-next" onClick={nextStep}>Ir a Firmar ➜</button>
             </div>
              <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-                <DialogContent className="modal-tramo-pro">
-                    <div className="modal-header-pro">
-                         <div className="header-info">
-                            <div className="icono-avion">✈️</div>
-                            <div>
-                                <h2>{editingLegIndex !== null ? 'Editar Tramo' : 'Nuevo Tramo'}</h2>
-                                <p>Configuración del trayecto</p>
-                            </div>
-                        </div>
-                        <DialogClose asChild><button className="btn-cerrar">×</button></DialogClose>
-                    </div>
-                    <div className="modal-body-pro">
-                        <label className="titulo-linea">Detalles del Trayecto</label>
-                        <div className="fila-horizontal">
+                <DialogContent className="sm:max-w-4xl">
+                     <DialogHeader>
+                        <DialogTitle>{editingLegIndex !== null ? 'Editar Tramo' : 'Nuevo Tramo'}</DialogTitle>
+                        <DialogDescription>Configura los detalles del trayecto y los beneficios asociados.</DialogDescription>
+                    </DialogHeader>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4">
+                        <div className="space-y-4">
                             <div className="campo-redondo">
                                 <label>Origen</label>
                                 <div className="input-fijo">{legData.origen}</div>
                             </div>
-                             <div className="campo-redondo">
+                            <div className="campo-redondo">
                                 <label>Destino / Actividad</label>
                                 <Combobox options={municipioOptions} value={legData.destino} onChange={val => setLegData(prev => ({...prev, destino: val}))} placeholder="Buscar destino..." useInternalSearch/>
                             </div>
-                            <div className="campo-redondo">
-                                <label>Llegada</label>
-                                <DatePicker date={legData.fechaSalida} setDate={d => setLegData(prev => ({...prev, fechaSalida: d!}))} />
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="campo-redondo">
+                                    <label>Llegada</label>
+                                    <DatePicker date={legData.fechaSalida} setDate={d => setLegData(prev => ({...prev, fechaSalida: d!}))} />
+                                </div>
+                                <div className="campo-redondo">
+                                    <label>Salida</label>
+                                    <DatePicker date={legData.fechaRetorno} setDate={d => setLegData(prev => ({...prev, fechaRetorno: d!}))} />
+                                </div>
                             </div>
-                            <div className="campo-redondo">
-                                <label>Salida</label>
-                                <DatePicker date={legData.fechaRetorno} setDate={d => setLegData(prev => ({...prev, fechaRetorno: d!}))} />
+                             <div className="seccion-beneficios-pro mt-4">
+                                <label className="titulo-seccion">Beneficios Incluidos</label>
+                                <div className="grid-beneficios">
+                                    {(['aplicaHotel', 'aplicaAlimentacion', 'aplicaTransporte', 'aplicaViaticoSinPernotar'] as const).map(key => {
+                                        const icons = { aplicaHotel: '🏨', aplicaAlimentacion: '🍽️', aplicaTransporte: '🚌', aplicaViaticoSinPernotar: '⚡' };
+                                        const names = { aplicaHotel: 'Hospedaje', aplicaAlimentacion: 'Alimentación', aplicaTransporte: 'Transporte', aplicaViaticoSinPernotar: 'Sin Pernotar' };
+                                        return (
+                                            <label key={key} className="tarjeta-selector">
+                                                <input type="checkbox" checked={legData[key]} onChange={e => setLegData(prev => ({ ...prev, [key]: e.target.checked }))} />
+                                                <div className="contenido-tarjeta"><div className="icono-flotante">{icons[key]}</div><span className="titulo-tarjeta">{names[key]}</span><div className="check-estado">✓</div></div>
+                                            </label>
+                                        )
+                                    })}
+                                </div>
                             </div>
                         </div>
-
-                        <label className="titulo-linea" style={{ marginTop: '25px' }}>Beneficios Incluidos</label>
-                        <div className="fila-horizontal">
-                             {(['aplicaHotel', 'aplicaAlimentacion', 'aplicaTransporte', 'aplicaViaticoSinPernotar'] as const).map(key => {
-                                const icons = { aplicaHotel: '🏨', aplicaAlimentacion: '🍽️', aplicaTransporte: '🚌', aplicaViaticoSinPernotar: '⚡' };
-                                const names = { aplicaHotel: 'Hospedaje', aplicaAlimentacion: 'Alimentación', aplicaTransporte: 'Transporte', aplicaViaticoSinPernotar: 'Sin Pernotar' };
-                                return (
-                                    <label key={key} className="card-beneficio-redonda">
-                                        <input type="checkbox" checked={legData[key]} onChange={e => setLegData(prev => ({ ...prev, [key]: e.target.checked }))} />
-                                        <div className="card-body">
-                                            <span className="icono">{icons[key]}</span>{names[key]}
-                                        </div>
-                                    </label>
-                                )
-                            })}
-                        </div>
-                        
-                        <div className="footer-resumen">
-                            <span>Total Estimado: <strong>{formatCurrency(totalEstimadoTramo)}</strong></span>
-                            <button type="button" className="btn-agregar-redondo" onClick={handleConfirmLeg}>{editingLegIndex !== null ? 'Actualizar Tramo' : 'Agregar Tramo'} ➔</button>
+                        <div className="bg-slate-50 rounded-xl p-4 flex flex-col">
+                            <h4 className="font-semibold text-slate-800 mb-4">Resumen Estimado del Tramo</h4>
+                            <div className="space-y-2 text-sm flex-grow">
+                                <div className="flex justify-between"><span>Días a liquidar (N-1):</span><span className="font-bold">{diasLiquidar}</span></div>
+                                <div className="flex justify-between"><span>T. Intermunicipal:</span><span>{formatCurrency(resumenTransporte)}</span></div>
+                                <div className="flex justify-between"><span>Alimentación:</span><span>{formatCurrency(resumenAlimentacion)}</span></div>
+                                <div className="flex justify-between"><span>Viático Pernoctado:</span><span>{formatCurrency(resumenPernoctado)}</span></div>
+                                <div className="flex justify-between"><span>Viático Sin Pernotar:</span><span>{formatCurrency(resumenSinPernotar)}</span></div>
+                            </div>
+                            <div className="flex justify-between items-center border-t pt-4 mt-4">
+                                <span className="text-lg font-bold">Total Tramo</span>
+                                <span className="text-xl font-extrabold text-primary">{formatCurrency(totalEstimadoTramo)}</span>
+                            </div>
                         </div>
                     </div>
+                    <DialogFooter>
+                        <DialogClose asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose>
+                        <Button type="button" onClick={handleConfirmLeg}>{editingLegIndex !== null ? 'Actualizar Tramo' : 'Agregar Tramo'}</Button>
+                    </DialogFooter>
                 </DialogContent>
             </Dialog>
         </div>
@@ -659,6 +666,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
 
     
+
 
 
 
