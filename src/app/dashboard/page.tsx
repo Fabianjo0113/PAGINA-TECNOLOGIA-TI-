@@ -41,7 +41,7 @@ import type { DateRange } from "react-day-picker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PendingApprovalPage } from "@/components/pending-approval-page";
 import { regions } from "@/lib/regional-data";
-import { useInventory } from "@/contexts/inventory-context";
+import { InventoryProvider, useInventory } from "@/contexts/inventory-context";
 
 const COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
 const RADIAN = Math.PI / 180;
@@ -145,7 +145,7 @@ const AlertaFallasCard = ({ data }: { data: { name: string, value: number }[] })
     )
 }
 
-export default function DashboardPage() {
+function DashboardPageContent() {
   const { userProfile, loading: authLoading } = useAuth();
   const { products: inventario, loading: inventoryLoading } = useInventory();
   const [dataLoading, setDataLoading] = useState(true);
@@ -383,4 +383,12 @@ export default function DashboardPage() {
         )}
     </div>
   );
+}
+
+export default function DashboardPage() {
+    return (
+        <InventoryProvider>
+            <DashboardPageContent />
+        </InventoryProvider>
+    );
 }
