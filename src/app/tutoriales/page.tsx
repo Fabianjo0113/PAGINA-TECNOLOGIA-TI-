@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { ArrowRight, BookOpenText, Wrench, Trash2, FilePlus, Loader2, Edit } from "lucide-react";
+import { ArrowRight, PlusCircle, Loader2, BookOpenText, Trash2, Edit, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getTutorials, getUserProfile, deleteTutorial } from "@/lib/actions";
 import { type TutorialData } from "@/lib/schema";
@@ -11,6 +11,16 @@ import { useState, useEffect } from 'react';
 import { useAuth } from "@/hooks/use-auth";
 import { PageHeader } from "@/components/page-header";
 import { useToast } from "@/hooks/use-toast";
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+
+interface Presentation {
+  id: string;
+  title: string;
+  slug: string;
+  description: string;
+  createdAt?: string | Date;
+}
 
 export default function TutorialsPage() {
   const [tutorials, setTutorials] = useState<(TutorialData & { id: string })[]>([]);
@@ -54,57 +64,67 @@ export default function TutorialsPage() {
         <PageHeader 
             title="Tutoriales y Guías"
             description="Tu centro de recursos para aprender a utilizar nuestras herramientas y sistemas."
-        />
+        >
         {isAdmin && (
-          <div className="flex justify-end">
             <Button asChild>
                 <Link href="/tutoriales/crear">
-                <FilePlus className="mr-2 h-4 w-4" /> Crear Nuevo Tutorial
+                <PlusCircle className="mr-2 h-4 w-4" /> Crear Nuevo Tutorial
                 </Link>
             </Button>
-          </div>
         )}
+        </PageHeader>
 
       {loading ? (
         <div className="flex justify-center items-center h-64">
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {tutorials.map((tutorial) => (
-            <Card key={tutorial.id} className="flex flex-col group hover:border-primary transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
-              <CardHeader className="flex-grow">
-                <div className="bg-primary/10 text-primary w-fit p-3 rounded-full mb-4">
-                    <BookOpenText className="h-8 w-8" />
+            <div key={tutorial.id} className="card-standard">
+                <div className="card-body-standard">
+                    <div className="card-info-user">
+                        <div className="avatar-circle"><BookOpenText/></div>
+                        <div>
+                            <h4 className="card-user-name">{tutorial.title}</h4>
+                            <span className="card-user-role">{tutorial.description}</span>
+                        </div>
+                    </div>
                 </div>
-                <CardTitle>{tutorial.title}</CardTitle>
-                <CardDescription>{tutorial.description}</CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col sm:flex-row justify-between items-center gap-2">
-                 <Button asChild variant="outline" className="w-full sm:w-auto">
-                   <Link href={`/tutoriales/${tutorial.slug}`}>
-                      Ver Tutorial <ArrowRight className="ml-2 h-4 w-4" />
-                   </Link>
-                 </Button>
-                 {isAdmin && (
-                   <div className="flex gap-2 w-full sm:w-auto">
-                       <Button asChild variant="secondary" size="sm" className="flex-1">
-                          <Link href={`/tutoriales/${tutorial.slug}`}>
-                              <Edit className="mr-2 h-4 w-4"/> Editar
-                          </Link>
-                       </Button>
-                       <Button variant="destructive" size="sm" className="flex-1" onClick={() => handleDelete(tutorial.id, tutorial.title)}>
-                           <Trash2 className="mr-2 h-4 w-4"/> Eliminar
-                       </Button>
-                   </div>
-                 )}
+                <div className="p-3 border-t flex justify-end gap-2">
+                    <Button asChild variant="outline" size="sm">
+                       <Link href={`/tutoriales/${tutorial.slug}`}>
+                            Ver <ArrowRight className="ml-2 h-4 w-4" />
+                       </Link>
+                    </Button>
+                    {isAdmin && (
+                        <>
+                           <Button asChild variant="secondary" size="sm">
+                              <Link href={`/tutoriales/${tutorial.slug}`}>
+                                  <Edit className="mr-2 h-4 w-4"/> Editar
+                              </Link>
+                           </Button>
+                           <Button variant="destructive" size="sm" onClick={() => handleDelete(tutorial.id, tutorial.title)}>
+                               <Trash2 className="mr-2 h-4 w-4"/> Eliminar
+                           </Button>
+                        </>
+                    )}
+                </div>
+            </div>
+          ))}
+          {tutorials.length === 0 && (
+            <Card className="col-span-full text-center">
+              <CardContent className="pt-10">
+                <BookOpenText className="mx-auto h-12 w-12 text-muted-foreground" />
+                <h3 className="mt-4 text-lg font-semibold">No hay tutoriales</h3>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {isAdmin ? "Empieza creando un nuevo tutorial." : "No hay tutoriales disponibles en este momento."}
+                </p>
               </CardContent>
             </Card>
-          ))}
+          )}
         </div>
       )}
     </div>
   );
 }
-
-    

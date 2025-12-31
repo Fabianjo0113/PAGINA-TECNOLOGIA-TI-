@@ -110,7 +110,7 @@ export default function GestionEntregasPage() {
                                             📅 {prestamo.fechaInicio ? format(new Date(prestamo.fechaInicio), 'dd MMM', { locale: es }) : 'N/A'} - {prestamo.fechaFin ? format(new Date(prestamo.fechaFin), 'dd MMM', { locale: es }) : 'N/A'}
                                        </div>
                                     </div>
-                                    <div className="card-status-badge status-pending">{prestamo.status}</div>
+                                    <div className="card-status-badge">{prestamo.status}</div>
                                </div>
                            </div>
                        )

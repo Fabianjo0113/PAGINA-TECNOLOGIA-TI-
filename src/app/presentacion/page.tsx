@@ -71,16 +71,15 @@ export default function GeneralPresentationPage() {
       <PageHeader 
         title="Centro de Presentaciones"
         description="Informes detallados y resúmenes de los módulos del proyecto."
-      />
+      >
         {isAdmin && (
-          <div className="flex justify-end">
             <Button asChild>
                 <Link href="/presentacion/crear">
                 <PlusCircle className="mr-2 h-4 w-4" /> Crear Nueva Presentación
                 </Link>
             </Button>
-          </div>
         )}
+      </PageHeader>
 
       {loading ? (
         <div className="flex justify-center items-center h-64">
@@ -89,31 +88,30 @@ export default function GeneralPresentationPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {presentations.map((presentation) => (
-            <Card key={presentation.id} className="flex flex-col group hover:border-primary transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
-              <CardHeader className="flex-grow">
-                <div className="bg-primary/10 text-primary w-fit p-3 rounded-full mb-4">
-                    <PresentationIcon className="h-8 w-8" />
+            <div key={presentation.id} className="card-standard">
+                <div className="card-body-standard">
+                    <div className="card-info-user">
+                        <div className="avatar-circle"><PresentationIcon/></div>
+                        <div>
+                            <h4 className="card-user-name">{presentation.title}</h4>
+                            <span className="card-user-role">{presentation.description}</span>
+                        </div>
+                    </div>
+                     <div className="card-info-route">
+                        <div className="card-route-date flex items-center gap-1">
+                            <Calendar className="h-3 w-3"/>
+                            <span>{presentation.createdAt ? format(new Date(presentation.createdAt), "dd MMM, yyyy", { locale: es }) : 'Fecha no disponible'}</span>
+                        </div>
+                    </div>
                 </div>
-                <CardTitle>{presentation.title}</CardTitle>
-                <CardDescription>{presentation.description}</CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col flex-grow justify-end">
-                <div className="flex items-center gap-2 text-xs text-muted-foreground mb-4">
-                    <Calendar className="h-3.5 w-3.5" />
-                    <span>
-                       {presentation.createdAt 
-                        ? format(new Date(presentation.createdAt), "dd 'de' MMMM, yyyy", { locale: es })
-                        : 'Fecha no disponible'}
-                    </span>
-                </div>
-                <div className="flex justify-between items-center gap-2">
+                <div className="p-3 border-t flex justify-end gap-2">
                     <Button asChild variant="outline" size="sm">
                     <Link href={`/presentacion/${presentation.slug}`}>
                         Ver <ArrowRight className="ml-2 h-4 w-4" />
                     </Link>
                     </Button>
                     {isAdmin && (
-                    <div className="flex gap-2">
+                    <>
                         <Button asChild variant="secondary" size="sm">
                             <Link href={`/presentacion/${presentation.slug}`}>
                                 <Edit className="mr-2 h-4 w-4"/> Editar
@@ -124,11 +122,10 @@ export default function GeneralPresentationPage() {
                             <Trash2 className="mr-2 h-4 w-4"/> Eliminar
                             </Button>
                         )}
-                    </div>
+                    </>
                     )}
                 </div>
-              </CardContent>
-            </Card>
+            </div>
           ))}
           {presentations.length === 0 && (
             <Card className="md:col-span-2 lg:col-span-3 text-center">

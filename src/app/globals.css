@@ -124,10 +124,6 @@
       @apply bg-blue-800 text-white font-bold py-2 px-4 rounded-full transition-all duration-300 hover:bg-blue-900 hover:scale-105;
   }
 
-  .card-interactiva {
-      @apply bg-white p-6 rounded-2xl shadow-lg border border-transparent transition-all duration-300 hover:shadow-xl hover:border-blue-300 hover:-translate-y-1 cursor-pointer;
-  }
-
   /* --- Standarized Card Component --- */
   .card-standard {
     @apply bg-white rounded-xl shadow-sm flex flex-col overflow-hidden cursor-pointer transition-all duration-300 border border-gray-100;
@@ -142,6 +138,11 @@
   .status-scheduled { @apply bg-purple-400; }
   .status-paid { @apply bg-sky-400; }
   .status-cancelled { @apply bg-gray-400; }
+  .status-activo { @apply bg-green-400; }
+  .status-falla, .status-baja { @apply bg-red-400; }
+  .status-mantenimiento, .status-reparacion { @apply bg-yellow-400; }
+  .status-n_a { @apply bg-gray-300; }
+
 
   .card-body-standard { @apply p-3 flex flex-col gap-2 flex-grow; }
   .card-info-user { @apply flex items-center gap-3; }
@@ -219,6 +220,7 @@
       padding-left: 0;
       margin-top: 2px;
       margin-bottom: 5px;
+      animation: slideDown 0.2s ease-out;
   }
   .submenu.abierto {
     display: block;
@@ -269,4 +271,5 @@
     .print-only { display: block !important; }
     .print-break-before { page-break-before: always; }
 }
+
 

@@ -133,28 +133,14 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: 
                 const total = totalEquiposPorSede[sede] || pendientes;
                 const completados = total - pendientes;
                 const progress = total > 0 ? (completados / total) * 100 : 100;
-                const hasNoPendenting = pendientes === 0;
-                const isCritical = panicMode && pendientes > 0;
                 
                 return (
-                    <div key={sede} className={cn("mutual-card group", isCritical && "critical-alert")}>
-                        <div className="flex items-center justify-between mb-2">
-                          <h3 className="font-bold text-slate-800 uppercase tracking-wide">{sede}</h3>
-                          <span className="text-[10px] font-bold text-blue-600">{Math.round(progress)}%</span>
+                    <div key={sede} className="card-standard" onClick={() => onSedeClick(sede)}>
+                        <div className={cn("card-status-bar", pendientes > 0 ? "status-falla" : "status-activo")}></div>
+                        <div className="card-body-standard">
+                             <h3 className="font-bold text-slate-800 uppercase tracking-wide">{sede}</h3>
+                             <p className="text-[11px] text-slate-500 mb-4">{pendientes} equipo(s) pendiente(s) de {total} totales</p>
                         </div>
-                        <div className="w-full bg-slate-100 rounded-full h-1.5 mb-4 overflow-hidden">
-                          <div className="bg-blue-600 h-1.5 rounded-full transition-all duration-500 progress-bar-fill" style={{ width: `${progress}%` }}></div>
-                        </div>
-                        <div className="text-[11px] text-slate-500 mb-4">
-                          <p>{pendientes} equipo(s) pendiente(s) de {total} totales</p>
-                        </div>
-                        <button
-                            className={cn("btn-gestionar-sede", hasNoPendenting && "btn-gestionar-done")}
-                            onClick={() => onSedeClick(sede)}
-                        >
-                            <Eye className="mr-2 h-3 w-3" />
-                            {hasNoPendenting ? "Ver Sede" : "Gestionar Sede"}
-                        </button>
                     </div>
                 );
             })}
@@ -734,14 +720,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         <CardContent className="p-0 flex-grow">
                              <TabsContent value="grid" className="m-0 h-full">
                                  <ScrollArea className="h-full p-4">
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
-                                        {tableLoading ? Array.from({length: 10}).map((_, i) => <Card key={i}><CardContent className="h-48 animate-pulse bg-muted"></CardContent></Card>)
+                                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                                        {tableLoading ? Array.from({length: 10}).map((_, i) => <div key={i} className="card-standard h-48 animate-pulse bg-muted"></div>)
                                         : table.getRowModel().rows.map(row => (
-                                            <div key={row.id} className="card-interactiva" onClick={() => handleOpenModal(row.original)}>
-                                                <h3 style={{ color: 'var(--azul-mutualser)' }}>{row.original.nombreEquipo}</h3>
-                                                <p>Asignado a: {row.original.usuarioAsignado || 'N/A'}</p>
-                                                <span className="btn-mutualser">Ver Detalles</span>
-                                            </div>
+                                            <EquipoCard key={row.id} equipo={row.original} onSelect={() => handleOpenModal(row.original)} />
                                         ))}
                                     </div>
                                 </ScrollArea>
@@ -928,4 +910,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   );
 }
 
-    

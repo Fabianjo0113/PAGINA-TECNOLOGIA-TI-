@@ -29,18 +29,32 @@ const getStatusClass = (status?: string): string => {
     const s = status.toLowerCase();
     if (s.includes("activo")) return "status-activo";
     if (s.includes("falla") || s.includes("baja")) return "status-falla";
-    if (s.includes("mantenimiento") || s.includes("en reparación")) return "status-mantenimiento";
+    if (s.includes("reparacion") || s.includes("mantenimiento")) return "status-mantenimiento";
     return "status-n_a";
 };
 
 export function EquipoCard({ equipo, onSelect }: EquipoCardProps) {
     const DeviceIcon = getIconForDeviceType(equipo.tipo);
+    const statusClass = getStatusClass(equipo.estado);
 
     return (
-        <div className="card-interactiva" onClick={onSelect}>
-            <h3 style={{ color: 'var(--azul-mutualser)' }}>{equipo.nombreEquipo}</h3>
-            <p>Asignado a: {equipo.usuarioAsignado || 'N/A'}</p>
-            <span className="btn-mutualser">Ver Detalles</span>
+        <div className="card-standard" onClick={onSelect}>
+            <div className={cn("card-status-bar", statusClass)}></div>
+            <div className="card-body-standard">
+                <div className="card-info-user">
+                    <div className="avatar-circle"><DeviceIcon className="h-5 w-5"/></div>
+                    <div>
+                        <h4 className="card-user-name">{equipo.nombreEquipo}</h4>
+                        <span className="card-user-role">{equipo.usuarioAsignado || 'Sin asignar'}</span>
+                    </div>
+                </div>
+                 <div className="card-info-route">
+                    <div className="card-route-path">S/N: {equipo.serial || 'N/A'}</div>
+                    <div className="card-route-date">{equipo.ubicacion}</div>
+                </div>
+                 <div className="card-status-badge">{equipo.estado}</div>
+            </div>
         </div>
     );
 }
+
