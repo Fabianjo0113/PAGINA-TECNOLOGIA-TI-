@@ -4,10 +4,11 @@
 import React, { Suspense } from 'react';
 import dynamic from 'next/dynamic';
 import { Skeleton } from '@/components/ui/skeleton';
+import { InventoryProvider } from '@/contexts/inventory-context';
 
 const TransferenciasComponent = dynamic(
-  () => import("@/components/inventario-admin/transfer-stock-component"),
-  { 
+  () => import("@/components/inventario-admin/transfer-stock-component").then(mod => mod.default),
+  {
     ssr: false,
     loading: () => <TransferenciasLoadingSkeleton />
   }
@@ -25,9 +26,10 @@ function TransferenciasLoadingSkeleton() {
 
 export default function TransferenciasPage() {
     return (
-        <Suspense fallback={<TransferenciasLoadingSkeleton />}>
-            <TransferenciasComponent />
-        </Suspense>
+        <InventoryProvider>
+            <Suspense fallback={<TransferenciasLoadingSkeleton />}>
+                <TransferenciasComponent />
+            </Suspense>
+        </InventoryProvider>
     );
 }
-

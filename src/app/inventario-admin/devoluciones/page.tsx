@@ -1,12 +1,14 @@
+
 "use client";
 
 import React, { Suspense } from 'react';
 import dynamic from 'next/dynamic';
 import { Skeleton } from '@/components/ui/skeleton';
+import { InventoryProvider } from '@/contexts/inventory-context';
 
 const DevolucionesComponent = dynamic(
   () => import("@/components/inventario-admin/devoluciones-component"),
-  { 
+  {
     ssr: false,
     loading: () => <DevolucionesLoadingSkeleton />
   }
@@ -24,8 +26,10 @@ function DevolucionesLoadingSkeleton() {
 
 export default function DevolucionesPage() {
   return (
-    <Suspense fallback={<DevolucionesLoadingSkeleton />}>
-        <DevolucionesComponent />
-    </Suspense>
+    <InventoryProvider>
+        <Suspense fallback={<DevolucionesLoadingSkeleton />}>
+            <DevolucionesComponent />
+        </Suspense>
+    </InventoryProvider>
   );
 }

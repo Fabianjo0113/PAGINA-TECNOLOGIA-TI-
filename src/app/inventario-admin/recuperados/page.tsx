@@ -1,12 +1,14 @@
+
 "use client";
 
 import React, { Suspense } from 'react';
 import dynamic from 'next/dynamic';
 import { Skeleton } from '@/components/ui/skeleton';
+import { InventoryProvider } from '@/contexts/inventory-context';
 
 const SalvageStockComponent = dynamic(
   () => import("@/components/inventario-admin/salvage-stock-component"),
-  { 
+  {
     ssr: false,
     loading: () => <RecuperadosLoadingSkeleton />
   }
@@ -24,8 +26,10 @@ function RecuperadosLoadingSkeleton() {
 
 export default function RecuperadosPage() {
     return (
-        <Suspense fallback={<RecuperadosLoadingSkeleton />}>
-            <SalvageStockComponent />
-        </Suspense>
+        <InventoryProvider>
+            <Suspense fallback={<RecuperadosLoadingSkeleton />}>
+                <SalvageStockComponent />
+            </Suspense>
+        </InventoryProvider>
     );
 }
