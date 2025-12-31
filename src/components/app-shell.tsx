@@ -140,8 +140,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           const accessibleSubItems = filterNavItems(item.subItems);
           if (accessibleSubItems.length > 0) {
             acc.push({ ...item, subItems: accessibleSubItems });
-          } else if (hasDirectPermission && item.href) {
-              acc.push({ ...item, subItems: [] });
           }
         } else if (hasDirectPermission) {
           acc.push(item);
@@ -349,3 +347,5 @@ function MenuIcon(props: React.SVGProps<SVGSVGElement>) {
         </svg>
     )
 }
+
+    

@@ -1,6 +1,10 @@
 "use client";
 
-import { findActas, findPersonalByCedula, type ActaData, type PlantaPersonalData, saveActa, saveEntregaRetiroActa, saveInformeTecnico, findInventarioBySerial, getInventarioEquiposByCedula } from '@/lib/actions';
+import { findActas, saveActa, getInventarioEquiposByCedula, findInventarioBySerial } from '@/lib/actions/actas';
+import { findPersonalByCedula } from '@/lib/actions/planta-personal';
+import { saveEntregaRetiroActa } from '@/lib/actions/actas-entrega-retiro';
+import { saveInformeTecnico } from '@/lib/actions/informes-tecnicos';
+import type { ActaData, PlantaPersonalData, EntregaRetiroActaData, InformeTecnicoData, InventarioEquipoData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Eye, Loader2, Search, Pencil, MoreHorizontal, User, FilePlus, FileText, Package, AlertTriangle, PlayCircle } from 'lucide-react';
@@ -23,7 +27,6 @@ import { Separator } from '@/components/ui/separator';
 import { ActaForm } from '@/components/acta-form';
 import { EntregaRetiroForm } from '@/components/entrega-retiro-form';
 import { InformeTecnicoForm } from '@/components/informe-tecnico-form';
-import type { EntregaRetiroActaData, InformeTecnicoData, InventarioEquipoData } from '@/lib/schema';
 import { useAuth } from '@/hooks/use-auth';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
