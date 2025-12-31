@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -7,6 +8,7 @@ import type { ProductData } from '@/lib/schema';
 import ProductDetailLoading from './loading';
 import { ProductCard } from '@/components/product-card';
 import { ProductDetailClient } from '@/components/product-detail-client';
+import { AppShell } from '@/components/app-shell';
 
 function ProductDetailPageContent() {
   const params = useParams<{ id: string }>();
@@ -70,6 +72,8 @@ function ProductDetailPageContent() {
 
 export default function ProductDetailPage() {
     return (
-        <ProductDetailPageContent />
+        <AppShell>
+            <ProductDetailPageContent />
+        </AppShell>
     );
 }

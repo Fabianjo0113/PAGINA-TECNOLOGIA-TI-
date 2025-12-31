@@ -10,6 +10,7 @@ import { ArrowLeft, Lock, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/use-auth';
+import { AppShell } from '@/components/app-shell';
 
 function CheckoutPageComponent() {
   const { cartItems, totalPrice } = useCart();
@@ -54,6 +55,8 @@ function CheckoutPageComponent() {
 
 export default function CheckoutPage() {
     return (
-        <CheckoutPageComponent />
+        <AppShell>
+            <CheckoutPageComponent />
+        </AppShell>
     );
 }

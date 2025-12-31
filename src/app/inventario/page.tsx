@@ -5,6 +5,7 @@ import React from 'react';
 import dynamic from 'next/dynamic';
 import { Skeleton } from '@/components/ui/skeleton';
 import { InventarioPageComponent } from '@/components/inventario-page-component';
+import { AppShell } from '@/components/app-shell';
 
 // Dynamically import the component that uses client-side hooks/state
 // const InventarioPageComponent = dynamic(
@@ -33,6 +34,8 @@ function InventarioPageLoadingSkeleton() {
 
 export default function InventarioPage() {
     return (
-        <InventarioPageComponent />
+        <AppShell>
+            <InventarioPageComponent />
+        </AppShell>
     );
 }

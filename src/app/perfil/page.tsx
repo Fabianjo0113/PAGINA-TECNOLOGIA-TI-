@@ -1,5 +1,6 @@
 
 
+
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -20,9 +21,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { nomenclatureData } from '@/lib/nomenclatura-data';
 import { regions } from '@/lib/regional-data';
 import { dependenciaOptions } from '@/lib/options';
-import { findPersonalByEmail, getPlantaPersonal } from '@/lib/actions';
+import { findPersonalByEmail, getPlantaPersonal } from '@/lib/actions/planta-personal';
 import type { PlantaPersonalData, UserProfileData } from '@/lib/schema';
 import { Combobox } from '@/components/ui/combobox';
+import { AppShell } from '@/components/app-shell';
 
 const regionOptions = regions
   .filter(r => r.slug !== 'general')
@@ -34,7 +36,7 @@ const regionOptions = regions
 
 const cargoOptions = nomenclatureData.map(item => ({ value: item.cargo, label: item.cargo }));
 
-export default function PerfilFormComponent() {
+function PerfilPageComponent() {
   const [user, setUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfileData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -342,13 +344,16 @@ export default function PerfilFormComponent() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                      <div className="space-y-2">
                         <Label htmlFor="nombreSuperior" className="text-xs">Nombre Superior</Label>
-                         <Combobox
-                            options={superiorOptions}
-                            value={nombreSuperior}
-                            onChange={setNombreSuperior}
-                            placeholder="Seleccionar superior..."
-                            disabled={!isEditing}
-                        />
+                         <Select value={nombreSuperior} onValueChange={setNombreSuperior} disabled={!isEditing}>
+                            <SelectTrigger id="nombreSuperior">
+                                <SelectValue placeholder="Seleccionar..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                                 {superiorOptions.map(option => (
+                                    <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
                     </div>
                      <div className="space-y-2"><Label htmlFor="cargoSuperior" className="text-xs">Cargo Superior</Label><Input id="cargoSuperior" value={cargoSuperior} readOnly className="bg-muted" /></div>
                 </div>
@@ -415,4 +420,12 @@ export default function PerfilFormComponent() {
       </Card>
     </div>
   );
+}
+
+export default function PerfilPage() {
+    return (
+        <AppShell>
+            <PerfilPageComponent />
+        </AppShell>
+    )
 }

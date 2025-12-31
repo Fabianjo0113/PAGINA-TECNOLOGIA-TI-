@@ -10,8 +10,9 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Send, Bot, User, Loader2 } from 'lucide-react';
 import { queryKnowledgeBase } from '@/ai/flows/knowledge-base-flow';
 import { PageHeader } from '@/components/page-header';
+import { AppShell } from '@/components/app-shell';
 
-export default function KnowledgeBasePage() {
+function KnowledgeBasePageComponent() {
   const [messages, setMessages] = useState<{ role: 'user' | 'model'; content: string }[]>([
     { role: 'model', content: '¡Hola! Soy tu asistente de base de conocimiento. ¿Cómo puedo ayudarte a configurar la VPN hoy?' }
   ]);
@@ -96,4 +97,12 @@ export default function KnowledgeBasePage() {
       </CardFooter>
     </Card>
   );
+}
+
+export default function KnowledgeBasePage() {
+    return (
+        <AppShell>
+            <KnowledgeBasePageComponent />
+        </AppShell>
+    );
 }

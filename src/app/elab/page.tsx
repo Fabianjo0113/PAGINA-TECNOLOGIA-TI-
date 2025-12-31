@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -13,6 +14,7 @@ import Autoplay from "embla-carousel-autoplay";
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { PageHeader } from '@/components/page-header';
+import { AppShell } from '@/components/app-shell';
 
 function ElabStorePageContent() {
   const [products, setProducts] = useState<(ProductData & { id: string })[]>([]);
@@ -123,7 +125,9 @@ function ElabStorePageContent() {
 function ElabStorePageWrapper() {
     return (
         <React.Suspense fallback={<ElabStoreLoading />}>
-            <ElabStorePageContent />
+            <AppShell>
+                <ElabStorePageContent />
+            </AppShell>
         </React.Suspense>
     );
 }

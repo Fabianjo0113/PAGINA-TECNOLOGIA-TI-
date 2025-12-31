@@ -1,3 +1,4 @@
+
 "use client";
 
 import { findActas, saveActa, getInventarioEquiposByCedula, findInventarioBySerial } from '@/lib/actions/actas';
@@ -31,6 +32,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import { AppShell } from '@/components/app-shell';
 
 
 interface CombinedInfo {
@@ -44,7 +46,7 @@ const getInitials = (name?: string | null): string => {
 };
 
 
-export default function SearchActasPage() {
+function SearchActasPageComponent() {
   const [searchTerm, setSearchTerm] = useState('');
   const [results, setResults] = useState<(ActaData & { id: string })[]>([]);
   const [combinedInfo, setCombinedInfo] = useState<CombinedInfo | null>(null);
@@ -448,4 +450,12 @@ export default function SearchActasPage() {
       {renderContent()}
     </div>
   );
+}
+
+export default function SearchActasPage() {
+    return (
+        <AppShell>
+            <SearchActasPageComponent />
+        </AppShell>
+    )
 }

@@ -42,6 +42,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { PendingApprovalPage } from "@/components/pending-approval-page";
 import { regions } from "@/lib/regional-data";
 import { InventoryProvider, useInventory } from "@/contexts/inventory-context";
+import { AppShell } from "@/components/app-shell";
 
 const COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
 const RADIAN = Math.PI / 180;
@@ -387,8 +388,10 @@ function DashboardPageContent() {
 
 export default function DashboardPage() {
     return (
-        <InventoryProvider>
-            <DashboardPageContent />
-        </InventoryProvider>
+        <AppShell>
+            <InventoryProvider>
+                <DashboardPageContent />
+            </InventoryProvider>
+        </AppShell>
     );
 }

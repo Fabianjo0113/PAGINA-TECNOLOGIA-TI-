@@ -23,6 +23,7 @@ import { PageHeader } from '@/components/page-header';
 import { useAuth } from '@/hooks/use-auth';
 import { useState, useEffect, useCallback } from 'react';
 import type { ViaticosData } from '@/lib/schema';
+import { AppShell } from '@/components/app-shell';
 
 
 const statusColors: { [key in NonNullable<ViaticosData['status']>]: string } = {
@@ -35,18 +36,18 @@ const statusColors: { [key in NonNullable<ViaticosData['status']>]: string } = {
   'Pagado': 'bg-green-100 text-green-800 border-green-200',
 };
 
-export default function HistorialViaticosPage() {
+function HistorialViaticosPageComponent() {
   const [viaticos, setViaticos] = useState<(ViaticosData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
   const { user, userProfile } = useAuth();
 
   const fetchViaticos = useCallback(async () => {
-    if (!user || !userProfile) return; // Wait for both user and profile
+    if (!user) return; // Wait for user
     setLoading(true);
     const data = await getViaticos({
         userId: user.uid,
-        userRoles: Array.isArray(userProfile.role) ? userProfile.role : [userProfile.role || 'usuario'],
-        userName: userProfile.displayName || ''
+        userRoles: Array.isArray(userProfile?.role) ? userProfile!.role : [userProfile!.role || ''],
+        userName: userProfile?.displayName || ''
     });
     setViaticos(data);
     setLoading(false);
@@ -148,4 +149,11 @@ export default function HistorialViaticosPage() {
   );
 }
 
+export default function HistorialViaticosPage() {
+    return (
+        <AppShell>
+            <HistorialViaticosPageComponent />
+        </AppShell>
+    )
+}
     
