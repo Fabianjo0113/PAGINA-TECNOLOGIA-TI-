@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from "react";
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, Controller, useFieldArray, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { InformeTecnicoDataSchema, type InformeTecnicoData } from "@/lib/schema";
 import { Button } from "@/components/ui/button";
@@ -131,7 +131,6 @@ const defaultFormValues: Partial<InformeTecnicoData> = {
   lugarEvento: "",
   eventos: {},
   otroEvento: '',
-  horaEvento: '',
   descripcion: '',
   partesAfectadas: {},
   otraParteCual: '',
@@ -146,13 +145,13 @@ const defaultFormValues: Partial<InformeTecnicoData> = {
 
 export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, isLoading = false }: InformeTecnicoFormProps) {
   const { toast } = useToast();
-  const [isSearching, setIsSearching = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
   
-  const [step, setStep = useState(0);
+  const [step, setStep] = useState(0);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [isAlertOpen, setIsAlertOpen = useState(false);
-  const [alertInfo, setAlertInfo = useState({ title: '', description: '' });
+  const [isAlertOpen, setIsAlertOpen] = useState(false);
+  const [alertInfo, setAlertInfo] = useState({ title: '', description: '' });
   
   const form = useForm<InformeTecnicoData>({
     resolver: zodResolver(InformeTecnicoDataSchema),
@@ -377,5 +376,3 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
     </Form>
   );
 }
-
-    
