@@ -120,390 +120,147 @@
 }
 
 @layer components {
-    /* --- ARREGLO DEL LAYOUT (MAQUETACIÓN) --- */
+  .btn-mutualser {
+      @apply bg-blue-800 text-white font-bold py-2 px-4 rounded-full transition-all duration-300 hover:bg-blue-900 hover:scale-105;
+  }
 
-    /* 1. El Contenedor Padre: Obliga a los hijos a ponerse lado a lado */
-    .layout-maestro {
-        display: flex; /* La clave mágica */
-        height: 100vh; /* Ocupa toda la altura de la pantalla */
-        width: 100%;
-        overflow: hidden; /* Evita scrolls dobles feos */
-    }
+  .card-interactiva {
+      @apply bg-white p-6 rounded-2xl shadow-lg border border-transparent transition-all duration-300 hover:shadow-xl hover:border-blue-300 hover:-translate-y-1 cursor-pointer;
+  }
 
-    /* 2. La Barra Lateral (Izquierda) */
-    .sidebar-menu {
-        width: 240px; /* Antes 260px (Más delgado) */
-        background-color: #ffffff;
-        border-right: 1px solid #e2e8f0;
-        display: flex;
-        flex-direction: column;
-        flex-shrink: 0;
-        font-size: 13.5px; /* FUENTE BASE MÁS PEQUEÑA */
-        z-index: 100;
-    }
+  /* --- Standarized Card Component --- */
+  .card-standard {
+    @apply bg-white rounded-xl shadow-sm flex flex-col overflow-hidden cursor-pointer transition-all duration-300 border border-gray-100;
+  }
+  .card-standard:hover {
+    @apply shadow-md -translate-y-0.5 border-primary/50;
+  }
+  .card-status-bar { @apply w-full h-1.5; }
+  .status-pending { @apply bg-yellow-400; }
+  .status-approved { @apply bg-green-400; }
+  .status-rejected { @apply bg-red-400; }
+  .status-scheduled { @apply bg-purple-400; }
+  .status-paid { @apply bg-sky-400; }
+  .status-cancelled { @apply bg-gray-400; }
 
-    /* 3. El Área de Trabajo (Derecha) */
-    .area-trabajo {
-        flex-grow: 1; /* Ocupa todo el espacio sobrante */
-        background-color: #f1f5f9; /* Fondo gris suave */
-        display: flex;
-        flex-direction: column;
-        overflow-y: auto; /* IMPORTANTE: Permite scroll en el contenido */
-        position: relative;
-    }
-
-    /* --- ESTILOS DEL MENÚ (Para que no se vea como lista simple) --- */
-    .logo-area {
-        padding: 15px; /* Menos relleno */
-        border-bottom: 1px solid #f1f5f9;
-        text-align: center;
-    }
-    .logo-area h2 {
-        font-size: 18px; /* Título más pequeño */
-        margin: 0;
-    }
-
-    .menu-items {
-        padding: 15px;
-    }
-
-    /* 3. Items Principales (Padres) más compactos */
-    .item {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 8px 12px; /* REDUCIDO: Antes era 12px 15px */
-        color: #64748b;
-        text-decoration: none;
-        border-radius: 8px; /* Curva un poco más cerrada */
-        margin-bottom: 2px; /* Menos espacio entre botones */
-        transition: 0.2s;
-        font-weight: 500;
-        font-size: 13.5px; /* Letra ajustada */
-    }
-
-    /* Ajuste de los iconos para que no se vean gigantes */
-    .item .icon {
-        font-size: 16px; /* Icono proporcional al texto */
-        width: 20px;
-        text-align: center;
-    }
+  .card-body-standard { @apply p-3 flex flex-col gap-2 flex-grow; }
+  .card-info-user { @apply flex items-center gap-3; }
+  .avatar-circle { @apply w-9 h-9 bg-primary/10 text-primary rounded-full flex items-center justify-center font-bold text-sm flex-shrink-0; }
+  .card-user-name { @apply text-sm text-foreground font-semibold leading-tight; }
+  .card-user-role { @apply text-xs text-muted-foreground; }
+  .card-info-route { @apply text-xs mt-1; }
+  .card-route-path { @apply font-semibold text-foreground/90 truncate; }
+  .card-route-date { @apply text-muted-foreground; }
+  .card-info-total { @apply mt-auto pt-2 border-t border-dashed; }
+  .card-total-label { @apply text-[10px] text-muted-foreground font-semibold uppercase; }
+  .card-total-amount { @apply block text-lg font-bold text-primary; }
+  .card-status-badge { @apply text-xs font-bold py-0.5 px-2 rounded-full self-start; }
+  
+  /* Badge Status styles */
+  .status-pending .card-status-badge { @apply bg-yellow-100 text-yellow-800; }
+  .status-approved .card-status-badge, .status-paid .card-status-badge { @apply bg-green-100 text-green-800; }
+  .status-rejected .card-status-badge, .status-cancelled .card-status-badge { @apply bg-red-100 text-red-800; }
+  .status-scheduled .card-status-badge { @apply bg-purple-100 text-purple-800; }
     
-    /* Efecto Hover */
-    .item:hover, .item.activo {
-        background-color: #f1f5f9; /* Gris muy suave al pasar el mouse */
-        color: #004b8d;
-    }
-    
-    .grupo-menu {
-        margin-bottom: 5px;
-    }
+  /* --- ARREGLO DEL LAYOUT (MAQUETACIÓN) --- */
+  .layout-maestro {
+      display: flex; /* La clave mágica */
+      height: 100vh; /* Ocupa toda la altura de la pantalla */
+      width: 100%;
+      overflow: hidden; /* Evita scrolls dobles feos */
+  }
+  .sidebar-menu {
+      width: 240px; /* Antes 260px (Más delgado) */
+      background-color: #ffffff;
+      border-right: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      font-size: 13.5px; /* FUENTE BASE MÁS PEQUEÑA */
+      z-index: 100;
+  }
+  .area-trabajo {
+      flex-grow: 1; /* Ocupa todo el espacio sobrante */
+      background-color: #f1f5f9; /* Fondo gris suave */
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto; /* IMPORTANTE: Permite scroll en el contenido */
+      position: relative;
+  }
+  .logo-area { padding: 15px; border-bottom: 1px solid #f1f5f9; text-align: center; }
+  .logo-area h2 { font-size: 18px; margin: 0; }
+  .menu-items { padding: 15px; }
 
-    /* --- ESTILOS DEL MENÚ ACORDEÓN --- */
+  .item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px; 
+      color: #64748b;
+      text-decoration: none;
+      border-radius: 8px; 
+      margin-bottom: 2px;
+      transition: 0.2s;
+      font-weight: 500;
+      font-size: 13.5px;
+  }
 
-    /* El item padre que se puede clicar */
-    .item-padre {
-        cursor: pointer;
-        justify-content: space-between; /* Para separar texto y flecha */
-    }
+  .item .icon { font-size: 16px; width: 20px; text-align: center; }
+  .item:hover, .item.activo { background-color: #f1f5f9; color: #004b8d; }
+  .grupo-menu { margin-bottom: 5px; }
+  .item-padre { cursor: pointer; }
+  .flecha { font-size: 10px; transition: transform 0.2s; }
+  .item-padre.rotado .flecha { transform: rotate(180deg); }
 
-    /* La flechita rotatoria */
-    .flecha {
-        font-size: 10px;
-        transition: transform 0.3s;
-    }
+  .submenu {
+      background-color: transparent;
+      border-left: 2px solid #e2e8f0;
+      margin-left: 18px;
+      padding-left: 0;
+      margin-top: 2px;
+      margin-bottom: 5px;
+  }
+  .submenu.abierto {
+    display: block;
+    animation: slideDown 0.2s ease-out; /* Animación más rápida */
+  }
 
-    /* Cuando el menú está abierto, rotamos la flecha */
-    .item-padre.rotado .flecha {
-        transform: rotate(180deg);
-    }
+  .item-hijo {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 12px; /* Muy compacto */
+      color: #64748b;
+      text-decoration: none;
+      font-size: 12.5px; /* Letra un poco más pequeña que el padre */
+      border-radius: 6px;
+      transition: 0.2s;
+  }
+  .item-hijo:hover { color: #004b8d; background: #f8fafc; transform: translateX(3px); }
+  
+  .badge-notificacion {
+      background-color: #ef4444; /* Rojo Alerta */
+      color: white;
+      font-size: 10px;
+      font-weight: bold;
+      min-width: 18px; /* Un poco más chico */
+      height: 18px; /* Un poco más chico */
+      border-radius: 50%; /* Círculo perfecto */
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-left: auto; /* EMPUJA EL BADGE A LA DERECHA */
+      box-shadow: 0 2px 5px rgba(239, 68, 68, 0.4); /* Resplandor rojo suave */
+      animation: pulsoSuave 2s infinite; /* Animación de latido */
+  }
+  .badge-mini { background-color: #cbd5e1; color: #475569; font-size: 10px; padding: 2px 6px; border-radius: 10px; margin-left: 8px; }
+  .item-hijo:hover .badge-mini { background-color: #ef4444; color: white; }
 
-    /* --- EL SUBMENÚ (Oculto por defecto) --- */
-    .submenu {
-        background-color: transparent;
-        border-left: 2px solid #e2e8f0; /* Línea más fina */
-        margin-left: 18px;
-        padding-left: 0;
-        margin-top: 2px;
-        margin-bottom: 5px;
-    }
-
-    /* Cuando se abre (Lo activa JS) */
-    .submenu.abierto {
-      display: block;
-      animation: slideDown 0.2s ease-out; /* Animación más rápida */
-    }
-
-    /* 4. Submenús (Hijos) aún más pequeños para jerarquía */
-    .item-hijo {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 6px 12px; /* Muy compacto */
-        color: #64748b;
-        text-decoration: none;
-        font-size: 12.5px; /* Letra un poco más pequeña que el padre */
-        border-radius: 6px;
-        transition: 0.2s;
-    }
-
-    .item-hijo:hover {
-        color: #004b8d;
-        background: #f8fafc;
-        transform: translateX(3px); /* Movimiento sutil */
-    }
-    
-    /* --- NOTIFICACIONES EN EL MENÚ --- */
-
-    .badge-notificacion {
-        background-color: #ef4444; /* Rojo Alerta */
-        color: white;
-        font-size: 10px;
-        font-weight: bold;
-        min-width: 18px; /* Un poco más chico */
-        height: 18px; /* Un poco más chico */
-        border-radius: 50%; /* Círculo perfecto */
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin-left: auto; /* EMPUJA EL BADGE A LA DERECHA */
-        margin-right: 5px; /* Un poco de aire antes de la flecha */
-        box-shadow: 0 2px 5px rgba(239, 68, 68, 0.4); /* Resplandor rojo suave */
-        animation: pulsoSuave 2s infinite; /* Animación de latido */
-    }
-
-    /* Badge más pequeño para submenús */
-    .badge-mini {
-        background-color: #cbd5e1; /* Gris para submenú */
-        color: #475569;
-        font-size: 10px;
-        padding: 2px 6px;
-        border-radius: 10px;
-        margin-left: 8px;
-    }
-
-    /* Si es urgente, el mini también se pone rojo */
-    .item-hijo:hover .badge-mini {
-        background-color: #ef4444;
-        color: white;
-    }
-
-    /* Animación sutil para llamar la atención */
-    @keyframes pulsoSuave {
-        0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
-        70% { transform: scale(1.1); box-shadow: 0 0 0 5px rgba(239, 68, 68, 0); }
-        100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
-    }
-
-
-    /* Old Styles (to be phased out or integrated) */
-    .main-unified-container {
-      @apply w-full max-w-7xl mx-auto p-5 box-border;
-    }
-    .main-wrapper {
-      @apply bg-card p-10 box-border rounded-3xl;
-    }
-    .stepper {
-        @apply flex justify-around mb-12;
-    }
-    .step {
-        @apply text-slate-400 font-semibold text-center flex-1;
-    }
-    .step.active {
-        @apply text-primary font-bold opacity-100;
-    }
-    .done {
-        @apply text-emerald-600 opacity-100 font-bold;
-    }
-    .step-circle {
-        @apply w-11 h-11 bg-slate-200 rounded-full flex items-center justify-center mx-auto mb-2.5 font-extrabold transition-all;
-    }
-    .active .step-circle {
-        @apply bg-primary text-white shadow-[0_0_0_6px_rgba(2,116,237,0.1)];
-    }
-    .done .step-circle {
-        @apply bg-emerald-600 text-white;
-    }
-    .data-header {
-        @apply grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-6 bg-slate-50/50 p-6 rounded-2xl border border-slate-200 mb-10;
-    }
-    .data-item label { 
-        @apply block text-[11px] font-extrabold text-slate-500 uppercase;
-    }
-    .data-item span { 
-        @apply text-base font-bold text-slate-800;
-    }
-    .fila-configuracion {
-        @apply grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 items-end mb-6 w-full;
-    }
-    .grupo-input label {
-        @apply block text-[11px] font-bold text-slate-500 uppercase mb-2 tracking-wide;
-    }
-    .input-redondo, .input-select, .input-date {
-        @apply w-full box-border rounded-xl border border-slate-300 py-3 px-4 text-sm text-slate-700 bg-slate-50 transition-all duration-300 ease-in-out outline-none shadow-sm;
-    }
-    .input-redondo:focus, .input-select:focus, .input-date:focus {
-        @apply border-primary bg-white shadow-[0_0_0_3px_rgba(2,116,237,0.1)];
-    }
-    .input-wrapper {
-        @apply relative;
-    }
-    .icono-derecha {
-        @apply absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none text-xs;
-    }
-    .footer-nav {
-      @apply flex justify-between mt-10 pt-5 border-t border-slate-200;
-    }
-    .btn-back, .btn-next {
-      @apply bg-none border-none text-sm font-bold cursor-pointer text-slate-600 py-2.5 px-5 rounded-xl transition-all;
-    }
-    .btn-back:hover { @apply bg-slate-100; }
-    .btn-next {
-      @apply bg-primary text-white;
-    }
-    .btn-next:hover { @apply bg-blue-700; }
-    .summary-banner { @apply bg-primary text-white py-2 px-5 text-xs border-b-4 border-green-400; }
-    .itinerary-container { @apply p-6; }
-    .itinerary-table { @apply w-full border-collapse bg-white rounded-lg overflow-hidden text-xs shadow-md; }
-    .itinerary-table th { @apply bg-slate-50 text-slate-600 p-3 text-xs text-left uppercase; }
-    .itinerary-table td { @apply p-3 border-b border-slate-100; }
-    .total-section { @apply p-6 bg-slate-100 border-t border-slate-200 flex justify-end; }
-    .total-box small { @apply text-xs text-slate-500 font-bold uppercase; }
-    .total-box h2 { @apply text-3xl font-extrabold text-primary my-0.5; }
-    .total-box p { @apply text-xs text-slate-400 uppercase m-0; }
-    .btn-add-escala, .btn-template { @apply bg-blue-900 text-white border-none py-2 px-4 rounded-full cursor-pointer font-bold flex items-center gap-2 shadow-lg transition-all duration-300 my-4 text-sm; }
-    .btn-add-escala:hover, .btn-template:hover { @apply bg-blue-950 scale-105; }
-    .btn-template { @apply bg-slate-200 text-slate-600; }
-    .btn-template:hover { @apply bg-slate-300; }
-    .badge-50 { @apply bg-blue-100 text-blue-600 py-0.5 px-1.5 rounded text-xs font-bold; }
-    
-    .seccion-beneficios-pro {
-        @apply mt-5;
-    }
-    .titulo-seccion {
-        @apply block text-sm font-bold text-slate-700 mb-4;
-    }
-    .grid-beneficios {
-        @apply grid gap-4;
-        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-    }
-    .tarjeta-selector input[type="checkbox"] {
-        @apply hidden;
-    }
-    .contenido-tarjeta {
-        @apply flex flex-col items-center justify-center p-4 bg-white border-2 border-slate-200 rounded-2xl cursor-pointer transition-all duration-300 ease-in-out relative overflow-hidden;
-    }
-    .icono-flotante {
-        @apply text-3xl mb-2 grayscale opacity-60 transition-all duration-300;
-    }
-    .titulo-tarjeta {
-        @apply text-sm font-semibold text-slate-400 transition-all duration-300;
-    }
-    .check-estado {
-        @apply absolute top-2 right-2 w-5 h-5 bg-primary text-white rounded-full text-xs flex items-center justify-center opacity-0 scale-0 transition-all duration-300;
-    }
-    .contenido-tarjeta:hover {
-        @apply border-slate-300 -translate-y-0.5 shadow-sm;
-    }
-    .tarjeta-selector input:checked + .contenido-tarjeta {
-        @apply border-primary bg-blue-50 shadow-lg;
-    }
-    .tarjeta-selector input:checked + .contenido-tarjeta .icono-flotante {
-        @apply grayscale-0 opacity-100 scale-110;
-    }
-    .tarjeta-selector input:checked + .contenido-tarjeta .titulo-tarjeta {
-        @apply text-primary font-bold;
-    }
-    .tarjeta-selector input:checked + .contenido-tarjeta .check-estado {
-        @apply opacity-100 scale-100;
-        transition-timing-function: cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    }
-    @keyframes scaleIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-
-    .modal-header-pro { 
-      @apply p-5 border-b border-border flex justify-between items-center bg-card rounded-t-xl; 
-    }
-    .header-info { @apply flex items-center gap-4; }
-    .icono-avion { 
-      @apply w-10 h-10 bg-primary/10 text-primary rounded-full flex items-center justify-center text-xl;
-    }
-    .modal-header-pro h2 { @apply m-0 text-lg text-foreground; }
-    .modal-header-pro p { @apply m-0 text-sm text-muted-foreground; }
-    .btn-cerrar { @apply bg-transparent border-none text-2xl text-slate-300 cursor-pointer; }
-    .modal-body-pro { @apply p-8 bg-card; }
-    .titulo-linea { @apply block text-xs font-bold text-muted-foreground uppercase mb-2.5 tracking-wider; }
-    .fila-horizontal {
-        @apply grid grid-cols-4 gap-4 w-full;
-    }
-    .campo-redondo label { @apply block text-xs font-bold text-muted-foreground mb-1.5 ml-1.5; }
-    .input-fijo { @apply bg-muted text-muted-foreground border-border; }
-    .input-select:focus, .input-date:focus { 
-      @apply bg-background border-primary shadow-[0_0_0_3px_rgba(var(--primary)/0.1)]; 
-    }
-    .card-beneficio-redonda input { @apply hidden; }
-    .card-body {
-        @apply flex items-center justify-center gap-2 p-3 border border-border rounded-2xl bg-background text-muted-foreground font-semibold text-sm cursor-pointer transition-all duration-200;
-    }
-    .icono { @apply text-lg; }
-    .card-beneficio-redonda input:checked + .card-body {
-        @apply bg-primary text-primary-foreground border-primary shadow-lg -translate-y-0.5;
-    }
-    .footer-resumen {
-        @apply mt-8 pt-5 border-t border-dashed border-border flex justify-between items-center;
-    }
-    .btn-agregar-redondo {
-        @apply bg-primary text-primary-foreground border-none py-3 px-8 rounded-full font-bold cursor-pointer transition-all duration-200;
-    }
-    .btn-agregar-redondo:hover { @apply bg-primary/90 scale-105; }
-    .form-navigation { @apply mt-8 flex justify-between items-center; }
-    .form-section-card { @apply bg-slate-50/50 border border-slate-200/80 rounded-2xl; }
-
-    .timeline-contable {
-        display: flex; align-items: flex-start; justify-content: space-between;
-        padding: 30px 10px; margin: 20px 0; background: #f8fafc; border-radius: 16px;
-        position: relative;
-    }
-    .timeline-contable .step {
-        text-align: center; width: 80px; position: relative; z-index: 2;
-    }
-    .timeline-contable .icon-circle {
-        width: 36px; height: 36px; background: #e2e8f0; color: #94a3b8;
-        border-radius: 50%; display: flex; align-items: center; justify-content: center;
-        margin: 0 auto 8px; font-size: 16px; transition: 0.3s; border: 2px solid white;
-        box-shadow: 0 4px 6px rgba(0,0,0,0.05);
-    }
-    .timeline-contable .step-label {
-        font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase;
-    }
-    .timeline-contable .step-date {
-        font-size: 10px; color: #94a3b8; margin-top: 2px; font-weight: 500;
-    }
-    .timeline-contable .connector {
-        flex: 1; height: 3px; background: #e2e8f0; margin-top: 18px; position: relative; z-index: 1;
-    }
-    .timeline-contable .step.completed .icon-circle { background: #10b981; color: white; }
-    .timeline-contable .connector.completed { background: #10b981; }
-
-    .timeline-contable .step.active .icon-circle { 
-        background: #004b8d; color: white; transform: scale(1.3);
-        box-shadow: 0 0 0 4px rgba(0, 75, 141, 0.2);
-    }
-    .timeline-contable .step.active .step-label { color: #004b8d; font-weight: 800; }
-
-    .banner-anulado {
-        background: #fef2f2; color: #dc2626; border: 1px solid #fecaca;
-        padding: 15px; border-radius: 10px; text-align: center; font-weight: bold; margin-top: 10px;
-    }
-
-    .badge-estado {
-      padding: 6px 12px; border-radius: 50px; font-size: 11px; font-weight: 700;
-      display: inline-flex; align-items: center; gap: 5px; text-transform: uppercase; letter-spacing: 0.5px;
-    }
-    .badge-aprobado { background: #dcfce7; color: #166534; }
-    .badge-causado { background: #f3e8ff; color: #6b21a8; }
-    .badge-programado { background: #ffedd5; color: #9a3412; }
-    .badge-pagado { background: #e0f2fe; color: #075985; }
-    .badge-anulado { background: #fee2e2; color: #991b1b; text-decoration: line-through; }
+  @keyframes pulsoSuave {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      70% { transform: scale(1.1); box-shadow: 0 0 0 5px rgba(239, 68, 68, 0); }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+  }
 }
 
 @media print {
@@ -512,159 +269,4 @@
     .print-only { display: block !important; }
     .print-break-before { page-break-before: always; }
 }
-    
-    .card-solicitud {
-        background: white;
-        border-radius: 16px;
-        box-shadow: 0 4px 6px rgba(0,0,0,0.05);
-        display: flex;
-        overflow: hidden;
-        cursor: pointer;
-        transition: transform 0.2s, box-shadow 0.2s;
-        border: 1px solid #f1f5f9;
-        flex-direction: column;
-    }
-    .card-solicitud:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 15px 30px rgba(0, 75, 141, 0.15);
-        border-color: #004b8d;
-    }
 
-    .card-status-bar {
-        width: 100%;
-        height: 6px;
-    }
-
-    .card-status-bar.pending { background: #f59e0b; }
-    .card-status-bar.approved { background: #10b981; }
-    .card-status-bar.rejected { background: #ef4444; }
-
-    .card-body-solicitud {
-        padding: 16px;
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-    }
-
-    .info-colaborador {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-    }
-
-    .avatar-circle {
-        width: 36px;
-        height: 36px;
-        background: #e0f2fe;
-        color: #004b8d;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-weight: bold;
-        font-size: 13px;
-        flex-shrink: 0;
-    }
-
-    .nombre-colab {
-        margin: 0;
-        font-size: 14px;
-        color: #1e293b;
-        font-weight: 600;
-        line-height: 1.2;
-    }
-
-    .cargo-colab {
-        font-size: 11px;
-        color: #64748b;
-    }
-
-    .info-viaje {
-        font-size: 12px;
-    }
-
-    .ruta-viaje {
-        font-weight: 700;
-        color: #334155;
-    }
-
-    .fechas-viaje {
-        color: #64748b;
-    }
-
-    .info-total {
-        margin-top: auto;
-        padding-top: 12px;
-        border-top: 1px dashed #e2e8f0;
-    }
-
-    .label-total {
-        font-size: 10px;
-        color: #64748b;
-        font-weight: 600;
-        text-transform: uppercase;
-    }
-
-    .monto-total {
-        color: #004b8d;
-        font-weight: 800;
-        font-size: 20px;
-        text-align: right;
-    }
-    
-    .badge-estado {
-      align-self: flex-start;
-      background: #fffbeb;
-      color: #d97706;
-      font-size: 10px;
-      padding: 3px 8px;
-      border-radius: 99px;
-      font-weight: 700;
-    }
-    
-    .btn-aprobar, .btn-rechazar {
-        flex: 1; border: none; padding: 12px;
-        border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 14px;
-        display: flex; align-items: center; justify-content: center; gap: 8px;
-    }
-    .btn-aprobar { background: #10b981; color: white; }
-    .btn-rechazar { background: white; color: #ef4444; border: 1px solid #ef4444; }
-    .btn-aprobar:hover { background: #059669; }
-    .btn-rechazar:hover { background: #fef2f2; }
-
-    /* For Viatico Card */
-    .card-viatico {
-        @apply bg-white rounded-xl shadow-sm p-4 flex flex-col gap-2 transition-all duration-300 border border-transparent hover:shadow-md hover:-translate-y-0.5 hover:border-primary/50 relative;
-    }
-    .card-viatico .badge {
-        @apply absolute top-3 right-3 text-xs font-bold py-0.5 px-2 rounded-full;
-    }
-    .card-viatico .badge.pending { @apply bg-yellow-100 text-yellow-800; }
-    .card-viatico .badge.approved { @apply bg-green-100 text-green-800; }
-    .card-viatico .badge.rejected { @apply bg-red-100 text-red-800; }
-    .card-viatico .badge.processing { @apply bg-blue-100 text-blue-800; }
-    
-    .card-viatico .id-viatico { @apply text-xs font-bold text-primary; }
-    .card-viatico .nombre { @apply font-semibold text-foreground; }
-    .card-viatico .monto { @apply text-xl font-bold text-gray-800 text-right mt-auto; }
-    
-    .card-viatico .ruta-visual { @apply flex items-center gap-1 text-xs text-muted-foreground my-2; }
-    .card-viatico .ruta-visual .dot { @apply w-1.5 h-1.5 bg-gray-300 rounded-full; }
-    .card-viatico .ruta-visual .line { @apply flex-grow h-px bg-gray-200; }
-    
-    .card-viatico .actions { @apply flex gap-2 pt-2 border-t mt-auto; }
-    .card-viatico .btn-view {
-        @apply flex-1 text-center bg-gray-100 text-gray-600 px-3 py-1.5 rounded-md text-xs font-semibold hover:bg-gray-200;
-    }
-    .card-viatico .btn-approve {
-        @apply flex-1 text-center bg-primary text-white px-3 py-1.5 rounded-md text-xs font-semibold hover:bg-primary/90;
-    }
-
-
-    @layer utilities {
-        .text-shadow-lg {
-            text-shadow: 0 4px 10px rgba(0,0,0,0.3);
-        }
-    }
-  

@@ -19,11 +19,11 @@ import { PrestamoStatusActions } from '@/components/prestamo-status-actions';
 import { PageHeader } from '@/components/page-header';
 
 const statusColors: { [key in NonNullable<PrestamoEquipoData['status']>]: string } = {
-  'Pendiente': 'pending',
-  'Aprobado': 'approved',
-  'Rechazado': 'rejected',
-  'Entregado': 'processing',
-  'Devuelto': 'approved',
+  'Pendiente': 'status-pending',
+  'Aprobado': 'status-approved',
+  'Rechazado': 'status-rejected',
+  'Entregado': 'status-scheduled', // Using scheduled for purple
+  'Devuelto': 'status-paid', // Using paid for green
 };
 
 const getReturnStatus = (returnDate: Date | null): { text: string; color: string; daysLeft: number; icon: React.ElementType } => {
@@ -89,41 +89,28 @@ export default function GestionEntregasPage() {
             ) : (
                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                    {prestamos.map((prestamo, index) => {
-                        const statusClass = statusColors[prestamo.status] || 'pending';
+                        const statusClass = statusColors[prestamo.status] || 'status-pending';
                         const returnStatus = getReturnStatus(prestamo.fechaFin ? new Date(prestamo.fechaFin) : null);
                         const totalEquipos = Array.isArray(prestamo.equipos) ? prestamo.equipos.filter(e => e.selected).reduce((acc, eq) => acc + (eq.cantidad || 0), 0) : 0;
 
                         return (
-                           <div key={`${prestamo.id}-${index}`} className="card-viatico">
-                                <div className={`badge ${statusClass}`}>{prestamo.status}</div>
-                                <div className="id-viatico">#{prestamo.consecutivo}</div>
-                                <div className="nombre">{prestamo.solicitanteNombre || 'N/A'}</div>
-                                
-                                <div className="text-xs text-muted-foreground space-y-1 mb-2">
-                                     <div className="flex items-center gap-2">
-                                        <Package className="h-4 w-4 shrink-0" />
-                                        <span>{totalEquipos || 0}x {(prestamo.equipos && prestamo.equipos.length > 0) ? prestamo.equipos.find(e=>e.selected)?.tipo.replace('_', ' ') : 'Equipo'}</span>
+                           <div key={`${prestamo.id}-${index}`} className="card-standard" onClick={() => setSelectedPrestamo(prestamo)}>
+                               <div className={cn("card-status-bar", statusClass)}></div>
+                               <div className="card-body-standard">
+                                   <div className="card-info-user">
+                                       <div className="avatar-circle">{prestamo.solicitanteNombre?.substring(0,2).toUpperCase() || 'U'}</div>
+                                       <div>
+                                           <h4 className="card-user-name">#{prestamo.consecutivo}</h4>
+                                           <span className="card-user-role">{prestamo.solicitanteNombre || 'N/A'}</span>
+                                       </div>
+                                   </div>
+                                    <div className="card-info-route">
+                                      <div className="card-route-path">{totalEquipos || 0}x {(prestamo.equipos && prestamo.equipos.length > 0) ? prestamo.equipos.find(e=>e.selected)?.tipo.replace('_', ' ') : 'Equipo'}</div>
+                                       <div className="card-route-date">
+                                            📅 {prestamo.fechaInicio ? format(new Date(prestamo.fechaInicio), 'dd MMM', { locale: es }) : 'N/A'} - {prestamo.fechaFin ? format(new Date(prestamo.fechaFin), 'dd MMM', { locale: es }) : 'N/A'}
+                                       </div>
                                     </div>
-                                    <div className="flex items-center gap-2">
-                                       <Clock className="h-4 w-4 shrink-0" />
-                                       <span>
-                                            {prestamo.fechaInicio ? format(new Date(prestamo.fechaInicio), 'dd MMM', { locale: es }) : 'N/A'} - {prestamo.fechaFin ? format(new Date(prestamo.fechaFin), 'dd MMM', { locale: es }) : 'N/A'}
-                                       </span>
-                                    </div>
-                                </div>
-                               
-                                {prestamo.status === 'Entregado' && (
-                                    <Badge className={cn("w-full justify-center text-xs mb-2", returnStatus.color)}>
-                                        <returnStatus.icon className="mr-1.5 h-3 w-3" />
-                                        {returnStatus.text}
-                                    </Badge>
-                                )}
-
-                                <div className="actions">
-                                    <button className="w-full btn-approve" onClick={() => setSelectedPrestamo(prestamo)}>
-                                           <Wrench className="mr-2 h-4 w-4" />
-                                           Gestionar
-                                    </button>
+                                    <div className="card-status-badge status-pending">{prestamo.status}</div>
                                </div>
                            </div>
                        )

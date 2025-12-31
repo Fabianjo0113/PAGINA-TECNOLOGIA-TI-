@@ -15,8 +15,8 @@ import Link from 'next/link';
 import { PageHeader } from '@/components/page-header';
 
 const statusColors: { [key in RemisionData['estado']]: string } = {
-  Pendiente: 'pending',
-  Recibido: 'approved',
+  Pendiente: 'status-pending',
+  Recibido: 'status-approved',
 };
 
 export default function GestionRemisionesPage() {
@@ -60,34 +60,35 @@ export default function GestionRemisionesPage() {
             ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                     {remisiones.map(remision => {
-                        const statusClass = statusColors[remision.estado] || 'pending';
+                        const statusClass = statusColors[remision.estado] || 'status-pending';
                         return (
-                            <div key={remision.id} className="card-viatico">
-                                <div className={`badge ${statusClass}`}>{remision.estado}</div>
-                                <div className="id-viatico">#{remision.consecutivo} • {remision.fechaSolicitud ? format(new Date(remision.fechaSolicitud as string), 'dd MMM yyyy', { locale: es }) : 'N/A'}</div>
-                                <div className="nombre">{remision.entregaNombre}</div>
-                                
-                                <div className="ruta-visual">
-                                    <div className="dot"></div>
-                                    <span>{remision.origen}</span>
-                                    <div className="line"></div>
-                                    <span>{remision.destino}</span>
-                                    <div className="dot"></div>
+                            <Link href={`/remisiones/${remision.id}`} key={remision.id} className="card-standard">
+                                <div className={cn("card-status-bar", statusClass)}></div>
+                                <div className="card-body-standard">
+                                    <div className="card-info-user">
+                                        <div className="avatar-circle"><Truck/></div>
+                                        <div>
+                                            <h4 className="card-user-name">Remisión #{remision.consecutivo}</h4>
+                                            <span className="card-user-role">Enviado por: {remision.entregaNombre}</span>
+                                        </div>
+                                    </div>
+                                    <div className="card-info-route">
+                                        <div className="card-route-path">
+                                            {remision.origen} ➝ {remision.destino}
+                                        </div>
+                                        <div className="card-route-date">
+                                            📅 {remision.fechaSolicitud ? format(new Date(remision.fechaSolicitud as string), 'dd MMM', { locale: es }) : 'N/A'}
+                                        </div>
+                                    </div>
+                                    <div className="card-info-total">
+                                        <span className="card-total-label">Items</span>
+                                        <span className="card-total-amount">{remision.elementos?.length || 0}</span>
+                                    </div>
+                                    <div className="card-status-badge status-pending">
+                                        Pendiente de Recepción
+                                    </div>
                                 </div>
-
-                                <p className="text-xs text-muted-foreground line-clamp-2 mt-2 flex-grow">
-                                    {remision.observaciones || "Sin observaciones."}
-                                </p>
-
-                                <div className="actions">
-                                    <Button asChild className="w-full btn-approve">
-                                        <Link href={`/remisiones/${remision.id}`}>
-                                            <Truck className="mr-2 h-4 w-4" />
-                                            Gestionar
-                                        </Link>
-                                    </Button>
-                                </div>
-                            </div>
+                            </Link>
                         )
                     })}
                 </div>
