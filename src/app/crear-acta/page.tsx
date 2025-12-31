@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, Suspense } from 'react';
@@ -139,11 +140,7 @@ function CreateActaPageContent() {
   }
 
   return (
-    <div className="space-y-6">
-      <PageHeader 
-        title={actaId ? "Editar Acta de Mantenimiento" : "Nueva Acta de Mantenimiento"}
-        description={actaId ? "Continúa editando tu borrador." : "Dirección Tecnología de la Información"}
-      />
+    <div className="main-unified-container">
       <ActaForm 
         onSaveDraft={handleSave}
         onFinalize={handleSave}
@@ -163,3 +160,5 @@ export default function CreateActaPage() {
     </Suspense>
   );
 }
+
+    
