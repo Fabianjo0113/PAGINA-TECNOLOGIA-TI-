@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Phone, Mail, MapPin, Building, Edit, User } from 'lucide-react';
 import type { Extension } from '@/lib/data';
 import Image from 'next/image';
+import { cn } from '@/lib/utils';
 
 interface ExtensionCardProps {
   extension: Extension;
@@ -34,13 +35,13 @@ const highlightMatch = (text: string, term: string) => {
 
 export function ExtensionCard({ extension, searchTerm, onEdit }: ExtensionCardProps) {
   return (
-    <Card className="flex flex-row h-full overflow-hidden transition-all duration-300 hover:shadow-lg hover:border-primary/50">
+    <div className={cn("card-standard flex-row h-full")}>
         <div className="relative w-24 h-full flex-shrink-0">
           <Image
             src={extension.imageUrl || 'https://picsum.photos/seed/1/200/300'}
             alt={`Foto de ${extension.name}`}
             fill
-            className="object-cover"
+            className="object-cover rounded-l-xl"
           />
         </div>
         <div className="flex flex-col flex-grow">
@@ -79,6 +80,6 @@ export function ExtensionCard({ extension, searchTerm, onEdit }: ExtensionCardPr
             </CardFooter>
           )}
         </div>
-    </Card>
+    </div>
   );
 }

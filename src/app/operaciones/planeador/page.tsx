@@ -85,24 +85,21 @@ const MaintenanceSchedule = ({ equipos, onSedeClick }: { equipos: (InventarioEqu
                 const progress = total > 0 ? (completados / total) * 100 : 100;
                 
                 return (
-                    <div key={sede} className="mutual-card group">
-                        <div className="flex items-center justify-between mb-2">
-                          <h3 className="font-bold text-slate-800">{sede}</h3>
-                          <span className="text-[10px] font-bold text-blue-600">{Math.round(progress)}%</span>
+                    <div key={sede} className="card-standard group" onClick={() => onSedeClick(sede)}>
+                         <div className={cn("card-status-bar", pendientes > 0 ? "status-falla" : "status-activo")}></div>
+                        <div className="p-4 flex flex-col gap-2 flex-grow">
+                            <h3 className="font-bold text-slate-800">{sede}</h3>
+                            <div className="text-xs text-slate-500">
+                              <p>{pendientes} equipo(s) pendiente(s) de {total} totales</p>
+                            </div>
+                            <Button
+                                size="xs"
+                                className="w-full mt-auto"
+                            >
+                                <Eye className="mr-2 h-3 w-3" />
+                                Gestionar Sede
+                            </Button>
                         </div>
-                        <div className="w-full bg-slate-100 rounded-full h-1.5 mb-4 overflow-hidden">
-                          <div className="bg-blue-600 h-1.5 rounded-full transition-all duration-500 progress-bar-fill" style={{ width: `${progress}%` }}></div>
-                        </div>
-                        <div className="text-[11px] text-slate-500 mb-4">
-                          <p>{pendientes} equipo(s) pendiente(s) de {total} totales</p>
-                        </div>
-                        <Button
-                            className="btn-ui btn-data-mgmt w-full justify-center text-[10px]"
-                            onClick={() => onSedeClick(sede)}
-                        >
-                            <Eye className="mr-2 h-3 w-3" />
-                            Gestionar Sede
-                        </Button>
                     </div>
                 );
             })}

@@ -117,12 +117,11 @@ export default function GestionSedesPage() {
     return (
         <TooltipProvider>
             <div className="w-full space-y-6">
-                 <div className="relative">
-                    <PageHeader
-                        title="Gestión de Sedes"
-                        description="Administra todas las oficinas y sedes de la organización."
-                    />
-                    <div className="absolute top-1/2 right-6 -translate-y-1/2 flex items-center gap-2">
+                 <PageHeader
+                    title="Gestión de Sedes"
+                    description="Administra todas las oficinas y sedes de la organización."
+                 >
+                    <div className="flex items-center gap-2">
                         <div className="relative w-full max-w-sm hidden sm:block">
                              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                             <Input
@@ -136,19 +135,11 @@ export default function GestionSedesPage() {
                             <FileDown className="mr-2 h-4 w-4"/>
                             Exportar
                         </Button>
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <Button className="h-12 w-12 rounded-full" onClick={() => handleOpenForm()}>
-                                    <PlusCircle className="h-6 w-6" />
-                                    <span className="sr-only">Agregar Sede</span>
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <p>Agregar Sede</p>
-                            </TooltipContent>
-                        </Tooltip>
+                         <Button onClick={() => handleOpenForm()} className="bg-[#2a2a2a] text-white hover:bg-gray-700">
+                             <PlusCircle className="mr-2 h-4 w-4" />Agregar Sede
+                        </Button>
                     </div>
-                </div>
+                </PageHeader>
                  <div className="relative w-full sm:hidden">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
@@ -162,7 +153,7 @@ export default function GestionSedesPage() {
                  {loading ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {Array.from({ length: 6 }).map((_, i) => (
-                             <Card key={i} className="animate-pulse h-48 mutual-card">
+                             <Card key={i} className="animate-pulse h-48 card-standard">
                                 <CardHeader><Skeleton className="h-6 w-3/4" /></CardHeader>
                                 <CardContent><Skeleton className="h-16 w-full" /></CardContent>
                             </Card>
@@ -171,8 +162,8 @@ export default function GestionSedesPage() {
                 ) : filteredSedes.length > 0 ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                        {filteredSedes.map(sede => (
-                           <div key={sede.id} className="mutual-card flex flex-col">
-                               <div className="flex justify-between items-start">
+                           <div key={sede.id} className="card-standard flex flex-col">
+                               <div className="flex justify-between items-start p-4">
                                  <div>
                                      <h3 className="font-bold text-lg uppercase text-gray-800">{sede.municipio}</h3>
                                      <p className="text-sm text-gray-500 uppercase">{sede.regional}</p>
@@ -187,11 +178,11 @@ export default function GestionSedesPage() {
                                       </DropdownMenuContent>
                                   </DropdownMenu>
                                </div>
-                                <div className="mt-4 space-y-3 text-sm text-gray-600 flex-grow">
+                                <div className="p-4 pt-0 space-y-3 text-sm text-gray-600 flex-grow">
                                   <div className="flex items-start gap-2"><MapPin className="h-4 w-4 mt-0.5 text-gray-400"/><p>{sede.direccion || 'N/A'}</p></div>
                                   <div className="flex items-start gap-2"><Phone className="h-4 w-4 mt-0.5 text-gray-400"/><p>{sede.telefono || 'N/A'}</p></div>
                                 </div>
-                                {sede.codigo && <div className="mt-4 pt-4 border-t border-gray-100 flex items-center gap-2 text-xs font-mono text-gray-400"><Hash className="h-3 w-3"/>{sede.codigo}</div>}
+                                {sede.codigo && <div className="mt-auto p-4 pt-2 border-t border-gray-100 flex items-center gap-2 text-xs font-mono text-gray-400"><Hash className="h-3 w-3"/>{sede.codigo}</div>}
                            </div>
                        ))}
                     </div>
