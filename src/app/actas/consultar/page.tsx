@@ -1,4 +1,3 @@
-
 "use client";
 
 import { findActas, findPersonalByCedula, type ActaData, type PlantaPersonalData, saveActa, saveEntregaRetiroActa, saveInformeTecnico, findInventarioBySerial, getInventarioEquiposByCedula } from '@/lib/actions';
@@ -15,7 +14,7 @@ import { ActaPreview } from '@/components/acta-preview';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import DynamicActaPreviewLoader from '@/components/dynamic-acta-preview-loader';
+import DynamicActaPreviewLoader from '@/components/dynamic-mantenimiento-preview-loader';
 import { PageHeader } from '@/components/page-header';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -309,7 +308,7 @@ export default function SearchActasPage() {
                                   ))}
                               </TableBody>
                             </Table>
-                            <DialogContent className="max-w-[90vw] md:max-w-6xl h-[90vh] flex flex-col">
+                            <DialogContent className="max-w-5xl max-h-[90vh] flex flex-col">
                                 <DialogHeader>
                                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                                         <div>

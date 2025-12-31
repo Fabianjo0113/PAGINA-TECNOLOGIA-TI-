@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -132,7 +131,7 @@ export function UsersTable({ users: initialUsers, onUserUpdate }: UsersTableProp
             </Card>
 
             <Dialog open={!!userToView} onOpenChange={(isOpen) => !isOpen && setUserToView(null)}>
-                <DialogContent className="max-w-4xl">
+                <DialogContent className="max-w-5xl max-h-[90vh]">
                     {userToView && <ProfileDialog user={userToView} onClose={() => { setUserToView(null); onUserUpdate(); }} />}
                 </DialogContent>
             </Dialog>

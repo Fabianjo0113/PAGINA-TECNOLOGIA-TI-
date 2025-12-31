@@ -1,4 +1,3 @@
-
 "use client";
 import { getActas, updateActa } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
@@ -156,19 +155,21 @@ export default function HistorialActasPage() {
        <PageHeader 
         title="Historial de Actas de Mantenimiento"
         description="Esta tabla muestra todas las actas de mantenimiento preventivo que han sido guardadas, tanto borradores como finalizadas."
-       />
-        <div className="flex justify-end gap-2">
-          <Button asChild variant="outline">
-            <Link href="/actas/consultar">
-              <Search className="mr-2 h-4 w-4" /> Búsqueda Avanzada
-            </Link>
-          </Button>
-          <Button asChild>
-            <Link href="/crear-acta">
-              <FilePlus className="mr-2 h-4 w-4" /> Nueva Acta
-            </Link>
-          </Button>
+       >
+        <div className="flex items-center gap-2">
+            <Button asChild variant="outline">
+                <Link href="/actas/consultar">
+                <Search className="mr-2 h-4 w-4" /> Búsqueda Avanzada
+                </Link>
+            </Button>
+            <Button asChild className="bg-[#2a2a2a] text-white hover:bg-gray-700">
+                <Link href="/crear-acta">
+                <FilePlus className="mr-2 h-4 w-4" /> Nueva Acta
+                </Link>
+            </Button>
         </div>
+       </PageHeader>
+        
 
       <Card>
         <CardHeader>
@@ -248,7 +249,7 @@ export default function HistorialActasPage() {
       </Card>
       
       <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
-        <DialogContent className="max-w-[90vw] md:max-w-6xl h-[90vh] flex flex-col">
+        <DialogContent className="max-w-5xl max-h-[90vh] flex flex-col">
           <DialogHeader className="flex-row items-center justify-between">
             <div className="space-y-1.5">
                 <DialogTitle>Vista Previa del Acta: {selectedActa?.consecutivo}</DialogTitle>
