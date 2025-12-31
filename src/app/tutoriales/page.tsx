@@ -66,7 +66,7 @@ export default function TutorialsPage() {
             description="Tu centro de recursos para aprender a utilizar nuestras herramientas y sistemas."
         >
         {isAdmin && (
-            <Button asChild>
+            <Button asChild className="bg-[#2a2a2a] text-white hover:bg-gray-700">
                 <Link href="/tutoriales/crear">
                 <PlusCircle className="mr-2 h-4 w-4" /> Crear Nuevo Tutorial
                 </Link>

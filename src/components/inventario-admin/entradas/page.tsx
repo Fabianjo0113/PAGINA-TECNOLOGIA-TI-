@@ -26,6 +26,7 @@ import { Label } from "@/components/ui/label";
 import { SupplierForm, type SupplierFormValues } from "@/components/supplier-form";
 import { InventarioProductoForm } from '../inventario-producto-form';
 import { saveProduct } from "@/lib/actions/elab-products";
+import { PageHeader } from "@/components/page-header";
 
 interface PurchaseItem {
     productId: string;
@@ -66,7 +67,7 @@ function NewSupplierDialog({ onSupplierCreated }: { onSupplierCreated: (newSuppl
                     <Building className="mr-2 h-4 w-4" /> Crear
                 </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[600px]">
+            <DialogContent className="sm:max-w-2xl">
                 <DialogHeader>
                     <DialogTitle>Crear Nuevo Proveedor</DialogTitle>
                     <DialogDescription>Añade un nuevo proveedor a tu lista.</DialogDescription>
@@ -199,136 +200,136 @@ export default function StockInComponent() {
 
     return (
         <div className="space-y-8">
-            <header>
-                <h1 className="text-2xl font-bold tracking-tight">Registro de Compra de Repuestos</h1>
-                <p className="text-muted-foreground">Añade nuevas unidades de productos comprados al inventario.</p>
-            </header>
-
-            <Dialog open={isNewPurchaseModalOpen} onOpenChange={(isOpen) => {
-                if(!isOpen) {
-                    setPurchaseInfo({ supplier: '', numeroFactura: '', date: new Date() });
-                    setPurchaseItems([]);
-                    setProductSearchTerm('');
-                    setSelectedProduct(null);
-                }
-                setIsNewPurchaseModalOpen(isOpen)
-            }}>
-                <DialogTrigger asChild>
-                     <Button size="lg"><ShoppingCart className="mr-2 h-5 w-5"/> Registrar Nueva Compra</Button>
-                </DialogTrigger>
-                <DialogContent className="w-[95vw] max-w-6xl h-auto md:h-[90vh] flex flex-col">
-                    <DialogHeader>
-                        <DialogTitle className="flex items-center gap-2"><ShoppingCart className="h-6 w-6 text-primary"/>Registrar Nueva Compra</DialogTitle>
-                        <DialogDescription>Completa la información de la factura y añade los productos comprados.</DialogDescription>
-                    </DialogHeader>
-                    
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-4">
-                        <div className="flex items-end gap-2">
-                            <div className="flex-1 space-y-1">
-                                <Label>Proveedor</Label>
-                                <Combobox
-                                    options={suppliers}
-                                    value={purchaseInfo.supplier}
-                                    onChange={(value) => setPurchaseInfo(p => ({ ...p, supplier: value }))}
-                                    placeholder="Seleccionar o buscar proveedor..."
+            <PageHeader 
+              title="Registro de Compra de Repuestos"
+              description="Añade nuevas unidades de productos comprados al inventario."
+            >
+              <Dialog open={isNewPurchaseModalOpen} onOpenChange={(isOpen) => {
+                  if(!isOpen) {
+                      setPurchaseInfo({ supplier: '', numeroFactura: '', date: new Date() });
+                      setPurchaseItems([]);
+                      setProductSearchTerm('');
+                      setSelectedProduct(null);
+                  }
+                  setIsNewPurchaseModalOpen(isOpen)
+              }}>
+                  <DialogTrigger asChild>
+                       <Button size="lg" className="bg-[#2a2a2a] text-white hover:bg-gray-700"><ShoppingCart className="mr-2 h-5 w-5"/> Registrar Nueva Compra</Button>
+                  </DialogTrigger>
+                  <DialogContent className="w-[95vw] max-w-6xl h-auto md:h-[90vh] flex flex-col p-0">
+                      <DialogHeader className="p-6 pb-0">
+                          <DialogTitle className="flex items-center gap-2"><ShoppingCart className="h-6 w-6 text-primary"/>Registrar Nueva Compra</DialogTitle>
+                          <DialogDescription>Completa la información de la factura y añade los productos comprados.</DialogDescription>
+                      </DialogHeader>
+                      <div className="flex-grow space-y-4 overflow-auto p-6">
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                            <div className="flex items-end gap-2">
+                                <div className="flex-1 space-y-1">
+                                    <Label>Proveedor</Label>
+                                    <Combobox
+                                        options={suppliers}
+                                        value={purchaseInfo.supplier}
+                                        onChange={(value) => setPurchaseInfo(p => ({ ...p, supplier: value }))}
+                                        placeholder="Seleccionar o buscar proveedor..."
+                                    />
+                                </div>
+                                <NewSupplierDialog
+                                    onSupplierCreated={async (newSupplierId) => {
+                                        await fetchSuppliers();
+                                        setPurchaseInfo(p => ({ ...p, supplier: newSupplierId }));
+                                    }}
                                 />
                             </div>
-                            <NewSupplierDialog
-                                onSupplierCreated={async (newSupplierId) => {
-                                    await fetchSuppliers();
-                                    setPurchaseInfo(p => ({ ...p, supplier: newSupplierId }));
-                                }}
-                            />
-                        </div>
-                        <div className="space-y-1">
-                            <Label>Nº Factura</Label>
-                            <Input placeholder="Nº Factura" value={purchaseInfo.numeroFactura} onChange={(e) => setPurchaseInfo(p => ({...p, numeroFactura: e.target.value}))}/>
-                        </div>
-                        <div className="space-y-1">
-                            <Label>Fecha de Compra</Label>
-                            <Popover>
-                                <PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !purchaseInfo.date && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{purchaseInfo.date ? (format(purchaseInfo.date, "PPP", { locale: es })) : (<span>Elige fecha</span>)}</Button></PopoverTrigger>
-                                <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={purchaseInfo.date} onSelect={(d) => setPurchaseInfo(p => ({...p, date: d}))} initialFocus/></PopoverContent>
-                            </Popover>
-                        </div>
-                    </div>
-                    
-                    <div className="flex-grow grid lg:grid-cols-2 gap-6 overflow-hidden pt-4">
-                        <div className="flex flex-col gap-4 overflow-hidden">
-                            <div className="flex justify-between items-center">
-                                <h4 className="font-semibold text-primary">1. Buscar y Añadir Productos</h4>
-                                <Dialog open={isNewProductModalOpen} onOpenChange={setIsNewProductModalOpen}>
-                                    <DialogTrigger asChild>
-                                        <Button variant="outline" size="sm"><PlusCircle className="mr-2 h-4 w-4" />Nuevo Producto</Button>
-                                    </DialogTrigger>
-                                    <DialogContent className="max-w-3xl">
-                                        <DialogHeader>
-                                            <DialogTitle>Registrar Nuevo Producto</DialogTitle>
-                                            <DialogDescription>Crea un nuevo producto que no existe en el inventario.</DialogDescription>
-                                        </DialogHeader>
-                                        <InventarioProductoForm onSubmit={handleSaveNewProduct} isLoading={isSavingNewProduct} className="max-h-[70vh] overflow-y-auto p-1" />
-                                    </DialogContent>
-                                </Dialog>
+                            <div className="space-y-1">
+                                <Label>Nº Factura</Label>
+                                <Input placeholder="Nº Factura" value={purchaseInfo.numeroFactura} onChange={(e) => setPurchaseInfo(p => ({...p, numeroFactura: e.target.value}))}/>
                             </div>
-                            <div className="relative">
-                                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                <Input placeholder="Buscar producto por nombre o código..." value={productSearchTerm} onChange={e => setProductSearchTerm(e.target.value)} className="pl-8"/>
+                            <div className="space-y-1">
+                                <Label>Fecha de Compra</Label>
+                                <Popover>
+                                    <PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !purchaseInfo.date && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{purchaseInfo.date ? (format(purchaseInfo.date, "PPP", { locale: es })) : (<span>Elige fecha</span>)}</Button></PopoverTrigger>
+                                    <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={purchaseInfo.date} onSelect={(d) => setPurchaseInfo(p => ({...p, date: d}))} initialFocus/></PopoverContent>
+                                </Popover>
                             </div>
-                            <ScrollArea className="border rounded-md flex-grow">
-                                <div className="p-1">
-                                    {filteredProductsForSearch.length > 0 ? (
-                                        filteredProductsForSearch.map(p => (
-                                            <div key={p.id} className={cn("flex items-center justify-between p-2 hover:bg-muted/50 text-sm border-b cursor-pointer", selectedProduct?.id === p.id && "bg-primary/10")} onClick={() => setSelectedProduct({ ...(p as any), quantityToAdd: 1 })}>
-                                                <div><p className="font-semibold">{p.nombre}</p><p className="text-xs text-muted-foreground">{p.codigo}</p></div>
-                                                <Badge variant="secondary">{p.stock} en stock</Badge>
-                                            </div>
-                                        ))
-                                    ) : (<div className="p-4 text-center text-sm text-muted-foreground"><p>No se encontraron productos.</p></div>)}
+                        </div>
+                        
+                        <div className="flex-grow grid lg:grid-cols-2 gap-6 overflow-hidden pt-4">
+                            <div className="flex flex-col gap-4 overflow-hidden">
+                                <div className="flex justify-between items-center">
+                                    <h4 className="font-semibold text-primary">1. Buscar y Añadir Productos</h4>
+                                    <Dialog open={isNewProductModalOpen} onOpenChange={setIsNewProductModalOpen}>
+                                        <DialogTrigger asChild>
+                                            <Button variant="outline" size="sm"><PlusCircle className="mr-2 h-4 w-4" />Nuevo Producto</Button>
+                                        </DialogTrigger>
+                                        <DialogContent className="max-w-5xl max-h-[90vh]">
+                                            <DialogHeader>
+                                                <DialogTitle>Registrar Nuevo Producto</DialogTitle>
+                                                <DialogDescription>Crea un nuevo producto que no existe en el inventario.</DialogDescription>
+                                            </DialogHeader>
+                                            <InventarioProductoForm onSubmit={handleSaveNewProduct} isLoading={isSavingNewProduct} className="p-1" />
+                                        </DialogContent>
+                                    </Dialog>
                                 </div>
-                            </ScrollArea>
-                            {selectedProduct && (
-                                <Card>
-                                    <CardHeader className="p-4"><CardTitle className="text-base">Añadir: {selectedProduct.nombre}</CardTitle><CardDescription>Precio de compra unitario: {formatCurrency(selectedProduct.precioCompra || 0)}</CardDescription></CardHeader>
-                                    <CardContent className="p-4 pt-0">
-                                        <div className="space-y-1">
-                                            <Label htmlFor="quantity-to-add" className="text-xs">Cantidad a agregar</Label>
-                                            <Input id="quantity-to-add" type="number" min="1" value={selectedProduct.quantityToAdd} onChange={e => setSelectedProduct(p => p ? {...p, quantityToAdd: parseInt(e.target.value, 10)} : null)} className="h-9"/>
-                                        </div>
-                                    </CardContent>
-                                    <CardFooter className="p-4 pt-0"><Button className="w-full" onClick={handleAddProductToPurchase}><PlusCircle className="mr-2 h-4 w-4"/>Añadir a la Compra</Button></CardFooter>
-                                </Card>
-                            )}
-                        </div>
-                        <div className="flex flex-col mt-6 lg:mt-0">
-                            <div className="flex justify-between items-center mb-2"><h4 className="font-semibold text-primary">2. Productos en esta Compra</h4><Badge variant="secondary">{purchaseItems.length} ítem(s)</Badge></div>
-                            <ScrollArea className="border rounded-md p-2 flex-grow">
-                                {purchaseItems.length === 0 ? (
-                                    <div className="h-full flex items-center justify-center text-sm text-muted-foreground">Agrega productos desde la izquierda.</div>
-                                ) : (
-                                    <Table>
-                                        <TableHeader><TableRow><TableHead>Producto</TableHead><TableHead className="w-20 text-center">Cant.</TableHead><TableHead className="w-28 text-right">Precio</TableHead><TableHead className="w-8"></TableHead></TableRow></TableHeader>
-                                        <TableBody>
-                                            {purchaseItems.map((item, index) => (
-                                                <TableRow key={item.productId}>
-                                                    <TableCell className="font-medium text-xs py-1">{item.productName}</TableCell>
-                                                    <TableCell className="text-center py-1"><Input type="number" min="1" value={item.quantity} onChange={(e) => setPurchaseItems(prev => prev.map((pi, i) => i === index ? {...pi, quantity: parseInt(e.target.value, 10) || 1} : pi))} className="h-8 text-center"/></TableCell>
-                                                    <TableCell className="text-right py-1"><Input type="number" min="0" value={item.precioCompra} onChange={(e) => setPurchaseItems(prev => prev.map((pi, i) => i === index ? {...pi, precioCompra: parseFloat(e.target.value) || 0} : pi))} className="h-8 text-right"/></TableCell>
-                                                    <TableCell className="py-1"><Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setPurchaseItems(p => p.filter((_, i) => i !== index))}><X className="h-4 w-4"/></Button></TableCell>
-                                                </TableRow>
-                                            ))}
-                                        </TableBody>
-                                    </Table>
+                                <div className="relative">
+                                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                    <Input placeholder="Buscar producto por nombre o código..." value={productSearchTerm} onChange={e => setProductSearchTerm(e.target.value)} className="pl-8"/>
+                                </div>
+                                <ScrollArea className="border rounded-md flex-grow">
+                                    <div className="p-1">
+                                        {filteredProductsForSearch.length > 0 ? (
+                                            filteredProductsForSearch.map(p => (
+                                                <div key={p.id} className={cn("flex items-center justify-between p-2 hover:bg-muted/50 text-sm border-b cursor-pointer", selectedProduct?.id === p.id && "bg-primary/10")} onClick={() => setSelectedProduct({ ...(p as any), quantityToAdd: 1 })}>
+                                                    <div><p className="font-semibold">{p.nombre}</p><p className="text-xs text-muted-foreground">{p.codigo}</p></div>
+                                                    <Badge variant="secondary">{p.stock} en stock</Badge>
+                                                </div>
+                                            ))
+                                        ) : (<div className="p-4 text-center text-sm text-muted-foreground"><p>No se encontraron productos.</p></div>)}
+                                    </div>
+                                </ScrollArea>
+                                {selectedProduct && (
+                                    <Card>
+                                        <CardHeader className="p-4"><CardTitle className="text-base">Añadir: {selectedProduct.nombre}</CardTitle><CardDescription>Precio de compra unitario: {formatCurrency(selectedProduct.precioCompra || 0)}</CardDescription></CardHeader>
+                                        <CardContent className="p-4 pt-0">
+                                            <div className="space-y-1">
+                                                <Label htmlFor="quantity-to-add" className="text-xs">Cantidad a agregar</Label>
+                                                <Input id="quantity-to-add" type="number" min="1" value={selectedProduct.quantityToAdd} onChange={e => setSelectedProduct(p => p ? {...p, quantityToAdd: parseInt(e.target.value, 10)} : null)} className="h-9"/>
+                                            </div>
+                                        </CardContent>
+                                        <CardFooter className="p-4 pt-0"><Button className="w-full" onClick={handleAddProductToPurchase}><PlusCircle className="mr-2 h-4 w-4"/>Añadir a la Compra</Button></CardFooter>
+                                    </Card>
                                 )}
-                            </ScrollArea>
+                            </div>
+                            <div className="flex flex-col mt-6 lg:mt-0">
+                                <div className="flex justify-between items-center mb-2"><h4 className="font-semibold text-primary">2. Productos en esta Compra</h4><Badge variant="secondary">{purchaseItems.length} ítem(s)</Badge></div>
+                                <ScrollArea className="border rounded-md p-2 flex-grow">
+                                    {purchaseItems.length === 0 ? (
+                                        <div className="h-full flex items-center justify-center text-sm text-muted-foreground">Agrega productos desde la izquierda.</div>
+                                    ) : (
+                                        <Table>
+                                            <TableHeader><TableRow><TableHead>Producto</TableHead><TableHead className="w-20 text-center">Cant.</TableHead><TableHead className="w-28 text-right">Precio</TableHead><TableHead className="w-8"></TableHead></TableRow></TableHeader>
+                                            <TableBody>
+                                                {purchaseItems.map((item, index) => (
+                                                    <TableRow key={item.productId}>
+                                                        <TableCell className="font-medium text-xs py-1">{item.productName}</TableCell>
+                                                        <TableCell className="text-center py-1"><Input type="number" min="1" value={item.quantity} onChange={(e) => setPurchaseItems(prev => prev.map((pi, i) => i === index ? {...pi, quantity: parseInt(e.target.value, 10) || 1} : pi))} className="h-8 text-center"/></TableCell>
+                                                        <TableCell className="text-right py-1"><Input type="number" min="0" value={item.precioCompra} onChange={(e) => setPurchaseItems(prev => prev.map((pi, i) => i === index ? {...pi, precioCompra: parseFloat(e.target.value) || 0} : pi))} className="h-8 text-right"/></TableCell>
+                                                        <TableCell className="py-1"><Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setPurchaseItems(p => p.filter((_, i) => i !== index))}><X className="h-4 w-4"/></Button></TableCell>
+                                                    </TableRow>
+                                                ))}
+                                            </TableBody>
+                                        </Table>
+                                    )}
+                                </ScrollArea>
+                            </div>
                         </div>
-                    </div>
-                    
-                    <DialogFooter className="pt-4">
-                        <Button variant="outline" onClick={() => setIsNewPurchaseModalOpen(false)}>Cerrar</Button>
-                        <Button onClick={handleFinalizePurchase}>Confirmar y Registrar Compra</Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+                      </div>
+                      <DialogFooter className="p-6 pt-0">
+                          <Button variant="outline" onClick={() => setIsNewPurchaseModalOpen(false)}>Cerrar</Button>
+                          <Button onClick={handleFinalizePurchase}>Confirmar y Registrar Compra</Button>
+                      </DialogFooter>
+                  </DialogContent>
+              </Dialog>
+            </PageHeader>
             
             <Card>
                  <CardHeader><CardTitle>Historial de Compras</CardTitle><CardDescription>Lista de todos los movimientos de entrada de stock por compra a proveedores.</CardDescription></CardHeader>

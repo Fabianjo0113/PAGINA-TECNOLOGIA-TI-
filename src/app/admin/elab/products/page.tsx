@@ -266,7 +266,7 @@ export default function AdminProductsPage() {
       </Card>
       
        <Dialog open={isFormOpen} onOpenChange={(isOpen) => { if (!isOpen) setEditingProduct(null); setIsFormOpen(isOpen); }}>
-          <DialogContent className="max-w-4xl">
+          <DialogContent className="max-w-4xl max-h-[90vh]">
              <DialogHeader>
                 <DialogTitle>{editingProduct ? 'Editar Producto' : 'Crear Nuevo Producto'}</DialogTitle>
                 <DialogDescription>Rellena los detalles del producto para la tienda e-lab.</DialogDescription>
