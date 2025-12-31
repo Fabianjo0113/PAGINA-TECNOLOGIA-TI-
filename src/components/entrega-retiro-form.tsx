@@ -22,7 +22,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { SignatureField } from './signature-field';
 import { Progress } from './ui/progress';
-import { findPersonalByCedula } from '@/lib/actions';
+import { findPersonalByCedula } from '@/lib/actions/planta-personal';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "./ui/alert-dialog";
 
 
@@ -304,3 +304,5 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
         </div>
     );
 }
+
+    

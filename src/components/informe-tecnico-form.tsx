@@ -12,7 +12,8 @@ import { Label } from "@/components/ui/label";
 import { CalendarIcon, Search, Loader2, Save, ChevronsUpDown, Check, X, Camera, ArrowRight, ArrowLeft } from 'lucide-react';
 import Image from 'next/image';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { findPersonalByCedula, getUserProfile } from '@/lib/actions';
+import { findPersonalByCedula } from '@/lib/actions/planta-personal';
+import { getUserProfile } from '@/lib/actions/users';
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -145,13 +146,13 @@ const defaultFormValues: Partial<InformeTecnicoData> = {
 
 export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, isLoading = false }: InformeTecnicoFormProps) {
   const { toast } = useToast();
-  const [isSearching, setIsSearching] = useState(false);
+  const [isSearching, setIsSearching = useState(false);
   
-  const [step, setStep] = useState(0);
+  const [step, setStep = useState(0);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [isAlertOpen, setIsAlertOpen] = useState(false);
-  const [alertInfo, setAlertInfo] = useState({ title: '', description: '' });
+  const [isAlertOpen, setIsAlertOpen = useState(false);
+  const [alertInfo, setAlertInfo = useState({ title: '', description: '' });
   
   const form = useForm<InformeTecnicoData>({
     resolver: zodResolver(InformeTecnicoDataSchema),
@@ -376,3 +377,5 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
     </Form>
   );
 }
+
+    
