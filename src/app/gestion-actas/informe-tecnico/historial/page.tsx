@@ -32,6 +32,7 @@ import {
   DialogClose,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { PageHeader } from '@/components/page-header';
 
 export default function HistorialInformesPage() {
   const [informes, setInformes] = useState<(InformeTecnicoData & { id: string })[]>([]);
@@ -107,37 +108,16 @@ export default function HistorialInformesPage() {
 
   return (
     <div className="w-full space-y-6">
-       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="flex items-center gap-2">
-          <h1 className="text-xl font-bold tracking-tight">Historial de Informes Técnicos</h1>
-          <Dialog>
-            <DialogTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8">
-                    <Info className="h-5 w-5 text-muted-foreground" />
-                </Button>
-            </DialogTrigger>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Historial de Informes</DialogTitle>
-                    <DialogDescription>
-                        Consulta todos los informes técnicos generados por el equipo de soporte.
-                    </DialogDescription>
-                </DialogHeader>
-                 <DialogFooter>
-                    <DialogClose asChild>
-                        <Button type="button">Cerrar</Button>
-                    </DialogClose>
-                </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        </div>
-        <Button asChild>
+      <PageHeader
+        title="Historial de Informes Técnicos"
+        description="Consulta todos los informes técnicos generados por el equipo de soporte."
+      >
+        <Button asChild className="bg-[#2a2a2a] text-white hover:bg-gray-700">
           <Link href="/gestion-actas/informe-tecnico">
             <FilePlus className="mr-2 h-4 w-4" /> Nuevo Informe
           </Link>
         </Button>
-      </header>
-
+      </PageHeader>
       <Card>
         <CardHeader>
            <div className="flex items-center justify-between">
