@@ -1,12 +1,26 @@
+
 "use client";
 
-import { InventoryProvider } from "@/contexts/inventory-context";
-import { StockOutComponent } from "@/components/inventario-admin/stock-out-component";
+import React, { Suspense } from 'react';
+import dynamic from 'next/dynamic';
+import { Skeleton } from '@/components/ui/skeleton';
+import { StockOutComponent } from '../stock-out-component';
+
+function SalidasLoadingSkeleton() {
+    return (
+        <div className="space-y-4">
+            <Skeleton className="h-12 w-1/3" />
+            <Skeleton className="h-10 w-48" />
+            <Skeleton className="h-[400px] w-full" />
+        </div>
+    );
+}
+
 
 export default function SalidasPage() {
     return (
-      <InventoryProvider>
-        <StockOutComponent />
-      </InventoryProvider>
+        <Suspense fallback={<SalidasLoadingSkeleton />}>
+            <StockOutComponent />
+        </Suspense>
     );
 }

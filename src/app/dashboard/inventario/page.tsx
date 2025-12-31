@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from 'react';
-import { useInventory } from '@/contexts/inventory-context';
+import { useInventoryStore } from '@/store/inventory-store';
 import type { InventarioEquipoData } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
@@ -62,7 +62,7 @@ const StatCard = ({ title, value, icon: Icon, description }: { title: string; va
 );
 
 export default function InventarioDashboardPage() {
-    const { products: inventoryProducts, loading: inventoryLoading } = useInventory();
+    const { products: inventoryProducts, loading: inventoryLoading } = useInventoryStore();
     const { products: elabProducts, orders, loading: elabLoading } = useElabInventory();
     const [searchTerm, setSearchTerm] = useState('');
 

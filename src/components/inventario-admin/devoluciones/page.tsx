@@ -1,12 +1,25 @@
+
 "use client";
 
-import { InventoryProvider } from "@/contexts/inventory-context";
-import DevolucionesComponent from "@/components/inventario-admin/devoluciones-component";
+import React, { Suspense } from 'react';
+import dynamic from 'next/dynamic';
+import { Skeleton } from '@/components/ui/skeleton';
+import DevolucionesComponent from '../devoluciones-component';
+
+function DevolucionesLoadingSkeleton() {
+    return (
+        <div className="space-y-4">
+            <Skeleton className="h-12 w-1/3" />
+            <Skeleton className="h-10 w-48" />
+            <Skeleton className="h-[400px] w-full" />
+        </div>
+    );
+}
 
 export default function DevolucionesPage() {
-    return (
-        <InventoryProvider>
-            <DevolucionesComponent />
-        </InventoryProvider>
-    );
+  return (
+    <Suspense fallback={<DevolucionesLoadingSkeleton />}>
+        <DevolucionesComponent />
+    </Suspense>
+  );
 }

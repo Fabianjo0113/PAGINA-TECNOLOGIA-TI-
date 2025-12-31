@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useInventory } from "@/contexts/inventory-context";
+import { useInventoryStore } from "@/store/inventory-store";
 import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -32,7 +32,7 @@ const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, per
 };
 
 export default function InventoryReportsComponent() {
-  const { products, movements, loading } = useInventory();
+  const { products, movements, loading } = useInventoryStore();
 
   const stats = useMemo(() => {
     const totalProducts = products.length;

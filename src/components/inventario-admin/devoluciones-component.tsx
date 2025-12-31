@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useInventory } from "@/contexts/inventory-context";
+import { useInventoryStore } from "@/store/inventory-store";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -83,7 +84,7 @@ function NewSupplierDialog({ onSupplierCreated }: { onSupplierCreated: (newSuppl
 }
 
 export default function DevolucionesComponent() {
-    const { products, addStockMovement, movements } = useInventory();
+    const { products, addStockMovement, movements } = useInventoryStore();
     const { toast } = useToast();
     const router = useRouter();
     
@@ -162,7 +163,7 @@ export default function DevolucionesComponent() {
         }
 
         // 1. Create stock movements
-        returnItems.forEach(item => {
+        for (const item of returnItems) {
             if(item.quantity <= 0) {
                 toast({ title: 'Cantidad inválida', description: `La cantidad para ${item.productName} debe ser mayor a cero.`, variant: 'destructive'});
                 return;
@@ -173,7 +174,7 @@ export default function DevolucionesComponent() {
                 return;
             }
 
-            addStockMovement({
+            await addStockMovement({
                 productId: item.productId,
                 type: 'out',
                 quantity: item.quantity,
@@ -181,7 +182,7 @@ export default function DevolucionesComponent() {
                 supplier: supplierName,
                 date: new Date().toISOString(),
             });
-        });
+        }
         
         toast({ 
             title: "Devolución Registrada", 
@@ -257,76 +258,78 @@ export default function DevolucionesComponent() {
                     <DialogTrigger asChild>
                          <Button size="lg"><ArrowLeftCircle className="mr-2 h-5 w-5"/> Registrar Devolución</Button>
                     </DialogTrigger>
-                    <DialogContent className="max-w-4xl h-[80vh] flex flex-col">
-                        <DialogHeader>
+                    <DialogContent className="w-[95vw] max-w-4xl h-auto md:h-[80vh] flex flex-col p-0">
+                        <DialogHeader className="p-6 pb-0">
                             <DialogTitle className="flex items-center gap-2">Registrar Devolución a Proveedor</DialogTitle>
                             <DialogDescription>Selecciona el proveedor y los productos que deseas devolver.</DialogDescription>
                         </DialogHeader>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4">
-                            <div className="flex items-end gap-2">
-                                <div className="flex-1 space-y-2">
-                                    <Label>Proveedor</Label>
-                                    <Combobox options={suppliers} value={selectedSupplier} onChange={setSelectedSupplier} placeholder="Seleccionar proveedor..." />
-                                </div>
-                                <NewSupplierDialog
-                                    onSupplierCreated={async (newSupplierId) => {
-                                        await fetchSuppliers();
-                                        setSelectedSupplier(newSupplierId);
-                                    }}
-                                />
-                            </div>
-                             <div className="space-y-2">
-                                <Label htmlFor="general-return-reason">Motivo General de la Devolución</Label>
-                                <Textarea id="general-return-reason" placeholder="Ej: Productos incorrectos, llegaron dañados..." value={generalReturnReason} onChange={e => setGeneralReturnReason(e.target.value)} />
-                            </div>
-                        </div>
-                        <div className="flex-grow grid md:grid-cols-2 gap-6 overflow-hidden pt-4">
-                            <div className="flex flex-col gap-4 overflow-hidden">
-                                <h4 className="font-semibold">1. Buscar y Añadir Productos</h4>
-                                <div className="relative">
-                                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                    <Input placeholder="Buscar producto por nombre o código..." value={productSearchTerm} onChange={e => setProductSearchTerm(e.target.value)} className="pl-8"/>
-                                </div>
-                                <ScrollArea className="border rounded-md flex-grow">
-                                    <div className="p-1">
-                                        {filteredProductsForSearch.length > 0 ? (
-                                            filteredProductsForSearch.map(p => (
-                                                <div key={p.id} className={cn("flex items-center justify-between p-2 hover:bg-muted/50 text-sm border-b cursor-pointer")} onClick={() => handleAddProductToReturn(p as ProductWithQuantity)}>
-                                                    <div><p className="font-semibold">{p.nombre}</p><p className="text-xs text-muted-foreground">{p.codigo}</p></div>
-                                                    <Badge variant={(p.stock || 0) > 0 ? "secondary" : "destructive"}>{p.stock} en stock</Badge>
-                                                </div>
-                                            ))
-                                        ) : (<div className="p-4 text-center text-sm text-muted-foreground">No se encontraron productos.</div>)}
+                        <div className="flex-grow space-y-4 overflow-auto p-6">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="flex items-end gap-2">
+                                    <div className="flex-1 space-y-2">
+                                        <Label>Proveedor</Label>
+                                        <Combobox options={suppliers} value={selectedSupplier} onChange={setSelectedSupplier} placeholder="Seleccionar proveedor..." />
                                     </div>
-                                </ScrollArea>
+                                    <NewSupplierDialog
+                                        onSupplierCreated={async (newSupplierId) => {
+                                            await fetchSuppliers();
+                                            setSelectedSupplier(newSupplierId);
+                                        }}
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="general-return-reason">Motivo General de la Devolución</Label>
+                                    <Textarea id="general-return-reason" placeholder="Ej: Productos incorrectos, llegaron dañados..." value={generalReturnReason} onChange={e => setGeneralReturnReason(e.target.value)} />
+                                </div>
                             </div>
-                            <div className="flex flex-col gap-2 overflow-hidden">
-                                <h4 className="font-semibold">2. Productos a Devolver</h4>
-                                <ScrollArea className="border rounded-md flex-grow">
-                                    <Table>
-                                        <TableHeader><TableRow><TableHead>Producto</TableHead><TableHead className="w-24 text-center">Cant.</TableHead><TableHead className="w-8"></TableHead></TableRow></TableHeader>
-                                        <TableBody>
-                                            {returnItems.length === 0 ? (
-                                                <TableRow><TableCell colSpan={3} className="h-24 text-center text-sm text-muted-foreground">Agrega productos desde la izquierda.</TableCell></TableRow>
-                                            ) : (
-                                                returnItems.map((item, index) => (
-                                                    <TableRow key={item.productId}>
-                                                        <TableCell className="font-medium text-xs py-1 align-top">{item.productName}</TableCell>
-                                                        <TableCell className="text-center py-1 align-top">
-                                                            <Input type="number" min="1" value={item.quantity} onChange={(e) => setReturnItems(prev => prev.map((pi, i) => i === index ? {...pi, quantity: parseInt(e.target.value, 10) || 1} : pi))} className="h-8 text-center"/>
-                                                        </TableCell>
-                                                        <TableCell className="py-1 align-top">
-                                                            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setReturnItems(p => p.filter((_, i) => i !== index))}><X className="h-4 w-4"/></Button>
-                                                        </TableCell>
-                                                    </TableRow>
+                            <div className="flex-grow grid md:grid-cols-2 gap-6 overflow-hidden pt-4">
+                                <div className="flex flex-col gap-4 overflow-hidden">
+                                    <h4 className="font-semibold">1. Buscar y Añadir Productos</h4>
+                                    <div className="relative">
+                                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                        <Input placeholder="Buscar producto por nombre o código..." value={productSearchTerm} onChange={e => setProductSearchTerm(e.target.value)} className="pl-8"/>
+                                    </div>
+                                    <ScrollArea className="border rounded-md flex-grow">
+                                        <div className="p-1">
+                                            {filteredProductsForSearch.length > 0 ? (
+                                                filteredProductsForSearch.map(p => (
+                                                    <div key={p.id} className={cn("flex items-center justify-between p-2 hover:bg-muted/50 text-sm border-b cursor-pointer")} onClick={() => handleAddProductToReturn(p as ProductWithQuantity)}>
+                                                        <div><p className="font-semibold">{p.nombre}</p><p className="text-xs text-muted-foreground">{p.codigo}</p></div>
+                                                        <Badge variant={(p.stock || 0) > 0 ? "secondary" : "destructive"}>{p.stock} en stock</Badge>
+                                                    </div>
                                                 ))
-                                            )}
-                                        </TableBody>
-                                    </Table>
-                                </ScrollArea>
+                                            ) : (<div className="p-4 text-center text-sm text-muted-foreground">No se encontraron productos.</div>)}
+                                        </div>
+                                    </ScrollArea>
+                                </div>
+                                <div className="flex flex-col gap-2 overflow-hidden">
+                                    <h4 className="font-semibold">2. Productos a Devolver</h4>
+                                    <ScrollArea className="border rounded-md flex-grow">
+                                        <Table>
+                                            <TableHeader><TableRow><TableHead>Producto</TableHead><TableHead className="w-24 text-center">Cant.</TableHead><TableHead className="w-8"></TableHead></TableRow></TableHeader>
+                                            <TableBody>
+                                                {returnItems.length === 0 ? (
+                                                    <TableRow><TableCell colSpan={3} className="h-24 text-center text-sm text-muted-foreground">Agrega productos desde la izquierda.</TableCell></TableRow>
+                                                ) : (
+                                                    returnItems.map((item, index) => (
+                                                        <TableRow key={item.productId}>
+                                                            <TableCell className="font-medium text-xs py-1 align-top">{item.productName}</TableCell>
+                                                            <TableCell className="text-center py-1 align-top">
+                                                                <Input type="number" min="1" value={item.quantity} onChange={(e) => setReturnItems(prev => prev.map((pi, i) => i === index ? {...pi, quantity: parseInt(e.target.value, 10) || 1} : pi))} className="h-8 text-center"/>
+                                                            </TableCell>
+                                                            <TableCell className="py-1 align-top">
+                                                                <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setReturnItems(p => p.filter((_, i) => i !== index))}><X className="h-4 w-4"/></Button>
+                                                            </TableCell>
+                                                        </TableRow>
+                                                    ))
+                                                )}
+                                            </TableBody>
+                                        </Table>
+                                    </ScrollArea>
+                                </div>
                             </div>
                         </div>
-                        <DialogFooter className="pt-4">
+                        <DialogFooter className="p-6 pt-0">
                           <Button variant="outline" onClick={() => setIsModalOpen(false)}>Cerrar</Button>
                           <Button onClick={handleFinalizeReturn}>Confirmar Devolución y Generar Remisión</Button>
                         </DialogFooter>

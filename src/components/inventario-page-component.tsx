@@ -49,7 +49,7 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { Search } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useInventory } from '@/contexts/inventory-context';
+import { useInventoryStore } from '@/store/inventory-store';
 import { Checkbox } from '@/components/ui/checkbox';
 import { PageHeader } from './page-header';
 import {
@@ -150,7 +150,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: 
 
 
 export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription }: InventarioPageComponentProps) {
-  const { products: inventario, refreshProducts } = useInventory();
+  const { products: inventario, refreshProducts, loading: inventoryLoading } = useInventoryStore();
   const [tableLoading, setTableLoading] = useState(true);
   
   const [itemToDelete, setItemToDelete] = useState<(InventarioEquipoData & { id: string }) | null>(null);
@@ -221,11 +221,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   }, []);
   
   useEffect(() => {
-    if (inventario) {
+    if (!inventoryLoading) {
         setTableLoading(false);
     }
     fetchOverdue();
-  }, [inventario, fetchOverdue]);
+  }, [inventoryLoading, fetchOverdue]);
 
   const uniqueAreas = useMemo(() => ['Todos', ...Array.from(new Set(inventario.map(item => item.area).filter(Boolean))).sort()], [inventario]);
   const uniqueUbicaciones = useMemo(() => ['Todos', ...Array.from(new Set(inventario.map(item => item.ubicacion).filter(Boolean))).sort()], [inventario]);
@@ -636,10 +636,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         const page2 = container.querySelector('#acta-page-2') as HTMLElement;
 
         if (page1 && page2) {
-            const canvas1 = await html2canvas(page1, { scale: 2, useCORS: true });
+            const canvas1 = await import('html2canvas').then(mod => mod.default(page1, { scale: 2, useCORS: true }));
             const imgData1 = canvas1.toDataURL('image/jpeg', 0.95);
             
-            const canvas2 = await html2canvas(page2, { scale: 2, useCORS: true });
+            const canvas2 = await import('html2canvas').then(mod => mod.default(page2, { scale: 2, useCORS: true }));
             const imgData2 = canvas2.toDataURL('image/jpeg', 0.95);
 
             if (i > 0) {
@@ -909,4 +909,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </div>
   );
 }
-

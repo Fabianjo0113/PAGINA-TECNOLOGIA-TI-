@@ -17,10 +17,10 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart"
-import { useInventory } from "@/contexts/inventory-context"
+import { useInventoryStore } from "@/store/inventory-store";
 
 export default function StockFinalPageContent() {
-  const { products, movements, loading } = useInventory();
+  const { products, movements, loading } = useInventoryStore();
 
   const totalProducts = products.length;
   const totalStock = useMemo(() => products.reduce((sum, p) => sum + (p.stock || 0), 0), [products]);
