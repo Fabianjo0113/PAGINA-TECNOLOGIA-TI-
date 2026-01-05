@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { PageHeader } from '@/components/page-header';
+import { AppShell } from '@/components/app-shell';
 
 function CreateViaticoPageContent() {
     const { toast } = useToast();
@@ -94,10 +95,10 @@ function CreateViaticoPageContent() {
 
 export default function CreateViaticoPage() {
     return (
-        <Suspense fallback={<div className="flex justify-center items-center h-full"><Loader2 className="h-8 w-8 animate-spin"/></div>}>
-            <CreateViaticoPageContent />
-        </Suspense>
+        <AppShell>
+            <Suspense fallback={<div className="flex justify-center items-center h-full"><Loader2 className="h-8 w-8 animate-spin"/></div>}>
+                <CreateViaticoPageContent />
+            </Suspense>
+        </AppShell>
     );
 }
-
-  
