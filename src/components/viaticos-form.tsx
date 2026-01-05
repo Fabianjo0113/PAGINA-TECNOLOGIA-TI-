@@ -367,7 +367,12 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
         };
 
         if (editingLegIndex !== null) {
+            const oldLegData = getValues(`items.${editingLegIndex}`);
             update(editingLegIndex, newLegData);
+
+            if (oldLegData.destino !== newLegData.destino && editingLegIndex < fields.length - 1) {
+                setValue(`items.${editingLegIndex + 1}.origen`, newLegData.destino, { shouldDirty: true });
+            }
         } else {
             append(newLegData);
         }
@@ -412,7 +417,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
     return (
         <div className="main-wrapper">
              <div className="stepper">
-                <div className="step done"><div className="step-circle">1</div>Configuración</div>
+                <div className="step done"><div className="step-circle">✓</div>Configuración</div>
                 <div className="step active"><div className="step-circle">2</div>Itinerario y Costos</div>
                 <div className="step"><div className="step-circle">3</div>Firma y Envío</div>
             </div>
@@ -675,21 +680,3 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
 
     
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
