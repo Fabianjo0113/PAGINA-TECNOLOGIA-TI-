@@ -229,7 +229,6 @@
   .contenido-tarjeta:hover { transform: translateY(-5px); box-shadow: var(--sombra-suave); }
   .tarjeta-selector input:checked + .contenido-tarjeta { border-color: var(--mutual-blue-action); background-color: #eff6ff; }
   .icono-flotante { font-size: 1.5rem; margin-bottom: 0.5rem; }
-  .titulo-tarjeta { font-weight: 600; color: #334155; }
   .check-estado {
       position: absolute; top: 0.5rem; right: 0.5rem; width: 1.25rem; height: 1.25rem;
       border-radius: 50%; background-color: #e2e8f0; color: white; display: grid; place-items: center;
@@ -289,7 +288,7 @@
   .status-scheduled { @apply bg-purple-400; }
   .status-paid { @apply bg-sky-400; }
   .status-cancelled { @apply bg-gray-400; }
-  .status-activo { @apply bg-green-400; }
+    .status-activo { @apply bg-green-400; }
   .status-falla, .status-baja { @apply bg-red-400; }
   .status-mantenimiento, .status-reparacion { @apply bg-yellow-400; }
   .status-n_a { @apply bg-gray-300; }
@@ -324,7 +323,7 @@
   .sidebar-menu {
       width: 240px; /* Antes 260px (Más delgado) */
       background-color: var(--sidebar-background);
-      border-right: 1px solid #e2e8f0;
+      border-right: 1px solid rgba(255,255,255,0.1);
       display: flex;
       flex-direction: column;
       flex-shrink: 0;
@@ -339,7 +338,7 @@
       overflow-y: auto; /* IMPORTANTE: Permite scroll en el contenido */
       position: relative;
   }
-  .logo-area { padding: 15px; border-bottom: 1px solid #f1f5f9; text-align: center; }
+  .logo-area { padding: 15px; border-bottom: 1px solid rgba(255,255,255,0.1); text-align: center; }
   .logo-area h2 { font-size: 18px; margin: 0; }
   .menu-items { padding: 15px; }
 
@@ -348,7 +347,7 @@
       align-items: center;
       justify-content: space-between;
       padding: 8px 12px; 
-      color: #64748b;
+      color: var(--sidebar-foreground);
       text-decoration: none;
       border-radius: 8px; 
       margin-bottom: 2px;
@@ -358,7 +357,7 @@
   }
 
   .item .icon { font-size: 16px; width: 20px; text-align: center; }
-  .item:hover, .item.activo { background-color: #f1f5f9; color: #004b8d; }
+  .item:hover, .item.activo { background-color: var(--sidebar-accent); color: var(--sidebar-accent-foreground); }
   .grupo-menu { margin-bottom: 5px; }
   .item-padre { cursor: pointer; }
   .flecha { font-size: 10px; transition: transform 0.2s; }
@@ -366,7 +365,7 @@
 
   .submenu {
       background-color: transparent;
-      border-left: 2px solid #e2e8f0;
+      border-left: 2px solid rgba(255,255,255,0.2);
       margin-left: 18px;
       padding-left: 0;
       margin-top: 2px;
@@ -383,13 +382,13 @@
       justify-content: space-between;
       align-items: center;
       padding: 6px 12px; /* Muy compacto */
-      color: #64748b;
+      color: var(--sidebar-foreground);
       text-decoration: none;
       font-size: 12.5px; /* Letra un poco más pequeña que el padre */
       border-radius: 6px;
       transition: 0.2s;
   }
-  .item-hijo:hover { color: #004b8d; background: #f8fafc; transform: translateX(3px); }
+  .item-hijo:hover { color: var(--sidebar-accent-foreground); background: var(--sidebar-accent); transform: translateX(3px); }
   
   .badge-notificacion {
       background-color: #ef4444; /* Rojo Alerta */
@@ -406,7 +405,7 @@
       box-shadow: 0 2px 5px rgba(239, 68, 68, 0.4); /* Resplandor rojo suave */
       animation: pulsoSuave 2s infinite; /* Animación de latido */
   }
-  .badge-mini { background-color: #cbd5e1; color: #475569; font-size: 10px; padding: 2px 6px; border-radius: 10px; margin-left: 8px; }
+  .badge-mini { background-color: rgba(0,0,0,0.2); color: var(--sidebar-foreground); font-size: 10px; padding: 2px 6px; border-radius: 10px; margin-left: 8px; }
   .item-hijo:hover .badge-mini { background-color: #ef4444; color: white; }
 
   @keyframes pulsoSuave {
@@ -422,6 +421,7 @@
     .print-only { display: block !important; }
     .print-break-before { page-break-before: always; }
 }
+
 
 
 

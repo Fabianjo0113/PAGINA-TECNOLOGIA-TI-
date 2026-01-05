@@ -134,16 +134,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   
     const filterNavItems = useCallback((items: any[]): any[] => {
       return items.reduce((acc: any[], item: any) => {
-        let hasAccess = false;
         if (item.subItems) {
             const accessibleSubItems = filterNavItems(item.subItems);
             if (accessibleSubItems.length > 0) {
                 acc.push({ ...item, subItems: accessibleSubItems });
-                hasAccess = true;
             }
         } else if (hasPermission(item.permissions)) {
             acc.push(item);
-            hasAccess = true;
         }
         return acc;
       }, []);
@@ -268,7 +265,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                                 <MenuIcon className="h-6 w-6" />
                             </Button>
                         </SheetTrigger>
-                        <SheetContent side="left" className="p-0 w-64 flex flex-col bg-sidebar text-gray-800 border-r-0" style={{backgroundColor: 'var(--sidebar-background)'}}>
+                        <SheetContent side="left" className="p-0 w-64 flex flex-col bg-sidebar border-r-0" style={{backgroundColor: 'var(--sidebar-background)'}}>
                            {sidebarContent}
                         </SheetContent>
                     </Sheet>
