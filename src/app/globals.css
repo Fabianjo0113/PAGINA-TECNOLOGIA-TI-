@@ -47,8 +47,8 @@
 
     /* Custom Variables */
     --sidebar-foreground: rgba(255, 255, 255, 0.8);
-    --sidebar-accent: rgba(122, 185, 41, 0.1);
-    --sidebar-accent-foreground: #ffffff;
+    --sidebar-accent: rgba(0, 0, 0, 0.1);
+    --sidebar-accent-foreground: #00D62D;
     --chart-1: 221 83% 53%;
     --chart-2: 0 72% 51%;
     --chart-3: 46 92% 55%;
@@ -421,6 +421,7 @@
     .print-only { display: block !important; }
     .print-break-before { page-break-before: always; }
 }
+
 
 
 

@@ -148,7 +148,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     
     const itemsToRender = useMemo(() => {
         if (!userProfile || (userPermissions.size === 0 && userProfile.role !== 'admin')) return [];
-        return filterNavItems(navConfig);
+        const filtered = filterNavItems(navConfig);
+        return filtered;
     }, [userProfile, userPermissions, filterNavItems]);
 
     useEffect(() => {
@@ -265,7 +266,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                                 <MenuIcon className="h-6 w-6" />
                             </Button>
                         </SheetTrigger>
-                        <SheetContent side="left" className="p-0 w-64 flex flex-col bg-sidebar border-r-0" style={{backgroundColor: 'var(--sidebar-background)'}}>
+                        <SheetContent side="left" className="p-0 w-64 flex flex-col bg-[var(--sidebar-background)] border-r-0">
                            {sidebarContent}
                         </SheetContent>
                     </Sheet>
