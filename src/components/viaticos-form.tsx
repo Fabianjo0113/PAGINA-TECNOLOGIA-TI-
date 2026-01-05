@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { PlusCircle, Save, Trash2, Loader2, Search, X, Calculator, ArrowRight, ArrowLeft, User, FileText, FileSignature, ClipboardCheck, AlertTriangle, Hotel, Utensils, Bus, CheckCircle, Pencil } from 'lucide-react';
-import { format, differenceInCalendarDays, addDays, isValid } from 'date-fns';
+import { format, differenceInCalendarDays, addDays, isValid, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { numberToWords, formatCurrency } from '@/lib/utils';
@@ -46,7 +46,7 @@ const defaultFormValues: ViaticosData = {
     ciudadMunicipio: '',
     regional: '',
     descripcion: '',
-    items: [{ fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1), origen: '', destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernotar: 0, alimentacion: 0, aplicaHotel: false, aplicaAlimentacion: false, aplicaTransporte: false, aplicaViaticoSinPernotar: false }],
+    items: [{ fechaSalida: new Date(), fechaRetorno: new Date(), origen: '', destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernotar: 0, alimentacion: 0, aplicaHotel: false, aplicaAlimentacion: false, aplicaTransporte: false, aplicaViaticoSinPernotar: false }],
     valorEnLetras: '',
     firmaSolicitanteNombre: '',
     status: 'Pendiente',
@@ -102,14 +102,14 @@ const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViatico
         }
 
         if (fInicio && fRegreso && isValid(new Date(fInicio)) && isValid(new Date(fRegreso))) {
-            if (new Date(fRegreso) < new Date(fInicio)) {
+            if (new Date(fRegreso) < new Date(fInicio) && !isSameDay(new Date(fRegreso), new Date(fInicio))) {
                  setIsDateError(true);
                  setDateValidationMessage(<span className="text-red-500 font-bold">La fecha de regreso no puede ser anterior a la de llegada.</span>);
                  return false;
             }
             setIsDateError(false);
             const diasTotales = differenceInCalendarDays(new Date(fRegreso), new Date(fInicio)) + 1;
-            const diasLiquidar = diasTotales - 1;
+            const diasLiquidar = Math.max(0, diasTotales - 1);
             setDateValidationMessage(<>✅ Días Totales: {diasTotales} | <strong>A Liquidar (N-1): {diasLiquidar}</strong></>);
             return true;
         }
@@ -351,7 +351,7 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
             setIsAlertOpen(true);
             return;
         }
-        if (new Date(legData.fechaRetorno) < new Date(legData.fechaSalida)) {
+        if (new Date(legData.fechaRetorno) < new Date(legData.fechaSalida) && !isSameDay(new Date(legData.fechaRetorno), new Date(legData.fechaSalida))) {
             setAlertInfo({ title: 'Fechas Inválidas', description: 'La fecha de retorno no puede ser anterior a la de salida.' });
             setIsAlertOpen(true);
             return;
@@ -675,6 +675,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
 
     
+
 
 
 

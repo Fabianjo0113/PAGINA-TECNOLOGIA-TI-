@@ -400,6 +400,14 @@ export const ViaticoItemSchema = z.object({
   aplicaAlimentacion: z.boolean().optional().default(false),
   aplicaTransporte: z.boolean().optional().default(false),
   aplicaViaticoSinPernotar: z.boolean().optional().default(false),
+}).refine(data => {
+    if (data.fechaSalida && data.fechaRetorno) {
+        return new Date(data.fechaRetorno) >= new Date(data.fechaSalida);
+    }
+    return true;
+}, {
+    message: "La fecha de retorno no puede ser anterior a la de salida.",
+    path: ["fechaRetorno"],
 });
 export type ViaticoItem = z.infer<typeof ViaticoItemSchema>;
 
@@ -806,5 +814,6 @@ export const RedactarSolicitudOutputSchema = z.object({
   cuerpo: z.string().describe("El cuerpo del correo electrónico, redactado de forma profesional y detallada, solicitando el mantenimiento o revisión del equipo."),
 });
 export type RedactarSolicitudOutput = z.infer<typeof RedactarSolicitudOutputSchema>;
+
 
 
