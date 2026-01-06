@@ -426,8 +426,11 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
                             </Dialog>
                           </CardHeader>
                           <CardContent className="space-y-4">
-                              <FormField control={control} name="nombreEquipo" render={({ field }) => ( <FormItem><FormLabel>Nombre del Equipo</FormLabel><FormControl><Input {...field} className="font-bold"/></FormControl></FormItem> )} />
-                              <div className="grid grid-cols-2 gap-2"><FormField control={control} name="placa" render={({ field }) => ( <FormItem><FormLabel>Placa</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )}/><FormField control={control} name="serial" render={({ field }) => ( <FormItem><FormLabel>Serial</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )}/></div>
+                              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <FormField control={control} name="nombreEquipo" render={({ field }) => ( <FormItem><FormLabel>Nombre del Equipo</FormLabel><FormControl><Input {...field} className="font-bold"/></FormControl></FormItem> )} />
+                                <FormField control={control} name="placa" render={({ field }) => ( <FormItem><FormLabel>Placa</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )}/>
+                                <FormField control={control} name="serial" render={({ field }) => ( <FormItem><FormLabel>Serial</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )}/>
+                              </div>
                           </CardContent>
                         </Card>
                          <Card className="mt-4">
@@ -449,17 +452,24 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
                              <CardDescription>Añade monitores, impresoras, y otros periféricos asociados a este equipo.</CardDescription>
                           </CardHeader>
                           <CardContent className="space-y-4">
-                            {fields.map((field, index) => (
+                            {fields.map((field, index) => {
+                                const dispositivoTipo = watch(`dispositivosAdicionales.${index}.tipo`)?.toUpperCase() || '';
+                                const dispositivoMarca = watch(`dispositivosAdicionales.${index}.marca`)?.toUpperCase() || '';
+                                const availableDeviceBrands = dispositivoTipo ? Object.keys(modelsByBrand[dispositivoTipo] || {}) : [];
+                                const availableDeviceModels = dispositivoTipo && dispositivoMarca ? modelsByBrand[dispositivoTipo]?.[dispositivoMarca] || [] : [];
+                                return (
                                 <div key={field.id} className="border p-4 rounded-lg bg-muted/50 relative space-y-2">
-                                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
-                                        <FormField control={control} name={`dispositivosAdicionales.${index}.tipo`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Tipo</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)}/>
-                                        <FormField control={control} name={`dispositivosAdicionales.${index}.marca`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Marca</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)}/>
-                                        <FormField control={control} name={`dispositivosAdicionales.${index}.modelo`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Modelo</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)}/>
+                                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-2">
+                                        <FormField control={control} name={`dispositivosAdicionales.${index}.tipo`} render={({ field: tipoField }) => (<FormItem><FormLabel className="text-xs">Tipo</FormLabel><Select onValueChange={(value) => { tipoField.onChange(value); setValue(`dispositivosAdicionales.${index}.marca`, ''); setValue(`dispositivosAdicionales.${index}.modelo`, ''); }} value={tipoField.value}><FormControl><SelectTrigger><SelectValue placeholder="Tipo..." /></SelectTrigger></FormControl><SelectContent>{tiposDeEquipo.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+                                        <FormField control={control} name={`dispositivosAdicionales.${index}.marca`} render={({ field: marcaField }) => (<FormItem><FormLabel className="text-xs">Marca</FormLabel><Select onValueChange={(value) => { marcaField.onChange(value); setValue(`dispositivosAdicionales.${index}.modelo`, ''); }} value={marcaField.value} disabled={!dispositivoTipo}><FormControl><SelectTrigger><SelectValue placeholder="Marca..." /></SelectTrigger></FormControl><SelectContent>{availableDeviceBrands.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+                                        <FormField control={control} name={`dispositivosAdicionales.${index}.modelo`} render={({ field: modeloField }) => (<FormItem><FormLabel className="text-xs">Modelo</FormLabel><Select onValueChange={modeloField.onChange} value={modeloField.value} disabled={!dispositivoMarca}><FormControl><SelectTrigger><SelectValue placeholder="Modelo..." /></SelectTrigger></FormControl><SelectContent>{availableDeviceModels.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select></FormItem>)} />
                                         <FormField control={control} name={`dispositivosAdicionales.${index}.serial`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)}/>
+                                        <FormField control={control} name={`dispositivosAdicionales.${index}.placa`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)}/>
                                     </div>
                                     <Button type="button" variant="ghost" size="icon" className="absolute top-1 right-1 h-6 w-6" onClick={() => remove(index)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                                 </div>
-                            ))}
+                                )
+                            })}
                             <Button type="button" variant="outline" size="sm" onClick={() => append({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })}><PlusCircle className="mr-2 h-4 w-4"/>Añadir dispositivo</Button>
                           </CardContent>
                        </Card>
