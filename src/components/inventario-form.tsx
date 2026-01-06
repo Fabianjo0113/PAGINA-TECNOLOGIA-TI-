@@ -386,37 +386,67 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
     return (
         <FormProvider {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <Tabs defaultValue="asignacion">
+                <Tabs defaultValue="asignacion" className="h-full">
                     <TabsList className="grid w-full grid-cols-4">
-                        <TabsTrigger value="asignacion">Asignación</TabsTrigger>
-                        <TabsTrigger value="hardware">Hardware</TabsTrigger>
-                        <TabsTrigger value="perifericos">Periféricos</TabsTrigger>
-                        <TabsTrigger value="red_estado">Red y Estado</TabsTrigger>
+                        <TabsTrigger value="asignacion"><User className="mr-2 h-4 w-4" /> Asignación</TabsTrigger>
+                        <TabsTrigger value="hardware"><HardDrive className="mr-2 h-4 w-4"/>Hardware</TabsTrigger>
+                        <TabsTrigger value="perifericos"><Package className="mr-2 h-4 w-4"/>Periféricos</TabsTrigger>
+                        <TabsTrigger value="red_estado"><ShieldCheck className="mr-2 h-4 w-4"/>Red y Estado</TabsTrigger>
                     </TabsList>
                     <TabsContent value="asignacion" className="mt-4">
-                        <div className="space-y-4">
-                            <FormField control={control} name="usuarioAsignado" render={({ field }) => ( <FormItem><FormLabel>Usuario Asignado</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )} />
-                            <FormField control={control} name="cedula" render={({ field }) => ( <FormItem><FormLabel>Cédula</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )} />
-                            <FormField control={control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{regionOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select></FormItem> )} />
-                            <FormField control={control} name="ubicacion" render={({ field }) => ( <FormItem><FormLabel>Sede/Municipio</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent><ScrollArea className="h-[200px]">{municipioOptions.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</ScrollArea></SelectContent></Select></FormItem> )} />
-                            <FormField control={control} name="area" render={({ field }) => ( <FormItem><FormLabel>Área/Dependencia</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{dependenciaOptions.map((option) => (<SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}</SelectContent></Select></FormItem> )} />
-                        </div>
+                        <Card>
+                          <CardHeader><CardTitle className="flex items-center gap-2"><User />Información de Usuario</CardTitle></CardHeader>
+                          <CardContent className="space-y-4">
+                              <FormField control={control} name="usuarioAsignado" render={({ field }) => ( <FormItem><FormLabel>Usuario Asignado</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )} />
+                              <FormField control={control} name="cedula" render={({ field }) => ( <FormItem><FormLabel>Cédula</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )} />
+                          </CardContent>
+                        </Card>
+                         <Card className="mt-4">
+                            <CardHeader><CardTitle className="flex items-center gap-2"><MapPin />Ubicación Geográfica</CardTitle></CardHeader>
+                            <CardContent className="space-y-4">
+                                <FormField control={control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{regionOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select></FormItem> )} />
+                                <FormField control={control} name="ubicacion" render={({ field }) => ( <FormItem><FormLabel>Sede/Municipio</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent><ScrollArea className="h-[200px]">{municipioOptions.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</ScrollArea></SelectContent></Select></FormItem> )} />
+                                <FormField control={control} name="area" render={({ field }) => ( <FormItem><FormLabel>Área/Dependencia</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{dependenciaOptions.map((option) => (<SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}</SelectContent></Select></FormItem> )} />
+                            </CardContent>
+                         </Card>
                     </TabsContent>
                     <TabsContent value="hardware" className="mt-4">
-                        <div className="space-y-4">
-                            <FormField control={control} name="nombreEquipo" render={({ field }) => ( <FormItem><FormLabel>Nombre Equipo</FormLabel><FormControl><Input {...field} className="font-bold"/></FormControl></FormItem> )} />
-                            <div className="grid grid-cols-2 gap-2"><FormField control={control} name="placa" render={({ field }) => ( <FormItem><FormLabel>Placa</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )}/><FormField control={control} name="serial" render={({ field }) => ( <FormItem><FormLabel>Serial</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )}/></div>
-                            <FormField control={control} name="tipo" render={({ field: tipoField }) => ( <FormItem><FormLabel>Tipo</FormLabel><Select onValueChange={(value) => { tipoField.onChange(value); setValue(`marca`, ''); setValue(`modelo`, ''); }} value={tipoField.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{tiposDeEquipo.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
-                            <FormField control={control} name="marca" render={({ field: marcaField }) => ( <FormItem><FormLabel>Marca</FormLabel><Select onValueChange={(value) => { marcaField.onChange(value); setValue(`modelo`, ''); }} value={marcaField.value} disabled={!tipoEquipo}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{availableBrands.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
-                            <FormField control={control} name="modelo" render={({ field: modeloField }) => ( <FormItem><FormLabel>Modelo</FormLabel><Select onValueChange={modeloField.onChange} value={modeloField.value} disabled={!marcaEquipo}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{availableModels.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
-                            <FormField control={control} name="processorType" render={({ field }) => ( <FormItem><FormLabel>Procesador</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{processorOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
-                            <FormField control={control} name="memoria" render={({ field }) => ( <FormItem><FormLabel>Memoria RAM</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{memoryOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
-                            <FormField control={control} name="sistemaOperativo" render={({ field }) => ( <FormItem><FormLabel>Sistema Operativo</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{sistemaOperativoOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
-                        </div>
+                        <Card>
+                          <CardHeader className="flex flex-row items-center justify-between">
+                            <CardTitle className="flex items-center gap-2"><HardDrive /> Hardware Principal</CardTitle>
+                             <Dialog open={isCatalogManagerOpen} onOpenChange={setIsCatalogManagerOpen}>
+                                <DialogTrigger asChild>
+                                    <Button type="button" variant="outline" size="sm"><Settings className="mr-2 h-4 w-4"/>Catálogo</Button>
+                                </DialogTrigger>
+                                <DialogContent className="max-w-4xl">
+                                    <CatalogManager tiposDeEquipo={tiposDeEquipo} modelsByBrand={modelsByBrand} onSave={handleSaveCatalog} onCancel={() => setIsCatalogManagerOpen(false)} />
+                                </DialogContent>
+                            </Dialog>
+                          </CardHeader>
+                          <CardContent className="space-y-4">
+                              <FormField control={control} name="nombreEquipo" render={({ field }) => ( <FormItem><FormLabel>Nombre del Equipo</FormLabel><FormControl><Input {...field} className="font-bold"/></FormControl></FormItem> )} />
+                              <div className="grid grid-cols-2 gap-2"><FormField control={control} name="placa" render={({ field }) => ( <FormItem><FormLabel>Placa</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )}/><FormField control={control} name="serial" render={({ field }) => ( <FormItem><FormLabel>Serial</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )}/></div>
+                          </CardContent>
+                        </Card>
+                         <Card className="mt-4">
+                             <CardHeader><CardTitle className="flex items-center gap-2"><Cpu/> Especificaciones</CardTitle></CardHeader>
+                             <CardContent className="space-y-4">
+                                <FormField control={control} name="tipo" render={({ field: tipoField }) => ( <FormItem><FormLabel>Tipo</FormLabel><Select onValueChange={(value) => { tipoField.onChange(value); setValue(`marca`, ''); setValue(`modelo`, ''); }} value={tipoField.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{tiposDeEquipo.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
+                                <FormField control={control} name="marca" render={({ field: marcaField }) => ( <FormItem><FormLabel>Marca</FormLabel><Select onValueChange={(value) => { marcaField.onChange(value); setValue(`modelo`, ''); }} value={marcaField.value} disabled={!tipoEquipo}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{availableBrands.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
+                                <FormField control={control} name="modelo" render={({ field: modeloField }) => ( <FormItem><FormLabel>Modelo</FormLabel><Select onValueChange={modeloField.onChange} value={modeloField.value} disabled={!marcaEquipo}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{availableModels.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
+                                <FormField control={control} name="processorType" render={({ field }) => ( <FormItem><FormLabel>Procesador</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{processorOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
+                                <FormField control={control} name="memoria" render={({ field }) => ( <FormItem><FormLabel>Memoria RAM</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{memoryOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
+                                <FormField control={control} name="sistemaOperativo" render={({ field }) => ( <FormItem><FormLabel>Sistema Operativo</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{sistemaOperativoOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
+                             </CardContent>
+                         </Card>
                     </TabsContent>
                     <TabsContent value="perifericos" className="mt-4">
-                        <div className="space-y-4">
-                            <h4 className="font-bold text-primary border-b pb-2 flex items-center gap-2"><Package/> Dispositivos Adicionales</h4>
+                       <Card>
+                          <CardHeader>
+                            <CardTitle className="flex items-center gap-2"><Package/> Dispositivos Adicionales</CardTitle>
+                             <CardDescription>Añade monitores, impresoras, y otros periféricos asociados a este equipo.</CardDescription>
+                          </CardHeader>
+                          <CardContent className="space-y-4">
                             {fields.map((field, index) => (
                                 <div key={field.id} className="border p-4 rounded-lg bg-muted/50 relative space-y-2">
                                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
@@ -429,16 +459,26 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
                                 </div>
                             ))}
                             <Button type="button" variant="outline" size="sm" onClick={() => append({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })}><PlusCircle className="mr-2 h-4 w-4"/>Añadir dispositivo</Button>
-                        </div>
+                          </CardContent>
+                       </Card>
                     </TabsContent>
                     <TabsContent value="red_estado" className="mt-4">
-                        <div className="space-y-4">
-                            <FormField control={form.control} name="ip" render={({ field }) => ( <FormItem><FormLabel>Dirección IP</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )}/>
-                            <FormField control={form.control} name="estado" render={({ field }) => ( <FormItem><FormLabel>Estado</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{equipoEstados.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )} />
-                            <FormField control={control} name="fechaCompra" render={({ field }) => ( <FormItem><FormLabel>Fecha de Compra</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} /></FormItem> )} />
-                            <FormField control={control} name="fechaGarantia" render={({ field }) => ( <FormItem><FormLabel>Vencimiento Garantía</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} /></FormItem> )} />
-                            <FormField control={form.control} name="observaciones" render={({ field }) => ( <FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} /></FormControl></FormItem> )}/>
-                        </div>
+                        <Card>
+                           <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck/> Estado y Adquisición</CardTitle></CardHeader>
+                            <CardContent className="space-y-4">
+                                <FormField control={form.control} name="ip" render={({ field }) => ( <FormItem><FormLabel>Dirección IP</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )}/>
+                                <FormField control={form.control} name="estado" render={({ field }) => ( <FormItem><FormLabel>Estado</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{equipoEstados.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )} />
+                                <FormField control={control} name="fechaCompra" render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel>Fecha de Compra</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} /></FormItem> )} />
+                                <FormField control={control} name="fechaGarantia" render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel>Vencimiento Garantía</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} /></FormItem> )} />
+                            </CardContent>
+                        </Card>
+                        <Card className="mt-4">
+                           <CardHeader><CardTitle className="flex items-center gap-2"><Info /> Notas</CardTitle></CardHeader>
+                            <CardContent className="space-y-4">
+                               <FormField control={form.control} name="observaciones" render={({ field }) => ( <FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} /></FormControl></FormItem> )}/>
+                               <FormField control={form.control} name="notas" render={({ field }) => ( <FormItem><FormLabel>Notas Internas (No visible al usuario)</FormLabel><FormControl><Textarea {...field} /></FormControl></FormItem> )}/>
+                            </CardContent>
+                        </Card>
                     </TabsContent>
                 </Tabs>
                 <div className="flex justify-end gap-2 mt-6">
