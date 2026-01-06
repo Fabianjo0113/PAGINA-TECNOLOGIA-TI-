@@ -396,11 +396,9 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
                     <TabsContent value="asignacion" className="mt-4">
                         <Card>
                           <CardHeader><CardTitle className="flex items-center gap-2"><User />Información de Usuario</CardTitle></CardHeader>
-                            <CardContent className="space-y-4">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <FormField control={control} name="usuarioAsignado" render={({ field }) => ( <FormItem><FormLabel>Usuario Asignado</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )} />
                                     <FormField control={control} name="cedula" render={({ field }) => ( <FormItem><FormLabel>Cédula</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )} />
-                                </div>
                             </CardContent>
                         </Card>
                          <Card className="mt-4">
@@ -425,12 +423,10 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
                                 </DialogContent>
                             </Dialog>
                           </CardHeader>
-                          <CardContent className="space-y-4">
-                              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                          <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <FormField control={control} name="nombreEquipo" render={({ field }) => ( <FormItem><FormLabel>Nombre del Equipo</FormLabel><FormControl><Input {...field} className="font-bold"/></FormControl></FormItem> )} />
                                 <FormField control={control} name="placa" render={({ field }) => ( <FormItem><FormLabel>Placa</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )}/>
                                 <FormField control={control} name="serial" render={({ field }) => ( <FormItem><FormLabel>Serial</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )}/>
-                              </div>
                           </CardContent>
                         </Card>
                          <Card className="mt-4">
@@ -486,7 +482,7 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
                         </Card>
                         <Card className="mt-4">
                            <CardHeader><CardTitle className="flex items-center gap-2"><Info /> Notas</CardTitle></CardHeader>
-                            <CardContent className="space-y-4">
+                            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                <FormField control={form.control} name="observaciones" render={({ field }) => ( <FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} /></FormControl></FormItem> )}/>
                                <FormField control={form.control} name="notas" render={({ field }) => ( <FormItem><FormLabel>Notas Internas (No visible al usuario)</FormLabel><FormControl><Textarea {...field} /></FormControl></FormItem> )}/>
                             </CardContent>
