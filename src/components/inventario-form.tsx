@@ -396,10 +396,12 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
                     <TabsContent value="asignacion" className="mt-4">
                         <Card>
                           <CardHeader><CardTitle className="flex items-center gap-2"><User />Información de Usuario</CardTitle></CardHeader>
-                          <CardContent className="space-y-4">
-                              <FormField control={control} name="usuarioAsignado" render={({ field }) => ( <FormItem><FormLabel>Usuario Asignado</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )} />
-                              <FormField control={control} name="cedula" render={({ field }) => ( <FormItem><FormLabel>Cédula</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )} />
-                          </CardContent>
+                            <CardContent className="space-y-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <FormField control={control} name="usuarioAsignado" render={({ field }) => ( <FormItem><FormLabel>Usuario Asignado</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )} />
+                                    <FormField control={control} name="cedula" render={({ field }) => ( <FormItem><FormLabel>Cédula</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )} />
+                                </div>
+                            </CardContent>
                         </Card>
                          <Card className="mt-4">
                             <CardHeader><CardTitle className="flex items-center gap-2"><MapPin />Ubicación Geográfica</CardTitle></CardHeader>
