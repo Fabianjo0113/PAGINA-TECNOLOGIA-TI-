@@ -16,8 +16,8 @@ interface InventoryState {
   products: (InventarioEquipoData & { id: string })[];
   movements: StockMovementData[];
   loading: boolean;
-  fetchProducts: () => Promise<void>;
-  fetchMovements: () => Promise<void>;
+  refreshProducts: () => Promise<void>;
+  refreshMovements: () => Promise<void>;
   addStockMovement: (movement: Omit<StockMovementData, 'id' | 'date'> & { date?: string }) => Promise<{ success: boolean, error?: string }>;
   importMovements: (movements: Omit<StockMovementData, 'id'>[]) => Promise<{ success: boolean, error?: string }>;
 }
@@ -27,32 +27,28 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
   movements: [],
   loading: true,
 
-  fetchProducts: async () => {
-    // console.log("Zustand: Fetching products...");
+  refreshProducts: async () => {
     set({ loading: true });
     try {
       const products = await fetchInventoryFromDB();
       set({ products, loading: false });
-      // console.log("Zustand: Products fetched.", products.length);
     } catch (error) {
-      console.error("Zustand fetchProducts error:", error);
+      console.error("Zustand refreshProducts error:", error);
       set({ loading: false });
     }
   },
 
-  fetchMovements: async () => {
-    // console.log("Zustand: Fetching movements...");
+  refreshMovements: async () => {
     try {
       const movements = await fetchMovementsFromDB();
       set({ movements });
-      // console.log("Zustand: Movements fetched.", movements.length);
     } catch (error) {
-      console.error("Zustand fetchMovements error:", error);
+      console.error("Zustand refreshMovements error:", error);
     }
   },
 
   addStockMovement: async (movement) => {
-    const { products, fetchProducts, fetchMovements } = get();
+    const { products, refreshProducts, refreshMovements } = get();
     const product = products.find(p => p.id === movement.productId);
 
     if (!product) {
@@ -78,8 +74,8 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
       const movementResult = await saveMovementToDB(movementToSave); 
 
       if(movementResult.success) {
-        await fetchProducts();
-        await fetchMovements();
+        await refreshProducts();
+        await refreshMovements();
         return { success: true };
       } else {
          // Revert stock change if movement save fails
@@ -92,7 +88,7 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
   },
 
   importMovements: async (movementsToImport) => {
-    const { products, fetchProducts, fetchMovements } = get();
+    const { products, refreshProducts, refreshMovements } = get();
     const productMap = new Map(products.map(p => [p.id, p]));
     const stockUpdates: { productId: string, newStock: number }[] = [];
     const movementRecords: Omit<StockMovementData, 'id'>[] = [];
@@ -127,8 +123,8 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
         await saveMovementToDB(record);
     }
     
-    await fetchProducts(); // Refresh products with updated stock
-    await fetchMovements(); // Refresh movements
+    await refreshProducts(); // Refresh products with updated stock
+    await refreshMovements(); // Refresh movements
     
     return { success: true };
   },
@@ -136,6 +132,6 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
 
 // Function to initialize the store on the client
 export const initializeInventoryStore = () => {
-  useInventoryStore.getState().fetchProducts();
-  useInventoryStore.getState().fetchMovements();
+  useInventoryStore.getState().refreshProducts();
+  useInventoryStore.getState().refreshMovements();
 };

@@ -14,8 +14,12 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     const store = useInventoryStore();
 
     useEffect(() => {
-        // The initialization is now handled in client-providers.tsx to ensure it runs only once.
-    }, []);
+        // Initialize the Zustand store with data from the database
+        // when the provider mounts.
+        store.refreshProducts();
+        store.refreshMovements();
+    }, [store]);
+
 
     return (
         <InventoryContext.Provider value={store}>
