@@ -92,6 +92,7 @@ interface InventarioPageComponentProps {
     categoryFilter?: string;
     pageTitle?: string;
     pageDescription?: string;
+    customColumns?: ColumnDef<InventarioEquipoData & { id: string }>[];
 }
 
 const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: { equipos: (InventarioEquipoData & { id: string })[], onSedeClick: (sede: string) => void, panicMode: boolean, overdueItems: string[] }) => {
@@ -149,7 +150,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: 
 };
 
 
-export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription }: InventarioPageComponentProps) {
+export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription, customColumns }: InventarioPageComponentProps) {
   const { products: inventario, refreshProducts, loading: inventoryLoading } = useInventoryStore();
   const [tableLoading, setTableLoading] = useState(true);
   
@@ -234,7 +235,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const uniqueRegionales = useMemo(() => ['Todos', ...Array.from(new Set(inventario.map(item => item.regional).filter(Boolean))).sort()], [inventario]);
   const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set(inventario.map(item => item.estado).filter(Boolean))).sort()], [inventario]);
   
-  const columns: ColumnDef<InventarioEquipoData & { id: string }>[] = useMemo(() => [
+  const defaultColumns: ColumnDef<InventarioEquipoData & { id: string }>[] = useMemo(() => [
     { id: 'select', header: ({ table }) => <Checkbox checked={table.getIsAllPageRowsSelected()} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} aria-label="Select all" />, cell: ({ row }) => <Checkbox checked={row.getIsSelected()} onCheckedChange={(value) => row.toggleSelected(!!value)} aria-label="Select row" onClick={(e) => e.stopPropagation()} />, enableSorting: false, enableHiding: false },
     { accessorKey: 'usuarioAsignado', header: ({ column }) => <DataTableColumnHeader column={column} title="Usuario" /> },
     { accessorKey: 'nombreEquipo', header: ({ column }) => <DataTableColumnHeader column={column} title="Nombre Equipo" />, cell: ({ row }) => <span className="font-semibold">{row.original.nombreEquipo}</span> },
@@ -265,7 +266,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         </div>
       ),
     },
-  ], [uniqueTipos, uniqueEstados, uniqueRegionales, uniqueMarcas, uniqueAreas, uniqueUbicaciones]);
+  ], []);
+
+  const columns = useMemo(() => customColumns || defaultColumns, [customColumns, defaultColumns]);
 
   const filteredData = useMemo(() => {
     let data = inventario;

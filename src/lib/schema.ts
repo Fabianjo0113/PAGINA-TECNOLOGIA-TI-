@@ -1,5 +1,4 @@
 
-
 import { z } from 'zod';
 
 // Schema para Planta de Personal
@@ -80,6 +79,8 @@ export const InventarioEquipoSchema = z.object({
   fechaInstalacion: z.string().optional().default(''),
   notas: z.string().optional().default(''),
   ip: z.string().optional().default(''),
+  macAddress: z.string().optional().default(''),
+  activoFijo: z.string().optional().default(''),
   createdAt: z.union([z.date(), z.string()]).optional(),
   responsable: z.string().optional(),
   cargo: z.string().optional(),
@@ -814,6 +815,7 @@ export const RedactarSolicitudOutputSchema = z.object({
   cuerpo: z.string().describe("El cuerpo del correo electrónico, redactado de forma profesional y detallada, solicitando el mantenimiento o revisión del equipo."),
 });
 export type RedactarSolicitudOutput = z.infer<typeof RedactarSolicitudOutputSchema>;
+
 
 
 
