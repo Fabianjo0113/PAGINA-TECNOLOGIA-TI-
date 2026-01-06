@@ -459,7 +459,7 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
                                 const availableDeviceModels = dispositivoTipo && dispositivoMarca ? modelsByBrand[dispositivoTipo]?.[dispositivoMarca] || [] : [];
                                 return (
                                 <div key={field.id} className="border p-4 rounded-lg bg-muted/50 relative space-y-2">
-                                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-2">
+                                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-2 items-end">
                                         <FormField control={control} name={`dispositivosAdicionales.${index}.tipo`} render={({ field: tipoField }) => (<FormItem><FormLabel className="text-xs">Tipo</FormLabel><Select onValueChange={(value) => { tipoField.onChange(value); setValue(`dispositivosAdicionales.${index}.marca`, ''); setValue(`dispositivosAdicionales.${index}.modelo`, ''); }} value={tipoField.value}><FormControl><SelectTrigger><SelectValue placeholder="Tipo..." /></SelectTrigger></FormControl><SelectContent>{tiposDeEquipo.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem>)} />
                                         <FormField control={control} name={`dispositivosAdicionales.${index}.marca`} render={({ field: marcaField }) => (<FormItem><FormLabel className="text-xs">Marca</FormLabel><Select onValueChange={(value) => { marcaField.onChange(value); setValue(`dispositivosAdicionales.${index}.modelo`, ''); }} value={marcaField.value} disabled={!dispositivoTipo}><FormControl><SelectTrigger><SelectValue placeholder="Marca..." /></SelectTrigger></FormControl><SelectContent>{availableDeviceBrands.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem>)} />
                                         <FormField control={control} name={`dispositivosAdicionales.${index}.modelo`} render={({ field: modeloField }) => (<FormItem><FormLabel className="text-xs">Modelo</FormLabel><Select onValueChange={modeloField.onChange} value={modeloField.value} disabled={!dispositivoMarca}><FormControl><SelectTrigger><SelectValue placeholder="Modelo..." /></SelectTrigger></FormControl><SelectContent>{availableDeviceModels.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select></FormItem>)} />
@@ -477,7 +477,7 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
                     <TabsContent value="red_estado" className="mt-4">
                         <Card>
                            <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck/> Estado y Adquisición</CardTitle></CardHeader>
-                            <CardContent className="space-y-4">
+                            <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                                 <FormField control={control} name="ip" render={({ field }) => ( <FormItem><FormLabel>Dirección IP</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )}/>
                                 <FormField control={control} name="estado" render={({ field }) => ( <FormItem><FormLabel>Estado</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{equipoEstados.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )} />
                                 <FormField control={control} name="fechaCompra" render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel>Fecha de Compra</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} /></FormItem> )} />
@@ -504,5 +504,3 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
         </FormProvider>
     );
 }
-
-    
