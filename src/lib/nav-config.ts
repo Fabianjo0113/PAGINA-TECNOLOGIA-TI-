@@ -26,6 +26,7 @@ export const navConfig = [
                     { href: '/gestion-actas/informe-tecnico', label: 'Nuevo Informe Técnico', icon: FileDiff, permissions: 'create:informe_tecnico' },
                     { href: '/actas/historial', label: 'Historial de Actas', icon: List, permissions: 'view:actas:historial' },
                     { href: '/actas/consultar', label: 'Consultar Actas', icon: Search, permissions: 'view:actas:consultar' },
+                    { href: '/soporte/asistente', label: 'Asistente de Soporte', icon: MessageSquare, permissions: 'use:support_assistant' },
                 ]
             },
             {

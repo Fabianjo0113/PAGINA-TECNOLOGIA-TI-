@@ -817,5 +817,17 @@ export const RedactarSolicitudOutputSchema = z.object({
 export type RedactarSolicitudOutput = z.infer<typeof RedactarSolicitudOutputSchema>;
 
 
+// Generate Support Response Flow
+export const GenerateSupportResponseInputSchema = z.object({
+  userName: z.string().describe("Nombre del usuario final."),
+  technicianName: z.string().describe("Nombre del técnico de soporte."),
+  interactionType: z.enum(['initial_call', 'follow_up_call', 'initial_in_person', 'email_response']).describe("El tipo de interacción con el usuario."),
+  issueSummary: z.string().describe("Un breve resumen del problema o solicitud del usuario."),
+});
+export type GenerateSupportResponseInput = z.infer<typeof GenerateSupportResponseInputSchema>;
 
-
+export const GenerateSupportResponseOutputSchema = z.object({
+  script: z.string().describe("El guion de comunicación completo y bien redactado que el técnico debe usar."),
+  keyPoints: z.array(z.string()).describe("Una lista de 2-3 recordatorios o puntos clave del protocolo que el técnico debe tener en cuenta durante la interacción."),
+});
+export type GenerateSupportResponseOutput = z.infer<typeof GenerateSupportResponseOutputSchema>;
