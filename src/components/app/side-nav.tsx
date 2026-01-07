@@ -99,9 +99,11 @@ export function SideNav() {
                                     </AccordionTrigger>
                                     <AccordionContent className="pl-6">
                                         <div className="flex flex-col gap-1 mt-2">
-                                        {item.subItems?.map(subItem => (
-                                            <SubMenu key={subItem.label} item={subItem} path={pathname} />
-                                        ))}
+                                            <Accordion type="single" collapsible className="w-full">
+                                                {item.subItems?.map(subItem => (
+                                                    <SubMenu key={subItem.label} item={subItem} path={pathname} />
+                                                ))}
+                                            </Accordion>
                                         </div>
                                     </AccordionContent>
                                 </AccordionItem>
@@ -122,32 +124,34 @@ export function SideNav() {
 }
 
 const SubMenu = ({ item, path }: { item: NavItem, path: string }) => {
-    const [isOpen, setIsOpen] = useState(checkActive(item, path));
     const Icon = item.icon || Home;
     const hasSubItems = item.subItems && item.subItems.length > 0;
     
-    return (
-        <div>
-            <div
-                className={cn("flex items-center justify-between p-2 rounded-md cursor-pointer hover:bg-[var(--sidebar-accent)]", checkActive(item, path) && 'bg-[var(--sidebar-accent)] text-white')}
-                onClick={() => setIsOpen(!isOpen)}
-            >
-                <div className="flex items-center gap-2">
-                    <Icon className="h-4 w-4" />
-                    <span className="text-xs">{item.label}</span>
-                </div>
-                {hasSubItems && <ChevronDown className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")} />}
-            </div>
-            {isOpen && hasSubItems && (
-                 <div className="pl-4 mt-1 space-y-1">
+    if (hasSubItems) {
+        return (
+            <AccordionItem value={item.label} className="border-b-0">
+                <AccordionTrigger className="flex items-center justify-between p-2 rounded-md cursor-pointer hover:bg-[var(--sidebar-accent)] text-xs w-full">
+                     <div className="flex items-center gap-2">
+                        <Icon className="h-4 w-4" />
+                        <span className="text-xs">{item.label}</span>
+                    </div>
+                </AccordionTrigger>
+                <AccordionContent className="pl-4 mt-1 space-y-1">
                     {item.subItems?.map(child => (
                         <Link key={child.href} href={child.href || '#'} className={cn("flex items-center gap-2 p-2 rounded-md text-xs hover:bg-[var(--sidebar-accent)]", path === child.href && 'bg-[var(--sidebar-accent)] text-white')}>
                             {child.icon && <child.icon className="h-3.5 w-3.5" />}
                             <span>{child.label}</span>
                         </Link>
                     ))}
-                 </div>
-            )}
-        </div>
-    );
+                </AccordionContent>
+            </AccordionItem>
+        )
+    }
+
+    return (
+         <Link key={item.href} href={item.href || '#'} className={cn("flex items-center gap-2 p-2 rounded-md text-xs hover:bg-[var(--sidebar-accent)]", path === item.href && 'bg-[var(--sidebar-accent)] text-white')}>
+            <Icon className="h-4 w-4" />
+            <span>{item.label}</span>
+        </Link>
+    )
 }
