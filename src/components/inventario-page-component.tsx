@@ -400,19 +400,20 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   };
 
   const handleExport = () => {
-      const headers = [
-        'Usuario', 'Cédula', 'regional', 'localizacion', 'area', 'name equipo', 'Tipo', 'manufacturer', 'modelo',
-        'serial_no', 'placa', 'Estado', 'Fecha de Compra', 'Garantia', 'Memory', 'S.O', 'Processor Type', 'IP',
-        'Monitor Modelo', 'Monitor Serial', 'Monitor Placa',
-        'Impresora Modelo', 'Impresora Serial', 'Impresora Placa',
-        'Escaner Modelo', 'Escáner placa', 'Escáner serial',
-        'Teléfono IP', 'Teléfono IP Placa', 'Teléfono IP Serial',
-        'Observaciones', 'Ultimo login', 'Last Boot Time', 'Last Scan Time', 'Install Date', 'NOTAS'
+    const headers = [
+        'Usuario', 'Cedula', 'Correo Electronico Responsable', 'Regional', 'Sede', 'Area', 'Tipo de Activo',
+        'Nombre Equipo', 'Placa de Inventario', 'No Serial', 'Fabricante', 'Modelo', 'Fecha Compra',
+        'Garantia', 'Tamaño de Disco', 'Processor Type', 'Memoria', 'Sistema operativo', 'IP',
+        'Mac Address', 'Monitor Modelo', 'Monitor Serial', 'Monitor Placa', 'Impresora Modelo',
+        'Impresora Serial', 'Impresora Placa', 'Escaner Modelo', 'Escáner placa', 'Escáner serial',
+        'Teléfono IP', 'Teléfono IP Placa', 'Teléfono IP Serial', 'Observaciones', 'Equipo Asociado',
+        'Ultimo login', 'Last Boot Time', 'Last Scan Time', 'Install Date', 'IMEI', 'Marca', 'Modelo',
+        'PIN', 'Estado'
     ];
 
     const dataToExport = table.getFilteredRowModel().rows.map(row => {
         const item = row.original;
-        const findDevice = (type: string): DispositivoAdicionalData | {} => {
+        const findDevice = (type: string): Partial<DispositivoAdicionalData> => {
             return item.dispositivosAdicionales?.find(d => d.tipo?.toLowerCase() === type.toLowerCase()) || {};
         };
         const monitor = findDevice('monitor');
@@ -422,41 +423,48 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         
         return {
             'Usuario': item.usuarioAsignado || '',
-            'Cédula': item.cedula || '',
-            'regional': item.regional || '',
-            'localizacion': item.ubicacion || '',
-            'area': item.area || '',
-            'name equipo': item.nombreEquipo || '',
-            'Tipo': item.tipo || '',
-            'manufacturer': item.marca || '',
-            'modelo': item.modelo || '',
-            'serial_no': item.serial || '',
-            'placa': item.placa || '',
-            'Estado': item.estado || '',
-            'Fecha de Compra': item.fechaCompra ? format(new Date(item.fechaCompra), 'yyyy-MM-dd') : '',
+            'Cedula': item.cedula || '',
+            'Correo Electronico Responsable': '', // Placeholder
+            'Regional': item.regional || '',
+            'Sede': item.ubicacion || '',
+            'Area': item.area || '',
+            'Tipo de Activo': item.tipo || '',
+            'Nombre Equipo': item.nombreEquipo || '',
+            'Placa de Inventario': item.placa || '',
+            'No Serial': item.serial || '',
+            'Fabricante': item.marca || '',
+            'Modelo': item.modelo || '',
+            'Fecha Compra': item.fechaCompra ? format(new Date(item.fechaCompra), 'yyyy-MM-dd') : '',
             'Garantia': item.fechaGarantia ? format(new Date(item.fechaGarantia), 'yyyy-MM-dd') : '',
-            'Memory': item.memoria || '',
-            'S.O': item.sistemaOperativo || '',
+            'Tamaño de Disco': '', // Placeholder
             'Processor Type': item.processorType || '',
+            'Memoria': item.memoria || '',
+            'Sistema operativo': item.sistemaOperativo || '',
             'IP': item.ip || '',
-            'Monitor Modelo': (monitor as DispositivoAdicionalData).modelo || '',
-            'Monitor Serial': (monitor as DispositivoAdicionalData).serial || '',
-            'Monitor Placa': (monitor as DispositivoAdicionalData).placa || '',
-            'Impresora Modelo': (impresora as DispositivoAdicionalData).modelo || '',
-            'Impresora Serial': (impresora as DispositivoAdicionalData).serial || '',
-            'Impresora Placa': (impresora as DispositivoAdicionalData).placa || '',
-            'Escaner Modelo': (escaner as DispositivoAdicionalData).modelo || '',
-            'Escáner placa': (escaner as DispositivoAdicionalData).placa || '',
-            'Escáner serial': (escaner as DispositivoAdicionalData).serial || '',
-            'Teléfono IP': (telefono as DispositivoAdicionalData).modelo || '',
-            'Teléfono IP Placa': (telefono as DispositivoAdicionalData).placa || '',
-            'Teléfono IP Serial': (telefono as DispositivoAdicionalData).serial || '',
+            'Mac Address': item.macAddress || '',
+            'Monitor Modelo': monitor.modelo || '',
+            'Monitor Serial': monitor.serial || '',
+            'Monitor Placa': monitor.placa || '',
+            'Impresora Modelo': impresora.modelo || '',
+            'Impresora Serial': impresora.serial || '',
+            'Impresora Placa': impresora.placa || '',
+            'Escaner Modelo': escaner.modelo || '',
+            'Escáner placa': escaner.placa || '',
+            'Escáner serial': escaner.serial || '',
+            'Teléfono IP': telefono.modelo || '',
+            'Teléfono IP Placa': telefono.placa || '',
+            'Teléfono IP Serial': telefono.serial || '',
             'Observaciones': item.observaciones || '',
-            'Ultimo login': item.ultimoLogin || '',
-            'Last Boot Time': item.ultimoArranque || '',
-            'Last Scan Time': item.ultimoEscaneo || '',
-            'Install Date': item.fechaInstalacion || '',
-            'NOTAS': item.notas || '',
+            'Equipo Asociado': '', // Placeholder
+            'Ultimo login': item.ultimoLogin ? format(new Date(item.ultimoLogin), 'yyyy-MM-dd HH:mm') : '',
+            'Last Boot Time': item.ultimoArranque ? format(new Date(item.ultimoArranque), 'yyyy-MM-dd HH:mm') : '',
+            'Last Scan Time': item.ultimoEscaneo ? format(new Date(item.ultimoEscaneo), 'yyyy-MM-dd HH:mm') : '',
+            'Install Date': item.fechaInstalacion ? format(new Date(item.fechaInstalacion), 'yyyy-MM-dd') : '',
+            'IMEI': '', // Placeholder
+            'Marca': item.marca || '',
+            'Modelo (Móvil)': '', // Placeholder
+            'PIN': '', // Placeholder
+            'Estado': item.estado || ''
         };
     });
 
@@ -471,6 +479,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
     saveAs(blob, 'inventario_general_ti.csv');
   };
+
 
   const handleImportClick = () => {
     fileInputRef.current?.click();
@@ -505,30 +514,31 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
                     const record: InventarioEquipoData = {
                         usuarioAsignado: row['Usuario'],
-                        cedula: row['Cédula'],
-                        regional: row['regional'],
-                        ubicacion: row['localizacion'],
-                        area: row['area'],
-                        nombreEquipo: row['name equipo'],
-                        tipo: row['Tipo'],
-                        marca: row['manufacturer'],
-                        modelo: row['modelo'],
-                        serial: row['serial_no'],
-                        placa: row['placa'],
+                        cedula: row['Cedula'],
+                        regional: row['Regional'],
+                        ubicacion: row['Sede'],
+                        area: row['Area'],
+                        nombreEquipo: row['Nombre Equipo'],
+                        tipo: row['Tipo de Activo'],
+                        marca: row['Fabricante'] || row['Marca'],
+                        modelo: row['Modelo'],
+                        serial: row['No Serial'],
+                        placa: row['Placa de Inventario'],
                         estado: row['Estado'],
-                        fechaCompra: row['Fecha de Compra'] ? new Date(row['Fecha de Compra']) : undefined,
-                        fechaGarantia: row['Garantia'] ? new Date(row['Garantia']) : undefined,
-                        memoria: row['Memory'],
-                        sistemaOperativo: row['S.O'],
+                        fechaCompra: row['Fecha Compra'] && row['Fecha Compra'].trim() !== '' ? new Date(row['Fecha Compra']) : undefined,
+                        fechaGarantia: row['Garantia'] && row['Garantia'].trim() !== '' ? new Date(row['Garantia']) : undefined,
+                        memoria: row['Memoria'],
+                        sistemaOperativo: row['Sistema operativo'],
                         processorType: row['Processor Type'],
+                        ip: row['IP'],
+                        macAddress: row['Mac Address'],
                         dispositivosAdicionales,
                         observaciones: row['Observaciones'],
-                        ultimoLogin: row['Ultimo login'],
-                        ultimoArranque: row['Last Boot Time'],
-                        ultimoEscaneo: row['Last Scan Time'],
-                        fechaInstalacion: row['Install Date'],
-                        notas: row['NOTAS'],
-                        ip: row['IP'],
+                        ultimoLogin: row['Ultimo login'] || '',
+                        ultimoArranque: row['Last Boot Time'] || '',
+                        ultimoEscaneo: row['Last Scan Time'] || '',
+                        fechaInstalacion: row['Install Date'] || '',
+                        notas: row['NOTAS'] || '',
                     };
                     return record;
                 });
