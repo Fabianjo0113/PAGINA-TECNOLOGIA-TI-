@@ -1,10 +1,8 @@
-
-
 'use server';
 
 import { db } from '@/lib/firebase';
 import { InventarioEquipoSchema, InventarioProductoFormSchema, type InventarioEquipoData, type StockMovementData } from '@/lib/schema';
-import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, updateDoc, deleteDoc, writeBatch, where, limit, getDoc } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, setDoc, updateDoc, where, limit, deleteDoc, writeBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { scheduleNextMaintenance } from './maintenance-schedule';
@@ -196,9 +194,13 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
             const chunk = data.slice(i, i + BATCH_SIZE);
 
             for (const record of chunk) {
-                const validation = InventarioEquipoSchema.safeParse(record);
+                // Ensure stock is a number, default to 0 if not present or invalid
+                const stock = Number.isFinite(Number(record.stock)) ? Number(record.stock) : 0;
+                const recordWithStock = { ...record, stock };
+                
+                const validation = InventarioEquipoSchema.safeParse(recordWithStock);
                 if (!validation.success) {
-                    console.warn("Skipping invalid record for import:", validation.error);
+                    console.warn("Skipping invalid record for import:", validation.error, record);
                     skippedCount++;
                     continue;
                 }
@@ -211,14 +213,22 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
                 
                 const serial = payload.serial?.trim().toLowerCase();
                 if (!serial) {
-                    console.warn("Skipping record without 'serial':", payload);
-                    skippedCount++;
+                    // It could be a product without a serial, check by name
+                    const existingByName = [...existingSerials.values()].find(p => p.data.nombre?.toLowerCase() === payload.nombre?.toLowerCase());
+                    if (existingByName) {
+                         const docRef = doc(inventarioCollection, existingByName.id);
+                         batch.update(docRef, { ...payload, updatedAt: Timestamp.now() });
+                         updatedCount++;
+                    } else {
+                         const newDocRef = doc(inventarioCollection);
+                         batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
+                         createdCount++;
+                    }
                     continue;
                 }
                 
                 const existingDoc = existingSerials.get(serial);
                 if (existingDoc) {
-                    // Compare to see if an update is needed
                     const changes = getChanges(existingDoc.data, payload);
                     if (Object.keys(changes).length > 0) {
                         const docRef = doc(inventarioCollection, existingDoc.id);
@@ -288,5 +298,30 @@ export async function importStockMovements(movements: Omit<StockMovementData, 'i
     } catch (error: any) {
         console.error("Error importing stock movements:", error);
         return { success: false, error: error.message };
+    }
+}
+
+export async function findInventarioById(id: string): Promise<(InventarioEquipoData & { id: string }) | null> {
+    if (!id) return null;
+    try {
+        const docRef = doc(db, 'inventario', id);
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+            const data = docSnap.data();
+            return {
+                id: docSnap.id,
+                ...data,
+                 fechaCompra: toISOStringOrNull(data.fechaCompra),
+                fechaGarantia: toISOStringOrNull(data.fechaGarantia),
+                ultimoLogin: toISOStringOrNull(data.ultimoLogin),
+                ultimoArranque: toISOStringOrNull(data.ultimoArranque),
+                ultimoEscaneo: toISOStringOrNull(data.ultimoEscaneo),
+                fechaInstalacion: toISOStringOrNull(data.fechaInstalacion),
+            } as InventarioEquipoData & { id: string };
+        }
+        return null;
+    } catch (error) {
+        console.error("Error fetching inventory item by ID:", error);
+        return null;
     }
 }
