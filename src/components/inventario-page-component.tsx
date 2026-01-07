@@ -651,10 +651,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   return (
     <div className={cn("flex h-[calc(100vh-140px)]", panicMode && 'panic-mode')}>
       {/* Main Content Area */}
-      <main className={cn(
-        "flex-1 transition-all duration-300", 
-        (selectedItem || sedeGestion) && 'lg:mr-[30rem]'
-      )}>
+      <main className="flex-1 w-full lg:w-auto transition-all duration-300">
           <div className="h-full flex flex-col space-y-4">
               <PageHeader
                   title={t(pageTitle || 'general_inventory_title' as any)}
