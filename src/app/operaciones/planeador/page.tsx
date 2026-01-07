@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { type MaintenanceVisitData, type InventarioEquipoData } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { format, getMonth, getYear, differenceInDays, isValid, addDays } from 'date-fns';
+import { format, getMonth, getYear, differenceInDays, isValid, addDays, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -30,6 +30,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { useRouter } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AppShell } from '@/components/app-shell';
 
 interface jsPDFWithAutoTable extends jsPDF {
   autoTable: (options: any) => jsPDF;
@@ -375,10 +376,10 @@ function PlaneadorPageComponent() {
 
 export default function PlaneadorPage() {
     return (
+      <AppShell>
         <InventoryProvider>
             <PlaneadorPageComponent />
         </InventoryProvider>
+      </AppShell>
     )
 }
-
-    
