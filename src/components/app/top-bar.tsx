@@ -4,8 +4,8 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { useAuth } from '@/hooks/use-auth';
-import { LogOut, Bell, Search, Menu, Moon, Sun, User, ShoppingCart, Wrench, Plane, Truck } from 'lucide-react';
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import { LogOut, Bell, Search, Menu, Moon, Sun, User, ShoppingCart, Wrench, Plane, Truck, Languages } from 'lucide-react';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuPortal, DropdownMenuRadioGroup, DropdownMenuRadioItem } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetTrigger, SheetContent } from '@/components/ui/sheet';
@@ -40,6 +40,7 @@ export function TopBar() {
     const { user, userProfile, logout } = useAuth();
     const [notificationCounts, setNotificationCounts] = useState({ pendingOrders: 0, upcomingMaintenance: 0, pendingRemisiones: 0, pendingViaticos: 0 });
     const [isNotifLoading, setIsNotifLoading] = useState(true);
+    const [language, setLanguage] = useState('es');
 
      useEffect(() => {
         const fetchNotifications = async () => {
@@ -92,8 +93,6 @@ export function TopBar() {
 
       {/* --- LADO DERECHO --- */}
       <div className="flex items-center gap-2 sm:gap-4">
-        
-        <ThemeToggle />
 
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -135,6 +134,33 @@ export function TopBar() {
                 <DropdownMenuLabel>Mi Cuenta</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild><Link href="/perfil"><User className="mr-2 h-4 w-4"/> Perfil</Link></DropdownMenuItem>
+                 <DropdownMenuSub>
+                  <DropdownMenuSubTrigger>
+                    <Languages className="mr-2 h-4 w-4" />
+                    <span>Idioma</span>
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuPortal>
+                    <DropdownMenuSubContent>
+                      <DropdownMenuRadioGroup value={language} onValueChange={setLanguage}>
+                        <DropdownMenuRadioItem value="es">Español</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="en">Inglés</DropdownMenuRadioItem>
+                      </DropdownMenuRadioGroup>
+                    </DropdownMenuSubContent>
+                  </DropdownMenuPortal>
+                </DropdownMenuSub>
+                <DropdownMenuSub>
+                    <DropdownMenuSubTrigger>
+                        <Sun className="h-4 w-4 mr-2 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+                        <Moon className="absolute h-4 w-4 mr-2 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+                        <span>Tema</span>
+                    </DropdownMenuSubTrigger>
+                     <DropdownMenuPortal>
+                        <DropdownMenuSubContent>
+                           <ThemeToggle />
+                        </DropdownMenuSubContent>
+                    </DropdownMenuPortal>
+                </DropdownMenuSub>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => logout()}><LogOut className="mr-2 h-4 w-4"/>Cerrar Sesión</DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>
