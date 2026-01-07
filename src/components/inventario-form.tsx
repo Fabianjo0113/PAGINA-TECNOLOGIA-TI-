@@ -305,7 +305,7 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
     
     useEffect(() => {
         const defaultValues = {
-            tipo: '', marca: '', modelo: '', serial: '', placa: '', nombreEquipo: '',
+            tipo: '', marca: '', modelo: '', serial: '', placa: '', nombreEquipo: '', nombre: '',
             usuarioAsignado: '', cedula: '', regional: '', ubicacion: '', area: '',
             estado: 'Activo', fechaCompra: undefined, fechaGarantia: undefined, memoria: '',
             sistemaOperativo: '', processorType: '', dispositivosAdicionales: [],
@@ -370,6 +370,10 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
 
     const onSubmit = async (data: InventarioEquipoData) => {
         setIsLoading(true);
+        // Ensure nombreEquipo is set if empty
+        if (!data.nombreEquipo) {
+            data.nombreEquipo = data.nombre;
+        }
         const result = isEditing 
             ? await updateInventarioEquipo(initialData!.id!, data)
             : await saveInventarioEquipo(data);

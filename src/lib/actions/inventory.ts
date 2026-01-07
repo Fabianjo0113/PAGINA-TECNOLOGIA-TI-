@@ -47,6 +47,7 @@ export async function saveInventarioEquipo(data: Omit<InventarioEquipoData, 'id'
   try {
     const payload = {
       ...validation.data,
+      nombreEquipo: validation.data.nombreEquipo || validation.data.nombre, // Fallback
       fechaCompra: (data.fechaCompra && !isNaN(new Date(data.fechaCompra).getTime())) ? Timestamp.fromDate(new Date(data.fechaCompra)) : null,
       fechaGarantia: (data.fechaGarantia && !isNaN(new Date(data.fechaGarantia).getTime())) ? Timestamp.fromDate(new Date(data.fechaGarantia)) : null,
       origen: data.origen || 'Compra', // Set a default if not provided
@@ -104,6 +105,7 @@ export async function updateInventarioEquipo(id: string, data: InventarioEquipoD
 
         const dataToUpdate = {
             ...validation.data,
+            nombreEquipo: validation.data.nombreEquipo || validation.data.nombre, // Fallback
             fechaCompra: validation.data.fechaCompra ? Timestamp.fromDate(new Date(validation.data.fechaCompra)) : null,
             fechaGarantia: validation.data.fechaGarantia ? Timestamp.fromDate(new Date(validation.data.fechaGarantia)) : null,
             ultimoLogin: new Date().toISOString(), // Update ultimoLogin on every edit
@@ -194,7 +196,8 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
             const chunk = data.slice(i, i + BATCH_SIZE);
 
             for (const record of chunk) {
-                if (!record.serial && !record.usuarioAsignado && !record.nombreEquipo) {
+                // Simplified validation: ensure there's at least some identifying info.
+                if (!record.serial && !record.usuarioAsignado && !record.nombreEquipo && !record.nombre) {
                     console.warn("Skipping record with insufficient identifying information:", record);
                     skippedCount++;
                     continue;
@@ -202,6 +205,7 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
 
                 const payload = {
                     ...record,
+                    nombreEquipo: record.nombreEquipo || record.nombre,
                     fechaCompra: (record.fechaCompra && !isNaN(new Date(record.fechaCompra).getTime())) ? Timestamp.fromDate(new Date(record.fechaCompra)) : null,
                     fechaGarantia: (record.fechaGarantia && !isNaN(new Date(record.fechaGarantia).getTime())) ? Timestamp.fromDate(new Date(record.fechaGarantia)) : null,
                 };

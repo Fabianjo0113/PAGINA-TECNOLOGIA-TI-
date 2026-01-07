@@ -241,7 +241,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const defaultColumns: ColumnDef<InventarioEquipoData & { id: string }>[] = useMemo(() => [
     { id: 'select', header: ({ table }) => <Checkbox checked={table.getIsAllPageRowsSelected()} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} aria-label="Select all" />, cell: ({ row }) => <Checkbox checked={row.getIsSelected()} onCheckedChange={(value) => row.toggleSelected(!!value)} aria-label="Select row" onClick={(e) => e.stopPropagation()} />, enableSorting: false, enableHiding: false },
     { accessorKey: 'usuarioAsignado', header: ({ column }) => <DataTableColumnHeader column={column} title="Usuario" /> },
-    { accessorKey: 'nombreEquipo', header: ({ column }) => <DataTableColumnHeader column={column} title="Nombre Equipo" />, cell: ({ row }) => <span className="font-semibold">{row.original.nombreEquipo}</span> },
+    { accessorKey: 'nombreEquipo', header: ({ column }) => <DataTableColumnHeader column={column} title="Nombre Equipo" />, cell: ({ row }) => <span className="font-semibold">{row.original.nombreEquipo || row.original.nombre}</span> },
     { accessorKey: 'cedula', header: ({ column }) => <DataTableColumnHeader column={column} title="Cédula" /> },
     { id: 'tipo', accessorKey: 'tipo', header: ({ column }) => <DataTableColumnHeader column={column} title="Tipo" /> },
     { id: 'marca', accessorKey: 'marca', header: ({ column }) => <DataTableColumnHeader column={column} title="Marca" /> },
@@ -371,7 +371,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     const tableData = table.getFilteredRowModel().rows.map(row => {
         const ultimoEscaneo = row.original.ultimoEscaneo;
         return {
-            nombreEquipo: row.original.nombreEquipo || '',
+            nombreEquipo: row.original.nombreEquipo || row.original.nombre || '',
             serial: row.original.serial || '',
             usuario: row.original.usuarioAsignado || '',
             estado: row.original.estado || '',
@@ -422,7 +422,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         const mainData: Record<string, any> = {};
         headers.forEach(header => {
             const key = header as keyof InventarioEquipoData;
-            const value = item[key];
+            let value = item[key];
+             if (header === 'nombreEquipo') {
+                value = item.nombreEquipo || item.nombre;
+            }
             if (value instanceof Date) {
                 mainData[header] = format(value, 'yyyy-MM-dd');
             } else if (value !== undefined && value !== null) {
@@ -489,7 +492,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         ubicacion: row['ubicacion'],
                         area: row['area'],
                         tipo: row['tipo'],
-                        nombreEquipo: row['nombreEquipo'],
+                        nombreEquipo: row['nombreEquipo'] || row['nombre'], // Fallback
                         placa: row['placa'],
                         serial: row['serial'],
                         marca: row['marca'],
@@ -806,7 +809,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         {equiposSedeSeleccionada.length > 0 ? (
                             equiposSedeSeleccionada.map(equipo => (
                                 <Card key={equipo.id} className="p-3">
-                                    <p className="font-semibold text-sm">{equipo.nombreEquipo}</p>
+                                    <p className="font-semibold text-sm">{equipo.nombreEquipo || equipo.nombre}</p>
                                     <p className="text-xs text-muted-foreground">S/N: {equipo.serial} | Usuario: {equipo.usuarioAsignado}</p>
                                     <div className="flex gap-2 mt-2">
                                         <Button size="xs" variant="outline" onClick={() => handleOpenModal(equipo)}>Ver Detalles</Button>
@@ -846,7 +849,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 <AlertDialogDescription>
                     {itemToDelete?.id === 'multiple'
                         ? `Esta acción eliminará permanentemente ${Object.keys(rowSelection).length} registros.`
-                        : `Esta acción eliminará permanentemente el equipo "${itemToDelete?.nombreEquipo}".`
+                        : `Esta acción eliminará permanentemente el equipo "${itemToDelete?.nombreEquipo || itemToDelete?.nombre}".`
                     }
                 </AlertDialogDescription>
             </AlertDialogHeader>

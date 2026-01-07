@@ -36,6 +36,7 @@ const getStatusClass = (status?: string): string => {
 export function EquipoCard({ equipo, onSelect }: EquipoCardProps) {
     const DeviceIcon = getIconForDeviceType(equipo.tipo);
     const statusClass = getStatusClass(equipo.estado);
+    const displayName = equipo.nombreEquipo || equipo.nombre;
 
     return (
         <div className="card-standard" onClick={onSelect}>
@@ -44,7 +45,7 @@ export function EquipoCard({ equipo, onSelect }: EquipoCardProps) {
                 <div className="card-info-user">
                     <div className="avatar-circle"><DeviceIcon className="h-5 w-5"/></div>
                     <div>
-                        <h4 className="card-user-name">{equipo.nombreEquipo}</h4>
+                        <h4 className="card-user-name">{displayName}</h4>
                         <span className="card-user-role">{equipo.usuarioAsignado || 'Sin asignar'}</span>
                     </div>
                 </div>
