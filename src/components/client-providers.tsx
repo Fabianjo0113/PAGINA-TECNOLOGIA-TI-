@@ -10,6 +10,9 @@ import { CartProvider } from '@/context/cart-context';
 import { CartSidePanel } from '@/components/cart-side-panel';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { LanguageProvider } from '@/context/language-context';
+import { InventoryProvider } from '@/contexts/inventory-context';
+import { ElabInventoryProvider } from '@/hooks/use-elab-inventory';
+
 
 export function ClientProviders({ children }: { children: ReactNode }) {
     return (
@@ -24,11 +27,15 @@ export function ClientProviders({ children }: { children: ReactNode }) {
                     <TooltipProvider>
                         <FirebaseProvider>
                             <AuthProvider>
-                                <CartProvider>
-                                    {children}
-                                    <CartSidePanel />
-                                    <Toaster />
-                                </CartProvider>
+                                <InventoryProvider>
+                                    <ElabInventoryProvider>
+                                        <CartProvider>
+                                            {children}
+                                            <CartSidePanel />
+                                            <Toaster />
+                                        </CartProvider>
+                                    </ElabInventoryProvider>
+                                </InventoryProvider>
                             </AuthProvider>
                         </FirebaseProvider>
                     </TooltipProvider>

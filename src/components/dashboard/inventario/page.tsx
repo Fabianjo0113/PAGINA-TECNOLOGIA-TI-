@@ -62,7 +62,7 @@ const StatCard = ({ title, value, icon: Icon, description }: { title: string; va
     </Card>
 );
 
-function InventarioDashboardPageComponent() {
+export default function InventarioDashboardPageComponent() {
     const { products: inventoryProducts, loading: inventoryLoading } = useInventoryStore();
     const { products: elabProducts, orders, loading: elabLoading } = useElabInventory();
     const [searchTerm, setSearchTerm] = useState('');
