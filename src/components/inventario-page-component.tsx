@@ -9,7 +9,6 @@ import {
     deleteInventarioEquipo, 
     importInventarioEquipos, 
     deleteMultipleInventarioEquipos, 
-    getInventarioEquipos, 
 } from '@/lib/actions/inventory';
 import {
     getMantenimientosProgramados,
@@ -50,7 +49,6 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { Search } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useInventoryStore } from '@/store/inventory-store';
 import { Checkbox } from '@/components/ui/checkbox';
 import { PageHeader } from './page-header';
 import {
@@ -78,6 +76,7 @@ import 'jspdf-autotable';
 import type { UserOptions } from 'jspdf-autotable';
 import { abrirModal } from '@/lib/app-global';
 import { useLanguage } from '@/context/language-context';
+import { useInventory } from '@/contexts/inventory-context';
 
 
 interface jsPDFWithAutoTable extends jsPDF {
@@ -153,8 +152,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: 
 
 
 export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription, customColumns }: InventarioPageComponentProps) {
-  const { products: inventario, refreshProducts, loading: inventoryLoading } = useInventoryStore();
-  const [tableLoading, setTableLoading] = useState(true);
+  const { products: inventario, refreshProducts, loading: inventoryLoading } = useInventory();
   
   const [itemToDelete, setItemToDelete] = useState<(InventarioEquipoData & { id: string }) | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -225,11 +223,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   }, []);
   
   useEffect(() => {
-    if (!inventoryLoading) {
-        setTableLoading(false);
-    }
     fetchOverdue();
-  }, [inventoryLoading, fetchOverdue]);
+  }, [fetchOverdue]);
 
   const uniqueAreas = useMemo(() => ['Todos', ...Array.from(new Set(inventario.map(item => item.area).filter(Boolean))).sort()], [inventario]);
   const uniqueUbicaciones = useMemo(() => ['Todos', ...Array.from(new Set(inventario.map(item => item.ubicacion).filter(Boolean))).sort()], [inventario]);
@@ -709,7 +704,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                              <TabsContent value="grid" className="m-0 h-full">
                                  <ScrollArea className="h-full p-4">
                                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
-                                        {tableLoading ? Array.from({length: 10}).map((_, i) => <div key={i} className="card-standard h-48 animate-pulse bg-muted"></div>)
+                                        {inventoryLoading ? Array.from({length: 10}).map((_, i) => <div key={i} className="card-standard h-48 animate-pulse bg-muted"></div>)
                                         : table.getRowModel().rows.map(row => (
                                             <EquipoCard key={row.id} equipo={row.original} onSelect={() => handleOpenModal(row.original)} />
                                         ))}
@@ -731,7 +726,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                             ))}
                                         </TableHeader>
                                         <TableBody>
-                                            {tableLoading ? (
+                                            {inventoryLoading ? (
                                                 Array.from({ length: 10 }).map((_, i) => (
                                                     <TableRow key={i}>
                                                         <TableCell colSpan={columns.length + 1}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell>
