@@ -4,7 +4,7 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { useAuth } from '@/hooks/use-auth';
-import { LogOut, Bell, Search, Menu, Moon, Sun, User, ShoppingCart, Wrench, Plane, Languages } from 'lucide-react';
+import { LogOut, Bell, Search, Menu, Moon, Sun, User, ShoppingCart, Wrench, Plane, Languages, Truck } from 'lucide-react';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuPortal, DropdownMenuRadioGroup, DropdownMenuRadioItem } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -14,6 +14,7 @@ import { ThemeToggle } from '../theme-toggle';
 import Link from 'next/link';
 import { getPendingOrdersCount, getUpcomingMaintenanceCount, getPendingRemisionesCount, getPendingViaticosCount } from '@/lib/actions/notifications';
 import { useLanguage } from '@/context/language-context';
+import { useRouter } from 'next/navigation';
 
 
 const getInitials = (name?: string | null): string => {
@@ -42,6 +43,15 @@ export function TopBar() {
     const { language, setLanguage, t } = useLanguage();
     const [notificationCounts, setNotificationCounts] = useState({ pendingOrders: 0, upcomingMaintenance: 0, pendingRemisiones: 0, pendingViaticos: 0 });
     const [isNotifLoading, setIsNotifLoading] = useState(true);
+    const router = useRouter();
+    const [searchTerm, setSearchTerm] = useState('');
+
+    const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        if (searchTerm.trim()) {
+            router.push(`/inventario?search=${encodeURIComponent(searchTerm.trim())}`);
+        }
+    };
 
      useEffect(() => {
         const fetchNotifications = async () => {
@@ -65,7 +75,7 @@ export function TopBar() {
     const totalNotifications = Object.values(notificationCounts).reduce((a, b) => a + b, 0);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between bg-[var(--sidebar-background)] px-4 sm:px-6 text-white shadow-md">
+    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between bg-[var(--sidebar-background)] px-4 sm:px-6 text-white">
       
       {/* --- LADO IZQUIERDO --- */}
       <div className="flex items-center gap-4">
@@ -82,14 +92,16 @@ export function TopBar() {
         </Sheet>
 
         {/* Barra de Búsqueda Global */}
-        <div className="hidden md:flex items-center gap-2 rounded-full bg-white/5 px-4 py-2 border border-white/10 focus-within:border-blue-300 focus-within:ring-2 focus-within:ring-blue-300/20 transition-all">
+        <form onSubmit={handleSearch} className="hidden md:flex items-center gap-2 rounded-full bg-white/5 px-4 py-2 border border-white/10 focus-within:border-blue-300 focus-within:ring-2 focus-within:ring-blue-300/20 transition-all">
           <Search size={18} className="text-gray-400" />
           <input 
             type="text" 
             placeholder={t('search_placeholder')}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
             className="bg-transparent text-sm text-white outline-none placeholder:text-gray-400 w-64"
           />
-        </div>
+        </form>
       </div>
 
       {/* --- LADO DERECHO --- */}
@@ -111,7 +123,7 @@ export function TopBar() {
                 <DropdownMenuSeparator />
                 <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text={t('pending_orders')} count={notificationCounts.pendingOrders} />
                 <NotificationItem href="/inventario" icon={Wrench} text={t('upcoming_maintenance')} count={notificationCounts.upcomingMaintenance} />
-                <NotificationItem href="/remisiones/gestion" icon={Plane} text={t('pending_remissions')} count={notificationCounts.pendingRemisiones} />
+                <NotificationItem href="/remisiones/gestion" icon={Truck} text={t('pending_remissions')} count={notificationCounts.pendingRemisiones} />
                 <NotificationItem href="/financiera/viaticos/gestion" icon={Plane} text={t('pending_viatics')} count={notificationCounts.pendingViaticos} />
             </DropdownMenuContent>
         </DropdownMenu>
