@@ -70,17 +70,17 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
     
     return (
-        <div className="layout-maestro">
-            <aside className="sidebar-container hidden lg:flex">
-                <SideNav />
-            </aside>
-            <main className="area-trabajo">
-                <TopBar />
-                <div id="workspace" className="contenido-pagina">
+        <div className="flex flex-col h-screen w-full">
+            <TopBar />
+            <div className="area-trabajo-horizontal">
+                <aside className="sidebar-container hidden lg:flex">
+                    <SideNav />
+                </aside>
+                <main className="contenido-pagina">
                     {children}
-                </div>
-            </main>
-             <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
+                </main>
+            </div>
+            <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
                 <DialogContent className="max-w-4xl">
                     {userProfile && <ProfileDialog user={userProfile} onClose={() => setIsProfileOpen(false)} />}
                 </DialogContent>

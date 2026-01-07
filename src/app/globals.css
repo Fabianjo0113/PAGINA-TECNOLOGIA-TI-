@@ -126,17 +126,14 @@
 
 @layer components {
   /* Main Layout */
-  .layout-maestro {
-    @apply flex h-screen w-full overflow-hidden;
+  .area-trabajo-horizontal {
+      @apply flex flex-1 overflow-hidden;
   }
   .sidebar-container {
       @apply h-full w-[260px] flex-shrink-0;
   }
-  .area-trabajo {
-      @apply flex flex-col flex-1 overflow-hidden;
-  }
   .contenido-pagina {
-      @apply flex-1 overflow-y-auto px-4 sm:px-6 md:px-8 pb-8;
+      @apply flex-1 overflow-y-auto bg-gray-50 p-4 sm:p-6 md:p-8;
   }
 
   /* New Side Nav */
