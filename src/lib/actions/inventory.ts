@@ -1,3 +1,4 @@
+
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -180,12 +181,12 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
     try {
         const inventarioCollection = collection(db, 'inventario');
         const allDocsSnapshot = await getDocs(inventarioCollection);
-        const existingSerials = new Map<string, { id: string, data: InventarioEquipoData }>();
+        const existingSerials = new Map<string, string>();
         allDocsSnapshot.forEach(doc => {
             const docData = doc.data() as InventarioEquipoData;
             const serial = docData.serial;
             if (serial) {
-                existingSerials.set(serial.trim().toLowerCase(), { id: doc.id, data: docData });
+                existingSerials.set(serial.trim().toLowerCase(), doc.id);
             }
         });
 
@@ -194,11 +195,7 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
             const chunk = data.slice(i, i + BATCH_SIZE);
 
             for (const record of chunk) {
-                // Ensure stock is a number, default to 0 if not present or invalid
-                const stock = Number.isFinite(Number(record.stock)) ? Number(record.stock) : 0;
-                const recordWithStock = { ...record, stock };
-                
-                const validation = InventarioEquipoSchema.safeParse(recordWithStock);
+                const validation = InventarioEquipoSchema.safeParse(record);
                 if (!validation.success) {
                     console.warn("Skipping invalid record for import:", validation.error, record);
                     skippedCount++;
@@ -212,31 +209,19 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
                 };
                 
                 const serial = payload.serial?.trim().toLowerCase();
+                
                 if (!serial) {
-                    // It could be a product without a serial, check by name
-                    const existingByName = [...existingSerials.values()].find(p => p.data.nombre?.toLowerCase() === payload.nombre?.toLowerCase());
-                    if (existingByName) {
-                         const docRef = doc(inventarioCollection, existingByName.id);
-                         batch.update(docRef, { ...payload, updatedAt: Timestamp.now() });
-                         updatedCount++;
-                    } else {
-                         const newDocRef = doc(inventarioCollection);
-                         batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
-                         createdCount++;
-                    }
+                    const newDocRef = doc(inventarioCollection);
+                    batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
+                    createdCount++;
                     continue;
                 }
                 
-                const existingDoc = existingSerials.get(serial);
-                if (existingDoc) {
-                    const changes = getChanges(existingDoc.data, payload);
-                    if (Object.keys(changes).length > 0) {
-                        const docRef = doc(inventarioCollection, existingDoc.id);
-                        batch.update(docRef, { ...payload, updatedAt: Timestamp.now() });
-                        updatedCount++;
-                    } else {
-                        skippedCount++;
-                    }
+                const existingDocId = existingSerials.get(serial);
+                if (existingDocId) {
+                    const docRef = doc(inventarioCollection, existingDocId);
+                    batch.update(docRef, { ...payload, updatedAt: Timestamp.now() });
+                    updatedCount++;
                 } else {
                     const newDocRef = doc(inventarioCollection);
                     batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
