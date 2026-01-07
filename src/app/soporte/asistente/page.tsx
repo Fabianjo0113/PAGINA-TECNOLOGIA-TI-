@@ -38,7 +38,8 @@ function AsistenteSoportePageComponent() {
     defaultValues: {
       technicianName: userProfile?.displayName || '',
       userName: '',
-      interactionType: 'initial_call',
+      caseNumber: '',
+      interactionType: 'initial_contact',
       issueSummary: '',
       screenshotDataUri: '',
     },
@@ -135,6 +136,17 @@ function AsistenteSoportePageComponent() {
                     </FormItem>
                   )}
                 />
+                 <FormField
+                  control={form.control}
+                  name="caseNumber"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Número de Caso (Zonatic)</FormLabel>
+                      <FormControl><Input {...field} placeholder="Ej: ZT-12345" /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
                 <FormField
                   control={form.control}
                   name="interactionType"
@@ -144,9 +156,11 @@ function AsistenteSoportePageComponent() {
                        <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl><SelectTrigger><SelectValue placeholder="Selecciona un tipo..." /></SelectTrigger></FormControl>
                         <SelectContent>
-                          <SelectItem value="initial_call">Llamada Inicial</SelectItem>
-                          <SelectItem value="follow_up_call">Llamada de Seguimiento</SelectItem>
-                          <SelectItem value="initial_in_person">Contacto Personal</SelectItem>
+                          <SelectItem value="initial_contact">Comentario de Primer Contacto</SelectItem>
+                          <SelectItem value="follow_up_advances">Seguimiento Avances del Caso</SelectItem>
+                          <SelectItem value="follow_up_paused">Seguimiento Pausa del Caso</SelectItem>
+                          <SelectItem value="follow_up_escalated">Seguimiento Escalamiento de Casos</SelectItem>
+                          <SelectItem value="follow_up_resolved">Seguimiento Solución de Casos</SelectItem>
                           <SelectItem value="email_response">Respuesta por Correo</SelectItem>
                         </SelectContent>
                       </Select>
@@ -159,7 +173,7 @@ function AsistenteSoportePageComponent() {
                   name="issueSummary"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Resumen del Problema/Solicitud</FormLabel>
+                      <FormLabel>Resumen del Problema/Avance</FormLabel>
                       <FormControl><Textarea {...field} placeholder="Ej: El usuario reporta que no puede acceder a la VPN..." /></FormControl>
                       <FormMessage />
                     </FormItem>

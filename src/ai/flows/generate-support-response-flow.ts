@@ -40,11 +40,12 @@ const generateSupportResponseFlow = ai.defineFlow(
 
     const { output } = await ai.generate({
       prompt: `
-        Eres un experto en atención al cliente de TI para Mutualser EPS. Tu tarea es generar un guion de comunicación profesional y amable para un técnico de soporte, basándote en el protocolo de la empresa.
+        Eres un experto en atención al cliente de TI para Mutualser EPS. Tu tarea es generar un guion de comunicación profesional y amable para un técnico de soporte, basándote en el protocolo de la empresa y el tipo de seguimiento.
 
         **Protocolo Clave:**
         - **Saludo:** Usa el saludo apropiado para el momento del día.
         - **Identificación:** El técnico debe presentarse con su nombre y área.
+        - **Referencia del Caso:** Siempre menciona el número del caso si se proporciona.
         - **Tono:** La comunicación debe ser siempre suave, clara, pausada y denotar una actitud de servicio.
         - **Trato al Usuario:** Dirígete al usuario usando "Señor/Señora" seguido de su nombre.
         - **Claridad:** Evita usar jerga técnica. Si es inevitable, explícala de forma sencilla.
@@ -52,20 +53,23 @@ const generateSupportResponseFlow = ai.defineFlow(
         **Información para generar el guion:**
         - **Nombre del Técnico:** ${input.technicianName}
         - **Nombre del Usuario:** ${input.userName}
-        - **Tipo de Interacción:** ${input.interactionType.replace('_', ' ')}
-        - **Resumen del Problema:** "${input.issueSummary}"
+        - **Número de Caso:** ${input.caseNumber || 'No especificado'}
+        - **Tipo de Interacción:** ${input.interactionType.replace(/_/g, ' ')}
+        - **Resumen del Problema/Avance:** "${input.issueSummary}"
         - **Momento del día (para saludo):** ${greeting}
         ${input.screenshotDataUri ? '- **Análisis de Imagen:** Analiza la siguiente captura de pantalla para entender mejor el problema.' : ''}
 
         ${input.screenshotDataUri ? `{{media url=screenshotDataUri}}` : ''}
 
         **Instrucciones para la IA:**
-        1.  **Script de Conversación:** Crea un guion detallado que el técnico pueda seguir. Debe incluir:
-            a. El saludo inicial correcto.
-            b. La presentación del técnico.
-            c. Una frase para iniciar la conversación sobre el problema, mencionando el resumen proporcionado. Si hay una imagen, haz referencia a lo que observas en ella para demostrar que la has analizado.
-            d. El trato adecuado hacia el usuario (Señor/Señora).
-        2.  **Puntos Clave a Recordar:** Basado en el tipo de interacción, proporciona una lista corta (2-3 puntos) de recordatorios clave del protocolo que el técnico no debe olvidar. Por ejemplo, si es "atención en persona", recordarle mantener una postura profesional. Si se necesita acceso remoto, recordarle pedir permiso.
+        1.  **Script de Conversación:** Crea un guion detallado que el técnico pueda seguir. Debe ser específico para el **Tipo de Interacción**.
+            -   **initial_contact:** Un saludo inicial, presentación y pregunta sobre el problema.
+            -   **follow_up_advances:** Un saludo, referencia al caso, y una explicación clara y positiva sobre los avances realizados.
+            -   **follow_up_paused:** Un saludo, referencia al caso, y una explicación empática del porqué el caso está en pausa (ej. esperando respuesta de un tercero).
+            -   **follow_up_escalated:** Un saludo, referencia al caso, y una notificación de que el caso ha sido escalado a otro equipo o nivel de soporte para su resolución.
+            -   **follow_up_resolved:** Un saludo, referencia al caso, y la confirmación de que el problema ha sido resuelto, preguntando al usuario si puede validar la solución.
+            -   **email_response:** Un correo formal siguiendo la misma lógica del tipo de interacción seleccionado.
+        2.  **Puntos Clave a Recordar:** Basado en el tipo de interacción, proporciona una lista corta (2-3 puntos) de recordatorios clave del protocolo que el técnico no debe olvidar.
 
         El resultado debe ser un objeto JSON.
       `,

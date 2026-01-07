@@ -821,7 +821,15 @@ export type RedactarSolicitudOutput = z.infer<typeof RedactarSolicitudOutputSche
 export const GenerateSupportResponseInputSchema = z.object({
   userName: z.string().describe("Nombre del usuario final."),
   technicianName: z.string().describe("Nombre del técnico de soporte."),
-  interactionType: z.enum(['initial_call', 'follow_up_call', 'initial_in_person', 'email_response']).describe("El tipo de interacción con el usuario."),
+  caseNumber: z.string().optional().describe("El número de caso o ticket asociado (Ej: ZT-12345)."),
+  interactionType: z.enum([
+    'initial_contact', 
+    'follow_up_advances',
+    'follow_up_paused',
+    'follow_up_escalated',
+    'follow_up_resolved',
+    'email_response'
+  ]).describe("El tipo de interacción con el usuario."),
   issueSummary: z.string().describe("Un breve resumen del problema o solicitud del usuario."),
   screenshotDataUri: z.string().optional().describe("Una captura de pantalla del problema, como un URI de datos. Formato esperado: 'data:<mimetype>;base64,<encoded_data>'."),
 });
