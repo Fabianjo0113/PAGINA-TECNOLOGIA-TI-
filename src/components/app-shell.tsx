@@ -110,14 +110,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     
     return (
         <div className="layout-maestro">
-            <aside className="sidebar-container lg:flex">
+            <aside className="sidebar-container hidden lg:flex">
                 <SideNav />
             </aside>
             <main className="area-trabajo">
-                <header className="top-bar">
+                <header className="top-bar bg-[var(--sidebar-background)] text-white">
                     <Sheet>
                         <SheetTrigger asChild>
-                            <Button size="icon" variant="outline" className="lg:hidden">
+                            <Button size="icon" variant="ghost" className="lg:hidden text-white hover:text-white hover:bg-white/10">
                                 <MenuIcon className="h-6 w-6" />
                             </Button>
                         </SheetTrigger>
@@ -129,7 +129,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         <ThemeToggle />
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon" className="relative h-10 w-10 text-gray-500 hover:text-gray-900 hover:bg-gray-100">
+                                <Button variant="ghost" size="icon" className="relative h-10 w-10 text-white hover:text-white hover:bg-white/10">
                                     <Bell className="h-5 w-5" />
                                     {!isNotifLoading && Object.values(notificationCounts).reduce((a, b) => a + b, 0) > 0 &&
                                     <Badge variant="destructive" className="absolute top-1.5 right-1.5 h-5 w-5 justify-center p-0 text-[10px]">
@@ -149,12 +149,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                         </DropdownMenu>
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                                 <Button variant="ghost" className="flex items-center gap-2 hover:bg-gray-100 p-1 rounded-full">
+                                 <Button variant="ghost" className="flex items-center gap-2 hover:bg-white/10 p-1 rounded-full text-white hover:text-white">
                                     <Avatar className="h-8 w-8">
                                         <AvatarImage src={userProfile?.photoURL || user?.photoURL || undefined} alt={user?.displayName || 'Avatar'} />
                                         <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
                                     </Avatar>
-                                     <ChevronDown className="h-4 w-4 text-gray-500" />
+                                     <ChevronDown className="h-4 w-4" />
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
