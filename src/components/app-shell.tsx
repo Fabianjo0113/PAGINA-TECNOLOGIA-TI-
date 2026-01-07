@@ -29,34 +29,13 @@ import { FloatingChat } from './floating-chat';
 import { FloatingChatButton } from './floating-chat-button';
 import { useTheme } from 'next-themes';
 import { SideNav } from './app/side-nav';
-
-const getInitials = (name?: string | null): string => {
-  if (!name) return 'U';
-  return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
-};
-
-const NotificationItem = ({ href, icon: Icon, text, count }: { href: string, icon: React.ElementType, text: string, count: number }) => {
-  if (count === 0) return null;
-  return (
-    <DropdownMenuItem asChild className="cursor-pointer">
-      <Link href={href} className="flex justify-between items-center w-full">
-        <div className="flex items-center gap-2">
-          <Icon className="h-4 w-4 text-muted-foreground" />
-          <span>{text}</span>
-        </div>
-        <Badge variant="secondary">{count}</Badge>
-      </Link>
-    </DropdownMenuItem>
-  );
-};
+import { TopBar } from './app/top-bar';
 
 export function AppShell({ children }: { children: ReactNode }) {
     const { user, userProfile, loading, logout } = useAuth();
     const pathname = usePathname();
     const router = useRouter();
   
-    const [notificationCounts, setNotificationCounts] = useState({ pendingOrders: 0, upcomingMaintenance: 0, pendingRemisiones: 0, pendingViaticos: 0 });
-    const [isNotifLoading, setIsNotifLoading] = useState(true);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [isChatOpen, setIsChatOpen] = useState(false);
     
@@ -69,24 +48,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         }
     }, [user, loading, router, pathname, isPublicRoute]);
 
-    useEffect(() => {
-        const fetchNotifications = async () => {
-          setIsNotifLoading(true);
-          const [orders, maintenance, remisiones, viaticos] = await Promise.all([
-            getPendingOrdersCount(),
-            getUpcomingMaintenanceCount(),
-            getPendingRemisionesCount(),
-            getPendingViaticosCount(),
-          ]);
-          setNotificationCounts({ pendingOrders: orders, upcomingMaintenance: maintenance, pendingRemisiones: remisiones, pendingViaticos: viaticos });
-          setIsNotifLoading(false);
-        };
-        if(user) {
-            fetchNotifications();
-            const interval = setInterval(fetchNotifications, 60000); // Refresh every minute
-            return () => clearInterval(interval);
-        }
-      }, [user]);
 
     if (loading) {
         return (
@@ -114,59 +75,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <SideNav />
             </aside>
             <main className="area-trabajo">
-                <header className="top-bar bg-[var(--sidebar-background)] text-white">
-                    <Sheet>
-                        <SheetTrigger asChild>
-                            <Button size="icon" variant="ghost" className="lg:hidden text-white hover:text-white hover:bg-white/10">
-                                <MenuIcon className="h-6 w-6" />
-                            </Button>
-                        </SheetTrigger>
-                        <SheetContent side="left" className="p-0 w-[260px] flex flex-col bg-[var(--sidebar-background)] border-r-0">
-                           <SideNav />
-                        </SheetContent>
-                    </Sheet>
-                     <div className="flex items-center gap-2">
-                        <ThemeToggle />
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon" className="relative h-10 w-10 text-white hover:text-white hover:bg-white/10">
-                                    <Bell className="h-5 w-5" />
-                                    {!isNotifLoading && Object.values(notificationCounts).reduce((a, b) => a + b, 0) > 0 &&
-                                    <Badge variant="destructive" className="absolute top-1.5 right-1.5 h-5 w-5 justify-center p-0 text-[10px]">
-                                        {Object.values(notificationCounts).reduce((a, b) => a + b, 0)}
-                                    </Badge>
-                                    }
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-80">
-                                <DropdownMenuLabel>Notificaciones</DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} />
-                                <NotificationItem href="/inventario" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
-                                <NotificationItem href="/remisiones/gestion" icon={Truck} text="Remisiones Pendientes" count={notificationCounts.pendingRemisiones} />
-                                <NotificationItem href="/financiera/viaticos/gestion" icon={Plane} text="Viáticos por Aprobar" count={notificationCounts.pendingViaticos} />
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                 <Button variant="ghost" className="flex items-center gap-2 hover:bg-white/10 p-1 rounded-full text-white hover:text-white">
-                                    <Avatar className="h-8 w-8">
-                                        <AvatarImage src={userProfile?.photoURL || user?.photoURL || undefined} alt={user?.displayName || 'Avatar'} />
-                                        <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
-                                    </Avatar>
-                                     <ChevronDown className="h-4 w-4" />
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                                <DropdownMenuLabel>{userProfile?.displayName}</DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem onSelect={() => setIsProfileOpen(true)}>Mi Perfil</DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => logout()}>Cerrar Sesión</DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    </div>
-                </header>
-                <div id="workspace" className="flex-1 overflow-y-auto px-4 sm:px-6 md:px-8 pb-8">
+                <TopBar />
+                <div id="workspace" className="contenido-pagina">
                     {children}
                 </div>
             </main>
@@ -181,7 +91,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
 }
 
-function MenuIcon(props: React.SVGProps<SVGSVGElement>) {
+export function MenuIcon(props: React.SVGProps<SVGSVGElement>) {
     return (
         <svg
         {...props}
