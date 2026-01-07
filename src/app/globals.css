@@ -125,42 +125,33 @@
 }
 
 @layer components {
-  /* --- NEW NAVIGATION SYSTEM --- */
+  /* Main Layout */
   .layout-maestro {
     @apply flex h-screen w-full overflow-hidden;
   }
   .sidebar-container {
-      @apply h-full relative z-50;
+      @apply h-full w-[260px] flex-shrink-0;
   }
-  .side-nav-main {
-      @apply h-full w-16 bg-[var(--sidebar-background)] flex flex-col flex-shrink-0 transition-all duration-300;
+  .area-trabajo {
+      @apply flex flex-col flex-1 overflow-hidden;
   }
-  .side-nav-panel {
-      @apply fixed top-0 left-16 h-full w-64 bg-background border-r shadow-lg transition-transform duration-300 ease-in-out z-40;
+  .top-bar {
+      @apply h-16 bg-background border-b flex-shrink-0 flex items-center justify-between px-4;
   }
-  .side-nav-panel.open {
-      @apply translate-x-0;
-  }
-  .side-nav-panel.closed {
-      @apply -translate-x-full;
-  }
-  .nav-item {
-      @apply flex items-center justify-center h-12 w-12 rounded-lg text-[var(--sidebar-foreground)] transition-colors duration-200 mx-auto;
-  }
-  .nav-item:hover {
-      @apply bg-[var(--sidebar-accent)] text-[var(--sidebar-accent-foreground)];
-  }
-  .nav-item.active {
-      @apply bg-primary text-primary-foreground;
-  }
-  .nav-sub-item {
-      @apply flex items-center p-2 text-sm font-medium rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground;
-  }
-  .nav-sub-item.active {
-      @apply bg-accent text-accent-foreground;
+  .contenido-pagina {
+      @apply flex-1 overflow-y-auto p-4 sm:p-6 md:p-8;
   }
 
-  /* --- OLD NAV --- */
+  /* New Side Nav */
+  .nav-item {
+    @apply flex items-center p-3 rounded-lg text-[var(--sidebar-foreground)] transition-colors duration-200;
+  }
+  .nav-item.active {
+    @apply bg-primary text-primary-foreground;
+  }
+  
+
+  /* Old Styles (if any are still needed) */
   .grupo-menu {
       @apply relative;
   }

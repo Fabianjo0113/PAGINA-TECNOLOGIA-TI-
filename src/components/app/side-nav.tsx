@@ -11,18 +11,11 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '../ui/badge';
 import Image from 'next/image';
+import { Home, ChevronDown } from 'lucide-react';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
 
 const checkActive = (item: any, path: string): boolean => {
-    // Exact match for href, but ignore for dashboard parent
-    if (item.href && path === item.href && item.href !== '/dashboard') {
-        return true;
-    }
-    // Starts with for parent items, but not for the root dashboard itself
-    if (item.href && path.startsWith(item.href) && item.href !== '/dashboard') {
-        return true;
-    }
-     // Special case for dashboard to only be active on the exact path
-    if (item.href === '/dashboard' && path === '/dashboard') {
+    if (item.href && path === item.href) {
         return true;
     }
     if (item.subItems && Array.isArray(item.subItems)) {
@@ -41,9 +34,8 @@ interface NavItem {
 
 export function SideNav() {
     const pathname = usePathname();
-    const { userProfile, userPermissions, logout } = useAuth();
-    const [hoveredItem, setHoveredItem] = useState<NavItem | null>(null);
-
+    const { userProfile, userPermissions } = useAuth();
+    
     const hasPermission = useCallback((permissionId?: string) => {
         if (!permissionId) return true;
         if (userProfile?.role === 'admin') return true;
@@ -72,82 +64,90 @@ export function SideNav() {
         return filterNavItems(navConfig);
     }, [userProfile, filterNavItems]);
 
-    return (
-        <TooltipProvider delayDuration={0}>
-            <div className="flex h-full">
-                <nav
-                    className="side-nav-main"
-                    onMouseLeave={() => setHoveredItem(null)}
-                >
-                     <div className="logo-area p-4 my-2">
-                        <Link href="/dashboard" className="flex items-center justify-center">
-                            <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER Logo" width={140} height={40} className="mx-auto" />
-                        </Link>
-                    </div>
-                    <ScrollArea className="flex-1">
-                        <div className="p-2 space-y-1">
-                            {itemsToRender.map((item, index) => {
-                                const isActive = checkActive(item, pathname);
-                                const Icon = item.icon;
-                                return (
-                                    <Tooltip key={index}>
-                                        <TooltipTrigger asChild>
-                                            <Link
-                                                href={item.href || '#'}
-                                                className={cn('nav-item', isActive && 'active')}
-                                                onMouseEnter={() => setHoveredItem(item.subItems ? item : null)}
-                                            >
-                                                {Icon && <Icon className="h-5 w-5" />}
-                                            </Link>
-                                        </TooltipTrigger>
-                                        <TooltipContent side="right" sideOffset={10} className="bg-foreground text-background">
-                                            <p>{item.label}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
-                                );
-                            })}
-                        </div>
-                    </ScrollArea>
-                </nav>
+    const defaultActiveGroup = useMemo(() => {
+        const findActiveGroup = (items: NavItem[]): string | undefined => {
+            for (const item of items) {
+                if (checkActive(item, pathname)) {
+                    return item.label;
+                }
+            }
+        };
+        return findActiveGroup(itemsToRender);
+    }, [itemsToRender, pathname]);
 
-                <div
-                    className={cn(
-                        "side-nav-panel",
-                        hoveredItem ? "open" : "closed"
-                    )}
-                    onMouseEnter={() => setHoveredItem(hoveredItem)}
-                    onMouseLeave={() => setHoveredItem(null)}
-                >
-                    {hoveredItem && (
-                        <div className="p-4">
-                            <h3 className="text-lg font-semibold mb-4">{hoveredItem.label}</h3>
-                            <ScrollArea className="h-[calc(100vh-100px)]">
-                                <div className="space-y-4">
-                                    {hoveredItem.subItems?.map((group, groupIndex) => (
-                                        <div key={groupIndex}>
-                                            <h4 className="text-sm font-semibold text-muted-foreground mb-2 flex items-center gap-2">
-                                                {group.icon && <group.icon className="h-4 w-4" />}
-                                                {group.label}
-                                            </h4>
-                                            <div className="flex flex-col gap-1">
-                                                {group.subItems?.map((link, linkIndex) => (
-                                                    <Link
-                                                        key={linkIndex}
-                                                        href={link.href || '#'}
-                                                        className={cn("nav-sub-item", checkActive(link, pathname) && 'active')}
-                                                    >
-                                                        {link.label}
-                                                    </Link>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            </ScrollArea>
-                        </div>
-                    )}
-                </div>
+    return (
+        <div className="flex flex-col h-full bg-[var(--sidebar-background)] text-white">
+            <div className="logo-area p-4 my-2 border-b border-white/10">
+                <Link href="/dashboard" className="flex items-center justify-center">
+                    <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER Logo" width={140} height={40} className="mx-auto" />
+                </Link>
             </div>
-        </TooltipProvider>
+            <ScrollArea className="flex-1 px-3">
+                 <Accordion type="single" collapsible defaultValue={defaultActiveGroup} className="w-full">
+                    {itemsToRender.map((item, index) => {
+                        const Icon = item.icon || Home;
+                        const hasSubItems = item.subItems && item.subItems.length > 0;
+
+                        if (hasSubItems) {
+                            return (
+                                <AccordionItem key={item.label} value={item.label} className="border-b-0">
+                                    <AccordionTrigger className="nav-item justify-between hover:bg-[var(--sidebar-accent)] rounded-md text-[var(--sidebar-foreground)]">
+                                        <div className="flex items-center gap-3">
+                                            <Icon className="h-5 w-5" />
+                                            <span className="text-sm font-medium">{item.label}</span>
+                                        </div>
+                                    </AccordionTrigger>
+                                    <AccordionContent className="pl-6">
+                                        <div className="flex flex-col gap-1 mt-2">
+                                        {item.subItems?.map(subItem => (
+                                            <SubMenu key={subItem.label} item={subItem} path={pathname} />
+                                        ))}
+                                        </div>
+                                    </AccordionContent>
+                                </AccordionItem>
+                            );
+                        }
+                        
+                        return (
+                             <Link key={item.href} href={item.href || '#'} className={cn('nav-item', checkActive(item, pathname) && 'active')}>
+                                <Icon className="h-5 w-5" />
+                                <span className="text-sm font-medium">{item.label}</span>
+                            </Link>
+                        );
+                    })}
+                </Accordion>
+            </ScrollArea>
+        </div>
+    );
+}
+
+const SubMenu = ({ item, path }: { item: NavItem, path: string }) => {
+    const [isOpen, setIsOpen] = useState(checkActive(item, path));
+    const Icon = item.icon || Home;
+    const hasSubItems = item.subItems && item.subItems.length > 0;
+    
+    return (
+        <div>
+            <div
+                className={cn("flex items-center justify-between p-2 rounded-md cursor-pointer hover:bg-[var(--sidebar-accent)]", checkActive(item, path) && 'bg-[var(--sidebar-accent)] text-white')}
+                onClick={() => setIsOpen(!isOpen)}
+            >
+                <div className="flex items-center gap-2">
+                    <Icon className="h-4 w-4" />
+                    <span className="text-xs">{item.label}</span>
+                </div>
+                {hasSubItems && <ChevronDown className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")} />}
+            </div>
+            {isOpen && hasSubItems && (
+                 <div className="pl-4 mt-1 space-y-1">
+                    {item.subItems?.map(child => (
+                        <Link key={child.href} href={child.href || '#'} className={cn("flex items-center gap-2 p-2 rounded-md text-xs hover:bg-[var(--sidebar-accent)]", path === child.href && 'bg-[var(--sidebar-accent)] text-white')}>
+                            {child.icon && <child.icon className="h-3.5 w-3.5" />}
+                            <span>{child.label}</span>
+                        </Link>
+                    ))}
+                 </div>
+            )}
+        </div>
     );
 }
