@@ -488,7 +488,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         delimiter: ";",
         complete: async (results) => {
             if (results.errors.length) {
-                toast({ title: "Error de Importación", description: `Error al leer CSV: ${results.errors[0].message}`, variant: "destructive" });
+                toast({ title: "Error de Lectura de CSV", description: `Error al leer CSV: ${results.errors[0].message}`, variant: "destructive" });
                 setIsImporting(false);
                 return;
             }
@@ -531,39 +531,23 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     return record;
                 });
                 
-                const BATCH_SIZE = 499;
-                let createdCount = 0;
-                let updatedCount = 0;
-
-                for (let i = 0; i < dataToImport.length; i += BATCH_SIZE) {
-                    const batchData = dataToImport.slice(i, i + BATCH_SIZE);
-                    const result = await importInventarioEquipos(batchData);
-                    
-                    if (!result.success) {
-                        throw new Error(result.error || `Error en el lote que comienza en la fila ${i + 2}.`);
+                const result = await importInventarioEquipos(dataToImport);
+                
+                if (result.success) {
+                    let description = 'Proceso de importación finalizado.';
+                    if ((result.createdCount || 0) > 0 || (result.updatedCount || 0) > 0 || (result.skippedCount || 0) > 0) {
+                        description = `Se crearon ${result.createdCount || 0} registros, se actualizaron ${result.updatedCount || 0} y se omitieron ${result.skippedCount || 0}.`;
                     }
-                    
-                    createdCount += result.createdCount || 0;
-                    updatedCount += result.updatedCount || 0;
-                    setImportProgress(((i + batchData.length) / dataToImport.length) * 100);
-                }
-
-                let description = '';
-                if (createdCount > 0 && updatedCount > 0) {
-                    description = `Se crearon ${createdCount} nuevos registros y se actualizaron ${updatedCount}.`;
-                } else if (createdCount > 0) {
-                    description = `${createdCount} nuevos registros fueron importados.`;
-                } else if (updatedCount > 0) {
-                    description = `${updatedCount} registros existentes fueron actualizados.`;
+                    toast({ title: "Importación Completa", description });
+                    refreshProducts();
                 } else {
-                    description = 'No se realizaron cambios. Los datos pueden estar ya actualizados.';
+                    throw new Error(result.error || "Ocurrió un error desconocido durante la importación.");
                 }
-                toast({ title: "Importación Completa", description });
-                refreshProducts();
 
             } catch (error: any) {
                 toast({ title: "Error de Importación", description: error.message || "No se pudo procesar el archivo.", variant: "destructive" });
             } finally {
+                setImportProgress(100);
                 setTimeout(() => setIsImporting(false), 1500);
             }
         },

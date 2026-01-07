@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -172,20 +173,21 @@ export async function deleteMultipleInventarioEquipos(ids: string[]): Promise<{ 
     }
 }
 
-export async function importInventarioEquipos(data: InventarioEquipoData[]): Promise<{ success: boolean; error?: string; createdCount?: number; updatedCount?: number; }> {
+export async function importInventarioEquipos(data: InventarioEquipoData[]): Promise<{ success: boolean; error?: string; createdCount?: number; updatedCount?: number; skippedCount?: number; }> {
     let createdCount = 0;
     let updatedCount = 0;
+    let skippedCount = 0;
     const BATCH_SIZE = 499;
 
     try {
         const inventarioCollection = collection(db, 'inventario');
         const allDocsSnapshot = await getDocs(inventarioCollection);
-        const existingSerials = new Map<string, string>();
+        const existingSerials = new Map<string, { id: string, data: InventarioEquipoData }>();
         allDocsSnapshot.forEach(doc => {
             const docData = doc.data() as InventarioEquipoData;
             const serial = docData.serial;
             if (serial) {
-                existingSerials.set(serial.trim().toLowerCase(), doc.id);
+                existingSerials.set(serial.trim().toLowerCase(), { id: doc.id, data: docData });
             }
         });
 
@@ -197,26 +199,34 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
                 const validation = InventarioEquipoSchema.safeParse(record);
                 if (!validation.success) {
                     console.warn("Skipping invalid record for import:", validation.error);
+                    skippedCount++;
                     continue;
                 }
 
                 const payload = {
                     ...validation.data,
                     fechaCompra: validation.data.fechaCompra ? Timestamp.fromDate(new Date(validation.data.fechaCompra)) : null,
-                    fechaVencimiento: (validation.data as any).fechaVencimiento ? Timestamp.fromDate(new Date((validation.data as any).fechaVencimiento)) : null,
+                    fechaGarantia: validation.data.fechaGarantia ? Timestamp.fromDate(new Date(validation.data.fechaGarantia)) : null,
                 };
                 
                 const serial = payload.serial?.trim().toLowerCase();
                 if (!serial) {
                     console.warn("Skipping record without 'serial':", payload);
+                    skippedCount++;
                     continue;
                 }
                 
-                const existingDocId = existingSerials.get(serial);
-                if (existingDocId) {
-                    const docRef = doc(inventarioCollection, existingDocId);
-                    batch.update(docRef, { ...payload, updatedAt: Timestamp.now() });
-                    updatedCount++;
+                const existingDoc = existingSerials.get(serial);
+                if (existingDoc) {
+                    // Compare to see if an update is needed
+                    const changes = getChanges(existingDoc.data, payload);
+                    if (Object.keys(changes).length > 0) {
+                        const docRef = doc(inventarioCollection, existingDoc.id);
+                        batch.update(docRef, { ...payload, updatedAt: Timestamp.now() });
+                        updatedCount++;
+                    } else {
+                        skippedCount++;
+                    }
                 } else {
                     const newDocRef = doc(inventarioCollection);
                     batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
@@ -227,7 +237,7 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
         }
 
         revalidatePath('/inventario');
-        return { success: true, createdCount, updatedCount };
+        return { success: true, createdCount, updatedCount, skippedCount };
 
     } catch (error: any) {
         console.error("Error importing inventory data:", error);
