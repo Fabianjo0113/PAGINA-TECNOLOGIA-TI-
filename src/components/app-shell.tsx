@@ -110,7 +110,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     
     return (
         <div className="layout-maestro">
-            <aside className="sidebar-container hidden lg:flex">
+            <aside className="sidebar-container lg:flex">
                 <SideNav />
             </aside>
             <main className="area-trabajo">
