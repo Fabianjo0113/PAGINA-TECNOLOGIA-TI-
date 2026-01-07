@@ -4,8 +4,9 @@ import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { FileText } from 'lucide-react';
+import { AppShell } from '@/components/app-shell';
 
-export default function SatisfaccionPage() {
+function SatisfaccionPageComponent() {
   return (
     <div className="flex justify-center items-center pt-10">
       <Card className="w-full max-w-2xl text-center">
@@ -31,4 +32,12 @@ export default function SatisfaccionPage() {
       </Card>
     </div>
   );
+}
+
+export default function SatisfaccionPage() {
+    return (
+        <AppShell>
+            <SatisfaccionPageComponent />
+        </AppShell>
+    )
 }

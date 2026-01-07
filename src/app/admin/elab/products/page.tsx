@@ -37,8 +37,9 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { ProductForm } from '@/components/product-form';
 import { useAuth } from '@/hooks/use-auth';
+import { AppShell } from '@/components/app-shell';
 
-export default function AdminProductsPage() {
+function AdminProductsPageComponent() {
   const [products, setProducts] = useState<(ProductData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -293,4 +294,12 @@ export default function AdminProductsPage() {
       </AlertDialog>
     </div>
   );
+}
+
+export default function AdminProductsPage() {
+    return (
+        <AppShell>
+            <AdminProductsPageComponent />
+        </AppShell>
+    )
 }

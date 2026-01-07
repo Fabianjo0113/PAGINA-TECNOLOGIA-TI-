@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Input } from '@/components/ui/input';
 import { Search } from 'lucide-react';
 import { nomenclatureData, regionalData } from '@/lib/nomenclatura-data';
+import { AppShell } from '@/components/app-shell';
 
 const NomenclaturaSection = ({ title, headers, data, example, exampleDescription }: { title: string; headers: string[]; data: { text: string; color: string }[]; example: string; exampleDescription?: React.ReactNode }) => (
   <div className="space-y-3">
@@ -107,7 +108,7 @@ const RegionalTable = ({ data, title }: { data: { departamento: string, municipi
 };
 
 
-export default function NomenclaturaPage() {
+function NomenclaturaPageComponent() {
     const [searchTerm, setSearchTerm] = useState('');
 
     const filteredNomenclatureData = useMemo(() => {
@@ -249,4 +250,12 @@ export default function NomenclaturaPage() {
 
     </div>
   );
+}
+
+export default function NomenclaturaPage() {
+    return (
+        <AppShell>
+            <NomenclaturaPageComponent />
+        </AppShell>
+    )
 }

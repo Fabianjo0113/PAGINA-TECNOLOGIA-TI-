@@ -16,6 +16,7 @@ import { savePresentation } from '@/lib/actions';
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { QuillEditor } from '@/components/quill-editor';
+import { AppShell } from '@/components/app-shell';
 
 const PresentationSectionSchema = z.object({
   title: z.string().min(1, "El título de la sección es requerido."),
@@ -31,7 +32,7 @@ const PresentationSchema = z.object({
 
 type PresentationData = z.infer<typeof PresentationSchema>;
 
-export default function CreatePresentationPage() {
+function CreatePresentationPageComponent() {
     const { toast } = useToast();
     const router = useRouter();
     const [isLoading, setIsLoading] = useState(false);
@@ -194,4 +195,12 @@ export default function CreatePresentationPage() {
             </Form>
         </div>
     );
+}
+
+export default function CreatePresentationPage() {
+    return (
+        <AppShell>
+            <CreatePresentationPageComponent />
+        </AppShell>
+    )
 }

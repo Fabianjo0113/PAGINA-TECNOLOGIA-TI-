@@ -28,8 +28,9 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Combobox } from '@/components/ui/combobox';
 import type { UserProfileData } from '@/lib/schema';
+import { AppShell } from '@/components/app-shell';
 
-export default function PlantaPersonalPage() {
+function PlantaPersonalPageComponent() {
     const [personal, setPersonal] = useState<(PlantaPersonalData & { id: string })[]>([]);
     const [loading, setLoading] = useState(true);
     const [itemToDelete, setItemToDelete] = useState<(PlantaPersonalData & { id: string }) | null>(null);
@@ -462,4 +463,12 @@ export default function PlantaPersonalPage() {
             </div>
         </TooltipProvider>
     );
+}
+
+export default function PlantaPersonalPage() {
+    return (
+        <AppShell>
+            <PlantaPersonalPageComponent />
+        </AppShell>
+    )
 }

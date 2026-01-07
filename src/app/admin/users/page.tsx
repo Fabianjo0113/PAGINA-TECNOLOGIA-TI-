@@ -13,8 +13,9 @@ import { UserPlus, Shield, Pencil } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { SignupForm } from '@/components/signup-form';
 import { RolesMatrix } from '@/components/admin/roles-matrix';
+import { AppShell } from '@/components/app-shell';
 
-export default function AdminUsersPage() {
+function AdminUsersPageComponent() {
     const [users, setUsers] = useState<UserProfileData[]>([]);
     const [loading, setLoading] = useState(true);
     const [isSignupModalOpen, setIsSignupModalOpen] = useState(false);
@@ -84,6 +85,14 @@ export default function AdminUsersPage() {
     );
 }
 
+export default function AdminUsersPage() {
+    return (
+        <AppShell>
+            <AdminUsersPageComponent />
+        </AppShell>
+    )
+}
+
 function UsersTableLoading() {
     return (
         <div className="space-y-4">
@@ -114,5 +123,3 @@ function UsersTableLoading() {
         </div>
     );
 }
-
-    

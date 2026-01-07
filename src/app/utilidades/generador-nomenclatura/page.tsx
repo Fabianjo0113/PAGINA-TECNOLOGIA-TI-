@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo } from 'react';
@@ -9,8 +10,9 @@ import { nomenclatureData, regionalData } from '@/lib/nomenclatura-data';
 import { Copy } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { PageHeader } from '@/components/page-header';
+import { AppShell } from '@/components/app-shell';
 
-export default function GeneradorNomenclaturaPage() {
+function GeneradorNomenclaturaPageComponent() {
     const { toast } = useToast();
     const [tipo, setTipo] = useState<'usuario' | 'soporte' | 'atus'>('usuario');
     const [cargo, setCargo] = useState('');
@@ -147,4 +149,13 @@ export default function GeneradorNomenclaturaPage() {
             </Card>
         </div>
     );
+}
+
+
+export default function GeneradorNomenclaturaPage() {
+    return (
+        <AppShell>
+            <GeneradorNomenclaturaPageComponent />
+        </AppShell>
+    )
 }

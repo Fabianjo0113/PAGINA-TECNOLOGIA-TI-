@@ -20,8 +20,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { PageHeader } from '@/components/page-header';
+import { AppShell } from '@/components/app-shell';
 
-export default function HistorialEntregaRetiroPage() {
+function HistorialEntregaRetiroPageComponent() {
   const [actas, setActas] = useState<(EntregaRetiroActaData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -105,4 +106,12 @@ export default function HistorialEntregaRetiroPage() {
       </Card>
     </div>
   );
+}
+
+export default function HistorialEntregaRetiroPage() {
+    return (
+        <AppShell>
+            <HistorialEntregaRetiroPageComponent />
+        </AppShell>
+    )
 }

@@ -5,6 +5,7 @@ import React, { Suspense } from 'react';
 import dynamic from 'next/dynamic';
 import { Skeleton } from '@/components/ui/skeleton';
 import { InventoryProvider } from '@/contexts/inventory-context';
+import { AppShell } from '@/components/app-shell';
 
 const TransferenciasComponent = dynamic(
   () => import("@/components/inventario-admin/transfer-stock-component").then(mod => mod.default),
@@ -26,10 +27,12 @@ function TransferenciasLoadingSkeleton() {
 
 export default function TransferenciasPage() {
     return (
-        <InventoryProvider>
-            <Suspense fallback={<TransferenciasLoadingSkeleton />}>
-                <TransferenciasComponent />
-            </Suspense>
-        </InventoryProvider>
+        <AppShell>
+            <InventoryProvider>
+                <Suspense fallback={<TransferenciasLoadingSkeleton />}>
+                    <TransferenciasComponent />
+                </Suspense>
+            </InventoryProvider>
+        </AppShell>
     );
 }

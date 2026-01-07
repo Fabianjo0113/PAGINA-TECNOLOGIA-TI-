@@ -23,6 +23,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { saveAs } from 'file-saver';
 import AgendaLoading from './loading';
 import { PageHeader } from '@/components/page-header';
+import { AppShell } from '@/components/app-shell';
 
 type Evento = TelepresenciaEventData & { id: string };
 
@@ -94,7 +95,7 @@ const EventForm = ({ event, onSave, onCancel, userEmail }: { event?: Partial<Tel
     );
 };
 
-export default function AgendaTelepresenciaPage() {
+function AgendaTelepresenciaPageComponent() {
     const { user } = useAuth();
     const { toast } = useToast();
     const [currentDate, setCurrentDate] = useState(new Date());
@@ -211,4 +212,13 @@ export default function AgendaTelepresenciaPage() {
             </Card>
         </div>
     );
+}
+
+
+export default function AgendaTelepresenciaPage() {
+    return (
+        <AppShell>
+            <AgendaTelepresenciaPageComponent />
+        </AppShell>
+    )
 }

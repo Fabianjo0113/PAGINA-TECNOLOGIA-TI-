@@ -22,9 +22,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { PageHeader } from '@/components/page-header';
+import { AppShell } from '@/components/app-shell';
 
-
-export default function ProveedoresPage() {
+function ProveedoresPageComponent() {
     const [suppliers, setSuppliers] = useState<(SupplierData & { id: string })[]>([]);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [editingSupplier, setEditingSupplier] = useState<(SupplierData & { id: string }) | null>(null);
@@ -193,4 +193,12 @@ export default function ProveedoresPage() {
             </AlertDialog>
         </div>
     );
+}
+
+export default function ProveedoresPageWrapper() {
+    return (
+        <AppShell>
+            <ProveedoresPageComponent />
+        </AppShell>
+    )
 }

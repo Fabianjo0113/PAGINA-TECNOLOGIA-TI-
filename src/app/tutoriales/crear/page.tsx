@@ -18,8 +18,9 @@ import { saveTutorial } from '@/lib/actions';
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { QuillEditor } from '@/components/quill-editor';
+import { AppShell } from '@/components/app-shell';
 
-export default function CreateTutorialPage() {
+function CreateTutorialPageComponent() {
     const { toast } = useToast();
     const router = useRouter();
     const [isLoading, setIsLoading] = useState(false);
@@ -30,7 +31,6 @@ export default function CreateTutorialPage() {
             title: '',
             slug: '',
             description: '',
-            notes: '',
             steps: [{ 
                 title: "Paso 1: Título de Ejemplo", 
                 content: "<p>Escribe aquí la descripción detallada. Puedes añadir <strong>texto en negrita</strong>, <em>cursiva</em>, listas y más.</p>",
@@ -74,12 +74,12 @@ export default function CreateTutorialPage() {
     
     const quillModules = useMemo(() => ({
         toolbar: [
-            [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
-            ['bold', 'italic', 'underline', 'strike'],
-            [{ 'color': [] }, { 'background': [] }],
-            [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-            [{ 'indent': '-1'}, { 'indent': '+1' }],
+            [{ 'header': [1, 2, 3, 4, false] }],
+            ['bold', 'italic', 'underline', 'strike', 'blockquote', 'code-block'],
+            [{'list': 'ordered'}, {'list': 'bullet'}, {'indent': '-1'}, {'indent': '+1'}],
             ['link', 'image', 'video'],
+            [{ 'color': [] }, { 'background': [] }],
+            [{ 'align': [] }],
             ['clean']
         ],
     }), []);
@@ -231,4 +231,12 @@ export default function CreateTutorialPage() {
             </Form>
         </div>
     );
+}
+
+export default function CreateTutorialPage() {
+    return (
+        <AppShell>
+            <CreateTutorialPageComponent />
+        </AppShell>
+    )
 }

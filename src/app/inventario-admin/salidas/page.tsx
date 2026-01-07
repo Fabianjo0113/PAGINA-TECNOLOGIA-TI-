@@ -5,6 +5,7 @@ import React, { Suspense } from 'react';
 import dynamic from 'next/dynamic';
 import { Skeleton } from '@/components/ui/skeleton';
 import { InventoryProvider } from '@/contexts/inventory-context';
+import { AppShell } from '@/components/app-shell';
 
 const StockOutComponent = dynamic(
   () => import('@/components/inventario-admin/stock-out-component').then(mod => mod.default),
@@ -28,10 +29,12 @@ function SalidasLoadingSkeleton() {
 
 export default function SalidasPage() {
     return (
-        <InventoryProvider>
-            <Suspense fallback={<SalidasLoadingSkeleton />}>
-                <StockOutComponent />
-            </Suspense>
-        </InventoryProvider>
+        <AppShell>
+            <InventoryProvider>
+                <Suspense fallback={<SalidasLoadingSkeleton />}>
+                    <StockOutComponent />
+                </Suspense>
+            </InventoryProvider>
+        </AppShell>
     );
 }
