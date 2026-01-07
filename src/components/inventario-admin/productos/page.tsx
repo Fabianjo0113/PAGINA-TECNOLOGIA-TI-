@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -12,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Loader2, PackagePlus, Package, Settings, Edit, Trash2 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
-import { getInventarioEquipos } from '@/lib/actions/inventory';
+import { getProductsForInventoryAdmin } from '@/lib/actions/inventory';
 import { saveProduct } from '@/lib/actions/elab-products';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose, DialogTrigger } from '@/components/ui/dialog';
 import { initialCategories, setCategories } from '@/lib/inventory-categories';
@@ -107,7 +108,7 @@ export function ProductosPageComponent() {
 
     const fetchProducts = async () => {
         setLoadingProducts(true);
-        const fetchedProducts = await getInventarioEquipos();
+        const fetchedProducts = await getProductsForInventoryAdmin();
         setProducts(fetchedProducts);
         setLoadingProducts(false);
     };
@@ -277,14 +278,3 @@ export function ProductosPageComponent() {
         </div>
     );
 }
-
-
-export default function ProductosPageWrapper() {
-    return (
-        <InventoryProvider>
-            <ProductosPageComponent />
-        </InventoryProvider>
-    );
-}
-
-    

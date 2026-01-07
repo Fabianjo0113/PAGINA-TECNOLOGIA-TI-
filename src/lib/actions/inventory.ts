@@ -39,8 +39,7 @@ function getChanges(oldData: Partial<InventarioEquipoData>, newData: Partial<Inv
 }
 
 export async function saveInventarioEquipo(data: Omit<InventarioEquipoData, 'id'>): Promise<{ success: boolean; id?: string; error?: string; issues?: ZodIssue[], message?: string }> {
-  // Use the simpler form schema for initial validation as it's less strict
-  const validation = InventarioProductoFormSchema.safeParse(data);
+  const validation = InventarioEquipoSchema.safeParse(data);
   if (!validation.success) {
     return { success: false, error: "Validation failed", issues: validation.error.issues };
   }
@@ -195,7 +194,6 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
             const chunk = data.slice(i, i + BATCH_SIZE);
 
             for (const record of chunk) {
-                // Corrected Validation: Check for essential fields that can identify a record.
                 if (!record.serial && !record.usuarioAsignado && !record.nombreEquipo) {
                     console.warn("Skipping record with insufficient identifying information:", record);
                     skippedCount++;
@@ -235,50 +233,22 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
     }
 }
 
-
-export async function importStockMovements(movements: Omit<StockMovementData, 'id'>[]): Promise<{ success: boolean; error?: string; count?: number; }> {
-    const batch = writeBatch(db);
-    let count = 0;
-    
-    const productsCollection = collection(db, 'inventario');
-
-    for (const movement of movements) {
-        // Basic validation
-        if (!movement.productId || !movement.quantity || movement.quantity <= 0) {
-            console.warn("Skipping invalid movement for import:", movement);
-            continue;
-        }
-
-        const newMovement: StockMovementData = {
-            ...movement,
-            id: new Date().toISOString() + Math.random(), // This is temporary, will be replaced by Firestore ID
-        };
-        
-        const docRef = doc(productsCollection, movement.productId);
-        const productDoc = await getDoc(docRef);
-
-        if (productDoc.exists()) {
-            const currentStock = productDoc.data().stock || 0;
-            const newStock = currentStock + newMovement.quantity;
-            batch.update(docRef, { stock: newStock });
-            
-            await saveMovementToDB(newMovement);
-            
-            count++;
-        } else {
-            console.warn(`Product with ID ${movement.productId} not found. Skipping stock movement.`);
-        }
-    }
-
-    try {
-        await batch.commit();
-        revalidatePath('/inventario');
-        revalidatePath('/inventario-admin/salidas');
-        return { success: true, count };
-    } catch (error: any) {
-        console.error("Error importing stock movements:", error);
-        return { success: false, error: error.message };
-    }
+export async function getProductsForInventoryAdmin(): Promise<(InventarioEquipoData & { id: string })[]> {
+  try {
+    const productsCollection = collection(db, 'products');
+    const q = query(productsCollection, orderBy('nombre', 'asc'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+      } as InventarioEquipoData & { id: string };
+    });
+  } catch (error) {
+    console.error("Error fetching products for admin: ", error);
+    return [];
+  }
 }
 
 export async function findInventarioById(id: string): Promise<(InventarioEquipoData & { id: string }) | null> {
