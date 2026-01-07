@@ -13,6 +13,7 @@ export async function fetchInventoryFromDB(): Promise<(InventarioEquipoData & { 
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map(doc => {
       const data = doc.data();
+      console.log("Datos del documento:", data); // Temporary debug log
       return {
         id: doc.id,
         ...data,
