@@ -6,7 +6,6 @@ import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, up
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { getClientFirestore } from './common';
-import apiClient from '@/lib/api-client';
 
 const sampleProducts: Omit<ProductData, 'id'>[] = [
   { name: 'Disco Duro SSD 1TB', description: 'Unidad de estado sólido para un rendimiento ultrarrápido.', price: 250000, purchasePrice: 200000, stock: 15, category: 'Almacenamiento', condition: 'Nuevo', imageUrls: ['https://picsum.photos/seed/ssd/400/400'], codigo: 'SSD-1TB-01' },
@@ -33,46 +32,36 @@ const toISOStringOrNull = (date: any): string | null => {
 };
 
 export async function getProducts(): Promise<(ProductData & { id: string })[]> {
-  if (!process.env.NEXT_PUBLIC_DATABASE_API_URL) {
-    const db = await getClientFirestore();
-    try {
-      const productsCollection = collection(db, 'products');
-      const q = query(productsCollection, orderBy('createdAt', 'desc'));
-      let querySnapshot = await getDocs(q);
-
-      // If the collection is empty, populate it with sample data.
-      if (querySnapshot.empty) {
-          for (const productData of sampleProducts) {
-              const productPayload = {
-                  ...productData,
-                  createdAt: Timestamp.now(),
-              };
-              await addDoc(productsCollection, productPayload);
-          }
-          // Re-fetch after populating
-          querySnapshot = await getDocs(q);
-          revalidatePath('/elab');
-      }
-
-      return querySnapshot.docs.map(doc => {
-        const data = doc.data();
-        return {
-          id: doc.id,
-          ...data,
-          createdAt: toISOStringOrNull(data.createdAt),
-        } as unknown as ProductData & { id: string };
-      });
-    } catch (error) {
-      console.error("Error fetching products from Firestore: ", error);
-      return [];
-    }
-  }
-
+  const db = await getClientFirestore();
   try {
-    const response = await apiClient.get('/products');
-    return response.data?.products || [];
+    const productsCollection = collection(db, 'products');
+    const q = query(productsCollection, orderBy('createdAt', 'desc'));
+    let querySnapshot = await getDocs(q);
+
+    // If the collection is empty, populate it with sample data.
+    if (querySnapshot.empty) {
+        for (const productData of sampleProducts) {
+            const productPayload = {
+                ...productData,
+                createdAt: Timestamp.now(),
+            };
+            await addDoc(productsCollection, productPayload);
+        }
+        // Re-fetch after populating
+        querySnapshot = await getDocs(q);
+        revalidatePath('/elab');
+    }
+
+    return querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        createdAt: toISOStringOrNull(data.createdAt),
+      } as unknown as ProductData & { id: string };
+    });
   } catch (error) {
-    console.error("Error fetching products from external API: ", error);
+    console.error("Error fetching products from Firestore: ", error);
     return [];
   }
 }
