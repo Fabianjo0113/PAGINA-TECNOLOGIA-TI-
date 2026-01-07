@@ -498,19 +498,6 @@ export const MantenimientoProgramadoSchema = MantenimientoProgramadoObjectSchema
 
 export type MantenimientoProgramadoData = z.infer<typeof MantenimientoProgramadoSchema>;
 
-export const MaintenanceVisitSchema = z.object({
-    id: z.string().optional(),
-    municipio: z.string().min(1, "El municipio es requerido."),
-    ciclo: z.coerce.number().min(1).max(2, "El ciclo debe ser 1 o 2."),
-    mes_tentativo: z.string().min(1, "El mes es requerido."),
-    fecha_programada: z.date().optional(),
-    estado: z.enum(["Programado", "Realizado", "Aplazado", "Cancelado"]).default("Programado"),
-    equipos_pendientes: z.coerce.number().optional(),
-    observaciones: z.string().optional(),
-    createdAt: z.union([z.date(), z.string()]).optional(),
-});
-export type MaintenanceVisitData = z.infer<typeof MaintenanceVisitSchema>;
-
 export const InformeTecnicoDataSchema = z.object({
   id: z.string().optional().default(''),
   consecutivo: z.string().optional().default(''),
