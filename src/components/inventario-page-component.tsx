@@ -501,7 +501,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         description = `Se crearon ${result.createdCount || 0} registros, se actualizaron ${result.updatedCount || 0} y se omitieron ${result.skippedCount || 0}.`;
                     }
                     toast({ title: "Importación Completa", description });
-                    refreshProducts(); // This should now trigger a re-render with the new data.
+                    refreshProducts();
                 } else {
                     throw new Error(result.error || "Ocurrió un error desconocido durante la importación.");
                 }

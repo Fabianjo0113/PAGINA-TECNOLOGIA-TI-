@@ -240,7 +240,6 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
     }
 }
 
-
 export async function importStockMovements(movements: Omit<StockMovementData, 'id'>[]): Promise<{ success: boolean; error?: string; count?: number; }> {
     const batch = writeBatch(db);
     let count = 0;
