@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -394,56 +393,74 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     doc.save(`Reporte_Inventario_${busquedaActual}.pdf`);
   };
 
-  const handleExport = () => {
+ const handleExport = () => {
     const headers = [
-        'usuarioAsignado', 'cedula', 'regional', 'ubicacion', 'area', 'tipo',
-        'nombreEquipo', 'placa', 'serial', 'marca', 'modelo', 'fechaCompra',
-        'fechaGarantia', 'processorType', 'memoria', 'sistemaOperativo', 'ip',
-        'macAddress', 'activoFijo', 'observaciones', 'notas', 'estado', 'stock'
+        'Usuario', 'Cedula', 'Correo Electronico Responsable', 'Regional', 'Sede', 'Area',
+        'Tipo de Activo', 'Nombre Equipo', 'Placa de Inventario', 'No Serial', 'Fabricante',
+        'Modelo', 'Fecha Compra', 'Garantia', 'Tamaño de Disco', 'Processor Type', 'Memoria',
+        'Sistema operativo', 'IP', 'Mac Addrress', 'Monitor Modelo', 'Monitor Serial',
+        'Monitor Placa', 'Impresora Modelo', 'Impresora Serial', 'Impresora Placa',
+        'Escaner Modelo', 'Escáner placa', 'Escáner serial', 'Teléfono IP', 'Teléfono IP Placa',
+        'Teléfono IP Serial', 'Observaciones', 'Equipo Asociado', 'Ultimo login', 'Last Boot Time',
+        'Last Scan Time', 'Install Date', 'IMEI', 'Marca', 'PIN', 'Estado'
     ];
-    
-    const devicesHeaders: string[] = [];
-    const maxDevices = Math.max(0, ...table.getFilteredRowModel().rows.map(row => row.original.dispositivosAdicionales?.length || 0));
-
-    for (let i = 1; i <= maxDevices; i++) {
-        devicesHeaders.push(`dispositivo_${i}_tipo`, `dispositivo_${i}_marca`, `dispositivo_${i}_modelo`, `dispositivo_${i}_serial`, `dispositivo_${i}_placa`);
-    }
-
-    const allHeaders = [...headers, ...devicesHeaders];
 
     const dataToExport = table.getFilteredRowModel().rows.map(row => {
         const item = row.original;
+        const mainData: Record<string, any> = {
+            'Usuario': item.usuarioAsignado || '',
+            'Cedula': item.cedula || '',
+            'Regional': item.regional || '',
+            'Sede': item.ubicacion || '',
+            'Area': item.area || '',
+            'Tipo de Activo': item.tipo || '',
+            'Nombre Equipo': item.nombreEquipo || item.nombre || '',
+            'Placa de Inventario': item.placa || '',
+            'No Serial': item.serial || '',
+            'Fabricante': item.marca || '',
+            'Modelo': item.modelo || '',
+            'Fecha Compra': item.fechaCompra ? format(new Date(item.fechaCompra), 'yyyy-MM-dd') : '',
+            'Garantia': item.fechaGarantia ? format(new Date(item.fechaGarantia), 'yyyy-MM-dd') : '',
+            'Processor Type': item.processorType || '',
+            'Memoria': item.memoria || '',
+            'Sistema operativo': item.sistemaOperativo || '',
+            'IP': item.ip || '',
+            'Mac Addrress': item.macAddress || '',
+            'Observaciones': item.observaciones || '',
+            'Ultimo login': item.ultimoLogin ? format(new Date(item.ultimoLogin), 'yyyy-MM-dd HH:mm') : '',
+            'Last Boot Time': item.ultimoArranque ? format(new Date(item.ultimoArranque), 'yyyy-MM-dd HH:mm') : '',
+            'Last Scan Time': item.ultimoEscaneo ? format(new Date(item.ultimoEscaneo), 'yyyy-MM-dd HH:mm') : '',
+            'Install Date': item.fechaInstalacion ? format(new Date(item.fechaInstalacion), 'yyyy-MM-dd') : '',
+            'Estado': item.estado || ''
+        };
         
-        const mainData: Record<string, any> = {};
-        headers.forEach(header => {
-            const key = header as keyof InventarioEquipoData;
-            let value = item[key];
-             if (header === 'nombreEquipo') {
-                value = item.nombreEquipo || item.nombre;
-            }
-            if (value instanceof Date) {
-                mainData[header] = format(value, 'yyyy-MM-dd');
-            } else if (value !== undefined && value !== null) {
-                mainData[header] = String(value);
-            } else {
-                mainData[header] = '';
-            }
-        });
+        const findDevice = (type: string) => item.dispositivosAdicionales?.find(d => d.tipo?.toUpperCase() === type);
 
-        (item.dispositivosAdicionales || []).forEach((device, i) => {
-            const index = i + 1;
-            mainData[`dispositivo_${index}_tipo`] = device.tipo || '';
-            mainData[`dispositivo_${index}_marca`] = device.marca || '';
-            mainData[`dispositivo_${index}_modelo`] = device.modelo || '';
-            mainData[`dispositivo_${index}_serial`] = device.serial || '';
-            mainData[`dispositivo_${index}_placa`] = device.placa || '';
-        });
+        const monitor = findDevice('MONITOR');
+        mainData['Monitor Modelo'] = monitor?.modelo || '';
+        mainData['Monitor Serial'] = monitor?.serial || '';
+        mainData['Monitor Placa'] = monitor?.placa || '';
 
+        const impresora = findDevice('IMPRESORA');
+        mainData['Impresora Modelo'] = impresora?.modelo || '';
+        mainData['Impresora Serial'] = impresora?.serial || '';
+        mainData['Impresora Placa'] = impresora?.placa || '';
+        
+        const escaner = findDevice('ESCANER');
+        mainData['Escaner Modelo'] = escaner?.modelo || '';
+        mainData['Escáner placa'] = escaner?.placa || '';
+        mainData['Escáner serial'] = escaner?.serial || '';
+
+        const telefono = findDevice('TELEFONO IP');
+        mainData['Teléfono IP'] = telefono?.modelo || '';
+        mainData['Teléfono IP Placa'] = telefono?.placa || '';
+        mainData['Teléfono IP Serial'] = telefono?.serial || '';
+        
         return mainData;
     });
 
     const csv = Papa.unparse({
-        fields: allHeaders,
+        fields: headers,
         data: dataToExport
     }, {
         delimiter: ";",
@@ -480,56 +497,49 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
             try {
                 const dataToImport = results.data.map(row => {
-                    // Simplified validation
-                    if (!row.serial && !row.usuarioAsignado && !row.nombreEquipo && !row.nombre) {
-                      return null;
-                    }
-                    
                     const record: InventarioEquipoData = {
-                        usuarioAsignado: row['usuarioAsignado'],
-                        cedula: row['cedula'],
-                        regional: row['regional'],
-                        ubicacion: row['ubicacion'],
-                        area: row['area'],
-                        tipo: row['tipo'],
-                        nombreEquipo: row['nombreEquipo'] || row['nombre'], // Fallback
-                        placa: row['placa'],
-                        serial: row['serial'],
-                        marca: row['marca'],
-                        modelo: row['modelo'],
-                        fechaCompra: row['fechaCompra'] && row['fechaCompra'].trim() !== '' ? new Date(row['fechaCompra']) : undefined,
-                        fechaGarantia: row['fechaGarantia'] && row['fechaGarantia'].trim() !== '' ? new Date(row['fechaGarantia']) : undefined,
-                        memoria: row['memoria'],
-                        sistemaOperativo: row['sistemaOperativo'],
-                        processorType: row['processorType'],
-                        ip: row['ip'],
-                        macAddress: row['macAddress'],
-                        activoFijo: row['activoFijo'],
-                        observaciones: row['observaciones'],
-                        notas: row['notas'],
-                        estado: row['estado'],
-                        stock: row['stock'] ? parseInt(row['stock'], 10) : 0,
+                        usuarioAsignado: row['Usuario'],
+                        cedula: row['Cedula'],
+                        regional: row['Regional'],
+                        ubicacion: row['Sede'],
+                        area: row['Area'],
+                        tipo: row['Tipo de Activo'],
+                        nombreEquipo: row['Nombre Equipo'],
+                        placa: row['Placa de Inventario'],
+                        serial: row['No Serial'],
+                        marca: row['Fabricante'],
+                        modelo: row['Modelo'],
+                        fechaCompra: row['Fecha Compra'] && row['Fecha Compra'].trim() !== '' ? new Date(row['Fecha Compra']) : undefined,
+                        fechaGarantia: row['Garantia'] && row['Garantia'].trim() !== '' ? new Date(row['Garantia']) : undefined,
+                        processorType: row['Processor Type'],
+                        memoria: row['Memoria'],
+                        sistemaOperativo: row['Sistema operativo'],
+                        ip: row['IP'],
+                        macAddress: row['Mac Addrress'],
+                        observaciones: row['Observaciones'],
+                        estado: row['Estado'],
                         dispositivosAdicionales: [],
                     };
 
                     const dispositivos: DispositivoAdicionalData[] = [];
-                    for(let i=1; i<=10; i++) { 
-                        if(row[`dispositivo_${i}_tipo`]) {
+                    const deviceTypes = ['Monitor', 'Impresora', 'Escaner', 'Teléfono IP'];
+                    deviceTypes.forEach(type => {
+                        const modelo = row[`${type} Modelo`];
+                        const serial = row[`${type} Serial`];
+                        const placa = row[`${type} Placa`];
+                        if (modelo || serial || placa) {
                             dispositivos.push({
-                                tipo: row[`dispositivo_${i}_tipo`],
-                                marca: row[`dispositivo_${i}_marca`],
-                                modelo: row[`dispositivo_${i}_modelo`],
-                                serial: row[`dispositivo_${i}_serial`],
-                                placa: row[`dispositivo_${i}_placa`],
+                                tipo: type.toUpperCase(),
+                                modelo: modelo || '',
+                                serial: serial || '',
+                                placa: placa || ''
                             });
-                        } else {
-                            break;
                         }
-                    }
+                    });
                     record.dispositivosAdicionales = dispositivos;
 
                     return record;
-                }).filter((item): item is InventarioEquipoData => item !== null);
+                }).filter((item): item is InventarioEquipoData => !!item);
                 
                 const result = await importInventarioEquipos(dataToImport);
                 
@@ -894,3 +904,5 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </div>
   );
 }
+
+    
