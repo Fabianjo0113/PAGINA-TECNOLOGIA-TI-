@@ -195,9 +195,9 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
             const chunk = data.slice(i, i + BATCH_SIZE);
 
             for (const record of chunk) {
-                // Simplified validation: ensure at least a name or serial exists
-                if (!record.nombreEquipo && !record.serial) {
-                    console.warn("Skipping record without name or serial:", record);
+                // Corrected Validation: Check for essential fields that can identify a record.
+                if (!record.serial && !record.usuarioAsignado && !record.nombreEquipo) {
+                    console.warn("Skipping record with insufficient identifying information:", record);
                     skippedCount++;
                     continue;
                 }
@@ -213,13 +213,11 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
                 
                 if (existingDocId) {
                     const docRef = doc(inventarioCollection, existingDocId);
-                    // Ensure dispositivosAdicionales is an array before updating
                     const updatePayload = { ...payload, updatedAt: Timestamp.now(), dispositivosAdicionales: payload.dispositivosAdicionales || [] };
                     batch.update(docRef, updatePayload);
                     updatedCount++;
                 } else {
                     const newDocRef = doc(inventarioCollection);
-                    // Ensure dispositivosAdicionales is an array before setting
                     const createPayload = { ...payload, createdAt: Timestamp.now(), dispositivosAdicionales: payload.dispositivosAdicionales || [] };
                     batch.set(newDocRef, createPayload);
                     createdCount++;
