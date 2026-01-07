@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -136,9 +137,9 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: 
                 const progress = total > 0 ? (completados / total) * 100 : 100;
                 
                 return (
-                    <div key={sede} className="card-standard" onClick={() => onSedeClick(sede)}>
+                    <div key={sede} className="card-standard group" onClick={() => onSedeClick(sede)}>
                         <div className={cn("card-status-bar", pendientes > 0 ? "status-falla" : "status-activo")}></div>
-                        <div className="card-body-standard">
+                        <div className="p-4 flex flex-col gap-2 flex-grow">
                              <h3 className="font-bold text-slate-800 uppercase tracking-wide">{sede}</h3>
                              <p className="text-[11px] text-slate-500 mb-4">{pendientes} equipo(s) pendiente(s) de {total} totales</p>
                         </div>
@@ -878,20 +879,20 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         </AlertDialogContent>
       </AlertDialog>
       
-      <Dialog open={isImporting}>
-        <DialogContent hideCloseButton>
-          <DialogHeader>
-            <DialogTitle>Importando Archivo</DialogTitle>
-            <DialogDescription>
-              Procesando <span className="font-semibold text-primary">{importFileName}</span>... por favor espere.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-2 py-4">
-            <Progress value={importProgress} className="w-full" />
-            <p className="text-sm text-muted-foreground text-center">{Math.round(importProgress)}%</p>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <AlertDialog open={isImporting} onOpenChange={setIsImporting}>
+        <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Importando Archivo</AlertDialogTitle>
+              <AlertDialogDescription>
+                Procesando <span className="font-semibold text-primary">{importFileName}</span>... por favor espere.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <div className="space-y-2 py-4">
+              <Progress value={importProgress} className="w-full" />
+              <p className="text-sm text-muted-foreground text-center">{Math.round(importProgress)}%</p>
+            </div>
+        </AlertDialogContent>
+      </AlertDialog>
       
       <Dialog open={isScannerOpen} onOpenChange={setIsScannerOpen}>
         <DialogContent>
