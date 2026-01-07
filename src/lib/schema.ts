@@ -1,4 +1,3 @@
-
 import { z } from 'zod';
 
 // Schema para Planta de Personal
@@ -824,6 +823,6 @@ export type GenerateSupportResponseInput = z.infer<typeof GenerateSupportRespons
 
 export const GenerateSupportResponseOutputSchema = z.object({
   script: z.string().describe("El guion de comunicación completo y bien redactado que el técnico debe usar."),
-  keyPoints: z.array(z.string()).describe("Una lista de 2-3 recordatorios o puntos clave del protocolo que el técnico debe tener en cuenta durante la interacción."),
+  keyPoints: z.array(z.string()).describe("Una lista de 2-3 recordatorios o puntos clave del protocolo que el técnico no debe olvidar durante la interacción."),
 });
 export type GenerateSupportResponseOutput = z.infer<typeof GenerateSupportResponseOutputSchema>;
