@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
+import { InventoryProvider } from '@/contexts/inventory-context';
 
 // Fix for default icon issue with webpack
 import iconUrl from 'leaflet/dist/images/marker-icon.png';
@@ -61,7 +62,7 @@ const StatCard = ({ title, value, icon: Icon, description }: { title: string; va
     </Card>
 );
 
-export default function InventarioDashboardPage() {
+function InventarioDashboardPageComponent() {
     const { products: inventoryProducts, loading: inventoryLoading } = useInventoryStore();
     const { products: elabProducts, orders, loading: elabLoading } = useElabInventory();
     const [searchTerm, setSearchTerm] = useState('');

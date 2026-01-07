@@ -8,7 +8,7 @@ import { InventoryProvider } from '@/contexts/inventory-context';
 import { AppShell } from '@/components/app-shell';
 
 const TransferenciasComponent = dynamic(
-  () => import("@/components/inventario-admin/transfer-stock-component").then(mod => mod.default),
+  () => import("@/components/inventario-admin/transfer-stock-component"),
   {
     ssr: false,
     loading: () => <TransferenciasLoadingSkeleton />

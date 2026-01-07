@@ -8,7 +8,7 @@ import { InventoryProvider } from '@/contexts/inventory-context';
 import { AppShell } from '@/components/app-shell';
 
 const StockOutComponent = dynamic(
-  () => import('@/components/inventario-admin/stock-out-component').then(mod => mod.default),
+  () => import('@/components/inventario-admin/stock-out-component'),
   {
     ssr: false,
     loading: () => <SalidasLoadingSkeleton />
