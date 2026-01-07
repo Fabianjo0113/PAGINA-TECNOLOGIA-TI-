@@ -110,7 +110,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     
     return (
         <div className="layout-maestro">
-            <aside className="sidebar-container lg:flex">
+            <aside className="sidebar-container hidden lg:flex">
                 <SideNav />
             </aside>
             <main className="area-trabajo">
@@ -166,7 +166,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         </DropdownMenu>
                     </div>
                 </header>
-                <div id="workspace" className="contenido-pagina">
+                <div id="workspace" className="flex-1 overflow-y-auto px-4 sm:px-6 md:px-8 pb-8">
                     {children}
                 </div>
             </main>
