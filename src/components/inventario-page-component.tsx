@@ -480,6 +480,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
             try {
                 const dataToImport = results.data.map(row => {
+                    // Simplified validation
+                    if (!row.serial && !row.usuarioAsignado && !row.nombreEquipo && !row.nombre) {
+                      return null;
+                    }
+                    
                     const record: InventarioEquipoData = {
                         usuarioAsignado: row['usuarioAsignado'],
                         cedula: row['cedula'],
@@ -504,11 +509,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         notas: row['notas'],
                         estado: row['estado'],
                         stock: row['stock'] ? parseInt(row['stock'], 10) : 0,
-                        dispositivosAdicionales: [], // This will be populated below
+                        dispositivosAdicionales: [],
                     };
 
                     const dispositivos: DispositivoAdicionalData[] = [];
-                    for(let i=1; i<=10; i++) { // Check for up to 10 additional devices
+                    for(let i=1; i<=10; i++) { 
                         if(row[`dispositivo_${i}_tipo`]) {
                             dispositivos.push({
                                 tipo: row[`dispositivo_${i}_tipo`],
@@ -518,13 +523,13 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                 placa: row[`dispositivo_${i}_placa`],
                             });
                         } else {
-                            break; // Stop if no more device columns are found
+                            break;
                         }
                     }
                     record.dispositivosAdicionales = dispositivos;
 
                     return record;
-                });
+                }).filter((item): item is InventarioEquipoData => item !== null);
                 
                 const result = await importInventarioEquipos(dataToImport);
                 

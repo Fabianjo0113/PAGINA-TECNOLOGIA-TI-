@@ -1,23 +1,78 @@
 
 "use client";
 
-import { useInventoryStore } from "@/store/inventory-store";
-import React, { createContext, useContext, ReactNode, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, ReactNode, useState, useEffect, useCallback } from 'react';
+import { fetchInventoryFromDB, fetchMovementsFromDB, saveMovementToDB, updateProductStockInDB } from '@/lib/services/inventory-service';
+import type { InventarioEquipoData, StockMovementData } from '@/lib/schema';
 
-const InventoryContext = createContext<ReturnType<typeof useInventoryStore> | undefined>(undefined);
+interface InventoryContextType {
+    products: (InventarioEquipoData & { id: string })[];
+    movements: StockMovementData[];
+    loading: boolean;
+    refreshProducts: () => Promise<void>;
+    refreshMovements: () => Promise<void>;
+    addStockMovement: (movement: Omit<StockMovementData, 'id' | 'date'> & { date?: string }) => Promise<{ success: boolean, error?: string }>;
+}
+
+const InventoryContext = createContext<InventoryContextType | undefined>(undefined);
 
 export function InventoryProvider({ children }: { children: ReactNode }) {
-    const store = useInventoryStore();
+    const [products, setProducts] = useState<(InventarioEquipoData & { id: string })[]>([]);
+    const [movements, setMovements] = useState<StockMovementData[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    const refreshProducts = useCallback(async () => {
+        setLoading(true);
+        try {
+            const fetchedProducts = await fetchInventoryFromDB();
+            setProducts(fetchedProducts);
+        } catch (error) {
+            console.error("Context refreshProducts error:", error);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    const refreshMovements = useCallback(async () => {
+        try {
+            const fetchedMovements = await fetchMovementsFromDB();
+            setMovements(fetchedMovements);
+        } catch (error) {
+            console.error("Context refreshMovements error:", error);
+        }
+    }, []);
+    
+    const addStockMovement = async (movement: Omit<StockMovementData, 'id' | 'date'> & { date?: string }) => {
+        const product = products.find(p => p.id === movement.productId);
+        if (!product) return { success: false, error: "Producto no encontrado." };
+        const currentStock = product.stock || 0;
+        let newStock = movement.type === 'in' ? currentStock + movement.quantity : currentStock - movement.quantity;
+        if (newStock < 0) return { success: false, error: `Stock insuficiente para ${product.nombre}.` };
+
+        const stockUpdateResult = await updateProductStockInDB(movement.productId, newStock);
+        if (stockUpdateResult.success) {
+            const movementResult = await saveMovementToDB({ ...movement, date: new Date().toISOString() });
+            if (movementResult.success) {
+                await refreshProducts();
+                await refreshMovements();
+                return { success: true };
+            } else {
+                await updateProductStockInDB(movement.productId, currentStock); // Revert
+                return { success: false, error: movementResult.error };
+            }
+        }
+        return { success: false, error: stockUpdateResult.error };
+    };
 
     useEffect(() => {
-        // This effect runs only once when the provider mounts.
-        // It's the designated place to initialize the store's data.
-        store.refreshProducts();
-        store.refreshMovements();
-    }, [store.refreshProducts, store.refreshMovements]);
+        refreshProducts();
+        refreshMovements();
+    }, [refreshProducts, refreshMovements]);
+    
+    const value = { products, movements, loading, refreshProducts, refreshMovements, addStockMovement };
 
     return (
-        <InventoryContext.Provider value={store}>
+        <InventoryContext.Provider value={value}>
             {children}
         </InventoryContext.Provider>
     );
