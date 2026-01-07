@@ -5,6 +5,19 @@ import { db } from '@/lib/firebase';
 import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, updateDoc, writeBatch, getDoc, where } from 'firebase/firestore';
 import type { InventarioEquipoData, StockMovementData } from '@/lib/schema';
 
+// This helper ensures all date-like fields are converted to a serializable format (ISO string) or null.
+const toISOStringOrNull = (date: any): string | null => {
+    if (!date) return null;
+    if (date instanceof Timestamp) return date.toDate().toISOString();
+    if (date instanceof Date) return date.toISOString();
+    if (typeof date === 'string') {
+        const d = new Date(date);
+        if (!isNaN(d.getTime())) return d.toISOString();
+    }
+    return null;
+};
+
+
 // This function now acts as our direct database access layer for fetching inventory.
 export async function fetchInventoryFromDB(): Promise<(InventarioEquipoData & { id: string })[]> {
   try {
@@ -13,13 +26,17 @@ export async function fetchInventoryFromDB(): Promise<(InventarioEquipoData & { 
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map(doc => {
       const data = doc.data();
-      console.log("Datos del documento:", data); // Temporary debug log
+      // Apply the date conversion to all potential date fields to ensure serialization.
       return {
         id: doc.id,
         ...data,
-        createdAt: data.createdAt ? (data.createdAt as Timestamp).toDate() : undefined,
-        fechaCompra: data.fechaCompra ? (data.fechaCompra as Timestamp).toDate() : undefined,
-        fechaGarantia: data.fechaGarantia ? (data.fechaGarantia as Timestamp).toDate() : undefined,
+        createdAt: toISOStringOrNull(data.createdAt),
+        fechaCompra: toISOStringOrNull(data.fechaCompra),
+        fechaGarantia: toISOStringOrNull(data.fechaGarantia),
+        ultimoLogin: toISOStringOrNull(data.ultimoLogin),
+        ultimoArranque: toISOStringOrNull(data.ultimoArranque),
+        ultimoEscaneo: toISOStringOrNull(data.ultimoEscaneo),
+        fechaInstalacion: toISOStringOrNull(data.fechaInstalacion),
       } as InventarioEquipoData & { id: string };
     });
   } catch (error) {
