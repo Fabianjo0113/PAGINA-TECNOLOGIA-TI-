@@ -6,19 +6,147 @@ import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, up
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { getClientFirestore } from './common';
+import placeholderData from '../placeholder-images.json';
+
+const getPlaceholderImage = (id: string) => {
+    const image = placeholderData.placeholderImages.find(img => img.id === id);
+    return image || { imageUrl: `https://picsum.photos/seed/${id}/600/600`, imageHint: 'placeholder image' };
+};
 
 const sampleProducts: Omit<ProductData, 'id'>[] = [
-  { name: 'Disco Duro SSD 1TB', description: 'Unidad de estado sólido para un rendimiento ultrarrápido.', price: 250000, purchasePrice: 200000, stock: 15, category: 'Almacenamiento', condition: 'Nuevo', imageUrls: ['https://picsum.photos/seed/ssd/400/400'], codigo: 'SSD-1TB-01' },
-  { name: 'Memoria RAM 16GB DDR4', description: 'Módulo de memoria para mejorar el rendimiento de tu PC.', price: 180000, purchasePrice: 150000, stock: 30, category: 'Componentes', condition: 'Nuevo', imageUrls: ['https://picsum.photos/seed/ram/400/400'], codigo: 'RAM-16GB-DDR4' },
-  { name: 'Monitor LED 24" Full HD', description: 'Monitor con resolución 1080p y panel IPS.', price: 650000, purchasePrice: 550000, stock: 10, category: 'Periféricos', condition: 'Nuevo', imageUrls: ['https://picsum.photos/seed/monitor/400/400'], codigo: 'MON-24-FHD-01' },
-  { name: 'Teclado Mecánico RGB', description: 'Teclado para gaming con retroiluminación RGB.', price: 320000, purchasePrice: 280000, stock: 20, category: 'Periféricos', condition: 'Nuevo', imageUrls: ['https://picsum.photos/seed/keyboard/400/400'], codigo: 'KEY-MEC-RGB-01' },
-  { name: 'Mouse Inalámbrico Ergonómico', description: 'Mouse para mayor comodidad durante largas jornadas.', price: 95000, purchasePrice: 75000, stock: 50, category: 'Periféricos', condition: 'Nuevo', imageUrls: ['https://picsum.photos/seed/mouse/400/400'], codigo: 'MOU-ERG-W-01' },
-  { name: 'Adaptador USB-C a HDMI', description: 'Conecta tu portátil a una pantalla externa fácilmente.', price: 60000, purchasePrice: 45000, stock: 40, category: 'Accesorios', condition: 'Nuevo', imageUrls: ['https://picsum.photos/seed/adapter/400/400'], codigo: 'ADP-USBC-HDMI' },
-  { name: 'Diadema con Micrófono', description: 'Auriculares con cancelación de ruido para llamadas claras.', price: 150000, purchasePrice: 120000, stock: 25, category: 'Accesorios', condition: 'Nuevo', imageUrls: ['https://picsum.photos/seed/headset/400/400'], codigo: 'HST-NOISE-C' },
-  { name: 'Cargador para Portátil Universal', description: 'Compatible con la mayoría de marcas y modelos.', price: 85000, purchasePrice: 65000, stock: 30, category: 'Accesorios', condition: 'Reacondicionado', imageUrls: ['https://picsum.photos/seed/charger/400/400'], codigo: 'CHR-UNIV-01' },
-  { name: 'Switch de Red 8 Puertos Gigabit', description: 'Switch no gestionable para expandir tu red.', price: 120000, purchasePrice: 95000, stock: 18, category: 'Telecomunicaciones', condition: 'Nuevo', imageUrls: ['https://picsum.photos/seed/switch/400/400'], codigo: 'SW-GIGA-8P-01' },
+    {
+        name: 'Aura Smartwatch',
+        description: 'Un reloj inteligente elegante y moderno que monitorea tu estado físico, notificaciones y más. Con una pantalla vibrante y una batería de larga duración.',
+        price: 999900,
+        purchasePrice: 800000,
+        stock: 20,
+        category: 'Artículos Tecnológicos',
+        condition: 'Nuevo',
+        imageUrls: [getPlaceholderImage('tech-gadget-1').imageUrl],
+        codigo: 'SW-AURA-01'
+    },
+    {
+        name: 'EchoBuds Pro',
+        description: 'Experimenta un sonido inmersivo con estos auriculares inalámbricos con cancelación de ruido. Perfectos para música, podcasts y llamadas.',
+        price: 719900,
+        purchasePrice: 600000,
+        stock: 35,
+        category: 'Artículos Tecnológicos',
+        condition: 'Nuevo',
+        imageUrls: [getPlaceholderImage('tech-gadget-2').imageUrl],
+        codigo: 'EBP-PRO-01'
+    },
+    {
+        name: 'Altavoz SoundWave',
+        description: 'Un altavoz bluetooth portátil con graves ricos y agudos nítidos. Lleva tu música a cualquier lugar, en cualquier momento.',
+        price: 359900,
+        purchasePrice: 300000,
+        stock: 50,
+        category: 'Artículos Tecnológicos',
+        condition: 'Reacondicionado',
+        imageUrls: [getPlaceholderImage('tech-gadget-3').imageUrl],
+        codigo: 'SPK-SW-01'
+    },
+    {
+        name: 'Dron SkyHigh',
+        description: 'Captura impresionantes imágenes aéreas con este dron de alta resolución. Fácil de volar y equipado con una cámara 4K.',
+        price: 1999900,
+        purchasePrice: 1700000,
+        stock: 8,
+        category: 'Artículos Tecnológicos',
+        condition: 'Nuevo',
+        imageUrls: [getPlaceholderImage('tech-gadget-4').imageUrl],
+        codigo: 'DRN-SH-4K'
+    },
+    {
+        name: 'Robot Aspirador AutoClean',
+        description: 'Un robot aspirador automatizado que navega inteligentemente por tu hogar, manteniendo tus pisos impecables.',
+        price: 1199900,
+        purchasePrice: 1000000,
+        stock: 12,
+        category: 'Artículos para el Hogar',
+        condition: 'Nuevo',
+        imageUrls: [getPlaceholderImage('home-good-1').imageUrl],
+        codigo: 'RVC-AC-01'
+    },
+    {
+        name: 'Cafetera Inteligente MorningBrew',
+        description: 'Una cafetera inteligente que prepara tu taza de café perfecta según un horario. Contrólala desde tu teléfono.',
+        price: 519900,
+        purchasePrice: 420000,
+        stock: 25,
+        category: 'Artículos para el Hogar',
+        condition: 'Nuevo',
+        imageUrls: [getPlaceholderImage('home-good-2').imageUrl],
+        codigo: 'CM-MB-01'
+    },
+    {
+        name: 'Purificador de Aire PureZone',
+        description: 'Un purificador de aire con un diseño moderno que elimina alérgenos, polvo y olores de tu espacio vital.',
+        price: 599900,
+        purchasePrice: 500000,
+        stock: 18,
+        category: 'Artículos para el Hogar',
+        condition: 'Reacondicionado',
+        imageUrls: [getPlaceholderImage('home-good-3').imageUrl],
+        codigo: 'AP-PZ-01'
+    },
+    {
+        name: 'Bombillas LED Inteligentes GlowSmart',
+        description: 'Un juego de bombillas LED inteligentes que pueden cambiar de color y brillo, todo controlado a través de una aplicación.',
+        price: 199900,
+        purchasePrice: 150000,
+        stock: 100,
+        category: 'Artículos para el Hogar',
+        condition: 'Nuevo',
+        imageUrls: [getPlaceholderImage('home-good-4').imageUrl],
+        codigo: 'LED-GS-PK4'
+    },
+    {
+        name: 'Mochila Explorador Urbano',
+        description: 'Una mochila de cuero elegante y duradera con un compartimento dedicado para la computadora portátil. Perfecta para el trabajo o los viajes.',
+        price: 759900,
+        purchasePrice: 650000,
+        stock: 22,
+        category: 'Moda',
+        condition: 'Nuevo',
+        imageUrls: [getPlaceholderImage('fashion-item-1').imageUrl],
+        codigo: 'BP-UE-LTHR'
+    },
+    {
+        name: 'Gafas de Sol Aviador Retro',
+        description: 'Clásicas gafas de sol de aviador con lentes polarizadas para proteger tus ojos y mantenerte con un aspecto genial.',
+        price: 300000,
+        purchasePrice: 250000,
+        stock: 40,
+        category: 'Moda',
+        condition: 'Nuevo',
+        imageUrls: [getPlaceholderImage('fashion-item-2').imageUrl],
+        codigo: 'SG-AV-RTRO'
+    },
+    {
+        name: 'Sudadera Cómoda Zenith',
+        description: 'Una sudadera cómoda y elegante hecha de algodón de primera calidad. Tu nueva prenda favorita para salidas casuales.',
+        price: 260000,
+        purchasePrice: 200000,
+        stock: 60,
+        category: 'Moda',
+        condition: 'Nuevo',
+        imageUrls: [getPlaceholderImage('fashion-item-3').imageUrl],
+        codigo: 'SW-ZNT-COT'
+    },
+    {
+        name: 'Zapatillas Minimalistas Stride',
+        description: 'Un par de zapatillas minimalistas que combinan comodidad y estilo. Lo suficientemente versátiles para cualquier ocasión.',
+        price: 440000,
+        purchasePrice: 380000,
+        stock: 30,
+        category: 'Moda',
+        condition: 'Reacondicionado',
+        imageUrls: [getPlaceholderImage('fashion-item-4').imageUrl],
+        codigo: 'SH-STRD-MIN'
+    },
 ];
-
 
 const toISOStringOrNull = (date: any): string | null => {
     if (!date) return null;

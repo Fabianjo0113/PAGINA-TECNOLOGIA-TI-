@@ -1,0 +1,64 @@
+{
+  "placeholderImages": [
+    {
+      "id": "tech-gadget-1",
+      "imageUrl": "https://images.unsplash.com/photo-1579586337278-3befd40fd17a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxyZWxvaiUyMGludGVsaWdlbnRlfGVufDB8fHx8MTc2NzgxMzAxMHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "reloj inteligente"
+    },
+    {
+      "id": "tech-gadget-2",
+      "imageUrl": "https://images.unsplash.com/photo-1704440278730-b420f5892700?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxhdXJpY3VsYXJlcyUyMGluYWwlQzMlQTFtYnJpY29zfGVufDB8fHx8MTc2NzgxMzAxMXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "auriculares inalámbricos"
+    },
+    {
+      "id": "tech-gadget-3",
+      "imageUrl": "https://images.unsplash.com/photo-1739055548825-c55c6fa7646b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxhbHRhdm96JTIwYmx1ZXRvb3RofGVufDB8fHx8MTc2NzgxMzAxMHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "altavoz bluetooth"
+    },
+    {
+      "id": "tech-gadget-4",
+      "imageUrl": "https://images.unsplash.com/photo-1697537335900-88bd20e24822?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxkcm9uJTIwYSVDMyVBOXJlb3xlbnwwfHx8fDE3Njc4MTMwMTB8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "dron aéreo"
+    },
+    {
+      "id": "home-good-1",
+      "imageUrl": "https://images.unsplash.com/photo-1581916459131-90da1f9c7162?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxyb2JvdCUyMGFzcGlyYWRvcnxlbnwwfHx8fDE3Njc4MTMwMTB8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "robot aspirador"
+    },
+    {
+      "id": "home-good-2",
+      "imageUrl": "https://images.unsplash.com/photo-1588410885838-169620ac6966?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxjYWZldGVyYSUyMGludGVsaWdlbnRlfGVufDB8fHx8MTc2NzgxMzAxMHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "cafetera inteligente"
+    },
+    {
+      "id": "home-good-3",
+      "imageUrl": "https://images.unsplash.com/photo-1586992953162-89611b6d3857?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxwdXJpZmljYWRvciUyMGRlJTIwYWlyZXxlbnwwfHx8fDE3Njc4MTMwMTB8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "purificador de aire"
+    },
+    {
+      "id": "home-good-4",
+      "imageUrl": "https://images.unsplash.com/photo-1610216160125-dd1d36334c29?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxib21iaWxsYXMlMjBsZWR8ZW58MHx8fHwxNzY3ODEzMDEwfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "bombillas led"
+    },
+    {
+      "id": "fashion-item-1",
+      "imageUrl": "https://images.unsplash.com/photo-1643343990654-fdf43a1c6c18?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxtb2NoaWxhJTIwZGUlMjBjdWVyb3xlbnwwfHx8fDE3Njc4MTMwMTB8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "mochila de cuero"
+    },
+    {
+      "id": "fashion-item-2",
+      "imageUrl": "https://images.unsplash.com/photo-1610136649349-0f646f318053?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8Z2FmYXMlMjBkZSUyMHNvbHxlbnwwfHx8fDE3Njc4MTMwMTB8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "gafas de sol"
+    },
+    {
+      "id": "fashion-item-3",
+      "imageUrl": "https://picsum.photos/seed/fashion-item-3/600/600",
+      "imageHint": "sudadera de algodón"
+    },
+    {
+      "id": "fashion-item-4",
+      "imageUrl": "https://images.unsplash.com/photo-1576318683154-ec6acd0dbcb7?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHx6YXBhdGlsbGFzJTIwbWluaW1hbGlzdGFzfGVufDB8fHx8MTc2NzgxMzAxMHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "zapatillas minimalistas"
+    }
+  ]
+}
