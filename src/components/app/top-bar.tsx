@@ -4,7 +4,7 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { useAuth } from '@/hooks/use-auth';
-import { LogOut, Bell, Search, Menu, Moon, Sun, User, ShoppingCart, Wrench, Plane } from 'lucide-react';
+import { LogOut, Bell, Search, Menu, Moon, Sun, User, ShoppingCart, Wrench, Plane, Truck } from 'lucide-react';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -63,14 +63,14 @@ export function TopBar() {
     const totalNotifications = Object.values(notificationCounts).reduce((a, b) => a + b, 0);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b bg-background px-4 sm:px-6 shadow-sm">
+    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between bg-[var(--sidebar-background)] px-4 sm:px-6 text-white shadow-md">
       
       {/* --- LADO IZQUIERDO --- */}
       <div className="flex items-center gap-4">
         {/* Botón para abrir menú en móvil */}
         <Sheet>
             <SheetTrigger asChild>
-                <Button size="icon" variant="ghost" className="lg:hidden">
+                <Button size="icon" variant="ghost" className="lg:hidden text-white hover:bg-white/10 hover:text-white">
                     <Menu size={20} />
                 </Button>
             </SheetTrigger>
@@ -80,12 +80,12 @@ export function TopBar() {
         </Sheet>
 
         {/* Barra de Búsqueda Global */}
-        <div className="hidden md:flex items-center gap-2 rounded-full bg-muted px-4 py-2 border border-transparent focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/10 transition-all">
+        <div className="hidden md:flex items-center gap-2 rounded-full bg-white/5 px-4 py-2 border border-white/10 focus-within:border-blue-300 focus-within:ring-2 focus-within:ring-blue-300/20 transition-all">
           <Search size={18} className="text-gray-400" />
           <input 
             type="text" 
             placeholder="Buscar en el sistema..." 
-            className="bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground w-64"
+            className="bg-transparent text-sm text-white outline-none placeholder:text-gray-400 w-64"
           />
         </div>
       </div>
@@ -97,7 +97,7 @@ export function TopBar() {
 
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="relative h-10 w-10">
+                <Button variant="ghost" size="icon" className="relative h-10 w-10 text-white hover:bg-white/10 hover:text-white">
                     <Bell size={20} />
                     {totalNotifications > 0 &&
                         <Badge variant="destructive" className="absolute top-1.5 right-1.5 h-5 w-5 justify-center p-0 text-[10px]">
@@ -116,18 +116,18 @@ export function TopBar() {
             </DropdownMenuContent>
         </DropdownMenu>
 
-        <div className="h-6 w-px bg-border mx-1"></div>
+        <div className="h-6 w-px bg-white/20 mx-1"></div>
 
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                 <button className="flex items-center gap-3 cursor-pointer hover:bg-muted p-1 pr-2 rounded-full transition-colors">
+                 <button className="flex items-center gap-3 cursor-pointer hover:bg-white/10 p-1 pr-2 rounded-full transition-colors">
                     <Avatar className="h-9 w-9">
                         <AvatarImage src={userProfile?.photoURL || user?.photoURL || undefined} alt={user?.displayName || 'Avatar'} />
                         <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
                     </Avatar>
                     <div className="hidden flex-col md:flex items-start">
-                        <span className="text-sm font-semibold text-foreground">{userProfile?.displayName}</span>
-                        <span className="text-xs text-muted-foreground capitalize">{Array.isArray(userProfile?.role) ? userProfile.role.join(', ') : userProfile?.role}</span>
+                        <span className="text-sm font-semibold text-white">{userProfile?.displayName}</span>
+                        <span className="text-xs text-gray-300 capitalize">{Array.isArray(userProfile?.role) ? userProfile.role.join(', ') : userProfile?.role}</span>
                     </div>
                  </button>
             </DropdownMenuTrigger>
