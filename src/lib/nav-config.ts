@@ -1,4 +1,5 @@
 
+
 import {
     Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Shield, Map, ArrowLeftRight, Recycle, Check, Network, PackagePlus, PackageMinus, Handshake, DollarSign
 } from 'lucide-react';
@@ -90,11 +91,11 @@ export const navConfig = [
                 permissions: 'view:inventario_ti',
                 subItems: [
                     { href: '/inventario', label: 'Inventario General', icon: List, permissions: 'view:inventory' },
-                    { href: '/inventario/telecom', label: 'Inventario Telecom', icon: Network, permissions: 'view:inventory:telecom' },
+                    { href: '/inventario/telecom', label: 'Inventario Telco', icon: Network, permissions: 'view:inventory:telecom' },
                 ]
             },
             {
-                label: 'Tienda e-lab',
+                label: 'e-lab Tienda',
                 icon: ShoppingCart,
                 permissions: 'view:tienda_elab',
                 subItems: [
