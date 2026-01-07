@@ -16,14 +16,14 @@ import { cn } from '@/lib/utils';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { PageHeader } from '@/components/page-header';
 import { useAuth } from '@/hooks/use-auth';
+import { AppShell } from '@/components/app-shell';
 
 const statusColors: { [key in RemisionData['estado']]: string } = {
   Pendiente: 'bg-yellow-100 text-yellow-800 border-yellow-200',
   Recibido: 'bg-green-100 text-green-800 border-green-200',
 };
 
-
-export default function HistorialRemisionesPage() {
+function HistorialRemisionesPageComponent() {
   const [remisiones, setRemisiones] = useState<(RemisionData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
   const { user, userProfile } = useAuth();
@@ -123,4 +123,12 @@ export default function HistorialRemisionesPage() {
       )}
     </div>
   );
+}
+
+export default function HistorialRemisionesPage() {
+    return (
+        <AppShell>
+            <HistorialRemisionesPageComponent />
+        </AppShell>
+    );
 }

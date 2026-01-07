@@ -7,10 +7,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Eye, PlusCircle, Package, MoreHorizontal, Loader2 } from 'lucide-react';
+import { Eye, PlusCircle, Package, MoreHorizontal, Loader2, Plane } from 'lucide-react';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
-import { cn } from '@/lib/utils';
+import { cn, formatCurrency } from '@/lib/utils';
 import type { PrestamoEquipoData } from '@/lib/schema';
 import {
   DropdownMenu,
@@ -21,6 +21,9 @@ import {
 import { PageHeader } from '@/components/page-header';
 import { useAuth } from '@/hooks/use-auth';
 import { useState, useEffect, useCallback } from 'react';
+import type { ViaticosData } from '@/lib/schema';
+import { AppShell } from '@/components/app-shell';
+
 
 const statusColors: { [key in NonNullable<PrestamoEquipoData['status']>]: string } = {
   'Pendiente': 'bg-yellow-100 text-yellow-800 border-yellow-200',
@@ -30,7 +33,7 @@ const statusColors: { [key in NonNullable<PrestamoEquipoData['status']>]: string
   'Devuelto': 'bg-green-100 text-green-800 border-green-300',
 };
 
-export default function PrestamosHistorialPage() {
+function PrestamosHistorialPageComponent() {
   const [prestamos, setPrestamos] = useState<(PrestamoEquipoData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
   const { user, userProfile } = useAuth();
@@ -136,4 +139,12 @@ export default function PrestamosHistorialPage() {
       )}
     </div>
   );
+}
+
+export default function PrestamosHistorialPage() {
+    return (
+        <AppShell>
+            <PrestamosHistorialPageComponent />
+        </AppShell>
+    )
 }

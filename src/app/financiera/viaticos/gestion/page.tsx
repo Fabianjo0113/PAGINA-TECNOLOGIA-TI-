@@ -20,6 +20,7 @@ import { ViaticosPreview } from '@/components/viaticos-preview';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Progress } from '@/components/ui/progress';
 import DynamicViaticosPDFDownloader from '@/components/dynamic-viaticos-pdf-downloader';
+import { AppShell } from '@/components/app-shell';
 
 const statusClasses: { [key: string]: string } = {
   'Pendiente': 'status-pending',
@@ -37,7 +38,7 @@ const calculateTotal = (items: ViaticosData['items']) => {
     return items.reduce((total, item) => total + (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0), 0);
 };
 
-export default function GestionViaticosPage() {
+function GestionViaticosPageComponent() {
     const [viaticos, setViaticos] = useState<(ViaticosData & { id: string })[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedViatico, setSelectedViatico] = useState<(ViaticosData & { id: string }) | null>(null);
@@ -155,5 +156,13 @@ export default function GestionViaticosPage() {
                 </DialogContent>
             </Dialog>
         </div>
+    );
+}
+
+export default function GestionViaticosPage() {
+    return (
+        <AppShell>
+            <GestionViaticosPageComponent />
+        </AppShell>
     );
 }
