@@ -13,6 +13,7 @@ import { Badge } from '../ui/badge';
 import Image from 'next/image';
 import { Home, ChevronDown } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
+import { useLanguage } from '@/context/language-context';
 
 const checkActive = (item: any, path: string): boolean => {
     if (item.href && path === item.href) {
@@ -35,6 +36,7 @@ interface NavItem {
 export function SideNav() {
     const pathname = usePathname();
     const { userProfile, userPermissions } = useAuth();
+    const { t } = useLanguage();
     
     const hasPermission = useCallback((permissionId?: string) => {
         if (!permissionId) return true;
@@ -94,7 +96,7 @@ export function SideNav() {
                                     <AccordionTrigger className="nav-item justify-between hover:bg-[var(--sidebar-accent)] rounded-md text-[var(--sidebar-foreground)]">
                                         <div className="flex items-center gap-3">
                                             <Icon className="h-5 w-5" />
-                                            <span className="text-sm font-medium">{item.label}</span>
+                                            <span className="text-sm font-medium">{t(item.label as any)}</span>
                                         </div>
                                     </AccordionTrigger>
                                     <AccordionContent className="pl-6">
@@ -113,7 +115,7 @@ export function SideNav() {
                         return (
                              <Link key={item.href} href={item.href || '#'} className={cn('nav-item', checkActive(item, pathname) && 'active')}>
                                 <Icon className="h-5 w-5" />
-                                <span className="text-sm font-medium">{item.label}</span>
+                                <span className="text-sm font-medium">{t(item.label as any)}</span>
                             </Link>
                         );
                     })}
@@ -126,6 +128,7 @@ export function SideNav() {
 const SubMenu = ({ item, path }: { item: NavItem, path: string }) => {
     const Icon = item.icon || Home;
     const hasSubItems = item.subItems && item.subItems.length > 0;
+    const { t } = useLanguage();
     
     if (hasSubItems) {
         return (
@@ -133,14 +136,14 @@ const SubMenu = ({ item, path }: { item: NavItem, path: string }) => {
                 <AccordionTrigger className="flex items-center justify-between p-2 rounded-md cursor-pointer hover:bg-[var(--sidebar-accent)] text-xs w-full">
                      <div className="flex items-center gap-2">
                         <Icon className="h-4 w-4" />
-                        <span className="text-xs">{item.label}</span>
+                        <span className="text-xs">{t(item.label as any)}</span>
                     </div>
                 </AccordionTrigger>
                 <AccordionContent className="pl-4 mt-1 space-y-1">
                     {item.subItems?.map(child => (
                         <Link key={child.href} href={child.href || '#'} className={cn("flex items-center gap-2 p-2 rounded-md text-xs hover:bg-[var(--sidebar-accent)]", path === child.href && 'bg-[var(--sidebar-accent)] text-white')}>
                             {child.icon && <child.icon className="h-3.5 w-3.5" />}
-                            <span>{child.label}</span>
+                            <span>{t(child.label as any)}</span>
                         </Link>
                     ))}
                 </AccordionContent>
@@ -151,7 +154,7 @@ const SubMenu = ({ item, path }: { item: NavItem, path: string }) => {
     return (
          <Link key={item.href} href={item.href || '#'} className={cn("flex items-center gap-2 p-2 rounded-md text-xs hover:bg-[var(--sidebar-accent)]", path === item.href && 'bg-[var(--sidebar-accent)] text-white')}>
             <Icon className="h-4 w-4" />
-            <span>{item.label}</span>
+            <span>{t(item.label as any)}</span>
         </Link>
     )
 }

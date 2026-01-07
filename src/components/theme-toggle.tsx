@@ -9,20 +9,22 @@ import { Button } from "@/components/ui/button"
 import {
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu"
+import { useLanguage } from "@/context/language-context"
 
 export function ThemeToggle() {
   const { setTheme } = useTheme()
+  const { t } = useLanguage();
 
   return (
     <>
       <DropdownMenuItem onClick={() => setTheme("light")}>
-        Claro
+        {t('light')}
       </DropdownMenuItem>
       <DropdownMenuItem onClick={() => setTheme("dark")}>
-        Oscuro
+        {t('dark')}
       </DropdownMenuItem>
       <DropdownMenuItem onClick={() => setTheme("system")}>
-        Sistema
+        {t('system')}
       </DropdownMenuItem>
     </>
   )

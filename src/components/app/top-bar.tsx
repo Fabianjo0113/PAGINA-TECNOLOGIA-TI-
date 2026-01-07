@@ -4,7 +4,7 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { useAuth } from '@/hooks/use-auth';
-import { LogOut, Bell, Search, Menu, Moon, Sun, User, ShoppingCart, Wrench, Plane, Truck, Languages } from 'lucide-react';
+import { LogOut, Bell, Search, Menu, Moon, Sun, User, ShoppingCart, Wrench, Plane, Languages } from 'lucide-react';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuPortal, DropdownMenuRadioGroup, DropdownMenuRadioItem } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -13,6 +13,7 @@ import { SideNav } from './side-nav';
 import { ThemeToggle } from '../theme-toggle';
 import Link from 'next/link';
 import { getPendingOrdersCount, getUpcomingMaintenanceCount, getPendingRemisionesCount, getPendingViaticosCount } from '@/lib/actions/notifications';
+import { useLanguage } from '@/context/language-context';
 
 
 const getInitials = (name?: string | null): string => {
@@ -38,9 +39,9 @@ const NotificationItem = ({ href, icon: Icon, text, count }: { href: string, ico
 
 export function TopBar() {
     const { user, userProfile, logout } = useAuth();
+    const { language, setLanguage, t } = useLanguage();
     const [notificationCounts, setNotificationCounts] = useState({ pendingOrders: 0, upcomingMaintenance: 0, pendingRemisiones: 0, pendingViaticos: 0 });
     const [isNotifLoading, setIsNotifLoading] = useState(true);
-    const [language, setLanguage] = useState('es');
 
      useEffect(() => {
         const fetchNotifications = async () => {
@@ -85,7 +86,7 @@ export function TopBar() {
           <Search size={18} className="text-gray-400" />
           <input 
             type="text" 
-            placeholder="Buscar en el sistema..." 
+            placeholder={t('search_placeholder')}
             className="bg-transparent text-sm text-white outline-none placeholder:text-gray-400 w-64"
           />
         </div>
@@ -106,12 +107,12 @@ export function TopBar() {
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-80">
-                <DropdownMenuLabel>Notificaciones</DropdownMenuLabel>
+                <DropdownMenuLabel>{t('notifications')}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} />
-                <NotificationItem href="/inventario" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
-                <NotificationItem href="/remisiones/gestion" icon={Truck} text="Remisiones Pendientes" count={notificationCounts.pendingRemisiones} />
-                <NotificationItem href="/financiera/viaticos/gestion" icon={Plane} text="Viáticos por Aprobar" count={notificationCounts.pendingViaticos} />
+                <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text={t('pending_orders')} count={notificationCounts.pendingOrders} />
+                <NotificationItem href="/inventario" icon={Wrench} text={t('upcoming_maintenance')} count={notificationCounts.upcomingMaintenance} />
+                <NotificationItem href="/remisiones/gestion" icon={Plane} text={t('pending_remissions')} count={notificationCounts.pendingRemisiones} />
+                <NotificationItem href="/financiera/viaticos/gestion" icon={Plane} text={t('pending_viatics')} count={notificationCounts.pendingViaticos} />
             </DropdownMenuContent>
         </DropdownMenu>
 
@@ -131,19 +132,19 @@ export function TopBar() {
                  </button>
             </DropdownMenuTrigger>
              <DropdownMenuContent align="end">
-                <DropdownMenuLabel>Mi Cuenta</DropdownMenuLabel>
+                <DropdownMenuLabel>{t('my_account')}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem asChild><Link href="/perfil"><User className="mr-2 h-4 w-4"/> Perfil</Link></DropdownMenuItem>
+                <DropdownMenuItem asChild><Link href="/perfil"><User className="mr-2 h-4 w-4"/> {t('profile')}</Link></DropdownMenuItem>
                  <DropdownMenuSub>
                   <DropdownMenuSubTrigger>
                     <Languages className="mr-2 h-4 w-4" />
-                    <span>Idioma</span>
+                    <span>{t('language')}</span>
                   </DropdownMenuSubTrigger>
                   <DropdownMenuPortal>
                     <DropdownMenuSubContent>
-                      <DropdownMenuRadioGroup value={language} onValueChange={setLanguage}>
-                        <DropdownMenuRadioItem value="es">Español</DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem value="en">Inglés</DropdownMenuRadioItem>
+                      <DropdownMenuRadioGroup value={language} onValueChange={(value) => setLanguage(value as 'es' | 'en')}>
+                        <DropdownMenuRadioItem value="es">{t('spanish')}</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="en">{t('english')}</DropdownMenuRadioItem>
                       </DropdownMenuRadioGroup>
                     </DropdownMenuSubContent>
                   </DropdownMenuPortal>
@@ -152,7 +153,7 @@ export function TopBar() {
                     <DropdownMenuSubTrigger>
                         <Sun className="h-4 w-4 mr-2 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
                         <Moon className="absolute h-4 w-4 mr-2 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-                        <span>Tema</span>
+                        <span>{t('theme')}</span>
                     </DropdownMenuSubTrigger>
                      <DropdownMenuPortal>
                         <DropdownMenuSubContent>
@@ -161,7 +162,7 @@ export function TopBar() {
                     </DropdownMenuPortal>
                 </DropdownMenuSub>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => logout()}><LogOut className="mr-2 h-4 w-4"/>Cerrar Sesión</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => logout()}><LogOut className="mr-2 h-4 w-4"/>{t('logout')}</DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>
       </div>
