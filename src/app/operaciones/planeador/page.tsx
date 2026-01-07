@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { saveMaintenanceVisit, getMaintenanceVisits, updateMantenimientoProgramado } from '@/lib/actions/maintenance-schedule';
 import { useToast } from '@/hooks/use-toast';
-import { useInventory } from '@/contexts/inventory-context';
+import { useInventory, InventoryProvider } from '@/contexts/inventory-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from '@/components/ui/input';
@@ -107,7 +107,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick }: { equipos: (InventarioEqu
     );
 };
 
-export default function PlaneadorPage() {
+function PlaneadorPageComponent() {
     const { products } = useInventory();
     const router = useRouter();
     const [visits, setVisits] = useState<(MaintenanceVisitData & { id: string})[]>([]);
@@ -371,6 +371,14 @@ export default function PlaneadorPage() {
             </Dialog>
         </div>
     );
+}
+
+export default function PlaneadorPage() {
+    return (
+        <InventoryProvider>
+            <PlaneadorPageComponent />
+        </InventoryProvider>
+    )
 }
 
     
