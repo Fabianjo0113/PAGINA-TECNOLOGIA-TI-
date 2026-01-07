@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
@@ -10,7 +10,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, Wand2, Bot, Clipboard, Check } from 'lucide-react';
+import { Loader2, Wand2, Bot, Clipboard, Check, Image as ImageIcon, X } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import {
   GenerateSupportResponseInputSchema,
@@ -22,6 +22,7 @@ import { PageHeader } from '@/components/page-header';
 import { AppShell } from '@/components/app-shell';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
+import Image from 'next/image';
 
 function AsistenteSoportePageComponent() {
   const { userProfile } = useAuth();
@@ -29,6 +30,8 @@ function AsistenteSoportePageComponent() {
   const [isLoading, setIsLoading] = useState(false);
   const [generatedResponse, setGeneratedResponse] = useState<GenerateSupportResponseOutput | null>(null);
   const [hasCopied, setHasCopied] = useState(false);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const form = useForm<GenerateSupportResponseInput>({
     resolver: zodResolver(GenerateSupportResponseInputSchema),
@@ -37,6 +40,7 @@ function AsistenteSoportePageComponent() {
       userName: '',
       interactionType: 'initial_call',
       issueSummary: '',
+      screenshotDataUri: '',
     },
   });
 
@@ -45,6 +49,27 @@ function AsistenteSoportePageComponent() {
       form.setValue('technicianName', userProfile.displayName || '');
     }
   }, [userProfile, form]);
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0];
+      if (file) {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+              const dataUri = reader.result as string;
+              setImagePreview(dataUri);
+              form.setValue('screenshotDataUri', dataUri);
+          };
+          reader.readAsDataURL(file);
+      }
+  };
+
+  const removeImage = () => {
+      setImagePreview(null);
+      form.setValue('screenshotDataUri', undefined);
+      if(fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+  };
 
   const onSubmit = async (data: GenerateSupportResponseInput) => {
     setIsLoading(true);
@@ -140,6 +165,33 @@ function AsistenteSoportePageComponent() {
                     </FormItem>
                   )}
                 />
+                 <FormField
+                  control={form.control}
+                  name="screenshotDataUri"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Captura de Pantalla (Opcional)</FormLabel>
+                      <FormControl>
+                        <div>
+                          <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
+                            <ImageIcon className="mr-2 h-4 w-4" />
+                            Subir Imagen
+                          </Button>
+                          <Input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileChange} />
+                        </div>
+                      </FormControl>
+                       {imagePreview && (
+                        <div className="mt-2 relative w-fit">
+                          <Image src={imagePreview} alt="Previsualización" width={200} height={120} className="rounded-md border object-contain"/>
+                          <Button type="button" variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={removeImage}>
+                            <X className="h-4 w-4"/>
+                          </Button>
+                        </div>
+                       )}
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                 />
                 <Button type="submit" disabled={isLoading} className="w-full">
                   {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
                   {isLoading ? 'Generando...' : 'Generar Guion'}
