@@ -9,7 +9,7 @@ import type { InventarioEquipoData, StockMovementData } from '@/lib/schema';
 export async function fetchInventoryFromDB(): Promise<(InventarioEquipoData & { id: string })[]> {
   try {
     const collectionRef = collection(db, 'inventario');
-    const q = query(collectionRef, orderBy('nombre', 'asc'));
+    const q = query(collectionRef, orderBy('nombreEquipo', 'asc'));
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map(doc => {
       const data = doc.data();
