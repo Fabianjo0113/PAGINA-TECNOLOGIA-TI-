@@ -76,7 +76,7 @@ const generateSupportResponseFlow = ai.defineFlow(
       output: {
         schema: GenerateSupportResponseOutputSchema,
       },
-      model: 'googleai/gemini-2.0-flash',
+      model: 'googleai/gemini-pro',
     });
     return output!;
   }
