@@ -101,8 +101,8 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
     const [isEditing, setIsEditing] = useState(false);
     const [aiAnalysis, setAiAnalysis] = useState<string>('');
     const [loadingAnalysis, setLoadingAnalysis] = useState(true);
-    const [solicitudGenerada, setSolicitudGenerada] = useState<{asunto: string; cuerpo: string} | null>(null);
-    const [isGeneratingSolicitud, setIsGeneratingSolicitud] = useState(false);
+    const [solicitudGenerada, setSolicitudGenerada] useState<{asunto: string; cuerpo: string} | null>(null);
+    const [isGeneratingSolicitud, setIsGeneratingSolicitud] useState(false);
     const { toast } = useToast();
     
     useEffect(() => {
@@ -117,7 +117,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
             setLoadingAnalysis(true);
             try {
                 const analysis = await analyzeEquipment({
-                    nombre: item.nombreEquipo,
+                    nombre: item.nombreEquipo || item.nombre,
                     serial: item.serial,
                     sede: item.ubicacion,
                     area: item.area,
@@ -140,7 +140,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
         setIsGeneratingSolicitud(true);
         try {
             const result = await redactarSolicitudSoporte({
-                nombreEquipo: item.nombreEquipo,
+                nombreEquipo: item.nombreEquipo || item.nombre,
                 serial: item.serial,
                 usuarioAsignado: item.usuarioAsignado,
                 ubicacion: item.ubicacion,
@@ -176,8 +176,8 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
         onSuccess(); 
     };
     
-    const [hasCopiedSubject, setHasCopiedSubject] = useState(false);
-    const [hasCopiedBody, setHasCopiedBody] = useState(false);
+    const [hasCopiedSubject, setHasCopiedSubject] useState(false);
+    const [hasCopiedBody, setHasCopiedBody] useState(false);
 
     const copyToClipboard = (text: string, type: 'subject' | 'body') => {
         navigator.clipboard.writeText(text);
@@ -204,7 +204,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                 <div className="text-5xl mb-2 text-primary">
                     <DeviceIcon size={48} />
                 </div>
-                <h2 className="text-xl font-bold text-foreground">{item.nombreEquipo}</h2>
+                <h2 className="text-xl font-bold text-foreground">{item.nombreEquipo || item.nombre}</h2>
                 <div className={cn("status-badge mt-2", getStatusClass(item.estado))}>
                     {item.estado}
                 </div>

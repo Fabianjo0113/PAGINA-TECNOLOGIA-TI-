@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useInventoryStore } from "@/store/inventory-store";
+import { useInventory } from "@/contexts/inventory-context";
 import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -32,7 +32,7 @@ const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, per
 };
 
 export default function InventoryReportsComponent() {
-  const { products, movements, loading } = useInventoryStore();
+  const { products, movements, loading } = useInventory();
 
   const stats = useMemo(() => {
     const totalProducts = products.length;
@@ -113,7 +113,7 @@ export default function InventoryReportsComponent() {
                         {replacementList.length > 0 ? replacementList.map(p => (
                             <TableRow key={p.id}>
                                 <TableCell className="font-medium">
-                                    <Link href={`/inventario/${p.id}`} className="hover:underline">{p.nombreEquipo}</Link>
+                                    <Link href={`/inventario/${p.id}`} className="hover:underline">{p.nombreEquipo || p.nombre}</Link>
                                 </TableCell>
                                 <TableCell>{p.usuarioAsignado}</TableCell>
                                 <TableCell>{p.ubicacion}</TableCell>
@@ -220,3 +220,5 @@ const StatCard = ({ title, value, icon: Icon }: { title: string; value: string |
         </CardContent>
     </Card>
 );
+
+    

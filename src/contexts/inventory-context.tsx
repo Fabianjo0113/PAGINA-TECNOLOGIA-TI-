@@ -22,14 +22,11 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     const [loading, setLoading] = useState(true);
 
     const refreshProducts = useCallback(async () => {
-        setLoading(true);
         try {
             const fetchedProducts = await fetchInventoryFromDB();
             setProducts(fetchedProducts);
         } catch (error) {
             console.error("Context refreshProducts error:", error);
-        } finally {
-            setLoading(false);
         }
     }, []);
 
@@ -65,8 +62,12 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     };
 
     useEffect(() => {
-        refreshProducts();
-        refreshMovements();
+        const loadData = async () => {
+            setLoading(true);
+            await Promise.all([refreshProducts(), refreshMovements()]);
+            setLoading(false);
+        };
+        loadData();
     }, [refreshProducts, refreshMovements]);
     
     const value = { products, movements, loading, refreshProducts, refreshMovements, addStockMovement };
@@ -85,3 +86,5 @@ export function useInventory() {
     }
     return context;
 }
+
+    

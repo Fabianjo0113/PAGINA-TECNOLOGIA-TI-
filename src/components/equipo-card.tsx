@@ -45,7 +45,7 @@ export function EquipoCard({ equipo, onSelect }: EquipoCardProps) {
                 <div className="card-info-user">
                     <div className="avatar-circle"><DeviceIcon className="h-5 w-5"/></div>
                     <div>
-                        <h4 className="card-user-name">{displayName}</h4>
+                        <h4 className="card-user-name">{displayName || "Sin Nombre"}</h4>
                         <span className="card-user-role">{equipo.usuarioAsignado || 'Sin asignar'}</span>
                     </div>
                 </div>
@@ -59,3 +59,4 @@ export function EquipoCard({ equipo, onSelect }: EquipoCardProps) {
     );
 }
 
+    
