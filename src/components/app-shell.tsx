@@ -28,6 +28,7 @@ import { PendingApprovalPage } from './pending-approval-page';
 import { FloatingChat } from './floating-chat';
 import { FloatingChatButton } from './floating-chat-button';
 import { useTheme } from 'next-themes';
+import { SideNav } from './app/side-nav';
 
 const getInitials = (name?: string | null): string => {
   if (!name) return 'U';
@@ -49,73 +50,15 @@ const NotificationItem = ({ href, icon: Icon, text, count }: { href: string, ico
   );
 };
 
-const checkActive = (item: any, path: string): boolean => {
-    if (item.href && path.startsWith(item.href) && (item.href !== '/' || path === '/')) {
-        return true;
-    }
-    if (item.subItems && Array.isArray(item.subItems)) {
-        return item.subItems.some((sub: any) => checkActive(sub, path));
-    }
-    return false;
-};
-
-const NavItem = ({ item, path, openPath, setOpenPath }: { item: any; path: string[]; openPath: string[]; setOpenPath: (path: string[]) => void; }) => {
-    const pathname = usePathname();
-    const currentPathString = path.join('>');
-    const openPathString = openPath.join('>');
-    
-    const isActive = useMemo(() => checkActive(item, pathname), [item, pathname]);
-    const hasSubItems = item.subItems && item.subItems.length > 0;
-    const isExpanded = openPathString.startsWith(currentPathString);
-
-    const handleMouseEnter = () => {
-        if (hasSubItems) {
-            setOpenPath(path);
-        }
-    };
-    
-    if (hasSubItems) {
-        return (
-            <div className="grupo-menu" onMouseEnter={handleMouseEnter} onMouseLeave={() => setOpenPath([])}>
-                <div
-                    className={cn('item item-padre', isActive && 'activo')}
-                >
-                    <span className="truncate flex-grow">{item.label}</span>
-                    {item.icon && <item.icon className="icon h-5 w-5 shrink-0" />}
-                </div>
-                {isExpanded && (
-                    <div className="submenu abierto">
-                        <div className="flex flex-col gap-1 p-1">
-                            {item.subItems.map((subItem: any, index: number) => (
-                               <NavItem key={`${currentPathString}-${index}`} item={subItem} path={[...path, subItem.label]} openPath={openPath} setOpenPath={setOpenPath} />
-                            ))}
-                        </div>
-                    </div>
-                )}
-            </div>
-        );
-    }
-
-    return (
-        <Link key={currentPathString} href={item.href || '#'} className={cn('item item-hijo', isActive && 'activo')}>
-             <span className="truncate">{item.label}</span>
-             {item.icon && <item.icon className="icon h-5 w-5 shrink-0" />}
-        </Link>
-    );
-};
-
 export function AppShell({ children }: { children: ReactNode }) {
-    const { user, userProfile, loading, userPermissions, logout } = useAuth();
-    const { theme } = useTheme();
+    const { user, userProfile, loading, logout } = useAuth();
     const pathname = usePathname();
     const router = useRouter();
   
     const [notificationCounts, setNotificationCounts] = useState({ pendingOrders: 0, upcomingMaintenance: 0, pendingRemisiones: 0, pendingViaticos: 0 });
     const [isNotifLoading, setIsNotifLoading] = useState(true);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
-    const [openMobile, setOpenMobile] = useState(false);
     const [isChatOpen, setIsChatOpen] = useState(false);
-    const [openPath, setOpenPath] = useState<string[]>([]);
     
     const publicRoutes = ['/login', '/signup', '/forgot-password'];
     const isPublicRoute = publicRoutes.includes(pathname);
@@ -125,32 +68,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             router.replace('/login');
         }
     }, [user, loading, router, pathname, isPublicRoute]);
-  
-    const hasPermission = useCallback((permissionId: string) => {
-      if (!permissionId) return true;
-      if(userProfile?.role === 'admin') return true;
-      return userPermissions.has(permissionId);
-    }, [userPermissions, userProfile]);
-  
-    const filterNavItems = useCallback((items: any[]): any[] => {
-      return items.reduce((acc: any[], item: any) => {
-        if (item.subItems) {
-            const accessibleSubItems = filterNavItems(item.subItems);
-            if (accessibleSubItems.length > 0) {
-                acc.push({ ...item, subItems: accessibleSubItems });
-            }
-        } else if (hasPermission(item.permissions)) {
-            acc.push(item);
-        }
-        return acc;
-      }, []);
-    }, [hasPermission]);
-    
-    const itemsToRender = useMemo(() => {
-        if (!userProfile || (userPermissions.size === 0 && userProfile.role !== 'admin')) return [];
-        const filtered = filterNavItems(navConfig);
-        return filtered;
-    }, [userProfile, userPermissions, filterNavItems]);
 
     useEffect(() => {
         const fetchNotifications = async () => {
@@ -162,9 +79,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             getPendingViaticosCount(),
           ]);
           setNotificationCounts({ pendingOrders: orders, upcomingMaintenance: maintenance, pendingRemisiones: remisiones, pendingViaticos: viaticos });
-          if (typeof window !== 'undefined' && (window as any).actualizarNotificaciones) {
-            (window as any).actualizarNotificaciones(viaticos);
-          }
           setIsNotifLoading(false);
         };
         if(user) {
@@ -174,18 +88,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         }
       }, [user]);
 
-    const renderNavItems = (items: any[]) => {
-        return items.map((item, index) => (
-            <NavItem 
-                key={`${item.label}-${index}`} 
-                item={item} 
-                path={[item.label]}
-                openPath={openPath}
-                setOpenPath={setOpenPath}
-            />
-        ));
-    };
-    
     if (loading) {
         return (
             <div className="flex h-screen items-center justify-center">
@@ -206,68 +108,21 @@ export function AppShell({ children }: { children: ReactNode }) {
         return <PendingApprovalPage />;
     }
     
-    const sidebarContent = (
-      <TooltipProvider>
-        <div className="logo-area">
-          <Link href="/dashboard">
-            <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER Logo" width={140} height={40} className="mx-auto" />
-          </Link>
-        </div>
-        <Script id="menu-toggle-script">
-          {`
-            function actualizarNotificaciones(cantidad) {
-                const badge = document.getElementById('notificacion-aprobaciones');
-                if (!badge) return;
-                
-                if (cantidad > 0) {
-                    badge.style.display = 'flex';
-                    badge.innerText = cantidad > 9 ? '+9' : cantidad;
-                } else {
-                    badge.style.display = 'none';
-                }
-            }
-          `}
-        </Script>
-        <ScrollArea className="h-[calc(100vh-80px)]">
-          <nav className="menu-items">
-            <div className="grupo-menu" onMouseEnter={() => setOpenPath(['Aprobaciones'])} onMouseLeave={() => setOpenPath([])}>
-                <div className={cn("item item-padre", pathname.startsWith('/financiera/viaticos') && 'activo', openPath.includes('Aprobaciones') && 'rotado')}>
-                    <span className="truncate flex-grow">Aprobaciones</span>
-                    <span id="notificacion-aprobaciones" className="badge-notificacion">{notificationCounts.pendingViaticos}</span>
-                </div>
-                {openPath.includes('Aprobaciones') && (
-                    <div className="submenu abierto">
-                        <div className="flex flex-col gap-1 p-1">
-                            <Link href="/financiera/viaticos/gestion" className="item-hijo" style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-                                Pendientes
-                                <span className="badge-mini">{notificationCounts.pendingViaticos}</span>
-                            </Link>
-                            <Link href="/financiera/viaticos/historial" className="item-hijo">Histórico</Link>
-                        </div>
-                    </div>
-                )}
-            </div>
-            {renderNavItems(itemsToRender)}
-          </nav>
-        </ScrollArea>
-      </TooltipProvider>
-    );
-
     return (
         <div className="layout-maestro">
-            <aside className="sidebar-menu hidden lg:flex">
-                {sidebarContent}
+            <aside className="sidebar-container hidden lg:flex">
+                <SideNav />
             </aside>
             <main className="area-trabajo">
                 <header className="top-bar">
-                    <Sheet open={openMobile} onOpenChange={setOpenMobile}>
+                    <Sheet>
                         <SheetTrigger asChild>
                             <Button size="icon" variant="outline" className="lg:hidden">
                                 <MenuIcon className="h-6 w-6" />
                             </Button>
                         </SheetTrigger>
-                        <SheetContent side="left" className="p-0 w-64 flex flex-col bg-[var(--sidebar-background)] border-r-0">
-                           {sidebarContent}
+                        <SheetContent side="left" className="p-0 w-[260px] flex flex-col bg-[var(--sidebar-background)] border-r-0">
+                           <SideNav />
                         </SheetContent>
                     </Sheet>
                      <div className="flex items-center gap-2">
@@ -346,5 +201,3 @@ function MenuIcon(props: React.SVGProps<SVGSVGElement>) {
         </svg>
     )
 }
-
-    
