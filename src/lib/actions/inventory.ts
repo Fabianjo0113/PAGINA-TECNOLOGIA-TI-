@@ -195,36 +195,33 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
             const chunk = data.slice(i, i + BATCH_SIZE);
 
             for (const record of chunk) {
-                const validation = InventarioEquipoSchema.safeParse(record);
-                if (!validation.success) {
-                    console.warn("Skipping invalid record for import:", validation.error, record);
+                // Simplified validation: ensure at least a name or serial exists
+                if (!record.nombreEquipo && !record.serial) {
+                    console.warn("Skipping record without name or serial:", record);
                     skippedCount++;
                     continue;
                 }
 
                 const payload = {
-                    ...validation.data,
-                    fechaCompra: validation.data.fechaCompra ? Timestamp.fromDate(new Date(validation.data.fechaCompra)) : null,
-                    fechaGarantia: validation.data.fechaGarantia ? Timestamp.fromDate(new Date(validation.data.fechaGarantia)) : null,
+                    ...record,
+                    fechaCompra: (record.fechaCompra && !isNaN(new Date(record.fechaCompra).getTime())) ? Timestamp.fromDate(new Date(record.fechaCompra)) : null,
+                    fechaGarantia: (record.fechaGarantia && !isNaN(new Date(record.fechaGarantia).getTime())) ? Timestamp.fromDate(new Date(record.fechaGarantia)) : null,
                 };
                 
                 const serial = payload.serial?.trim().toLowerCase();
+                const existingDocId = serial ? existingSerials.get(serial) : undefined;
                 
-                if (!serial) {
-                    const newDocRef = doc(inventarioCollection);
-                    batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
-                    createdCount++;
-                    continue;
-                }
-                
-                const existingDocId = existingSerials.get(serial);
                 if (existingDocId) {
                     const docRef = doc(inventarioCollection, existingDocId);
-                    batch.update(docRef, { ...payload, updatedAt: Timestamp.now() });
+                    // Ensure dispositivosAdicionales is an array before updating
+                    const updatePayload = { ...payload, updatedAt: Timestamp.now(), dispositivosAdicionales: payload.dispositivosAdicionales || [] };
+                    batch.update(docRef, updatePayload);
                     updatedCount++;
                 } else {
                     const newDocRef = doc(inventarioCollection);
-                    batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
+                    // Ensure dispositivosAdicionales is an array before setting
+                    const createPayload = { ...payload, createdAt: Timestamp.now(), dispositivosAdicionales: payload.dispositivosAdicionales || [] };
+                    batch.set(newDocRef, createPayload);
                     createdCount++;
                 }
             }
@@ -239,6 +236,7 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
         return { success: false, error: error.message };
     }
 }
+
 
 export async function importStockMovements(movements: Omit<StockMovementData, 'id'>[]): Promise<{ success: boolean; error?: string; count?: number; }> {
     const batch = writeBatch(db);

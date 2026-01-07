@@ -404,8 +404,17 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         'usuarioAsignado', 'cedula', 'regional', 'ubicacion', 'area', 'tipo',
         'nombreEquipo', 'placa', 'serial', 'marca', 'modelo', 'fechaCompra',
         'fechaGarantia', 'processorType', 'memoria', 'sistemaOperativo', 'ip',
-        'macAddress', 'observaciones', 'notas', 'estado'
+        'macAddress', 'activoFijo', 'observaciones', 'notas', 'estado', 'stock'
     ];
+    
+    const devicesHeaders: string[] = [];
+    const maxDevices = Math.max(0, ...table.getFilteredRowModel().rows.map(row => row.original.dispositivosAdicionales?.length || 0));
+
+    for (let i = 1; i <= maxDevices; i++) {
+        devicesHeaders.push(`dispositivo_${i}_tipo`, `dispositivo_${i}_marca`, `dispositivo_${i}_modelo`, `dispositivo_${i}_serial`, `dispositivo_${i}_placa`);
+    }
+
+    const allHeaders = [...headers, ...devicesHeaders];
 
     const dataToExport = table.getFilteredRowModel().rows.map(row => {
         const item = row.original;
@@ -423,12 +432,20 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             }
         });
 
-        // Handle devices separately if needed, for now we stick to main data
+        (item.dispositivosAdicionales || []).forEach((device, i) => {
+            const index = i + 1;
+            mainData[`dispositivo_${index}_tipo`] = device.tipo || '';
+            mainData[`dispositivo_${index}_marca`] = device.marca || '';
+            mainData[`dispositivo_${index}_modelo`] = device.modelo || '';
+            mainData[`dispositivo_${index}_serial`] = device.serial || '';
+            mainData[`dispositivo_${index}_placa`] = device.placa || '';
+        });
+
         return mainData;
     });
 
     const csv = Papa.unparse({
-        fields: headers,
+        fields: allHeaders,
         data: dataToExport
     }, {
         delimiter: ";",
@@ -465,7 +482,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
             try {
                 const dataToImport = results.data.map(row => {
-                     const record: InventarioEquipoData = {
+                    const record: InventarioEquipoData = {
                         usuarioAsignado: row['usuarioAsignado'],
                         cedula: row['cedula'],
                         regional: row['regional'],
@@ -484,12 +501,30 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         processorType: row['processorType'],
                         ip: row['ip'],
                         macAddress: row['macAddress'],
+                        activoFijo: row['activoFijo'],
                         observaciones: row['observaciones'],
                         notas: row['notas'],
                         estado: row['estado'],
-                        stock: row['stock'] ? parseInt(row['stock'], 10) : 0, // Assume stock is part of the main data
-                        dispositivosAdicionales: [], // This part is simplified; a more complex import could handle this
+                        stock: row['stock'] ? parseInt(row['stock'], 10) : 0,
+                        dispositivosAdicionales: [], // This will be populated below
                     };
+
+                    const dispositivos: DispositivoAdicionalData[] = [];
+                    for(let i=1; i<=10; i++) { // Check for up to 10 additional devices
+                        if(row[`dispositivo_${i}_tipo`]) {
+                            dispositivos.push({
+                                tipo: row[`dispositivo_${i}_tipo`],
+                                marca: row[`dispositivo_${i}_marca`],
+                                modelo: row[`dispositivo_${i}_modelo`],
+                                serial: row[`dispositivo_${i}_serial`],
+                                placa: row[`dispositivo_${i}_placa`],
+                            });
+                        } else {
+                            break; // Stop if no more device columns are found
+                        }
+                    }
+                    record.dispositivosAdicionales = dispositivos;
+
                     return record;
                 });
                 
