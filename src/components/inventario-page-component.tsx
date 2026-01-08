@@ -242,6 +242,21 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     { accessorKey: 'placa', header: ({ column }) => <DataTableColumnHeader column={column} title="Placa" /> },
     { accessorKey: 'serial', header: ({ column }) => <DataTableColumnHeader column={column} title="Serial" /> },
     { id: 'estado', accessorKey: 'estado', header: ({ column }) => <DataTableColumnHeader column={column} title="Estado" />, cell: ({row}) => <Badge variant={row.original.estado === 'Activo' ? 'default': 'destructive'} className={cn(row.original.estado === 'Activo' ? 'bg-green-100 text-green-700': 'bg-red-100 text-red-700' )}>{row.original.estado}</Badge> },
+    {
+      accessorKey: 'dispositivosAdicionales',
+      header: 'Periféricos',
+      cell: ({ row }) => {
+        const dispositivos = row.original.dispositivosAdicionales;
+        if (!dispositivos || dispositivos.length === 0) {
+          return <span className="text-muted-foreground">-</span>;
+        }
+        return (
+          <span className="text-xs">
+            {dispositivos.map(d => d.tipo).join(', ')}
+          </span>
+        );
+      },
+    },
     { id: 'regional', accessorKey: 'regional', header: ({ column }) => <DataTableColumnHeader column={column} title="Regional" /> },
     { id: 'area', accessorKey: 'area', header: ({ column }) => <DataTableColumnHeader column={column} title="Área" /> },
     { id: 'ubicacion', accessorKey: 'ubicacion', header: ({ column }) => <DataTableColumnHeader column={column} title="Ubicación" /> },
