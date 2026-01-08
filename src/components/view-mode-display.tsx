@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -440,8 +439,8 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
              <Accordion type="single" collapsible className="w-full">
                  <AccordionItem value="item-1">
                     <AccordionTrigger>{t('assignment_location')}</AccordionTrigger>
-                    <AccordionContent className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm pt-4">
-                        <EditableInfoRow label={t('assigned_user')} value={item.usuarioAsignado} icon={User} fullWidth field="usuarioAsignado" item={item} onSuccess={onSuccess} />
+                    <AccordionContent className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 text-sm pt-4">
+                        <EditableInfoRow label={t('assigned_user')} value={item.usuarioAsignado} icon={User} field="usuarioAsignado" item={item} onSuccess={onSuccess} />
                         <EditableInfoRow label={t('id_document')} value={item.cedula} field="cedula" item={item} onSuccess={onSuccess} />
                         <EditableInfoRow label={t('area_dependency')} value={item.area} icon={Building} field="area" item={item} onSuccess={onSuccess} inputType="combobox" options={dependenciaOptions} />
                         <EditableInfoRow label={t('site_municipality')} value={item.ubicacion} icon={MapPin} field="ubicacion" item={item} onSuccess={onSuccess} />
@@ -474,7 +473,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                  </AccordionItem>
                  <AccordionItem value="item-3">
                     <AccordionTrigger>{t('specs_dates')}</AccordionTrigger>
-                     <AccordionContent className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm pt-4">
+                     <AccordionContent className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 text-sm pt-4">
                         <EditableInfoRow label={t('operating_system')} value={item.sistemaOperativo} field="sistemaOperativo" item={item} onSuccess={onSuccess} inputType="select" options={[]} />
                         <EditableInfoRow label={t('processor')} value={item.processorType} icon={Cpu} field="processorType" item={item} onSuccess={onSuccess} inputType="select" options={[]} />
                         <EditableInfoRow label={t('ram_memory')} value={item.memoria} icon={MemoryStick} field="memoria" item={item} onSuccess={onSuccess} inputType="select" options={[]} />
