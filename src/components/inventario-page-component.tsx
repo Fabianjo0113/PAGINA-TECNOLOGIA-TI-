@@ -305,6 +305,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   
   const handleDeleteMultiple = async () => {
       if (Object.keys(rowSelection).length === 0) return;
+      setItemToDelete({ id: 'multiple' } as any);
+  };
+  
+  const confirmDeleteMultiple = async () => {
       setIsDeleting(true);
       const idsToDelete = table.getFilteredSelectedRowModel().rows.map(row => row.original.id);
       const result = await deleteMultipleInventarioEquipos(idsToDelete);
@@ -401,8 +405,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         'Monitor Placa', 'Impresora Modelo', 'Impresora Serial', 'Impresora Placa',
         'Escaner Modelo', 'Escáner placa', 'Escáner serial', 'Teléfono IP', 'Teléfono IP Placa',
         'Teléfono IP Serial', 'Observaciones', 'Equipo Asociado', 'Ultimo login', 'Last Boot Time',
-        'Last Scan Time', 'Install Date', 'IMEI', 'Marca', 'Modelo', 'PIN', 'Regional', 'Sede',
-        'Empleado Asignado', 'Correo Asociado', 'Estado'
+        'Last Scan Time', 'Install Date', 'IMEI', 'Marca', 'PIN', 'Estado'
     ];
 
     const dataToExport = table.getFilteredRowModel().rows.map(row => {
@@ -418,7 +421,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             'Placa de Inventario': item.placa || '',
             'No Serial': item.serial || '',
             'Fabricante': item.marca || '',
-            'Marca': item.marca || '', // Duplicado de fabricante según plantilla
+            'Marca': item.marca || '', 
             'Modelo': item.modelo || '',
             'Fecha Compra': item.fechaCompra ? format(new Date(item.fechaCompra), 'yyyy-MM-dd') : '',
             'Garantia': item.fechaGarantia ? format(new Date(item.fechaGarantia), 'yyyy-MM-dd') : '',
@@ -661,22 +664,19 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   return (
     <div className={cn("flex h-full", panicMode && 'panic-mode')}>
-      {/* Main Content Area */}
-       <main className={cn("w-full transition-all duration-300", sedeGestion && 'lg:w-[calc(100%-24rem)]')}>
+      <main className={cn("w-full transition-all duration-300", sedeGestion && 'lg:w-[calc(100%-24rem)]')}>
            <div className="h-full flex flex-col space-y-4">
               <PageHeader
                   title={t(pageTitle || 'general_inventory_title' as any)}
                   description={t(pageDescription || 'general_inventory_description' as any)}
               >
-                <div className="flex items-center gap-2 w-full sm:justify-end">
+                <div className="flex items-center gap-2 sm:justify-end">
                     {selectedCount > 0 && (
                         <Button variant="destructive" size="sm" onClick={() => setItemToDelete({ id: 'multiple' } as any)}>
                             <Trash2 className="mr-2 h-4 w-4" /> {t('delete')} ({selectedCount})
                         </Button>
                     )}
-                    <div className="flex items-center gap-2">
-                        <Button onClick={openNewModal}><PlusCircle className="mr-2 h-4 w-4" /> {t('new_equipment')}</Button>
-                    </div>
+                    <Button onClick={openNewModal}><PlusCircle className="mr-2 h-4 w-4" /> {t('new_equipment')}</Button>
                 </div>
               </PageHeader>
               
@@ -715,9 +715,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                 <DataTableViewOptions table={table} />
                             </div>
                         </CardHeader>
-                        <CardContent className="p-0 flex-grow">
+                        <CardContent className="p-0 flex-grow relative">
                              <TabsContent value="grid" className="m-0 h-full">
-                                 <ScrollArea className="h-full p-4">
+                                 <ScrollArea className="absolute inset-0 p-4">
                                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
                                         {inventoryLoading ? Array.from({length: 10}).map((_, i) => <div key={i} className="card-standard h-48 animate-pulse bg-muted"></div>)
                                         : table.getRowModel().rows.map(row => (
@@ -726,7 +726,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                     </div>
                                 </ScrollArea>
                             </TabsContent>
-                            <TabsContent value="table" className="m-0 h-full">
+                            <TabsContent value="table" className="m-0 h-full absolute inset-0">
                                 <ScrollArea className="h-full">
                                     <Table className="text-xs">
                                         <TableHeader className="sticky top-0 bg-background z-10">
@@ -865,7 +865,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             </AlertDialogHeader>
             <AlertDialogFooter>
                 <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                <AlertDialogAction onClick={itemToDelete?.id === 'multiple' ? handleDeleteMultiple : handleDelete} className="bg-destructive hover:bg-destructive/90" disabled={isDeleting}>
+                <AlertDialogAction onClick={itemToDelete?.id === 'multiple' ? confirmDeleteMultiple : handleDelete} className="bg-destructive hover:bg-destructive/90" disabled={isDeleting}>
                     {isDeleting && <Loader2 className="animate-spin mr-2"/>}
                     Eliminar
                 </AlertDialogAction>
