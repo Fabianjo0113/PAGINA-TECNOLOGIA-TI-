@@ -1,6 +1,4 @@
 
-
-
 export const lideresDeProceso = [
   {
     nombre: 'DIANA CAROLINA GIRALDO ROSERO',
@@ -62,7 +60,7 @@ export const nomenclatureData = [
     { item: 35, cargo: "ASISTENTE DE CUMPLIMIENTO", nom: "ASI-CUM" },
     { item: 36, cargo: "ASISTENTE DE GESTION DEL RIESGO", nom: "ASI-RIA" },
     { item: 37, cargo: "ASISTENTE DE GERENCIA FINANCIERA", nom: "ASI-FIN" },
-    { item: 38, cargo: "ASISTente DE GERENCIA REGIONAL", nom: "ASI-GER" },
+    { item: 38, cargo: "ASISTENTE DE GERENCIA REGIONAL", nom: "ASI-GER" },
     { item: 39, cargo: "ASISTENTE DE PLANEACION", nom: "ASI-PLA" },
     { item: 40, cargo: "ASISTENTE DE RIESGO LABORAL", nom: "ASI-RGL" },
     { item: 41, cargo: "ASISTENTE DEL DEPARTAMENTO DE RECAUDO", nom: "ASI-REC" },
@@ -166,7 +164,7 @@ export const nomenclatureData = [
     { item: 139, cargo: "SECRETARIA AUX DE G. HUMANA NOMINA Y CON", nom: "SEC-GTH" },
     { item: 140, cargo: "SECRETARIA RECEPCIONISTA", nom: "SEC-RCP" },
     { item: 141, cargo: "SECRETARIO (A) AUX GESTION ADMINISTRATIVA", nom: "SEC-GAD" },
-    { item: 142, cargo: "SECRETARIO (A) AUX GESTION HUMANA", nom: "SEC-GTH" },
+    { item: 142, cargo: "SECRETARIO (A) AUXILIAR GESTION HUMANA", nom: "SEC-GTH" },
     { item: 143, cargo: "SECRETARIO (A) AUXILIAR - JURIDICA", nom: "SEC-JUR" },
     { item: 144, cargo: "SECRETARIO (A) AUXILIAR GEST DOCUMENTAL", nom: "AUX-GDO-" },
     { item: 145, cargo: "SECRETARIO (A) AUXILIAR GESTION DEL RIESG", nom: "SEC-RIA" },
@@ -340,63 +338,133 @@ export const regionalData = [
 
 export const viaticosData = [
   // BOLIVAR NORTE
-  { municipio: "CARTAGENA", section: "BOLIVAR NORTE", cartagena: [], barranquilla: [150000, 110000, 140000], santaMarta: [150000, 110000, 160000], monteria: [150000, 110000, 180000], sincelejo: [150000, 110000, 160000], elCarmen: [150000, 110000, 120000], magangue: [150000, 110000, 180000] },
-  { municipio: "TURBACO", section: "BOLIVAR NORTE", cartagena: [undefined, 30000, 32000] },
-  { municipio: "TURBANA", section: "BOLIVAR NORTE", cartagena: [100000, 30000, 38000] },
-  { municipio: "ARJONA", section: "BOLIVAR NORTE", cartagena: [100000, 30000, 46000] },
-  { municipio: "VILLANUEVA", section: "BOLIVAR NORTE", cartagena: [100000, 30000, 52000] },
-  { municipio: "SAN CRISTOBAL", section: "BOLIVAR NORTE", cartagena: [100000, 30000, 95000] },
-  { municipio: "SANTA ROSA", section: "BOLIVAR NORTE", cartagena: [100000, 30000, 45000] },
-  { municipio: "MAHATES", section: "BOLIVAR NORTE", cartagena: [100000, 30000, 63000] },
-  { municipio: "MARIA LA BAJA", section: "BOLIVAR NORTE", cartagena: [100000, 30000, 70000] },
-  { municipio: "SAN ESTANISLAO", section: "BOLIVAR NORTE", cartagena: [100000, 30000, 77000] },
-  { municipio: "SOPLAVIENTO", section: "BOLIVAR NORTE", cartagena: [100000, 30000, 84000] },
+  { municipio: "CARTAGENA", section: "BOLIVAR NORTE", diasMaximos: 5, cartagena: [], barranquilla: [150000, 110000, 140000], santaMarta: [150000, 110000, 160000], monteria: [150000, 110000, 180000], sincelejo: [150000, 110000, 160000], elCarmen: [150000, 110000, 120000], magangue: [150000, 110000, 180000] },
+  { municipio: "TURBACO", section: "BOLIVAR NORTE", diasMaximos: 3, cartagena: [undefined, 30000, 32000] },
+  { municipio: "TURBANA", section: "BOLIVAR NORTE", diasMaximos: 3, cartagena: [100000, 30000, 38000] },
+  { municipio: "ARJONA", section: "BOLIVAR NORTE", diasMaximos: 3, cartagena: [100000, 30000, 46000] },
+  { municipio: "VILLANUEVA", section: "BOLIVAR NORTE", diasMaximos: 3, cartagena: [100000, 30000, 52000] },
+  { municipio: "SAN CRISTOBAL", section: "BOLIVAR NORTE", diasMaximos: 3, cartagena: [100000, 30000, 95000] },
+  { municipio: "SANTA ROSA", section: "BOLIVAR NORTE", diasMaximos: 3, cartagena: [100000, 30000, 45000] },
+  { municipio: "MAHATES", section: "BOLIVAR NORTE", diasMaximos: 3, cartagena: [100000, 30000, 63000] },
+  { municipio: "MARIA LA BAJA", section: "BOLIVAR NORTE", diasMaximos: 3, cartagena: [100000, 30000, 70000] },
+  { municipio: "SAN ESTANISLAO", section: "BOLIVAR NORTE", diasMaximos: 3, cartagena: [100000, 30000, 77000] },
+  { municipio: "SOPLAVIENTO", section: "BOLIVAR NORTE", diasMaximos: 3, cartagena: [100000, 30000, 84000] },
 
   // BOLIVAR CENTRO
-  { municipio: "EL CARMEN DE BOLIVAR", section: "BOLIVAR CENTRO", cartagena: [200000, 110000, 120000], barranquilla: [150000, 110000, 120000], santaMarta: [150000, 110000, 150000], monteria: [150000, 110000, 100000], sincelejo: [150000, 110000, 80000], elCarmen: [], magangue: [150000, 110000, 80000] },
-  { municipio: "SAN JUAN NEPOMUCENO", section: "BOLIVAR CENTRO", cartagena: [200000, 110000, 100000], elCarmen: [100000, 30000, 40000] },
-  { municipio: "SAN JACINTO", section: "BOLIVAR CENTRO", cartagena: [200000, 110000, 115000], elCarmen: [100000, 30000, 30000] },
-  { municipio: "CORDOBA", section: "BOLIVAR CENTRO", cartagena: [200000, 110000, 160000], elCarmen: [100000, 30000, 75000] },
-  { municipio: "ZAMBRANO", section: "BOLIVAR CENTRO", cartagena: [200000, 110000, 160000], elCarmen: [100000, 30000, 66000] },
-  { municipio: "EL GUAMO", section: "BOLIVAR CENTRO", cartagena: [200000, 110000, 90000], elCarmen: [100000, 30000, 75000] },
-  { municipio: "CALAMAR", section: "BOLIVAR CENTRO", cartagena: [200000, 110000, 110000], elCarmen: [100000, 30000, 100000] },
-  { municipio: "ARROYO HONDO", section: "BOLIVAR CENTRO", cartagena: [200000, 110000, 130000], elCarmen: [100000, 30000, 120000] },
+  { municipio: "EL CARMEN DE BOLIVAR", section: "BOLIVAR CENTRO", diasMaximos: 5, cartagena: [200000, 110000, 120000], barranquilla: [150000, 110000, 120000], santaMarta: [150000, 110000, 150000], monteria: [150000, 110000, 100000], sincelejo: [150000, 110000, 80000], elCarmen: [], magangue: [150000, 110000, 80000] },
+  { municipio: "SAN JUAN NEPOMUCENO", section: "BOLIVAR CENTRO", diasMaximos: 3, cartagena: [200000, 110000, 100000], elCarmen: [100000, 30000, 40000] },
+  { municipio: "SAN JACINTO", section: "BOLIVAR CENTRO", diasMaximos: 3, cartagena: [200000, 110000, 115000], elCarmen: [100000, 30000, 30000] },
+  { municipio: "CORDOBA", section: "BOLIVAR CENTRO", diasMaximos: 3, cartagena: [200000, 110000, 160000], elCarmen: [100000, 30000, 75000] },
+  { municipio: "ZAMBRANO", section: "BOLIVAR CENTRO", diasMaximos: 3, cartagena: [200000, 110000, 160000], elCarmen: [100000, 30000, 66000] },
+  { municipio: "EL GUAMO", section: "BOLIVAR CENTRO", diasMaximos: 3, cartagena: [200000, 110000, 90000], elCarmen: [100000, 30000, 75000] },
+  { municipio: "CALAMAR", section: "BOLIVAR CENTRO", diasMaximos: 3, cartagena: [200000, 110000, 110000], elCarmen: [100000, 30000, 100000] },
+  { municipio: "ARROYO HONDO", section: "BOLIVAR CENTRO", diasMaximos: 3, cartagena: [200000, 110000, 130000], elCarmen: [100000, 30000, 120000] },
   
   // BOLIVAR SUR
-  { municipio: "MAGANGUE", section: "BOLIVAR SUR", cartagena: [200000, 110000, 180000], barranquilla: [150000, 110000, 120000], santaMarta: [150000, 110000, 160000], monteria: [150000, 110000, 100000], sincelejo: [150000, 110000, 70000], elCarmen: [150000, 110000, 80000], magangue: [] },
-  { municipio: "BARRANCO DE LOBA", section: "BOLIVAR SUR", magangue: [100000, 30000, 148000] },
-  { municipio: "ALTOS DEL ROSARIO", section: "BOLIVAR SUR", magangue: [100000, 30000, 148000] },
-  { municipio: "MOMPOS", section: "BOLIVAR SUR", magangue: [100000, 30000, 70000] },
-  { municipio: "HATILLO DE LOBA", section: "BOLIVAR SUR", magangue: [100000, 30000, 148000] },
-  { municipio: "RIO VIEJO", section: "BOLIVAR SUR", magangue: [100000, 30000, 240000] },
-  { municipio: "TALAIGUA NUEVO", section: "BOLIVAR SUR", magangue: [100000, 30000, 60000] },
-  { municipio: "CICUCO", section: "BOLIVAR SUR", magangue: [100000, 30000, 60000] },
-  { municipio: "EL PEÑON", section: "BOLIVAR SUR", magangue: [100000, 30000, 148000] },
-  { municipio: "PINILLOS", section: "BOLIVAR SUR", magangue: [100000, 30000, 80000] },
-  { municipio: "MONTECRISTO", section: "BOLIVAR SUR", magangue: [100000, 30000, 160000] },
-  { municipio: "TIQUISIO", section: "BOLIVAR SUR", magangue: [100000, 30000, 160000] },
-  { municipio: "NOROSI", section: "BOLIVAR SUR", magangue: [100000, 30000, 270000] },
-  { municipio: "SIMITI", section: "BOLIVAR SUR", magangue: [100000, 30000, 310000] },
-  { municipio: "REGIDOR", section: "BOLIVAR SUR", magangue: [100000, 30000, 240000] },
-  { municipio: "ACHI", section: "BOLIVAR SUR", magangue: [100000, 30000, 130000] },
-  { municipio: "SAN JACINTO DEL CAUCA", section: "BOLIVAR SUR", magangue: [100000, 30000, 190000] },
-  { municipio: "MARGARITA", section: "BOLIVAR SUR", magangue: [100000, 30000, 130000] },
+  { municipio: "MAGANGUE", section: "BOLIVAR SUR", diasMaximos: 5, cartagena: [200000, 110000, 180000], barranquilla: [150000, 110000, 120000], santaMarta: [150000, 110000, 160000], monteria: [150000, 110000, 100000], sincelejo: [150000, 110000, 70000], elCarmen: [150000, 110000, 80000], magangue: [] },
+  { municipio: "BARRANCO DE LOBA", section: "BOLIVAR SUR", diasMaximos: 3, magangue: [100000, 30000, 148000] },
+  { municipio: "ALTOS DEL ROSARIO", section: "BOLIVAR SUR", diasMaximos: 3, magangue: [100000, 30000, 180000] },
+  { municipio: "MOMPOS", section: "BOLIVAR SUR", diasMaximos: 3, magangue: [100000, 30000, 70000] },
+  { municipio: "HATILLO DE LOBA", section: "BOLIVAR SUR", diasMaximos: 3, magangue: [100000, 30000, 148000] },
+  { municipio: "RIO VIEJO", section: "BOLIVAR SUR", diasMaximos: 3, magangue: [100000, 30000, 240000] },
+  { municipio: "TALAIGUA NUEVO", section: "BOLIVAR SUR", diasMaximos: 3, magangue: [100000, 30000, 60000] },
+  { municipio: "CICUCO", section: "BOLIVAR SUR", diasMaximos: 3, magangue: [100000, 30000, 60000] },
+  { municipio: "EL PEÑON", section: "BOLIVAR SUR", diasMaximos: 3, magangue: [100000, 30000, 148000] },
+  { municipio: "PINILLOS", section: "BOLIVAR SUR", diasMaximos: 3, magangue: [100000, 30000, 80000] },
+  { municipio: "MONTECRISTO", section: "BOLIVAR SUR", diasMaximos: 3, magangue: [100000, 30000, 160000] },
+  { municipio: "TIQUISIO", section: "BOLIVAR SUR", diasMaximos: 3, magangue: [100000, 30000, 180000] },
+  { municipio: "NOROSI", section: "BOLIVAR SUR", diasMaximos: 3, magangue: [100000, 30000, 270000] },
+  { municipio: "SIMITI", section: "BOLIVAR SUR", diasMaximos: 3, magangue: [100000, 30000, 310000] },
+  { municipio: "REGIDOR", section: "BOLIVAR SUR", diasMaximos: 3, magangue: [100000, 30000, 240000] },
+  { municipio: "ACHI", section: "BOLIVAR SUR", diasMaximos: 3, magangue: [100000, 30000, 130000] },
+  { municipio: "SAN JACINTO DEL CAUCA", section: "BOLIVAR SUR", diasMaximos: 3, magangue: [100000, 30000, 190000] },
+  { municipio: "MARGARITA", section: "BOLIVAR SUR", diasMaximos: 3, magangue: [100000, 30000, 130000] },
   
   // ATLANTICO
-  { municipio: "BARRANQUILLA", section: "ATLANTICO", cartagena: [200000, 110000, 140000], barranquilla: [], santaMarta: [150000, 110000, 50000], monteria: [150000, 110000, 150000], sincelejo: [150000, 110000, 110000], elCarmen: [150000, 110000, 120000], magangue: [150000, 110000, 160000] },
-  { municipio: "CAMPO DE LA CRUZ", section: "ATLANTICO", barranquilla: [100000, 30000, 60000] },
-  { municipio: "CANDELARIA", section: "ATLANTICO", barranquilla: [100000, 30000, 60000] },
-  { municipio: "GALAPA", section: "ATLANTICO", barranquilla: [100000, 30000, 30000] },
-  { municipio: "JUAN DE ACOSTA", section: "ATLANTICO", barranquilla: [100000, 30000, 38000] },
-  { municipio: "MALAMBO", section: "ATLANTICO", barranquilla: [100000, 30000, 25000] },
-  { municipio: "MANATI", section: "ATLANTICO", barranquilla: [100000, 30000, 80000] },
-  { municipio: "SABANAGRANDE", section: "ATLANTICO", barranquilla: [100000, 30000, 30000] },
-  { municipio: "SOLEDAD", section: "ATLANTICO", barranquilla: [100000, 30000, 25000] },
-  { municipio: "SABANALARGA", section: "ATLANTICO", barranquilla: [100000, 30000, 45000] },
-  { municipio: "BARANOA", section: "ATLANTICO", barranquilla: [100000, 30000, 45000] },
-  { municipio: "SUAN", section: "ATLANTICO", barranquilla: [100000, 30000, 80000] },
-  { municipio: "SANTO TOMAS", section: "ATLANTICO", barranquilla: [100000, 30000, 45000] },
+  { municipio: "BARRANQUILLA", section: "ATLANTICO", diasMaximos: 5, cartagena: [200000, 110000, 140000], barranquilla: [], santaMarta: [150000, 110000, 50000], monteria: [150000, 110000, 150000], sincelejo: [150000, 110000, 110000], elCarmen: [150000, 110000, 120000], magangue: [150000, 110000, 160000] },
+  { municipio: "CAMPO DE LA CRUZ", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 60000] },
+  { municipio: "CANDELARIA", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 60000] },
+  { municipio: "GALAPA", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 30000] },
+  { municipio: "JUAN DE ACOSTA", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 38000] },
+  { municipio: "MALAMBO", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 25000] },
+  { municipio: "MANATI", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 80000] },
+  { municipio: "SABANAGRANDE", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 30000] },
+  { municipio: "SOLEDAD", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 25000] },
+  { municipio: "SABANALARGA", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 45000] },
+  { municipio: "BARANOA", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 45000] },
+  { municipio: "SUAN", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 80000] },
+  { municipio: "SANTO TOMAS", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 45000] },
+  { municipio: "REPELON", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 100000] },
+  { municipio: "PIOJO", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 100000] },
+  { municipio: "POLONUEVO", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 100000] },
+  { municipio: "PONEDERA", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 100000] },
+  { municipio: "PUERTO COLOMBIA", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 30000] },
+  { municipio: "SANTA LUCIA", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 100000] },
+  { municipio: "TUBARA", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 100000] },
+  { municipio: "USIACURI", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 100000] },
 
+  // MAGDALENA
+  { municipio: "SANTA MARTA", section: "MAGDALENA", diasMaximos: 5, cartagena: [200000, 110000, 160000], barranquilla: [150000, 110000, 50000], santaMarta: [], monteria: [150000, 110000, 200000], sincelejo: [150000, 110000, 150000], elCarmen: [150000, 110000, 150000], magangue: [150000, 110000, 180000] },
+  { municipio: "CIENAGA", section: "MAGDALENA", diasMaximos: 3, santaMarta: [100000, 30000, 50000] },
+  { municipio: "PUEBLOVIEJO", section: "MAGDALENA", diasMaximos: 3, santaMarta: [100000, 30000, 50000] },
+  { municipio: "ZONA BANANERA", section: "MAGDALENA", diasMaximos: 3, santaMarta: [100000, 30000, 80000] },
+  { municipio: "FUNDACION", section: "MAGDALENA", diasMaximos: 3, santaMarta: [100000, 30000, 100000] },
+  { municipio: "ARACATACA", section: "MAGDALENA", diasMaximos: 3, santaMarta: [100000, 30000, 130000] },
+  { municipio: "EL RETEN", section: "MAGDALENA", diasMaximos: 3, santaMarta: [100000, 30000, 130000] },
+  { municipio: "PIVIJAY", section: "MAGDALENA", diasMaximos: 3, santaMarta: [100000, 30000, 130000] },
+  { municipio: "ALGARROBO", section: "MAGDALENA", diasMaximos: 3, santaMarta: [100000, 30000, 140000] },
+  { municipio: "SABANAS DE SAN ANGEL", section: "MAGDALENA", diasMaximos: 3, santaMarta: [100000, 30000, 140000] },
+  { municipio: "ARIGUANI", section: "MAGDALENA", diasMaximos: 3, santaMarta: [100000, 30000, 160000] },
+  { municipio: "PLATO", section: "MAGDALENA", diasMaximos: 3, santaMarta: [100000, 30000, 180000] },
+  { municipio: "CHIBOLO", section: "MAGDALENA", diasMaximos: 3, santaMarta: [100000, 30000, 180000] },
+  { municipio: "TENERIFE", section: "MAGDALENA", diasMaximos: 3, santaMarta: [100000, 30000, 180000] },
+  { municipio: "EL BANCO", section: "MAGDALENA", diasMaximos: 3, santaMarta: [100000, 30000, 180000] },
+  { municipio: "SAN SEBASTIAN", section: "MAGDALENA", diasMaximos: 3, santaMarta: [100000, 30000, 180000] },
+  { municipio: "GUAMAL", section: "MAGDALENA", diasMaximos: 3, santaMarta: [100000, 30000, 180000] },
+  { municipio: "VALLEDUPAR", section: "MAGDALENA", diasMaximos: 5, santaMarta: [150000, 110000, 170000] },
+
+  // BOGOTA
+  { municipio: "BOGOTA", section: "BOGOTA", diasMaximos: 5, cartagena: [250000, 110000, 0], barranquilla: [250000, 110000, 0], santaMarta: [250000, 110000, 0], monteria: [250000, 110000, 0], sincelejo: [250000, 110000, 0], elCarmen: [250000, 110000, 0], magangue: [250000, 110000, 0] },
+
+  // SUCRE
+  { municipio: "SINCELEJO", section: "SUCRE", diasMaximos: 5, cartagena: [200000, 110000, 160000], barranquilla: [150000, 110000, 110000], santaMarta: [150000, 110000, 150000], monteria: [150000, 110000, 80000], sincelejo: [], elCarmen: [150000, 110000, 80000], magangue: [150000, 110000, 70000] },
+  { municipio: "COROZAL", section: "SUCRE", diasMaximos: 3, sincelejo: [100000, 30000, 25000] },
+  { municipio: "LOS PALMITOS", section: "SUCRE", diasMaximos: 3, sincelejo: [100000, 30000, 40000] },
+  { municipio: "MORROA", section: "SUCRE", diasMaximos: 3, sincelejo: [100000, 30000, 25000] },
+  { municipio: "OVEJAS", section: "SUCRE", diasMaximos: 3, sincelejo: [100000, 30000, 50000] },
+  { municipio: "SAN JUAN DE BETULIA", section: "SUCRE", diasMaximos: 3, sincelejo: [100000, 30000, 100000] },
+  { municipio: "SAN PEDRO", section: "SUCRE", diasMaximos: 3, sincelejo: [100000, 30000, 70000] },
+  { municipio: "SAN ONOFRE", section: "SUCRE", diasMaximos: 3, sincelejo: [100000, 30000, 120000] },
+  { municipio: "SAMPUES", section: "SUCRE", diasMaximos: 3, sincelejo: [100000, 30000, 40000] },
+  { municipio: "TOLU", section: "SUCRE", diasMaximos: 3, sincelejo: [100000, 30000, 70000] },
+  { municipio: "TOLUVIEJO", section: "SUCRE", diasMaximos: 3, sincelejo: [100000, 30000, 100000] },
+  { municipio: "GALERAS", section: "SUCRE", diasMaximos: 3, sincelejo: [100000, 30000, 120000] },
+  { municipio: "LA UNION", section: "SUCRE", diasMaximos: 3, sincelejo: [100000, 30000, 120000] },
+  { municipio: "MAJAGUAL", section: "SUCRE", diasMaximos: 3, sincelejo: [100000, 30000, 245000] },
+  { municipio: "SAN MARCOS", section: "SUCRE", diasMaximos: 3, sincelejo: [100000, 30000, 150000] },
+
+  // CORDOBA
+  { municipio: "MONTERIA", section: "CORDOBA", diasMaximos: 5, cartagena: [200000, 110000, 180000], barranquilla: [150000, 110000, 150000], santaMarta: [150000, 110000, 200000], monteria: [], sincelejo: [150000, 110000, 80000], elCarmen: [150000, 110000, 100000], magangue: [150000, 110000, 100000] },
+  { municipio: "SAHAGUN", section: "CORDOBA", diasMaximos: 3, monteria: [100000, 30000, 50000] },
+  { municipio: "SAN ANDRES SOTAVENTO", section: "CORDOBA", diasMaximos: 3, monteria: [100000, 30000, 125000] },
+  { municipio: "SAN ANTERO", section: "CORDOBA", diasMaximos: 3, monteria: [100000, 30000, 80000] },
+  { municipio: "SAN CARLOS", section: "CORDOBA", diasMaximos: 3, monteria: [100000, 30000, 72000] },
+  { municipio: "SAN PELAYO", section: "CORDOBA", diasMaximos: 3, monteria: [100000, 30000, 30000] },
+  { municipio: "CERETE", section: "CORDOBA", diasMaximos: 3, monteria: [100000, 30000, 42000] },
+  { municipio: "CHIMA", section: "CORDOBA", diasMaximos: 3, monteria: [100000, 30000, 120000] },
+  { municipio: "CHINU", section: "CORDOBA", diasMaximos: 3, monteria: [100000, 30000, 120000] },
+  { municipio: "CIENAGA DE ORO", section: "CORDOBA", diasMaximos: 3, monteria: [100000, 30000, 50000] },
+  { municipio: "COTORRA", section: "CORDOBA", diasMaximos: 3, monteria: [100000, 30000, 120000] },
+  { municipio: "LA APARTADA", section: "CORDOBA", diasMaximos: 3, monteria: [100000, 30000, 180000] },
+  { municipio: "LOS CORDOBAS", section: "CORDOBA", diasMaximos: 3, monteria: [100000, 30000, 135000] },
+  { municipio: "MOMIL", section: "CORDOBA", diasMaximos: 3, monteria: [100000, 30000, 135000] },
+  { municipio: "MONTELIBANO", section: "CORDOBA", diasMaximos: 3, monteria: [100000, 30000, 140000] },
+  { municipio: "PUEBLO NUEVO", section: "CORDOBA", diasMaximos: 3, monteria: [100000, 30000, 130000] },
+  { municipio: "PUERTO ESCONDIDO", section: "CORDOBA", diasMaximos: 3, monteria: [100000, 30000, 80000] },
+  { municipio: "PUERTO LIBERTADOR", section: "CORDOBA", diasMaximos: 3, monteria: [100000, 30000, 160000] },
+  { municipio: "PURISIMA", section: "CORDOBA", diasMaximos: 3, monteria: [100000, 30000, 70000] },
+  { municipio: "TUCHIN", section: "CORDOBA", diasMaximos: 3, monteria: [100000, 30000, 120000] },
+  { municipio: "VALENCIA", section: "CORDOBA", diasMaximos: 3, monteria: [100000, 30000, 180000] },
 ];
 
 export const transporteUrbanoData = [
@@ -424,7 +492,7 @@ export const alimentacionData = [
 ];
 
 export type CityKey = 'cartagena' | 'barranquilla' | 'santaMarta' | 'monteria' | 'sincelejo' | 'elCarmen' | 'magangue';
-export type RateTuple = [number | undefined, number | undefined, number | undefined]; // [pernoctado, sinPernotar, transporte]
+export type RateTuple = { pernoctado?: number, sinPernotar?: number, transporte?: number, diasMaximos?: number };
 
 const cityMap: { [key: string]: CityKey } = {
     CARTAGENA: 'cartagena',
@@ -439,63 +507,67 @@ const cityMap: { [key: string]: CityKey } = {
 
 const HUB_MUNICIPIO = 'MAGANGUE'; // Define a primary hub for indirect routes
 
-export function getViaticoRates(municipioA: string, municipioB: string): RateTuple | null {
+export function getViaticoRates(municipioA: string, municipioB: string, dynamicData: any[]): RateTuple | null {
     const aUpper = municipioA?.trim().toUpperCase();
     const bUpper = municipioB?.trim().toUpperCase();
 
     if (!aUpper || !bUpper) return null;
+    
+    const combinedViaticosData = [...dynamicData];
+    const dynamicMunicipios = new Set(dynamicData.map(d => d.municipio.toUpperCase()));
+    viaticosData.forEach(staticItem => {
+        if (!dynamicMunicipios.has(staticItem.municipio.toUpperCase())) {
+            combinedViaticosData.push(staticItem);
+        }
+    });
 
     const getRatesFromEntry = (entry: any, hubKey: CityKey): RateTuple | null => {
-        const rates = entry[hubKey as keyof typeof entry] as unknown;
+        const rates = entry[hubKey as keyof typeof entry] as unknown as [number, number, number] | undefined;
         if (Array.isArray(rates) && rates.length > 0) {
-            return [rates[0], rates[1], rates[2]];
+            return { pernoctado: rates[0], sinPernotar: rates[1], transporte: rates[2], diasMaximos: entry.diasMaximos };
         }
-        return null;
+        return { diasMaximos: entry.diasMaximos };
     };
     
     // --- 1. Direct Route Check (A is a Hub) ---
     const hubKeyA = cityMap[aUpper];
     if (hubKeyA) {
-        const entryB = viaticosData.find(item => item.municipio.toUpperCase() === bUpper);
+        const entryB = combinedViaticosData.find(item => item.municipio.toUpperCase() === bUpper);
         if (entryB) {
             const rates = getRatesFromEntry(entryB, hubKeyA);
-            if (rates && rates[2] !== undefined) return rates;
+            if (rates && rates.transporte !== undefined) return rates;
         }
     }
 
     // --- 2. Direct Route Check (B is a Hub) ---
     const hubKeyB = cityMap[bUpper];
     if (hubKeyB) {
-        const entryA = viaticosData.find(item => item.municipio.toUpperCase() === aUpper);
+        const entryA = combinedViaticosData.find(item => item.municipio.toUpperCase() === aUpper);
         if (entryA) {
             const rates = getRatesFromEntry(entryA, hubKeyB);
-            if (rates && rates[2] !== undefined) return rates;
+            if (rates && rates.transporte !== undefined) return rates;
         }
     }
     
     // --- 3. Indirect Route through a Primary Hub (e.g., Magangué) ---
-    // If no direct route is found, assume the travel is via a main hub.
-    // The transport cost is based on the destination's connection to the hub.
     const hubKeyMagangue = cityMap[HUB_MUNICIPIO];
-    const entryA_fromHub = viaticosData.find(item => item.municipio.toUpperCase() === aUpper);
-    const entryB_fromHub = viaticosData.find(item => item.municipio.toUpperCase() === bUpper);
+    const entryA_fromHub = combinedViaticosData.find(item => item.municipio.toUpperCase() === aUpper);
+    const entryB_fromHub = combinedViaticosData.find(item => item.municipio.toUpperCase() === bUpper);
 
     if (entryA_fromHub && entryB_fromHub) {
-        const ratesA = getRatesFromEntry(entryA_fromHub, hubKeyMagangue);
         const ratesB = getRatesFromEntry(entryB_fromHub, hubKeyMagangue);
-        
-        // Take the transport cost of the destination from the hub
-        if (ratesB && ratesB[2] !== undefined) {
-            return [ratesB[0], ratesB[1], ratesB[2]];
+        if (ratesB && ratesB.transporte !== undefined) {
+             return { ...ratesB, diasMaximos: entryB_fromHub.diasMaximos };
         }
-         // Fallback to origin's transport cost if destination is not connected
-        if (ratesA && ratesA[2] !== undefined) {
-             return [ratesA[0], ratesA[1], ratesA[2]];
+        const ratesA = getRatesFromEntry(entryA_fromHub, hubKeyMagangue);
+        if (ratesA && ratesA.transporte !== undefined) {
+             return { ...ratesA, diasMaximos: entryA_fromHub.diasMaximos };
         }
     }
     
-    // Fallback if no direct or indirect route is found
-    return null;
+    // Fallback for any other case
+    const fallbackEntry = combinedViaticosData.find(item => item.municipio.toUpperCase() === bUpper);
+    return fallbackEntry ? { diasMaximos: fallbackEntry.diasMaximos } : { diasMaximos: 3 };
 }
 
 export const auxiliaresPorRegional: { [key: string]: string } = {
@@ -509,14 +581,5 @@ export const auxiliaresPorRegional: { [key: string]: string } = {
     'CENTRAL': 'Ibrahim David Bello Espinosa / David Alberto Thomas Muñoz',
     'SUCRE': 'Jose Gregorio Dominguez Madera',
 };
-
-
-
-
-
-
-
-
-
 
     

@@ -1,6 +1,5 @@
 
 
-
 export const viaticoDescriptionOptions = [
   {
     label: "Mantenimiento preventivo (Completo)",
@@ -68,7 +67,7 @@ export const viaticoDescriptionOptions = [
 export const viaticosData = [
   // BOLIVAR NORTE
   { id: 'cartagena-bolivar-norte', municipio: "CARTAGENA", section: "BOLIVAR NORTE", diasMaximos: 5, cartagena: [], barranquilla: [150000, 110000, 140000], santaMarta: [150000, 110000, 160000], monteria: [150000, 110000, 180000], sincelejo: [150000, 110000, 160000], elCarmen: [150000, 110000, 120000], magangue: [150000, 110000, 180000] },
-  { id: 'turbaco-bolivar-norte', municipio: "TURBACO", section: "BOLIVAR NORTE", diasMaximos: 3, cartagena: [100000, 30000, 32000] },
+  { id: 'turbaco-bolivar-norte', municipio: "TURBACO", section: "BOLIVAR NORTE", diasMaximos: 3, cartagena: [undefined, 30000, 32000] },
   { id: 'turbana-bolivar-norte', municipio: "TURBANA", section: "BOLIVAR NORTE", diasMaximos: 3, cartagena: [100000, 30000, 38000] },
   { id: 'arjona-bolivar-norte', municipio: "ARJONA", section: "BOLIVAR NORTE", diasMaximos: 3, cartagena: [100000, 30000, 46000] },
   { id: 'villanueva-bolivar-norte', municipio: "VILLANUEVA", section: "BOLIVAR NORTE", diasMaximos: 3, cartagena: [100000, 30000, 52000] },
@@ -311,26 +310,4 @@ export const auxiliaresPorRegional: { [key: string]: string } = {
     'SUCRE': 'Jose Gregorio Dominguez Madera',
 };
 
-export const lideresDeProceso = [
-  {
-    nombre: 'DIANA CAROLINA GIRALDO ROSERO',
-    cargo: 'COORDINADOR DE SOPORTE',
-    area: 'GERENCIA DE TI',
-  },
-  {
-    nombre: 'DAYANA ALEJANDRA RODRIGUEZ PEREZ',
-    cargo: 'ASISTENTE ADMINISTRATIVO',
-    area: 'ADMINISTRATIVA',
-  },
-  {
-    nombre: 'NARVAEZ SAENZ ANGELA ESTHER',
-    cargo: 'COORDINADORA REGIONAL BSUR',
-    area: 'SERVICIOS',
-  },
-  {
-    nombre: 'CLAUDIA PATRICIA IBAÑEZ PAREDES',
-    cargo: 'ANALISTA DE OPERACIONES',
-    area: 'OPERACIONES',
-  },
-];
     

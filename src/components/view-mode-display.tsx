@@ -26,7 +26,11 @@ import { Textarea } from './ui/textarea';
 import { Label } from './ui/label';
 import { Input } from './ui/input';
 import { useRouter } from 'next/navigation';
-import { ActaForm } from './acta-form';
+import { updateInventarioEquipo } from '@/lib/actions/inventory';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { DatePicker } from './ui/date-picker';
+import { Combobox } from './ui/combobox';
+import { regionalData, nomenclatureData, dependenciaOptions } from '@/lib/nomenclatura-data';
 
 interface ViewModeDisplayProps {
     item: Partial<InventarioEquipoData & { id: string }>;
@@ -45,15 +49,90 @@ const getIconForDeviceType = (type?: string) => {
     return Package;
 };
 
-const InfoRow = ({ label, value, icon: Icon, fullWidth = false, className }: { label: string, value: React.ReactNode, icon?: React.ElementType, fullWidth?: boolean, className?: string }) => (
-    <div className={cn("flex flex-col space-y-1", fullWidth && "md:col-span-full", className)}>
+const EditableInfoRow = ({
+  label,
+  value,
+  field,
+  item,
+  onSuccess,
+  icon: Icon,
+  fullWidth = false,
+  className,
+  inputType = 'text',
+  options = []
+}: {
+  label: string;
+  value: React.ReactNode;
+  field: keyof InventarioEquipoData;
+  item: Partial<InventarioEquipoData & { id: string }>;
+  onSuccess: () => void;
+  icon?: React.ElementType;
+  fullWidth?: boolean;
+  className?: string;
+  inputType?: 'text' | 'select' | 'date' | 'combobox';
+  options?: { label: string; value: string }[];
+}) => {
+  const [isEditing, setIsEditing] = useState(false);
+  const [currentValue, setCurrentValue] = useState(item[field] || '');
+  const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
+
+  const handleSave = async () => {
+    if (currentValue === item[field]) {
+      setIsEditing(false);
+      return;
+    }
+    setIsLoading(true);
+    const result = await updateInventarioEquipo(item.id!, { [field]: currentValue } as any);
+    setIsLoading(false);
+    if (result.success) {
+      toast({ title: "Campo actualizado" });
+      onSuccess(); // Refresh parent data
+      setIsEditing(false);
+    } else {
+      toast({ title: "Error", description: result.error, variant: 'destructive' });
+    }
+  };
+  
+  const renderInput = () => {
+    switch (inputType) {
+        case 'select':
+            return <Select value={currentValue as string} onValueChange={setCurrentValue}>{options.map(opt => <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>)}</Select>;
+        case 'combobox':
+            return <Combobox options={options} value={currentValue as string} onChange={setCurrentValue} />;
+        case 'date':
+            return <DatePicker date={currentValue ? new Date(currentValue) : undefined} setDate={(date) => setCurrentValue(date ? date.toISOString() : '')} />;
+        default:
+            return <Input value={currentValue as string} onChange={(e) => setCurrentValue(e.target.value)} autoFocus className="h-8" />;
+    }
+  };
+  
+  return (
+    <div className={cn("group flex flex-col space-y-1 relative", fullWidth && "md:col-span-full", className)}>
         <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
             {Icon && <Icon className="h-3.5 w-3.5" />}
             {label}
         </span>
-        <span className="text-sm text-foreground break-words">{value || <span className="italic text-muted-foreground">No especificado</span>}</span>
+        {isEditing ? (
+            <div className="flex items-center gap-2">
+              <div className="flex-1">
+                {renderInput()}
+              </div>
+              <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600" onClick={handleSave} disabled={isLoading}>{isLoading ? <Loader2 className="h-4 w-4 animate-spin"/> : <Check className="h-4 w-4"/>}</Button>
+              <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => setIsEditing(false)}><X className="h-4 w-4"/></Button>
+            </div>
+        ) : (
+             <div className="flex items-center justify-between">
+                <span className="text-sm text-foreground break-words min-h-[2rem] flex items-center">{value || <span className="italic text-muted-foreground">No especificado</span>}</span>
+                <Button size="icon" variant="ghost" className="h-7 w-7 opacity-0 group-hover:opacity-100" onClick={() => setIsEditing(true)}>
+                    <Pencil className="h-4 w-4 text-muted-foreground"/>
+                </Button>
+            </div>
+        )}
     </div>
 );
+};
+
 
 const getStatusClass = (status?: string): string => {
     if (!status) return "status-n_a";
@@ -108,7 +187,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
     const [isActaFormOpen, setIsActaFormOpen] = useState(false);
     const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
     const [isSavingActa, setIsSavingActa] = useState(false);
-    
+
     useEffect(() => {
         async function fetchDetails() {
             if (item.serial) {
@@ -193,7 +272,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
             setTimeout(() => setHasCopiedBody(false), 2000);
         }
     };
-
+    
     const handleCreateActaClick = () => {
         setActaInitialData({
             nombreUsuario: item.usuarioAsignado,
@@ -211,7 +290,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
         setIsActaFormOpen(true);
     };
     
-    const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
+     const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
         setIsSavingActa(true);
         const result = await saveActa(data);
         setIsSavingActa(false);
@@ -252,12 +331,12 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                 </div>
             </div>
             
-            <div className="grid grid-cols-3 gap-4">
+             <div className="grid grid-cols-3 gap-4">
                 <div className="bg-background p-3 border rounded-lg">
                     <p className="text-gray-500 text-xs uppercase">Serial</p>
                     <p className="font-semibold font-mono text-primary truncate">{item.serial}</p>
                 </div>
-                 <div className="bg-background p-3 border rounded-lg">
+                <div className="bg-background p-3 border rounded-lg">
                     <p className="text-gray-500 text-xs uppercase">Modelo</p>
                     <p className="font-semibold truncate">{item.modelo}</p>
                 </div>
@@ -287,11 +366,11 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                  <AccordionItem value="item-1">
                     <AccordionTrigger>Asignación y Ubicación</AccordionTrigger>
                     <AccordionContent className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm pt-4">
-                        <InfoRow label="Usuario Asignado" value={item.usuarioAsignado} icon={User} fullWidth />
-                        <InfoRow label="Cédula" value={item.cedula} />
-                        <InfoRow label="Área/Dependencia" value={item.area} icon={Building}/>
-                        <InfoRow label="Sede/Municipio" value={item.ubicacion} icon={MapPin}/>
-                        <InfoRow label="Regional" value={item.regional} icon={MapPin}/>
+                        <EditableInfoRow label="Usuario Asignado" value={item.usuarioAsignado} icon={User} fullWidth field="usuarioAsignado" item={item} onSuccess={onSuccess} />
+                        <EditableInfoRow label="Cédula" value={item.cedula} field="cedula" item={item} onSuccess={onSuccess} />
+                        <EditableInfoRow label="Área/Dependencia" value={item.area} icon={Building} field="area" item={item} onSuccess={onSuccess} inputType="combobox" options={dependenciaOptions} />
+                        <EditableInfoRow label="Sede/Municipio" value={item.ubicacion} icon={MapPin} field="ubicacion" item={item} onSuccess={onSuccess} />
+                        <EditableInfoRow label="Regional" value={item.regional} icon={MapPin} field="regional" item={item} onSuccess={onSuccess} />
                     </AccordionContent>
                 </AccordionItem>
                  <AccordionItem value="item-2">
@@ -321,14 +400,14 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                  <AccordionItem value="item-3">
                     <AccordionTrigger>Especificaciones y Fechas</AccordionTrigger>
                      <AccordionContent className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm pt-4">
-                        <InfoRow label="Sistema Operativo" value={item.sistemaOperativo} />
-                        <InfoRow label="Procesador" value={item.processorType} icon={Cpu}/>
-                        <InfoRow label="Memoria RAM" value={item.memoria} icon={MemoryStick} />
-                        <InfoRow label="Dirección IP" value={item.ip} />
-                        <InfoRow label="Fecha de Compra" value={formatDate(item.fechaCompra)} icon={Calendar}/>
-                        <InfoRow label="Vencimiento Garantía" value={formatDate(item.fechaGarantia)} icon={ShieldCheck}/>
-                        <InfoRow label="Observaciones" value={item.observaciones} icon={Info} fullWidth />
-                        <InfoRow label="Notas Internas" value={item.notas} fullWidth />
+                        <EditableInfoRow label="Sistema Operativo" value={item.sistemaOperativo} field="sistemaOperativo" item={item} onSuccess={onSuccess} inputType="select" options={[]} />
+                        <EditableInfoRow label="Procesador" value={item.processorType} icon={Cpu} field="processorType" item={item} onSuccess={onSuccess} inputType="select" options={[]} />
+                        <EditableInfoRow label="Memoria RAM" value={item.memoria} icon={MemoryStick} field="memoria" item={item} onSuccess={onSuccess} inputType="select" options={[]} />
+                        <EditableInfoRow label="Dirección IP" value={item.ip} field="ip" item={item} onSuccess={onSuccess} />
+                        <EditableInfoRow label="Fecha de Compra" value={formatDate(item.fechaCompra)} icon={Calendar} field="fechaCompra" item={item} onSuccess={onSuccess} inputType="date" />
+                        <EditableInfoRow label="Vencimiento Garantía" value={formatDate(item.fechaGarantia)} icon={ShieldCheck} field="fechaGarantia" item={item} onSuccess={onSuccess} inputType="date" />
+                        <EditableInfoRow label="Observaciones" value={item.observaciones} icon={Info} fullWidth field="observaciones" item={item} onSuccess={onSuccess} />
+                        <EditableInfoRow label="Notas Internas" value={item.notas} fullWidth field="notas" item={item} onSuccess={onSuccess} />
                     </AccordionContent>
                  </AccordionItem>
                  <AccordionItem value="item-4">
@@ -447,4 +526,3 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
         </div>
     );
 }
-
