@@ -10,7 +10,7 @@ const toISOStringOrNull = (date: any): string | null => {
     if (!date) return null;
     if (date instanceof Timestamp) return date.toDate().toISOString();
     if (date instanceof Date) return date.toISOString();
-    if (typeof date === 'string') {
+    if (typeof date === 'string' || typeof date === 'number') {
         const d = new Date(date);
         if (!isNaN(d.getTime())) return d.toISOString();
     }

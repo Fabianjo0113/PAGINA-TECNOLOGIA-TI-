@@ -165,7 +165,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
-    cedula: false,
+    cedula: true,
     placa: false,
     marca: true,
     modelo: false,
@@ -401,7 +401,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         'Monitor Placa', 'Impresora Modelo', 'Impresora Serial', 'Impresora Placa',
         'Escaner Modelo', 'Escáner placa', 'Escáner serial', 'Teléfono IP', 'Teléfono IP Placa',
         'Teléfono IP Serial', 'Observaciones', 'Equipo Asociado', 'Ultimo login', 'Last Boot Time',
-        'Last Scan Time', 'Install Date', 'IMEI', 'Marca', 'PIN', 'Estado'
+        'Last Scan Time', 'Install Date', 'IMEI', 'Marca', 'Modelo', 'PIN', 'Regional', 'Sede',
+        'Empleado Asignado', 'Correo Asociado', 'Estado'
     ];
 
     const dataToExport = table.getFilteredRowModel().rows.map(row => {
@@ -661,8 +662,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   return (
     <div className={cn("flex h-full", panicMode && 'panic-mode')}>
       {/* Main Content Area */}
-      <main className={cn("w-full transition-all duration-300", sedeGestion && 'lg:w-[calc(100%-24rem)]')}>
-          <div className="h-full flex flex-col space-y-4">
+       <main className={cn("w-full transition-all duration-300", sedeGestion && 'lg:w-[calc(100%-24rem)]')}>
+           <div className="h-full flex flex-col space-y-4">
               <PageHeader
                   title={t(pageTitle || 'general_inventory_title' as any)}
                   description={t(pageDescription || 'general_inventory_description' as any)}
@@ -906,4 +907,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </div>
   );
 }
-
