@@ -402,7 +402,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         'Monitor Placa', 'Impresora Modelo', 'Impresora Serial', 'Impresora Placa',
         'Escaner Modelo', 'Escáner placa', 'Escáner serial', 'Teléfono IP', 'Teléfono IP Placa',
         'Teléfono IP Serial', 'Observaciones', 'Equipo Asociado', 'Ultimo login', 'Last Boot Time',
-        'Last Scan Time', 'Install Date', 'IMEI', 'Marca', 'PIN', 'Estado'
+        'Last Scan Time', 'Install Date', 'IMEI', 'Marca', 'Modelo', 'PIN', 'Regional', 'Sede', 'Empleado Asignado', 'Correo Asociado', 'Estado'
     ];
 
     const dataToExport = table.getFilteredRowModel().rows.map(row => {
@@ -504,10 +504,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         ubicacion: row['Sede'],
                         area: row['Area'],
                         tipo: row['Tipo de Activo'],
-                        nombreEquipo: row['Nombre Equipo'],
+                        nombreEquipo: row['Nombre Equipo'] || row['nombre'], // Fallback for different column names
                         placa: row['Placa de Inventario'],
                         serial: row['No Serial'],
-                        marca: row['Fabricante'],
+                        marca: row['Fabricante'] || row['Marca'],
                         modelo: row['Modelo'],
                         fechaCompra: row['Fecha Compra'] && row['Fecha Compra'].trim() !== '' ? new Date(row['Fecha Compra']) : undefined,
                         fechaGarantia: row['Garantia'] && row['Garantia'].trim() !== '' ? new Date(row['Garantia']) : undefined,
@@ -526,7 +526,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     deviceTypes.forEach(type => {
                         const modelo = row[`${type} Modelo`];
                         const serial = row[`${type} Serial`];
-                        const placa = row[`${type} Placa`];
+                        const placa = row[`${type} Placa`] || row[`Escáner placa`];
                         if (modelo || serial || placa) {
                             dispositivos.push({
                                 tipo: type.toUpperCase(),
@@ -539,7 +539,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     record.dispositivosAdicionales = dispositivos;
 
                     return record;
-                }).filter((item): item is InventarioEquipoData => !!item);
+                }).filter((item): item is InventarioEquipoData => !!(item.serial || item.usuarioAsignado || item.nombreEquipo || item.nombre));
                 
                 const result = await importInventarioEquipos(dataToImport);
                 
@@ -659,7 +659,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
 
   return (
-    <div className={cn("flex h-[calc(100vh-140px)]", panicMode && 'panic-mode')}>
+    <div className={cn("flex h-full", panicMode && 'panic-mode')}>
       {/* Main Content Area */}
       <main className="flex-1 w-full lg:w-auto transition-all duration-300">
           <div className="h-full flex flex-col space-y-4">
@@ -667,7 +667,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                   title={t(pageTitle || 'general_inventory_title' as any)}
                   description={t(pageDescription || 'general_inventory_description' as any)}
               >
-                 <div className="flex items-center gap-2">
+                 <div className="flex items-center gap-2 w-full sm:w-auto sm:justify-end">
+                    {selectedCount > 0 && (
+                        <Button variant="destructive" size="sm" onClick={() => setItemToDelete({ id: 'multiple' } as any)}>
+                            <Trash2 className="mr-2 h-4 w-4" /> {t('delete')} ({selectedCount})
+                        </Button>
+                    )}
                     <Button onClick={openNewModal}><PlusCircle className="mr-2 h-4 w-4" /> {t('new_equipment')}</Button>
                 </div>
               </PageHeader>
@@ -680,11 +685,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                           <TabsTrigger value="schedule"><Calendar className="h-4 w-4" /></TabsTrigger>
                         </TabsList>
                          <div className="flex items-center gap-2">
-                            {selectedCount > 0 && (
-                                <Button variant="destructive" size="sm" onClick={() => setItemToDelete({ id: 'multiple' } as any)}>
-                                    <Trash2 className="mr-2 h-4 w-4" /> {t('delete')} ({selectedCount})
-                                </Button>
-                            )}
                             <div className="hidden sm:flex items-center gap-2">
                                 <Button variant="outline" size="sm" onClick={handleImportClick}><FileUp className="mr-2 h-4 w-4" /> {t('import')}</Button>
                                 <Button variant="outline" size="sm" onClick={handleExport}><FileDown className="mr-2 h-4 w-4" /> {t('export_csv')}</Button>
@@ -796,7 +796,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
       {/* Sede Management Sidebar */}
       <aside className={cn(
-        "fixed top-0 right-0 h-full w-[30rem] bg-white border-l shadow-2xl transition-transform duration-300 ease-in-out z-30 transform translate-x-full",
+        "fixed top-0 right-0 h-full w-full max-w-md bg-white border-l shadow-2xl transition-transform duration-300 ease-in-out z-30 transform translate-x-full",
         sedeGestion && 'translate-x-0'
       )}>
         {sedeGestion && (
@@ -904,5 +904,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </div>
   );
 }
-
-    
