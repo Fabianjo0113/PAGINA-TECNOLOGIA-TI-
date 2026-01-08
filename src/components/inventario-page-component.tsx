@@ -132,8 +132,6 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: 
             {sedesOrdenadas.map(sede => {
                 const pendientes = equiposPendientesPorSede[sede]?.length || 0;
                 const total = totalEquiposPorSede[sede] || pendientes;
-                const completados = total - pendientes;
-                const progress = total > 0 ? (completados / total) * 100 : 100;
                 
                 return (
                     <div key={sede} className="card-standard group" onClick={() => onSedeClick(sede)}>
@@ -403,7 +401,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         'Monitor Placa', 'Impresora Modelo', 'Impresora Serial', 'Impresora Placa',
         'Escaner Modelo', 'Escáner placa', 'Escáner serial', 'Teléfono IP', 'Teléfono IP Placa',
         'Teléfono IP Serial', 'Observaciones', 'Equipo Asociado', 'Ultimo login', 'Last Boot Time',
-        'Last Scan Time', 'Install Date', 'IMEI', 'Marca', 'Modelo', 'PIN', 'Regional', 'Sede', 'Empleado Asignado', 'Correo Asociado', 'Estado'
+        'Last Scan Time', 'Install Date', 'IMEI', 'Marca', 'PIN', 'Estado'
     ];
 
     const dataToExport = table.getFilteredRowModel().rows.map(row => {
@@ -419,6 +417,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             'Placa de Inventario': item.placa || '',
             'No Serial': item.serial || '',
             'Fabricante': item.marca || '',
+            'Marca': item.marca || '', // Duplicado de fabricante según plantilla
             'Modelo': item.modelo || '',
             'Fecha Compra': item.fechaCompra ? format(new Date(item.fechaCompra), 'yyyy-MM-dd') : '',
             'Garantia': item.fechaGarantia ? format(new Date(item.fechaGarantia), 'yyyy-MM-dd') : '',
@@ -435,7 +434,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             'Estado': item.estado || ''
         };
         
-        const findDevice = (type: string) => item.dispositivosAdicionales?.find(d => d.tipo?.toUpperCase() === type);
+        const findDevice = (type: string) => (item.dispositivosAdicionales || []).find(d => d.tipo?.toUpperCase() === type);
 
         const monitor = findDevice('MONITOR');
         mainData['Monitor Modelo'] = monitor?.modelo || '';
@@ -662,19 +661,21 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   return (
     <div className={cn("flex h-full", panicMode && 'panic-mode')}>
       {/* Main Content Area */}
-       <div className={cn("w-full transition-all duration-300", sedeGestion && 'lg:w-[calc(100%-24rem)]')}>
+      <main className={cn("w-full transition-all duration-300", sedeGestion && 'lg:w-[calc(100%-24rem)]')}>
           <div className="h-full flex flex-col space-y-4">
               <PageHeader
                   title={t(pageTitle || 'general_inventory_title' as any)}
                   description={t(pageDescription || 'general_inventory_description' as any)}
               >
-                <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                <div className="flex items-center gap-2 w-full sm:justify-end">
                     {selectedCount > 0 && (
                         <Button variant="destructive" size="sm" onClick={() => setItemToDelete({ id: 'multiple' } as any)}>
                             <Trash2 className="mr-2 h-4 w-4" /> {t('delete')} ({selectedCount})
                         </Button>
                     )}
-                    <Button onClick={openNewModal}><PlusCircle className="mr-2 h-4 w-4" /> {t('new_equipment')}</Button>
+                    <div className="flex items-center gap-2">
+                        <Button onClick={openNewModal}><PlusCircle className="mr-2 h-4 w-4" /> {t('new_equipment')}</Button>
+                    </div>
                 </div>
               </PageHeader>
               
@@ -777,7 +778,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         </CardFooter>
                      </Card>
                </Tabs>
-          </div>
+            </div>
       </main>
 
       {/* Details Modal */}
@@ -905,3 +906,4 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </div>
   );
 }
+
