@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, notFound } from 'next/navigation';
-import { findInventarioById } from '@/lib/actions';
+import { findInventarioById } from '@/lib/actions/inventory';
 import type { InventarioEquipoData } from '@/lib/schema';
 import { ViewModeDisplay } from '@/components/view-mode-display';
 import { Card, CardContent } from '@/components/ui/card';
@@ -61,7 +61,7 @@ export default function PublicInventarioPage() {
         </PageHeader>
         <Card>
             <CardContent className="pt-6">
-                <ViewModeDisplay item={item} />
+                <ViewModeDisplay item={item} onSuccess={fetchItem} />
             </CardContent>
         </Card>
     </div>

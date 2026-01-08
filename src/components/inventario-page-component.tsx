@@ -234,18 +234,18 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   
   const defaultColumns: ColumnDef<InventarioEquipoData & { id: string }>[] = useMemo(() => [
     { id: 'select', header: ({ table }) => <Checkbox checked={table.getIsAllPageRowsSelected()} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} aria-label="Select all" />, cell: ({ row }) => <Checkbox checked={row.getIsSelected()} onCheckedChange={(value) => row.toggleSelected(!!value)} aria-label="Select row" onClick={(e) => e.stopPropagation()} />, enableSorting: false, enableHiding: false },
-    { accessorKey: 'usuarioAsignado', header: ({ column }) => <DataTableColumnHeader column={column} title="Usuario" /> },
-    { accessorKey: 'nombreEquipo', header: ({ column }) => <DataTableColumnHeader column={column} title="Nombre Equipo" />, cell: ({ row }) => <span className="font-semibold">{row.original.nombreEquipo || row.original.nombre}</span> },
-    { accessorKey: 'cedula', header: ({ column }) => <DataTableColumnHeader column={column} title="Cédula" /> },
-    { id: 'tipo', accessorKey: 'tipo', header: ({ column }) => <DataTableColumnHeader column={column} title="Tipo" /> },
-    { id: 'marca', accessorKey: 'marca', header: ({ column }) => <DataTableColumnHeader column={column} title="Marca" /> },
-    { accessorKey: 'modelo', header: ({ column }) => <DataTableColumnHeader column={column} title="Modelo" /> },
-    { accessorKey: 'placa', header: ({ column }) => <DataTableColumnHeader column={column} title="Placa" /> },
-    { accessorKey: 'serial', header: ({ column }) => <DataTableColumnHeader column={column} title="Serial" /> },
-    { id: 'estado', accessorKey: 'estado', header: ({ column }) => <DataTableColumnHeader column={column} title="Estado" />, cell: ({row}) => <Badge variant={row.original.estado === 'Activo' ? 'default': 'destructive'} className={cn(row.original.estado === 'Activo' ? 'bg-green-100 text-green-700': 'bg-red-100 text-red-700' )}>{row.original.estado}</Badge> },
+    { accessorKey: 'usuarioAsignado', header: ({ column }) => <DataTableColumnHeader column={column} title={t('assigned_user')} /> },
+    { accessorKey: 'nombreEquipo', header: ({ column }) => <DataTableColumnHeader column={column} title={t('equipment_name')} />, cell: ({ row }) => <span className="font-semibold">{row.original.nombreEquipo || row.original.nombre}</span> },
+    { accessorKey: 'cedula', header: ({ column }) => <DataTableColumnHeader column={column} title={t('id_document')} /> },
+    { id: 'tipo', accessorKey: 'tipo', header: ({ column }) => <DataTableColumnHeader column={column} title={t('type')} /> },
+    { id: 'marca', accessorKey: 'marca', header: ({ column }) => <DataTableColumnHeader column={column} title={t('brand')} /> },
+    { accessorKey: 'modelo', header: ({ column }) => <DataTableColumnHeader column={column} title={t('model')} /> },
+    { accessorKey: 'placa', header: ({ column }) => <DataTableColumnHeader column={column} title={t('plate')} /> },
+    { accessorKey: 'serial', header: ({ column }) => <DataTableColumnHeader column={column} title={t('serial')} /> },
+    { id: 'estado', accessorKey: 'estado', header: ({ column }) => <DataTableColumnHeader column={column} title={t('status')} />, cell: ({row}) => <Badge variant={row.original.estado === 'Activo' ? 'default': 'destructive'} className={cn(row.original.estado === 'Activo' ? 'bg-green-100 text-green-700': 'bg-red-100 text-red-700' )}>{t(row.original.estado?.toLowerCase() as any) || row.original.estado}</Badge> },
     {
       accessorKey: 'dispositivosAdicionales',
-      header: 'Periféricos',
+      header: t('peripherals'),
       cell: ({ row }) => {
         const dispositivos = row.original.dispositivosAdicionales;
         if (!dispositivos || dispositivos.length === 0) {
@@ -253,17 +253,17 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         }
         return (
           <span className="text-xs">
-            {dispositivos.map(d => d.tipo).join(', ')}
+            {dispositivos.map(d => t(d.tipo as any) || d.tipo).join(', ')}
           </span>
         );
       },
     },
-    { id: 'regional', accessorKey: 'regional', header: ({ column }) => <DataTableColumnHeader column={column} title="Regional" /> },
-    { id: 'area', accessorKey: 'area', header: ({ column }) => <DataTableColumnHeader column={column} title="Área" /> },
-    { id: 'ubicacion', accessorKey: 'ubicacion', header: ({ column }) => <DataTableColumnHeader column={column} title="Ubicación" /> },
-     { accessorKey: 'fechaCompra', header: ({ column }) => <DataTableColumnHeader column={column} title="Fecha Compra" />, cell: ({row}) => row.original.fechaCompra ? format(new Date(row.original.fechaCompra), 'dd/MM/yyyy') : '-' },
-    { accessorKey: 'fechaGarantia', header: ({ column }) => <DataTableColumnHeader column={column} title="Vence Garantía" />, cell: ({row}) => row.original.fechaGarantia ? format(new Date(row.original.fechaGarantia), 'dd/MM/yyyy') : '-' },
-    { accessorKey: 'ip', header: ({ column }) => <DataTableColumnHeader column={column} title="Dirección IP" /> },
+    { id: 'regional', accessorKey: 'regional', header: ({ column }) => <DataTableColumnHeader column={column} title={t('regional')} /> },
+    { id: 'area', accessorKey: 'area', header: ({ column }) => <DataTableColumnHeader column={column} title={t('area')} /> },
+    { id: 'ubicacion', accessorKey: 'ubicacion', header: ({ column }) => <DataTableColumnHeader column={column} title={t('location')} /> },
+     { accessorKey: 'fechaCompra', header: ({ column }) => <DataTableColumnHeader column={column} title={t('purchase_date')} />, cell: ({row}) => row.original.fechaCompra ? format(new Date(row.original.fechaCompra), 'dd/MM/yyyy') : '-' },
+    { accessorKey: 'fechaGarantia', header: ({ column }) => <DataTableColumnHeader column={column} title={t('warranty_expiration')} />, cell: ({row}) => row.original.fechaGarantia ? format(new Date(row.original.fechaGarantia), 'dd/MM/yyyy') : '-' },
+    { accessorKey: 'ip', header: ({ column }) => <DataTableColumnHeader column={column} title={t('ip_address')} /> },
     { id: 'actions', enableHiding: false, cell: ({ row }) => (
         <div className="flex justify-end items-center">
             <DropdownMenu>
@@ -278,7 +278,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         </div>
       ),
     },
-  ], []);
+  ], [t]);
 
   const columns = useMemo(() => customColumns || defaultColumns, [customColumns, defaultColumns]);
 
@@ -734,7 +734,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                     <Input placeholder={t('inventory_search_placeholder')} value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} className="pl-9 h-9 w-full" />
                                 </div>
                                 <div className="grid grid-cols-2 sm:grid-cols-3 md:flex gap-2">
-                                    <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'Todos' ? null : value)}><SelectTrigger className="h-9 text-xs"><SelectValue placeholder={t('status')}/></SelectTrigger><SelectContent>{uniqueEstados.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select>
+                                    <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'Todos' ? null : value)}><SelectTrigger className="h-9 text-xs"><SelectValue placeholder={t('status')}/></SelectTrigger><SelectContent>{uniqueEstados.map(s => <SelectItem key={s} value={s}>{t(s.toLowerCase() as any) || s}</SelectItem>)}</SelectContent></Select>
                                     <Select onValueChange={(value) => table.getColumn('tipo')?.setFilterValue(value === 'Todos' ? null : value)}><SelectTrigger className="h-9 text-xs"><SelectValue placeholder={t('type')}/></SelectTrigger><SelectContent>{uniqueTipos.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent></Select>
                                     <Select onValueChange={(value) => table.getColumn('marca')?.setFilterValue(value === 'Todos' ? null : value)}><SelectTrigger className="h-9 text-xs"><SelectValue placeholder={t('brand')}/></SelectTrigger><SelectContent>{uniqueMarcas.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select>
                                     <Select onValueChange={(value) => table.getColumn('regional')?.setFilterValue(value === 'Todos' ? null : value)}><SelectTrigger className="h-9 text-xs"><SelectValue placeholder={t('regional')}/></SelectTrigger><SelectContent>{uniqueRegionales.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent></Select>
@@ -819,19 +819,19 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           animate={{ x: 0 }}
           exit={{ x: "100%" }}
           transition={{ type: "spring", stiffness: 300, damping: 30 }}
-          style={{ width: 'clamp(400px, 50vw, 900px)' }} // Default size
-          drag="x"
-          dragConstraints={{ left: 0, right: 0 }}
-          dragElastic={0.1}
+          style={{ width: 'clamp(400px, 50vw, 900px)' }}
         >
           <div className="h-full w-full flex">
             {/* Resize Handle */}
             <motion.div
               className="w-2 cursor-col-resize absolute left-0 top-0 h-full"
-              onPan="x"
-              onPanEnd={(event, info) => {
-                // This logic would need state to manage the width
-                // For simplicity, we'll keep it static for now but this is where you'd implement the drag-to-resize logic.
+              drag="x"
+              dragConstraints={{ left: -400, right: 0 }}
+              dragElastic={0.1}
+              onDrag={ (event, info) => {
+                const newWidth = Math.max(400, window.innerWidth - info.point.x);
+                const parent = (event.target as HTMLElement).parentElement;
+                if(parent) parent.style.width = `${newWidth}px`;
               }}
             />
             <div className="flex-grow flex flex-col">

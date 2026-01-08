@@ -95,6 +95,8 @@ export const translations = {
         'body': 'Cuerpo del correo',
         'open_in_mail_client': 'Abrir en Cliente de Correo',
         'plate': 'Placa',
+        'equipment_name': 'Nombre Equipo',
+        'peripherals': 'Periféricos',
 
 
         // Nav Config Labels
@@ -301,6 +303,8 @@ export const translations = {
         'body': 'Email Body',
         'open_in_mail_client': 'Open in Mail Client',
         'plate': 'Plate',
+        'equipment_name': 'Equipment Name',
+        'peripherals': 'Peripherals',
         
         // Nav Config Labels
         'Inicio': 'Home',
