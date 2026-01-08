@@ -217,25 +217,26 @@ const getStatusClass = (status?: string): string => {
 };
 
 const HealthIndicator = ({ lastScan }: { lastScan: string | Date | undefined }) => {
+    const { t } = useLanguage();
     if (!lastScan || !isValid(new Date(lastScan))) {
         return (
             <div className="flex items-center gap-2 font-bold text-gray-500">
                 <HeartPulse />
-                <span className="text-xs uppercase">Sin registro de Mantenimiento</span>
+                <span className="text-xs uppercase">{t('no_maintenance_record')}</span>
             </div>
         );
     }
     
     const days = differenceInDays(new Date(), new Date(lastScan));
     let color = "text-green-500";
-    let mensaje = "Equipo al día";
+    let mensaje: React.ReactNode = t('equipment_ok');
 
     if (days > 180) { 
         color = "text-red-500 animate-pulse"; 
-        mensaje = "Requiere Mantenimiento Urgente";
+        mensaje = t('urgent_maintenance_required');
     } else if (days > 120) {
         color = "text-yellow-500";
-        mensaje = "Próximo a revisión";
+        mensaje = t('upcoming_review');
     }
 
     return (
@@ -283,7 +284,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                 setAiAnalysis(analysis);
             } catch (error) {
                 console.error("AI Analysis failed:", error);
-                setAiAnalysis("No se pudo generar el análisis en este momento.");
+                setAiAnalysis(t('ai_analysis_error'));
             } finally {
                 setLoadingAnalysis(false);
             }
@@ -291,7 +292,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
         if (item) {
             fetchDetails();
         }
-    }, [item]);
+    }, [item, t]);
 
     const redactarSolicitudMantenimiento = async () => {
         setIsGeneratingSolicitud(true);
@@ -398,7 +399,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                 </div>
                 <h2 className="text-xl font-bold text-foreground">{item.nombreEquipo || item.nombre}</h2>
                 <div className={cn("status-badge mt-2", getStatusClass(item.estado))}>
-                    {item.estado}
+                    {t(item.estado?.toLowerCase() as any) || item.estado}
                 </div>
                 <div className="mt-2">
                     <HealthIndicator lastScan={item.ultimoEscaneo} />
@@ -407,15 +408,15 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
             
              <div className="grid grid-cols-3 gap-4">
                 <div className="bg-background p-3 border rounded-lg">
-                    <p className="text-gray-500 text-xs uppercase">Serial</p>
+                    <p className="text-gray-500 text-xs uppercase">SERIAL</p>
                     <p className="font-semibold font-mono text-primary truncate">{item.serial}</p>
                 </div>
                 <div className="bg-background p-3 border rounded-lg">
-                    <p className="text-gray-500 text-xs uppercase">Modelo</p>
+                    <p className="text-gray-500 text-xs uppercase">{t('model')}</p>
                     <p className="font-semibold truncate">{item.modelo}</p>
                 </div>
                 <div className="bg-background p-3 border rounded-lg">
-                    <p className="text-gray-500 text-xs uppercase">Sede</p>
+                    <p className="text-gray-500 text-xs uppercase">{t('site')}</p>
                     <p className="font-semibold truncate">{item.ubicacion}</p>
                 </div>
             </div>
@@ -457,13 +458,13 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                                     <div key={index} className="p-3 border rounded-md bg-muted/50">
                                         <div className="flex items-center gap-2 font-semibold mb-2 text-sm">
                                             <DeviceIcon className="h-4 w-4 text-primary" />
-                                            <span>{device.tipo || 'Dispositivo'}</span>
+                                            <span>{t(device.tipo as any) || device.tipo || 'Dispositivo'}</span>
                                         </div>
                                         <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-2">
                                             <EditableDeviceField item={item} deviceIndex={index} field="marca" label={t('brand')} onSuccess={onSuccess} />
-                                            <EditableDeviceField item={item} deviceIndex={index} field="modelo" label="Modelo" onSuccess={onSuccess} />
-                                            <EditableDeviceField item={item} deviceIndex={index} field="serial" label="Serial" onSuccess={onSuccess} />
-                                            <EditableDeviceField item={item} deviceIndex={index} field="placa" label="Placa" onSuccess={onSuccess} />
+                                            <EditableDeviceField item={item} deviceIndex={index} field="modelo" label={t('model')} onSuccess={onSuccess} />
+                                            <EditableDeviceField item={item} deviceIndex={index} field="serial" label={t('serial')} onSuccess={onSuccess} />
+                                            <EditableDeviceField item={item} deviceIndex={index} field="placa" label={t('plate')} onSuccess={onSuccess} />
                                         </div>
                                     </div>
                                 )
@@ -600,4 +601,3 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
         </div>
     );
 }
-

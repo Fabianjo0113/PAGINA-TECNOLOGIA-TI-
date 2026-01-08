@@ -44,7 +44,20 @@ export const translations = {
         'general_inventory_description': 'Visualiza, gestiona y exporta todos los activos de TI de la organización.',
 
         // View Mode Display
+        'equipment_details': 'Detalle del Equipo',
+        'activo': 'Activo',
+        'en falla': 'En Falla',
+        'de baja': 'De Baja',
+        'en reparacion': 'En Reparación',
+        'en mantenimiento': 'En Mantenimiento',
+        'no_maintenance_record': 'Sin Registro de Mantenimiento',
+        'equipment_ok': 'Equipo al día',
+        'urgent_maintenance_required': 'Requiere Mantenimiento Urgente',
+        'upcoming_review': 'Próximo a revisión',
+        'serial': 'SERIAL',
+        'model': 'MODELO',
         'ai_analysis': 'Análisis de Mutualser IA',
+        'ai_analysis_error': 'No se pudo generar el análisis en este momento.',
         'assignment_location': 'Asignación y Ubicación',
         'additional_devices': 'Dispositivos Adicionales',
         'specs_dates': 'Especificaciones y Fechas',
@@ -81,6 +94,7 @@ export const translations = {
         'subject': 'Asunto',
         'body': 'Cuerpo del correo',
         'open_in_mail_client': 'Abrir en Cliente de Correo',
+        'plate': 'Placa',
 
 
         // Nav Config Labels
@@ -236,7 +250,20 @@ export const translations = {
         'general_inventory_description': 'View, manage, and export all IT assets of the organization.',
         
         // View Mode Display
+        'equipment_details': 'Equipment Details',
+        'activo': 'Active',
+        'en falla': 'In Failure',
+        'de baja': 'Decommissioned',
+        'en reparacion': 'In Repair',
+        'en mantenimiento': 'In Maintenance',
+        'no_maintenance_record': 'No Maintenance Record',
+        'equipment_ok': 'Equipment Up-to-Date',
+        'urgent_maintenance_required': 'Urgent Maintenance Required',
+        'upcoming_review': 'Upcoming Review',
+        'serial': 'SERIAL',
+        'model': 'MODEL',
         'ai_analysis': 'Mutualser AI Analysis',
+        'ai_analysis_error': 'Could not generate the analysis at this moment.',
         'assignment_location': 'Assignment and Location',
         'additional_devices': 'Additional Devices',
         'specs_dates': 'Specifications and Dates',
@@ -273,6 +300,7 @@ export const translations = {
         'subject': 'Subject',
         'body': 'Email Body',
         'open_in_mail_client': 'Open in Mail Client',
+        'plate': 'Plate',
         
         // Nav Config Labels
         'Inicio': 'Home',
