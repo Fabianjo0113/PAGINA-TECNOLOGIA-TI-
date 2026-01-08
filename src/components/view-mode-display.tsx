@@ -50,6 +50,16 @@ const getIconForDeviceType = (type?: string) => {
     return Package;
 };
 
+const InfoRow = ({ label, value, icon: Icon, fullWidth = false, className }: { label: string, value: React.ReactNode, icon?: React.ElementType, fullWidth?: boolean, className?: string }) => (
+    <div className={cn("flex flex-col space-y-1", fullWidth && "md:col-span-full", className)}>
+        <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+            {Icon && <Icon className="h-3.5 w-3.5" />}
+            {label}
+        </span>
+        <span className="text-sm text-foreground break-words">{value || <span className="italic text-muted-foreground">No especificado</span>}</span>
+    </div>
+);
+
 const EditableInfoRow = ({
   label,
   value,
@@ -201,7 +211,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
             setLoadingAnalysis(true);
             try {
                 const analysis = await analyzeEquipment({
-                    nombre: item.nombreEquipo,
+                    nombre: item.nombreEquipo || item.nombre,
                     serial: item.serial,
                     sede: item.ubicacion,
                     area: item.area,
@@ -224,7 +234,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
         setIsGeneratingSolicitud(true);
         try {
             const result = await redactarSolicitudSoporte({
-                nombreEquipo: item.nombreEquipo,
+                nombreEquipo: item.nombreEquipo || item.nombre,
                 serial: item.serial,
                 usuarioAsignado: item.usuarioAsignado,
                 ubicacion: item.ubicacion,
