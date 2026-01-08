@@ -370,7 +370,17 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
     const { fields, append, remove } = useFieldArray({ control, name: "dispositivosAdicionales" });
 
     const municipioOptions = useMemo(() => [...new Set(regionalData.map(item => item.municipio.trim()))].sort().map(m => ({ label: m, value: m })), []);
-    const regionOptions = useMemo(() => regions.flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ label: sub.name, value: sub.name })) : { label: region.name, value: region.name }), []);
+    const regionOptions = useMemo(() => {
+      const uniqueRegions = new Set<string>();
+      regions.forEach(region => {
+          if (region.subRegions) {
+              region.subRegions.forEach(sub => uniqueRegions.add(sub.name));
+          } else if (region.slug !== 'general') {
+              uniqueRegions.add(region.name);
+          }
+      });
+      return Array.from(uniqueRegions).sort().map(name => ({ label: name, value: name }));
+    }, []);
     
     const tipoEquipo = watch(`tipo`)?.toUpperCase() || '';
     const marcaEquipo = watch(`marca`)?.toUpperCase() || '';
