@@ -144,6 +144,116 @@
     @apply bg-primary text-primary-foreground;
   }
   
+  .main-wrapper {
+      @apply w-full max-w-7xl mx-auto p-4;
+  }
+
+  .stepper {
+      @apply flex items-center justify-between mb-8;
+  }
+
+  .step {
+      @apply flex items-center gap-2 text-slate-500 text-sm font-medium;
+  }
+
+  .step-circle {
+      @apply h-8 w-8 rounded-full flex items-center justify-center border-2 border-slate-300;
+  }
+
+  .step.active .step-circle {
+      @apply bg-blue-600 text-white border-blue-600;
+  }
+
+  .step.done .step-circle {
+      @apply bg-green-500 text-white border-green-500;
+  }
+  
+  .data-header {
+    @apply grid grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-800 text-white p-4 rounded-xl mb-6 shadow-lg;
+  }
+
+  .data-item {
+    @apply flex flex-col;
+  }
+
+  .data-item label {
+    @apply text-xs text-slate-400 uppercase font-bold;
+  }
+
+  .data-item span {
+    @apply text-base font-semibold truncate;
+  }
+  
+  .fila-configuracion {
+    @apply grid grid-cols-1 md:grid-cols-2 gap-6 items-end bg-white p-6 rounded-2xl shadow-lg border border-slate-200 mb-6;
+  }
+  .grupo-input {
+      @apply flex flex-col gap-1;
+  }
+  .grupo-input label {
+      @apply text-sm font-semibold text-slate-700;
+  }
+  .input-redondo {
+      @apply h-11 w-full rounded-xl border-2 border-slate-200 px-4 focus:border-blue-500 focus:ring-blue-500/50 outline-none transition;
+  }
+  
+  .seccion-beneficios-pro {
+      @apply bg-white p-6 rounded-2xl shadow-lg border border-slate-200 mb-6;
+  }
+  .titulo-seccion {
+      @apply text-lg font-bold text-slate-800 text-center mb-4;
+  }
+  .grid-beneficios {
+      @apply grid grid-cols-2 md:grid-cols-4 gap-4;
+  }
+  
+  .tarjeta-selector {
+      @apply relative block cursor-pointer;
+  }
+
+  .tarjeta-selector input {
+      @apply absolute opacity-0 w-0 h-0;
+  }
+
+  .contenido-tarjeta {
+      @apply flex flex-col items-center justify-center p-4 border-2 border-slate-200 rounded-xl transition-all duration-300 hover:shadow-lg hover:-translate-y-1;
+  }
+  
+  .icono-flotante {
+      @apply text-4xl mb-2;
+  }
+  .titulo-tarjeta {
+      @apply font-bold text-slate-700;
+  }
+  .check-estado {
+      @apply absolute top-2 right-2 h-5 w-5 rounded-full bg-slate-200 text-white flex items-center justify-center text-xs opacity-0 transition-opacity;
+  }
+  .tarjeta-selector input:checked ~ .contenido-tarjeta {
+      @apply bg-blue-600 text-white border-blue-700 shadow-blue-500/30 shadow-xl;
+  }
+  .tarjeta-selector input:checked ~ .contenido-tarjeta .titulo-tarjeta {
+      @apply text-white;
+  }
+
+  .tarjeta-selector input:checked ~ .contenido-tarjeta .check-estado {
+      @apply opacity-100 bg-white text-blue-600;
+  }
+  
+  .footer-nav {
+    @apply flex justify-between items-center mt-8;
+  }
+
+  .btn-back, .btn-next, .btn-submit {
+      @apply px-6 py-3 rounded-xl font-bold transition-all duration-300;
+  }
+
+  .btn-back {
+      @apply bg-slate-200 text-slate-700 hover:bg-slate-300;
+  }
+
+  .btn-next, .btn-submit {
+      @apply bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/30;
+  }
 
   /* Old Styles (if any are still needed) */
   .grupo-menu {
@@ -211,3 +321,4 @@
     .print-only { display: block !important; }
     .print-break-before { page-break-before: always; }
 }
+
