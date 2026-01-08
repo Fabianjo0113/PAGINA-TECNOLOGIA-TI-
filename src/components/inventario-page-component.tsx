@@ -400,7 +400,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         'Monitor Placa', 'Impresora Modelo', 'Impresora Serial', 'Impresora Placa',
         'Escaner Modelo', 'Escáner placa', 'Escáner serial', 'Teléfono IP', 'Teléfono IP Placa',
         'Teléfono IP Serial', 'Observaciones', 'Equipo Asociado', 'Ultimo login', 'Last Boot Time',
-        'Last Scan Time', 'Install Date', 'IMEI', 'Marca', 'PIN', 'Estado'
+        'Last Scan Time', 'Install Date', 'IMEI', 'Marca', 'Modelo', 'PIN', 'Regional', 'Sede',
+        'Empleado Asignado', 'Correo Asociado', 'Estado'
     ];
 
     const dataToExport = table.getFilteredRowModel().rows.map(row => {
@@ -692,8 +693,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                             <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
                         </div>
                     </div>
-                     <Card className="flex-grow flex flex-col m-4 mt-2">
-                        <CardHeader className="p-4 border-b">
+                     <div className="flex-grow flex flex-col m-4 mt-2">
+                         <CardHeader className="p-4 border-b">
                            <div className="flex flex-col sm:flex-row gap-2">
                                 <div className="relative flex-grow">
                                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/>
@@ -710,9 +711,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                 <DataTableViewOptions table={table} />
                             </div>
                         </CardHeader>
-                        <CardContent className="p-0 flex-grow relative">
-                             <TabsContent value="grid" className="m-0 h-full">
-                                 <ScrollArea className="absolute inset-0 p-4">
+                        <div className="flex-grow relative">
+                             <TabsContent value="grid" className="m-0 h-full absolute inset-0">
+                                 <ScrollArea className="h-full p-4">
                                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
                                         {inventoryLoading ? Array.from({length: 10}).map((_, i) => <div key={i} className="card-standard h-48 animate-pulse bg-muted"></div>)
                                         : table.getRowModel().rows.map(row => (
@@ -762,7 +763,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                              <TabsContent value="schedule" className="mt-4 p-4">
                                 <MaintenanceSchedule equipos={inventario} onSedeClick={(sede) => setSedeGestion(sede)} panicMode={panicMode} overdueItems={overdueMaintenance.map(item => item.id)} />
                             </TabsContent>
-                        </CardContent>
+                        </div>
                         <CardFooter className="flex items-center justify-between border-t p-2">
                             <div className="text-xs text-muted-foreground">{t('selected_rows', table.getFilteredSelectedRowModel().rows.length, table.getFilteredRowModel().rows.length)}</div>
                             <div className="flex items-center space-x-2">
@@ -772,7 +773,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                 <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>{t('next')}</Button>
                             </div>
                         </CardFooter>
-                     </Card>
+                     </div>
                </Tabs>
             </div>
       </main>
