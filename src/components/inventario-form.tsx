@@ -291,6 +291,7 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
     );
 };
 
+
 export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = false }: InventarioFormProps) {
     const { toast } = useToast();
     const [isLoading, setIsLoading] = React.useState(false);
