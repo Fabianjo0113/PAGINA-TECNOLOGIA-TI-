@@ -23,6 +23,7 @@ import { equipoTipos, equipoMarcas, equipoEstados, sistemaOperativoOptions, proc
 import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from './ui/dialog';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
+import { Combobox } from './ui/combobox';
 
 
 interface InventarioFormProps {
@@ -387,6 +388,12 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
         setIsLoading(false);
     };
     
+    const osOptions = useMemo(() => sistemaOperativoOptions.map(o => ({label: o, value: o})), []);
+    const procOptions = useMemo(() => processorOptions.map(o => ({label: o, value: o})), []);
+    const tiposOptions = useMemo(() => tiposDeEquipo.map(o => ({label: o, value: o})), [tiposDeEquipo]);
+    const brandsOptions = useMemo(() => availableBrands.map(o => ({label: o, value: o})), [availableBrands]);
+    const modelsOptions = useMemo(() => availableModels.map(o => ({label: o, value: o})), [availableModels]);
+
     return (
         <FormProvider {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -408,9 +415,9 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
                          <Card className="mt-4">
                             <CardHeader><CardTitle className="flex items-center gap-2"><MapPin />Ubicación Geográfica</CardTitle></CardHeader>
                             <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                <FormField control={control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{regionOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select></FormItem> )} />
-                                <FormField control={control} name="ubicacion" render={({ field }) => ( <FormItem><FormLabel>Sede/Municipio</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent><ScrollArea className="h-[200px]">{municipioOptions.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</ScrollArea></SelectContent></Select></FormItem> )} />
-                                <FormField control={control} name="area" render={({ field }) => ( <FormItem><FormLabel>Área/Dependencia</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{dependenciaOptions.map((option) => (<SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}</SelectContent></Select></FormItem> )} />
+                                <FormField control={control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Combobox options={regionOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem> )} />
+                                <FormField control={control} name="ubicacion" render={({ field }) => ( <FormItem><FormLabel>Sede/Municipio</FormLabel><Combobox options={municipioOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar..." useInternalSearch/></FormItem> )} />
+                                <FormField control={control} name="area" render={({ field }) => ( <FormItem><FormLabel>Área/Dependencia</FormLabel><Combobox options={dependenciaOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem> )} />
                             </CardContent>
                          </Card>
                     </TabsContent>
@@ -436,12 +443,12 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
                          <Card className="mt-4">
                              <CardHeader><CardTitle className="flex items-center gap-2"><Cpu/> Especificaciones</CardTitle></CardHeader>
                              <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                                <FormField control={control} name="tipo" render={({ field: tipoField }) => ( <FormItem><FormLabel>Tipo</FormLabel><Select onValueChange={(value) => { tipoField.onChange(value); setValue(`marca`, ''); setValue(`modelo`, ''); }} value={tipoField.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{tiposDeEquipo.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
-                                <FormField control={control} name="marca" render={({ field: marcaField }) => ( <FormItem><FormLabel>Marca</FormLabel><Select onValueChange={(value) => { marcaField.onChange(value); setValue(`modelo`, ''); }} value={marcaField.value} disabled={!tipoEquipo}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{availableBrands.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
-                                <FormField control={control} name="modelo" render={({ field: modeloField }) => ( <FormItem><FormLabel>Modelo</FormLabel><Select onValueChange={modeloField.onChange} value={modeloField.value} disabled={!marcaEquipo}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{availableModels.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
-                                <FormField control={control} name="processorType" render={({ field }) => ( <FormItem><FormLabel>Procesador</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{processorOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
+                                <FormField control={control} name="tipo" render={({ field: tipoField }) => ( <FormItem><FormLabel>Tipo</FormLabel><Combobox options={tiposOptions} value={tipoField.value || ''} onChange={(value) => { tipoField.onChange(value); setValue(`marca`, ''); setValue(`modelo`, ''); }} placeholder="Seleccionar..."/></FormItem> )}/>
+                                <FormField control={control} name="marca" render={({ field: marcaField }) => ( <FormItem><FormLabel>Marca</FormLabel><Combobox options={brandsOptions} value={marcaField.value || ''} onChange={(value) => { marcaField.onChange(value); setValue(`modelo`, ''); }} placeholder="Seleccionar..." disabled={!tipoEquipo}/></FormItem> )}/>
+                                <FormField control={control} name="modelo" render={({ field: modeloField }) => ( <FormItem><FormLabel>Modelo</FormLabel><Combobox options={modelsOptions} value={modeloField.value || ''} onChange={modeloField.onChange} placeholder="Seleccionar..." disabled={!marcaEquipo}/></FormItem> )}/>
+                                <FormField control={control} name="processorType" render={({ field }) => ( <FormItem><FormLabel>Procesador</FormLabel><Combobox options={procOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem> )}/>
                                 <FormField control={control} name="memoria" render={({ field }) => ( <FormItem><FormLabel>Memoria RAM</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{memoryOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
-                                <FormField control={control} name="sistemaOperativo" render={({ field }) => ( <FormItem><FormLabel>Sistema Operativo</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{sistemaOperativoOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
+                                <FormField control={control} name="sistemaOperativo" render={({ field }) => ( <FormItem><FormLabel>Sistema Operativo</FormLabel><Combobox options={osOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem> )}/>
                              </CardContent>
                          </Card>
                     </TabsContent>
@@ -457,12 +464,15 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
                                 const dispositivoMarca = watch(`dispositivosAdicionales.${index}.marca`)?.toUpperCase() || '';
                                 const availableDeviceBrands = dispositivoTipo ? Object.keys(modelsByBrand[dispositivoTipo] || {}) : [];
                                 const availableDeviceModels = dispositivoTipo && dispositivoMarca ? modelsByBrand[dispositivoTipo]?.[dispositivoMarca] || [] : [];
+                                const devBrandsOptions = availableDeviceBrands.map(o => ({label:o, value: o}));
+                                const devModelsOptions = availableDeviceModels.map(m => ({label: m, value: m}));
+
                                 return (
                                 <div key={field.id} className="border p-4 rounded-lg bg-muted/50 relative space-y-2">
                                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-2 items-end">
-                                        <FormField control={control} name={`dispositivosAdicionales.${index}.tipo`} render={({ field: tipoField }) => (<FormItem><FormLabel className="text-xs">Tipo</FormLabel><Select onValueChange={(value) => { tipoField.onChange(value); setValue(`dispositivosAdicionales.${index}.marca`, ''); setValue(`dispositivosAdicionales.${index}.modelo`, ''); }} value={tipoField.value}><FormControl><SelectTrigger><SelectValue placeholder="Tipo..." /></SelectTrigger></FormControl><SelectContent>{tiposDeEquipo.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem>)} />
-                                        <FormField control={control} name={`dispositivosAdicionales.${index}.marca`} render={({ field: marcaField }) => (<FormItem><FormLabel className="text-xs">Marca</FormLabel><Select onValueChange={(value) => { marcaField.onChange(value); setValue(`dispositivosAdicionales.${index}.modelo`, ''); }} value={marcaField.value} disabled={!dispositivoTipo}><FormControl><SelectTrigger><SelectValue placeholder="Marca..." /></SelectTrigger></FormControl><SelectContent>{availableDeviceBrands.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem>)} />
-                                        <FormField control={control} name={`dispositivosAdicionales.${index}.modelo`} render={({ field: modeloField }) => (<FormItem><FormLabel className="text-xs">Modelo</FormLabel><Select onValueChange={modeloField.onChange} value={modeloField.value} disabled={!dispositivoMarca}><FormControl><SelectTrigger><SelectValue placeholder="Modelo..." /></SelectTrigger></FormControl><SelectContent>{availableDeviceModels.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+                                        <FormField control={control} name={`dispositivosAdicionales.${index}.tipo`} render={({ field: tipoField }) => (<FormItem><FormLabel className="text-xs">Tipo</FormLabel><Combobox options={tiposOptions} value={tipoField.value || ''} onChange={(value) => { tipoField.onChange(value); setValue(`dispositivosAdicionales.${index}.marca`, ''); setValue(`dispositivosAdicionales.${index}.modelo`, ''); }}/></FormItem>)} />
+                                        <FormField control={control} name={`dispositivosAdicionales.${index}.marca`} render={({ field: marcaField }) => (<FormItem><FormLabel className="text-xs">Marca</FormLabel><Combobox options={devBrandsOptions} value={marcaField.value || ''} onChange={(value) => { marcaField.onChange(value); setValue(`dispositivosAdicionales.${index}.modelo`, ''); }} disabled={!dispositivoTipo}/></FormItem>)} />
+                                        <FormField control={control} name={`dispositivosAdicionales.${index}.modelo`} render={({ field: modeloField }) => (<FormItem><FormLabel className="text-xs">Modelo</FormLabel><Combobox options={devModelsOptions} value={modeloField.value || ''} onChange={modeloField.onChange} disabled={!dispositivoMarca}/></FormItem>)} />
                                         <FormField control={control} name={`dispositivosAdicionales.${index}.serial`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)}/>
                                         <FormField control={control} name={`dispositivosAdicionales.${index}.placa`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)}/>
                                     </div>
