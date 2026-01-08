@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
@@ -12,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Eye, Save, Trash2, CalendarIcon, PlusCircle, Loader2, Search, Check, X, Pencil, FileSignature, ArrowRight, ArrowLeft, Settings } from 'lucide-react';
+import { Eye, Save, Trash2, CalendarIcon, PlusCircle, Loader2, Search, Check, X, Pencil, FileSignature, ArrowRight, ArrowLeft, Settings, Laptop, Monitor, Printer, Scan, Cpu as CpuIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from "@/hooks/use-toast";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -32,6 +33,7 @@ import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, Dialog
 import { ScrollArea } from './ui/scroll-area';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "./ui/alert-dialog";
 import { DatePicker } from './ui/date-picker';
+import { Combobox } from './ui/combobox';
 
 
 interface ActaFormProps {
@@ -301,6 +303,14 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
     );
 };
 
+const tiposEquipoDisponibles = [
+    { id: 'CPU', label: 'CPU', icon: CpuIcon },
+    { id: 'LAPTOP', label: 'Laptop', icon: Laptop },
+    { id: 'MONITOR', label: 'Monitor', icon: Monitor },
+    { id: 'IMPRESORA', label: 'Impresora', icon: Printer },
+    { id: 'ESCANER', label: 'Escaner', icon: Scan },
+];
+
 
 const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, modelsByBrand, setModelsByBrand, tiposDeEquipo, setTiposDeEquipo }: { form: UseFormReturn<ActaData>, handleSearchByCedula: () => void, handleSearchBySerial: (index: number) => void, isSearching: boolean, modelsByBrand: ModelsByBrandByType, setModelsByBrand: React.Dispatch<React.SetStateAction<ModelsByBrandByType>>, tiposDeEquipo: string[], setTiposDeEquipo: React.Dispatch<React.SetStateAction<string[]>> }) => {
     const { control, watch, setValue, getValues, reset } = form;
@@ -308,13 +318,32 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
     const [isCatalogManagerOpen, setIsCatalogManagerOpen] = useState(false);
     const { toast } = useToast();
     const [isAlertOpen, setIsAlertOpen] = useState(false);
+    
+    const [selectedTipos, setSelectedTipos] = useState<Record<string, boolean>>({});
 
     const handleClearForm = () => {
         const firmaEntrega = getValues('firmaEntregaNombre');
         reset({ ...ActaDataSchema.parse({}), firmaEntregaNombre: firmaEntrega });
         replace([]);
+        setSelectedTipos({});
         toast({ title: "Formulario Limpiado", description: "Puedes ingresar nuevos datos." });
         setIsAlertOpen(false);
+    };
+    
+    const handleTipoSelection = (tipo: string, isSelected: boolean) => {
+        const currentEquipos = getValues('equipos') || [];
+        if (isSelected) {
+            // Add if not present
+            if (!currentEquipos.some(e => e.tipo === tipo)) {
+                append({ tipo, marca: '', modelo: '', serial: '', placa: '' });
+            }
+        } else {
+            // Remove if present
+            const indexToRemove = currentEquipos.findIndex(e => e.tipo === tipo);
+            if (indexToRemove > -1) {
+                remove(indexToRemove);
+            }
+        }
     };
     
     const municipioOptions = useMemo(() => {
@@ -379,43 +408,62 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                  <FormField control={control} name="fechaMantenimiento" render={({ field }) => ( <DatePicker date={field.value ? new Date(field.value) : undefined} setDate={field.onChange} /> )}/>
             </div>
         </div>
-
-        <div className="seccion-beneficios-pro">
-             <div className="flex justify-between items-center mb-4">
-                <h3 className="titulo-seccion !text-left !m-0">Información de Equipos</h3>
-                <div className="flex gap-2">
-                     <Dialog open={isCatalogManagerOpen} onOpenChange={setIsCatalogManagerOpen}>
-                        <DialogTrigger asChild>
-                            <Button type="button" variant="outline"><Settings className="mr-2 h-4 w-4"/>Catálogo</Button>
-                        </DialogTrigger>
-                        <DialogContent className="max-w-4xl">
-                            <CatalogManager tiposDeEquipo={tiposDeEquipo} modelsByBrand={modelsByBrand} onSave={handleSaveCatalog} onCancel={() => setIsCatalogManagerOpen(false)} />
-                        </DialogContent>
-                    </Dialog>
-                    <Button type="button" onClick={() => append({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })}><PlusCircle className="mr-2 h-4 w-4" /> Añadir</Button>
+        
+        <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle>Equipos del Mantenimiento</CardTitle>
+                 <Dialog open={isCatalogManagerOpen} onOpenChange={setIsCatalogManagerOpen}>
+                    <DialogTrigger asChild>
+                        <Button type="button" variant="outline" size="sm"><Settings className="mr-2 h-4 w-4"/>Catálogo</Button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-4xl">
+                        <CatalogManager tiposDeEquipo={tiposDeEquipo} modelsByBrand={modelsByBrand} onSave={handleSaveCatalog} onCancel={() => setIsCatalogManagerOpen(false)} />
+                    </DialogContent>
+                </Dialog>
+            </CardHeader>
+            <CardContent>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+                    {tiposEquipoDisponibles.map(tipoInfo => {
+                        const isSelected = !!watch('equipos')?.some(e => e.tipo === tipoInfo.id);
+                        return (
+                             <label key={tipoInfo.id} className={cn("tarjeta-selector", isSelected && "selected")}>
+                                <input type="checkbox" checked={isSelected} onChange={(e) => handleTipoSelection(tipoInfo.id, e.target.checked)} />
+                                <div className="contenido-tarjeta"><div className="icono-flotante">{React.createElement(tipoInfo.icon)}</div><span className="titulo-tarjeta">{tipoInfo.label}</span><div className="check-estado">✓</div></div>
+                            </label>
+                        )
+                    })}
                 </div>
-            </div>
-            <div className="space-y-4">
-            {fields.map((field, index) => {
-                const tipoEquipo = watch(`equipos.${index}.tipo`)?.toUpperCase() || '';
-                const marcaEquipo = watch(`equipos.${index}.marca`)?.toUpperCase() || '';
-                const availableBrands = tipoEquipo ? Object.keys(modelsByBrand[tipoEquipo] || {}) : [];
-                const availableModels = tipoEquipo && marcaEquipo ? modelsByBrand[tipoEquipo]?.[marcaEquipo] || [] : [];
-                return (
-                    <div key={field.id} className="border p-4 rounded-lg bg-background/50 relative">
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
-                            <FormField control={control} name={`equipos.${index}.tipo`} render={({ field: tipoField }) => ( <FormItem><FormLabel className="text-xs">Tipo</FormLabel><Select onValueChange={(value) => { tipoField.onChange(value); setValue(`equipos.${index}.marca`, ''); setValue(`equipos.${index}.modelo`, ''); }} value={tipoField.value}><FormControl><SelectTrigger className="input-redondo"><SelectValue placeholder="..." /></SelectTrigger></FormControl><SelectContent>{tiposDeEquipo.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
-                            <FormField control={control} name={`equipos.${index}.marca`} render={({ field: marcaField }) => ( <FormItem><FormLabel className="text-xs">Marca</FormLabel><Select onValueChange={(value) => { marcaField.onChange(value); setValue(`equipos.${index}.modelo`, ''); }} value={marcaField.value} disabled={!tipoEquipo}><FormControl><SelectTrigger className="input-redondo"><SelectValue placeholder="..." /></SelectTrigger></FormControl><SelectContent>{availableBrands.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
-                            <FormField control={control} name={`equipos.${index}.modelo`} render={({ field: modeloField }) => ( <FormItem><FormLabel className="text-xs">Modelo</FormLabel><Select onValueChange={modeloField.onChange} value={modeloField.value} disabled={!marcaEquipo}><FormControl><SelectTrigger className="input-redondo"><SelectValue placeholder="..." /></SelectTrigger></FormControl><SelectContent>{availableModels.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
-                            <FormField control={control} name={`equipos.${index}.serial`} render={({ field: formField }) => ( <FormItem><FormLabel className="text-xs">Serial</FormLabel><div className="flex items-center gap-2"><FormControl><Input {...formField} className="input-redondo" value={formField.value || ''} disabled={isSearching} onKeyDown={e => e.key === 'Enter' && handleSearchBySerial(index)}/></FormControl><Button type="button" variant="outline" size="icon" onClick={() => handleSearchBySerial(index)} disabled={isSearching} className="h-11 w-11">{isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button></div></FormItem> )}/>
-                            <FormField control={control} name={`equipos.${index}.placa`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...field} className="input-redondo" value={field.value || ''} /></FormControl></FormItem>)}/>
-                        </div>
-                        <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7 text-destructive" onClick={() => remove(index)}><Trash2 className="h-4 w-4" /></Button>
-                    </div>
-                );
-            })}
-            </div>
-        </div>
+
+                {fields.length > 0 && <div className="mt-6 space-y-4">
+                    {fields.map((field, index) => {
+                        const tipoEquipo = watch(`equipos.${index}.tipo`)?.toUpperCase() || '';
+                        const marcaEquipo = watch(`equipos.${index}.marca`)?.toUpperCase() || '';
+                        const availableBrands = tipoEquipo ? Object.keys(modelsByBrand[tipoEquipo] || {}) : [];
+                        const availableModels = tipoEquipo && marcaEquipo ? modelsByBrand[tipoEquipo]?.[marcaEquipo] || [] : [];
+                        const tiposOptions = tiposDeEquipo.map(o => ({label:o, value: o}));
+                        const brandsOptions = availableBrands.map(o => ({label:o, value: o}));
+                        const modelsOptions = availableModels.map(m => ({label: m, value: m}));
+
+                        return (
+                        <Accordion key={field.id} type="single" collapsible defaultValue="item-1">
+                            <AccordionItem value="item-1">
+                                <AccordionTrigger>{watch(`equipos.${index}.tipo`) || `Equipo ${index+1}`}</AccordionTrigger>
+                                <AccordionContent>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end pt-2">
+                                        <FormField control={control} name={`equipos.${index}.marca`} render={({ field: marcaField }) => ( <FormItem><FormLabel className="text-xs">Marca</FormLabel><Combobox options={brandsOptions} value={marcaField.value || ''} onChange={(value) => { marcaField.onChange(value); setValue(`equipos.${index}.modelo`, ''); }} placeholder="Seleccionar..." disabled={!tipoEquipo}/></FormItem> )}/>
+                                        <FormField control={control} name={`equipos.${index}.modelo`} render={({ field: modeloField }) => ( <FormItem><FormLabel className="text-xs">Modelo</FormLabel><Combobox options={modelsOptions} value={modeloField.value || ''} onChange={modeloField.onChange} placeholder="Seleccionar..." disabled={!marcaEquipo}/></FormItem> )}/>
+                                        <FormField control={control} name={`equipos.${index}.serial`} render={({ field: formField }) => ( <FormItem><FormLabel className="text-xs">Serial</FormLabel><div className="flex items-center gap-2"><FormControl><Input {...formField} className="input-redondo" value={formField.value || ''} disabled={isSearching} onKeyDown={e => e.key === 'Enter' && handleSearchBySerial(index)}/></FormControl><Button type="button" variant="outline" size="icon" onClick={() => handleSearchBySerial(index)} disabled={isSearching} className="h-11 w-11">{isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button></div></FormItem> )}/>
+                                        <FormField control={control} name={`equipos.${index}.placa`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...field} className="input-redondo" value={field.value || ''} /></FormControl></FormItem>)}/>
+                                    </div>
+                                </AccordionContent>
+                            </AccordionItem>
+                        </Accordion>
+                        )
+                    })}
+                </div>}
+
+            </CardContent>
+        </Card>
       </div>
     );
 };
@@ -459,18 +507,19 @@ const Step3 = ({ control, readOnly }: { control: UseFormReturn<ActaData>['contro
                 <div className="step active"><div className="step-circle">3</div>Firma y Envío</div>
             </div>
             <div className="space-y-6">
-                <div className="section-title">✍️ OBSERVACIONES Y FIRMAS</div>
-                <div className="itinerary-container">
-                    <FormField control={control} name="observaciones" render={({ field }) => (<FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} rows={5} placeholder="Añadir observaciones..." readOnly={readOnly} /></FormControl><FormMessage /></FormItem>)} />
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="firma-container p-4">
+                <Card>
+                  <CardHeader><CardTitle className="text-base">Observaciones del Mantenimiento</CardTitle></CardHeader>
+                  <CardContent>
+                     <FormField control={control} name="observaciones" render={({ field }) => (<FormItem><FormControl><Textarea {...field} rows={5} placeholder="Añadir observaciones..." readOnly={readOnly} /></FormControl><FormMessage /></FormItem>)} />
+                  </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader><CardTitle className="text-base">Firmas de Conformidad</CardTitle></CardHeader>
+                    <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <SignatureField label="Recibí a conformidad:" nameFieldName="firmaRecibiNombre" ccField={null} signatureFieldName="firmaRecibiFirma" isReadOnly={readOnly} control={control}/>
-                    </div>
-                    <div className="firma-container p-4">
                         <SignatureField label="Entregué a conformidad:" nameFieldName="firmaEntregaNombre" ccField={null} signatureFieldName="firmaEntregaFirma" isReadOnly={readOnly} control={control}/>
-                    </div>
-                </div>
+                    </CardContent>
+                 </Card>
             </div>
         </div>
     );
