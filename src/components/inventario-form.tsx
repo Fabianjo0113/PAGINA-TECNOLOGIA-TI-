@@ -421,9 +421,9 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
                          <Card className="mt-4">
                             <CardHeader><CardTitle className="flex items-center gap-2"><MapPin />Ubicación Geográfica</CardTitle></CardHeader>
                             <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                <FormField control={control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Combobox options={regionOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem> )} />
-                                <FormField control={control} name="ubicacion" render={({ field }) => ( <FormItem><FormLabel>Sede/Municipio</FormLabel><Combobox options={municipioOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar..." useInternalSearch/></FormItem> )} />
-                                <FormField control={control} name="area" render={({ field }) => ( <FormItem><FormLabel>Área/Dependencia</FormLabel><Combobox options={dependenciaOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem> )} />
+                                <FormField control={control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Combobox options={regionOptions} value={field.value} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem> )} />
+                                <FormField control={control} name="ubicacion" render={({ field }) => ( <FormItem><FormLabel>Sede/Municipio</FormLabel><Combobox options={municipioOptions} value={field.value} onChange={field.onChange} placeholder="Seleccionar..." useInternalSearch/></FormItem> )} />
+                                <FormField control={control} name="area" render={({ field }) => ( <FormItem><FormLabel>Área/Dependencia</FormLabel><Combobox options={dependenciaOptions} value={field.value} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem> )} />
                             </CardContent>
                          </Card>
                     </TabsContent>
@@ -520,5 +520,3 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
         </FormProvider>
     );
 }
-
-    
