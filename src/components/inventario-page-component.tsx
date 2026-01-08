@@ -303,11 +303,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     setItemToDelete(null);
   };
   
-  const handleDeleteMultiple = async () => {
-      if (Object.keys(rowSelection).length === 0) return;
-      setItemToDelete({ id: 'multiple' } as any);
-  };
-  
   const confirmDeleteMultiple = async () => {
       setIsDeleting(true);
       const idsToDelete = table.getFilteredSelectedRowModel().rows.map(row => row.original.id);
@@ -771,7 +766,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         <CardFooter className="flex items-center justify-between border-t p-2">
                             <div className="text-xs text-muted-foreground">{t('selected_rows', table.getFilteredSelectedRowModel().rows.length, table.getFilteredRowModel().rows.length)}</div>
                             <div className="flex items-center space-x-2">
-                                <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px] text-xs"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent></Select>
+                                <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px] text-xs"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100, 500, 1000].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent></Select>
                                 <p className="text-xs">{t('page_x_of_y', table.getState().pagination.pageIndex + 1, table.getPageCount())}</p>
                                 <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>{t('previous')}</Button>
                                 <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>{t('next')}</Button>
