@@ -301,22 +301,29 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
 
     const form = useForm<InventarioEquipoData>({
         resolver: zodResolver(InventarioEquipoSchema),
-        defaultValues: {},
+        defaultValues: { ...initialData },
     });
     
     useEffect(() => {
-        const defaultValues = {
-            tipo: '', marca: '', modelo: '', serial: '', placa: '', nombreEquipo: '', nombre: '',
-            usuarioAsignado: '', cedula: '', regional: '', ubicacion: '', area: '',
-            estado: 'Activo', fechaCompra: undefined, fechaGarantia: undefined, memoria: '',
-            sistemaOperativo: '', processorType: '', dispositivosAdicionales: [],
-            observaciones: '', ultimoLogin: '', ultimoArranque: '', ultimoEscaneo: '',
-            fechaInstalacion: '', notas: '', ip: '',
-            ...initialData,
-            fechaCompra: initialData?.fechaCompra ? new Date(initialData.fechaCompra) : undefined,
-            fechaGarantia: initialData?.fechaGarantia ? new Date(initialData.fechaGarantia) : undefined,
-        };
-        form.reset(defaultValues as any);
+        async function fetchAndSetInitialData() {
+            let dataToSet = {
+                tipo: '', marca: '', modelo: '', serial: '', placa: '', nombreEquipo: '', nombre: '',
+                usuarioAsignado: '', cedula: '', regional: '', ubicacion: '', area: '',
+                estado: 'Activo', fechaCompra: undefined, fechaGarantia: undefined, memoria: '',
+                sistemaOperativo: '', processorType: '', dispositivosAdicionales: [],
+                observaciones: '', ultimoLogin: '', ultimoArranque: '', ultimoEscaneo: '',
+                fechaInstalacion: '', notas: '', ip: '',
+                ...initialData,
+            };
+
+            const convertToDate = (date: any) => (date && new Date(date).toString() !== 'Invalid Date' ? new Date(date) : undefined);
+
+            dataToSet.fechaCompra = convertToDate(dataToSet.fechaCompra);
+            dataToSet.fechaGarantia = convertToDate(dataToSet.fechaGarantia);
+
+            form.reset(dataToSet as any);
+        }
+        fetchAndSetInitialData();
     }, [initialData, form]);
 
     useEffect(() => {
@@ -371,7 +378,6 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
 
     const onSubmit = async (data: InventarioEquipoData) => {
         setIsLoading(true);
-        // Ensure nombreEquipo is set if empty
         if (!data.nombreEquipo) {
             data.nombreEquipo = data.nombre;
         }
@@ -392,7 +398,7 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
     const procOptions = useMemo(() => processorOptions.map(o => ({label: o, value: o})), []);
     const tiposOptions = useMemo(() => tiposDeEquipo.map(o => ({label: o, value: o})), [tiposDeEquipo]);
     const brandsOptions = useMemo(() => availableBrands.map(o => ({label: o, value: o})), [availableBrands]);
-    const modelsOptions = useMemo(() => availableModels.map(o => ({label: o, value: o})), [availableModels]);
+    const modelsOptions = useMemo(() => availableModels.map(o => ({label: m, value: m})), [availableModels]);
 
     return (
         <FormProvider {...form}>
