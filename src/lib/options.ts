@@ -13,7 +13,8 @@ export const dependenciaOptions = [
     { value: "GERENCIA DE TI", label: "Gerencia TI" },
     { value: "ADMINISTRATIVA", label: "Administrativa" },
     { value: "SERVICIOS", label: "Servicios" },
-    { value: "OPERACIONES", label: "Operaciones" }
+    { value: "OPERACIONES", label: "Operaciones" },
+    { value: "EXPERIENCIA Y FIDELIZACION DEL CLIENTE", label: "Experiencia y Fidelización del Cliente" }
 ];
 
 export interface LiderProceso {

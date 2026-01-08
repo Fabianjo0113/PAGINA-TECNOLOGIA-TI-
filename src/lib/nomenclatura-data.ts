@@ -1,4 +1,5 @@
 
+
 export const lideresDeProceso = [
   {
     nombre: 'DIANA CAROLINA GIRALDO ROSERO',
@@ -139,7 +140,7 @@ export const nomenclatureData = [
     { item: 114, cargo: "EQUIPO DE SOPORTE", nom: "SOP-XXX-" },
     { item: 115, cargo: "ESPECIALISTA VIGILANCIA EN SALUD PUBLICA", nom: "ESP-VIG-SP" },
     { item: 116, cargo: "ESTUDIANTE", nom: "EST-XXX-" },
-    { item: 117, cargo: "GERENTE DE EXPE Y FIDELIZ DEL CLIENTE", nom: "GER-EXP" },
+    { item: 117, cargo: "GERENTE DE EXPE Y FIDELIZACION DEL CLIENTE", nom: "GER-EXP" },
     { item: 118, cargo: "GERENTE DE GESTION DEL RIESGO", nom: "GER-RIES" },
     { item: 119, cargo: "GERENTE DE MERCADEO Y OPERACIONES", nom: "GER-MER" },
     { item: 120, cargo: "GERENTE DE REDES INTEGRALES", nom: "GER-RINT" },
@@ -581,5 +582,3 @@ export const auxiliaresPorRegional: { [key: string]: string } = {
     'CENTRAL': 'Ibrahim David Bello Espinosa / David Alberto Thomas Muñoz',
     'SUCRE': 'Jose Gregorio Dominguez Madera',
 };
-
-    
