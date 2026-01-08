@@ -2,7 +2,7 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { InventarioEquipoSchema, InventarioProductoFormSchema, type InventarioEquipoData, type StockMovementData } from '@/lib/schema';
+import { InventarioEquipoSchema, type InventarioEquipoData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, setDoc, updateDoc, where, limit, deleteDoc, writeBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
@@ -21,6 +21,7 @@ const toISOStringOrNull = (date: any): string | null => {
     }
     return null;
 };
+
 
 // Helper function to compare old and new data to find changes
 function getChanges(oldData: Partial<InventarioEquipoData>, newData: Partial<InventarioEquipoData>): Record<string, { from: any; to: any }> {
@@ -196,32 +197,45 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
             const chunk = data.slice(i, i + BATCH_SIZE);
 
             for (const record of chunk) {
-                // Simplified validation: ensure there's at least some identifying info.
-                if (!record.serial && !record.usuarioAsignado && !record.nombreEquipo && !record.nombre) {
-                    console.warn("Skipping record with insufficient identifying information:", record);
+                const validation = InventarioEquipoSchema.safeParse(record);
+                if (!validation.success) {
+                    console.warn("Skipping invalid record for import:", validation.error);
                     skippedCount++;
                     continue;
                 }
 
                 const payload = {
-                    ...record,
-                    nombreEquipo: record.nombreEquipo || record.nombre,
-                    fechaCompra: (record.fechaCompra && !isNaN(new Date(record.fechaCompra).getTime())) ? Timestamp.fromDate(new Date(record.fechaCompra)) : null,
-                    fechaGarantia: (record.fechaGarantia && !isNaN(new Date(record.fechaGarantia).getTime())) ? Timestamp.fromDate(new Date(record.fechaGarantia)) : null,
+                    ...validation.data,
                 };
                 
+                // Ensure nombreEquipo is set, falling back to nombre, then generating from serial
+                if (!payload.nombreEquipo) {
+                    payload.nombreEquipo = payload.nombre || `Equipo sin nombre - ${payload.serial || ''}`;
+                }
+
                 const serial = payload.serial?.trim().toLowerCase();
-                const existingDocId = serial ? existingSerials.get(serial) : undefined;
+                if (!serial) {
+                    console.warn("Skipping record without 'serial':", payload);
+                    skippedCount++;
+                    continue;
+                }
+                
+                const existingDocId = existingSerials.get(serial);
+                
+                const dataToSave = {
+                    ...payload,
+                    fechaCompra: (payload.fechaCompra && !isNaN(new Date(payload.fechaCompra).getTime())) ? Timestamp.fromDate(new Date(payload.fechaCompra)) : null,
+                    fechaGarantia: (payload.fechaGarantia && !isNaN(new Date(payload.fechaGarantia).getTime())) ? Timestamp.fromDate(new Date(payload.fechaGarantia)) : null,
+                    dispositivosAdicionales: payload.dispositivosAdicionales || [],
+                };
                 
                 if (existingDocId) {
                     const docRef = doc(inventarioCollection, existingDocId);
-                    const updatePayload = { ...payload, updatedAt: Timestamp.now(), dispositivosAdicionales: payload.dispositivosAdicionales || [] };
-                    batch.update(docRef, updatePayload);
+                    batch.update(docRef, { ...dataToSave, updatedAt: Timestamp.now() });
                     updatedCount++;
                 } else {
                     const newDocRef = doc(inventarioCollection);
-                    const createPayload = { ...payload, createdAt: Timestamp.now(), dispositivosAdicionales: payload.dispositivosAdicionales || [] };
-                    batch.set(newDocRef, createPayload);
+                    batch.set(newDocRef, { ...dataToSave, createdAt: Timestamp.now() });
                     createdCount++;
                 }
             }
@@ -277,5 +291,80 @@ export async function findInventarioById(id: string): Promise<(InventarioEquipoD
     } catch (error) {
         console.error("Error fetching inventory item by ID:", error);
         return null;
+    }
+}
+
+export async function findInventarioBySerial(serial: string): Promise<(InventarioEquipoData & { id: string }) | null> {
+    if (!serial || serial.trim() === '') {
+        return null;
+    }
+    try {
+        const inventarioCollection = collection(db, 'inventario');
+        const q = query(inventarioCollection, where('serial', '==', serial.trim()));
+        const querySnapshot = await getDocs(q);
+
+        if (querySnapshot.empty) {
+            return null;
+        }
+
+        const docSnap = querySnapshot.docs[0];
+        const data = docSnap.data();
+        return {
+            id: docSnap.id,
+            ...data,
+            fechaCompra: toISOStringOrNull(data.fechaCompra),
+            fechaGarantia: toISOStringOrNull(data.fechaGarantia),
+            ultimoLogin: toISOStringOrNull(data.ultimoLogin),
+            ultimoArranque: toISOStringOrNull(data.ultimoArranque),
+            ultimoEscaneo: toISOStringOrNull(data.ultimoEscaneo),
+            fechaInstalacion: toISOStringOrNull(data.fechaInstalacion),
+        } as InventarioEquipoData & { id: string };
+
+    } catch (error) {
+        console.error("Error finding inventory by serial:", error);
+        return null;
+    }
+}
+
+export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { id: string })[]> {
+  try {
+    const collectionRef = collection(db, 'inventario');
+    const q = query(collectionRef, orderBy('nombreEquipo', 'asc'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        createdAt: toISOStringOrNull(data.createdAt),
+        fechaCompra: toISOStringOrNull(data.fechaCompra),
+        fechaGarantia: toISOStringOrNull(data.fechaGarantia),
+        ultimoLogin: toISOStringOrNull(data.ultimoLogin),
+        ultimoArranque: toISOStringOrNull(data.ultimoArranque),
+        ultimoEscaneo: toISOStringOrNull(data.ultimoEscaneo),
+        fechaInstalacion: toISOStringOrNull(data.fechaInstalacion),
+      } as InventarioEquipoData & { id: string };
+    });
+  } catch (error) {
+    console.error("Error fetching inventory items: ", error);
+    return [];
+  }
+}
+
+export async function getInventarioEquiposByCedula(cedula: string): Promise<(InventarioEquipoData & { id: string })[]> {
+    if (!cedula) return [];
+    try {
+        const q = query(collection(db, 'inventario'), where('cedula', '==', cedula.trim()));
+        const querySnapshot = await getDocs(q);
+        return querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+            } as InventarioEquipoData & { id: string };
+        });
+    } catch (error) {
+        console.error("Error fetching inventory by cedula:", error);
+        return [];
     }
 }
