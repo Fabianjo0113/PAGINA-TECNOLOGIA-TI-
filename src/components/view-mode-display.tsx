@@ -109,7 +109,10 @@ const EditableInfoRow = ({
   const renderInput = () => {
     switch (inputType) {
         case 'select':
-            return <Select value={currentValue as string} onValueChange={setCurrentValue}>{options.map(opt => <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>)}</Select>;
+             return <Select onValueChange={setCurrentValue} defaultValue={currentValue as string}>
+                <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
+                <SelectContent>{options.map(opt => <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>)}</SelectContent>
+            </Select>;
         case 'combobox':
             return <Combobox options={options} value={currentValue as string} onChange={setCurrentValue} />;
         case 'date':
@@ -134,8 +137,8 @@ const EditableInfoRow = ({
               <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => setIsEditing(false)}><X className="h-4 w-4"/></Button>
             </div>
         ) : (
-             <div className="flex items-center justify-between">
-                <span className="text-sm text-foreground break-words min-h-[2rem] flex items-center">{value || <span className="italic text-muted-foreground">No especificado</span>}</span>
+             <div className="flex items-center justify-between min-h-[2rem]">
+                <span className="text-sm text-foreground break-words">{value || <span className="italic text-muted-foreground">No especificado</span>}</span>
                 <Button size="icon" variant="ghost" className="h-7 w-7 opacity-0 group-hover:opacity-100" onClick={() => setIsEditing(true)}>
                     <Pencil className="h-4 w-4 text-muted-foreground"/>
                 </Button>
@@ -144,6 +147,62 @@ const EditableInfoRow = ({
     </div>
 );
 };
+
+const EditableDeviceField = ({ item, deviceIndex, field, label, onSuccess }: {
+    item: Partial<InventarioEquipoData & { id: string }>;
+    deviceIndex: number;
+    field: keyof DispositivoAdicionalData;
+    label: string;
+    onSuccess: () => void;
+}) => {
+    const [isEditing, setIsEditing] = useState(false);
+    const initialValue = item.dispositivosAdicionales?.[deviceIndex]?.[field] || '';
+    const [currentValue, setCurrentValue] = useState(initialValue);
+    const [isLoading, setIsLoading] = useState(false);
+    const { toast } = useToast();
+
+    const handleSave = async () => {
+        if (currentValue === initialValue) {
+            setIsEditing(false);
+            return;
+        }
+        setIsLoading(true);
+        const updatedDispositivos = [...(item.dispositivosAdicionales || [])];
+        updatedDispositivos[deviceIndex] = { ...updatedDispositivos[deviceIndex], [field]: currentValue };
+        
+        const result = await updateInventarioEquipo(item.id!, { dispositivosAdicionales: updatedDispositivos });
+        setIsLoading(false);
+        
+        if (result.success) {
+            toast({ title: `Campo de dispositivo actualizado.` });
+            onSuccess();
+            setIsEditing(false);
+        } else {
+            toast({ title: "Error", description: result.error, variant: 'destructive' });
+        }
+    };
+    
+    return (
+        <div className="flex flex-col space-y-1 group relative">
+            <span className="text-xs font-semibold text-muted-foreground">{label}</span>
+            {isEditing ? (
+                 <div className="flex items-center gap-1">
+                    <Input value={currentValue as string} onChange={(e) => setCurrentValue(e.target.value)} autoFocus className="h-7 text-xs"/>
+                    <Button size="icon" variant="ghost" className="h-6 w-6 text-green-600" onClick={handleSave} disabled={isLoading}>{isLoading ? <Loader2 className="h-3 w-3 animate-spin"/> : <Check className="h-3 w-3"/>}</Button>
+                    <Button size="icon" variant="ghost" className="h-6 w-6 text-destructive" onClick={() => setIsEditing(false)}><X className="h-3 w-3"/></Button>
+                </div>
+            ) : (
+                <div className="flex items-center justify-between min-h-[1.75rem]">
+                    <span className="text-xs text-foreground break-words">{initialValue || <span className="italic">N/A</span>}</span>
+                    <Button size="icon" variant="ghost" className="h-6 w-6 opacity-0 group-hover:opacity-100" onClick={() => setIsEditing(true)}>
+                        <Pencil className="h-3 w-3 text-muted-foreground"/>
+                    </Button>
+                </div>
+            )}
+        </div>
+    );
+};
+
 
 
 const getStatusClass = (status?: string): string => {
@@ -388,7 +447,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                  <AccordionItem value="item-2">
                     <AccordionTrigger>Dispositivos Adicionales</AccordionTrigger>
                     <AccordionContent className="pt-4 space-y-3">
-                        {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 ? (
+                       {(item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0) ? (
                             item.dispositivosAdicionales.map((device, index) => {
                                 const DeviceIcon = getIconForDeviceType(device.tipo);
                                 return (
@@ -397,11 +456,11 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                                             <DeviceIcon className="h-4 w-4 text-primary" />
                                             <span>{device.tipo || 'Dispositivo'}</span>
                                         </div>
-                                        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-1 text-xs">
-                                             <InfoRow label="Marca" value={device.marca} />
-                                             <InfoRow label="Modelo" value={device.modelo} />
-                                             <InfoRow label="Serial" value={device.serial} />
-                                             <InfoRow label="Placa" value={device.placa} />
+                                        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-2">
+                                            <EditableDeviceField item={item} deviceIndex={index} field="marca" label="Marca" onSuccess={onSuccess} />
+                                            <EditableDeviceField item={item} deviceIndex={index} field="modelo" label="Modelo" onSuccess={onSuccess} />
+                                            <EditableDeviceField item={item} deviceIndex={index} field="serial" label="Serial" onSuccess={onSuccess} />
+                                            <EditableDeviceField item={item} deviceIndex={index} field="placa" label="Placa" onSuccess={onSuccess} />
                                         </div>
                                     </div>
                                 )
