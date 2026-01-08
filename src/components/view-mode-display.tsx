@@ -204,7 +204,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                 <div className="text-5xl mb-2 text-primary">
                     <DeviceIcon size={48} />
                 </div>
-                <h2 className="text-xl font-bold text-foreground">{item.nombreEquipo}</h2>
+                <h2 className="text-xl font-bold text-foreground">{item.nombreEquipo || item.nombre}</h2>
                 <div className={cn("status-badge mt-2", getStatusClass(item.estado))}>
                     {item.estado}
                 </div>
@@ -213,14 +213,18 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                 </div>
             </div>
             
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-3 gap-4">
                 <div className="bg-background p-3 border rounded-lg">
                     <p className="text-gray-500 text-xs uppercase">Serial</p>
-                    <p className="font-semibold font-mono text-primary">{item.serial}</p>
+                    <p className="font-semibold font-mono text-primary truncate">{item.serial}</p>
+                </div>
+                <div className="bg-background p-3 border rounded-lg">
+                    <p className="text-gray-500 text-xs uppercase">Modelo</p>
+                    <p className="font-semibold truncate">{item.modelo}</p>
                 </div>
                 <div className="bg-background p-3 border rounded-lg">
                     <p className="text-gray-500 text-xs uppercase">Sede</p>
-                    <p className="font-semibold">{item.ubicacion}</p>
+                    <p className="font-semibold truncate">{item.ubicacion}</p>
                 </div>
             </div>
 
