@@ -136,7 +136,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: 
                 
                 return (
                     <div key={sede} className="card-standard group" onClick={() => onSedeClick(sede)}>
-                        <div className={cn("card-status-bar", pendientes > 0 ? "status-falla" : "status-activo")}></div>
+                         <div className={cn("card-status-bar", pendientes > 0 ? "status-falla" : "status-activo")}></div>
                         <div className="p-4 flex flex-col gap-2 flex-grow">
                              <h3 className="font-bold text-slate-800 uppercase tracking-wide">{sede}</h3>
                              <p className="text-[11px] text-slate-500 mb-4">{pendientes} equipo(s) pendiente(s) de {total} totales</p>
@@ -224,12 +224,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     fetchOverdue();
   }, [fetchOverdue]);
 
-  const uniqueAreas = useMemo(() => ['Todos', ...Array.from(new Set(inventario.map(item => item.area).filter(Boolean))).sort()], [inventario]);
-  const uniqueUbicaciones = useMemo(() => ['Todos', ...Array.from(new Set(inventario.map(item => item.ubicacion).filter(Boolean))).sort()], [inventario]);
-  const uniqueTipos = useMemo(() => ['Todos', ...Array.from(new Set(inventario.map(item => item.tipo).filter(Boolean))).sort()], [inventario]);
-  const uniqueMarcas = useMemo(() => ['Todos', ...Array.from(new Set(inventario.map(item => item.marca).filter(Boolean))).sort()], [inventario]);
-  const uniqueRegionales = useMemo(() => ['Todos', ...Array.from(new Set(inventario.map(item => item.regional).filter(Boolean))).sort()], [inventario]);
-  const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set(inventario.map(item => item.estado).filter(Boolean))).sort()], [inventario]);
+  const uniqueAreas = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.area).filter(Boolean))).sort()], [inventario]);
+  const uniqueUbicaciones = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.ubicacion).filter(Boolean))).sort()], [inventario]);
+  const uniqueTipos = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.tipo).filter(Boolean))).sort()], [inventario]);
+  const uniqueMarcas = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.marca).filter(Boolean))).sort()], [inventario]);
+  const uniqueRegionales = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.regional).filter(Boolean))).sort()], [inventario]);
+  const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.estado).filter(Boolean))).sort()], [inventario]);
   
   const defaultColumns: ColumnDef<InventarioEquipoData & { id: string }>[] = useMemo(() => [
     { id: 'select', header: ({ table }) => <Checkbox checked={table.getIsAllPageRowsSelected()} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} aria-label="Select all" />, cell: ({ row }) => <Checkbox checked={row.getIsSelected()} onCheckedChange={(value) => row.toggleSelected(!!value)} aria-label="Select row" onClick={(e) => e.stopPropagation()} />, enableSorting: false, enableHiding: false },
@@ -267,7 +267,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const columns = useMemo(() => customColumns || defaultColumns, [customColumns, defaultColumns]);
 
   const filteredData = useMemo(() => {
-    let data = inventario;
+    let data = inventario || [];
     if (categoryFilter) {
       data = data.filter(item => item.category === categoryFilter);
     }
@@ -595,18 +595,23 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     });
     setIsActaFormOpen(true);
   };
-
-  const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
-    setIsSavingActa(true);
-    const result = await saveActa(data);
-    setIsSavingActa(false);
-    if(result.id) {
-        toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
-        setIsActaFormOpen(false);
-    } else {
-        toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
-    }
-  };
+  
+     const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
+        setIsSavingActa(true);
+        const result = await saveActa(data);
+        setIsSavingActa(false);
+        if(result.id) {
+            toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
+            setIsActaFormOpen(false);
+            // Optionally refresh history
+            if (selectedItem?.serial) {
+                const history = await findActas(selectedItem.serial);
+                // setMaintenanceHistory(history as ActaData[]);
+            }
+        } else {
+            toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
+        }
+      };
 
   const handlePrintJornada = async (sede: string) => {
     toast({ title: "Generando Reporte de Jornada...", description: "Buscando actas finalizadas de hoy." });
