@@ -4,7 +4,8 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { ActaForm } from '@/components/acta-form';
 import { type ActaData } from '@/lib/schema';
-import { saveActa, updateActa, getActa, findInventarioById } from '@/lib/actions/actas';
+import { saveActa, updateActa, getActa } from '@/lib/actions/actas';
+import { findInventarioById } from '@/lib/actions/inventory';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, useSearchParams } from 'next/navigation';
 import { auth } from '@/lib/firebase';
