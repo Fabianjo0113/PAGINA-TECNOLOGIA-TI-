@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -195,9 +196,9 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
             </DialogHeader>
             <div className="grid grid-cols-3 gap-4 py-4 h-[60vh]">
                 
-                <div className="flex flex-col border rounded-lg h-full">
-                    <h3 className="font-semibold text-center p-2 border-b bg-muted text-sm">Tipos de Equipo</h3>
-                    <div className="p-2 border-b">
+                <div className="flex flex-col border rounded-lg h-full overflow-hidden">
+                    <h3 className="font-semibold text-center p-2 border-b bg-muted text-sm flex-shrink-0">Tipos de Equipo</h3>
+                    <div className="p-2 border-b flex-shrink-0">
                         <div className="flex gap-1">
                             <Input value={newTipo} onChange={e => setNewTipo(e.target.value)} placeholder="Nuevo tipo..." className="h-8" />
                             <Button type="button" size="sm" onClick={() => handleAdd('tipo')}>Añadir</Button>
@@ -223,9 +224,9 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
                 </div>
                 
                 
-                <div className="flex flex-col border rounded-lg h-full">
-                     <h3 className="font-semibold text-center p-2 border-b bg-muted text-sm">Marcas ({selectedTipo || 'N/A'})</h3>
-                     <div className="p-2 border-b">
+                <div className="flex flex-col border rounded-lg h-full overflow-hidden">
+                     <h3 className="font-semibold text-center p-2 border-b bg-muted text-sm flex-shrink-0">Marcas ({selectedTipo || 'N/A'})</h3>
+                     <div className="p-2 border-b flex-shrink-0">
                         {selectedTipo && (
                             <div className="flex gap-1">
                                 <Input value={newMarca} onChange={e => setNewMarca(e.target.value)} placeholder="Nueva marca..." className="h-8" />
@@ -253,9 +254,9 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
                 </div>
                 
                 
-                 <div className="flex flex-col border rounded-lg h-full">
-                     <h3 className="font-semibold text-center p-2 border-b bg-muted text-sm">Modelos ({selectedMarca || 'N/A'})</h3>
-                     <div className="p-2 border-b">
+                 <div className="flex flex-col border rounded-lg h-full overflow-hidden">
+                     <h3 className="font-semibold text-center p-2 border-b bg-muted text-sm flex-shrink-0">Modelos ({selectedMarca || 'N/A'})</h3>
+                     <div className="p-2 border-b flex-shrink-0">
                         {selectedTipo && selectedMarca && (
                             <div className="flex gap-1">
                                 <Input value={newModelo} onChange={e => setNewModelo(e.target.value)} placeholder="Nuevo modelo..." className="h-8" />
@@ -305,7 +306,7 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
     });
     
     useEffect(() => {
-        const dataToSet = {
+        const dataToSet: Partial<InventarioEquipoData> = {
             tipo: '', marca: '', modelo: '', serial: '', placa: '', nombreEquipo: '', nombre: '',
             usuarioAsignado: '', cedula: '', regional: '', ubicacion: '', area: '',
             estado: 'Activo', fechaCompra: undefined, fechaGarantia: undefined, memoria: '',
