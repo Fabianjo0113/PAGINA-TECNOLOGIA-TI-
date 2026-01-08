@@ -91,11 +91,12 @@ export async function saveInventarioEquipo(data: Omit<InventarioEquipoData, 'id'
   }
 }
 
-export async function updateInventarioEquipo(id: string, data: InventarioEquipoData): Promise<{ success: boolean; error?: string }> {
-    const validation = InventarioEquipoSchema.safeParse(data);
+export async function updateInventarioEquipo(id: string, data: Partial<InventarioEquipoData>): Promise<{ success: boolean; error?: string }> {
+    const validation = InventarioEquipoSchema.partial().safeParse(data);
     if (!validation.success) {
         return { success: false, error: "Validation failed" };
     }
+    
     const docRef = doc(db, 'inventario', id);
     try {
         const docSnap = await getDoc(docRef);
@@ -104,27 +105,37 @@ export async function updateInventarioEquipo(id: string, data: InventarioEquipoD
         }
         const oldData = docSnap.data();
 
-        const dataToUpdate = {
-            ...validation.data,
-            nombreEquipo: validation.data.nombreEquipo || validation.data.nombre, // Fallback
-            fechaCompra: validation.data.fechaCompra ? Timestamp.fromDate(new Date(validation.data.fechaCompra)) : null,
-            fechaGarantia: validation.data.fechaGarantia ? Timestamp.fromDate(new Date(validation.data.fechaGarantia)) : null,
-            ultimoLogin: new Date().toISOString(), // Update ultimoLogin on every edit
-        };
+        const dataToUpdate: Record<string, any> = {};
+        // Iterate over the validated data and prepare it for Firestore
+        for (const key in validation.data) {
+            if (Object.prototype.hasOwnProperty.call(validation.data, key)) {
+                const value = validation.data[key as keyof typeof validation.data];
+                // Convert date strings/objects to Timestamps for Firestore
+                if ((key === 'fechaCompra' || key === 'fechaGarantia') && value && !isNaN(new Date(value as any).getTime())) {
+                    dataToUpdate[key] = Timestamp.fromDate(new Date(value as any));
+                } else {
+                    dataToUpdate[key] = value;
+                }
+            }
+        }
+        
+        // Ensure nombreEquipo is set
+        if (dataToUpdate.nombre) {
+            dataToUpdate.nombreEquipo = dataToUpdate.nombre;
+        }
 
         const changes = getChanges(oldData, dataToUpdate);
-        
-        // Use a batch to ensure atomicity
+
         const batch = writeBatch(db);
 
         // 1. Update the main document
-        batch.update(docRef, dataToUpdate as any);
+        batch.update(docRef, dataToUpdate);
 
         // 2. Add a record to the history subcollection
         if (Object.keys(changes).length > 0) {
             const historyRef = doc(collection(docRef, "historial"));
             batch.set(historyRef, {
-                usuario_cambio: auth.currentUser?.email || 'Sistema', // Best effort to get user
+                usuario_cambio: auth.currentUser?.email || 'Sistema', // Best effort
                 fecha: Timestamp.now(),
                 cambios: changes
             });
@@ -368,3 +379,5 @@ export async function getInventarioEquiposByCedula(cedula: string): Promise<(Inv
         return [];
     }
 }
+
+    
