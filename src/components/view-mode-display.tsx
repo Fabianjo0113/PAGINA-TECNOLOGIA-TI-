@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import type { InventarioEquipoData, ActaData } from '@/lib/schema';
+import type { InventarioEquipoData, ActaData, DispositivoAdicionalData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -59,6 +59,7 @@ const InfoRow = ({ label, value, icon: Icon, fullWidth = false, className }: { l
         <span className="text-sm text-foreground break-words">{value || <span className="italic text-muted-foreground">No especificado</span>}</span>
     </div>
 );
+
 
 const EditableInfoRow = ({
   label,
@@ -198,7 +199,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
     const [isActaFormOpen, setIsActaFormOpen] = useState(false);
     const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
     const [isSavingActa, setIsSavingActa] = useState(false);
-
+    
     useEffect(() => {
         async function fetchDetails() {
             if (item.serial) {
@@ -397,10 +398,10 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                                             <span>{device.tipo || 'Dispositivo'}</span>
                                         </div>
                                         <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-1 text-xs">
-                                            <InfoRow label="Marca" value={device.marca} />
-                                            <InfoRow label="Modelo" value={device.modelo} />
-                                            <InfoRow label="Serial" value={device.serial} />
-                                            <InfoRow label="Placa" value={device.placa} />
+                                             <InfoRow label="Marca" value={device.marca} />
+                                             <InfoRow label="Modelo" value={device.modelo} />
+                                             <InfoRow label="Serial" value={device.serial} />
+                                             <InfoRow label="Placa" value={device.placa} />
                                         </div>
                                     </div>
                                 )
