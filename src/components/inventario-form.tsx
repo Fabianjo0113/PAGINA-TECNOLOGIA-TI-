@@ -305,35 +305,33 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
     });
     
     useEffect(() => {
-        async function fetchAndSetInitialData() {
-            let dataToSet = {
-                tipo: '', marca: '', modelo: '', serial: '', placa: '', nombreEquipo: '', nombre: '',
-                usuarioAsignado: '', cedula: '', regional: '', ubicacion: '', area: '',
-                estado: 'Activo', fechaCompra: undefined, fechaGarantia: undefined, memoria: '',
-                sistemaOperativo: '', processorType: '', dispositivosAdicionales: [],
-                observaciones: '', ultimoLogin: '', ultimoArranque: '', ultimoEscaneo: '',
-                fechaInstalacion: '', notas: '', ip: '',
-                ...initialData,
-            };
+        const dataToSet = {
+            tipo: '', marca: '', modelo: '', serial: '', placa: '', nombreEquipo: '', nombre: '',
+            usuarioAsignado: '', cedula: '', regional: '', ubicacion: '', area: '',
+            estado: 'Activo', fechaCompra: undefined, fechaGarantia: undefined, memoria: '',
+            sistemaOperativo: '', processorType: '', dispositivosAdicionales: [],
+            observaciones: '', ultimoLogin: '', ultimoArranque: '', ultimoEscaneo: '',
+            fechaInstalacion: '', notas: '', ip: '',
+            ...initialData,
+        };
 
-            const convertToDate = (date: any) => (date && new Date(date).toString() !== 'Invalid Date' ? new Date(date) : undefined);
+        const convertToDate = (date: any) => (date && new Date(date).toString() !== 'Invalid Date' ? new Date(date) : undefined);
 
-            dataToSet.fechaCompra = convertToDate(dataToSet.fechaCompra);
-            dataToSet.fechaGarantia = convertToDate(dataToSet.fechaGarantia);
-
-            form.reset(dataToSet as any);
-
-            // Explicitly set values for comboboxes after reset
-            if (initialData) {
-                form.setValue('regional', initialData.regional || '');
-                form.setValue('ubicacion', initialData.ubicacion || '');
-                form.setValue('area', initialData.area || '');
-                form.setValue('tipo', initialData.tipo || '');
-                form.setValue('marca', initialData.marca || '');
-                form.setValue('modelo', initialData.modelo || '');
-            }
+        dataToSet.fechaCompra = convertToDate(dataToSet.fechaCompra);
+        dataToSet.fechaGarantia = convertToDate(dataToSet.fechaGarantia);
+        
+        form.reset(dataToSet as any);
+        
+        // Explicitly set values for comboboxes after reset
+        if (initialData) {
+            form.setValue('regional', initialData.regional || '');
+            form.setValue('ubicacion', initialData.ubicacion || '');
+            form.setValue('area', initialData.area || '');
+            form.setValue('tipo', initialData.tipo || '');
+            form.setValue('marca', initialData.marca || '');
+            form.setValue('modelo', initialData.modelo || '');
         }
-        fetchAndSetInitialData();
+
     }, [initialData, form]);
 
     useEffect(() => {
@@ -372,7 +370,7 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
     const { fields, append, remove } = useFieldArray({ control, name: "dispositivosAdicionales" });
 
     const municipioOptions = useMemo(() => [...new Set(regionalData.map(item => item.municipio.trim()))].sort().map(m => ({ label: m, value: m })), []);
-    const regionOptions = useMemo(() => regions.filter(r => r.slug !== 'general').flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ label: sub.name, value: sub.name })) : { label: region.name, value: region.name }), []);
+    const regionOptions = useMemo(() => regions.flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ label: sub.name, value: sub.name })) : { label: region.name, value: region.name }), []);
     
     const tipoEquipo = watch(`tipo`)?.toUpperCase() || '';
     const marcaEquipo = watch(`marca`)?.toUpperCase() || '';

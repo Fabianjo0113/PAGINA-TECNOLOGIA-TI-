@@ -10,9 +10,9 @@ export const regions = [
     name: 'BOLÍVAR',
     color: 'rose',
     subRegions: [
-      { slug: 'bolivar/norte', name: 'Bolívar Norte', auxiliar: 'Luis Angel Chiquillo Ruiz', initials: 'LC' },
-      { slug: 'bolivar/centro', name: 'Bolívar Centro', auxiliar: 'Kevin Andres Julio Ramos', initials: 'KJ' },
-      { slug: 'bolivar/sur', name: 'Bolívar Sur', auxiliar: 'Fabian Jose Carbal Gonzalez', initials: 'FC' },
+      { slug: 'bolivar/norte', name: 'BOLIVAR NORTE', auxiliar: 'Luis Angel Chiquillo Ruiz', initials: 'LC' },
+      { slug: 'bolivar/centro', name: 'BOLIVAR CENTRO', auxiliar: 'Kevin Andres Julio Ramos', initials: 'KJ' },
+      { slug: 'bolivar/sur', name: 'BOLIVAR SUR', auxiliar: 'Fabian Jose Carbal Gonzalez', initials: 'FC' },
     ]
   },
   {
@@ -26,6 +26,7 @@ export const regions = [
   },
   { slug: 'central', name: 'CENTRAL', color: 'fuchsia', auxiliar: 'Ibrahim David Bello Espinosa / David Alberto Thomas Muñoz', initials: 'IB/DT' },
   { slug: 'sucre', name: 'SUCRE', color: 'orange', auxiliar: 'Jose Gregorio Dominguez Madera', initials: 'JD' },
+  { slug: 'bogota', name: 'BOGOTA', color: 'slate', auxiliar: 'N/A', initials: 'BG' },
 ];
 
 export const bolivarSurMunicipios = ['MAGANGUE', 'BARRANCO DE LOBA', 'ALTOS DEL ROSARIO', 'MOMPOS', 'HATILLO DE LOBA', 'RIO VIEJO', 'TALAIGUA NUEVO', 'CICUCO', 'EL PEÑON', 'PINILLOS', 'MONTECRISTO', 'TIQUISIO', 'NOROSI', 'SIMITI', 'REGIDOR', 'ACHI', 'SAN JACINTO DEL CAUCA', 'MARGARITA'].map(m => m.trim().toUpperCase());
@@ -73,5 +74,3 @@ export const getRegionalInfoByMunicipio = (municipio?: string): { color: string;
 
     return { color: 'bg-gray-400', initials: '??', name: 'Indefinido' };
 };
-
-    
