@@ -298,7 +298,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     if (result.success) {
       toast({ title: "Éxito", description: "El equipo ha sido eliminado del inventario." });
       refreshProducts();
-      setRowSelection({});
     } else {
       toast({ title: "Error", description: result.error, variant: "destructive" });
     }
@@ -307,8 +306,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   };
   
   const handleDeleteMultiple = async () => {
+      if (Object.keys(rowSelection).length === 0) return;
       setIsDeleting(true);
-      const result = await deleteMultipleInventarioEquipos(Object.keys(rowSelection));
+      const idsToDelete = table.getFilteredSelectedRowModel().rows.map(row => row.original.id);
+      const result = await deleteMultipleInventarioEquipos(idsToDelete);
        if (result.success) {
           toast({ title: "Éxito", description: `${result.deletedCount} equipos han sido eliminados.` });
           refreshProducts();
@@ -661,13 +662,13 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   return (
     <div className={cn("flex h-full", panicMode && 'panic-mode')}>
       {/* Main Content Area */}
-      <main className="flex-1 w-full lg:w-auto transition-all duration-300">
+       <div className={cn("w-full transition-all duration-300", sedeGestion && 'lg:w-[calc(100%-24rem)]')}>
           <div className="h-full flex flex-col space-y-4">
               <PageHeader
                   title={t(pageTitle || 'general_inventory_title' as any)}
                   description={t(pageDescription || 'general_inventory_description' as any)}
               >
-                 <div className="flex items-center gap-2 w-full sm:w-auto sm:justify-end">
+                <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
                     {selectedCount > 0 && (
                         <Button variant="destructive" size="sm" onClick={() => setItemToDelete({ id: 'multiple' } as any)}>
                             <Trash2 className="mr-2 h-4 w-4" /> {t('delete')} ({selectedCount})
@@ -796,7 +797,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
       {/* Sede Management Sidebar */}
       <aside className={cn(
-        "fixed top-0 right-0 h-full w-full max-w-md bg-white border-l shadow-2xl transition-transform duration-300 ease-in-out z-30 transform translate-x-full",
+        "fixed top-16 right-0 h-[calc(100vh-4rem)] w-full max-w-md bg-background border-l shadow-2xl transition-transform duration-300 ease-in-out z-30 transform translate-x-full",
         sedeGestion && 'translate-x-0'
       )}>
         {sedeGestion && (
