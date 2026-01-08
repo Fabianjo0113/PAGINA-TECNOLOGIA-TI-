@@ -1,6 +1,8 @@
+
 "use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
+import dynamic from 'next/dynamic';
 import { type UserProfileData, deleteUserProfile, getRolesAndPermissions, updateUserProfileByAdmin, type RoleData } from '@/lib/actions/users';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -28,9 +30,14 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { ProfileDialog } from '@/components/profile-dialog';
 import Link from 'next/link';
 import { UserRoleForm } from './user-role-form';
+import { Skeleton } from '../ui/skeleton';
+
+const ProfileDialog = dynamic(() =>
+  import('@/components/profile-dialog').then((mod) => mod.ProfileDialog),
+  { ssr: false, loading: () => <div className="p-6"><Skeleton className="h-96 w-full" /></div> }
+);
 
 
 const getInitials = (name: string | null | undefined) => {
