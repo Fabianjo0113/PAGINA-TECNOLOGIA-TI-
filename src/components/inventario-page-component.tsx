@@ -953,9 +953,16 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 <DialogTitle>Nueva Acta de Mantenimiento</DialogTitle>
                 <DialogDescription>Diligencia la información para el equipo seleccionado.</DialogDescription>
             </DialogHeader>
-            <ActaForm initialData={actaInitialData || {}} onSaveDraft={handleSaveActa} onFinalize={handleSaveActa} isLoading={isSavingActa} />
+            <ActaForm
+                initialData={actaInitialData || {}}
+                onSaveDraft={handleSaveActa}
+                onFinalize={handleSaveActa}
+                isLoading={isSavingActa}
+            />
         </DialogContent>
       </Dialog>
     </div>
   );
 }
+
+      

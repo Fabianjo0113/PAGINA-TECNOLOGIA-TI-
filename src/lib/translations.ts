@@ -309,3 +309,5 @@ export const translations = {
 };
 
 export type TranslationKey = keyof typeof translations.es | keyof typeof translations.en;
+
+      
