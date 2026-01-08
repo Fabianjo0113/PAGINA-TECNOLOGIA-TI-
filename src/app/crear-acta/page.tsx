@@ -12,6 +12,7 @@ import { auth } from '@/lib/firebase';
 import type { User } from 'firebase/auth';
 import CreateActaLoading from './loading';
 import { PageHeader } from '@/components/page-header';
+import { AppShell } from '@/components/app-shell';
 
 
 function CreateActaPageContent() {
@@ -157,9 +158,9 @@ function CreateActaPageContent() {
 export default function CreateActaPage() {
   return (
     <Suspense fallback={<CreateActaLoading />}>
-      <CreateActaPageContent />
+      <AppShell>
+        <CreateActaPageContent />
+      </AppShell>
     </Suspense>
   );
 }
-
-    
