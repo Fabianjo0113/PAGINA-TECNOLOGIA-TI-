@@ -322,6 +322,16 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
             dataToSet.fechaGarantia = convertToDate(dataToSet.fechaGarantia);
 
             form.reset(dataToSet as any);
+
+            // Explicitly set values for comboboxes after reset
+            if (initialData) {
+                form.setValue('regional', initialData.regional || '');
+                form.setValue('ubicacion', initialData.ubicacion || '');
+                form.setValue('area', initialData.area || '');
+                form.setValue('tipo', initialData.tipo || '');
+                form.setValue('marca', initialData.marca || '');
+                form.setValue('modelo', initialData.modelo || '');
+            }
         }
         fetchAndSetInitialData();
     }, [initialData, form]);
@@ -341,7 +351,7 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
                         const modeloValue = modelo.trim().toUpperCase();
                         typesSet.add(tipoKey);
                         if (!groupedModels[tipoKey]) groupedModels[tipoKey] = {};
-                        if (!groupedModels[tipoKey][marcaKey]) groupedModels[tipoKey] = [];
+                        if (!groupedModels[tipoKey][marcaKey]) groupedModels[tipoKey][marcaKey] = [];
                         if (!groupedModels[tipoKey][marcaKey].includes(modeloValue)) {
                             groupedModels[tipoKey][marcaKey].push(modeloValue);
                         }
