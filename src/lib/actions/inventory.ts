@@ -32,7 +32,10 @@ function getChanges(oldData: Partial<InventarioEquipoData>, newData: Partial<Inv
         const oldValue = oldData[key as keyof typeof oldData];
         const newValue = newData[key as keyof typeof newData];
         if (JSON.stringify(oldValue) !== JSON.stringify(newValue)) {
-            changes[key] = { from: oldValue, to: newValue };
+            changes[key] = { 
+                from: oldValue === undefined ? null : oldValue, 
+                to: newValue === undefined ? null : newValue 
+            };
         }
     });
 
@@ -110,8 +113,10 @@ export async function updateInventarioEquipo(id: string, data: Partial<Inventari
         for (const key in validation.data) {
             if (Object.prototype.hasOwnProperty.call(validation.data, key)) {
                 const value = validation.data[key as keyof typeof validation.data];
-                // Convert date strings/objects to Timestamps for Firestore
-                if ((key === 'fechaCompra' || key === 'fechaGarantia') && value && !isNaN(new Date(value as any).getTime())) {
+                 if (value === undefined) {
+                  // Firestore does not support 'undefined', so we explicitly convert to null
+                  dataToUpdate[key] = null;
+                } else if ((key === 'fechaCompra' || key === 'fechaGarantia') && value && !isNaN(new Date(value as any).getTime())) {
                     dataToUpdate[key] = Timestamp.fromDate(new Date(value as any));
                 } else {
                     dataToUpdate[key] = value;
