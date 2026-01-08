@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -57,6 +58,7 @@ import {
   getPaginationRowModel,
   getSortedRowModel,
   getFilteredRowModel,
+  getGlobalFacetedRowModel,
   useReactTable,
   type SortingState,
   type ColumnFiltersState,
@@ -283,6 +285,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
+    getGlobalFacetedRowModel: getGlobalFacetedRowModel(),
     onRowSelectionChange: setRowSelection,
     onColumnVisibilityChange: setColumnVisibility,
     state: { sorting, columnFilters, rowSelection, columnVisibility, globalFilter: globalFilter },
@@ -434,7 +437,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             'Estado': item.estado || ''
         };
         
-        const findDevice = (type: string) => (item.dispositivosAdicionales || []).find(d => d.tipo?.toUpperCase() === type);
+        const findDevice = (type: string) => (item.dispositivosAdicionales || []).find(d => d.tipo?.toUpperCase() === type.toUpperCase());
 
         const monitor = findDevice('MONITOR');
         mainData['Monitor Modelo'] = monitor?.modelo || '';
@@ -666,7 +669,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                   title={t(pageTitle || 'general_inventory_title' as any)}
                   description={t(pageDescription || 'general_inventory_description' as any)}
               >
-                <div className="flex items-center gap-2 sm:justify-end">
+                <div className="flex items-center sm:justify-end gap-2">
                     {selectedCount > 0 && (
                         <Button variant="destructive" size="sm" onClick={() => setItemToDelete({ id: 'multiple' } as any)}>
                             <Trash2 className="mr-2 h-4 w-4" /> {t('delete')} ({selectedCount})
@@ -693,7 +696,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                             <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
                         </div>
                     </div>
-                     <div className="flex-grow flex flex-col m-4 mt-2">
+                     <Card className="flex-grow flex flex-col m-4 mt-2">
                          <CardHeader className="p-4 border-b">
                            <div className="flex flex-col sm:flex-row gap-2">
                                 <div className="relative flex-grow">
@@ -711,7 +714,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                 <DataTableViewOptions table={table} />
                             </div>
                         </CardHeader>
-                        <div className="flex-grow relative">
+                        <CardContent className="flex-grow relative p-0">
                              <TabsContent value="grid" className="m-0 h-full absolute inset-0">
                                  <ScrollArea className="h-full p-4">
                                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
@@ -763,7 +766,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                              <TabsContent value="schedule" className="mt-4 p-4">
                                 <MaintenanceSchedule equipos={inventario} onSedeClick={(sede) => setSedeGestion(sede)} panicMode={panicMode} overdueItems={overdueMaintenance.map(item => item.id)} />
                             </TabsContent>
-                        </div>
+                        </CardContent>
                         <CardFooter className="flex items-center justify-between border-t p-2">
                             <div className="text-xs text-muted-foreground">{t('selected_rows', table.getFilteredSelectedRowModel().rows.length, table.getFilteredRowModel().rows.length)}</div>
                             <div className="flex items-center space-x-2">
@@ -773,7 +776,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                 <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>{t('next')}</Button>
                             </div>
                         </CardFooter>
-                     </div>
+                     </Card>
                </Tabs>
             </div>
       </main>
