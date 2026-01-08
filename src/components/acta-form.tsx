@@ -3,7 +3,7 @@
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
-import { useForm, Controller, UseFormReturn, useFieldArray, FormProvider, useFormContext } from 'react-hook-form';
+import { useForm, Controller, UseFormReturn, useFieldArray, FormProvider, useFormContext, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ActaDataSchema, type ActaData, hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, sanitizeTaskKey, equipoMarcas } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
@@ -319,13 +319,19 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
     const { toast } = useToast();
     const [isAlertOpen, setIsAlertOpen] = useState(false);
     
-    const [selectedTipos, setSelectedTipos] = useState<Record<string, boolean>>({});
+    const equiposSeleccionados = watch('equipos') || [];
+    const [activeTab, setActiveTab] = useState(equiposSeleccionados.length > 0 ? equiposSeleccionados[0].tipo : '');
+
+    useEffect(() => {
+        if (equiposSeleccionados.length > 0 && !equiposSeleccionados.find(e => e.tipo === activeTab)) {
+            setActiveTab(equiposSeleccionados[0]?.tipo || '');
+        }
+    }, [equiposSeleccionados, activeTab]);
 
     const handleClearForm = () => {
         const firmaEntrega = getValues('firmaEntregaNombre');
         reset({ ...ActaDataSchema.parse({}), firmaEntregaNombre: firmaEntrega });
         replace([]);
-        setSelectedTipos({});
         toast({ title: "Formulario Limpiado", description: "Puedes ingresar nuevos datos." });
         setIsAlertOpen(false);
     };
@@ -333,14 +339,19 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
     const handleTipoSelection = (tipo: string, isSelected: boolean) => {
         const currentEquipos = getValues('equipos') || [];
         if (isSelected) {
-            // Add if not present
             if (!currentEquipos.some(e => e.tipo === tipo)) {
                 append({ tipo, marca: '', modelo: '', serial: '', placa: '' });
+                if (!activeTab || currentEquipos.length === 0) {
+                    setActiveTab(tipo);
+                }
             }
         } else {
-            // Remove if present
             const indexToRemove = currentEquipos.findIndex(e => e.tipo === tipo);
             if (indexToRemove > -1) {
+                if (activeTab === tipo) {
+                    const newActiveIndex = indexToRemove > 0 ? indexToRemove - 1 : (currentEquipos.length > 1 ? 0 : -1);
+                    setActiveTab(newActiveIndex !== -1 ? currentEquipos[newActiveIndex].tipo : '');
+                }
                 remove(indexToRemove);
             }
         }
@@ -434,34 +445,62 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                     })}
                 </div>
 
-                {fields.length > 0 && <div className="mt-6 space-y-4">
-                    {fields.map((field, index) => {
-                        const tipoEquipo = watch(`equipos.${index}.tipo`)?.toUpperCase() || '';
-                        const marcaEquipo = watch(`equipos.${index}.marca`)?.toUpperCase() || '';
-                        const availableBrands = tipoEquipo ? Object.keys(modelsByBrand[tipoEquipo] || {}) : [];
-                        const availableModels = tipoEquipo && marcaEquipo ? modelsByBrand[tipoEquipo]?.[marcaEquipo] || [] : [];
-                        const tiposOptions = tiposDeEquipo.map(o => ({label:o, value: o}));
-                        const brandsOptions = availableBrands.map(o => ({label:o, value: o}));
-                        const modelsOptions = availableModels.map(m => ({label: m, value: m}));
+                {fields.length > 0 && <div className="mt-6">
+                    <Tabs
+                        orientation="vertical"
+                        value={activeTab}
+                        onValueChange={setActiveTab}
+                        className="flex flex-col md:flex-row gap-4 h-full"
+                    >
+                        <TabsList className="flex md:flex-col justify-start h-auto p-2 border-b md:border-b-0 md:border-r bg-muted/50 rounded-lg w-full md:w-56">
+                            {equiposSeleccionados.map((equipo, index) => {
+                                const Icon = tiposEquipoDisponibles.find(i => i.id === equipo.tipo)?.icon || Package;
+                                return (
+                                <TabsTrigger key={index} value={equipo.tipo} className="justify-start w-full gap-2 text-sm">
+                                    <Icon className="h-4 w-4"/> {equipo.tipo}
+                                </TabsTrigger>
+                            )})}
+                        </TabsList>
+                        <div className="flex-1">
+                            {equiposSeleccionados.map((field, index) => {
+                                const tipoEquipo = watch(`equipos.${index}.tipo`)?.toUpperCase() || '';
+                                const marcaEquipo = watch(`equipos.${index}.marca`)?.toUpperCase() || '';
+                                const availableBrands = tipoEquipo ? Object.keys(modelsByBrand[tipoEquipo] || {}) : [];
+                                const availableModels = tipoEquipo && marcaEquipo ? modelsByBrand[tipoEquipo]?.[marcaEquipo] || [] : [];
+                                const tiposOptions = tiposDeEquipo.map(o => ({label:o, value: o}));
+                                const brandsOptions = availableBrands.map(o => ({label:o, value: o}));
+                                const modelsOptions = availableModels.map(m => ({label: m, value: m}));
 
-                        return (
-                        <Accordion key={field.id} type="single" collapsible defaultValue="item-1">
-                            <AccordionItem value="item-1">
-                                <AccordionTrigger>{watch(`equipos.${index}.tipo`) || `Equipo ${index+1}`}</AccordionTrigger>
-                                <AccordionContent>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end pt-2">
-                                        <FormField control={control} name={`equipos.${index}.marca`} render={({ field: marcaField }) => ( <FormItem><FormLabel className="text-xs">Marca</FormLabel><Combobox options={brandsOptions} value={marcaField.value || ''} onChange={(value) => { marcaField.onChange(value); setValue(`equipos.${index}.modelo`, ''); }} placeholder="Seleccionar..." disabled={!tipoEquipo}/></FormItem> )}/>
-                                        <FormField control={control} name={`equipos.${index}.modelo`} render={({ field: modeloField }) => ( <FormItem><FormLabel className="text-xs">Modelo</FormLabel><Combobox options={modelsOptions} value={modeloField.value || ''} onChange={modeloField.onChange} placeholder="Seleccionar..." disabled={!marcaEquipo}/></FormItem> )}/>
-                                        <FormField control={control} name={`equipos.${index}.serial`} render={({ field: formField }) => ( <FormItem><FormLabel className="text-xs">Serial</FormLabel><div className="flex items-center gap-2"><FormControl><Input {...formField} className="input-redondo" value={formField.value || ''} disabled={isSearching} onKeyDown={e => e.key === 'Enter' && handleSearchBySerial(index)}/></FormControl><Button type="button" variant="outline" size="icon" onClick={() => handleSearchBySerial(index)} disabled={isSearching} className="h-11 w-11">{isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button></div></FormItem> )}/>
-                                        <FormField control={control} name={`equipos.${index}.placa`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...field} className="input-redondo" value={field.value || ''} /></FormControl></FormItem>)}/>
+                                return (
+                                <TabsContent key={index} value={field.tipo} className="m-0">
+                                    <div className="space-y-4">
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+                                            <FormField control={control} name={`equipos.${index}.marca`} render={({ field: marcaField }) => ( <FormItem><FormLabel className="text-xs">Marca</FormLabel><Combobox options={brandsOptions} value={marcaField.value || ''} onChange={(value) => { marcaField.onChange(value); setValue(`equipos.${index}.modelo`, ''); }} placeholder="Seleccionar..." disabled={!tipoEquipo}/></FormItem> )}/>
+                                            <FormField control={control} name={`equipos.${index}.modelo`} render={({ field: modeloField }) => ( <FormItem><FormLabel className="text-xs">Modelo</FormLabel><Combobox options={modelsOptions} value={modeloField.value || ''} onChange={modeloField.onChange} placeholder="Seleccionar..." disabled={!marcaEquipo}/></FormItem> )}/>
+                                        </div>
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+                                            <FormField control={control} name={`equipos.${index}.serial`} render={({ field: formField }) => ( <FormItem><FormLabel className="text-xs">Serial</FormLabel><div className="flex items-center gap-2"><FormControl><Input {...formField} className="input-redondo" value={formField.value || ''} disabled={isSearching} onKeyDown={e => e.key === 'Enter' && handleSearchBySerial(index)}/></FormControl><Button type="button" variant="outline" size="icon" onClick={() => handleSearchBySerial(index)} disabled={isSearching} className="h-11 w-11">{isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button></div></FormItem> )}/>
+                                            <FormField control={control} name={`equipos.${index}.placa`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...field} className="input-redondo" value={field.value || ''} /></FormControl></FormItem>)}/>
+                                        </div>
+                                        {/* Accesorios específicos para CPU/Laptop */}
+                                        { (field.tipo === 'CPU' || field.tipo === 'LAPTOP') && (
+                                            <Accordion type="single" collapsible>
+                                                <AccordionItem value="accesorios">
+                                                    <AccordionTrigger className="text-sm">Accesorios Adicionales</AccordionTrigger>
+                                                    <AccordionContent className="pt-2">
+                                                        {/* Aquí irían los campos para accesorios si se necesitaran */}
+                                                        <p className="text-xs text-muted-foreground">Funcionalidad de accesorios específicos en desarrollo.</p>
+                                                    </AccordionContent>
+                                                </AccordionItem>
+                                            </Accordion>
+                                        )}
                                     </div>
-                                </AccordionContent>
-                            </AccordionItem>
-                        </Accordion>
-                        )
-                    })}
+                                </TabsContent>
+                                )
+                            })}
+                        </div>
+                    </Tabs>
                 </div>}
-
             </CardContent>
         </Card>
       </div>
@@ -479,18 +518,18 @@ const Step2 = ({ form, readOnly }: { form: UseFormReturn<ActaData>, readOnly?: b
             </div>
             <Card>
                 <CardContent className="p-0">
-                     <Tabs defaultValue="hardware" className="flex flex-col md:flex-row h-full">
-                        <TabsList className="flex md:flex-col justify-start h-auto p-2 border-b md:border-b-0 md:border-r bg-muted/50 rounded-none w-full md:w-56">
+                     <Tabs defaultValue="hardware" orientation="vertical" className="flex flex-col md:flex-row h-full min-h-[500px]">
+                        <TabsList className="flex md:flex-col justify-start h-auto p-2 border-b md:border-b-0 md:border-r bg-muted/50 rounded-none w-full md:w-64">
                             <TabsTrigger value="hardware" className="justify-start w-full gap-2"><ClipboardList className="h-4 w-4"/>Hardware/Software</TabsTrigger>
                             <TabsTrigger value="conectividad" className="justify-start w-full gap-2"><ShieldCheck className="h-4 w-4"/>Conectividad</TabsTrigger>
                             <TabsTrigger value="capacitacion" className="justify-start w-full gap-2"><HeartPulse className="h-4 w-4"/>Capacitación</TabsTrigger>
                             <TabsTrigger value="evidencias" className="justify-start w-full gap-2"><FileText className="h-4 w-4"/>Evidencias</TabsTrigger>
                         </TabsList>
                         <div className="flex-1 p-4">
-                            <TabsContent value="hardware"><TaskTableComponent tasks={hardwareSoftwareTasksList} form={form} fieldNamePrefix="hardwareSoftwareTasks" readOnly={readOnly}/></TabsContent>
-                            <TabsContent value="conectividad"><TaskTableComponent tasks={conectividadTasksList} form={form} fieldNamePrefix="conectividadTasks" readOnly={readOnly}/></TabsContent>
-                            <TabsContent value="capacitacion"><TaskTableComponent tasks={capacitacionTasksList} form={form} fieldNamePrefix="capacitacionTasks" readOnly={readOnly}/></TabsContent>
-                            <TabsContent value="evidencias"><TaskTableComponent tasks={evidenciasTasksList} form={form} fieldNamePrefix="evidenciasTasks" readOnly={readOnly}/></TabsContent>
+                            <TabsContent value="hardware" className="m-0"><TaskTableComponent tasks={hardwareSoftwareTasksList} form={form} fieldNamePrefix="hardwareSoftwareTasks" readOnly={readOnly}/></TabsContent>
+                            <TabsContent value="conectividad" className="m-0"><TaskTableComponent tasks={conectividadTasksList} form={form} fieldNamePrefix="conectividadTasks" readOnly={readOnly}/></TabsContent>
+                            <TabsContent value="capacitacion" className="m-0"><TaskTableComponent tasks={capacitacionTasksList} form={form} fieldNamePrefix="capacitacionTasks" readOnly={readOnly}/></TabsContent>
+                            <TabsContent value="evidencias" className="m-0"><TaskTableComponent tasks={evidenciasTasksList} form={form} fieldNamePrefix="evidenciasTasks" readOnly={readOnly}/></TabsContent>
                         </div>
                     </Tabs>
                 </CardContent>
