@@ -341,7 +341,7 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
                         const modeloValue = modelo.trim().toUpperCase();
                         typesSet.add(tipoKey);
                         if (!groupedModels[tipoKey]) groupedModels[tipoKey] = {};
-                        if (!groupedModels[tipoKey][marcaKey]) groupedModels[tipoKey][marcaKey] = [];
+                        if (!groupedModels[tipoKey][marcaKey]) groupedModels[tipoKey] = [];
                         if (!groupedModels[tipoKey][marcaKey].includes(modeloValue)) {
                             groupedModels[tipoKey][marcaKey].push(modeloValue);
                         }
@@ -396,9 +396,9 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
     
     const osOptions = useMemo(() => sistemaOperativoOptions.map(o => ({label: o, value: o})), []);
     const procOptions = useMemo(() => processorOptions.map(o => ({label: o, value: o})), []);
-    const tiposOptions = useMemo(() => tiposDeEquipo.map(o => ({label: o, value: o})), [tiposDeEquipo]);
-    const brandsOptions = useMemo(() => availableBrands.map(o => ({label: o, value: o})), [availableBrands]);
-    const modelsOptions = useMemo(() => availableModels.map(o => ({label: m, value: m})), [availableModels]);
+    const tiposOptions = useMemo(() => tiposDeEquipo.map(o => ({label:o, value: o})), [tiposDeEquipo]);
+    const brandsOptions = useMemo(() => availableBrands.map(o => ({label:o, value: o})), [availableBrands]);
+    const modelsOptions = useMemo(() => availableModels.map(o => ({label: o, value: o})), [availableModels]);
 
     return (
         <FormProvider {...form}>
@@ -520,3 +520,5 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
         </FormProvider>
     );
 }
+
+    
