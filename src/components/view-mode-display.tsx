@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -32,6 +33,7 @@ import { DatePicker } from './ui/date-picker';
 import { Combobox } from './ui/combobox';
 import { regionalData, nomenclatureData, dependenciaOptions } from '@/lib/nomenclatura-data';
 import { ActaForm } from '@/components/acta-form';
+import { useLanguage } from '@/context/language-context';
 
 interface ViewModeDisplayProps {
     item: Partial<InventarioEquipoData & { id: string }>;
@@ -245,6 +247,7 @@ const HealthIndicator = ({ lastScan }: { lastScan: string | Date | undefined }) 
 };
 
 export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
+    const { t } = useLanguage();
     const router = useRouter();
     const DeviceIcon = getIconForDeviceType(item.tipo);
     const [maintenanceHistory, setMaintenanceHistory] = useState<ActaData[]>([]);
@@ -420,7 +423,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
             <div className="ai-insight-card p-5">
                 <div className="flex items-center gap-2 mb-2">
                     <span className="text-lg">✨</span>
-                    <span className="text-xs font-bold text-primary uppercase tracking-tighter">Análisis de Mutualser IA</span>
+                    <span className="text-xs font-bold text-primary uppercase tracking-tighter">{t('ai_analysis')}</span>
                 </div>
                  {loadingAnalysis ? (
                     <div className="space-y-2">
@@ -435,17 +438,17 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
             </div>
              <Accordion type="single" collapsible className="w-full">
                  <AccordionItem value="item-1">
-                    <AccordionTrigger>Asignación y Ubicación</AccordionTrigger>
+                    <AccordionTrigger>{t('assignment_location')}</AccordionTrigger>
                     <AccordionContent className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm pt-4">
-                        <EditableInfoRow label="Usuario Asignado" value={item.usuarioAsignado} icon={User} fullWidth field="usuarioAsignado" item={item} onSuccess={onSuccess} />
-                        <EditableInfoRow label="Cédula" value={item.cedula} field="cedula" item={item} onSuccess={onSuccess} />
-                        <EditableInfoRow label="Área/Dependencia" value={item.area} icon={Building} field="area" item={item} onSuccess={onSuccess} inputType="combobox" options={dependenciaOptions} />
-                        <EditableInfoRow label="Sede/Municipio" value={item.ubicacion} icon={MapPin} field="ubicacion" item={item} onSuccess={onSuccess} />
-                        <EditableInfoRow label="Regional" value={item.regional} icon={MapPin} field="regional" item={item} onSuccess={onSuccess} />
+                        <EditableInfoRow label={t('assigned_user')} value={item.usuarioAsignado} icon={User} fullWidth field="usuarioAsignado" item={item} onSuccess={onSuccess} />
+                        <EditableInfoRow label={t('id_document')} value={item.cedula} field="cedula" item={item} onSuccess={onSuccess} />
+                        <EditableInfoRow label={t('area_dependency')} value={item.area} icon={Building} field="area" item={item} onSuccess={onSuccess} inputType="combobox" options={dependenciaOptions} />
+                        <EditableInfoRow label={t('site_municipality')} value={item.ubicacion} icon={MapPin} field="ubicacion" item={item} onSuccess={onSuccess} />
+                        <EditableInfoRow label={t('regional')} value={item.regional} icon={MapPin} field="regional" item={item} onSuccess={onSuccess} />
                     </AccordionContent>
                 </AccordionItem>
                  <AccordionItem value="item-2">
-                    <AccordionTrigger>Dispositivos Adicionales</AccordionTrigger>
+                    <AccordionTrigger>{t('additional_devices')}</AccordionTrigger>
                     <AccordionContent className="pt-4 space-y-3">
                        {(item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0) ? (
                             item.dispositivosAdicionales.map((device, index) => {
@@ -457,7 +460,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                                             <span>{device.tipo || 'Dispositivo'}</span>
                                         </div>
                                         <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-2">
-                                            <EditableDeviceField item={item} deviceIndex={index} field="marca" label="Marca" onSuccess={onSuccess} />
+                                            <EditableDeviceField item={item} deviceIndex={index} field="marca" label={t('brand')} onSuccess={onSuccess} />
                                             <EditableDeviceField item={item} deviceIndex={index} field="modelo" label="Modelo" onSuccess={onSuccess} />
                                             <EditableDeviceField item={item} deviceIndex={index} field="serial" label="Serial" onSuccess={onSuccess} />
                                             <EditableDeviceField item={item} deviceIndex={index} field="placa" label="Placa" onSuccess={onSuccess} />
@@ -465,30 +468,30 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                                     </div>
                                 )
                             })
-                        ) : <p className="text-sm text-muted-foreground p-4 text-center">No hay dispositivos adicionales registrados.</p>}
+                        ) : <p className="text-sm text-muted-foreground p-4 text-center">{t('no_additional_devices')}</p>}
                     </AccordionContent>
                  </AccordionItem>
                  <AccordionItem value="item-3">
-                    <AccordionTrigger>Especificaciones y Fechas</AccordionTrigger>
+                    <AccordionTrigger>{t('specs_dates')}</AccordionTrigger>
                      <AccordionContent className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm pt-4">
-                        <EditableInfoRow label="Sistema Operativo" value={item.sistemaOperativo} field="sistemaOperativo" item={item} onSuccess={onSuccess} inputType="select" options={[]} />
-                        <EditableInfoRow label="Procesador" value={item.processorType} icon={Cpu} field="processorType" item={item} onSuccess={onSuccess} inputType="select" options={[]} />
-                        <EditableInfoRow label="Memoria RAM" value={item.memoria} icon={MemoryStick} field="memoria" item={item} onSuccess={onSuccess} inputType="select" options={[]} />
-                        <EditableInfoRow label="Dirección IP" value={item.ip} field="ip" item={item} onSuccess={onSuccess} />
-                        <EditableInfoRow label="Fecha de Compra" value={formatDate(item.fechaCompra)} icon={Calendar} field="fechaCompra" item={item} onSuccess={onSuccess} inputType="date" />
-                        <EditableInfoRow label="Vencimiento Garantía" value={formatDate(item.fechaGarantia)} icon={ShieldCheck} field="fechaGarantia" item={item} onSuccess={onSuccess} inputType="date" />
-                        <EditableInfoRow label="Observaciones" value={item.observaciones} icon={Info} fullWidth field="observaciones" item={item} onSuccess={onSuccess} />
-                        <EditableInfoRow label="Notas Internas" value={item.notas} fullWidth field="notas" item={item} onSuccess={onSuccess} />
+                        <EditableInfoRow label={t('operating_system')} value={item.sistemaOperativo} field="sistemaOperativo" item={item} onSuccess={onSuccess} inputType="select" options={[]} />
+                        <EditableInfoRow label={t('processor')} value={item.processorType} icon={Cpu} field="processorType" item={item} onSuccess={onSuccess} inputType="select" options={[]} />
+                        <EditableInfoRow label={t('ram_memory')} value={item.memoria} icon={MemoryStick} field="memoria" item={item} onSuccess={onSuccess} inputType="select" options={[]} />
+                        <EditableInfoRow label={t('ip_address')} value={item.ip} field="ip" item={item} onSuccess={onSuccess} />
+                        <EditableInfoRow label={t('purchase_date')} value={formatDate(item.fechaCompra)} icon={Calendar} field="fechaCompra" item={item} onSuccess={onSuccess} inputType="date" />
+                        <EditableInfoRow label={t('warranty_expiration')} value={formatDate(item.fechaGarantia)} icon={ShieldCheck} field="fechaGarantia" item={item} onSuccess={onSuccess} inputType="date" />
+                        <EditableInfoRow label={t('observations')} value={item.observaciones} icon={Info} fullWidth field="observaciones" item={item} onSuccess={onSuccess} />
+                        <EditableInfoRow label={t('internal_notes')} value={item.notas} fullWidth field="notas" item={item} onSuccess={onSuccess} />
                     </AccordionContent>
                  </AccordionItem>
                  <AccordionItem value="item-4">
-                    <AccordionTrigger>Historial de Mantenimientos</AccordionTrigger>
+                    <AccordionTrigger>{t('maintenance_history')}</AccordionTrigger>
                     <AccordionContent className="pt-2">
                         {loadingHistory ? (
-                            <p>Cargando historial...</p>
+                            <p>{t('loading_history')}</p>
                         ) : maintenanceHistory.length > 0 ? (
                             <Table>
-                                <TableHeader><TableRow><TableHead>Acta</TableHead><TableHead>Fecha</TableHead><TableHead>Técnico</TableHead><TableHead className="text-right">Acción</TableHead></TableRow></TableHeader>
+                                <TableHeader><TableRow><TableHead>{t('record')}</TableHead><TableHead>{t('date')}</TableHead><TableHead>{t('technician')}</TableHead><TableHead className="text-right">{t('action')}</TableHead></TableRow></TableHeader>
                                 <TableBody>
                                     {maintenanceHistory.map(acta => (
                                         <TableRow key={acta.id}><TableCell>{acta.consecutivo}</TableCell><TableCell>{acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento), 'dd/MM/yyyy', { locale: es }) : 'N/A'}</TableCell><TableCell>{acta.firmaEntregaNombre}</TableCell><TableCell className="text-right"><Button variant="ghost" size="icon" asChild><Link href={`/actas/${acta.id}`}><Eye className="h-4 w-4"/></Link></Button></TableCell></TableRow>
@@ -496,7 +499,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                                 </TableBody>
                             </Table>
                         ) : (
-                            <p className="text-sm text-muted-foreground p-4 text-center">No se ha encontrado historial de mantenimiento.</p>
+                            <p className="text-sm text-muted-foreground p-4 text-center">{t('no_maintenance_history')}</p>
                         )}
                     </AccordionContent>
                  </AccordionItem>
@@ -505,18 +508,18 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
             <div className="flex flex-col space-y-2 mt-4">
                 <Dialog>
                     <DialogTrigger asChild>
-                        <Button variant="outline"><QrCode className="mr-2 h-4 w-4"/> Generar Etiqueta</Button>
+                        <Button variant="outline"><QrCode className="mr-2 h-4 w-4"/>{t('generate_label')}</Button>
                     </DialogTrigger>
                     <DialogContent>
-                        <DialogHeader><DialogTitle>Etiqueta del Equipo</DialogTitle></DialogHeader>
+                        <DialogHeader><DialogTitle>{t('equipment_label')}</DialogTitle></DialogHeader>
                         <div className="p-4 border border-dashed flex flex-col items-center gap-4 printable-label" id={`label-${item.id}`}>
                             <h3 className="font-bold text-center">{item.nombreEquipo}</h3>
                             <div className="flex items-center gap-4">
                                <QRCode value={qrValue} size={100} level="M" />
                                <div className="text-center">
-                                   <p className="text-xs font-semibold">USUARIO:</p>
+                                   <p className="text-xs font-semibold">{t('user')}</p>
                                    <p className="text-xs break-all">{item.usuarioAsignado}</p>
-                                   <p className="text-xs font-semibold mt-1">UBICACIÓN:</p>
+                                   <p className="text-xs font-semibold mt-1">{t('location')}</p>
                                    <p className="text-xs">{item.ubicacion}</p>
                                </div>
                             </div>
@@ -529,13 +532,13 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                 </Dialog>
                 <Button onClick={() => setIsEditing(true)}>
                     <Pencil className="mr-2 h-4 w-4" />
-                    Editar Equipo
+                    {t('edit_equipment')}
                 </Button>
-                <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
+                 <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
                     <DialogTrigger asChild>
                         <Button onClick={handleCreateActaClick}>
                             <FileText className="mr-2 h-4 w-4" />
-                            Generar Acta de Mantenimiento
+                            {t('generate_maintenance_record')}
                         </Button>
                     </DialogTrigger>
                     <DialogContent className="max-w-5xl">
@@ -556,17 +559,17 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                     <DialogTrigger asChild>
                         <Button onClick={redactarSolicitudMantenimiento} variant="outline" className="border-primary text-primary hover:bg-primary/10 hover:text-primary" disabled={isGeneratingSolicitud}>
                             {isGeneratingSolicitud ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Mail className="mr-2 h-4 w-4"/>}
-                            {isGeneratingSolicitud ? 'Redactando...' : 'Redactar Solicitud de Soporte'}
+                            {isGeneratingSolicitud ? t('drafting') : t('draft_support_request')}
                         </Button>
                     </DialogTrigger>
                     <DialogContent className="max-w-2xl">
                         <DialogHeader>
-                            <DialogTitle>Borrador de Solicitud de Soporte</DialogTitle>
-                            <DialogDescription>Copia el contenido o ábrelo en tu cliente de correo.</DialogDescription>
+                            <DialogTitle>{t('support_request_draft')}</DialogTitle>
+                            <DialogDescription>{t('copy_content_or_open')}</DialogDescription>
                         </DialogHeader>
                         <div className="space-y-4 py-4">
                             <div className="space-y-1">
-                                <Label htmlFor="email-subject">Asunto</Label>
+                                <Label htmlFor="email-subject">{t('subject')}</Label>
                                 <div className="flex items-center gap-2">
                                     <Input id="email-subject" value={solicitudGenerada?.asunto} readOnly/>
                                     <Button size="sm" variant="ghost" onClick={() => copyToClipboard(solicitudGenerada?.asunto || '', 'subject')}>
@@ -575,7 +578,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                                 </div>
                             </div>
                             <div className="space-y-1">
-                                <Label htmlFor="email-body">Cuerpo del correo</Label>
+                                <Label htmlFor="email-body">{t('body')}</Label>
                                 <div className="flex items-start gap-2">
                                     <Textarea id="email-body" value={solicitudGenerada?.cuerpo} readOnly rows={8}/>
                                      <Button size="sm" variant="ghost" onClick={() => copyToClipboard(solicitudGenerada?.cuerpo || '', 'body')}>
@@ -587,7 +590,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                         <DialogFooter>
                             <Button variant="outline" asChild>
                                 <a href={`mailto:?subject=${encodeURIComponent(solicitudGenerada?.asunto || '')}&body=${encodeURIComponent(solicitudGenerada?.cuerpo || '')}`} target="_blank">
-                                    Abrir en Cliente de Correo
+                                    {t('open_in_mail_client')}
                                 </a>
                             </Button>
                         </DialogFooter>
@@ -597,3 +600,4 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
         </div>
     );
 }
+
