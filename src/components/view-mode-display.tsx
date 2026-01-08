@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
 import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
-import { findActas } from '@/lib/actions/actas';
+import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
 import { redactarSolicitudSoporte } from '@/ai/flows/redactar-solicitud-flow';
 import Link from 'next/link';
@@ -26,6 +26,7 @@ import { Textarea } from './ui/textarea';
 import { Label } from './ui/label';
 import { Input } from './ui/input';
 import { useRouter } from 'next/navigation';
+import { ActaForm } from './acta-form';
 
 interface ViewModeDisplayProps {
     item: Partial<InventarioEquipoData & { id: string }>;
@@ -104,6 +105,9 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
     const [solicitudGenerada, setSolicitudGenerada] = useState<{asunto: string; cuerpo: string} | null>(null);
     const [isGeneratingSolicitud, setIsGeneratingSolicitud] = useState(false);
     const { toast } = useToast();
+    const [isActaFormOpen, setIsActaFormOpen] = useState(false);
+    const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
+    const [isSavingActa, setIsSavingActa] = useState(false);
     
     useEffect(() => {
         async function fetchDetails() {
@@ -190,6 +194,41 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
         }
     };
 
+    const handleCreateActaClick = () => {
+        setActaInitialData({
+            nombreUsuario: item.usuarioAsignado,
+            cedula: item.cedula,
+            cargo: item.cargo,
+            sede: item.ubicacion,
+            equipos: [{
+                tipo: item.tipo || '',
+                marca: item.marca || '',
+                modelo: item.modelo || '',
+                serial: item.serial || '',
+                placa: item.placa || '',
+            }, ...(item.dispositivosAdicionales || [])],
+        });
+        setIsActaFormOpen(true);
+    };
+    
+    const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
+        setIsSavingActa(true);
+        const result = await saveActa(data);
+        setIsSavingActa(false);
+        if(result.id) {
+            toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
+            setIsActaFormOpen(false);
+            // Optionally refresh history
+            if (item.serial) {
+                const history = await findActas(item.serial);
+                setMaintenanceHistory(history as ActaData[]);
+            }
+        } else {
+            toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
+        }
+      };
+
+
     if (isEditing) {
         return (
             <div className="p-4">
@@ -218,7 +257,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                     <p className="text-gray-500 text-xs uppercase">Serial</p>
                     <p className="font-semibold font-mono text-primary truncate">{item.serial}</p>
                 </div>
-                <div className="bg-background p-3 border rounded-lg">
+                 <div className="bg-background p-3 border rounded-lg">
                     <p className="text-gray-500 text-xs uppercase">Modelo</p>
                     <p className="font-semibold truncate">{item.modelo}</p>
                 </div>
@@ -342,26 +381,26 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                     <Pencil className="mr-2 h-4 w-4" />
                     Editar Equipo
                 </Button>
-                <Button onClick={() => {
-                  const actaData = {
-                    nombreUsuario: item.usuarioAsignado,
-                    cedula: item.cedula,
-                    cargo: item.cargo,
-                    sede: item.ubicacion,
-                    equipos: [{
-                        tipo: item.tipo || '',
-                        marca: item.marca || '',
-                        modelo: item.modelo || '',
-                        serial: item.serial || '',
-                        placa: item.placa || '',
-                    }, ...(item.dispositivosAdicionales || [])],
-                  };
-                  // This is a simplified way to pass data. A more robust solution might involve state management.
-                  router.push(`/crear-acta?inventarioId=${item.id}`);
-                }}>
-                    <FileText className="mr-2 h-4 w-4" />
-                    Generar Acta de Mantenimiento
-                </Button>
+                <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
+                    <DialogTrigger asChild>
+                        <Button onClick={handleCreateActaClick}>
+                            <FileText className="mr-2 h-4 w-4" />
+                            Generar Acta de Mantenimiento
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-5xl">
+                        <DialogHeader>
+                            <DialogTitle>Nueva Acta de Mantenimiento</DialogTitle>
+                            <DialogDescription>Diligencia la información para el equipo seleccionado.</DialogDescription>
+                        </DialogHeader>
+                        <ActaForm
+                            initialData={actaInitialData || {}}
+                            onSaveDraft={handleSaveActa}
+                            onFinalize={handleSaveActa}
+                            isLoading={isSavingActa}
+                        />
+                    </DialogContent>
+                </Dialog>
                 
                  <Dialog open={!!solicitudGenerada} onOpenChange={() => setSolicitudGenerada(null)}>
                     <DialogTrigger asChild>
@@ -408,3 +447,4 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
         </div>
     );
 }
+
