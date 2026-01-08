@@ -58,7 +58,6 @@ import {
   getPaginationRowModel,
   getSortedRowModel,
   getFilteredRowModel,
-  getGlobalFacetedRowModel,
   useReactTable,
   type SortingState,
   type ColumnFiltersState,
@@ -285,7 +284,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
-    getGlobalFacetedRowModel: getGlobalFacetedRowModel(),
     onRowSelectionChange: setRowSelection,
     onColumnVisibilityChange: setColumnVisibility,
     state: { sorting, columnFilters, rowSelection, columnVisibility, globalFilter: globalFilter },
@@ -403,7 +401,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         'Monitor Placa', 'Impresora Modelo', 'Impresora Serial', 'Impresora Placa',
         'Escaner Modelo', 'Escáner placa', 'Escáner serial', 'Teléfono IP', 'Teléfono IP Placa',
         'Teléfono IP Serial', 'Observaciones', 'Equipo Asociado', 'Ultimo login', 'Last Boot Time',
-        'Last Scan Time', 'Install Date', 'IMEI', 'Marca', 'Modelo', 'PIN', 'Regional', 'Sede',
+        'Last Scan Time', 'Install Date', 'IMEI', 'Marca', 'Modelo', 'PIN' , 'Regional', 'Sede',
         'Empleado Asignado', 'Correo Asociado', 'Estado'
     ];
 
@@ -669,7 +667,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                   title={t(pageTitle || 'general_inventory_title' as any)}
                   description={t(pageDescription || 'general_inventory_description' as any)}
               >
-                <div className="flex items-center sm:justify-end gap-2">
+                <div className="flex items-center justify-end sm:justify-end gap-2">
                     {selectedCount > 0 && (
                         <Button variant="destructive" size="sm" onClick={() => setItemToDelete({ id: 'multiple' } as any)}>
                             <Trash2 className="mr-2 h-4 w-4" /> {t('delete')} ({selectedCount})
