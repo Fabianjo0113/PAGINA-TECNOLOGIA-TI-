@@ -5,6 +5,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { motion } from 'framer-motion';
 import { 
     deleteInventarioEquipo, 
     importInventarioEquipos, 
@@ -74,7 +75,6 @@ import { differenceInDays, format, isToday, isValid } from 'date-fns';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import type { UserOptions } from 'jspdf-autotable';
-import { abrirModal } from '@/lib/app-global';
 import { useLanguage } from '@/context/language-context';
 import { useInventory } from '@/contexts/inventory-context';
 
@@ -175,6 +175,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     fechaCompra: false,
     fechaGarantia: false,
     ip: false,
+    dispositivosAdicionales: true,
   });
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<(InventarioEquipoData & { id: string }) | null>(null);
@@ -213,8 +214,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const fetchOverdue = useCallback(async () => {
     const result = await checkOverdueMaintenance();
     if(result.success) {
-        setOverdueMaintenance(result.overdueItems);
-        if (result.overdueItems.length > 0) {
+        setOverdueMaintenance(result.overdueItems || []);
+        if (result.overdueItems && result.overdueItems.length > 0) {
             setPanicMode(true);
         }
     }
@@ -345,10 +346,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   }
 
   const handleOpenModal = (item: (InventarioEquipoData & { id: string }) | null) => {
-    if (item) {
-        abrirModal(`modal-${item.id}`);
-    }
-    const itemWithExtras = item ? { ...item, dispositivosAdicionales: item.dispositivosAdicionales || [] } : null;
+    if (!item) return;
+    const itemWithExtras = { ...item, dispositivosAdicionales: item.dispositivosAdicionales || [] };
     setSelectedItem(itemWithExtras);
   };
   
@@ -594,7 +593,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     toast({ title: "Código Escaneado", description: `Buscando activo con serial/placa: ${code}`});
   }
 
-  const handleCreateActa = (item: InventarioEquipoData & { id: string }) => {
+  const handleCreateActaClick = (item: InventarioEquipoData & { id: string }) => {
     setActaInitialData({
       nombreUsuario: item.usuarioAsignado,
       cedula: item.cedula,
@@ -811,21 +810,44 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                </Tabs>
             </div>
       </main>
-
+      
       {/* Details Modal */}
-        {selectedItem && (
-             <div id={`modal-${selectedItem.id}`} className="modal-overlay" style={{display: 'flex'}}>
-                <div className="modal-content w-full max-w-4xl h-[90vh] flex flex-col">
-                    <div className="flex justify-between items-center mb-4">
-                        <h2 className="text-lg font-bold">Detalle del Equipo</h2>
-                        <button onClick={() => setSelectedItem(null)} className="p-2 -mr-2"><X className="h-5 w-5" /></button>
-                    </div>
-                    <ScrollArea className="flex-grow pr-4 -mr-4">
-                        <ViewModeDisplay item={selectedItem} onSuccess={handleFormSuccess} />
-                    </ScrollArea>
-                </div>
+      {selectedItem && (
+        <motion.div
+          className="fixed inset-y-0 right-0 z-40 bg-background border-l shadow-2xl"
+          initial={{ x: "100%" }}
+          animate={{ x: 0 }}
+          exit={{ x: "100%" }}
+          transition={{ type: "spring", stiffness: 300, damping: 30 }}
+          style={{ width: 'clamp(400px, 50vw, 900px)' }} // Default size
+          drag="x"
+          dragConstraints={{ left: 0, right: 0 }}
+          dragElastic={0.1}
+        >
+          <div className="h-full w-full flex">
+            {/* Resize Handle */}
+            <motion.div
+              className="w-2 cursor-col-resize absolute left-0 top-0 h-full"
+              onPan="x"
+              onPanEnd={(event, info) => {
+                // This logic would need state to manage the width
+                // For simplicity, we'll keep it static for now but this is where you'd implement the drag-to-resize logic.
+              }}
+            />
+            <div className="flex-grow flex flex-col">
+              <div className="flex justify-between items-center p-4 border-b">
+                <h2 className="text-lg font-bold">Detalle del Equipo</h2>
+                <button onClick={() => setSelectedItem(null)} className="p-2 -mr-2 rounded-full hover:bg-muted">
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <ScrollArea className="flex-grow">
+                <ViewModeDisplay item={selectedItem} onSuccess={handleFormSuccess} />
+              </ScrollArea>
             </div>
-        )}
+          </div>
+        </motion.div>
+      )}
 
       {/* Sede Management Sidebar */}
       <aside className={cn(
@@ -853,7 +875,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                     <p className="text-xs text-muted-foreground">S/N: {equipo.serial} | Usuario: {equipo.usuarioAsignado}</p>
                                     <div className="flex gap-2 mt-2">
                                         <Button size="xs" variant="outline" onClick={() => handleOpenModal(equipo)}>Ver Detalles</Button>
-                                        <Button size="xs" onClick={() => handleCreateActa(equipo)}>Crear Acta</Button>
+                                        <Button size="xs" onClick={() => handleCreateActaClick(equipo)}>Crear Acta</Button>
                                     </div>
                                 </Card>
                             ))
