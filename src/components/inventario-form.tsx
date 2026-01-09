@@ -418,12 +418,12 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
     const procOptions = useMemo(() => processorOptions.map(o => ({label: o, value: o})), []);
     const tiposOptions = useMemo(() => tiposDeEquipo.map(o => ({label:o, value: o})), [tiposDeEquipo]);
     const brandsOptions = useMemo(() => availableBrands.map(o => ({label:o, value: o})), [availableBrands]);
-    const modelsOptions = useMemo(() => availableModels.map(o => ({label: m, value: m})), [availableModels]);
+    const modelsOptions = useMemo(() => availableModels.map(m => ({label: m, value: m})), [availableModels]);
 
     return (
         <FormProvider {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)}>
-                <Tabs defaultValue="asignacion" className="h-full px-6 pt-6">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-0">
+                <Tabs defaultValue="asignacion" className="h-full p-6">
                     <TabsList className="grid w-full grid-cols-4">
                         <TabsTrigger value="asignacion"><User className="mr-2 h-4 w-4" /> Asignación</TabsTrigger>
                         <TabsTrigger value="hardware"><HardDrive className="mr-2 h-4 w-4"/>Hardware</TabsTrigger>
@@ -529,15 +529,17 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
                         </Card>
                     </TabsContent>
                 </Tabs>
-                <CardFooter className="flex justify-between items-center pt-6">
-                    <Button type="button" variant="ghost" onClick={() => form.reset()}>Limpiar Campos</Button>
-                    <div className="flex gap-2">
-                        {onCancel && <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>}
-                        <Button type="submit" disabled={isLoading}>
-                            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                            {isEditing ? 'Actualizar Equipo' : 'Registrar Equipo'}
-                        </Button>
-                    </div>
+                <CardFooter className="flex justify-between items-center">
+                  <Button type="button" variant="ghost" onClick={() => form.reset(initialData || {})}>
+                    Limpiar Campos
+                  </Button>
+                  <div className="flex gap-2">
+                    {onCancel && <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>}
+                    <Button type="submit" disabled={isLoading}>
+                        {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                        {isEditing ? 'Actualizar Equipo' : 'Registrar Equipo'}
+                    </Button>
+                  </div>
                 </CardFooter>
             </form>
         </FormProvider>
