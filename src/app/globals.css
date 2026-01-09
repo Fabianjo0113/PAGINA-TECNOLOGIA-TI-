@@ -169,7 +169,7 @@
   }
   
   .data-header {
-    @apply grid grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-800 text-white p-4 rounded-xl mb-6 shadow-lg;
+    @apply grid grid-cols-2 lg:grid-cols-4 gap-3 bg-blue-600 text-white p-4 rounded-xl mb-6 shadow-lg;
   }
 
   .data-item {
@@ -177,7 +177,7 @@
   }
 
   .data-item label {
-    @apply text-xs text-slate-400 uppercase font-bold;
+    @apply text-xs text-slate-300 uppercase font-bold;
   }
 
   .data-item span {
@@ -321,4 +321,5 @@
     .print-only { display: block !important; }
     .print-break-before { page-break-before: always; }
 }
+
 
