@@ -418,11 +418,11 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
     const procOptions = useMemo(() => processorOptions.map(o => ({label: o, value: o})), []);
     const tiposOptions = useMemo(() => tiposDeEquipo.map(o => ({label:o, value: o})), [tiposDeEquipo]);
     const brandsOptions = useMemo(() => availableBrands.map(o => ({label:o, value: o})), [availableBrands]);
-    const modelsOptions = useMemo(() => availableModels.map(o => ({label: o, value: o})), [availableModels]);
+    const modelsOptions = useMemo(() => availableModels.map(o => ({label: m, value: m})), [availableModels]);
 
     return (
         <FormProvider {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <form onSubmit={form.handleSubmit(onSubmit)}>
                 <Tabs defaultValue="asignacion" className="h-full p-6">
                     <TabsList className="grid w-full grid-cols-4">
                         <TabsTrigger value="asignacion"><User className="mr-2 h-4 w-4" /> Asignación</TabsTrigger>
