@@ -211,9 +211,9 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
                 <div className="p-6"><Skeleton className="h-96 w-full" /></div>
             ) : isEditing ? (
                 <form onSubmit={handleSaveChanges}>
-                     <DialogHeader>
+                     <DialogHeader className="bg-primary text-primary-foreground p-4 rounded-t-lg">
                         <DialogTitle>Editar Perfil</DialogTitle>
-                        <DialogDescription>Modifica la información y los permisos individuales del usuario.</DialogDescription>
+                        <DialogDescription className="text-primary-foreground/80">Modifica la información y los permisos individuales del usuario.</DialogDescription>
                     </DialogHeader>
                     <div className="space-y-6 py-6 max-h-[70vh] overflow-y-auto pr-4">
                         <div className="flex items-center space-x-4 p-4 border rounded-lg bg-muted/50">
@@ -310,7 +310,7 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
                         <CardContent className="p-6 space-y-6">
                             <div className="space-y-4">
                                 <h3 className="font-semibold text-foreground">Información de Contacto</h3>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 text-sm">
                                     <div className="flex items-start gap-3"><Phone className="h-4 w-4 mt-0.5 text-muted-foreground" /><div><p className="text-sm font-medium">Teléfono</p><p className="text-sm text-muted-foreground">{user.phoneNumber || "No especificado"}</p></div></div>
                                     <div className="flex items-start gap-3"><MapPin className="h-4 w-4 mt-0.5 text-muted-foreground" /><div><p className="text-sm font-medium">Ubicación</p><p className="text-sm text-muted-foreground">{user.location || "No especificado"}</p></div></div>
                                 </div>
