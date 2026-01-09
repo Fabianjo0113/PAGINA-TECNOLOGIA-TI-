@@ -210,12 +210,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const [panicMode, setPanicMode] = useState(false);
 
 
-  const equiposSedeSeleccionada = useMemo(() => {
-    if (!sedeGestion) return [];
-    return inventario.filter(eq => eq.ubicacion === sedeGestion && ["en falla", "de baja", "en reparacion", "en revisión"].includes(eq.estado?.toLowerCase() || ''));
-  }, [inventario, sedeGestion]);
-
-
   useEffect(() => {
       const search = searchParams.get('search');
       if (search) {
@@ -243,38 +237,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.estado).filter(Boolean))).sort()], [inventario]);
   const uniqueRegionales = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.regional).filter(Boolean))).sort()], [inventario]);
 
-  const selectedRegional = useMemo(() => table.getColumn('regional')?.getFilterValue() as string | undefined, [table.getColumn('regional')?.getFilterValue()]);
-
-  const uniqueUbicaciones = useMemo(() => {
-      let municipios: string[] = [];
-      if (!selectedRegional || selectedRegional === 'Todos') {
-          return ['Todos', ...Array.from(new Set((inventario || []).map(item => item.ubicacion).filter(Boolean))).sort()];
-      }
-
-      const getMunicipiosForRegional = (regional: string): string[] => {
-          switch (regional.toUpperCase()) {
-              case 'BOLIVAR NORTE': return bolivarNorteMunicipios;
-              case 'BOLIVAR CENTRO': return bolivarCentroMunicipios;
-              case 'BOLIVAR SUR': return bolivarSurMunicipios;
-              case 'CÓRDOBA ALTO SINÚ': return cordobaAltoSinuMunicipios;
-              case 'CÓRDOBA BAJO SINÚ': return cordobaBajoSinuMunicipios;
-              case 'SUCRE': return sucreMunicipios;
-              case 'ATLANTICO': return atlanticoMunicipios;
-              case 'MAGDALENA': return magdalenaMunicipios;
-              case 'CENTRAL': return centralMunicipios;
-              default: return [];
-          }
-      };
-
-      municipios = getMunicipiosForRegional(selectedRegional);
-      
-      const inventoryUbicaciones = new Set(inventario.map(item => item.ubicacion?.toUpperCase()).filter(Boolean));
-      const relevantMunicipios = municipios.filter(m => inventoryUbicaciones.has(m.toUpperCase()));
-      
-      return ['Todos', ...Array.from(new Set(relevantMunicipios))].sort();
-
-  }, [inventario, selectedRegional]);
-  
   const defaultColumns: ColumnDef<InventarioEquipoData & { id: string }>[] = useMemo(() => [
     { id: 'select', header: ({ table }) => <Checkbox checked={table.getIsAllPageRowsSelected()} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} aria-label="Select all" />, cell: ({ row }) => <Checkbox checked={row.getIsSelected()} onCheckedChange={(value) => row.toggleSelected(!!value)} aria-label="Select row" onClick={(e) => e.stopPropagation()} />, enableSorting: false, enableHiding: false },
     { accessorKey: 'usuarioAsignado', header: ({ column }) => <DataTableColumnHeader column={column} title={t('assigned_user')} /> },
@@ -348,6 +310,38 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     state: { sorting, columnFilters, rowSelection, columnVisibility, globalFilter: globalFilter },
     onGlobalFilterChange: setGlobalFilter,
   });
+  
+  const selectedRegional = useMemo(() => table.getColumn('regional')?.getFilterValue() as string | undefined, [table]);
+
+  const uniqueUbicaciones = useMemo(() => {
+      let municipios: string[] = [];
+      if (!selectedRegional || selectedRegional === 'Todos') {
+          return ['Todos', ...Array.from(new Set((inventario || []).map(item => item.ubicacion).filter(Boolean))).sort()];
+      }
+
+      const getMunicipiosForRegional = (regional: string): string[] => {
+          switch (regional.toUpperCase()) {
+              case 'BOLIVAR NORTE': return bolivarNorteMunicipios;
+              case 'BOLIVAR CENTRO': return bolivarCentroMunicipios;
+              case 'BOLIVAR SUR': return bolivarSurMunicipios;
+              case 'CÓRDOBA ALTO SINÚ': return cordobaAltoSinuMunicipios;
+              case 'CÓRDOBA BAJO SINÚ': return cordobaBajoSinuMunicipios;
+              case 'SUCRE': return sucreMunicipios;
+              case 'ATLANTICO': return atlanticoMunicipios;
+              case 'MAGDALENA': return magdalenaMunicipios;
+              case 'CENTRAL': return centralMunicipios;
+              default: return [];
+          }
+      };
+
+      municipios = getMunicipiosForRegional(selectedRegional);
+      
+      const inventoryUbicaciones = new Set(inventario.map(item => item.ubicacion?.toUpperCase()).filter(Boolean));
+      const relevantMunicipios = municipios.filter(m => inventoryUbicaciones.has(m.toUpperCase()));
+      
+      return ['Todos', ...Array.from(new Set(relevantMunicipios))].sort();
+
+  }, [inventario, selectedRegional]);
 
   const handleDelete = async () => {
     if (!itemToDelete) return;
@@ -1015,5 +1009,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 }
 
       
+
 
 
