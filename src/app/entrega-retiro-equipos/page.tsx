@@ -9,8 +9,9 @@ import { useRouter } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
 import { auth } from '@/lib/firebase';
 import { PageHeader } from '@/components/page-header';
+import { AppShell } from '@/components/app-shell';
 
-export default function CreateEntregaRetiroActaPage() {
+function CreateEntregaRetiroActaPageComponent() {
   const { toast } = useToast();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
@@ -83,4 +84,12 @@ export default function CreateEntregaRetiroActaPage() {
       <EntregaRetiroForm onSubmit={handleSubmit} isLoading={isLoading} />
     </div>
   );
+}
+
+export default function CreateEntregaRetiroActaPage() {
+    return (
+        <AppShell>
+            <CreateEntregaRetiroActaPageComponent />
+        </AppShell>
+    )
 }
