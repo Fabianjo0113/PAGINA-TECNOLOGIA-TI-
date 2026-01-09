@@ -190,9 +190,9 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
 
     return (
         <>
-            <DialogHeader className="bg-primary text-primary-foreground p-4 rounded-t-lg">
+            <DialogHeader>
                 <DialogTitle>Gestionar Catálogo de Equipos</DialogTitle>
-                <DialogDescription className="text-primary-foreground/80">Añade, edita o elimina tipos, marcas y modelos de equipos.</DialogDescription>
+                <DialogDescription>Añade, edita o elimina tipos, marcas y modelos de equipos.</DialogDescription>
             </DialogHeader>
             <div className="grid grid-cols-3 gap-4 py-4 h-[60vh]">
                 
@@ -284,7 +284,7 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
                 </div>
             </div>
             <DialogFooter>
-                <DialogClose asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose>
+                <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
                 <Button type="button" onClick={handleSave}>Guardar Catálogo</Button>
             </DialogFooter>
         </>
@@ -529,13 +529,6 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
                         </Card>
                     </TabsContent>
                 </Tabs>
-                <CardFooter className="flex justify-end gap-2 mt-6">
-                    {onCancel && <Button type="button" variant="ghost" onClick={onCancel}>Cancelar</Button>}
-                    <Button type="submit" disabled={isLoading}>
-                        {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                        {isEditing ? 'Guardar Cambios' : 'Registrar Equipo'}
-                    </Button>
-                </CardFooter>
             </form>
         </FormProvider>
     );
