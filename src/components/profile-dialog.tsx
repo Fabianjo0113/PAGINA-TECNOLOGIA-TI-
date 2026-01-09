@@ -294,21 +294,21 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
             ) : (
                 <>
                     <Card className="shadow-none border-none">
-                        <CardHeader className="bg-muted/50 flex flex-col items-center text-center p-6">
+                        <CardHeader className="bg-primary text-primary-foreground flex flex-col items-center text-center p-6 rounded-t-lg">
                             <Avatar className="h-24 w-24 mb-3 border-4 border-background shadow-md">
                                 <AvatarImage src={user.photoURL || undefined} alt={user.displayName || 'Avatar'} />
                                 <AvatarFallback className="text-2xl">{getInitials(user.displayName)}</AvatarFallback>
                             </Avatar>
                             <h2 className="text-2xl font-bold">{user.displayName}</h2>
-                            <p className="text-sm text-muted-foreground">{user.email}</p>
+                            <p className="text-sm text-primary-foreground/80">{user.email}</p>
                             <div className="flex flex-wrap justify-center gap-2 pt-2">
                                 {(Array.isArray(user.role) ? user.role : [user.role || 'usuario']).map(r => 
-                                    <Badge key={r} variant="secondary" className="capitalize">{r.replace(/_/g, ' ')}</Badge>
+                                    <Badge key={r} variant="secondary" className="capitalize bg-white/20 text-white border-none">{r.replace(/_/g, ' ')}</Badge>
                                 )}
                             </div>
                         </CardHeader>
                         <CardContent className="p-6 space-y-6">
-                            <div className="space-y-4">
+                             <div className="space-y-4">
                                 <h3 className="font-semibold text-foreground">Información de Contacto</h3>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 text-sm">
                                     <div className="flex items-start gap-3"><Phone className="h-4 w-4 mt-0.5 text-muted-foreground" /><div><p className="text-sm font-medium">Teléfono</p><p className="text-sm text-muted-foreground">{user.phoneNumber || "No especificado"}</p></div></div>
