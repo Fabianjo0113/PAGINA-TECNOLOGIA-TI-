@@ -216,7 +216,7 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
                         <DialogDescription>Modifica la información y los permisos individuales del usuario.</DialogDescription>
                     </DialogHeader>
                     <div className="space-y-6 py-6 max-h-[70vh] overflow-y-auto pr-4">
-                        <div className="flex items-center space-x-4">
+                        <div className="flex items-center space-x-4 p-4 border rounded-lg bg-muted/50">
                            <div className="relative group">
                             <Avatar className="h-20 w-20"><AvatarImage src={imagePreview || undefined} alt={getDisplayName() || 'Avatar'} /><AvatarFallback>{getInitials(getDisplayName())}</AvatarFallback></Avatar>
                             <button type="button" onClick={() => fileInputRef.current?.click()} className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center rounded-full transition-opacity cursor-pointer" aria-label="Cambiar foto de perfil"><Camera className="h-6 w-6 text-white opacity-0 group-hover:opacity-100" /></button>
@@ -224,63 +224,69 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
                           </div>
                           <div><h2 className="text-xl font-bold">{getDisplayName() || 'Usuario'}</h2><p className="text-sm text-muted-foreground">{user.email}</p></div>
                         </div>
-                        <div className="space-y-4">
-                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                             <div className="space-y-2"><Label htmlFor="firstName">Nombres</Label><Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} /></div>
-                             <div className="space-y-2"><Label htmlFor="lastName">Apellidos</Label><Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} /></div>
-                           </div>
-                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        
+                        <Card>
+                          <CardHeader><CardTitle>Información Personal</CardTitle></CardHeader>
+                          <CardContent className="space-y-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div className="space-y-2"><Label htmlFor="firstName">Nombres</Label><Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} /></div>
+                              <div className="space-y-2"><Label htmlFor="lastName">Apellidos</Label><Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} /></div>
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="space-y-2"><Label htmlFor="documentoIdentidad">Documento</Label><Input id="documentoIdentidad" value={documentoIdentidad} onChange={(e) => setDocumentoIdentidad(e.target.value)} placeholder="Tu documento"/></div>
                                 <div className="space-y-2"><Label htmlFor="email">Correo Electrónico</Label><Input id="email" type="email" value={user.email || ''} disabled /></div>
                             </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                 <div className="space-y-2">
-                                  <Label htmlFor="cargo">Cargo</Label>
-                                  {isAdmin ? (
-                                    <Combobox
-                                        options={cargoOptions}
-                                        value={cargo}
-                                        onChange={setCargo}
-                                        placeholder="Seleccionar cargo..."
-                                        disabled={!isEditing}
-                                    />
-                                   ) : ( <Input id="cargo" value={cargo} readOnly className="bg-muted"/> )}
+                          </CardContent>
+                        </Card>
+                        
+                        <Card>
+                            <CardHeader><CardTitle>Detalles del Puesto</CardTitle></CardHeader>
+                            <CardContent className="space-y-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                     <div className="space-y-2">
+                                      <Label htmlFor="cargo">Cargo</Label>
+                                      {isAdmin ? ( <Combobox options={cargoOptions} value={cargo} onChange={setCargo} placeholder="Seleccionar cargo..." disabled={!isEditing} /> ) : ( <Input id="cargo" value={cargo} readOnly className="bg-muted"/> )}
+                                    </div>
+                                     <div className="space-y-2">
+                                       <Label htmlFor="dependencia">Dependencia</Label>
+                                       <Input id="dependencia" value={dependencia} readOnly className="bg-muted" />
+                                    </div>
                                 </div>
-                                 <div className="space-y-2">
-                                   <Label htmlFor="dependencia">Dependencia</Label>
-                                   <Input id="dependencia" value={dependencia} readOnly className="bg-muted" />
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div className="space-y-2">
+                                        <Label htmlFor="nombreSuperior">Nombre Superior</Label>
+                                        <Combobox options={superiorOptions} value={nombreSuperior} onChange={setNombreSuperior} placeholder="Seleccionar superior..."/>
+                                    </div>
+                                    <div className="space-y-2"><Label htmlFor="cargoSuperior">Cargo Superior</Label><Input id="cargoSuperior" value={cargoSuperior} readOnly className="bg-muted" /></div>
                                 </div>
-                            </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="nombreSuperior">Nombre Superior</Label>
-                                     <Combobox
-                                        options={superiorOptions}
-                                        value={nombreSuperior}
-                                        onChange={setNombreSuperior}
-                                        placeholder="Seleccionar superior..."
-                                    />
+                            </CardContent>
+                        </Card>
+                        
+                        <Card>
+                            <CardHeader><CardTitle>Ubicación y Contacto</CardTitle></CardHeader>
+                            <CardContent className="space-y-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div className="space-y-2"><Label htmlFor="telefono">Teléfono</Label><Input id="telefono" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="Añade tu número"/></div>
+                                    <div className="space-y-2"><Label htmlFor="regional">Regional</Label><Combobox options={regionOptions} value={regional} onChange={setRegional} placeholder="Seleccionar regional..." /></div>
                                 </div>
-                                <div className="space-y-2"><Label htmlFor="cargoSuperior">Cargo Superior</Label><Input id="cargoSuperior" value={cargoSuperior} readOnly className="bg-muted" /></div>
-                            </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="space-y-2"><Label htmlFor="telefono">Teléfono</Label><Input id="telefono" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="Añade tu número"/></div>
-                                <div className="space-y-2"><Label htmlFor="regional">Regional</Label><Combobox options={regionOptions} value={regional} onChange={setRegional} placeholder="Seleccionar regional..." /></div>
-                            </div>
-                             <div className="space-y-2"><Label htmlFor="ubicacion">Ubicación/Dirección</Label><Input id="ubicacion" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Tu dirección"/></div>
-                            {isAdmin && (
-                              <div>
-                                  <Label>Permisos Individuales</Label>
-                                  <p className="text-xs text-muted-foreground mb-2">Asigna permisos específicos a este usuario además de los de su rol.</p>
-                                  <PermissionsForm 
-                                      initialPermissions={individualPermissions} 
-                                      allPermissions={allPermissions}
-                                      onSubmit={(updatedPermissions) => setIndividualPermissions(updatedPermissions)}
-                                      isSubmittingForParent={true}
-                                  />
-                              </div>
-                            )}
-                        </div>
+                                <div className="space-y-2"><Label htmlFor="ubicacion">Ubicación/Dirección</Label><Input id="ubicacion" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Tu dirección"/></div>
+                            </CardContent>
+                        </Card>
+                         
+                        {isAdmin && (
+                          <Card>
+                            <CardHeader><CardTitle>Permisos Individuales</CardTitle></CardHeader>
+                            <CardContent>
+                              <p className="text-xs text-muted-foreground mb-4">Asigna permisos específicos a este usuario además de los de su rol.</p>
+                              <PermissionsForm 
+                                  initialPermissions={individualPermissions} 
+                                  allPermissions={allPermissions}
+                                  onSubmit={(updatedPermissions) => setIndividualPermissions(updatedPermissions)}
+                                  isSubmittingForParent={true}
+                              />
+                            </CardContent>
+                          </Card>
+                        )}
                     </div>
                     <DialogFooter className="gap-2 pt-4">
                         <Button type="button" variant="outline" onClick={() => setIsEditing(false)} disabled={isSaving}><X className="mr-2 h-4 w-4" />Cancelar</Button>
