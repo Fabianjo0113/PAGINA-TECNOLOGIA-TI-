@@ -733,7 +733,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     setSelectedItem(null); // Close item details when opening sede management
   };
 
-
   return (
     <div className={cn("flex h-full", panicMode && 'panic-mode')}>
       <main className={cn("w-full transition-all duration-300", (selectedItem || sedeGestion) && 'lg:w-[calc(100%-24rem)]')}>
@@ -904,15 +903,15 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         <X className="h-4 w-4" />
                     </Button>
                     <h2 className="text-lg font-bold">Gestión de Sede: {sedeGestion}</h2>
-                    <p className="text-sm text-muted-foreground">{equiposSedeSeleccionada.length} equipos requieren atención.</p>
+                    <p className="text-sm text-muted-foreground">{inventario.filter(e => e.ubicacion === sedeGestion && overdueMaintenance.some(o => o.id === e.id)).length} equipos requieren atención.</p>
                      <Button size="sm" className="mt-2" onClick={() => handlePrintJornada(sedeGestion)}>
                         <Printer className="mr-2 h-4 w-4" /> Imprimir Jornada de Hoy
                     </Button>
                 </div>
                 <ScrollArea className="flex-grow p-4">
                     <div className="space-y-3">
-                        {equiposSedeSeleccionada.length > 0 ? (
-                            equiposSedeSeleccionada.map(equipo => (
+                        {inventario.filter(e => e.ubicacion === sedeGestion && overdueMaintenance.some(o => o.id === e.id)).length > 0 ? (
+                            inventario.filter(e => e.ubicacion === sedeGestion && overdueMaintenance.some(o => o.id === e.id)).map(equipo => (
                                 <Card key={equipo.id} className="p-3">
                                     <p className="font-semibold text-sm">{equipo.nombreEquipo || equipo.nombre}</p>
                                     <p className="text-xs text-muted-foreground">S/N: {equipo.serial} | Usuario: {equipo.usuarioAsignado}</p>
@@ -934,8 +933,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
       {/* Dialogs */}
       <Dialog open={isFormModalOpen} onOpenChange={setIsFormModalOpen}>
-        <DialogContent className="max-w-4xl">
-           <DialogHeader>
+        <DialogContent className="max-w-4xl p-0">
+           <DialogHeader className="p-6 pb-0">
               <DialogTitle>{editingItem ? 'Editar Equipo' : 'Nuevo Equipo'}</DialogTitle>
               <DialogDescription>{editingItem ? 'Modifica los detalles del equipo.' : 'Añade un nuevo equipo al inventario.'}</DialogDescription>
            </DialogHeader>
@@ -1009,6 +1008,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 }
 
       
+
 
 
 

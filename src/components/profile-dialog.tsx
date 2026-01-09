@@ -215,7 +215,7 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
                         <DialogTitle>Editar Perfil</DialogTitle>
                         <DialogDescription className="text-primary-foreground/80">Modifica la información y los permisos individuales del usuario.</DialogDescription>
                     </DialogHeader>
-                    <div className="space-y-6 py-6 max-h-[70vh] overflow-y-auto pr-4">
+                    <div className="space-y-6 py-6 max-h-[70vh] overflow-y-auto px-6">
                         <div className="flex items-center space-x-4 p-4 border rounded-lg bg-muted/50">
                            <div className="relative group">
                             <Avatar className="h-20 w-20"><AvatarImage src={imagePreview || undefined} alt={getDisplayName() || 'Avatar'} /><AvatarFallback>{getInitials(getDisplayName())}</AvatarFallback></Avatar>
@@ -286,8 +286,8 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
                           </Card>
                         )}
                     </div>
-                    <DialogFooter className="gap-2 pt-4">
-                        <Button type="button" variant="outline" onClick={() => setIsEditing(false)} disabled={isSaving}><X className="mr-2 h-4 w-4" />Cancelar</Button>
+                    <DialogFooter className="gap-2 p-6 pt-0">
+                        <Button type="button" variant="ghost" onClick={() => setIsEditing(false)} disabled={isSaving}>Cancelar</Button>
                         <Button type="submit" disabled={isSaving}>{isSaving ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" />Guardando...</>) : (<><Save className="mr-2 h-4 w-4" />Guardar Cambios</>)}</Button>
                     </DialogFooter>
                 </form>
