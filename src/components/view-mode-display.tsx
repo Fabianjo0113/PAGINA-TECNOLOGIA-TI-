@@ -386,7 +386,6 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
         }
       };
 
-
     if (isEditing) {
         return (
             <div className="p-4">
@@ -403,7 +402,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                 </div>
                 <h2 className="text-xl font-bold text-foreground">{item.nombreEquipo || item.nombre}</h2>
                 <div className={cn("status-badge mt-2", getStatusClass(item.estado))}>
-                    {t(item.estado?.toLowerCase() as any) || item.estado}
+                    {t((item.estado?.toLowerCase() || '') as any) || item.estado}
                 </div>
                 <div className="mt-2">
                     <HealthIndicator lastScan={item.ultimoEscaneo} />
@@ -412,7 +411,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
             
              <div className="grid grid-cols-3 gap-4">
                 <div className="bg-background p-3 border rounded-lg">
-                    <p className="text-gray-500 text-xs uppercase">SERIAL</p>
+                    <p className="text-gray-500 text-xs uppercase">{t('serial')}</p>
                     <p className="font-semibold font-mono text-primary truncate">{item.serial}</p>
                 </div>
                 <div className="bg-background p-3 border rounded-lg">
@@ -462,7 +461,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                                     <div key={index} className="p-3 border rounded-md bg-muted/50">
                                         <div className="flex items-center gap-2 font-semibold mb-2 text-sm">
                                             <DeviceIcon className="h-4 w-4 text-primary" />
-                                            <span>{t(device.tipo as any) || device.tipo || 'Dispositivo'}</span>
+                                            <span>{t((device.tipo || '') as any) || device.tipo || 'Dispositivo'}</span>
                                         </div>
                                         <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-2">
                                             <EditableDeviceField item={item} deviceIndex={index} field="marca" label={t('brand')} onSuccess={onSuccess} />
@@ -510,7 +509,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                  </AccordionItem>
             </Accordion>
             
-             <div className="flex flex-wrap items-center justify-center gap-2 mt-4 pt-4 border-t">
+            <div className="flex flex-wrap items-center justify-center gap-2 mt-4 pt-4 border-t">
                 <Button onClick={() => setIsEditing(true)} size="sm">
                     <Pencil className="mr-2 h-4 w-4" />
                     {t('edit_equipment')}
@@ -519,7 +518,6 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                     <FileText className="mr-2 h-4 w-4" />
                     {t('generate_maintenance_record')}
                 </Button>
-                
                 <Dialog>
                     <DialogTrigger asChild>
                         <Button variant="outline" size="sm"><QrCode className="mr-2 h-4 w-4"/>{t('generate_label')}</Button>
