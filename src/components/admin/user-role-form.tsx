@@ -12,6 +12,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { useToast } from "@/hooks/use-toast";
 import { Save, Loader2 } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DialogFooter } from '../ui/dialog';
+import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 
 const AdminEditUserSchema = z.object({
   role: z.array(z.string()).refine(value => value.length > 0, {
@@ -77,44 +79,54 @@ export function UserRoleForm({ user, onSuccess }: UserRoleFormProps) {
   return (
       <Form {...form}>
         <form onSubmit={form.handleSubmit(handleSave)} className="space-y-6 pt-4">
-          <FormField
-            control={form.control}
-            name="role"
-            render={() => (
-              <FormItem>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {allRoles.map((role) => (
-                    <FormField
-                      key={role.id}
-                      control={form.control}
-                      name="role"
-                      render={({ field }) => {
-                        return (
-                          <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border p-4 hover:bg-accent hover:text-accent-foreground">
-                            <FormControl>
-                              <Checkbox
-                                checked={field.value?.includes(role.id)}
-                                onCheckedChange={(checked) => {
-                                  return checked
-                                    ? field.onChange([...(field.value || []), role.id])
-                                    : field.onChange((field.value || []).filter((value) => value !== role.id))
-                                }}
-                              />
-                            </FormControl>
-                            <FormLabel className="font-normal capitalize cursor-pointer">
-                              {role.name.replace(/_/g, ' ')}
-                            </FormLabel>
-                          </FormItem>
-                        )
-                      }}
-                    />
-                  ))}
-                </div>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <div className="flex justify-end gap-2">
+          <Card>
+             <CardHeader>
+                <CardTitle>Roles Disponibles</CardTitle>
+             </CardHeader>
+             <CardContent>
+                <FormField
+                    control={form.control}
+                    name="role"
+                    render={() => (
+                    <FormItem>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {allRoles.map((role) => (
+                            <FormField
+                            key={role.id}
+                            control={form.control}
+                            name="role"
+                            render={({ field }) => {
+                                return (
+                                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border p-4 hover:bg-accent hover:text-accent-foreground has-[:checked]:bg-primary/10 has-[:checked]:border-primary transition-colors">
+                                    <FormControl>
+                                    <Checkbox
+                                        checked={field.value?.includes(role.id)}
+                                        onCheckedChange={(checked) => {
+                                        return checked
+                                            ? field.onChange([...(field.value || []), role.id])
+                                            : field.onChange((field.value || []).filter((value) => value !== role.id))
+                                        }}
+                                    />
+                                    </FormControl>
+                                    <div className="space-y-1 leading-none">
+                                        <FormLabel className="font-normal capitalize cursor-pointer">
+                                            {role.name.replace(/_/g, ' ')}
+                                        </FormLabel>
+                                        <p className="text-xs text-muted-foreground">{role.description}</p>
+                                    </div>
+                                </FormItem>
+                                )
+                            }}
+                            />
+                        ))}
+                        </div>
+                        <FormMessage className="pt-2"/>
+                    </FormItem>
+                    )}
+                />
+             </CardContent>
+          </Card>
+          <DialogFooter className="gap-2">
             <Button type="submit" disabled={isLoading}>
               {isLoading ? (
                 <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Guardando...</>
@@ -122,7 +134,7 @@ export function UserRoleForm({ user, onSuccess }: UserRoleFormProps) {
                 <><Save className="mr-2 h-4 w-4" /> Guardar Cambios</>
               )}
             </Button>
-          </div>
+          </DialogFooter>
         </form>
       </Form>
   );
