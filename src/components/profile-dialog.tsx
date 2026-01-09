@@ -228,35 +228,33 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
                         <Card>
                           <CardHeader><CardTitle>Información Personal</CardTitle></CardHeader>
                           <CardContent className="space-y-4">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                               <div className="space-y-2"><Label htmlFor="firstName">Nombres</Label><Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} /></div>
                               <div className="space-y-2"><Label htmlFor="lastName">Apellidos</Label><Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} /></div>
+                              <div className="space-y-2"><Label htmlFor="documentoIdentidad">Documento</Label><Input id="documentoIdentidad" value={documentoIdentidad} onChange={(e) => setDocumentoIdentidad(e.target.value)} placeholder="Tu documento"/></div>
                             </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="space-y-2"><Label htmlFor="documentoIdentidad">Documento</Label><Input id="documentoIdentidad" value={documentoIdentidad} onChange={(e) => setDocumentoIdentidad(e.target.value)} placeholder="Tu documento"/></div>
-                                <div className="space-y-2"><Label htmlFor="email">Correo Electrónico</Label><Input id="email" type="email" value={user.email || ''} disabled /></div>
-                            </div>
+                            <div className="space-y-2"><Label htmlFor="email">Correo Electrónico</Label><Input id="email" type="email" value={user.email || ''} disabled /></div>
                           </CardContent>
                         </Card>
                         
                         <Card>
                             <CardHeader><CardTitle>Detalles del Puesto</CardTitle></CardHeader>
                             <CardContent className="space-y-4">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                      <div className="space-y-2">
                                       <Label htmlFor="cargo">Cargo</Label>
-                                      {isAdmin ? ( <Combobox options={cargoOptions} value={cargo} onChange={setCargo} placeholder="Seleccionar cargo..." disabled={!isEditing} /> ) : ( <Input id="cargo" value={cargo} readOnly className="bg-muted"/> )}
+                                      {isAdmin ? ( <Combobox options={cargoOptions} value={cargo} onChange={setCargo} placeholder="Seleccionar cargo..." /> ) : ( <Input id="cargo" value={cargo} readOnly className="bg-muted"/> )}
                                     </div>
                                      <div className="space-y-2">
                                        <Label htmlFor="dependencia">Dependencia</Label>
                                        <Input id="dependencia" value={dependencia} readOnly className="bg-muted" />
                                     </div>
-                                </div>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div className="space-y-2">
+                                     <div className="space-y-2">
                                         <Label htmlFor="nombreSuperior">Nombre Superior</Label>
                                         <Combobox options={superiorOptions} value={nombreSuperior} onChange={setNombreSuperior} placeholder="Seleccionar superior..."/>
                                     </div>
+                                </div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div className="space-y-2"><Label htmlFor="cargoSuperior">Cargo Superior</Label><Input id="cargoSuperior" value={cargoSuperior} readOnly className="bg-muted" /></div>
                                 </div>
                             </CardContent>
@@ -312,17 +310,17 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
                         <CardContent className="p-6 space-y-6">
                             <div className="space-y-4">
                                 <h3 className="font-semibold text-foreground">Información de Contacto</h3>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                                    <div className="flex items-start gap-3"><Phone className="h-4 w-4 mt-0.5 text-muted-foreground" /><div><p className="font-medium">Teléfono</p><p className="text-muted-foreground">{user.phoneNumber || "No especificado"}</p></div></div>
-                                    <div className="flex items-start gap-3"><MapPin className="h-4 w-4 mt-0.5 text-muted-foreground" /><div><p className="font-medium">Ubicación</p><p className="text-muted-foreground">{user.location || "No especificado"}</p></div></div>
+                                 <div className="space-y-3">
+                                    <div className="flex items-start gap-3"><Phone className="h-4 w-4 mt-0.5 text-muted-foreground" /><div><p className="text-sm font-medium">Teléfono</p><p className="text-sm text-muted-foreground">{user.phoneNumber || "No especificado"}</p></div></div>
+                                    <div className="flex items-start gap-3"><MapPin className="h-4 w-4 mt-0.5 text-muted-foreground" /><div><p className="text-sm font-medium">Ubicación</p><p className="text-sm text-muted-foreground">{user.location || "No especificado"}</p></div></div>
                                 </div>
                             </div>
                             <div className="space-y-4">
                                 <h3 className="font-semibold text-foreground">Detalles del Puesto</h3>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                                    <div className="flex items-start gap-3"><Briefcase className="h-4 w-4 mt-0.5 text-muted-foreground" /><div><p className="font-medium">Cargo</p><p className="text-muted-foreground">{user.cargo || "No especificado"}</p></div></div>
-                                    <div className="flex items-start gap-3"><Building className="h-4 w-4 mt-0.5 text-muted-foreground" /><div><p className="font-medium">Regional</p><p className="text-muted-foreground">{user.regional || "No especificado"}</p></div></div>
-                                    <div className="flex items-start gap-3 col-span-full"><Calendar className="h-4 w-4 mt-0.5 text-muted-foreground" /><div><p className="font-medium">Miembro desde</p><p className="text-muted-foreground">{formatDate(user.createdAt)}</p></div></div>
+                                <div className="space-y-3">
+                                    <div className="flex items-start gap-3"><Briefcase className="h-4 w-4 mt-0.5 text-muted-foreground" /><div><p className="text-sm font-medium">Cargo</p><p className="text-sm text-muted-foreground">{user.cargo || "No especificado"}</p></div></div>
+                                    <div className="flex items-start gap-3"><Building className="h-4 w-4 mt-0.5 text-muted-foreground" /><div><p className="text-sm font-medium">Regional</p><p className="text-sm text-muted-foreground">{user.regional || "No especificado"}</p></div></div>
+                                    <div className="flex items-start gap-3"><Calendar className="h-4 w-4 mt-0.5 text-muted-foreground" /><div><p className="text-sm font-medium">Miembro desde</p><p className="text-sm text-muted-foreground">{formatDate(user.createdAt)}</p></div></div>
                                 </div>
                             </div>
                         </CardContent>
