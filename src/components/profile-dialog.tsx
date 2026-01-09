@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -31,6 +32,7 @@ import { getRolesAndPermissions, updateUserProfileByAdmin } from '@/lib/actions/
 import { getPlantaPersonal } from '@/lib/actions/planta-personal';
 import type { PlantaPersonalData, UserProfileData, Permission, RoleData } from '@/lib/schema';
 import { PermissionsForm } from './permissions-form';
+import { Card, CardHeader, CardTitle, CardContent } from './ui/card';
 
 
 const ADMIN_EMAIL = 'fcarbal@mutualser.org';
@@ -205,17 +207,14 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
 
     return (
         <>
-             <DialogHeader>
-                <DialogTitle>{isEditing ? 'Editar Perfil' : 'Detalles del Usuario'}</DialogTitle>
-                <DialogDescription>
-                    {isEditing ? 'Modifica la información y los permisos individuales del usuario.' : `Información de ${user.email}`}
-                </DialogDescription>
-            </DialogHeader>
-
             {loading ? (
                 <div className="p-6"><Skeleton className="h-96 w-full" /></div>
             ) : isEditing ? (
                 <form onSubmit={handleSaveChanges}>
+                     <DialogHeader>
+                        <DialogTitle>Editar Perfil</DialogTitle>
+                        <DialogDescription>Modifica la información y los permisos individuales del usuario.</DialogDescription>
+                    </DialogHeader>
                     <div className="space-y-6 py-6 max-h-[70vh] overflow-y-auto pr-4">
                         <div className="flex items-center space-x-4">
                            <div className="relative group">
@@ -226,13 +225,15 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
                           <div><h2 className="text-xl font-bold">{getDisplayName() || 'Usuario'}</h2><p className="text-sm text-muted-foreground">{user.email}</p></div>
                         </div>
                         <div className="space-y-4">
-                           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                             <div className="space-y-2 lg:col-span-2"><Label htmlFor="firstName">Nombres</Label><Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} /></div>
-                             <div className="space-y-2 lg:col-span-2"><Label htmlFor="lastName">Apellidos</Label><Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} /></div>
+                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                             <div className="space-y-2"><Label htmlFor="firstName">Nombres</Label><Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} /></div>
+                             <div className="space-y-2"><Label htmlFor="lastName">Apellidos</Label><Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} /></div>
                            </div>
-                           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="space-y-2"><Label htmlFor="documentoIdentidad">Documento</Label><Input id="documentoIdentidad" value={documentoIdentidad} onChange={(e) => setDocumentoIdentidad(e.target.value)} placeholder="Tu documento"/></div>
                                 <div className="space-y-2"><Label htmlFor="email">Correo Electrónico</Label><Input id="email" type="email" value={user.email || ''} disabled /></div>
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                  <div className="space-y-2">
                                   <Label htmlFor="cargo">Cargo</Label>
                                   {isAdmin ? (
@@ -250,8 +251,8 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
                                    <Input id="dependencia" value={dependencia} readOnly className="bg-muted" />
                                 </div>
                             </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                                <div className="space-y-2 lg:col-span-2">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="space-y-2">
                                     <Label htmlFor="nombreSuperior">Nombre Superior</Label>
                                      <Combobox
                                         options={superiorOptions}
@@ -260,16 +261,13 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
                                         placeholder="Seleccionar superior..."
                                     />
                                 </div>
-                                <div className="space-y-2 lg:col-span-2"><Label htmlFor="cargoSuperior">Cargo Superior</Label><Input id="cargoSuperior" value={cargoSuperior} readOnly className="bg-muted" /></div>
+                                <div className="space-y-2"><Label htmlFor="cargoSuperior">Cargo Superior</Label><Input id="cargoSuperior" value={cargoSuperior} readOnly className="bg-muted" /></div>
                             </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="space-y-2"><Label htmlFor="telefono">Teléfono</Label><Input id="telefono" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="Añade tu número"/></div>
-                                <div className="space-y-2"><Label htmlFor="ubicacion">Ubicación</Label><Input id="ubicacion" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Tu dirección"/></div>
-                                <div className="space-y-2 lg:col-span-2">
-                                    <Label htmlFor="regional">Regional</Label>
-                                    <Combobox options={regionOptions} value={regional} onChange={setRegional} placeholder="Seleccionar regional..." />
-                                </div>
+                                <div className="space-y-2"><Label htmlFor="regional">Regional</Label><Combobox options={regionOptions} value={regional} onChange={setRegional} placeholder="Seleccionar regional..." /></div>
                             </div>
+                             <div className="space-y-2"><Label htmlFor="ubicacion">Ubicación/Dirección</Label><Input id="ubicacion" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Tu dirección"/></div>
                             {isAdmin && (
                               <div>
                                   <Label>Permisos Individuales</Label>
@@ -291,13 +289,38 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
                 </form>
             ) : (
                 <>
-                    <div className="py-4 space-y-3 text-sm">
-                        <div className="flex items-center gap-3"><Phone className="h-5 w-5 text-muted-foreground" /><span>{user.phoneNumber || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
-                        <div className="flex items-center gap-3"><MapPin className="h-5 w-5 text-muted-foreground" /><span>{user.location || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
-                        <div className="flex items-center gap-3"><Building className="h-5 w-5 text-muted-foreground" /><span>{user.regional || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
-                        <div className="flex items-center gap-3"><Briefcase className="h-5 w-5 text-muted-foreground" /><span>{user.cargo || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
-                        <div className="flex items-center gap-3"><Calendar className="h-5 w-5 text-muted-foreground" /><span>Miembro desde {formatDate(user.createdAt)}</span></div>
-                    </div>
+                    <Card className="shadow-none border-none">
+                        <CardHeader className="bg-muted/50 flex flex-col items-center text-center p-6">
+                            <Avatar className="h-24 w-24 mb-3 border-4 border-background shadow-md">
+                                <AvatarImage src={user.photoURL || undefined} alt={user.displayName || 'Avatar'} />
+                                <AvatarFallback className="text-2xl">{getInitials(user.displayName)}</AvatarFallback>
+                            </Avatar>
+                            <h2 className="text-2xl font-bold">{user.displayName}</h2>
+                            <p className="text-sm text-muted-foreground">{user.email}</p>
+                            <div className="flex flex-wrap justify-center gap-2 pt-2">
+                                {(Array.isArray(user.role) ? user.role : [user.role || 'usuario']).map(r => 
+                                    <Badge key={r} variant="secondary" className="capitalize">{r.replace('_', ' ')}</Badge>
+                                )}
+                            </div>
+                        </CardHeader>
+                        <CardContent className="p-6 space-y-6">
+                            <div className="space-y-4">
+                                <h3 className="font-semibold text-foreground">Información de Contacto</h3>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                                    <div className="flex items-start gap-3"><Phone className="h-4 w-4 mt-0.5 text-muted-foreground" /><div><p className="font-medium">Teléfono</p><p className="text-muted-foreground">{user.phoneNumber || "No especificado"}</p></div></div>
+                                    <div className="flex items-start gap-3"><MapPin className="h-4 w-4 mt-0.5 text-muted-foreground" /><div><p className="font-medium">Ubicación</p><p className="text-muted-foreground">{user.location || "No especificado"}</p></div></div>
+                                </div>
+                            </div>
+                            <div className="space-y-4">
+                                <h3 className="font-semibold text-foreground">Detalles del Puesto</h3>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                                    <div className="flex items-start gap-3"><Briefcase className="h-4 w-4 mt-0.5 text-muted-foreground" /><div><p className="font-medium">Cargo</p><p className="text-muted-foreground">{user.cargo || "No especificado"}</p></div></div>
+                                    <div className="flex items-start gap-3"><Building className="h-4 w-4 mt-0.5 text-muted-foreground" /><div><p className="font-medium">Regional</p><p className="text-muted-foreground">{user.regional || "No especificado"}</p></div></div>
+                                    <div className="flex items-start gap-3 col-span-full"><Calendar className="h-4 w-4 mt-0.5 text-muted-foreground" /><div><p className="font-medium">Miembro desde</p><p className="text-muted-foreground">{formatDate(user.createdAt)}</p></div></div>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
                     <DialogFooter className="gap-2">
                         <Button type="button" variant="outline" onClick={onClose}>Cerrar</Button>
                         <Button type="button" variant="default" onClick={() => setIsEditing(true)}>
