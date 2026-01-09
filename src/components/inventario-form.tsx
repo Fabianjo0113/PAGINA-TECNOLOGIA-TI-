@@ -20,7 +20,7 @@ import { regionalData } from '@/lib/nomenclatura-data';
 import { dependenciaOptions } from '@/lib/options';
 import { ScrollArea } from './ui/scroll-area';
 import { equipoTipos, equipoMarcas, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions } from '@/lib/schema';
-import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from './ui/dialog';
+import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { Combobox } from './ui/combobox';
@@ -313,6 +313,7 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
             sistemaOperativo: '', processorType: '', dispositivosAdicionales: [],
             observaciones: '', ultimoLogin: '', ultimoArranque: '', ultimoEscaneo: '',
             fechaInstalacion: '', notas: '', ip: '',
+            macAddress: '', activoFijo: '',
             ...initialData,
         };
 
@@ -422,7 +423,7 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
     return (
         <FormProvider {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <Tabs defaultValue="asignacion" className="h-full">
+                <Tabs defaultValue="asignacion" className="h-full p-6">
                     <TabsList className="grid w-full grid-cols-4">
                         <TabsTrigger value="asignacion"><User className="mr-2 h-4 w-4" /> Asignación</TabsTrigger>
                         <TabsTrigger value="hardware"><HardDrive className="mr-2 h-4 w-4"/>Hardware</TabsTrigger>
@@ -528,13 +529,13 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
                         </Card>
                     </TabsContent>
                 </Tabs>
-                <div className="flex justify-end gap-2 mt-6">
-                    {onCancel && <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>}
+                <CardFooter className="flex justify-end gap-2 mt-6">
+                    {onCancel && <Button type="button" variant="ghost" onClick={onCancel}>Cancelar</Button>}
                     <Button type="submit" disabled={isLoading}>
                         {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                         {isEditing ? 'Guardar Cambios' : 'Registrar Equipo'}
                     </Button>
-                </div>
+                </CardFooter>
             </form>
         </FormProvider>
     );
