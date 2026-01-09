@@ -1,8 +1,7 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import type { InventarioEquipoData, ActaData, DispositivoAdicionalData } from '@/lib/schema';
+import type { InventarioEquipoData, ActaData, DispositivoAdicionalData, MantenimientoProgramadoData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -33,6 +32,11 @@ import { Combobox } from './ui/combobox';
 import { regionalData, nomenclatureData, dependenciaOptions } from '@/lib/nomenclatura-data';
 import { ActaForm } from '@/components/acta-form';
 import { useLanguage } from '@/context/language-context';
+import { saveMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from './ui/form';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { MantenimientoProgramadoObjectSchema } from '@/lib/schema';
 
 interface ViewModeDisplayProps {
     item: Partial<InventarioEquipoData & { id: string }>;
@@ -71,7 +75,7 @@ const EditableInfoRow = ({
   icon: Icon,
   fullWidth = false,
   className,
-  inputType = 'text',
+  inputType = 'text' | 'select' | 'date' | 'combobox',
   options = []
 }: {
   label: string;
@@ -261,6 +265,7 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
     const [isActaFormOpen, setIsActaFormOpen] = useState(false);
     const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
     const [isSavingActa, setIsSavingActa] = useState(false);
+    const [isScheduleDialogOpen, setIsScheduleDialogOpen] = useState(false);
     
     useEffect(() => {
         async function fetchDetails() {
@@ -505,10 +510,19 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                  </AccordionItem>
             </Accordion>
             
-            <div className="flex flex-col space-y-2 mt-4">
+             <div className="flex flex-wrap items-center justify-center gap-2 mt-4 pt-4 border-t">
+                <Button onClick={() => setIsEditing(true)} size="sm">
+                    <Pencil className="mr-2 h-4 w-4" />
+                    {t('edit_equipment')}
+                </Button>
+                <Button onClick={handleCreateActaClick} size="sm">
+                    <FileText className="mr-2 h-4 w-4" />
+                    {t('generate_maintenance_record')}
+                </Button>
+                
                 <Dialog>
                     <DialogTrigger asChild>
-                        <Button variant="outline"><QrCode className="mr-2 h-4 w-4"/>{t('generate_label')}</Button>
+                        <Button variant="outline" size="sm"><QrCode className="mr-2 h-4 w-4"/>{t('generate_label')}</Button>
                     </DialogTrigger>
                     <DialogContent>
                         <DialogHeader><DialogTitle>{t('equipment_label')}</DialogTitle></DialogHeader>
@@ -530,34 +544,17 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
                         </DialogFooter>
                     </DialogContent>
                 </Dialog>
-                <Button onClick={() => setIsEditing(true)}>
-                    <Pencil className="mr-2 h-4 w-4" />
-                    {t('edit_equipment')}
-                </Button>
-                 <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
+
+                <Dialog open={isScheduleDialogOpen} onOpenChange={setIsScheduleDialogOpen}>
                     <DialogTrigger asChild>
-                        <Button onClick={handleCreateActaClick}>
-                            <FileText className="mr-2 h-4 w-4" />
-                            {t('generate_maintenance_record')}
-                        </Button>
+                         <Button variant="outline" size="sm"><Calendar className="mr-2 h-4 w-4"/>Agendar Tarea</Button>
                     </DialogTrigger>
-                    <DialogContent className="max-w-5xl">
-                        <DialogHeader>
-                            <DialogTitle>Nueva Acta de Mantenimiento</DialogTitle>
-                            <DialogDescription>Diligencia la información para el equipo seleccionado.</DialogDescription>
-                        </DialogHeader>
-                        <ActaForm
-                            initialData={actaInitialData || {}}
-                            onSaveDraft={handleSaveActa}
-                            onFinalize={handleSaveActa}
-                            isLoading={isSavingActa}
-                        />
-                    </DialogContent>
+                    <ScheduleTaskDialog item={item} onClose={() => setIsScheduleDialogOpen(false)} />
                 </Dialog>
                 
                  <Dialog open={!!solicitudGenerada} onOpenChange={() => setSolicitudGenerada(null)}>
                     <DialogTrigger asChild>
-                        <Button onClick={redactarSolicitudMantenimiento} variant="outline" className="border-primary text-primary hover:bg-primary/10 hover:text-primary" disabled={isGeneratingSolicitud}>
+                        <Button onClick={redactarSolicitudMantenimiento} variant="outline" size="sm" className="border-primary text-primary hover:bg-primary/10 hover:text-primary" disabled={isGeneratingSolicitud}>
                             {isGeneratingSolicitud ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Mail className="mr-2 h-4 w-4"/>}
                             {isGeneratingSolicitud ? t('drafting') : t('draft_support_request')}
                         </Button>
@@ -600,3 +597,89 @@ export function ViewModeDisplay({ item, onSuccess }: ViewModeDisplayProps) {
         </div>
     );
 }
+
+const ScheduleTaskDialog = ({ item, onClose }: { item: Partial<InventarioEquipoData & { id: string }>, onClose: () => void }) => {
+    const { toast } = useToast();
+    const [isSaving, setIsSaving] = useState(false);
+    const form = useForm({
+      resolver: zodResolver(MantenimientoProgramadoObjectSchema.omit({id: true, createdAt: true})),
+      defaultValues: {
+        title: `Revisión: ${item.nombreEquipo || item.nombre}`,
+        municipio: item.ubicacion || '',
+        equipmentIds: [item.id!],
+        startDate: new Date(),
+        endDate: new Date(),
+        status: 'Pendiente',
+        observaciones: `Agendado desde el detalle del equipo con serial ${item.serial}.`
+      }
+    });
+  
+    const handleSave = async (data: any) => {
+      setIsSaving(true);
+      const result = await saveMaintenanceVisit(data);
+      if (result.id) {
+        toast({ title: 'Tarea Agendada', description: 'La visita ha sido añadida al planeador.' });
+        onClose();
+      } else {
+        toast({ title: 'Error', description: result.error || 'No se pudo agendar la tarea.', variant: 'destructive' });
+      }
+      setIsSaving(false);
+    };
+  
+    return (
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Agendar Tarea para {item.nombreEquipo}</DialogTitle>
+          <DialogDescription>
+            Programa una nueva visita de mantenimiento o revisión para este equipo.
+          </DialogDescription>
+        </DialogHeader>
+        <Form {...form}>
+            <form onSubmit={form.handleSubmit(handleSave)} className="space-y-4 py-4">
+                <FormField
+                    control={form.control}
+                    name="title"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Título de la Tarea</FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                />
+                 <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                        control={form.control}
+                        name="startDate"
+                        render={({ field }) => (<FormItem><FormLabel>Fecha Inicio</FormLabel><DatePicker date={field.value} setDate={field.onChange} /></FormItem>)}
+                    />
+                     <FormField
+                        control={form.control}
+                        name="endDate"
+                        render={({ field }) => (<FormItem><FormLabel>Fecha Fin</FormLabel><DatePicker date={field.value} setDate={field.onChange} /></FormItem>)}
+                    />
+                 </div>
+                 <FormField
+                    control={form.control}
+                    name="observaciones"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Observaciones</FormLabel>
+                        <FormControl><Textarea {...field} /></FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                />
+                 <DialogFooter>
+                    <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
+                    <Button type="submit" disabled={isSaving}>
+                        {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
+                        Agendar
+                    </Button>
+                </DialogFooter>
+            </form>
+        </Form>
+      </DialogContent>
+    );
+  };
+  
