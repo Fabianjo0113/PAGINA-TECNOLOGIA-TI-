@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
@@ -47,7 +48,7 @@ interface ActaFormProps {
 
 type ModelsByBrandByType = Record<string, Record<string, string[]>>;
 
-const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { tiposDeEquipo: string[], modelsByBrand: ModelsByBrandByType, onSave: (newTipos: string[], newModels: ModelsByBrandByType) => void, onCancel: () => void }) => {
+const CatalogManager = ({ open, tiposDeEquipo, modelsByBrand, onSave, onCancel }: { open: boolean, tiposDeEquipo: string[], modelsByBrand: ModelsByBrandByType, onSave: (newTipos: string[], newModels: ModelsByBrandByType) => void, onCancel: () => void }) => {
     const [localTipos, setLocalTipos] = useState(tiposDeEquipo);
     const [localModels, setLocalModels] = useState(modelsByBrand);
 
@@ -62,9 +63,11 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
     const [editText, setEditText] = useState('');
 
     useEffect(() => {
-        setLocalTipos(tiposDeEquipo);
-        setLocalModels(modelsByBrand);
-    }, [tiposDeEquipo, modelsByBrand]);
+        if(open) {
+            setLocalTipos(tiposDeEquipo);
+            setLocalModels(modelsByBrand);
+        }
+    }, [tiposDeEquipo, modelsByBrand, open]);
     
     useEffect(() => {
         if (selectedTipo && !localModels[selectedTipo]) {
@@ -207,9 +210,9 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
             </DialogHeader>
             <div className="grid grid-cols-3 gap-4 py-4 h-[60vh]">
                 
-                <div className="flex flex-col border rounded-lg h-full">
-                    <h3 className="font-semibold text-center p-2 border-b bg-muted text-sm">Tipos de Equipo</h3>
-                    <div className="p-2 border-b">
+                <div className="flex flex-col border rounded-lg h-full overflow-hidden">
+                    <h3 className="font-semibold text-center p-2 border-b bg-muted text-sm flex-shrink-0">Tipos de Equipo</h3>
+                    <div className="p-2 border-b flex-shrink-0">
                         <div className="flex gap-1">
                             <Input value={newTipo} onChange={e => setNewTipo(e.target.value)} placeholder="Nuevo tipo..." className="h-8" />
                             <Button type="button" size="sm" onClick={() => handleAdd('tipo')}>Añadir</Button>
@@ -235,9 +238,9 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
                 </div>
                 
                 
-                <div className="flex flex-col border rounded-lg h-full">
-                     <h3 className="font-semibold text-center p-2 border-b bg-muted text-sm">Marcas ({selectedTipo || 'N/A'})</h3>
-                     <div className="p-2 border-b">
+                <div className="flex flex-col border rounded-lg h-full overflow-hidden">
+                     <h3 className="font-semibold text-center p-2 border-b bg-muted text-sm flex-shrink-0">Marcas ({selectedTipo || 'N/A'})</h3>
+                     <div className="p-2 border-b flex-shrink-0">
                         {selectedTipo && (
                             <div className="flex gap-1">
                                 <Input value={newMarca} onChange={e => setNewMarca(e.target.value)} placeholder="Nueva marca..." className="h-8" />
@@ -265,9 +268,9 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
                 </div>
                 
                 
-                 <div className="flex flex-col border rounded-lg h-full">
-                     <h3 className="font-semibold text-center p-2 border-b bg-muted text-sm">Modelos ({selectedMarca || 'N/A'})</h3>
-                     <div className="p-2 border-b">
+                 <div className="flex flex-col border rounded-lg h-full overflow-hidden">
+                     <h3 className="font-semibold text-center p-2 border-b bg-muted text-sm flex-shrink-0">Modelos ({selectedMarca || 'N/A'})</h3>
+                     <div className="p-2 border-b flex-shrink-0">
                         {selectedTipo && selectedMarca && (
                             <div className="flex gap-1">
                                 <Input value={newModelo} onChange={e => setNewModelo(e.target.value)} placeholder="Nuevo modelo..." className="h-8" />
@@ -427,7 +430,7 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                         <Button type="button" variant="outline" size="sm"><Settings className="mr-2 h-4 w-4"/>Catálogo</Button>
                     </DialogTrigger>
                     <DialogContent className="max-w-4xl">
-                        <CatalogManager tiposDeEquipo={tiposDeEquipo} modelsByBrand={modelsByBrand} onSave={handleSaveCatalog} onCancel={() => setIsCatalogManagerOpen(false)} />
+                        <CatalogManager open={isCatalogManagerOpen} tiposDeEquipo={tiposDeEquipo} modelsByBrand={modelsByBrand} onSave={handleSaveCatalog} onCancel={() => setIsCatalogManagerOpen(false)} />
                     </DialogContent>
                 </Dialog>
             </CardHeader>
