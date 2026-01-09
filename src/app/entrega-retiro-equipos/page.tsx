@@ -1,10 +1,9 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
 import { EntregaRetiroForm } from '@/components/entrega-retiro-form';
 import { type EntregaRetiroActaData } from '@/lib/schema';
-import { saveEntregaRetiroActa } from '@/lib/actions';
+import { saveEntregaRetiroActa } from '@/lib/actions/actas-entrega-retiro';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
