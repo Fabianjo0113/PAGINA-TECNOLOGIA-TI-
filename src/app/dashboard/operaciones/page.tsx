@@ -13,6 +13,7 @@ import { PageHeader } from '@/components/page-header';
 import { FileText, Handshake, CheckCircle, FileWarning } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
+import { AppShell } from '@/components/app-shell';
 
 const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042"];
 
@@ -29,7 +30,7 @@ const StatCard = ({ title, value, icon: Icon, description }: { title: string; va
     </Card>
 );
 
-export default function OperacionesDashboardPage() {
+function OperacionesDashboardPageComponent() {
     const [actas, setActas] = useState<ActaData[]>([]);
     const [prestamos, setPrestamos] = useState<PrestamoEquipoData[]>([]);
     const [loading, setLoading] = useState(true);
@@ -150,4 +151,12 @@ export default function OperacionesDashboardPage() {
             </div>
         </div>
     );
+}
+
+export default function OperacionesDashboardPage() {
+    return (
+        <AppShell>
+            <OperacionesDashboardPageComponent />
+        </AppShell>
+    )
 }
