@@ -38,7 +38,7 @@ const NotificationItem = ({ href, icon: Icon, text, count }: { href: string, ico
 };
 
 
-export function TopBar() {
+export function TopBar({ onProfileClick }: { onProfileClick: () => void }) {
     const { user, userProfile, logout } = useAuth();
     const { language, setLanguage, t } = useLanguage();
     const [notificationCounts, setNotificationCounts] = useState({ pendingOrders: 0, upcomingMaintenance: 0, pendingRemisiones: 0, pendingViaticos: 0 });
@@ -146,7 +146,7 @@ export function TopBar() {
              <DropdownMenuContent align="end">
                 <DropdownMenuLabel>{t('my_account')}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem asChild><Link href="/perfil"><User className="mr-2 h-4 w-4"/> {t('profile')}</Link></DropdownMenuItem>
+                <DropdownMenuItem onClick={onProfileClick} className="cursor-pointer"><User className="mr-2 h-4 w-4"/> {t('profile')}</DropdownMenuItem>
                  <DropdownMenuSub>
                   <DropdownMenuSubTrigger>
                     <Languages className="mr-2 h-4 w-4" />

@@ -48,6 +48,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         }
     }, [user, loading, router, pathname, isPublicRoute]);
 
+    const handleProfileOpen = () => {
+        setIsProfileOpen(true);
+    };
 
     if (loading) {
         return (
@@ -71,7 +74,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     
     return (
         <div className="flex flex-col h-screen w-full">
-            <TopBar />
+            <TopBar onProfileClick={handleProfileOpen} />
             <div className="area-trabajo-horizontal">
                 <aside className="sidebar-container hidden lg:flex">
                     <SideNav />
