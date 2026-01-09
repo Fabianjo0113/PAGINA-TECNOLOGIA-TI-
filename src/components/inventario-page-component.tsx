@@ -77,6 +77,18 @@ import 'jspdf-autotable';
 import type { UserOptions } from 'jspdf-autotable';
 import { useLanguage } from '@/context/language-context';
 import { useInventory } from '@/contexts/inventory-context';
+import {
+    regions,
+    bolivarNorteMunicipios,
+    bolivarCentroMunicipios,
+    bolivarSurMunicipios,
+    cordobaAltoSinuMunicipios,
+    cordobaBajoSinuMunicipios,
+    sucreMunicipios,
+    atlanticoMunicipios,
+    magdalenaMunicipios,
+    centralMunicipios
+} from '@/lib/regional-data';
 
 
 interface jsPDFWithAutoTable extends jsPDF {
@@ -226,11 +238,42 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   }, [fetchOverdue]);
 
   const uniqueAreas = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.area).filter(Boolean))).sort()], [inventario]);
-  const uniqueUbicaciones = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.ubicacion).filter(Boolean))).sort()], [inventario]);
   const uniqueTipos = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.tipo).filter(Boolean))).sort()], [inventario]);
   const uniqueMarcas = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.marca).filter(Boolean))).sort()], [inventario]);
-  const uniqueRegionales = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.regional).filter(Boolean))).sort()], [inventario]);
   const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.estado).filter(Boolean))).sort()], [inventario]);
+  const uniqueRegionales = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.regional).filter(Boolean))).sort()], [inventario]);
+
+  const selectedRegional = useMemo(() => table.getColumn('regional')?.getFilterValue() as string | undefined, [table.getColumn('regional')?.getFilterValue()]);
+
+  const uniqueUbicaciones = useMemo(() => {
+      let municipios: string[] = [];
+      if (!selectedRegional || selectedRegional === 'Todos') {
+          return ['Todos', ...Array.from(new Set((inventario || []).map(item => item.ubicacion).filter(Boolean))).sort()];
+      }
+
+      const getMunicipiosForRegional = (regional: string): string[] => {
+          switch (regional.toUpperCase()) {
+              case 'BOLIVAR NORTE': return bolivarNorteMunicipios;
+              case 'BOLIVAR CENTRO': return bolivarCentroMunicipios;
+              case 'BOLIVAR SUR': return bolivarSurMunicipios;
+              case 'CÓRDOBA ALTO SINÚ': return cordobaAltoSinuMunicipios;
+              case 'CÓRDOBA BAJO SINÚ': return cordobaBajoSinuMunicipios;
+              case 'SUCRE': return sucreMunicipios;
+              case 'ATLANTICO': return atlanticoMunicipios;
+              case 'MAGDALENA': return magdalenaMunicipios;
+              case 'CENTRAL': return centralMunicipios;
+              default: return [];
+          }
+      };
+
+      municipios = getMunicipiosForRegional(selectedRegional);
+      
+      const inventoryUbicaciones = new Set(inventario.map(item => item.ubicacion?.toUpperCase()).filter(Boolean));
+      const relevantMunicipios = municipios.filter(m => inventoryUbicaciones.has(m.toUpperCase()));
+      
+      return ['Todos', ...Array.from(new Set(relevantMunicipios))].sort();
+
+  }, [inventario, selectedRegional]);
   
   const defaultColumns: ColumnDef<InventarioEquipoData & { id: string }>[] = useMemo(() => [
     { id: 'select', header: ({ table }) => <Checkbox checked={table.getIsAllPageRowsSelected()} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} aria-label="Select all" />, cell: ({ row }) => <Checkbox checked={row.getIsSelected()} onCheckedChange={(value) => row.toggleSelected(!!value)} aria-label="Select row" onClick={(e) => e.stopPropagation()} />, enableSorting: false, enableHiding: false },
@@ -699,7 +742,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   return (
     <div className={cn("flex h-full", panicMode && 'panic-mode')}>
-      <main className={cn("w-full transition-all duration-300", sedeGestion && 'lg:w-[calc(100%-24rem)]')}>
+      <main className={cn("w-full transition-all duration-300", (selectedItem || sedeGestion) && 'lg:w-[calc(100%-24rem)]')}>
            <div className="h-full flex flex-col space-y-4">
               <PageHeader
                   title={t(pageTitle || 'general_inventory_title' as any)}
@@ -744,7 +787,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                     <Select onValueChange={(value) => table.getColumn('tipo')?.setFilterValue(value === 'Todos' ? null : value)}><SelectTrigger className="h-9 text-xs"><SelectValue placeholder={t('type')}/></SelectTrigger><SelectContent>{uniqueTipos.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent></Select>
                                     <Select onValueChange={(value) => table.getColumn('marca')?.setFilterValue(value === 'Todos' ? null : value)}><SelectTrigger className="h-9 text-xs"><SelectValue placeholder={t('brand')}/></SelectTrigger><SelectContent>{uniqueMarcas.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select>
                                     <Select onValueChange={(value) => table.getColumn('regional')?.setFilterValue(value === 'Todos' ? null : value)}><SelectTrigger className="h-9 text-xs"><SelectValue placeholder={t('regional')}/></SelectTrigger><SelectContent>{uniqueRegionales.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent></Select>
-                                    <Select onValueChange={(value) => table.getColumn('ubicacion')?.setFilterValue(value === 'Todos' ? null : value)}><SelectTrigger className="h-9 text-xs"><SelectValue placeholder={t('site')}/></SelectTrigger><SelectContent>{uniqueUbicaciones.map(u => <SelectItem key={u} value={u}>{u}</SelectItem>)}</SelectContent></Select>
+                                    <Select onValueChange={(value) => table.getColumn('ubicacion')?.setFilterValue(value === 'Todos' ? null : value)} disabled={!selectedRegional || selectedRegional === 'Todos'}><SelectTrigger className="h-9 text-xs"><SelectValue placeholder={t('site')}/></SelectTrigger><SelectContent>{uniqueUbicaciones.map(u => <SelectItem key={u} value={u}>{u}</SelectItem>)}</SelectContent></Select>
                                     <Select onValueChange={(value) => table.getColumn('area')?.setFilterValue(value === 'Todos' ? null : value)}><SelectTrigger className="h-9 text-xs"><SelectValue placeholder={t('area')}/></SelectTrigger><SelectContent>{uniqueAreas.map(a => <SelectItem key={a} value={a}>{a}</SelectItem>)}</SelectContent></Select>
                                 </div>
                                 <DataTableViewOptions table={table} />
@@ -972,4 +1015,5 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 }
 
       
+
 
