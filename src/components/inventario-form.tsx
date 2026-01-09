@@ -529,7 +529,7 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
                         </Card>
                     </TabsContent>
                 </Tabs>
-                <CardFooter className="flex justify-between items-center mt-6">
+                <CardFooter className="flex justify-between items-center">
                     <Button type="button" variant="ghost" onClick={() => form.reset()}>Limpiar Campos</Button>
                     <div className="flex gap-2">
                         {onCancel && <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>}
