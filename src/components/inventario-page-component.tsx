@@ -242,7 +242,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     { accessorKey: 'modelo', header: ({ column }) => <DataTableColumnHeader column={column} title={t('model')} /> },
     { accessorKey: 'placa', header: ({ column }) => <DataTableColumnHeader column={column} title={t('plate')} /> },
     { accessorKey: 'serial', header: ({ column }) => <DataTableColumnHeader column={column} title={t('serial')} /> },
-    { id: 'estado', accessorKey: 'estado', header: ({ column }) => <DataTableColumnHeader column={column} title={t('status')} />, cell: ({row}) => <Badge variant={row.original.estado === 'Activo' ? 'default': 'destructive'} className={cn(row.original.estado === 'Activo' ? 'bg-green-100 text-green-700': 'bg-red-100 text-red-700' )}>{t(row.original.estado?.toLowerCase() as any) || row.original.estado}</Badge> },
+    { id: 'estado', accessorKey: 'estado', header: ({ column }) => <DataTableColumnHeader column={column} title={t('status')} />, cell: ({row}) => <Badge variant={row.original.estado === 'Activo' ? 'default': 'destructive'} className={cn(row.original.estado === 'Activo' ? 'bg-green-100 text-green-700': 'bg-red-100 text-red-700' )}>{t((row.original.estado?.toLowerCase() || '') as any) || row.original.estado}</Badge> },
     {
       accessorKey: 'dispositivosAdicionales',
       header: t('peripherals'),
@@ -253,7 +253,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         }
         return (
           <span className="text-xs">
-            {dispositivos.map(d => t(d.tipo as any) || d.tipo).join(', ')}
+            {dispositivos.map(d => t((d.tipo || '') as any) || d.tipo).join(', ')}
           </span>
         );
       },
@@ -349,6 +349,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     if (!item) return;
     const itemWithExtras = { ...item, dispositivosAdicionales: item.dispositivosAdicionales || [] };
     setSelectedItem(itemWithExtras);
+    setSedeGestion(null); // Close sede panel when opening item details
   };
   
   const handleFormSuccess = () => {
@@ -689,6 +690,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     pdf.save(`Jornada_Mantenimiento_${sede.replace(/\s+/g, '_')}_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
     toast({ title: "Reporte Generado", description: "El PDF con todas las actas de la jornada ha sido descargado." });
   };
+  
+  const handleSedeClick = (sede: string) => {
+    setSedeGestion(sede);
+    setSelectedItem(null); // Close item details when opening sede management
+  };
 
 
   return (
@@ -734,7 +740,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                     <Input placeholder={t('inventory_search_placeholder')} value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} className="pl-9 h-9 w-full" />
                                 </div>
                                 <div className="grid grid-cols-2 sm:grid-cols-3 md:flex gap-2">
-                                    <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'Todos' ? null : value)}><SelectTrigger className="h-9 text-xs"><SelectValue placeholder={t('status')}/></SelectTrigger><SelectContent>{uniqueEstados.map(s => <SelectItem key={s} value={s}>{t(s.toLowerCase() as any) || s}</SelectItem>)}</SelectContent></Select>
+                                    <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'Todos' ? null : value)}><SelectTrigger className="h-9 text-xs"><SelectValue placeholder={t('status')}/></SelectTrigger><SelectContent>{uniqueEstados.map(s => <SelectItem key={s} value={s}>{t((s?.toLowerCase() || '') as any) || s}</SelectItem>)}</SelectContent></Select>
                                     <Select onValueChange={(value) => table.getColumn('tipo')?.setFilterValue(value === 'Todos' ? null : value)}><SelectTrigger className="h-9 text-xs"><SelectValue placeholder={t('type')}/></SelectTrigger><SelectContent>{uniqueTipos.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent></Select>
                                     <Select onValueChange={(value) => table.getColumn('marca')?.setFilterValue(value === 'Todos' ? null : value)}><SelectTrigger className="h-9 text-xs"><SelectValue placeholder={t('brand')}/></SelectTrigger><SelectContent>{uniqueMarcas.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select>
                                     <Select onValueChange={(value) => table.getColumn('regional')?.setFilterValue(value === 'Todos' ? null : value)}><SelectTrigger className="h-9 text-xs"><SelectValue placeholder={t('regional')}/></SelectTrigger><SelectContent>{uniqueRegionales.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent></Select>
@@ -794,7 +800,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                 </ScrollArea>
                             </TabsContent>
                              <TabsContent value="schedule" className="mt-4 p-4">
-                                <MaintenanceSchedule equipos={inventario} onSedeClick={(sede) => setSedeGestion(sede)} panicMode={panicMode} overdueItems={overdueMaintenance.map(item => item.id)} />
+                                <MaintenanceSchedule equipos={inventario} onSedeClick={handleSedeClick} panicMode={panicMode} overdueItems={overdueMaintenance.map(item => item.id)} />
                             </TabsContent>
                         </div>
                         <div className="flex items-center justify-between border-t p-2">
@@ -966,3 +972,4 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 }
 
       
+
