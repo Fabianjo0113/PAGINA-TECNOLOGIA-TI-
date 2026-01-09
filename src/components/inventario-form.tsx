@@ -423,7 +423,7 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
     return (
         <FormProvider {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)}>
-                <Tabs defaultValue="asignacion" className="h-full p-6">
+                <Tabs defaultValue="asignacion" className="h-full px-6 pt-6">
                     <TabsList className="grid w-full grid-cols-4">
                         <TabsTrigger value="asignacion"><User className="mr-2 h-4 w-4" /> Asignación</TabsTrigger>
                         <TabsTrigger value="hardware"><HardDrive className="mr-2 h-4 w-4"/>Hardware</TabsTrigger>
@@ -529,7 +529,7 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
                         </Card>
                     </TabsContent>
                 </Tabs>
-                <CardFooter className="flex justify-between items-center">
+                <CardFooter className="flex justify-between items-center pt-6">
                     <Button type="button" variant="ghost" onClick={() => form.reset()}>Limpiar Campos</Button>
                     <div className="flex gap-2">
                         {onCancel && <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>}
