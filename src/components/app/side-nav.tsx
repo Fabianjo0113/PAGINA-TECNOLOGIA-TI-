@@ -78,7 +78,7 @@ export function SideNav() {
     }, [itemsToRender, pathname]);
 
     return (
-        <div className="flex flex-col h-full bg-[var(--sidebar-background)] text-white">
+        <div className="flex flex-col h-full bg-[var(--sidebar-background)] text-primary-foreground">
             <div className="logo-area p-4 my-2 border-b border-white/10">
                 <Link href="/dashboard" className="flex items-center justify-center">
                     <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER Logo" width={140} height={40} className="mx-auto" />

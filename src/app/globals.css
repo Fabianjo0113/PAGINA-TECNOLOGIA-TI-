@@ -15,7 +15,7 @@
     --bg-workspace: #f1f5f9;
     --card-bg: #ffffff;
     --text-color: #1e293b;
-    --sidebar-background: #004b8d; /* Azul Mutualser principal */
+    --sidebar-background: hsl(var(--primary));
 
     --background: 220 20% 97%; /* Light gray */
     --foreground: 224 71% 4%; /* Dark Blue */
@@ -72,7 +72,7 @@
     --bg-workspace: var(--dark-bg);
     --card-bg: var(--dark-card);
     --text-color: var(--dark-text);
-    --sidebar-background: #0d1117; /* GitHub Dark */
+    --sidebar-background: #003366; /* GitHub Dark */
 
     /* Reasignación de variables de tema */
     --background: 222.2 84% 4.9%;
@@ -169,7 +169,7 @@
   }
   
   .data-header {
-    @apply grid grid-cols-2 lg:grid-cols-4 gap-3 bg-blue-600 text-white p-4 rounded-xl mb-6 shadow-lg;
+    @apply grid grid-cols-2 lg:grid-cols-4 gap-3 bg-primary text-primary-foreground p-4 rounded-xl mb-6 shadow-lg;
   }
 
   .data-item {
@@ -177,7 +177,7 @@
   }
 
   .data-item label {
-    @apply text-xs text-slate-300 uppercase font-bold;
+    @apply text-xs text-primary-foreground/80 uppercase font-bold;
   }
 
   .data-item span {
@@ -321,5 +321,6 @@
     .print-only { display: block !important; }
     .print-break-before { page-break-before: always; }
 }
+
 
 

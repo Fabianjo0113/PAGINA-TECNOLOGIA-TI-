@@ -75,14 +75,14 @@ export function TopBar({ onProfileClick }: { onProfileClick: () => void }) {
     const totalNotifications = Object.values(notificationCounts).reduce((a, b) => a + b, 0);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between bg-[var(--sidebar-background)] px-4 sm:px-6 text-white">
+    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between bg-[var(--sidebar-background)] px-4 sm:px-6 text-primary-foreground">
       
       {/* --- LADO IZQUIERDO --- */}
       <div className="flex items-center gap-4">
         {/* Botón para abrir menú en móvil */}
         <Sheet>
             <SheetTrigger asChild>
-                <Button size="icon" variant="ghost" className="lg:hidden text-white hover:bg-white/10 hover:text-white">
+                <Button size="icon" variant="ghost" className="lg:hidden text-primary-foreground hover:bg-white/10 hover:text-primary-foreground">
                     <Menu size={20} />
                 </Button>
             </SheetTrigger>
@@ -109,7 +109,7 @@ export function TopBar({ onProfileClick }: { onProfileClick: () => void }) {
 
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="relative h-10 w-10 text-white hover:bg-white/10 hover:text-white">
+                <Button variant="ghost" size="icon" className="relative h-10 w-10 text-primary-foreground hover:bg-white/10 hover:text-primary-foreground">
                     <Bell size={20} />
                     {totalNotifications > 0 &&
                         <Badge variant="destructive" className="absolute top-1.5 right-1.5 h-5 w-5 justify-center p-0 text-[10px]">
@@ -138,7 +138,7 @@ export function TopBar({ onProfileClick }: { onProfileClick: () => void }) {
                         <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
                     </Avatar>
                     <div className="hidden flex-col md:flex items-start">
-                        <span className="text-sm font-semibold text-white">{userProfile?.displayName}</span>
+                        <span className="text-sm font-semibold text-primary-foreground">{userProfile?.displayName}</span>
                         <span className="text-xs text-gray-300 capitalize">{Array.isArray(userProfile?.role) ? userProfile.role.join(', ') : userProfile?.role}</span>
                     </div>
                  </button>
