@@ -835,9 +835,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
               }}
             />
             <div className="flex-grow flex flex-col">
-              <div className="flex justify-between items-center p-4 border-b">
+              <div className="flex justify-between items-center p-4 border-b bg-[var(--sidebar-background)] text-white">
                 <h2 className="text-lg font-bold">Detalle del Equipo</h2>
-                <button onClick={() => setSelectedItem(null)} className="p-2 -mr-2 rounded-full hover:bg-muted">
+                <button onClick={() => setSelectedItem(null)} className="p-2 -mr-2 rounded-full hover:bg-white/10">
                   <X className="h-5 w-5" />
                 </button>
               </div>
