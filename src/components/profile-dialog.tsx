@@ -35,7 +35,7 @@ import { PermissionsForm } from './permissions-form';
 import { Card, CardHeader, CardTitle, CardContent } from './ui/card';
 
 
-const ADMIN_EMAIL = 'fcarbal@mutualser.org';
+const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
 const getInitials = (name?: string | null): string => {
   if (!name) return 'U';
@@ -303,24 +303,24 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
                             <p className="text-sm text-muted-foreground">{user.email}</p>
                             <div className="flex flex-wrap justify-center gap-2 pt-2">
                                 {(Array.isArray(user.role) ? user.role : [user.role || 'usuario']).map(r => 
-                                    <Badge key={r} variant="secondary" className="capitalize">{r.replace('_', ' ')}</Badge>
+                                    <Badge key={r} variant="secondary" className="capitalize">{r.replace(/_/g, ' ')}</Badge>
                                 )}
                             </div>
                         </CardHeader>
                         <CardContent className="p-6 space-y-6">
                             <div className="space-y-4">
                                 <h3 className="font-semibold text-foreground">Información de Contacto</h3>
-                                 <div className="space-y-3">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
                                     <div className="flex items-start gap-3"><Phone className="h-4 w-4 mt-0.5 text-muted-foreground" /><div><p className="text-sm font-medium">Teléfono</p><p className="text-sm text-muted-foreground">{user.phoneNumber || "No especificado"}</p></div></div>
                                     <div className="flex items-start gap-3"><MapPin className="h-4 w-4 mt-0.5 text-muted-foreground" /><div><p className="text-sm font-medium">Ubicación</p><p className="text-sm text-muted-foreground">{user.location || "No especificado"}</p></div></div>
                                 </div>
                             </div>
-                            <div className="space-y-4">
+                             <div className="space-y-4">
                                 <h3 className="font-semibold text-foreground">Detalles del Puesto</h3>
-                                <div className="space-y-3">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
                                     <div className="flex items-start gap-3"><Briefcase className="h-4 w-4 mt-0.5 text-muted-foreground" /><div><p className="text-sm font-medium">Cargo</p><p className="text-sm text-muted-foreground">{user.cargo || "No especificado"}</p></div></div>
                                     <div className="flex items-start gap-3"><Building className="h-4 w-4 mt-0.5 text-muted-foreground" /><div><p className="text-sm font-medium">Regional</p><p className="text-sm text-muted-foreground">{user.regional || "No especificado"}</p></div></div>
-                                    <div className="flex items-start gap-3"><Calendar className="h-4 w-4 mt-0.5 text-muted-foreground" /><div><p className="text-sm font-medium">Miembro desde</p><p className="text-sm text-muted-foreground">{formatDate(user.createdAt)}</p></div></div>
+                                    <div className="flex items-start gap-3 md:col-span-2"><Calendar className="h-4 w-4 mt-0.5 text-muted-foreground" /><div><p className="text-sm font-medium">Miembro desde</p><p className="text-sm text-muted-foreground">{formatDate(user.createdAt)}</p></div></div>
                                 </div>
                             </div>
                         </CardContent>
