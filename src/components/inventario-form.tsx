@@ -190,9 +190,9 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
 
     return (
         <>
-            <DialogHeader>
+            <DialogHeader className="bg-primary text-primary-foreground p-4 rounded-t-lg">
                 <DialogTitle>Gestionar Catálogo de Equipos</DialogTitle>
-                <DialogDescription>Añade, edita o elimina tipos, marcas y modelos de equipos.</DialogDescription>
+                <DialogDescription className="text-primary-foreground/80">Añade, edita o elimina tipos, marcas y modelos de equipos.</DialogDescription>
             </DialogHeader>
             <div className="grid grid-cols-3 gap-4 py-4 h-[60vh]">
                 
