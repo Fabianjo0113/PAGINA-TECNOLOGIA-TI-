@@ -14,6 +14,7 @@ import { PageHeader } from '@/components/page-header';
 import { defaultPresentations } from '@/lib/default-presentations';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { AppShell } from '@/components/app-shell';
 
 interface Presentation {
   id: string;
@@ -23,7 +24,7 @@ interface Presentation {
   createdAt?: string | Date;
 }
 
-export default function GeneralPresentationPage() {
+function GeneralPresentationPageComponent() {
   const [presentations, setPresentations] = useState<Presentation[]>([]);
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
@@ -120,7 +121,7 @@ export default function GeneralPresentationPage() {
                         </Button>
                         {!defaultPresentations.some(dp => dp.id === presentation.id) && (
                             <Button variant="destructive" size="sm" onClick={() => handleDelete(presentation.id, presentation.title)}>
-                            <Trash2 className="mr-2 h-4 w-4"/> Eliminar
+                               <Trash2 className="mr-2 h-4 w-4"/> Eliminar
                             </Button>
                         )}
                     </>
@@ -143,4 +144,12 @@ export default function GeneralPresentationPage() {
       )}
     </div>
   );
+}
+
+export default function GeneralPresentationPage() {
+    return (
+        <AppShell>
+            <GeneralPresentationPageComponent />
+        </AppShell>
+    );
 }

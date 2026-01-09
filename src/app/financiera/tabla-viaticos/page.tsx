@@ -34,6 +34,7 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/page-header';
 import { cn } from '@/lib/utils';
+import { AppShell } from '@/components/app-shell';
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -61,7 +62,7 @@ const newMunicipioSchema = z.object({
 type NewMunicipioFormValues = z.infer<typeof newMunicipioSchema>;
 
 
-export default function TablaViaticosPage() {
+function TablaViaticosPageComponent() {
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -595,17 +596,11 @@ const TablaViaticosLoading = () => (
       </div>
     </div>
 );
-    
-    
 
-    
-
-    
-
-
-
-
-
-    
-
-    
+export default function TablaViaticosPage() {
+    return (
+        <AppShell>
+            <TablaViaticosPageComponent />
+        </AppShell>
+    );
+}

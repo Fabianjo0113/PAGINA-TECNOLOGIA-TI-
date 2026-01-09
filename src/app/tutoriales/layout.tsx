@@ -1,4 +1,7 @@
+
 "use client";
+
+import { AppShell } from "@/components/app-shell";
 
 export default function TutorialesLayout({
   children,
@@ -6,8 +9,10 @@ export default function TutorialesLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="w-full">
-      {children}
-    </div>
+    <AppShell>
+      <div className="w-full">
+        {children}
+      </div>
+    </AppShell>
   );
 }

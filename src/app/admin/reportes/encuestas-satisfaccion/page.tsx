@@ -14,6 +14,7 @@ import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PageHeader } from '@/components/page-header';
+import { AppShell } from '@/components/app-shell';
 
 const StatCard = ({ title, value, icon: Icon }: { title: string; value: string | number; icon: React.ElementType }) => (
     <Card>
@@ -27,7 +28,7 @@ const StatCard = ({ title, value, icon: Icon }: { title: string; value: string |
     </Card>
 );
 
-export default function EncuestasSatisfaccionPage() {
+function EncuestasSatisfaccionPageComponent() {
     const [surveys, setSurveys] = useState<(SatisfaccionMantenimientoData & { id: string })[]>([]);
     const [loading, setLoading] = useState(true);
 
@@ -142,5 +143,14 @@ export default function EncuestasSatisfaccionPage() {
                 </CardContent>
             </Card>
         </div>
+    );
+}
+
+
+export default function EncuestasSatisfaccionPage() {
+    return (
+        <AppShell>
+            <EncuestasSatisfaccionPageComponent />
+        </AppShell>
     );
 }

@@ -18,8 +18,9 @@ import Papa from 'papaparse';
 import { saveAs } from 'file-saver';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
+import { AppShell } from '@/components/app-shell';
 
-export default function GestionSedesPage() {
+function GestionSedesPageComponent() {
     const [sedes, setSedes] = useState<(SedeData & { id: string })[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
@@ -223,5 +224,13 @@ export default function GestionSedesPage() {
                 </AlertDialog>
             </div>
         </TooltipProvider>
+    );
+}
+
+export default function GestionSedesPage() {
+    return (
+        <AppShell>
+            <GestionSedesPageComponent />
+        </AppShell>
     );
 }

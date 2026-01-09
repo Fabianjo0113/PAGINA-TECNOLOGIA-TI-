@@ -35,6 +35,7 @@ import { es } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { PageHeader } from '@/components/page-header';
+import { AppShell } from '@/components/app-shell';
 
 const getInitials = (name: string | null | undefined) => {
   if (!name) return 'U';
@@ -270,7 +271,7 @@ function GestionUsuarios() {
 }
 
 
-export default function AdministracionEncuestaPage() {
+function AdministracionEncuestaPageComponent() {
   return (
     <div className="w-full space-y-6">
         <PageHeader 
@@ -292,4 +293,13 @@ export default function AdministracionEncuestaPage() {
         </Tabs>
     </div>
   );
+}
+
+
+export default function AdministracionEncuestaPage() {
+    return (
+        <AppShell>
+            <AdministracionEncuestaPageComponent />
+        </AppShell>
+    );
 }

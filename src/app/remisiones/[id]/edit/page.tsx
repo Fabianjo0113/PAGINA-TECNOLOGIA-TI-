@@ -11,8 +11,9 @@ import { ArrowLeft, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import EditRemisionLoading from './loading';
+import { AppShell } from '@/components/app-shell';
 
-export default function EditRemisionPage() {
+function EditRemisionPageComponent() {
   const { toast } = useToast();
   const router = useRouter();
   const params = useParams<{ id: string }>();
@@ -78,4 +79,12 @@ export default function EditRemisionPage() {
       />
     </div>
   );
+}
+
+export default function EditRemisionPage() {
+    return (
+        <AppShell>
+            <EditRemisionPageComponent />
+        </AppShell>
+    );
 }

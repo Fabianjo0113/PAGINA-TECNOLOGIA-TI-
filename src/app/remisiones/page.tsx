@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import RemisionesLoading from './loading';
 import { PageHeader } from '@/components/page-header';
+import { AppShell } from '@/components/app-shell';
 
 function CreateRemisionPageContent() {
   const { toast } = useToast();
@@ -92,8 +93,10 @@ function CreateRemisionPageContent() {
 
 export default function CreateRemisionPage() {
     return (
-        <Suspense fallback={<RemisionesLoading />}>
-            <CreateRemisionPageContent />
-        </Suspense>
+        <AppShell>
+            <Suspense fallback={<RemisionesLoading />}>
+                <CreateRemisionPageContent />
+            </Suspense>
+        </AppShell>
     )
 }

@@ -14,6 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
 import CalendarioLoading from './loading';
+import { AppShell } from '@/components/app-shell';
 
 type EventoPrestamo = PrestamoEquipoData & { id: string };
 
@@ -111,7 +112,7 @@ const EventoCard = ({ evento }: { evento: EventoPrestamo }) => {
 };
 
 
-export default function CalendarioPrestamosPage() {
+function CalendarioPrestamosPageComponent() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [prestamos, setPrestamos] = useState<EventoPrestamo[]>([]);
   const [loading, setLoading] = useState(true);
@@ -201,4 +202,12 @@ export default function CalendarioPrestamosPage() {
       </CardContent>
     </Card>
   );
+}
+
+export default function CalendarioPrestamosPage() {
+    return (
+        <AppShell>
+            <CalendarioPrestamosPageComponent />
+        </AppShell>
+    );
 }

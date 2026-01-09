@@ -10,8 +10,9 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
+import { AppShell } from '@/components/app-shell';
 
-export default function EditRolePage() {
+function EditRolePageComponent() {
   const params = useParams<{ role: string }>();
   const router = useRouter();
   const { toast } = useToast();
@@ -85,4 +86,12 @@ export default function EditRolePage() {
       />
     </div>
   );
+}
+
+export default function EditRolePage() {
+    return (
+        <AppShell>
+            <EditRolePageComponent />
+        </AppShell>
+    );
 }

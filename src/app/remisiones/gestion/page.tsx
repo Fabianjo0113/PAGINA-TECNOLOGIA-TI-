@@ -13,13 +13,14 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import Link from 'next/link';
 import { PageHeader } from '@/components/page-header';
+import { AppShell } from '@/components/app-shell';
 
 const statusColors: { [key in RemisionData['estado']]: string } = {
   Pendiente: 'status-pending',
   Recibido: 'status-approved',
 };
 
-export default function GestionRemisionesPage() {
+function GestionRemisionesPageComponent() {
     const [remisiones, setRemisiones] = useState<(RemisionData & { id: string })[]>([]);
     const [loading, setLoading] = useState(true);
 
@@ -94,5 +95,13 @@ export default function GestionRemisionesPage() {
                 </div>
             )}
         </div>
+    );
+}
+
+export default function GestionRemisionesPage() {
+    return (
+        <AppShell>
+            <GestionRemisionesPageComponent />
+        </AppShell>
     );
 }

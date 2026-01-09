@@ -14,8 +14,9 @@ import { RemisionStatusActions } from '@/components/remision-status-actions';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
+import { AppShell } from '@/components/app-shell';
 
-export default function RemisionManagePage() {
+function RemisionManagePageComponent() {
   const { toast } = useToast();
   const router = useRouter();
   const params = useParams<{ id: string }>();
@@ -111,4 +112,13 @@ export default function RemisionManagePage() {
         />
     </div>
   );
+}
+
+
+export default function RemisionManagePage() {
+    return (
+        <AppShell>
+            <RemisionManagePageComponent />
+        </AppShell>
+    );
 }

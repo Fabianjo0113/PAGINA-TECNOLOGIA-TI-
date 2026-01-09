@@ -7,8 +7,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Loader2, Server } from 'lucide-react';
 import { PageHeader } from '@/components/page-header';
 import { useAuth } from '@/hooks/use-auth';
+import { AppShell } from '@/components/app-shell';
 
-export default function DatabaseTestPage() {
+function DatabaseTestPageComponent() {
     const [loadingPublic, setLoadingPublic] = useState(false);
     const [resultPublic, setResultPublic] = useState<any>(null);
     const [errorPublic, setErrorPublic] = useState<string | null>(null);
@@ -68,5 +69,13 @@ export default function DatabaseTestPage() {
                 </Card>
             </div>
         </div>
+    );
+}
+
+export default function DatabaseTestPage() {
+    return (
+        <AppShell>
+            <DatabaseTestPageComponent />
+        </AppShell>
     );
 }

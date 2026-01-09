@@ -13,6 +13,7 @@ import { ExtensionForm } from '@/components/extension-form';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/page-header';
+import { AppShell } from '@/components/app-shell';
 
 async function fetchImageAsBuffer(url: string): Promise<string | null> {
     if (!url) return null;
@@ -48,8 +49,7 @@ async function fetchImageAsBuffer(url: string): Promise<string | null> {
     }
 }
 
-
-export default function DirectorioInternoPage() {
+function DirectorioInternoPageComponent() {
   const [searchTerm, setSearchTerm] = useState('');
   const [extensions, setExtensions] = useState<Extension[]>([]);
   const [loading, setLoading] = useState(true);
@@ -289,4 +289,13 @@ export default function DirectorioInternoPage() {
       />
     </div>
   );
+}
+
+
+export default function DirectorioInternoPage() {
+    return (
+        <AppShell>
+            <DirectorioInternoPageComponent />
+        </AppShell>
+    );
 }

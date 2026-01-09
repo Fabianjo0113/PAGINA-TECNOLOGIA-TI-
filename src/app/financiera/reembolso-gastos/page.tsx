@@ -12,6 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { numberToWords, formatCurrency } from '@/lib/utils';
 import { PageHeader } from '@/components/page-header';
 import { useAuth } from '@/hooks/use-auth';
+import { AppShell } from '@/components/app-shell';
 
 interface GastoItem {
   id: number;
@@ -21,7 +22,7 @@ interface GastoItem {
   valor: number;
 }
 
-export default function ReembolsoGastosPage() {
+function ReembolsoGastosPageComponent() {
   const { toast } = useToast();
   const { userProfile } = useAuth();
 
@@ -211,4 +212,13 @@ export default function ReembolsoGastosPage() {
         </Card>
     </div>
   );
+}
+
+
+export default function ReembolsoGastosPage() {
+    return (
+        <AppShell>
+            <ReembolsoGastosPageComponent />
+        </AppShell>
+    );
 }

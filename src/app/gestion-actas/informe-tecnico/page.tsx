@@ -10,8 +10,9 @@ import { InformeTecnicoForm } from '@/components/informe-tecnico-form';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import { AppShell } from '@/components/app-shell';
 
-export default function CreateInformeTecnicoPage() {
+function CreateInformeTecnicoPageComponent() {
   const router = useRouter();
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
@@ -50,4 +51,12 @@ export default function CreateInformeTecnicoPage() {
       />
     </div>
   );
+}
+
+export default function CreateInformeTecnicoPage() {
+    return (
+        <AppShell>
+            <CreateInformeTecnicoPageComponent />
+        </AppShell>
+    );
 }

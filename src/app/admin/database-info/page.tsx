@@ -8,8 +8,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Skeleton } from '@/components/ui/skeleton';
+import { AppShell } from '@/components/app-shell';
 
-export default function DatabaseInfoPage() {
+function DatabaseInfoPageComponent() {
     const [backendData, setBackendData] = useState<any>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -145,5 +146,13 @@ export default function DatabaseInfoPage() {
                 </CardContent>
             </Card>
         </div>
+    );
+}
+
+export default function DatabaseInfoPage() {
+    return (
+        <AppShell>
+            <DatabaseInfoPageComponent />
+        </AppShell>
     );
 }

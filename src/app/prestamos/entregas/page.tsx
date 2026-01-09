@@ -17,6 +17,7 @@ import PrestamosEntregasLoading from './loading';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { PrestamoStatusActions } from '@/components/prestamo-status-actions';
 import { PageHeader } from '@/components/page-header';
+import { AppShell } from '@/components/app-shell';
 
 const statusColors: { [key in NonNullable<PrestamoEquipoData['status']>]: string } = {
   'Pendiente': 'status-pending',
@@ -46,7 +47,7 @@ const getReturnStatus = (returnDate: Date | null): { text: string; color: string
     return { text: "En Tiempo", color: 'bg-green-500 text-white', daysLeft, icon: PackageCheck };
 };
 
-export default function GestionEntregasPage() {
+function GestionEntregasPageComponent() {
     const [prestamos, setPrestamos] = useState<(PrestamoEquipoData & { id: string })[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedPrestamo, setSelectedPrestamo] = useState<(PrestamoEquipoData & { id: string }) | null>(null);
@@ -131,5 +132,13 @@ export default function GestionEntregasPage() {
             </Dialog>
 
         </div>
+    );
+}
+
+export default function GestionEntregasPage() {
+    return (
+        <AppShell>
+            <GestionEntregasPageComponent />
+        </AppShell>
     );
 }

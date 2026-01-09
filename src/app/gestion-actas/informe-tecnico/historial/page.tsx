@@ -33,8 +33,9 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { PageHeader } from '@/components/page-header';
+import { AppShell } from '@/components/app-shell';
 
-export default function HistorialInformesPage() {
+function HistorialInformesPageComponent() {
   const [informes, setInformes] = useState<(InformeTecnicoData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -191,4 +192,13 @@ export default function HistorialInformesPage() {
       </Card>
     </div>
   );
+}
+
+
+export default function HistorialInformesPage() {
+    return (
+        <AppShell>
+            <HistorialInformesPageComponent />
+        </AppShell>
+    );
 }

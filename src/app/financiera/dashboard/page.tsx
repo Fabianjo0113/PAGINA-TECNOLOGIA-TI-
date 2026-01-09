@@ -9,8 +9,9 @@ import { ReportBuilder } from '@/components/viaticos/ReportBuilder';
 import { useToast } from '@/hooks/use-toast';
 import { PageHeader } from '@/components/page-header';
 import { useAuth } from '@/hooks/use-auth';
+import { AppShell } from '@/components/app-shell';
 
-export default function ViaticosPage(){
+function ViaticosDashboardPageComponent(){
   const [rows, setRows] = useState<(ViaticosData & { id: string })[]>([]);
   const [filters, setFilters] = useState({estado:'', regional:'', q:''});
   const [openReport, setOpenReport] = useState(false);
@@ -58,5 +59,13 @@ export default function ViaticosPage(){
         <DashboardTable rows={rows} onFilterChange={setFilters} onExportCsv={handleExport} onOpenReport={()=>setOpenReport(true)} />
         {openReport && <ReportBuilder rows={rows} onClose={()=>setOpenReport(false)} />}
     </div>
+  );
+}
+
+export default function ViaticosPage() {
+  return (
+    <AppShell>
+      <ViaticosDashboardPageComponent />
+    </AppShell>
   );
 }

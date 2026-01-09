@@ -11,8 +11,9 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { AppShell } from '@/components/app-shell';
 
-export default function NewPlantaPersonalPage() {
+function NewPlantaPersonalPageComponent() {
   const { toast } = useToast();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
@@ -61,4 +62,12 @@ export default function NewPlantaPersonalPage() {
       </Card>
     </div>
   );
+}
+
+export default function NewPlantaPersonalPage() {
+    return (
+        <AppShell>
+            <NewPlantaPersonalPageComponent />
+        </AppShell>
+    );
 }
