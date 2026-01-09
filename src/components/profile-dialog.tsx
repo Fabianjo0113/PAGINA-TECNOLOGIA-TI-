@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -34,7 +33,7 @@ import type { PlantaPersonalData, UserProfileData, Permission, RoleData } from '
 import { PermissionsForm } from './permissions-form';
 
 
-const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
+const ADMIN_EMAIL = 'fcarbal@mutualser.org';
 
 const getInitials = (name?: string | null): string => {
   if (!name) return 'U';
@@ -292,12 +291,12 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
                 </form>
             ) : (
                 <>
-                     <div className="py-4 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 text-sm">
+                    <div className="py-4 space-y-3 text-sm">
                         <div className="flex items-center gap-3"><Phone className="h-5 w-5 text-muted-foreground" /><span>{user.phoneNumber || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
                         <div className="flex items-center gap-3"><MapPin className="h-5 w-5 text-muted-foreground" /><span>{user.location || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
                         <div className="flex items-center gap-3"><Building className="h-5 w-5 text-muted-foreground" /><span>{user.regional || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
                         <div className="flex items-center gap-3"><Briefcase className="h-5 w-5 text-muted-foreground" /><span>{user.cargo || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
-                        <div className="flex items-center gap-3 col-span-2"><Calendar className="h-5 w-5 text-muted-foreground" /><span>Miembro desde {formatDate(user.createdAt)}</span></div>
+                        <div className="flex items-center gap-3"><Calendar className="h-5 w-5 text-muted-foreground" /><span>Miembro desde {formatDate(user.createdAt)}</span></div>
                     </div>
                     <DialogFooter className="gap-2">
                         <Button type="button" variant="outline" onClick={onClose}>Cerrar</Button>
@@ -313,5 +312,3 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
         </>
     );
 }
-
-    
