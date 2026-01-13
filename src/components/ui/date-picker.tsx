@@ -34,7 +34,7 @@ export function DatePicker({ date, setDate, disabled }: DatePickerProps) {
         <button
           type="button"
           className={cn(
-            "input-redondo w-full justify-between text-left font-normal flex items-center rounded-full",
+            "input-redondo w-full justify-between text-left font-normal flex items-center rounded-lg",
             !date && "text-muted-foreground"
           )}
           disabled={disabled}
@@ -63,3 +63,5 @@ export function DatePicker({ date, setDate, disabled }: DatePickerProps) {
     </Popover>
   )
 }
+
+    
