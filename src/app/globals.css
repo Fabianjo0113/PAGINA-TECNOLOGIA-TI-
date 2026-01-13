@@ -126,83 +126,114 @@
 }
 
 @layer components {
-    /* 1. La Tarjeta Flotante */
-    .card-standard {
-        @apply bg-white rounded-2xl relative transition-all duration-300 border border-gray-100;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+    .area-trabajo-horizontal {
+        display: flex;
+        flex-direction: row;
+        width: 100%;
+        height: calc(100vh - 4rem); /* Altura total menos la barra superior */
+        overflow: hidden;
+    }
+    .sidebar-container {
+        width: 260px; /* Ancho fijo para el menú lateral */
+        flex-shrink: 0; /* Evita que el menú se encoja */
+        height: 100%;
+        overflow-y: auto;
+    }
+    .contenido-pagina {
+        flex: 1; /* Ocupa todo el espacio restante */
+        overflow-y: auto; /* Habilita el scroll SOLO en esta área */
+        height: 100%;
+        padding: 2rem;
     }
 
+    /* Estilos de Tarjeta Profesional */
+    .card-standard {
+        @apply bg-white rounded-2xl relative transition-all duration-300 border border-gray-100 cursor-pointer;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+    }
     .card-standard:hover {
         transform: translateY(-5px);
-        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.07);
+        box-shadow: 0 10px 25px rgba(0, 75, 141, 0.1);
         border-color: hsl(var(--primary) / 0.5);
     }
     
-    /* 2. Encabezado y Pie de página de la tarjeta */
-    .card-header-custom, .card-footer-custom {
-        @apply flex justify-between items-center;
+    .card-status-bar {
+        @apply absolute top-0 left-0 right-0 h-1.5 rounded-t-2xl;
     }
     
-    .card-body-custom {
-        @apply p-5;
+    .card-body-standard {
+        @apply p-4;
+    }
+    
+    .card-info-user {
+        @apply flex items-center gap-3;
+    }
+    
+    .avatar-circle {
+        @apply h-10 w-10 bg-primary/10 text-primary rounded-full flex items-center justify-center font-bold text-sm flex-shrink-0;
+    }
+    .card-user-name {
+        @apply font-bold text-sm text-gray-800 line-clamp-1;
+    }
+    .card-user-role {
+        @apply text-xs text-gray-500 line-clamp-1;
+    }
+    
+    .card-info-route {
+        @apply mt-3 space-y-1;
+    }
+    
+    .card-route-path {
+        @apply text-sm font-semibold text-gray-700 line-clamp-1;
+    }
+    
+    .card-route-date {
+        @apply text-xs text-gray-500 flex items-center gap-1;
+    }
+    
+    .card-info-total {
+        @apply mt-3 text-center border-t border-dashed pt-3;
+    }
+    .card-total-label {
+        @apply text-[10px] uppercase font-bold text-gray-400;
+    }
+    .card-total-amount {
+        @apply text-lg font-extrabold text-primary;
     }
 
-    /* 3. El Icono Bonito */
-    .icono-container {
-        @apply w-11 h-11 bg-primary/10 text-primary rounded-xl flex items-center justify-center;
+    .card-status-badge {
+        @apply text-center text-xs font-bold mt-3 py-1.5 px-3 rounded-lg w-full;
+    }
+    
+    .status-activo, .status-approved, .status-paid, .status-recibido {
+        background-color: #e8f5e9; color: #388e3c;
+    }
+    .status-falla, .status-rejected, .status-vencido {
+        background-color: #fbe9e7; color: #d32f2f;
+    }
+    .status-mantenimiento, .status-reparacion, .status-pending, .status-proximo {
+        background-color: #fff8e1; color: #f57c00;
+    }
+     .status-scheduled {
+        background-color: #ede7f6; color: #5e35b1;
     }
 
-    /* 4. Tipografía Profesional */
-    .equipo-nombre {
-        @apply mt-4 mb-1 text-base font-bold text-slate-800;
-        font-family: 'Inter', sans-serif;
+    .shimmer {
+        animation: shimmer 1.5s infinite linear;
+        background: linear-gradient(90deg, transparent 25%, rgba(255,255,255,0.5) 50%, transparent 75%);
+        background-size: 200% 100%;
     }
-
-    .equipo-serial {
-        @apply text-xs text-slate-400 font-medium tracking-wide mb-4;
+    .typing-text {
+        animation: typing 1s steps(40, end);
+        overflow: hidden;
+        white-space: pre-wrap; 
+        border-right: .15em solid orange;
+        width: 100%;
+        animation-duration: var(--animation-duration, 2s);
     }
-
-    /* 5. Información Extra (Usuario y Sede) */
-    .info-extra {
-        @apply flex flex-col gap-1.5 text-xs text-slate-600 mb-5;
-    }
-
-    .info-extra span {
-        @apply flex items-center gap-2;
-    }
-
-    .info-extra i {
-        @apply text-slate-400;
-    }
-
-    /* 6. Etiquetas de Estado (Píldoras) */
-    .badge-estado {
-        @apply py-1.5 px-3 rounded-full text-xs font-semibold uppercase;
-    }
-
-    .badge-asignado {
-        @apply bg-blue-100 text-blue-700;
-    }
-    .badge-activo {
-        background-color: #e8f5e9;
-        color: #4caf50;
-    }
-    .badge-disponible {
-        background-color: #e8f5e9;
-        color: #4caf50;
-    }
-    .badge-reparacion, .badge-mantenimiento {
-        background-color: #fff8e1;
-        color: #f57c00;
-    }
-     .badge-falla, .badge-baja {
-        background-color: #fbe9e7;
-        color: #d32f2f;
-    }
-
-    .btn-ver {
-        @apply bg-none border-none text-primary font-semibold text-xs cursor-pointer hover:underline;
-    }
+    
+    @keyframes typing { from { width: 0 } to { width: 100% } }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 }
 
 
