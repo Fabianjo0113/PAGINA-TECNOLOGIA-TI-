@@ -44,7 +44,7 @@
     --border: 220 13% 91%;
     --input: 220 13% 91%;
     --ring: 214 98% 47%;
-    --radius: 0.5rem;
+    --radius: 0.8rem; /* Aumentado para bordes más redondos */
 
     /* Custom Variables */
     --sidebar-foreground: rgba(255, 255, 255, 0.8);
@@ -116,205 +116,95 @@
   }
   html {
     font-size: 14px;
-    font-family: 'Arial', sans-serif;
   }
   body {
     @apply bg-background text-foreground;
     background-color: var(--bg-workspace);
     margin: 0;
+    font-family: 'Inter', sans-serif;
   }
 }
 
 @layer components {
-  /* Main Layout */
-  .area-trabajo-horizontal {
-      @apply flex flex-1 overflow-hidden;
-  }
-  .sidebar-container {
-      @apply h-full w-[260px] flex-shrink-0;
-  }
-  .contenido-pagina {
-      @apply flex-1 overflow-y-auto bg-gray-50 p-4 sm:p-6 md:p-8;
-  }
+    /* 1. La Tarjeta Flotante */
+    .card-standard {
+        @apply bg-white rounded-2xl relative transition-all duration-300 border border-gray-100;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+    }
 
-  /* New Side Nav */
-  .nav-item {
-    @apply flex items-center p-3 rounded-lg text-[var(--sidebar-foreground)] transition-colors duration-200;
-  }
-  .nav-item.active {
-    @apply bg-primary text-primary-foreground;
-  }
-  
-  .main-wrapper {
-      @apply w-full max-w-7xl mx-auto p-4;
-  }
+    .card-standard:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.07);
+        border-color: hsl(var(--primary) / 0.5);
+    }
+    
+    /* 2. Encabezado y Pie de página de la tarjeta */
+    .card-header-custom, .card-footer-custom {
+        @apply flex justify-between items-center;
+    }
+    
+    .card-body-custom {
+        @apply p-5;
+    }
 
-  .stepper {
-      @apply flex items-center justify-between mb-8;
-  }
+    /* 3. El Icono Bonito */
+    .icono-container {
+        @apply w-11 h-11 bg-primary/10 text-primary rounded-xl flex items-center justify-center;
+    }
 
-  .step {
-      @apply flex items-center gap-2 text-slate-500 text-sm font-medium;
-  }
+    /* 4. Tipografía Profesional */
+    .equipo-nombre {
+        @apply mt-4 mb-1 text-base font-bold text-slate-800;
+        font-family: 'Inter', sans-serif;
+    }
 
-  .step-circle {
-      @apply h-8 w-8 rounded-full flex items-center justify-center border-2 border-slate-300;
-  }
+    .equipo-serial {
+        @apply text-xs text-slate-400 font-medium tracking-wide mb-4;
+    }
 
-  .step.active .step-circle {
-      @apply bg-blue-600 text-white border-blue-600;
-  }
+    /* 5. Información Extra (Usuario y Sede) */
+    .info-extra {
+        @apply flex flex-col gap-1.5 text-xs text-slate-600 mb-5;
+    }
 
-  .step.done .step-circle {
-      @apply bg-green-500 text-white border-green-500;
-  }
-  
-  .data-header {
-    @apply grid grid-cols-2 lg:grid-cols-4 gap-3 bg-primary text-primary-foreground p-4 rounded-xl mb-6 shadow-lg;
-  }
+    .info-extra span {
+        @apply flex items-center gap-2;
+    }
 
-  .data-item {
-    @apply flex flex-col;
-  }
+    .info-extra i {
+        @apply text-slate-400;
+    }
 
-  .data-item label {
-    @apply text-xs text-primary-foreground/80 uppercase font-bold;
-  }
+    /* 6. Etiquetas de Estado (Píldoras) */
+    .badge-estado {
+        @apply py-1.5 px-3 rounded-full text-xs font-semibold uppercase;
+    }
 
-  .data-item span {
-    @apply text-base font-semibold truncate;
-  }
-  
-  .fila-configuracion {
-    @apply grid grid-cols-1 md:grid-cols-2 gap-6 items-end bg-white p-6 rounded-2xl shadow-lg border border-slate-200 mb-6;
-  }
-  .grupo-input {
-      @apply flex flex-col gap-1;
-  }
-  .grupo-input label {
-      @apply text-sm font-semibold text-slate-700;
-  }
-  .input-redondo {
-      @apply h-11 w-full rounded-lg border-2 border-slate-200 px-4 focus:border-blue-500 focus:ring-blue-500/50 outline-none transition;
-  }
-  
-  .seccion-beneficios-pro {
-      @apply bg-white p-6 rounded-2xl shadow-lg border border-slate-200 mb-6;
-  }
-  .titulo-seccion {
-      @apply text-lg font-bold text-slate-800 text-center mb-4;
-  }
-  .grid-beneficios {
-      @apply grid grid-cols-2 md:grid-cols-4 gap-4;
-  }
-  
-  .tarjeta-selector {
-      @apply relative block cursor-pointer;
-  }
+    .badge-asignado {
+        @apply bg-blue-100 text-blue-700;
+    }
+    .badge-activo {
+        background-color: #e8f5e9;
+        color: #4caf50;
+    }
+    .badge-disponible {
+        background-color: #e8f5e9;
+        color: #4caf50;
+    }
+    .badge-reparacion, .badge-mantenimiento {
+        background-color: #fff8e1;
+        color: #f57c00;
+    }
+     .badge-falla, .badge-baja {
+        background-color: #fbe9e7;
+        color: #d32f2f;
+    }
 
-  .tarjeta-selector input {
-      @apply absolute opacity-0 w-0 h-0;
-  }
-
-  .contenido-tarjeta {
-      @apply flex flex-col items-center justify-center p-4 border-2 border-slate-200 rounded-xl transition-all duration-300 hover:shadow-lg hover:-translate-y-1;
-  }
-  
-  .icono-flotante {
-      @apply text-4xl mb-2;
-  }
-  .titulo-tarjeta {
-      @apply font-bold text-slate-700;
-  }
-  .check-estado {
-      @apply absolute top-2 right-2 h-5 w-5 rounded-full bg-slate-200 text-white flex items-center justify-center text-xs opacity-0 transition-opacity;
-  }
-  .tarjeta-selector input:checked ~ .contenido-tarjeta {
-      @apply bg-blue-600 text-white border-blue-700 shadow-blue-500/30 shadow-xl;
-  }
-  .tarjeta-selector input:checked ~ .contenido-tarjeta .titulo-tarjeta {
-      @apply text-white;
-  }
-
-  .tarjeta-selector input:checked ~ .contenido-tarjeta .check-estado {
-      @apply opacity-100 bg-white text-blue-600;
-  }
-  
-  .footer-nav {
-    @apply flex justify-between items-center mt-8;
-  }
-
-  .btn-back, .btn-next, .btn-submit {
-      @apply px-6 py-3 rounded-xl font-bold transition-all duration-300;
-  }
-
-  .btn-back {
-      @apply bg-slate-200 text-slate-700 hover:bg-slate-300;
-  }
-
-  .btn-next, .btn-submit {
-      @apply bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/30;
-  }
-
-  /* Old Styles (if any are still needed) */
-  .grupo-menu {
-      @apply relative;
-  }
-  .item {
-      @apply flex items-center justify-between p-2 rounded-md transition-colors duration-200;
-  }
-  .item-padre {
-      @apply cursor-pointer;
-  }
-  .submenu {
-      @apply hidden;
-  }
-  .submenu.abierto {
-      @apply block absolute left-full top-0 w-60 bg-background border rounded-lg shadow-lg p-1 z-50;
-  }
-  .item-hijo {
-      @apply text-muted-foreground;
-  }
-  .item-hijo:hover, .item-hijo.active {
-      @apply bg-accent text-accent-foreground;
-  }
-
-  /* --- COMMON STYLES --- */
-  .btn-mutualser {
-      @apply bg-primary text-white font-bold py-2 px-4 rounded-lg transition-all duration-300 hover:bg-primary/90 hover:scale-105;
-  }
-  .card-standard {
-    @apply bg-white rounded-xl shadow-sm flex flex-col overflow-hidden cursor-pointer transition-all duration-300 border border-gray-100;
-  }
-  .card-standard:hover {
-    @apply shadow-md -translate-y-0.5 border-primary/50;
-  }
-  .card-status-bar { @apply w-full h-1.5; }
-  .status-pending { @apply bg-yellow-400; }
-  .status-approved { @apply bg-green-400; }
-  .status-rejected { @apply bg-red-400; }
-  .status-scheduled { @apply bg-purple-400; }
-  .status-paid { @apply bg-sky-400; }
-  .status-cancelled { @apply bg-gray-400; }
-  .status-activo { @apply bg-green-400; }
-  .status-falla, .status-baja { @apply bg-red-400; }
-  .status-mantenimiento, .status-reparacion { @apply bg-yellow-400; }
-  .status-n_a { @apply bg-gray-300; }
-
-
-  .card-body-standard { @apply p-3 flex flex-col gap-2 flex-grow; }
-  .card-info-user { @apply flex items-center gap-3; }
-  .avatar-circle { @apply w-9 h-9 bg-primary/10 text-primary rounded-full flex items-center justify-center font-bold text-sm flex-shrink-0; }
-  .card-user-name { @apply text-sm text-foreground font-semibold leading-tight; }
-  .card-user-role { @apply text-xs text-muted-foreground; }
-  .card-info-route { @apply text-xs mt-1; }
-  .card-route-path { @apply font-semibold text-foreground/90 truncate; }
-  .card-route-date { @apply text-muted-foreground; }
-  .card-info-total { @apply mt-auto pt-2 border-t border-dashed; }
-  .card-total-label { @apply text-[10px] text-muted-foreground font-semibold uppercase; }
-  .card-total-amount { @apply block text-lg font-bold text-primary; }
-  .card-status-badge { @apply text-xs font-bold py-0.5 px-2 rounded-full self-start; }
+    .btn-ver {
+        @apply bg-none border-none text-primary font-semibold text-xs cursor-pointer hover:underline;
+    }
 }
+
 
 @media print {
     body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -322,5 +212,3 @@
     .print-only { display: block !important; }
     .print-break-before { page-break-before: always; }
 }
-
-    

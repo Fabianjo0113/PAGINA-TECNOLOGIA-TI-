@@ -1,11 +1,10 @@
 
 "use client";
 
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
 import type { InventarioEquipoData } from '@/lib/schema';
 import { cn } from '@/lib/utils';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, MoreHorizontal, Eye } from 'lucide-react';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, MoreHorizontal } from 'lucide-react';
 import { Button } from './ui/button';
 
 interface EquipoCardProps {
@@ -25,66 +24,55 @@ const getIconForDeviceType = (type?: string) => {
     return Package;
 };
 
-const getStatusClass = (status?: string): string => {
-    if (!status) return "bg-gray-400";
+const getStatusBadgeClass = (status?: string): string => {
+    if (!status) return "badge-disponible";
     const s = status.toLowerCase();
-    if (s.includes("activo")) return "bg-green-500";
-    if (s.includes("falla") || s.includes("baja")) return "bg-red-500";
-    if (s.includes("reparacion") || s.includes("mantenimiento")) return "bg-yellow-500";
-    return "bg-gray-400";
+    if (s.includes("activo")) return "badge-activo";
+    if (s.includes("bodega")) return "badge-disponible";
+    if (s.includes("falla") || s.includes("baja")) return "badge-falla";
+    if (s.includes("reparacion") || s.includes("mantenimiento")) return "badge-reparacion";
+    return "badge-disponible";
 };
 
 export function EquipoCard({ equipo, onSelect }: EquipoCardProps) {
     const DeviceIcon = getIconForDeviceType(equipo.tipo);
-    const statusClass = getStatusClass(equipo.estado);
+    const statusClass = getStatusBadgeClass(equipo.estado);
     const displayName = equipo.nombreEquipo || equipo.nombre;
 
     return (
-        <div className="card-standard group" onClick={onSelect}>
-            <div className="flex flex-col flex-grow">
-                <div className="card-header-custom p-3 flex justify-between items-start">
-                    <div className="icono-container bg-primary/10 text-primary p-2 rounded-full">
-                        <DeviceIcon className="h-6 w-6" /> 
-                    </div>
-                    <div className="menu-acciones">
-                        <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground">
-                            <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                    </div>
+        <div className="card-equipo" onClick={onSelect}>
+            <div className="card-header-custom">
+                <div className="icono-container">
+                    <DeviceIcon className="h-5 w-5" /> 
                 </div>
-
-                <div className="card-body-custom px-3 pb-3 flex-grow">
-                    <h3 className="equipo-nombre font-bold text-sm text-foreground truncate group-hover:text-primary transition-colors">
-                        {displayName || "Sin Nombre"}
-                    </h3>
-                    <p className="equipo-serial text-xs text-muted-foreground font-mono">
-                        S/N: {equipo.serial || 'N/A'}
-                    </p>
-                    
-                    <div className="info-extra mt-2 pt-2 border-t border-dashed space-y-1 text-xs">
-                        <span className="flex items-center gap-1.5 text-muted-foreground">
-                            <User className="h-3 w-3" /> 
-                            {equipo.usuarioAsignado || 'Sin asignar'}
-                        </span>
-                        <span className="flex items-center gap-1.5 text-muted-foreground">
-                            <MapPin className="h-3 w-3" />
-                            {equipo.ubicacion || 'Sin ubicación'}
-                        </span>
-                    </div>
-                </div>
-
-                <div className="card-footer-custom p-3 flex justify-between items-center bg-muted/50 border-t">
-                    <Badge variant="secondary" className={cn("text-xs", statusClass, "text-white")}>
-                        {equipo.estado}
-                    </Badge>
-                    
-                    <Button variant="outline" size="xs" onClick={onSelect}>
-                        Ver Detalles
+                <div className="menu-acciones">
+                     <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground">
+                        <MoreHorizontal className="h-4 w-4" />
                     </Button>
                 </div>
+            </div>
+
+            <div className="card-body-custom">
+                <h3 className="equipo-nombre">
+                    {displayName || "Sin Nombre"}
+                </h3>
+                <p className="equipo-serial">
+                    S/N: {equipo.serial || 'N/A'}
+                </p>
+                
+                <div className="info-extra">
+                    <span><User className="h-3 w-3 text-slate-400" /> {equipo.usuarioAsignado || 'Sin asignar'}</span>
+                    <span><MapPin className="h-3 w-3 text-slate-400" /> {equipo.ubicacion || 'Sin ubicación'}</span>
+                </div>
+            </div>
+
+            <div className="card-footer-custom">
+                <span className={cn("badge-estado", statusClass)}>
+                    {equipo.estado || 'Disponible'}
+                </span>
+                
+                <button className="btn-ver" onClick={onSelect}>Ver Detalles</button>
             </div>
         </div>
     );
 }
-
-    
