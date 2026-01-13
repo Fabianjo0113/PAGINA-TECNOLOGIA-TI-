@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
@@ -35,6 +35,7 @@ import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/page-header';
 import { cn } from '@/lib/utils';
 import { AppShell } from '@/components/app-shell';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -81,7 +82,7 @@ function TablaViaticosPageComponent() {
 
   const { toast } = useToast();
 
-  const cities = ['cartagena', 'barranquilla', 'santamarta', 'monteria', 'sincelejo', 'elcarmen', 'magangue'];
+  const cities = ['cartagena', 'barranquilla', 'santamarta', 'monteria', 'sincelejo', 'elcarmendebolivar', 'magangue'];
   const uniqueRegionalSections = [
     "BOLIVAR CENTRO", "BOLIVAR NORTE", "BOLIVAR SUR", "MAGDALENA", "ATLANTICO", "SUCRE", "CORDOBA"
   ];
