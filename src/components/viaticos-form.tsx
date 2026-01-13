@@ -247,7 +247,7 @@ const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; al
     );
 };
 
-const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[], prevStep: () => void, nextStep: () => void }) => {
+const Step2 = ({ allViaticosData, prevStep, nextStep, ambito }: { allViaticosData: any[], prevStep: () => void, nextStep: () => void, ambito?: 'regional' | 'interregional' }) => {
     const { control, getValues, setValue, watch } = useFormContext<ViaticosData>();
     const { fields, append, remove, update } = useFieldArray({ control, name: "items" });
     const { toast } = useToast();
@@ -256,9 +256,14 @@ const Step2 = ({ allViaticosData, prevStep, nextStep }: { allViaticosData: any[]
     const [editingLegIndex, setEditingLegIndex] = useState<number | null>(null);
 
     const municipioOptions = useMemo(() => {
+        if (ambito === 'interregional') {
+            return ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN DE BOLIVAR', 'MAGANGUE']
+                .sort()
+                .map(m => ({ label: m, value: m }));
+        }
         const uniqueMunicipios = [...new Set(allViaticosData.map(item => item.municipio.trim()))];
         return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
-    }, [allViaticosData]);
+    }, [allViaticosData, ambito]);
     
     const [legData, setLegData] = useState<{origen: string, destino: string, fechaSalida: Date, fechaRetorno: Date, aplicaHotel: boolean, aplicaAlimentacion: boolean, aplicaTransporte: boolean, aplicaViaticoSinPernotar: boolean}>({
         origen: '', destino: '', fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1), aplicaHotel: false, aplicaAlimentacion: false, aplicaTransporte: false, aplicaViaticoSinPernotar: false
@@ -670,7 +675,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
             <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
                 
                     {step === 0 && <Step1 nextStep={() => changeStep(1)} allViaticosData={allViaticosData} ambito={ambito} />}
-                    {step === 1 && <Step2 allViaticosData={allViaticosData} prevStep={() => changeStep(0)} nextStep={() => changeStep(2)} />}
+                    {step === 1 && <Step2 allViaticosData={allViaticosData} prevStep={() => changeStep(0)} nextStep={() => changeStep(2)} ambito={ambito} />}
                     {step === 2 && <Step3 prevStep={() => changeStep(1)} />}
                 
             </form>
@@ -681,3 +686,4 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
 
     
+
