@@ -5,7 +5,8 @@ import React, { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ViaticosForm } from '@/components/viaticos-form';
 import type { ViaticosData, PlantaPersonalData } from '@/lib/schema';
-import { saveViatico, getPlantaPersonal, getViaticosData } from '@/lib/actions';
+import { saveViatico, getViaticosData } from '@/lib/actions/viaticos';
+import { getPlantaPersonal } from '@/lib/actions/planta-personal';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
@@ -38,6 +39,8 @@ function CreateViaticoPageContent() {
     const ambito = searchParams.get('ambito') as 'regional' | 'interregional' | undefined;
     const aplicaHotel = searchParams.get('aplicaHotel') === 'true';
     const aplicaAlimentacion = searchParams.get('aplicaAlimentacion') === 'true';
+    const aplicaTransporte = searchParams.get('aplicaTransporte') === 'true';
+    const aplicaViaticoSinPernotar = searchParams.get('aplicaViaticoSinPernotar') === 'true';
     const municipioDestino = searchParams.get('municipioDestino');
 
     const handleSubmit = async (data: ViaticosData) => {
@@ -84,6 +87,8 @@ function CreateViaticoPageContent() {
                 ambito={ambito}
                 aplicaHotel={aplicaHotel}
                 aplicaAlimentacion={aplicaAlimentacion}
+                aplicaTransporte={aplicaTransporte}
+                aplicaViaticoSinPernotar={aplicaViaticoSinPernotar}
                 municipioDestino={municipioDestino}
                 plantaPersonal={plantaPersonal}
                 allViaticosData={allViaticosData}
