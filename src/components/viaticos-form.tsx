@@ -71,7 +71,7 @@ interface ViaticosFormProps {
   allViaticosData: any[];
 }
 
-const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViaticosData: any[] }) => {
+const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; allViaticosData: any[], ambito?: 'regional' | 'interregional' }) => {
     const { getValues, setValue, watch, trigger, control } = useFormContext<ViaticosData>();
     
     const [benefits, setBenefits] = useState({
@@ -87,9 +87,14 @@ const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViatico
     const [isAlertOpen, setIsAlertOpen] = useState(false);
     
     const municipioOptions = useMemo(() => {
+        if (ambito === 'interregional') {
+            return ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN DE BOLIVAR', 'MAGANGUE']
+                .sort()
+                .map(m => ({ label: m, value: m }));
+        }
         const uniqueMunicipios = [...new Set(allViaticosData.map(item => item.municipio.trim()))];
         return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
-    }, [allViaticosData]);
+    }, [allViaticosData, ambito]);
 
     const validateStep = useCallback(async () => {
         const fInicio = getValues('items.0.fechaSalida');
@@ -211,11 +216,7 @@ const Step1 = ({ nextStep, allViaticosData }: { nextStep: () => void; allViatico
                     return (
                         <label key={key} className="tarjeta-selector">
                             <input type="checkbox" checked={benefits[key]} onChange={() => toggleBenefit(key)} />
-                            <div className="contenido-tarjeta">
-                                <div className="icono-flotante">{icons[key]}</div>
-                                <span className="titulo-tarjeta">{names[key]}</span>
-                                <div className="check-estado">✓</div>
-                            </div>
+                            <div className="contenido-tarjeta"><div className="icono-flotante">{icons[key]}</div><span className="titulo-tarjeta">{names[key]}</span><div className="check-estado">✓</div></div>
                         </label>
                     )
                 })}
@@ -593,7 +594,7 @@ const Step3 = ({ prevStep }: { prevStep: () => void }) => {
     )
 };
 
-export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoading = false, plantaPersonal = [], allViaticosData = [] }: ViaticosFormProps) {
+export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoading = false, plantaPersonal = [], allViaticosData = [], ambito }: ViaticosFormProps) {
     const [step, setStep] = useState(0);
     const { toast } = useToast();
     
@@ -668,7 +669,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         <FormProvider {...form}>
             <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
                 
-                    {step === 0 && <Step1 nextStep={() => changeStep(1)} allViaticosData={allViaticosData} />}
+                    {step === 0 && <Step1 nextStep={() => changeStep(1)} allViaticosData={allViaticosData} ambito={ambito} />}
                     {step === 1 && <Step2 allViaticosData={allViaticosData} prevStep={() => changeStep(0)} nextStep={() => changeStep(2)} />}
                     {step === 2 && <Step3 prevStep={() => changeStep(1)} />}
                 
