@@ -42,7 +42,7 @@
     --destructive-foreground: 0 0% 100%;
 
     --border: 220 13% 91%;
-    --input: 220 13% 86%;
+    --input: 220 13% 91%;
     --ring: 214 98% 47%;
     --radius: 1.0rem;
 
@@ -322,5 +322,7 @@
     .print-only { display: block !important; }
     .print-break-before { page-break-before: always; }
 }
+
+    
 
     
