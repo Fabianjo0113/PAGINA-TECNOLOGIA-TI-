@@ -121,6 +121,8 @@ const CommandItem = React.forwardRef<
         "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none aria-selected:bg-primary aria-selected:text-primary-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         className
       )}
+      onPointerDown={(e) => e.preventDefault()}
+      onMouseDown={(e) => e.stopPropagation()}
       {...props}
     />
   )
