@@ -1,18 +1,19 @@
 
 "use client";
 
-import { getViaticos } from '@/lib/actions/viaticos';
-import { calculateTotalViatico } from '@/lib/actions/viaticos';
+import { getViaticos, getViaticosData } from '@/lib/actions/viaticos';
+import { getPlantaPersonal } from '@/lib/actions/planta-personal';
+import { calculateTotalViatico, saveViatico } from '@/lib/actions/viaticos';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Eye, PlusCircle, Package, MoreHorizontal, Loader2, Plane } from 'lucide-react';
+import { Eye, PlusCircle, Package, MoreHorizontal, Loader2, Plane, FilePlus } from 'lucide-react';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { cn, formatCurrency } from '@/lib/utils';
-import type { PrestamoEquipoData } from '@/lib/schema';
+import type { PrestamoEquipoData, ViaticosData, PlantaPersonalData } from '@/lib/schema';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,8 +23,11 @@ import {
 import { PageHeader } from '@/components/page-header';
 import { useAuth } from '@/hooks/use-auth';
 import { useState, useEffect, useCallback } from 'react';
-import type { ViaticosData } from '@/lib/schema';
 import { AppShell } from '@/components/app-shell';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { ViaticosForm } from '@/components/viaticos-form';
+import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
 
 
 const statusColors: { [key in NonNullable<ViaticosData['status']>]: string } = {
@@ -34,31 +38,58 @@ const statusColors: { [key in NonNullable<ViaticosData['status']>]: string } = {
   'Rechazado': 'bg-red-100 text-red-800 border-red-200',
   'Programado': 'bg-purple-100 text-purple-800 border-purple-200',
   'Pagado': 'bg-green-100 text-green-800 border-green-200',
+  'Anulado': 'bg-gray-100 text-gray-800 border-gray-200',
 };
 
 function HistorialViaticosPageComponent() {
   const [viaticos, setViaticos] = useState<(ViaticosData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
+  const [plantaPersonal, setPlantaPersonal] = useState<(PlantaPersonalData & { id: string })[]>([]);
+  const [allViaticosData, setAllViaticosData] = useState<any[]>([]);
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const { user, userProfile } = useAuth();
+  const { toast } = useToast();
+  const router = useRouter();
+
 
   const fetchViaticos = useCallback(async () => {
-    if (!user) return; // Wait for user
+    if (!user) return;
     setLoading(true);
-    const data = await getViaticos({
+    const [data, personal, viaticosRates] = await Promise.all([
+      getViaticos({
         userId: user.uid,
         userRoles: Array.isArray(userProfile?.role) ? userProfile!.role : [userProfile!.role || ''],
         userName: userProfile?.displayName || ''
-    });
+      }),
+      getPlantaPersonal(),
+      getViaticosData()
+    ]);
     setViaticos(data);
+    setPlantaPersonal(personal);
+    setAllViaticosData(viaticosRates);
     setLoading(false);
   }, [user, userProfile]);
 
   useEffect(() => {
-    // Only fetch if user and profile are loaded
     if(user && userProfile) {
         fetchViaticos();
     }
   }, [user, userProfile, fetchViaticos]);
+
+  const handleSaveViatico = async (data: ViaticosData) => {
+    setIsSaving(true);
+    const result = await saveViatico(data);
+    setIsSaving(false);
+    if (result.id) {
+        toast({ title: "Solicitud Enviada", description: `Tu solicitud de viático (${result.consecutivoPlaceholder}) ha sido registrada.` });
+        setIsFormOpen(false);
+        fetchViaticos(); // Refresh the list
+    } else {
+        toast({ title: "Error al Guardar", description: result.error || "No se pudo guardar la solicitud.", variant: "destructive" });
+    }
+  };
+
 
   if (loading) {
     return (
@@ -70,15 +101,31 @@ function HistorialViaticosPageComponent() {
 
   return (
     <div className="w-full space-y-6">
-      <PageHeader
+       <PageHeader
         title="Historial de Viáticos"
         description="Consulta todas las solicitudes de viáticos registradas."
       >
-        <Button asChild className="bg-[#2a2a2a] text-white hover:bg-gray-700">
-          <Link href="/financiera">
-            <PlusCircle className="mr-2 h-4 w-4" /> Nueva Solicitud
-          </Link>
-        </Button>
+        <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+            <DialogTrigger asChild>
+                 <Button className="bg-[#2a2a2a] text-white hover:bg-gray-700">
+                    <FilePlus className="mr-2 h-4 w-4" /> Nueva Solicitud
+                </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-7xl h-[90vh] flex flex-col">
+                <DialogHeader>
+                    <DialogTitle>Nueva Solicitud de Viático</DialogTitle>
+                    <DialogDescription>Completa los pasos para generar la solicitud.</DialogDescription>
+                </DialogHeader>
+                <div className="flex-grow overflow-hidden">
+                    <ViaticosForm
+                        onSubmit={handleSaveViatico}
+                        isLoading={isSaving}
+                        plantaPersonal={plantaPersonal}
+                        allViaticosData={allViaticosData}
+                    />
+                </div>
+            </DialogContent>
+        </Dialog>
       </PageHeader>
 
       {viaticos.length === 0 ? (
