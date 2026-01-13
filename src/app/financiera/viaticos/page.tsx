@@ -1,102 +1,70 @@
 
 "use client";
 
-import React, { Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { ViaticosForm } from '@/components/viaticos-form';
-import type { ViaticosData, PlantaPersonalData } from '@/lib/schema';
-import { saveViatico, getPlantaPersonal, getViaticosData } from '@/lib/actions';
-import { useToast } from "@/hooks/use-toast";
-import { useRouter } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
-import { PageHeader } from '@/components/page-header';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import Link from 'next/link';
+import { ArrowRight, Building, Bus } from "lucide-react";
+import { PageHeader } from "@/components/page-header";
+import { AppShell } from "@/components/app-shell";
 
-function CreateViaticoPageContent() {
-    const { toast } = useToast();
-    const router = useRouter();
-    const searchParams = useSearchParams();
+function ViaticosSelectionPage() {
+    const options = [
+        {
+            title: "Viaje Intermunicipal",
+            description: "Para desplazamientos entre diferentes municipios que no son sedes principales.",
+            icon: Bus,
+            href: "/financiera/viaticos/solicitud",
+        },
+        {
+            title: "Visita a Oficinas Regionales",
+            description: "Para viajes programados a las oficinas o sedes principales de la organización.",
+            icon: Building,
+            href: "/financiera/viaticos/solicitud?ambito=interregional",
+        },
+    ];
 
-    const [isLoading, setIsLoading] = React.useState(false);
-    const [initialDataLoading, setInitialDataLoading] = React.useState(true);
-    const [plantaPersonal, setPlantaPersonal] = React.useState<(PlantaPersonalData & { id: string })[]>([]);
-    const [allViaticosData, setAllViaticosData] = React.useState<any[]>([]);
-
-    React.useEffect(() => {
-        async function loadData() {
-            const [personal, viaticosData] = await Promise.all([
-                getPlantaPersonal(),
-                getViaticosData()
-            ]);
-            setPlantaPersonal(personal);
-            setAllViaticosData(viaticosData);
-            setInitialDataLoading(false);
-        }
-        loadData();
-    }, []);
-
-    const ambito = searchParams.get('ambito') as 'regional' | 'interregional' | undefined;
-    const aplicaHotel = searchParams.get('aplicaHotel') === 'true';
-    const aplicaAlimentacion = searchParams.get('aplicaAlimentacion') === 'true';
-    const municipioDestino = searchParams.get('municipioDestino');
-
-    const handleSubmit = async (data: ViaticosData) => {
-        setIsLoading(true);
-        const result = await saveViatico(data);
-        setIsLoading(false);
-
-        if (result.id) {
-            toast({
-                title: "Solicitud de Viático Guardada",
-                description: `La solicitud ha sido guardada con consecutivo: ${result.consecutivoPlaceholder || 'N/A'}`,
-            });
-            router.push('/financiera/viaticos/historial');
-        } else {
-            toast({
-                title: "Error al Guardar",
-                description: result.error || "No se pudo guardar la solicitud.",
-                variant: "destructive",
-            });
-             if (result.issues) {
-                console.error("Validation Issues:", result.issues);
-            }
-        }
-    };
-
-    if (initialDataLoading) {
-        return (
-            <div className="flex items-center justify-center min-h-[400px]">
-                <Loader2 className="h-10 w-10 animate-spin text-primary" />
-            </div>
-        );
-    }
-    
     return (
-        <div className="main-unified-container">
-           <PageHeader
-                title="Diligenciar Solicitud de Viático"
-                description="Completa la información del solicitante, itinerario y costos del viaje."
-                className="mb-4 px-6"
+        <div className="w-full space-y-6">
+            <PageHeader 
+                title="Nueva Solicitud de Viático"
+                description="Selecciona el tipo de viaje que vas a realizar para continuar."
             />
-            <ViaticosForm
-                onSubmit={handleSubmit}
-                isLoading={isLoading}
-                ambito={ambito}
-                aplicaHotel={aplicaHotel}
-                aplicaAlimentacion={aplicaAlimentacion}
-                municipioDestino={municipioDestino}
-                plantaPersonal={plantaPersonal}
-                allViaticosData={allViaticosData}
-            />
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {options.map((option) => (
+                    <Card key={option.title} className="flex flex-col">
+                        <CardHeader>
+                            <div className="flex items-center gap-4">
+                                <div className="p-3 bg-primary/10 rounded-lg">
+                                    <option.icon className="h-6 w-6 text-primary"/>
+                                </div>
+                                <div>
+                                    <CardTitle>{option.title}</CardTitle>
+                                    <CardDescription>{option.description}</CardDescription>
+                                </div>
+                            </div>
+                        </CardHeader>
+                        <CardContent className="flex-grow"></CardContent>
+                        <div className="p-4 pt-0">
+                            <Button asChild className="w-full">
+                                <Link href={option.href}>
+                                    Seleccionar <ArrowRight className="ml-2 h-4 w-4" />
+                                </Link>
+                            </Button>
+                        </div>
+                    </Card>
+                ))}
+            </div>
         </div>
     );
 }
 
-export default function CreateViaticoPage() {
+
+export default function ViaticosPage() {
     return (
-        <Suspense fallback={<div className="flex justify-center items-center h-full"><Loader2 className="h-8 w-8 animate-spin"/></div>}>
-            <CreateViaticoPageContent />
-        </Suspense>
+        <AppShell>
+            <ViaticosSelectionPage />
+        </AppShell>
     );
 }
-
-  
