@@ -69,7 +69,7 @@ function StandardCombobox({ options, value, onChange, placeholder, disabled }: O
                                         key={option.value}
                                         value={option.label}
                                         onSelect={() => handleSelect(option.value)}
-                                        className={cn("relative", !option.icon && "pl-8")}
+                                        className={cn("relative pl-8")}
                                     >
                                         <Check
                                             className={cn(
