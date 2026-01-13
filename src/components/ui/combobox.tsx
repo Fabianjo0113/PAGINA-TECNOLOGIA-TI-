@@ -12,6 +12,7 @@ import {
   CommandGroup,
   CommandList,
   CommandItem,
+  CommandInput,
 } from "@/components/ui/command"
 import {
   Popover,
@@ -19,7 +20,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { ScrollArea } from "./scroll-area"
-import { Input } from "./input"
+import { Input as LegacyInput } from "./input" // Renamed to avoid conflict
 
 interface ComboboxProps {
   options: { value: string; label: string; icon?: string }[];
@@ -127,36 +128,40 @@ function SearchableCombobox({ options, value, onChange, placeholder, disabled }:
                 </button>
             </PopoverTrigger>
             <PopoverContent
-                className="w-[--radix-popover-trigger-width] lista-elegante rounded-2xl"
+                className="w-[--radix-popover-trigger-width] lista-elegante rounded-2xl p-0" // Changed p-0
                 onOpenAutoFocus={(e) => e.preventDefault()}
             >
-                <div>
-                    <Input 
+                <Command>
+                    <CommandInput 
                         placeholder="Buscar..."
                         value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        className="input-moderno"
+                        onValueChange={setSearchTerm}
                     />
-                    <div className="mt-2">
+                    <CommandList>
                         <ScrollArea className="h-60">
-                            {filteredOptions.length > 0 ? filteredOptions.map((option) => (
-                                <div
-                                    key={option.value}
-                                    className="opcion-elegante"
-                                    onMouseDown={(e) => {
-                                        e.preventDefault();
-                                        handleSelect(option.value);
-                                    }}
-                                >
-                                    {option.icon && <span className="mr-2">{option.icon}</span>}
-                                    {option.label}
-                                </div>
-                            )) : (
-                                <p className="p-4 text-center text-sm text-slate-500">No se encontraron resultados.</p>
-                            )}
+                            <CommandEmpty>No se encontraron resultados.</CommandEmpty>
+                             <CommandGroup>
+                                {filteredOptions.map((option) => (
+                                    <CommandItem
+                                        key={option.value}
+                                        value={option.label}
+                                        onSelect={() => handleSelect(option.value)}
+                                        className="pl-8 relative"
+                                    >
+                                        <Check
+                                            className={cn(
+                                                "absolute left-2 h-4 w-4",
+                                                value === option.value ? "opacity-100" : "opacity-0"
+                                            )}
+                                        />
+                                        {option.icon && <span className="mr-2">{option.icon}</span>}
+                                        {option.label}
+                                    </CommandItem>
+                                ))}
+                            </CommandGroup>
                         </ScrollArea>
-                    </div>
-                </div>
+                    </CommandList>
+                </Command>
             </PopoverContent>
         </Popover>
     );
