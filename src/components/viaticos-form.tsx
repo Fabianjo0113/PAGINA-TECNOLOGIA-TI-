@@ -565,8 +565,8 @@ const Step3 = ({ prevStep }: { prevStep: () => void }) => {
     return (
         <div className="main-wrapper">
             <div className="stepper">
-                <div className="step done"><div className="step-circle">1</div>Configuración</div>
-                <div className="step done"><div className="step-circle">2</div>Itinerario y Costos</div>
+                <div className="step done"><div className="step-circle">✓</div>Configuración</div>
+                <div className="step done"><div className="step-circle">✓</div>Itinerario y Costos</div>
                 <div className="step active"><div className="step-circle">3</div>Firma y Envío</div>
             </div>
             <div className="section-title">✍️ FIRMA DEL SOLICITANTER</div>

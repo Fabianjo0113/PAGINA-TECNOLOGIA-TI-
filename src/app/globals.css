@@ -234,6 +234,55 @@
     
     @keyframes typing { from { width: 0 } to { width: 100% } }
     @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+
+    /* VIATICOS FORM STYLES */
+    .viaticos-form-container, .main-wrapper {
+        @apply w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6 bg-white rounded-2xl shadow-lg;
+    }
+    .stepper { @apply flex items-center justify-center gap-2 mb-6 text-xs text-center; }
+    .step { @apply flex flex-col items-center gap-1 text-gray-400; }
+    .step-circle { @apply w-6 h-6 rounded-full flex items-center justify-center border-2 border-gray-300; }
+    .step.active .step-circle { @apply bg-primary text-white border-primary; }
+    .step.done .step-circle { @apply bg-green-500 text-white border-green-500; }
+    .data-header { @apply grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-muted/50 rounded-lg border; }
+    .data-item { @apply flex flex-col; }
+    .data-item label { @apply text-xs font-semibold text-muted-foreground uppercase; }
+    .data-item span { @apply text-sm font-medium text-foreground truncate; }
+    .fila-configuracion { @apply grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end; }
+    .grupo-input { @apply flex flex-col gap-1 w-full; }
+    .grupo-input label { @apply text-xs font-semibold text-gray-600; }
+    .input-wrapper { @apply w-full; }
+    .input-redondo { @apply h-11 w-full rounded-xl border border-input bg-background px-4 py-2 text-sm; }
+    .seccion-beneficios-pro { @apply mt-4 p-4 border rounded-2xl bg-slate-50; }
+    .titulo-seccion { @apply text-sm font-bold text-slate-700 mb-4; }
+    .grid-beneficios { @apply grid grid-cols-2 md:grid-cols-4 gap-3; }
+    .tarjeta-selector { @apply relative block cursor-pointer; }
+    .tarjeta-selector input { @apply absolute opacity-0 w-0 h-0; }
+    .contenido-tarjeta { @apply p-4 border-2 border-gray-200 rounded-2xl text-center transition-all duration-200 bg-white; }
+    .icono-flotante { @apply text-3xl mb-1; }
+    .titulo-tarjeta { @apply text-xs font-bold text-gray-700; }
+    .check-estado { @apply absolute top-2 right-2 w-5 h-5 bg-gray-200 text-white rounded-full flex items-center justify-center text-xs transition-all duration-200; }
+    .tarjeta-selector input:checked ~ .contenido-tarjeta { @apply border-primary ring-2 ring-primary/50 shadow-lg; }
+    .tarjeta-selector input:checked ~ .contenido-tarjeta .check-estado { @apply bg-primary; }
+    .footer-nav { @apply flex justify-between items-center mt-8; }
+    .btn-back { @apply inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-semibold ring-offset-background transition-colors duration-300 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-secondary text-secondary-foreground hover:bg-secondary/80 h-11 px-6; }
+    .btn-next, .btn-submit { @apply inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-semibold ring-offset-background transition-colors duration-300 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-11 px-6; }
+    .itinerary-container { @apply mt-6 space-y-4; }
+    .itinerary-table { @apply w-full border-collapse text-xs; }
+    .itinerary-table th, .itinerary-table td { @apply border p-2 text-left; }
+    .itinerary-table th { @apply bg-muted font-semibold; }
+    .itinerary-table .total-col { @apply font-bold; }
+    .btn-add-escala, .btn-template { @apply inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-semibold ring-offset-background transition-colors duration-300 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-secondary text-secondary-foreground hover:bg-secondary/80 h-9 px-4; }
+    .total-section { @apply flex justify-end mt-4; }
+    .total-box { @apply bg-blue-50 p-4 rounded-lg border border-blue-200 text-right w-full max-w-sm; }
+    .total-box small { @apply text-blue-800 font-bold uppercase; }
+    .total-box h2 { @apply text-3xl font-extrabold text-blue-900; }
+    .total-box .letras { @apply text-xs text-blue-700; }
+    .section-title { @apply text-lg font-bold text-primary mb-4 pb-2 border-b-2 border-primary/20; }
+    .firma-container { @apply max-w-3xl mx-auto p-6 bg-slate-50 rounded-2xl border; }
+    .instrucciones { @apply text-sm text-center text-slate-600 mb-4; }
+    .canvas-wrapper { @apply border-2 border-dashed rounded-xl p-2; }
 }
 
 
