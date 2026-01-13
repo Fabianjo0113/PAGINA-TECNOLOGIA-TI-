@@ -20,7 +20,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { ScrollArea } from "./scroll-area"
-import { Input as LegacyInput } from "./input" // Renamed to avoid conflict
 
 interface ComboboxProps {
   options: { value: string; label: string; icon?: string }[];
@@ -69,7 +68,7 @@ function StandardCombobox({ options, value, onChange, placeholder, disabled }: O
                                         key={option.value}
                                         value={option.label}
                                         onSelect={() => handleSelect(option.value)}
-                                        className={cn("relative pl-8")}
+                                        className="pl-8 relative"
                                     >
                                         <Check
                                             className={cn(
