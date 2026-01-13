@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useRef } from 'react';
@@ -60,6 +61,5 @@ export function AnimatedParticles() {
     return () => window.removeEventListener('resize', resizeCanvas);
   }, []);
 
-  return <canvas ref={canvasRef} className="absolute top-0 left-0 w-full h-full z-0" />;
+  return <canvas ref={canvasRef} className="absolute top-0 left-0 w-full h-full z-[-1]" />;
 }
-    
