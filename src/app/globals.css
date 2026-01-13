@@ -281,7 +281,7 @@
 
   /* --- COMMON STYLES --- */
   .btn-mutualser {
-      @apply bg-blue-800 text-white font-bold py-2 px-4 rounded-full transition-all duration-300 hover:bg-blue-900 hover:scale-105;
+      @apply bg-primary text-white font-bold py-2 px-4 rounded-lg transition-all duration-300 hover:bg-primary/90 hover:scale-105;
   }
   .card-standard {
     @apply bg-white rounded-xl shadow-sm flex flex-col overflow-hidden cursor-pointer transition-all duration-300 border border-gray-100;
@@ -322,6 +322,7 @@
     .print-only { display: block !important; }
     .print-break-before { page-break-before: always; }
 }
+
 
 
 
