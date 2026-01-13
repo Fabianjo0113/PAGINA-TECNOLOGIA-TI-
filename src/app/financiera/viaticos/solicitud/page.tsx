@@ -49,11 +49,7 @@ function CreateViaticoPageContent() {
         setIsLoading(false);
 
         if (result.id) {
-            toast({
-                title: "Solicitud de Viático Guardada",
-                description: `La solicitud ha sido guardada con consecutivo: ${result.consecutivoPlaceholder || 'N/A'}`,
-            });
-            router.push('/financiera/viaticos/historial');
+            router.push(`/financiera/viaticos/solicitud/success?consecutivo=${result.consecutivoPlaceholder}`);
         } else {
             toast({
                 title: "Error al Guardar",
