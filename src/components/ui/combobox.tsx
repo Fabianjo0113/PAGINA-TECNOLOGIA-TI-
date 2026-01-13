@@ -128,8 +128,7 @@ function SearchableCombobox({ options, value, onChange, placeholder, disabled }:
                 </button>
             </PopoverTrigger>
             <PopoverContent
-                className="w-[--radix-popover-trigger-width] lista-elegante rounded-2xl p-0" // Changed p-0
-                onOpenAutoFocus={(e) => e.preventDefault()}
+                className="w-[--radix-popover-trigger-width] lista-elegante rounded-2xl p-0"
             >
                 <Command>
                     <CommandInput 
