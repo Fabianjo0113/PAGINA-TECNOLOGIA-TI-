@@ -10,7 +10,6 @@ import {
   Command,
   CommandEmpty,
   CommandGroup,
-  CommandInput,
   CommandList,
   CommandItem,
 } from "@/components/ui/command"
@@ -69,11 +68,11 @@ function StandardCombobox({ options, value, onChange, placeholder, disabled }: O
                                         key={option.value}
                                         value={option.label}
                                         onSelect={() => handleSelect(option.value)}
-                                        className={cn(!option.icon && "pl-8")}
+                                        className={cn("relative", !option.icon && "pl-8")}
                                     >
                                         <Check
                                             className={cn(
-                                                "mr-2 h-4 w-4",
+                                                "absolute left-2 h-4 w-4",
                                                 value === option.value ? "opacity-100" : "opacity-0"
                                             )}
                                         />
