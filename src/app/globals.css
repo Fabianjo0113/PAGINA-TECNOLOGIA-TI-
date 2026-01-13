@@ -44,7 +44,7 @@
     --border: 220 13% 91%;
     --input: 220 13% 91%;
     --ring: 214 98% 47%;
-    --radius: 1.0rem;
+    --radius: 0.5rem;
 
     /* Custom Variables */
     --sidebar-foreground: rgba(255, 255, 255, 0.8);
@@ -195,7 +195,7 @@
       @apply text-sm font-semibold text-slate-700;
   }
   .input-redondo {
-      @apply h-11 w-full rounded-xl border-2 border-slate-200 px-4 focus:border-blue-500 focus:ring-blue-500/50 outline-none transition;
+      @apply h-11 w-full rounded-lg border-2 border-slate-200 px-4 focus:border-blue-500 focus:ring-blue-500/50 outline-none transition;
   }
   
   .seccion-beneficios-pro {
@@ -322,7 +322,3 @@
     .print-only { display: block !important; }
     .print-break-before { page-break-before: always; }
 }
-
-    
-
-    
