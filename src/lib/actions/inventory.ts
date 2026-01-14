@@ -384,5 +384,3 @@ export async function getInventarioEquiposByCedula(cedula: string): Promise<(Inv
         return [];
     }
 }
-
-    
