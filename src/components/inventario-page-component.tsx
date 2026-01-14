@@ -654,11 +654,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         if(result.id) {
             toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
             setIsActaFormOpen(false);
-            // Optionally refresh history
-            if (selectedItem?.serial) {
-                const history = await findActas(selectedItem.serial);
-                // setMaintenanceHistory(history as ActaData[]);
-            }
         } else {
             toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
         }
@@ -1005,3 +1000,5 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </div>
   );
 }
+
+    
