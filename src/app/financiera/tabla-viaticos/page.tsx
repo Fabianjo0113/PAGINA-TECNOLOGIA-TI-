@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -29,13 +30,13 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { regionalData } from '@/lib/nomenclatura-data';
 import { Combobox } from '@/components/ui/combobox';
-import { alimentacionData as staticAlimentacion, transporteUrbanoData as staticTransporte } from '@/lib/viaticos-data';
+import { viaticoDescriptionOptions, alimentacionData as staticAlimentacion, transporteUrbanoData as staticTransporte } from '@/lib/viaticos-data';
 import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/page-header';
 import { cn } from '@/lib/utils';
 import { AppShell } from '@/components/app-shell';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Textarea } from '../ui/textarea';
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -62,6 +63,92 @@ const newMunicipioSchema = z.object({
 });
 type NewMunicipioFormValues = z.infer<typeof newMunicipioSchema>;
 
+const ActivityFormSchema = z.object({
+  label: z.string().min(1, "El título es requerido."),
+  value: z.string().min(1, "La descripción es requerida."),
+  icon: z.string().min(1, "El ícono es requerido."),
+});
+type ActivityFormValues = z.infer<typeof ActivityFormSchema>;
+
+const ActivityManager = ({ activities, onSave }: { activities: { label: string, value: string, icon: string }[], onSave: (activities: { label: string, value: string, icon: string }[]) => void }) => {
+    const [localActivities, setLocalActivities] = useState(activities);
+    const [editingIndex, setEditingIndex] = useState<number | null>(null);
+
+    const form = useForm<ActivityFormValues>();
+
+    const startEditing = (index: number) => {
+        setEditingIndex(index);
+        form.reset(localActivities[index]);
+    };
+
+    const cancelEditing = () => {
+        setEditingIndex(null);
+        form.reset({ label: '', value: '', icon: '' });
+    };
+
+    const handleSave = (index: number | null, data: ActivityFormValues) => {
+        let updatedActivities;
+        if (index !== null) {
+            updatedActivities = localActivities.map((act, i) => i === index ? data : act);
+        } else {
+            updatedActivities = [...localActivities, data];
+        }
+        setLocalActivities(updatedActivities);
+        onSave(updatedActivities);
+        cancelEditing();
+    };
+    
+    const handleRemove = (index: number) => {
+        const updatedActivities = localActivities.filter((_, i) => i !== index);
+        setLocalActivities(updatedActivities);
+        onSave(updatedActivities);
+    };
+
+    return (
+        <DialogContent className="max-w-4xl">
+            <DialogHeader>
+                <DialogTitle>Administrar Actividades de Viáticos</DialogTitle>
+                <DialogDescription>Añade, edita o elimina las plantillas de actividades a realizar.</DialogDescription>
+            </DialogHeader>
+            <div className="max-h-[70vh] overflow-y-auto p-1 pr-4">
+              <div className="space-y-4">
+                {localActivities.map((activity, index) => (
+                    editingIndex === index ? (
+                       <Form {...form} key={index}>
+                         <form onSubmit={form.handleSubmit(data => handleSave(index, data))} className="p-4 border rounded-lg space-y-3 bg-muted/50">
+                           <FormField control={form.control} name="label" render={({ field }) => (<FormItem><FormLabel className="text-xs">Título</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
+                           <FormField control={form.control} name="value" render={({ field }) => (<FormItem><FormLabel className="text-xs">Descripción Completa</FormLabel><FormControl><Textarea {...field} rows={3}/></FormControl></FormItem>)} />
+                           <FormField control={form.control} name="icon" render={({ field }) => (<FormItem><FormLabel className="text-xs">Ícono (Emoji)</FormLabel><FormControl><Input {...field} className="w-20"/></FormControl></FormItem>)} />
+                           <div className="flex justify-end gap-2"><Button type="button" size="sm" variant="ghost" onClick={cancelEditing}>Cancelar</Button><Button type="submit" size="sm">Guardar</Button></div>
+                         </form>
+                       </Form>
+                    ) : (
+                    <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
+                        <div className="flex items-center gap-3">
+                            <span className="text-xl">{activity.icon}</span>
+                            <div>
+                                <p className="font-semibold">{activity.label}</p>
+                                <p className="text-xs text-muted-foreground truncate max-w-sm">{activity.value}</p>
+                            </div>
+                        </div>
+                        <div className="flex gap-2">
+                           <Button variant="ghost" size="icon" onClick={() => startEditing(index)}><Pencil className="h-4 w-4"/></Button>
+                           <Button variant="ghost" size="icon" onClick={() => handleRemove(index)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
+                        </div>
+                    </div>
+                    )
+                ))}
+                {editingIndex === null && (
+                  <Button variant="outline" className="w-full" onClick={() => { setEditingIndex(-1); form.reset({ label: '', value: '', icon: '' });}}>
+                    <PlusCircle className="mr-2 h-4 w-4"/> Añadir Nueva Actividad
+                  </Button>
+                )}
+              </div>
+            </div>
+        </DialogContent>
+    );
+};
+
 
 function TablaViaticosPageComponent() {
   const [data, setData] = useState<any[]>([]);
@@ -72,6 +159,9 @@ function TablaViaticosPageComponent() {
   const [editingMunicipio, setEditingMunicipio] = useState<any | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [showNewMunicipioInput, setShowNewMunicipioInput] = useState(false);
+  
+  const [activities, setActivities] = useState(viaticoDescriptionOptions);
+  const [isActivityManagerOpen, setIsActivityManagerOpen] = useState(false);
 
   // State for special rates modal
   const [isRatesModalOpen, setIsRatesModalOpen] = useState(false);
@@ -234,6 +324,12 @@ function TablaViaticosPageComponent() {
     }
     setDeletingId(null);
   };
+  
+   const handleSaveActivities = (updatedActivities: { label: string, value: string, icon: string }[]) => {
+    setActivities(updatedActivities);
+    // Here you would typically call a server action to save the updated list
+    toast({ title: 'Actividades actualizadas', description: 'Los cambios se han guardado temporalmente.' });
+  };
 
 
   const filteredData = useMemo(() => {
@@ -260,6 +356,12 @@ function TablaViaticosPageComponent() {
         title="Tabla de Viáticos"
         description="Consulta y gestiona las tarifas oficiales para transporte y viáticos."
        >
+         <Dialog open={isActivityManagerOpen} onOpenChange={setIsActivityManagerOpen}>
+            <DialogTrigger asChild>
+                <Button variant="secondary">Administrar Actividades</Button>
+            </DialogTrigger>
+            <ActivityManager activities={activities} onSave={handleSaveActivities} />
+        </Dialog>
         <Dialog open={isRatesModalOpen} onOpenChange={setIsRatesModalOpen}>
               <DialogTrigger asChild><Button variant="secondary">Gestionar Tarifas</Button></DialogTrigger>
               <DialogContent className="max-w-4xl">
@@ -404,7 +506,7 @@ function TablaViaticosPageComponent() {
             <CardContent>
                 <div className="overflow-x-auto">
                   <Table className="border-collapse min-w-full">
-                    <TableHeader><TableRow><TableHead rowSpan={2} className="align-middle text-center font-semibold text-foreground p-1 min-w-[200px] border sticky left-0 bg-card z-10">MUNICIPIO</TableHead>{cities.map(city => (<TableHead key={city} colSpan={3} className="border text-center font-semibold text-foreground p-1 capitalize">{city.replace('elcarmen', 'El Carmen')}</TableHead>))}<TableHead rowSpan={2} className="align-middle text-center font-semibold text-foreground p-1 min-w-[100px] border">ACCIONES</TableHead></TableRow><TableRow>{cities.map(city => (<React.Fragment key={`${city}-cols`}><TableHead className="border text-center font-semibold text-foreground text-xs p-1">PERNOCTADO</TableHead><TableHead className="border text-center font-semibold text-foreground text-xs p-1">SIN PERNOTAR</TableHead><TableHead className="border text-center font-semibold text-foreground text-xs p-1">T. INTERMUNICIPAL</TableHead></React.Fragment>))}</TableRow></TableHeader>
+                    <TableHeader><TableRow><TableHead rowSpan={2} className="align-middle text-center font-semibold text-foreground p-1 min-w-[200px] border sticky left-0 bg-card z-10">MUNICIPIO</TableHead>{cities.map(city => (<TableHead key={city} colSpan={3} className="border text-center font-semibold text-foreground p-1 capitalize">{city.replace('elcarmendebolivar', 'El Carmen')}</TableHead>))}<TableHead rowSpan={2} className="align-middle text-center font-semibold text-foreground p-1 min-w-[100px] border">ACCIONES</TableHead></TableRow><TableRow>{cities.map(city => (<React.Fragment key={`${city}-cols`}><TableHead className="border text-center font-semibold text-foreground text-xs p-1">PERNOCTADO</TableHead><TableHead className="border text-center font-semibold text-foreground text-xs p-1">SIN PERNOTAR</TableHead><TableHead className="border text-center font-semibold text-foreground text-xs p-1">T. INTERMUNICIPAL</TableHead></React.Fragment>))}</TableRow></TableHeader>
                     <TableBody>
                         {Object.keys(groupedData).length > 0 ? (
                             Object.entries(groupedData).map(([sectionName, items]) => (
@@ -605,3 +707,4 @@ export default function TablaViaticosPage() {
         </AppShell>
     );
 }
+
