@@ -36,7 +36,7 @@ import { PageHeader } from '@/components/page-header';
 import { cn } from '@/lib/utils';
 import { AppShell } from '@/components/app-shell';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Textarea } from '../ui/textarea';
+import { Textarea } from '@/components/ui/textarea';
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -707,4 +707,5 @@ export default function TablaViaticosPage() {
         </AppShell>
     );
 }
+
 
