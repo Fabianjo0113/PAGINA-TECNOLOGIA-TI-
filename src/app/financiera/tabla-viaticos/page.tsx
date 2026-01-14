@@ -488,7 +488,13 @@ function TablaViaticosPageComponent() {
                                      <AlertDialogContent>
                                          <AlertDialogHeader>
                                              <AlertDialogTitle>¿Confirmar Eliminación?</AlertDialogTitle>
-                                             <AlertDialogDescription>Esta acción no se puede deshacer. ¿Estás seguro de que quieres eliminar este municipio de la base de datos?</AlertDialogHeader>
+                                             <AlertDialogDescription>Esta acción no se puede deshacer. ¿Estás seguro de que quieres eliminar este municipio de la base de datos?</AlertDialogDescription>
+                                         </AlertDialogHeader>
+                                         <AlertDialogFooter>
+                                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                            <AlertDialogAction onClick={handleDeleteMunicipio} className="bg-destructive hover:bg-destructive/90">
+                                                Eliminar
+                                            </AlertDialogAction>
                                          </AlertDialogFooter>
                                      </AlertDialogContent>
                                  </AlertDialog>
@@ -720,8 +726,6 @@ export default function TablaViaticosPage() {
         </AppShell>
     );
 }
-
-
 
     
 
