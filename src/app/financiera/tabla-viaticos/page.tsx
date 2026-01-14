@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Search, Edit, Trash2, PlusCircle, Save, X, Loader2, Info, Pencil, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getViaticosData, updateViaticoData, addViaticoMunicipio, deleteViaticoMunicipio } from '@/lib/actions/viaticos';
-import { viaticosData } from '@/lib/viaticos-data';
+import { viaticosData as staticViaticosData, viaticoDescriptionOptions } from '@/lib/viaticos-data';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger, DialogClose } from '@/components/ui/dialog';
 import { useForm, Controller } from 'react-hook-form';
@@ -31,7 +31,6 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { regionalData } from '@/lib/nomenclatura-data';
 import { Combobox } from '@/components/ui/combobox';
-import { viaticoDescriptionOptions } from '@/lib/viaticos-data';
 import { Switch } from '@/components/ui/switch';
 import { PageHeader } from '@/components/page-header';
 import { cn } from '@/lib/utils';
@@ -369,6 +368,7 @@ function TablaViaticosPageComponent() {
   }, [data, searchTerm]);
 
   const groupedData = useMemo(() => {
+    if (!filteredData) return {};
     return filteredData.reduce((acc, item) => {
       const section = item.section || 'INDEFINIDO';
       if (!acc[section]) acc[section] = [];
@@ -376,11 +376,11 @@ function TablaViaticosPageComponent() {
       return acc;
     }, {} as Record<string, any[]>);
   }, [filteredData]);
-
+  
   if (loading) {
       return <TablaViaticosLoading />;
   }
-  
+
   return (
     <div className="flex h-[calc(100vh-8rem)]">
         <aside className="w-56 h-full flex-shrink-0 bg-muted/50 p-2 rounded-l-lg border-r hidden md:block">
@@ -388,7 +388,7 @@ function TablaViaticosPageComponent() {
             <ScrollArea className="h-full">
                 <nav>
                     <ul>
-                        {Object.keys(groupedData).map(sectionName => (
+                        {Object.keys(groupedData).sort().map(sectionName => (
                             <li key={sectionName}>
                                 <a href={`#${sectionName.replace(/\s+/g, '-')}`} className="block text-xs p-2 rounded-md hover:bg-primary/10">
                                     {sectionName}
@@ -424,7 +424,7 @@ function TablaViaticosPageComponent() {
                              <CardContent>
                                  <Table>
                                      <TableHeader><TableRow><TableHead className="w-auto">CIUDAD</TableHead><TableHead className="text-right">VALOR DIARIO</TableHead></TableRow></TableHeader>
-                                     <TableBody>{viaticosData.filter(v => v.municipio === "CARTAGENA" || v.municipio === "BARRANQUILLA" || v.municipio === "SANTA MARTA" || v.municipio === "MONTERIA" || v.municipio === "SINCELEJO" || v.municipio === "BOGOTA" || v.municipio === "EL CARMEN DE BOLIVAR" || v.municipio === "MAGANGUE").map((item, index) => (<TableRow key={item.id}><TableCell className="whitespace-nowrap">{item.municipio}</TableCell><TableCell className="text-right"><div className="px-2 py-2 h-10 w-full text-right">{formatCurrency(item.barranquilla ? item.barranquilla[1] : 0)}</div></TableCell></TableRow>))}</TableBody>
+                                     <TableBody>{staticViaticosData.filter(v => v.municipio === "CARTAGENA" || v.municipio === "BARRANQUILLA" || v.municipio === "SANTA MARTA" || v.municipio === "MONTERIA" || v.municipio === "SINCELEJO" || v.municipio === "BOGOTA" || v.municipio === "EL CARMEN DE BOLIVAR" || v.municipio === "MAGANGUE").map((item:any, index:number) => (<TableRow key={item.id}><TableCell className="whitespace-nowrap">{item.municipio}</TableCell><TableCell className="text-right"><div className="px-2 py-2 h-10 w-full text-right">{formatCurrency(item.barranquilla ? item.barranquilla[1] : 0)}</div></TableCell></TableRow>))}</TableBody>
                                  </Table>
                              </CardContent>
                          </Card>
@@ -436,7 +436,7 @@ function TablaViaticosPageComponent() {
                              <CardContent>
                                <Table>
                                  <TableHeader><TableRow><TableHead className="text-xs">CIUDAD</TableHead><TableHead className="text-right text-xs">VALOR DIARIO</TableHead><TableHead className="text-right w-auto text-xs whitespace-nowrap">AEROPUERTO</TableHead></TableRow></TableHeader>
-                                 <TableBody>{viaticosData.filter(v => v.municipio === "CARTAGENA" || v.municipio === "BARRANQUILLA" || v.municipio === "SANTA MARTA" || v.municipio === "MONTERIA" || v.municipio === "SINCELEJO" || v.municipio === "BOGOTA").map((item, index) => (<TableRow key={item.id}><TableCell className="whitespace-nowrap">{item.municipio}</TableCell><TableCell className="text-right"><div className="px-2 py-2 h-10 w-full text-right">{formatCurrency(item.cartagena ? item.cartagena[2] : 0)}</div></TableCell><TableCell className="text-right"><div className="px-2 py-2 h-10 w-full text-right">{item.cartagena && item.cartagena.length > 3 ? formatCurrency(item.cartagena[3]) : 'N/A'}</div></TableCell></TableRow>))}</TableBody>
+                                 <TableBody>{staticViaticosData.filter(v => v.municipio === "CARTAGENA" || v.municipio === "BARRANQUILLA" || v.municipio === "SANTA MARTA" || v.municipio === "MONTERIA" || v.municipio === "SINCELEJO" || v.municipio === "BOGOTA").map((item:any, index:number) => (<TableRow key={item.id}><TableCell className="whitespace-nowrap">{item.municipio}</TableCell><TableCell className="text-right"><div className="px-2 py-2 h-10 w-full text-right">{formatCurrency(item.cartagena ? item.cartagena[2] : 0)}</div></TableCell><TableCell className="text-right"><div className="px-2 py-2 h-10 w-full text-right">{item.cartagena && item.cartagena.length > 3 ? formatCurrency(item.cartagena[3]) : 'N/A'}</div></TableCell></TableRow>))}</TableBody>
                                </Table>
                              </CardContent>
                          </Card>
@@ -546,7 +546,7 @@ function TablaViaticosPageComponent() {
                         <TableHeader><TableRow><TableHead rowSpan={2} className="align-middle text-center font-semibold text-foreground p-1 min-w-[200px] border sticky left-0 bg-card z-10">MUNICIPIO</TableHead>{cities.map(city => (<TableHead key={city} colSpan={3} className="border text-center font-semibold text-foreground p-1 capitalize">{city.replace('elcarmendebolivar', 'El Carmen')}</TableHead>))}<TableHead rowSpan={2} className="align-middle text-center font-semibold text-foreground p-1 min-w-[100px] border">ACCIONES</TableHead></TableRow><TableRow>{cities.map(city => (<React.Fragment key={`${city}-cols`}><TableHead className="border text-center font-semibold text-foreground text-xs p-1">PERNOCTADO</TableHead><TableHead className="border text-center font-semibold text-foreground text-xs p-1">SIN PERNOTAR</TableHead><TableHead className="border text-center font-semibold text-foreground text-xs p-1">T. INTERMUNICIPAL</TableHead></React.Fragment>))}</TableRow></TableHeader>
                         <TableBody>
                             {Object.keys(groupedData).length > 0 ? (
-                                Object.entries(groupedData).map(([sectionName, items]) => (
+                                Object.entries(groupedData).sort(([a], [b]) => a.localeCompare(b)).map(([sectionName, items]) => (
                                     <React.Fragment key={sectionName}>
                                         <TableRow className="bg-muted/50" id={sectionName.replace(/\s+/g, '-')}>
                                             <TableCell colSpan={cities.length * 3 + 2} className="font-bold border p-2 sticky left-0 bg-muted/50 z-10">
@@ -614,7 +614,7 @@ function TablaViaticosPageComponent() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {viaticosData.filter(v => v.municipio === "CARTAGENA" || v.municipio === "BARRANQUILLA" || v.municipio === "SANTA MARTA" || v.municipio === "MONTERIA" || v.municipio === "SINCELEJO" || v.municipio === "BOGOTA" || v.municipio === "EL CARMEN DE BOLIVAR" || v.municipio === "MAGANGUE").map(item => (
+                      {staticViaticosData.filter(v => v.municipio === "CARTAGENA" || v.municipio === "BARRANQUILLA" || v.municipio === "SANTA MARTA" || v.municipio === "MONTERIA" || v.municipio === "SINCELEJO" || v.municipio === "BOGOTA" || v.municipio === "EL CARMEN DE BOLIVAR" || v.municipio === "MAGANGUE").map((item:any, index:number) => (
                         <TableRow key={item.id}>
                           <TableCell className="whitespace-nowrap">{item.municipio}</TableCell>
                           <TableCell className="text-right">{formatCurrency(item.barranquilla ? item.barranquilla[1] : 0)}</TableCell>
@@ -639,7 +639,7 @@ function TablaViaticosPageComponent() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {viaticosData.filter(v => v.municipio === "CARTAGENA" || v.municipio === "BARRANQUILLA" || v.municipio === "SANTA MARTA" || v.municipio === "MONTERIA" || v.municipio === "SINCELEJO" || v.municipio === "BOGOTA").map(item => (
+                      {staticViaticosData.filter(v => v.municipio === "CARTAGENA" || v.municipio === "BARRANQUILLA" || v.municipio === "SANTA MARTA" || v.municipio === "MONTERIA" || v.municipio === "SINCELEJO" || v.municipio === "BOGOTA").map((item:any, index:number) => (
                         <TableRow key={item.id}>
                           <TableCell className="whitespace-nowrap">{item.municipio}</TableCell>
                           <TableCell className="text-right">{formatCurrency(item.cartagena ? item.cartagena[2] : 0)}</TableCell>
@@ -745,10 +745,4 @@ export default function TablaViaticosPage() {
         </AppShell>
     );
 }
-
-
-
-
-
-
 
