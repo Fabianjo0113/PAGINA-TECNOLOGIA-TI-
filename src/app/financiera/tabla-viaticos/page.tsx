@@ -74,35 +74,44 @@ const ActivityManager = ({ activities, onSave }: { activities: { label: string, 
     const [localActivities, setLocalActivities] = useState(activities);
     const [editingIndex, setEditingIndex] = useState<number | null>(null);
 
-    const form = useForm<ActivityFormValues>();
+    const form = useForm<ActivityFormValues>({
+        resolver: zodResolver(ActivityFormSchema),
+        defaultValues: { label: '', value: '', icon: '' },
+    });
 
-    const startEditing = (index: number) => {
+    const handleEditClick = (index: number) => {
         setEditingIndex(index);
         form.reset(localActivities[index]);
     };
 
-    const cancelEditing = () => {
-        setEditingIndex(null);
-        form.reset({ label: '', value: '', icon: '' });
+    const handleAddNewClick = () => {
+        setEditingIndex(null); // No specific item is being edited
+        form.reset({ label: '', value: '', icon: '' }); // Clear form for new entry
     };
 
-    const handleSave = (index: number | null, data: ActivityFormValues) => {
+    const handleSave = (data: ActivityFormValues) => {
         let updatedActivities;
-        if (index !== null) {
-            updatedActivities = localActivities.map((act, i) => i === index ? data : act);
+        if (editingIndex !== null) {
+            // Editing existing
+            updatedActivities = localActivities.map((act, i) => i === editingIndex ? data : act);
         } else {
+            // Adding new
             updatedActivities = [...localActivities, data];
         }
         setLocalActivities(updatedActivities);
         onSave(updatedActivities);
-        cancelEditing();
+        form.reset({ label: '', value: '', icon: '' });
+        setEditingIndex(null); // Exit editing/adding mode
     };
-    
+
     const handleRemove = (index: number) => {
         const updatedActivities = localActivities.filter((_, i) => i !== index);
         setLocalActivities(updatedActivities);
         onSave(updatedActivities);
     };
+    
+    const isEditingOrAdding = editingIndex !== null || form.formState.isDirty;
+
 
     return (
         <DialogContent className="max-w-4xl">
@@ -110,41 +119,42 @@ const ActivityManager = ({ activities, onSave }: { activities: { label: string, 
                 <DialogTitle>Administrar Actividades de Viáticos</DialogTitle>
                 <DialogDescription>Añade, edita o elimina las plantillas de actividades a realizar.</DialogDescription>
             </DialogHeader>
-            <div className="max-h-[70vh] overflow-y-auto p-1 pr-4">
-              <div className="space-y-4">
-                {localActivities.map((activity, index) => (
-                    editingIndex === index ? (
-                       <Form {...form} key={index}>
-                         <form onSubmit={form.handleSubmit(data => handleSave(index, data))} className="p-4 border rounded-lg space-y-3 bg-muted/50">
-                           <FormField control={form.control} name="label" render={({ field }) => (<FormItem><FormLabel className="text-xs">Título</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
-                           <FormField control={form.control} name="value" render={({ field }) => (<FormItem><FormLabel className="text-xs">Descripción Completa</FormLabel><FormControl><Textarea {...field} rows={3}/></FormControl></FormItem>)} />
-                           <FormField control={form.control} name="icon" render={({ field }) => (<FormItem><FormLabel className="text-xs">Ícono (Emoji)</FormLabel><FormControl><Input {...field} className="w-20"/></FormControl></FormItem>)} />
-                           <div className="flex justify-end gap-2"><Button type="button" size="sm" variant="ghost" onClick={cancelEditing}>Cancelar</Button><Button type="submit" size="sm">Guardar</Button></div>
-                         </form>
-                       </Form>
-                    ) : (
-                    <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
-                        <div className="flex items-center gap-3">
-                            <span className="text-xl">{activity.icon}</span>
-                            <div>
-                                <p className="font-semibold">{activity.label}</p>
-                                <p className="text-xs text-muted-foreground truncate max-w-sm">{activity.value}</p>
+            <div className="flex flex-col h-[70vh]">
+                 <Form {...form}>
+                    <form onSubmit={form.handleSubmit(handleSave)} className="p-4 border rounded-lg space-y-3 bg-muted/50 mb-4">
+                        <h4 className="font-semibold text-base">{editingIndex !== null ? `Editando: "${localActivities[editingIndex]?.label}"` : 'Añadir Nueva Actividad'}</h4>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                             <FormField control={form.control} name="label" render={({ field }) => (<FormItem><FormLabel className="text-xs">Título</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
+                             <FormField control={form.control} name="icon" render={({ field }) => (<FormItem><FormLabel className="text-xs">Ícono (Emoji)</FormLabel><FormControl><Input {...field} className="w-20"/></FormControl></FormItem>)} />
+                        </div>
+                        <FormField control={form.control} name="value" render={({ field }) => (<FormItem><FormLabel className="text-xs">Descripción Completa</FormLabel><FormControl><Textarea {...field} rows={2}/></FormControl></FormItem>)} />
+                        <div className="flex justify-end gap-2">
+                           {(editingIndex !== null) && <Button type="button" size="sm" variant="ghost" onClick={() => { setEditingIndex(null); form.reset({ label: '', value: '', icon: '' }); }}>Cancelar Edición</Button>}
+                           <Button type="submit" size="sm" disabled={!form.formState.isValid}>{editingIndex !== null ? 'Actualizar' : 'Guardar Nueva'}</Button>
+                        </div>
+                    </form>
+                </Form>
+
+                <ScrollArea className="flex-grow pr-4">
+                  <div className="space-y-2">
+                    {localActivities.map((activity, index) => (
+                        <div key={index} className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50">
+                            <div className="flex items-center gap-3">
+                                <span className="text-xl">{activity.icon}</span>
+                                <div>
+                                    <p className="font-semibold">{activity.label}</p>
+                                    <p className="text-xs text-muted-foreground truncate max-w-sm">{activity.value}</p>
+                                </div>
+                            </div>
+                            <div className="flex gap-1">
+                               <Button variant="ghost" size="icon" onClick={() => handleEditClick(index)}><Pencil className="h-4 w-4"/></Button>
+                               <Button variant="ghost" size="icon" onClick={() => handleRemove(index)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
                             </div>
                         </div>
-                        <div className="flex gap-2">
-                           <Button variant="ghost" size="icon" onClick={() => startEditing(index)}><Pencil className="h-4 w-4"/></Button>
-                           <Button variant="ghost" size="icon" onClick={() => handleRemove(index)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
-                        </div>
-                    </div>
-                    )
-                ))}
-                {editingIndex === null && (
-                  <Button variant="outline" className="w-full" onClick={() => { setEditingIndex(-1); form.reset({ label: '', value: '', icon: '' });}}>
-                    <PlusCircle className="mr-2 h-4 w-4"/> Añadir Nueva Actividad
-                  </Button>
-                )}
-              </div>
-            </div>
+                    ))}
+                  </div>
+                </ScrollArea>
+             </div>
         </DialogContent>
     );
 };
@@ -707,5 +717,6 @@ export default function TablaViaticosPage() {
         </AppShell>
     );
 }
+
 
 
