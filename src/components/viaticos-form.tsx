@@ -161,7 +161,7 @@ const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; al
 
     return (
       <div className="main-wrapper">
-        <h2 style={{marginTop:0, color:'var(--mutual-dark)'}}>Diligenciar Solicitud de Viático</h2>
+        <h2 style={{marginTop:0, color:'var(--mutual-dark)'}}>Diligenciar Solicitud de Viático {ambito === 'interregional' && 'Interregional'}</h2>
     
         <div className="stepper">
             <div className="step active"><div className="step-circle">1</div>Configuración</div>
@@ -215,7 +215,13 @@ const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; al
             <div className="grid-beneficios">
                 {(Object.keys(benefits) as Array<keyof typeof benefits>).map(key => {
                     const icons = { aplicaHotel: '🏨', aplicaAlimentacion: '🍽️', aplicaTransporte: '🚌', aplicaTransporteAereo: '✈️', aplicaViaticoSinPernotar: '⚡' };
-                    const names = { aplicaHotel: 'Hospedaje', aplicaAlimentacion: 'Alimentación', aplicaTransporte: 'T. Intermunicipal', aplicaTransporteAereo: 'T. Aéreo', aplicaViaticoSinPernotar: 'Sin Pernotar' };
+                    
+                    let label = 'T. Intermunicipal';
+                    if (ambito === 'interregional') {
+                        label = 'T. Interregional';
+                    }
+                    
+                    const names = { aplicaHotel: 'Hospedaje', aplicaAlimentacion: 'Alimentación', aplicaTransporte: label, aplicaTransporteAereo: 'T. Aéreo', aplicaViaticoSinPernotar: 'Sin Pernotar' };
                     
                     if (key === 'aplicaTransporteAereo' && ambito !== 'interregional') {
                         return null;
@@ -527,7 +533,13 @@ const Step2 = ({ allViaticosData, prevStep, nextStep, ambito }: { allViaticosDat
                                 <div className="grid-beneficios">
                                     {(['aplicaHotel', 'aplicaAlimentacion', 'aplicaTransporte', 'aplicaTransporteAereo', 'aplicaViaticoSinPernotar'] as const).map(key => {
                                         const icons = { aplicaHotel: '🏨', aplicaAlimentacion: '🍽️', aplicaTransporte: '🚌', aplicaTransporteAereo: '✈️', aplicaViaticoSinPernotar: '⚡' };
-                                        const names = { aplicaHotel: 'Hospedaje', aplicaAlimentacion: 'Alimentación', aplicaTransporte: 'Terrestre', aplicaTransporteAereo: 'Aéreo', aplicaViaticoSinPernotar: 'Sin Pernotar' };
+                                        
+                                        let label = 'T. Intermunicipal';
+                                        if (ambito === 'interregional') {
+                                            label = 'T. Interregional';
+                                        }
+
+                                        const names = { aplicaHotel: 'Hospedaje', aplicaAlimentacion: 'Alimentación', aplicaTransporte: label, aplicaTransporteAereo: 'Aéreo', aplicaViaticoSinPernotar: 'Sin Pernotar' };
                                         if (key === 'aplicaTransporteAereo' && ambito !== 'interregional') return null;
                                         return (
                                             <label key={key} className="tarjeta-selector">
@@ -697,5 +709,6 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
 
     
+
 
 
