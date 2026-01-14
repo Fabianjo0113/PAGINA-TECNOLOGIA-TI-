@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -509,82 +508,68 @@ function TablaViaticosPageComponent() {
          </Dialog>
       </PageHeader>
       
-      <div className="flex gap-4 h-[calc(100vh-250px)]">
-            <aside className="w-56 h-full flex-shrink-0 bg-muted/50 p-2 rounded-l-lg border-r hidden md:block">
-                <h3 className="font-semibold text-sm p-2">Regionales</h3>
-                <ScrollArea className="h-[calc(100%-2rem)]">
-                    <nav className="flex flex-col gap-1">
-                        {uniqueRegionalSections.map(section => (
-                            <a key={section} href={`#${section.replace(/\s+/g, '-')}`} className="p-2 rounded-md text-sm hover:bg-accent">
-                                {section}
-                            </a>
-                        ))}
-                    </nav>
-                </ScrollArea>
-            </aside>
-            <div className="flex-grow h-full overflow-hidden">
-                <Card className="h-full flex flex-col">
-                    <CardHeader>
-                        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                            <div className="space-y-1"><CardTitle>Tarifas de Viáticos Intermunicipales</CardTitle><CardDescription>Valores de referencia para los desplazamientos entre municipios.</CardDescription></div>
-                            <div className="flex w-full sm:w-auto items-center gap-2">
-                                <div className="relative flex-grow sm:flex-grow-0 sm:w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar municipio..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-9"/></div>
-                            </div>
-                        </div>
-                    </CardHeader>
-                    <CardContent className="flex-grow overflow-auto">
-                        <Table className="border-collapse min-w-full">
-                            <TableHeader className="sticky top-0 bg-card z-20"><TableRow><TableHead rowSpan={2} className="align-middle text-center font-semibold text-foreground p-1 min-w-[200px] border sticky left-0 bg-card z-10">MUNICIPIO</TableHead>{cities.map(city => (<TableHead key={city} colSpan={3} className="border text-center font-semibold text-foreground p-1 capitalize">{city.replace('elcarmendebolivar', 'El Carmen')}</TableHead>))}<TableHead rowSpan={2} className="align-middle text-center font-semibold text-foreground p-1 min-w-[100px] border">ACCIONES</TableHead></TableRow><TableRow>{cities.map(city => (<React.Fragment key={`${city}-cols`}><TableHead className="border text-center font-semibold text-foreground text-xs p-1">PERNOCTADO</TableHead><TableHead className="border text-center font-semibold text-foreground text-xs p-1">SIN PERNOTAR</TableHead><TableHead className="border text-center font-semibold text-foreground text-xs p-1">T. INTERMUNICIPAL</TableHead></React.Fragment>))}</TableRow></TableHeader>
-                            <TableBody>
-                                {Object.keys(groupedData).length > 0 ? (
-                                    Object.entries(groupedData).sort(([a], [b]) => a.localeCompare(b)).map(([sectionName, items]) => (
-                                        <React.Fragment key={sectionName}>
-                                            <TableRow className="bg-muted/50" id={sectionName.replace(/\s+/g, '-')}>
-                                                <TableCell colSpan={cities.length * 3 + 2} className="font-bold border p-2 sticky left-0 bg-muted/50 z-10">
-                                                    {sectionName}
-                                                </TableCell>
-                                            </TableRow>
-                                            {items.map(item => {
-                                            const ratesForEditing = rowData && rowData.id === item.id ? rowData : item;
-                                            return (
-                                                <TableRow key={item.id || item.municipio}>
-                                                    <TableCell className="border p-2 font-medium sticky left-0 bg-card z-10">
-                                                    {item.municipio}
-                                                    </TableCell>
-                                                    {cities.map(city => {
-                                                    const rates = (editingRowId === item.id ? ratesForEditing : item)?.[city] || [];
-                                                    return (<React.Fragment key={`${item.id || item.municipio}-${city}`}>
-                                                        {[0, 1, 2].map(index => (
-                                                            <TableCell key={index} className="border p-0 text-right">
-                                                                {editingRowId === item.id ? (
-                                                                    <Input type="number" value={rates[index]} onChange={(e) => handleRowDataChange(city, index, e.target.value)} className="h-full w-full border-0 text-right bg-input text-foreground focus-visible:ring-1 focus-visible:ring-primary dark:bg-gray-800 dark:text-white" />
-                                                                ) : ( <div className="px-2 py-2 h-10 w-full">{formatCurrency(rates[index])}</div> )}
-                                                            </TableCell>
-                                                        ))}
-                                                    </React.Fragment>)
-                                                    })}
-                                                    <TableCell className="border p-1 text-center">
-                                                        {editingRowId === item.id ? (
-                                                            <div className="flex gap-1">
-                                                                <Button size="icon" variant="ghost" onClick={() => handleSaveRow(item.id)}><Save className="h-4 w-4 text-green-600" /></Button>
-                                                                <Button size="icon" variant="ghost" onClick={cancelEditing}><X className="h-4 w-4 text-red-600" /></Button>
-                                                            </div>
-                                                        ) : (
-                                                            <Button size="icon" variant="ghost" onClick={() => startEditing(item)}><Pencil className="h-4 w-4" /></Button>
-                                                        )}
-                                                    </TableCell>
-                                                </TableRow>
-                                            )
-                                            })}
-                                        </React.Fragment>
-                                    ))
-                                ) : (<TableRow><TableCell colSpan={cities.length * 3 + 2} className="text-center h-24 text-muted-foreground">No se encontraron datos.</TableCell></TableRow>)}
-                            </TableBody>
-                        </Table>
-                    </CardContent>
-                </Card>
+      <Card>
+        <CardHeader>
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div className="space-y-1"><CardTitle>Tarifas de Viáticos Intermunicipales</CardTitle><CardDescription>Valores de referencia para los desplazamientos entre municipios.</CardDescription></div>
+                <div className="flex w-full sm:w-auto items-center gap-2">
+                    <div className="relative flex-grow sm:flex-grow-0 sm:w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar municipio..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-9"/></div>
+                </div>
             </div>
-      </div>
+        </CardHeader>
+        <CardContent>
+            <ScrollArea className="h-[calc(100vh-400px)]">
+                <Table className="border-collapse min-w-full">
+                    <TableHeader className="sticky top-0 bg-card z-20"><TableRow><TableHead rowSpan={2} className="align-middle text-center font-semibold text-foreground p-1 min-w-[200px] border sticky left-0 bg-card z-10">MUNICIPIO</TableHead>{cities.map(city => (<TableHead key={city} colSpan={3} className="border text-center font-semibold text-foreground p-1 capitalize">{city.replace('elcarmendebolivar', 'El Carmen')}</TableHead>))}<TableHead rowSpan={2} className="align-middle text-center font-semibold text-foreground p-1 min-w-[100px] border">ACCIONES</TableHead></TableRow><TableRow>{cities.map(city => (<React.Fragment key={`${city}-cols`}><TableHead className="border text-center font-semibold text-foreground text-xs p-1">PERNOCTADO</TableHead><TableHead className="border text-center font-semibold text-foreground text-xs p-1">SIN PERNOTAR</TableHead><TableHead className="border text-center font-semibold text-foreground text-xs p-1">T. INTERMUNICIPAL</TableHead></React.Fragment>))}</TableRow></TableHeader>
+                    <TableBody>
+                        {Object.keys(groupedData).length > 0 ? (
+                            Object.entries(groupedData).sort(([a], [b]) => a.localeCompare(b)).map(([sectionName, items]) => (
+                                <React.Fragment key={sectionName}>
+                                    <TableRow className="bg-muted/50" id={sectionName.replace(/\s+/g, '-')}>
+                                        <TableCell colSpan={cities.length * 3 + 2} className="font-bold border p-2 sticky left-0 bg-muted/50 z-10">
+                                            {sectionName}
+                                        </TableCell>
+                                    </TableRow>
+                                    {items.map(item => {
+                                    const ratesForEditing = rowData && rowData.id === item.id ? rowData : item;
+                                    return (
+                                        <TableRow key={item.id || item.municipio}>
+                                            <TableCell className="border p-2 font-medium sticky left-0 bg-card z-10">
+                                            {item.municipio}
+                                            </TableCell>
+                                            {cities.map(city => {
+                                            const rates = (editingRowId === item.id ? ratesForEditing : item)?.[city] || [];
+                                            return (<React.Fragment key={`${item.id || item.municipio}-${city}`}>
+                                                {[0, 1, 2].map(index => (
+                                                    <TableCell key={index} className="border p-0 text-right">
+                                                        {editingRowId === item.id ? (
+                                                            <Input type="number" value={rates[index]} onChange={(e) => handleRowDataChange(city, index, e.target.value)} className="h-full w-full border-0 text-right bg-input text-foreground focus-visible:ring-1 focus-visible:ring-primary dark:bg-gray-800 dark:text-white" />
+                                                        ) : ( <div className="px-2 py-2 h-10 w-full">{formatCurrency(rates[index])}</div> )}
+                                                    </TableCell>
+                                                ))}
+                                            </React.Fragment>)
+                                            })}
+                                            <TableCell className="border p-1 text-center">
+                                                {editingRowId === item.id ? (
+                                                    <div className="flex gap-1">
+                                                        <Button size="icon" variant="ghost" onClick={() => handleSaveRow(item.id)}><Save className="h-4 w-4 text-green-600" /></Button>
+                                                        <Button size="icon" variant="ghost" onClick={cancelEditing}><X className="h-4 w-4 text-red-600" /></Button>
+                                                    </div>
+                                                ) : (
+                                                    <Button size="icon" variant="ghost" onClick={() => startEditing(item)}><Pencil className="h-4 w-4" /></Button>
+                                                )}
+                                            </TableCell>
+                                        </TableRow>
+                                    )
+                                    })}
+                                </React.Fragment>
+                            ))
+                        ) : (<TableRow><TableCell colSpan={cities.length * 3 + 2} className="text-center h-24 text-muted-foreground">No se encontraron datos.</TableCell></TableRow>)}
+                    </TableBody>
+                </Table>
+            </ScrollArea>
+        </CardContent>
+      </Card>
       
        <div className="p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 rounded-lg">
         <h3 className="font-bold text-blue-800 dark:text-blue-300">NOTA ACLARATORIA</h3>
