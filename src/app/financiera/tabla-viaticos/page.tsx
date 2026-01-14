@@ -8,7 +8,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Input } from '@/components/ui/input';
 import { Search, Edit, Trash2, PlusCircle, Save, X, Loader2, Info, Pencil, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { getViaticosData, updateViaticoData, addViaticoMunicipio, deleteViaticoMunicipio, viaticosData } from '@/lib/actions/viaticos';
+import { getViaticosData, updateViaticoData, addViaticoMunicipio, deleteViaticoMunicipio } from '@/lib/actions/viaticos';
+import { viaticosData } from '@/lib/viaticos-data';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger, DialogClose } from '@/components/ui/dialog';
 import { useForm, Controller } from 'react-hook-form';
@@ -434,7 +435,7 @@ function TablaViaticosPageComponent() {
                              </CardHeader>
                              <CardContent>
                                <Table>
-                                 <TableHeader><TableRow><TableHead className="w-auto text-xs">CIUDAD</TableHead><TableHead className="text-right text-xs">VALOR DIARIO</TableHead><TableHead className="text-right w-auto text-xs whitespace-nowrap">AEROPUERTO</TableHead></TableRow></TableHeader>
+                                 <TableHeader><TableRow><TableHead className="text-xs">CIUDAD</TableHead><TableHead className="text-right text-xs">VALOR DIARIO</TableHead><TableHead className="text-right w-auto text-xs whitespace-nowrap">AEROPUERTO</TableHead></TableRow></TableHeader>
                                  <TableBody>{viaticosData.filter(v => v.municipio === "CARTAGENA" || v.municipio === "BARRANQUILLA" || v.municipio === "SANTA MARTA" || v.municipio === "MONTERIA" || v.municipio === "SINCELEJO" || v.municipio === "BOGOTA").map((item, index) => (<TableRow key={item.id}><TableCell className="whitespace-nowrap">{item.municipio}</TableCell><TableCell className="text-right"><div className="px-2 py-2 h-10 w-full text-right">{formatCurrency(item.cartagena ? item.cartagena[2] : 0)}</div></TableCell><TableCell className="text-right"><div className="px-2 py-2 h-10 w-full text-right">{item.cartagena && item.cartagena.length > 3 ? formatCurrency(item.cartagena[3]) : 'N/A'}</div></TableCell></TableRow>))}</TableBody>
                                </Table>
                              </CardContent>
@@ -744,6 +745,7 @@ export default function TablaViaticosPage() {
         </AppShell>
     );
 }
+
 
 
 
