@@ -283,6 +283,66 @@
     .firma-container { @apply max-w-3xl mx-auto p-6 bg-slate-50 rounded-2xl border; }
     .instrucciones { @apply text-sm text-center text-slate-600 mb-4; }
     .canvas-wrapper { @apply border-2 border-dashed rounded-xl p-2; }
+
+    /* Estilos de importación de inventario */
+    .card-importacion {
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+        max-width: 600px;
+        margin: 20px auto;
+        overflow: hidden;
+        font-family: 'Segoe UI', sans-serif;
+    }
+    .card-importacion .card-header-import {
+        background: #f8f9fa;
+        padding: 20px;
+        border-bottom: 1px solid #eee;
+    }
+    .card-body-upload {
+        padding: 30px;
+        text-align: center;
+    }
+    .input-file-oculto {
+        display: none;
+    }
+    .btn-seleccionar {
+        background-color: #e3f2fd;
+        color: #1976d2;
+        padding: 12px 24px;
+        border-radius: 50px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.3s;
+        display: inline-block;
+    }
+    .btn-seleccionar:hover {
+        background-color: #bbdefb;
+    }
+    .btn-procesar {
+        background-color: #4caf50;
+        color: white;
+        border: none;
+        padding: 12px 30px;
+        border-radius: 8px;
+        font-size: 16px;
+        cursor: pointer;
+        margin-top: 20px;
+        width: 100%;
+        opacity: 0.5;
+        pointer-events: none;
+    }
+    .btn-procesar.activo {
+        opacity: 1;
+        pointer-events: auto;
+    }
+    .status-log {
+        background: #2d3436;
+        color: #dfe6e9;
+        padding: 15px;
+        font-family: monospace;
+        font-size: 12px;
+    }
 }
 
 

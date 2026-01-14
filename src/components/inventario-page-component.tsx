@@ -763,15 +763,31 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                           <TabsTrigger value="table"><List className="h-4 w-4" /></TabsTrigger>
                           <TabsTrigger value="schedule"><Calendar className="h-4 w-4" /></TabsTrigger>
                         </TabsList>
-                         <div className="flex items-center gap-2">
-                            <div className="hidden sm:flex items-center gap-2">
-                                <Button variant="outline" size="sm" onClick={handleImportClick}><FileUp className="mr-2 h-4 w-4" /> {t('import')}</Button>
-                                <Button variant="outline" size="sm" onClick={handleExport}><FileDown className="mr-2 h-4 w-4" /> {t('export_csv')}</Button>
-                                <Button variant="outline" size="sm" onClick={handleExportPdf}><FileText className="mr-2 h-4 w-4"/>{t('export_pdf')}</Button>
-                            </div>
+                        <div className="flex items-center gap-2">
                             <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => setIsScannerOpen(true)}><BarcodeIcon className="h-5 w-5" /></Button>
                             <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
                         </div>
+                    </div>
+                    <div className="card-importacion">
+                        <div className="card-header-import">
+                            <h3>📂 Carga Masiva de Inventario</h3>
+                            <p>Sube tu archivo CSV para generar equipos y separar periféricos automáticamente.</p>
+                        </div>
+                        <div className="card-body-upload">
+                            <label htmlFor="input-file-oculto" className="btn-seleccionar">
+                                <FileUp className="inline-block mr-2" /> Seleccionar Archivo CSV
+                            </label>
+                            <input id="input-file-oculto" type="file" ref={fileInputRef} onChange={handleFileChange} className="input-file-oculto" accept=".csv" />
+                            <span id="nombreArchivo" className="nombre-archivo block mt-2 text-sm text-muted-foreground">{importFileName || 'Ningún archivo seleccionado'}</span>
+                        </div>
+                         {isImporting && (
+                            <div className="status-log">
+                                <p>Estado: <span id="textoEstado">Procesando...</span></p>
+                                <div className="w-full bg-gray-600 rounded-full h-2.5 mt-2">
+                                    <div className="bg-blue-500 h-2.5 rounded-full" style={{ width: `${importProgress}%` }}></div>
+                                </div>
+                            </div>
+                        )}
                     </div>
                      <Card className="flex-grow flex flex-col m-4 mt-2">
                         <div className="p-4 border-b">
@@ -1011,3 +1027,4 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </div>
   );
 }
+
