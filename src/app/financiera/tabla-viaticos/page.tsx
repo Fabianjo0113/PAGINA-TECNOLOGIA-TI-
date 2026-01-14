@@ -30,7 +30,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { regionalData } from '@/lib/nomenclatura-data';
 import { Combobox } from '@/components/ui/combobox';
-import { viaticoDescriptionOptions, alimentacionData as staticAlimentacion, transporteUrbanoData as staticTransporte } from '@/lib/viaticos-data';
+import { viaticoDescriptionOptions } from '@/lib/viaticos-data';
 import { Switch } from '@/components/ui/switch';
 import { PageHeader } from '@/components/page-header';
 import { cn } from '@/lib/utils';
@@ -67,16 +67,18 @@ const ActivityFormSchema = z.object({
   label: z.string().min(1, "El título es requerido."),
   value: z.string().min(1, "La descripción es requerida."),
   icon: z.string().min(1, "El ícono es requerido."),
+  type: z.enum(['intermunicipal', 'interregional']),
 });
 type ActivityFormValues = z.infer<typeof ActivityFormSchema>;
 
-const ActivityManager = ({ activities, onSave }: { activities: { label: string, value: string, icon: string }[], onSave: (activities: { label: string, value: string, icon: string }[]) => void }) => {
+const ActivityManager = ({ activities, onSave }: { activities: { label: string, value: string, icon: string, type: 'intermunicipal' | 'interregional' }[], onSave: (activities: { label: string, value: string, icon: string, type: 'intermunicipal' | 'interregional' }[]) => void }) => {
     const [localActivities, setLocalActivities] = useState(activities);
     const [editingIndex, setEditingIndex] = useState<number | null>(null);
+    const [filterType, setFilterType] = useState<'intermunicipal' | 'interregional'>('intermunicipal');
 
     const form = useForm<ActivityFormValues>({
         resolver: zodResolver(ActivityFormSchema),
-        defaultValues: { label: '', value: '', icon: '' },
+        defaultValues: { label: '', value: '', icon: '', type: 'intermunicipal' },
     });
 
     const handleEditClick = (index: number) => {
@@ -85,23 +87,21 @@ const ActivityManager = ({ activities, onSave }: { activities: { label: string, 
     };
 
     const handleAddNewClick = () => {
-        setEditingIndex(null); // No specific item is being edited
-        form.reset({ label: '', value: '', icon: '' }); // Clear form for new entry
+        setEditingIndex(null); 
+        form.reset({ label: '', value: '', icon: '', type: filterType }); 
     };
 
     const handleSave = (data: ActivityFormValues) => {
         let updatedActivities;
         if (editingIndex !== null) {
-            // Editing existing
             updatedActivities = localActivities.map((act, i) => i === editingIndex ? data : act);
         } else {
-            // Adding new
             updatedActivities = [...localActivities, data];
         }
         setLocalActivities(updatedActivities);
         onSave(updatedActivities);
-        form.reset({ label: '', value: '', icon: '' });
-        setEditingIndex(null); // Exit editing/adding mode
+        form.reset({ label: '', value: '', icon: '', type: filterType });
+        setEditingIndex(null); 
     };
 
     const handleRemove = (index: number) => {
@@ -110,7 +110,11 @@ const ActivityManager = ({ activities, onSave }: { activities: { label: string, 
         onSave(updatedActivities);
     };
     
-    const isEditingOrAdding = editingIndex !== null || form.formState.isDirty;
+    const filteredAndSortedActivities = useMemo(() => {
+        return localActivities
+            .filter(act => act.type === filterType)
+            .sort((a, b) => a.label.localeCompare(b.label));
+    }, [localActivities, filterType]);
 
 
     return (
@@ -123,35 +127,53 @@ const ActivityManager = ({ activities, onSave }: { activities: { label: string, 
                  <Form {...form}>
                     <form onSubmit={form.handleSubmit(handleSave)} className="p-4 border rounded-lg space-y-3 bg-muted/50 mb-4">
                         <h4 className="font-semibold text-base">{editingIndex !== null ? `Editando: "${localActivities[editingIndex]?.label}"` : 'Añadir Nueva Actividad'}</h4>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                             <FormField control={form.control} name="label" render={({ field }) => (<FormItem><FormLabel className="text-xs">Título</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
-                             <FormField control={form.control} name="icon" render={({ field }) => (<FormItem><FormLabel className="text-xs">Ícono (Emoji)</FormLabel><FormControl><Input {...field} className="w-20"/></FormControl></FormItem>)} />
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                             <FormField control={form.control} name="label" render={({ field }) => (<FormItem><FormLabel className="text-xs">Título</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage/></FormItem>)} />
+                             <FormField control={form.control} name="icon" render={({ field }) => (<FormItem><FormLabel className="text-xs">Ícono (Emoji)</FormLabel><FormControl><Input {...field} className="w-20"/></FormControl><FormMessage/></FormItem>)} />
+                             <FormField control={form.control} name="type" render={({ field }) => (<FormItem><FormLabel className="text-xs">Tipo de Actividad</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl><SelectContent><SelectItem value="intermunicipal">Intermunicipal</SelectItem><SelectItem value="interregional">Interregional</SelectItem></SelectContent></Select><FormMessage/></FormItem>)} />
                         </div>
-                        <FormField control={form.control} name="value" render={({ field }) => (<FormItem><FormLabel className="text-xs">Descripción Completa</FormLabel><FormControl><Textarea {...field} rows={2}/></FormControl></FormItem>)} />
+                        <FormField control={form.control} name="value" render={({ field }) => (<FormItem><FormLabel className="text-xs">Descripción Completa</FormLabel><FormControl><Textarea {...field} rows={2}/></FormControl><FormMessage/></FormItem>)} />
                         <div className="flex justify-end gap-2">
-                           {(editingIndex !== null) && <Button type="button" size="sm" variant="ghost" onClick={() => { setEditingIndex(null); form.reset({ label: '', value: '', icon: '' }); }}>Cancelar Edición</Button>}
+                           {(editingIndex !== null) && <Button type="button" size="sm" variant="ghost" onClick={() => { setEditingIndex(null); form.reset({ label: '', value: '', icon: '', type: filterType }); }}>Cancelar Edición</Button>}
                            <Button type="submit" size="sm" disabled={!form.formState.isValid}>{editingIndex !== null ? 'Actualizar' : 'Guardar Nueva'}</Button>
                         </div>
                     </form>
                 </Form>
+                 <div className="flex items-center gap-4 mb-4">
+                     <Select value={filterType} onValueChange={(v) => setFilterType(v as any)}>
+                        <SelectTrigger className="w-[200px]">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="intermunicipal">Intermunicipal</SelectItem>
+                            <SelectItem value="interregional">Interregional</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    <Button variant="ghost" onClick={handleAddNewClick}>
+                        <PlusCircle className="mr-2 h-4 w-4"/> Añadir Actividad
+                    </Button>
+                </div>
 
                 <ScrollArea className="flex-grow pr-4">
                   <div className="space-y-2">
-                    {localActivities.map((activity, index) => (
-                        <div key={index} className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50">
-                            <div className="flex items-center gap-3">
-                                <span className="text-xl">{activity.icon}</span>
-                                <div>
-                                    <p className="font-semibold">{activity.label}</p>
-                                    <p className="text-xs text-muted-foreground truncate max-w-sm">{activity.value}</p>
+                    {filteredAndSortedActivities.map((activity) => {
+                        const originalIndex = localActivities.findIndex(a => a.label === activity.label && a.value === activity.value);
+                        return (
+                            <div key={originalIndex} className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50">
+                                <div className="flex items-center gap-3">
+                                    <span className="text-xl">{activity.icon}</span>
+                                    <div>
+                                        <p className="font-semibold">{activity.label}</p>
+                                        <p className="text-xs text-muted-foreground truncate max-w-sm">{activity.value}</p>
+                                    </div>
+                                </div>
+                                <div className="flex gap-1">
+                                <Button variant="ghost" size="icon" onClick={() => handleEditClick(originalIndex)}><Pencil className="h-4 w-4"/></Button>
+                                <Button variant="ghost" size="icon" onClick={() => handleRemove(originalIndex)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
                                 </div>
                             </div>
-                            <div className="flex gap-1">
-                               <Button variant="ghost" size="icon" onClick={() => handleEditClick(index)}><Pencil className="h-4 w-4"/></Button>
-                               <Button variant="ghost" size="icon" onClick={() => handleRemove(index)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
-                            </div>
-                        </div>
-                    ))}
+                        )
+                    })}
                   </div>
                 </ScrollArea>
              </div>
@@ -175,8 +197,6 @@ function TablaViaticosPageComponent() {
 
   // State for special rates modal
   const [isRatesModalOpen, setIsRatesModalOpen] = useState(false);
-  const [alimentacionState, setAlimentacionState] = useState(staticAlimentacion);
-  const [transporteState, setTransporteState] = useState(staticTransporte);
   
   const [rowData, setRowData] = useState<any | null>(null);
 
@@ -335,7 +355,7 @@ function TablaViaticosPageComponent() {
     setDeletingId(null);
   };
   
-   const handleSaveActivities = (updatedActivities: { label: string, value: string, icon: string }[]) => {
+   const handleSaveActivities = (updatedActivities: any[]) => {
     setActivities(updatedActivities);
     // Here you would typically call a server action to save the updated list
     toast({ title: 'Actividades actualizadas', description: 'Los cambios se han guardado temporalmente.' });
@@ -372,7 +392,7 @@ function TablaViaticosPageComponent() {
             </DialogTrigger>
             <ActivityManager activities={activities} onSave={handleSaveActivities} />
         </Dialog>
-        <Dialog open={isRatesModalOpen} onOpenChange={setIsRatesModalOpen}>
+        <Dialog>
               <DialogTrigger asChild><Button variant="secondary">Gestionar Tarifas</Button></DialogTrigger>
               <DialogContent className="max-w-4xl">
                   <DialogHeader>
@@ -385,12 +405,7 @@ function TablaViaticosPageComponent() {
                          <CardContent>
                              <Table>
                                  <TableHeader><TableRow><TableHead className="w-auto">CIUDAD</TableHead><TableHead className="text-right">VALOR DIARIO</TableHead></TableRow></TableHeader>
-                                 <TableBody>{alimentacionState.map((item, index) => (<TableRow key={item.ciudad}>
-                                     <TableCell className="whitespace-nowrap">{item.ciudad}</TableCell>
-                                     <TableCell className="text-right">
-                                         <div className="px-2 py-2 h-10 w-full text-right">{formatCurrency(item.valorDiario)}</div>
-                                     </TableCell>
-                                 </TableRow>))}</TableBody>
+                                 <TableBody>{viaticosData.filter(v => v.municipio === "CARTAGENA" || v.municipio === "BARRANQUILLA" || v.municipio === "SANTA MARTA" || v.municipio === "MONTERIA" || v.municipio === "SINCELEJO" || v.municipio === "BOGOTA" || v.municipio === "EL CARMEN DE BOLIVAR" || v.municipio === "MAGANGUE").map((item, index) => (<TableRow key={item.id}><TableCell className="whitespace-nowrap">{item.municipio}</TableCell><TableCell className="text-right"><div className="px-2 py-2 h-10 w-full text-right">{formatCurrency(item.barranquilla ? item.barranquilla[1] : 0)}</div></TableCell></TableRow>))}</TableBody>
                              </Table>
                          </CardContent>
                      </Card>
@@ -402,14 +417,7 @@ function TablaViaticosPageComponent() {
                          <CardContent>
                            <Table>
                              <TableHeader><TableRow><TableHead className="w-auto text-xs">CIUDAD</TableHead><TableHead className="text-right text-xs">VALOR DIARIO</TableHead><TableHead className="text-right w-auto text-xs whitespace-nowrap">AEROPUERTO</TableHead></TableRow></TableHeader>
-                             <TableBody>{transporteState.map((item, index) => (<TableRow key={item.ciudad}><TableCell className="whitespace-nowrap">{item.ciudad}</TableCell>
-                                 <TableCell className="text-right">
-                                   <div className="px-2 py-2 h-10 w-full text-right">{formatCurrency(item.valorDiario)}</div>
-                                 </TableCell>
-                                 <TableCell className="text-right">
-                                  <div className="px-2 py-2 h-10 w-full text-right">{item.trasladoAeropuerto ? formatCurrency(item.trasladoAeropuerto) : 'N/A'}</div>
-                                 </TableCell>
-                             </TableRow>))}</TableBody>
+                             <TableBody>{viaticosData.filter(v => v.municipio === "CARTAGENA" || v.municipio === "BARRANQUILLA" || v.municipio === "SANTA MARTA" || v.municipio === "MONTERIA" || v.municipio === "SINCELEJO" || v.municipio === "BOGOTA").map((item, index) => (<TableRow key={item.id}><TableCell className="whitespace-nowrap">{item.municipio}</TableCell><TableCell className="text-right"><div className="px-2 py-2 h-10 w-full text-right">{formatCurrency(item.cartagena ? item.cartagena[2] : 0)}</div></TableCell><TableCell className="text-right"><div className="px-2 py-2 h-10 w-full text-right">{item.cartagena && item.cartagena.length > 3 ? formatCurrency(item.cartagena[3]) : 'N/A'}</div></TableCell></TableRow>))}</TableBody>
                            </Table>
                          </CardContent>
                      </Card>
@@ -587,10 +595,10 @@ function TablaViaticosPageComponent() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {staticAlimentacion.map(item => (
-                    <TableRow key={item.ciudad}>
-                      <TableCell className="whitespace-nowrap">{item.ciudad}</TableCell>
-                      <TableCell className="text-right">{formatCurrency(item.valorDiario)}</TableCell>
+                  {viaticosData.filter(v => v.municipio === "CARTAGENA" || v.municipio === "BARRANQUILLA" || v.municipio === "SANTA MARTA" || v.municipio === "MONTERIA" || v.municipio === "SINCELEJO" || v.municipio === "BOGOTA" || v.municipio === "EL CARMEN DE BOLIVAR" || v.municipio === "MAGANGUE").map(item => (
+                    <TableRow key={item.id}>
+                      <TableCell className="whitespace-nowrap">{item.municipio}</TableCell>
+                      <TableCell className="text-right">{formatCurrency(item.barranquilla ? item.barranquilla[1] : 0)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -612,11 +620,11 @@ function TablaViaticosPageComponent() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {staticTransporte.map(item => (
-                    <TableRow key={item.ciudad}>
-                      <TableCell className="whitespace-nowrap">{item.ciudad}</TableCell>
-                      <TableCell className="text-right">{formatCurrency(item.valorDiario)}</TableCell>
-                      <TableCell className="text-right">{item.trasladoAeropuerto ? formatCurrency(item.trasladoAeropuerto) : 'N/A'}</TableCell>
+                  {viaticosData.filter(v => v.municipio === "CARTAGENA" || v.municipio === "BARRANQUILLA" || v.municipio === "SANTA MARTA" || v.municipio === "MONTERIA" || v.municipio === "SINCELEJO" || v.municipio === "BOGOTA").map(item => (
+                    <TableRow key={item.id}>
+                      <TableCell className="whitespace-nowrap">{item.municipio}</TableCell>
+                      <TableCell className="text-right">{formatCurrency(item.cartagena ? item.cartagena[2] : 0)}</TableCell>
+                      <TableCell className="text-right">{item.cartagena && item.cartagena.length > 3 ? formatCurrency(item.cartagena[3]) : 'N/A'}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -717,6 +725,7 @@ export default function TablaViaticosPage() {
         </AppShell>
     );
 }
+
 
 
 
