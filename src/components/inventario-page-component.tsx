@@ -172,6 +172,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const [isImporting, setIsImporting] = useState(false);
   const [importProgress, setImportProgress] = useState(0);
   const [importFileName, setImportFileName] = useState("");
+  const [importStatusText, setImportStatusText] = useState('Esperando...');
+
   
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
@@ -534,7 +536,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
     setImportFileName(file.name);
     setIsImporting(true);
-    setImportProgress(0);
+    setImportStatusText("⏳ Leyendo archivo...");
+    setImportProgress(10);
 
     const reader = new FileReader();
     reader.onload = async (e) => {
@@ -545,11 +548,16 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             return;
         }
 
+        setImportStatusText("⚙️ Analizando datos...");
+        setImportProgress(30);
+
         Papa.parse<any>(csvText, {
             header: true,
             skipEmptyLines: true,
             delimiter: ";",
             complete: async (results) => {
+                setImportStatusText("⚙️ Procesando registros...");
+                setImportProgress(50);
                 if (results.errors.length) {
                     toast({ title: "Error de Lectura de CSV", description: `Error al leer CSV: ${results.errors[0].message}`, variant: "destructive" });
                     setIsImporting(false);
@@ -558,28 +566,14 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
                 try {
                     const dataToImport = results.data.map(row => {
-                        // Your existing mapping logic here...
                         const record: InventarioEquipoData = {
-                            usuarioAsignado: row['Usuario'],
-                            cedula: row['Cedula'],
-                            regional: row['Regional'],
-                            ubicacion: row['Sede'],
-                            area: row['Area'],
-                            tipo: row['Tipo de Activo'],
-                            nombreEquipo: row['Nombre Equipo'] || row['nombre'],
-                            placa: row['Placa de Inventario'],
-                            serial: row['No Serial'],
-                            marca: row['Fabricante'] || row['Marca'],
-                            modelo: row['Modelo'],
+                            usuarioAsignado: row['Usuario'], cedula: row['Cedula'], regional: row['Regional'], ubicacion: row['Sede'],
+                            area: row['Area'], tipo: row['Tipo de Activo'], nombreEquipo: row['Nombre Equipo'] || row['nombre'], placa: row['Placa de Inventario'],
+                            serial: row['No Serial'], marca: row['Fabricante'] || row['Marca'], modelo: row['Modelo'],
                             fechaCompra: row['Fecha Compra'] && row['Fecha Compra'].trim() !== '' ? new Date(row['Fecha Compra']) : undefined,
                             fechaGarantia: row['Garantia'] && row['Garantia'].trim() !== '' ? new Date(row['Garantia']) : undefined,
-                            processorType: row['Processor Type'],
-                            memoria: row['Memoria'],
-                            sistemaOperativo: row['Sistema operativo'],
-                            ip: row['IP'],
-                            macAddress: row['Mac Addrress'],
-                            observaciones: row['Observaciones'],
-                            estado: row['Estado'],
+                            processorType: row['Processor Type'], memoria: row['Memoria'], sistemaOperativo: row['Sistema operativo'],
+                            ip: row['IP'], macAddress: row['Mac Addrress'], observaciones: row['Observaciones'], estado: row['Estado'],
                             dispositivosAdicionales: [],
                         };
                          const dispositivos: DispositivoAdicionalData[] = [];
@@ -589,12 +583,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                             const serial = row[`${type} Serial`];
                             const placa = row[`${type} Placa`] || row[`Escáner placa`];
                             if (modelo || serial || placa) {
-                                dispositivos.push({
-                                    tipo: type.toUpperCase(),
-                                    modelo: modelo || '',
-                                    serial: serial || '',
-                                    placa: placa || ''
-                                });
+                                dispositivos.push({ tipo: type.toUpperCase(), modelo: modelo || '', serial: serial || '', placa: placa || '' });
                             }
                         });
                         record.dispositivosAdicionales = dispositivos;
@@ -607,7 +596,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     if (result.success) {
                         let description = 'Proceso de importación finalizado.';
                         if ((result.createdCount || 0) > 0 || (result.updatedCount || 0) > 0 || (result.skippedCount || 0) > 0) {
-                            description = `Se crearon ${result.createdCount || 0} registros, se actualizaron ${result.updatedCount || 0} y se omitieron ${result.skippedCount || 0}.`;
+                            description = `Se crearon ${result.createdCount || 0}, se actualizaron ${result.updatedCount || 0} y se omitieron ${result.skippedCount || 0}.`;
                         }
                         toast({ title: "Importación Completa", description });
                         refreshProducts();
@@ -619,7 +608,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     toast({ title: "Error de Importación", description: error.message || "No se pudo procesar el archivo.", variant: "destructive" });
                 } finally {
                     setImportProgress(100);
-                    setTimeout(() => setIsImporting(false), 1500);
+                    setImportStatusText("¡Completado!");
+                    setTimeout(() => setIsImporting(false), 2000);
                 }
             },
             error: (error: Error) => {
@@ -628,8 +618,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             }
         });
     };
-    reader.readAsText(file, "ISO-8859-1"); // Use encoding for special characters
-
+    reader.readAsText(file, "ISO-8859-1"); 
     if (event.target) event.target.value = '';
   };
     
@@ -665,6 +654,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         if(result.id) {
             toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
             setIsActaFormOpen(false);
+            refreshProducts();
         } else {
             toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
         }
@@ -692,18 +682,15 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     for (let i = 0; i < actasDeHoy.length; i++) {
         const acta = actasDeHoy[i];
         
-        // Crear un div temporal para renderizar el componente
         const container = document.createElement('div');
         container.style.position = 'fixed';
         container.style.left = '-9999px';
         document.body.appendChild(container);
 
-        // Renderizar MantenimientoPreview en el div temporal
         const { createRoot } = await import('react-dom/client');
         const root = createRoot(container);
         root.render(<ActaForm initialData={acta} readOnly={true} onSuccess={() => {}} />);
         
-        // Esperar un momento para que el componente se renderice completamente
         await new Promise(resolve => setTimeout(resolve, 500));
 
         const page1 = container.querySelector('#acta-page-1') as HTMLElement;
@@ -724,7 +711,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             pdf.addImage(imgData2, 'JPEG', 0, 0, pdf.internal.pageSize.getWidth(), pdf.internal.pageSize.getHeight());
         }
 
-        // Limpiar
         root.unmount();
         document.body.removeChild(container);
     }
@@ -768,21 +754,21 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                             <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
                         </div>
                     </div>
-                    <div className="card-importacion">
-                        <div className="card-header-import">
+                     <div className="card-importacion">
+                        <div className="card-header">
                             <h3>📂 Carga Masiva de Inventario</h3>
                             <p>Sube tu archivo CSV para generar equipos y separar periféricos automáticamente.</p>
                         </div>
                         <div className="card-body-upload">
-                            <label htmlFor="input-file-oculto" className="btn-seleccionar">
+                             <input type="file" id="inputArchivo" accept=".csv" className="input-file-oculto" ref={fileInputRef} onChange={handleFileChange}/>
+                            <label htmlFor="inputArchivo" className="btn-seleccionar">
                                 <FileUp className="inline-block mr-2" /> Seleccionar Archivo CSV
                             </label>
-                            <input id="input-file-oculto" type="file" ref={fileInputRef} onChange={handleFileChange} className="input-file-oculto" accept=".csv" />
                             <span id="nombreArchivo" className="nombre-archivo block mt-2 text-sm text-muted-foreground">{importFileName || 'Ningún archivo seleccionado'}</span>
                         </div>
                          {isImporting && (
                             <div className="status-log">
-                                <p>Estado: <span id="textoEstado">Procesando...</span></p>
+                                <p>Estado: <span id="textoEstado">{importStatusText}</span></p>
                                 <div className="w-full bg-gray-600 rounded-full h-2.5 mt-2">
                                     <div className="bg-blue-500 h-2.5 rounded-full" style={{ width: `${importProgress}%` }}></div>
                                 </div>
@@ -1028,3 +1014,4 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   );
 }
 
+    

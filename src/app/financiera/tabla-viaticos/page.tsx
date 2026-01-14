@@ -71,7 +71,7 @@ const ActivityFormSchema = z.object({
 });
 type ActivityFormValues = z.infer<typeof ActivityFormSchema>;
 
-const ActivityManager = ({ activities, onSave }: { activities: { label: string, value: string, icon: string, type: 'intermunicipal' | 'interregional' }[], onSave: (activities: { label: string, value: string, icon: string, type: 'intermunicipal' | 'interregional' }[]) => void }) => {
+function ActivityManager({ activities, onSave }: { activities: { label: string, value: string, icon: string, type: 'intermunicipal' | 'interregional' }[], onSave: (activities: { label: string, value: string, icon: string, type: 'intermunicipal' | 'interregional' }[]) => void }) {
     const [localActivities, setLocalActivities] = useState(activities);
     const [editingIndex, setEditingIndex] = useState<number | null>(null);
     const [filterType, setFilterType] = useState<'intermunicipal' | 'interregional'>('intermunicipal');
@@ -181,7 +181,6 @@ const ActivityManager = ({ activities, onSave }: { activities: { label: string, 
     );
 };
 
-
 function TablaViaticosPageComponent() {
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -231,7 +230,7 @@ function TablaViaticosPageComponent() {
 
     if (selectedData) {
         const firstCityWithRates = cities.find(city => selectedData[city] && selectedData[city].length === 3);
-        const baseRates = firstCityWithRates ? selectedData[firstCityWithRates] : [0, 0, 0];
+        const baseRates = firstCityWithRates ? selectedData[city] : [0, 0, 0];
         
         form.reset({
           id: selectedData.id,
@@ -726,6 +725,8 @@ export default function TablaViaticosPage() {
         </AppShell>
     );
 }
+
+    
 
     
 
