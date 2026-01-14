@@ -59,6 +59,7 @@ export const InventarioEquipoSchema = z.object({
   serial: z.string().trim().optional().default(''),
   placa: z.string().trim().optional().default(''),
   nombreEquipo: z.string().optional().default(''),
+  nombre: z.string().optional(),
   usuarioAsignado: z.string().optional().default(''),
   cedula: z.string().optional().default(''),
   regional: z.string().optional().default(''),
@@ -84,7 +85,6 @@ export const InventarioEquipoSchema = z.object({
   responsable: z.string().optional(),
   cargo: z.string().optional(),
   // Fields for inventory products
-  nombre: z.string().optional(),
   description: z.string().optional(),
   price: z.coerce.number().optional(),
   stock: z.coerce.number().int().optional(),
@@ -400,6 +400,7 @@ export const ViaticoItemSchema = z.object({
   aplicaAlimentacion: z.boolean().optional().default(false),
   aplicaTransporte: z.boolean().optional().default(false),
   aplicaViaticoSinPernotar: z.boolean().optional().default(false),
+  aplicaTransporteAereo: z.boolean().optional().default(false),
 }).refine(data => {
     if (data.fechaSalida && data.fechaRetorno) {
         return new Date(data.fechaRetorno) >= new Date(data.fechaSalida);
@@ -421,6 +422,7 @@ export const ViaticosDataSchema = z.object({
   aplicaAlimentacion: z.boolean().optional().default(false),
   aplicaTransporte: z.boolean().optional().default(false),
   aplicaViaticoSinPernotar: z.boolean().optional().default(false),
+  aplicaTransporteAereo: z.boolean().optional().default(false),
   
   nombreTrabajador: z.string().min(1, "El nombre del trabajador es requerido."),
   documentoIdentidad: z.string().min(1, "El documento es requerido."),
