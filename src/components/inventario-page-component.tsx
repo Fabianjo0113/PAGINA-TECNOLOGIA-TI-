@@ -536,88 +536,99 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     setIsImporting(true);
     setImportProgress(0);
 
-    Papa.parse<any>(file, {
-        header: true,
-        skipEmptyLines: true,
-        delimiter: ";",
-        complete: async (results) => {
-            if (results.errors.length) {
-                toast({ title: "Error de Lectura de CSV", description: `Error al leer CSV: ${results.errors[0].message}`, variant: "destructive" });
-                setIsImporting(false);
-                return;
-            }
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+        const csvText = e.target?.result;
+        if (typeof csvText !== 'string') {
+            toast({ title: "Error de Lectura", description: "No se pudo leer el archivo.", variant: "destructive" });
+            setIsImporting(false);
+            return;
+        }
 
-            try {
-                const dataToImport = results.data.map(row => {
-                    const record: InventarioEquipoData = {
-                        usuarioAsignado: row['Usuario'],
-                        cedula: row['Cedula'],
-                        regional: row['Regional'],
-                        ubicacion: row['Sede'],
-                        area: row['Area'],
-                        tipo: row['Tipo de Activo'],
-                        nombreEquipo: row['Nombre Equipo'] || row['nombre'], // Fallback for different column names
-                        placa: row['Placa de Inventario'],
-                        serial: row['No Serial'],
-                        marca: row['Fabricante'] || row['Marca'],
-                        modelo: row['Modelo'],
-                        fechaCompra: row['Fecha Compra'] && row['Fecha Compra'].trim() !== '' ? new Date(row['Fecha Compra']) : undefined,
-                        fechaGarantia: row['Garantia'] && row['Garantia'].trim() !== '' ? new Date(row['Garantia']) : undefined,
-                        processorType: row['Processor Type'],
-                        memoria: row['Memoria'],
-                        sistemaOperativo: row['Sistema operativo'],
-                        ip: row['IP'],
-                        macAddress: row['Mac Addrress'],
-                        observaciones: row['Observaciones'],
-                        estado: row['Estado'],
-                        dispositivosAdicionales: [],
-                    };
-
-                    const dispositivos: DispositivoAdicionalData[] = [];
-                    const deviceTypes = ['Monitor', 'Impresora', 'Escaner', 'Teléfono IP'];
-                    deviceTypes.forEach(type => {
-                        const modelo = row[`${type} Modelo`];
-                        const serial = row[`${type} Serial`];
-                        const placa = row[`${type} Placa`] || row[`Escáner placa`];
-                        if (modelo || serial || placa) {
-                            dispositivos.push({
-                                tipo: type.toUpperCase(),
-                                modelo: modelo || '',
-                                serial: serial || '',
-                                placa: placa || ''
-                            });
-                        }
-                    });
-                    record.dispositivosAdicionales = dispositivos;
-
-                    return record;
-                }).filter((item): item is InventarioEquipoData => !!(item.serial || item.usuarioAsignado || item.nombreEquipo || item.nombre));
-                
-                const result = await importInventarioEquipos(dataToImport);
-                
-                if (result.success) {
-                    let description = 'Proceso de importación finalizado.';
-                    if ((result.createdCount || 0) > 0 || (result.updatedCount || 0) > 0 || (result.skippedCount || 0) > 0) {
-                        description = `Se crearon ${result.createdCount || 0} registros, se actualizaron ${result.updatedCount || 0} y se omitieron ${result.skippedCount || 0}.`;
-                    }
-                    toast({ title: "Importación Completa", description });
-                    refreshProducts();
-                } else {
-                    throw new Error(result.error || "Ocurrió un error desconocido durante la importación.");
+        Papa.parse<any>(csvText, {
+            header: true,
+            skipEmptyLines: true,
+            delimiter: ";",
+            complete: async (results) => {
+                if (results.errors.length) {
+                    toast({ title: "Error de Lectura de CSV", description: `Error al leer CSV: ${results.errors[0].message}`, variant: "destructive" });
+                    setIsImporting(false);
+                    return;
                 }
 
-            } catch (error: any) {
-                toast({ title: "Error de Importación", description: error.message || "No se pudo procesar el archivo.", variant: "destructive" });
-            } finally {
-                setImportProgress(100);
-                setTimeout(() => setIsImporting(false), 1500);
+                try {
+                    const dataToImport = results.data.map(row => {
+                        // Your existing mapping logic here...
+                        const record: InventarioEquipoData = {
+                            usuarioAsignado: row['Usuario'],
+                            cedula: row['Cedula'],
+                            regional: row['Regional'],
+                            ubicacion: row['Sede'],
+                            area: row['Area'],
+                            tipo: row['Tipo de Activo'],
+                            nombreEquipo: row['Nombre Equipo'] || row['nombre'],
+                            placa: row['Placa de Inventario'],
+                            serial: row['No Serial'],
+                            marca: row['Fabricante'] || row['Marca'],
+                            modelo: row['Modelo'],
+                            fechaCompra: row['Fecha Compra'] && row['Fecha Compra'].trim() !== '' ? new Date(row['Fecha Compra']) : undefined,
+                            fechaGarantia: row['Garantia'] && row['Garantia'].trim() !== '' ? new Date(row['Garantia']) : undefined,
+                            processorType: row['Processor Type'],
+                            memoria: row['Memoria'],
+                            sistemaOperativo: row['Sistema operativo'],
+                            ip: row['IP'],
+                            macAddress: row['Mac Addrress'],
+                            observaciones: row['Observaciones'],
+                            estado: row['Estado'],
+                            dispositivosAdicionales: [],
+                        };
+                         const dispositivos: DispositivoAdicionalData[] = [];
+                        const deviceTypes = ['Monitor', 'Impresora', 'Escaner', 'Teléfono IP'];
+                        deviceTypes.forEach(type => {
+                            const modelo = row[`${type} Modelo`];
+                            const serial = row[`${type} Serial`];
+                            const placa = row[`${type} Placa`] || row[`Escáner placa`];
+                            if (modelo || serial || placa) {
+                                dispositivos.push({
+                                    tipo: type.toUpperCase(),
+                                    modelo: modelo || '',
+                                    serial: serial || '',
+                                    placa: placa || ''
+                                });
+                            }
+                        });
+                        record.dispositivosAdicionales = dispositivos;
+
+                        return record;
+                    }).filter((item): item is InventarioEquipoData => !!(item.serial || item.usuarioAsignado || item.nombreEquipo || item.nombre));
+                    
+                    const result = await importInventarioEquipos(dataToImport);
+                    
+                    if (result.success) {
+                        let description = 'Proceso de importación finalizado.';
+                        if ((result.createdCount || 0) > 0 || (result.updatedCount || 0) > 0 || (result.skippedCount || 0) > 0) {
+                            description = `Se crearon ${result.createdCount || 0} registros, se actualizaron ${result.updatedCount || 0} y se omitieron ${result.skippedCount || 0}.`;
+                        }
+                        toast({ title: "Importación Completa", description });
+                        refreshProducts();
+                    } else {
+                        throw new Error(result.error || "Ocurrió un error desconocido durante la importación.");
+                    }
+
+                } catch (error: any) {
+                    toast({ title: "Error de Importación", description: error.message || "No se pudo procesar el archivo.", variant: "destructive" });
+                } finally {
+                    setImportProgress(100);
+                    setTimeout(() => setIsImporting(false), 1500);
+                }
+            },
+            error: (error: Error) => {
+                toast({ title: "Error al leer archivo", description: error.message, variant: "destructive" });
+                setIsImporting(false);
             }
-        },
-        error: (error: Error) => {
-            toast({ title: "Error al leer archivo", description: error.message, variant: "destructive" });
-            setIsImporting(false);
-        }
-    });
+        });
+    };
+    reader.readAsText(file, "ISO-8859-1"); // Use encoding for special characters
 
     if (event.target) event.target.value = '';
   };
@@ -1000,5 +1011,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </div>
   );
 }
-
-    

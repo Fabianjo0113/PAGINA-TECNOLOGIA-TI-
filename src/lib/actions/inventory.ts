@@ -385,4 +385,37 @@ export async function getInventarioEquiposByCedula(cedula: string): Promise<(Inv
     }
 }
 
+export async function importStockMovements(movements: Omit<StockMovementData, 'id' | 'date'>[]): Promise<{ success: boolean; error?: string, count?: number }> {
+    const batch = writeBatch(db);
     
+    for (const movement of movements) {
+        const productRef = doc(db, 'inventario', movement.productId);
+        const productSnap = await getDoc(productRef);
+
+        if (!productSnap.exists()) {
+            console.warn(`Product with ID ${movement.productId} not found. Skipping movement.`);
+            continue;
+        }
+
+        const currentStock = productSnap.data().stock || 0;
+        const newStock = movement.type === 'in' ? currentStock + movement.quantity : currentStock - movement.quantity;
+        
+        batch.update(productRef, { stock: newStock });
+
+        const movementRef = doc(collection(db, 'stockMovements'));
+        batch.set(movementRef, {
+            ...movement,
+            date: Timestamp.now(),
+        });
+    }
+
+    try {
+        await batch.commit();
+        revalidatePath('/inventario-admin/recuperados');
+        revalidatePath('/inventario-admin/informes');
+        return { success: true, count: movements.length };
+    } catch (error: any) {
+        console.error("Error importing stock movements:", error);
+        return { success: false, error: error.message };
+    }
+}
