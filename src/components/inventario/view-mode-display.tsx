@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, FileSignature } from 'lucide-react';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, FileSignature, ArrowLeft } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { findPersonalByCedula } from '@/lib/actions/planta-personal';
@@ -27,7 +27,7 @@ import { Textarea } from '../ui/textarea';
 import { Label } from '../ui/label';
 import { Input } from '../ui/input';
 import { useRouter } from 'next/navigation';
-import { updateInventarioEquipo } from '@/lib/actions/inventory';
+import { updateInventarioEquipo, getInventarioHistory } from '@/lib/actions/inventory';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { DatePicker } from '../ui/date-picker';
 import { Combobox } from '../ui/combobox';
@@ -80,6 +80,17 @@ const PeripheralItem = ({ device }: { device: DispositivoAdicionalData }) => {
     );
 };
 
+const TimelineEvent = ({ fecha, tipo_evento, descripcion }: { fecha: string | null, tipo_evento: string, descripcion: string }) => {
+    return (
+        <div className="relative pl-8 mb-6 border-l-2 border-border">
+            <div className="absolute -left-[5px] top-1 w-2.5 h-2.5 bg-primary rounded-full"></div>
+            <p className="text-xs text-muted-foreground">{fecha ? format(new Date(fecha), 'dd MMM yyyy, HH:mm', { locale: es }) : 'Fecha no disponible'}</p>
+            <h4 className="font-semibold text-sm">{tipo_evento || 'Movimiento'}</h4>
+            <p className="text-sm text-muted-foreground">{descripcion}</p>
+        </div>
+    );
+};
+
 export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayProps) {
     const { t } = useLanguage();
     const router = useRouter();
@@ -89,8 +100,40 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
     const [isSavingActa, setIsSavingActa] = useState(false);
     const [view, setView] = useState<'details' | 'history'>('details');
-    const [history, setHistory] = useState<ActaData[]>([]);
+    const [history, setHistory] = useState<any[]>([]);
     const [loadingHistory, setLoadingHistory] = useState(false);
+
+    const fetchHistory = async () => {
+        if (!item?.id) return;
+        setLoadingHistory(true);
+        try {
+            const [historyData, actasData] = await Promise.all([
+                getInventarioHistory(item.id),
+                findActas(item.serial || item.placa || item.id)
+            ]);
+    
+            const actasAsHistory = actasData.map(acta => ({
+                id: acta.id,
+                fecha: acta.fechaMantenimiento || acta.fechaCreacion,
+                tipo_evento: "MANTENIMIENTO",
+                descripcion: `Acta ${acta.consecutivo} generada.`,
+                usuario_admin: acta.firmaEntregaNombre
+            }));
+    
+            const combined = [...historyData, ...actasAsHistory].sort((a,b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
+            setHistory(combined);
+        } catch(e) {
+            console.error(e);
+            toast({ title: "Error al cargar historial", description: "No se pudo obtener el historial completo.", variant: "destructive"});
+        } finally {
+            setLoadingHistory(false);
+        }
+    };
+
+    const handleViewHistory = () => {
+        fetchHistory();
+        setView('history');
+    };
     
     // --- Lógica de Datos a Prueba de Fallos ---
     const procesador = item.processorType || (item as any).processor || 'N/A';
@@ -109,19 +152,6 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     // --- Iniciales para el Avatar ---
     const nombreResp = item.usuarioAsignado || "Sin Asignar";
     const iniciales = nombreResp.split(" ").map(n => n[0]).slice(0, 2).join("").toUpperCase() || "S/A";
-
-    const fetchHistory = async () => {
-        if (!item.serial) return;
-        setLoadingHistory(true);
-        const actas = await findActas(item.serial);
-        setHistory(actas);
-        setLoadingHistory(false);
-    };
-
-    const handleViewHistory = () => {
-        fetchHistory();
-        setView('history');
-    };
     
     const activarModoEdicion = () => {
         setIsEditing(true);
@@ -133,25 +163,13 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     };
 
     const handleCreateActaClick = () => {
-        setActaInitialData({
-            nombreUsuario: item.usuarioAsignado,
-            cedula: item.cedula,
-            cargo: item.cargo,
-            sede: item.ubicacion,
-            equipos: [{
-                tipo: item.tipo || '',
-                marca: item.marca || '',
-                modelo: item.modelo || '',
-                serial: item.serial || '',
-                placa: item.placa || '',
-            }, ...(item.dispositivosAdicionales || [])],
-        });
-        setIsActaFormOpen(true);
+        router.push(`/crear-acta?inventarioId=${item.id}`);
+        onClose();
     };
     
     const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
         setIsSavingActa(true);
-        const result = await saveActa({...data, status});
+        const result = await saveActa(data);
         setIsSavingActa(false);
         if(result.id) {
             toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
@@ -222,45 +240,36 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 )}
 
                 {view === 'history' && (
-                    <div style={{ padding: '10px' }}>
+                    <>
                         <Button onClick={() => setView('details')} variant="ghost" className="mb-4">
-                            <ArrowLeft className="mr-2 h-4 w-4" /> Volver al equipo
+                            <ArrowLeft className="mr-2 h-4 w-4" /> Volver al Detalle
                         </Button>
                         <h3 className="text-lg font-semibold mb-4">📜 Historial del Activo</h3>
-                        {loadingHistory ? <div className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin"/></div> : (
-                            <div className="timeline space-y-4">
-                                {history.length > 0 ? history.map(acta => (
-                                    <div key={acta.id} className="evento-timeline p-3 border-l-2 border-primary pl-4">
-                                        <div className="fecha text-xs font-bold text-primary">{acta.fechaCreacion ? format(new Date(acta.fechaCreacion as string), 'dd MMM yyyy', {locale: es}) : 'Fecha no disponible'}</div>
-                                        <div className="contenido mt-1">
-                                            <strong className="text-sm">Mantenimiento Preventivo ({acta.consecutivo})</strong>
-                                            <p className="text-xs text-muted-foreground">Realizado por: {acta.firmaEntregaNombre}</p>
-                                        </div>
-                                    </div>
-                                )) : (
-                                    <div className="text-center text-muted-foreground p-8">No se encontró historial de mantenimiento.</div>
+                        {loadingHistory ? (
+                            <div className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin"/></div>
+                        ) : (
+                            <div className="p-4">
+                                {history.length > 0 ? (
+                                    history.map(evento => (
+                                        <TimelineEvent 
+                                            key={evento.id}
+                                            fecha={evento.fecha}
+                                            tipo_evento={evento.tipo_evento}
+                                            descripcion={evento.descripcion}
+                                        />
+                                    ))
+                                ) : (
+                                    <p className="text-center text-muted-foreground p-8">No hay movimientos registrados para este equipo.</p>
                                 )}
-                                 <div className="evento-timeline p-3 border-l-2 border-gray-300 pl-4">
-                                    <div className="fecha text-xs font-bold text-gray-500">{item.createdAt ? format(new Date(item.createdAt), 'dd MMM yyyy', {locale: es}) : 'Fecha no disponible'}</div>
-                                    <div className="contenido mt-1">
-                                        <strong className="text-sm">Registro Inicial en Inventario</strong>
-                                        <p className="text-xs text-muted-foreground">El equipo fue añadido al sistema.</p>
-                                    </div>
-                                </div>
                             </div>
                         )}
-                    </div>
+                    </>
                 )}
             </div>
              <div className="modal-footer" style={{ padding: '15px 25px', background:'#f8f9fa', display:'flex', justifyContent:'flex-end', gap:'10px' }}>
                 <Button variant="secondary" onClick={handleViewHistory}>📜 Historial</Button>
-                <button onClick={activarModoEdicion} className="btn-principal" style={{ background:'#1976d2' }}>✏️ Editar</button>
-                <button 
-                    onClick={handleCreateActaClick} 
-                    className="btn-accion-especial" 
-                    style={{background:'#2ecc71', color:'white', border:'none', padding:'8px 15px', borderRadius:'5px', cursor:'pointer'}}>
-                    📝 Ir a Acta
-                </button>
+                <Button onClick={activarModoEdicion} className="btn-principal" style={{ background:'#1976d2' }}>✏️ Editar</Button>
+                <Button onClick={handleCreateActaClick} className="btn-accion-especial" style={{background:'#2ecc71', color:'white', border:'none', padding:'8px 15px', borderRadius:'5px'}}>📝 Ir a Acta</Button>
             </div>
             <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
                 <DialogContent className="max-w-5xl">

@@ -136,12 +136,15 @@ export async function updateInventarioEquipo(id: string, data: Partial<Inventari
         // 1. Update the main document
         batch.update(docRef, dataToUpdate);
 
-        // 2. Add a record to the history subcollection
+        // 2. Add a record to the root 'historial' collection
         if (Object.keys(changes).length > 0) {
-            const historyRef = doc(collection(docRef, "historial"));
+            const historyRef = doc(collection(db, "historial"));
             batch.set(historyRef, {
-                usuario_cambio: auth.currentUser?.email || 'Sistema', // Best effort
+                id_activo: id,
+                usuario_cambio: auth.currentUser?.email || 'Sistema',
                 fecha: Timestamp.now(),
+                tipo_evento: "EDICION",
+                descripcion: `Se actualizaron datos del activo.`,
                 cambios: changes
             });
         }
@@ -422,4 +425,22 @@ export async function importStockMovements(movements: Omit<StockMovementData, 'i
     }
 }
 
-    
+export async function getInventarioHistory(equipoId: string): Promise<any[]> {
+    if (!equipoId) return [];
+    try {
+        const historyCollection = collection(db, 'historial');
+        const q = query(historyCollection, where('id_activo', '==', equipoId), orderBy('fecha', 'desc'));
+        const querySnapshot = await getDocs(q);
+        return querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                fecha: toISOStringOrNull(data.fecha),
+            };
+        });
+    } catch (error) {
+        console.error(`Error fetching history for item ${equipoId}:`, error);
+        return [];
+    }
+}
