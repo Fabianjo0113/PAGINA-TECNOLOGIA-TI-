@@ -25,7 +25,6 @@ export async function fetchInventoryFromDB(): Promise<(InventarioEquipoData & { 
     // Updated query to filter by main equipment types
     const q = query(
         collectionRef, 
-        where("tipo", "in", ["Computador", "Laptop", "Todo en Uno", "Servidor", "ESCRITORIO", "LAPTOP"]),
         orderBy('nombreEquipo', 'asc')
     );
     const querySnapshot = await getDocs(q);
@@ -43,6 +42,10 @@ export async function fetchInventoryFromDB(): Promise<(InventarioEquipoData & { 
         ultimoEscaneo: toISOStringOrNull(data.ultimoEscaneo),
         fechaInstalacion: toISOStringOrNull(data.fechaInstalacion),
       } as InventarioEquipoData & { id: string };
+    }).filter(item => {
+        // Post-fetch filter to ensure we only show main computing equipment
+        const mainTypes = ["COMPUTADOR", "LAPTOP", "TODO EN UNO", "SERVIDOR", "ESCRITORIO"];
+        return item.tipo && mainTypes.includes(item.tipo.toUpperCase());
     });
   } catch (error) {
     console.error("Error fetching inventory items from DB: ", error);
