@@ -60,7 +60,7 @@ const generateFlowchartFlow = ai.defineFlow(
     outputSchema: GenerateFlowchartOutputSchema,
   },
   async (input) => {
-    const { output } = await prompt(input);
+    const { output } = await prompt(input, { model: 'googleai/gemini-1.5-flash' });
     return output!;
   }
 );
