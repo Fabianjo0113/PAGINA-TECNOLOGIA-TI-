@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -6,9 +7,10 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, ArrowLeft } from 'lucide-react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, FileSignature } from 'lucide-react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
+import { findPersonalByCedula } from '@/lib/actions/planta-personal';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
 import { redactarSolicitudSoporte } from '@/ai/flows/redactar-solicitud-flow';
 import Link from 'next/link';
@@ -16,23 +18,24 @@ import { es } from 'date-fns/locale';
 import QRCode from 'qrcode.react';
 import Barcode from 'react-barcode';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog"
+import { ScrollArea } from './ui/scroll-area';
 import { InventarioForm } from '@/components/inventario-form';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
+import { Skeleton } from './ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
+import { Textarea } from './ui/textarea';
+import { Label } from './ui/label';
+import { Input } from './ui/input';
 import { useRouter } from 'next/navigation';
 import { updateInventarioEquipo } from '@/lib/actions/inventory';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { DatePicker } from '@/components/ui/date-picker';
-import { Combobox } from '@/components/ui/combobox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { DatePicker } from './ui/date-picker';
+import { Combobox } from './ui/combobox';
 import { regionalData, nomenclatureData, dependenciaOptions } from '@/lib/nomenclatura-data';
 import { ActaForm } from '@/components/acta-form';
 import { useLanguage } from '@/context/language-context';
 import { saveMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from './ui/form';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { MantenimientoProgramadoObjectSchema } from '@/lib/schema';
@@ -88,6 +91,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const [view, setView] = useState<'details' | 'history'>('details');
     const [history, setHistory] = useState<ActaData[]>([]);
     const [loadingHistory, setLoadingHistory] = useState(false);
+    const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
     
     // --- Lógica de Datos a Prueba de Fallos ---
     const procesador = item.processorType || (item as any).processor || 'N/A';
@@ -158,6 +162,127 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         setIsEditing(false); 
         onSuccess(); 
     };
+
+    const handleGenerateEntregaPDF = async () => {
+        setIsGeneratingPDF(true);
+        const pc = item;
+
+        if (!pc.usuarioAsignado) {
+            toast({
+                title: "⚠️ Equipo no asignado",
+                description: "Este equipo no tiene responsable asignado para generar el acta.",
+                variant: "destructive",
+            });
+            setIsGeneratingPDF(false);
+            return;
+        }
+        
+        const personalInfo = pc.cedula ? await findPersonalByCedula(pc.cedula) : null;
+        const email = personalInfo?.correo || 'No disponible';
+    
+        let listaAccesorios: any[] = [];
+        if (pc.dispositivosAdicionales && pc.dispositivosAdicionales.length > 0) {
+            pc.dispositivosAdicionales.forEach(d => {
+                listaAccesorios.push({ text: `• ${d.tipo || 'Dispositivo'}: ${d.modelo || ''} (S/N: ${d.serial || 'N/A'})`, margin: [0, 2] });
+            });
+        } else {
+            listaAccesorios.push({ text: '• Solo equipo principal (Sin accesorios)', margin: [0, 2] });
+        }
+    
+        const docDefinition: any = {
+            pageSize: 'LETTER',
+            pageMargins: [40, 60, 40, 60],
+            content: [
+                { text: 'ACTA DE ENTREGA DE EQUIPOS DE CÓMPUTO', style: 'header', alignment: 'center' },
+                { text: '\n\n' },
+                { text: `Fecha: ${new Date().toLocaleDateString('es-CO')}`, alignment: 'right' },
+                { text: `Ciudad: ${pc.ubicacion || 'General'}`, alignment: 'right' },
+                { text: '\n' },
+                { 
+                    text: [
+                        'Por medio de la presente, la empresa hace entrega formal al colaborador ',
+                        { text: (pc.usuarioAsignado || '').toUpperCase(), bold: true },
+                        ', identificado con correo ',
+                        { text: email, italics: true },
+                        ', de los siguientes elementos tecnológicos para el desempeño de sus funciones:\n\n'
+                    ],
+                    style: 'bodyText'
+                },
+                { text: '1. EQUIPO PRINCIPAL', style: 'subheader' },
+                {
+                    table: {
+                        widths: ['*', '*'],
+                        body: [
+                            [{ text: 'Tipo de Equipo', bold: true, fillColor: '#eeeeee' }, pc.tipo || 'N/A'],
+                            [{ text: 'Marca / Modelo', bold: true, fillColor: '#eeeeee' }, `${pc.marca || ''} ${pc.modelo || ''}`],
+                            [{ text: 'Serial (S/N)', bold: true, fillColor: '#eeeeee' }, pc.serial || 'N/A'],
+                            [{ text: 'Placa de Inventario', bold: true, fillColor: '#eeeeee' }, pc.placa || pc.activoFijo || 'N/A'],
+                            [{ text: 'Procesador', bold: true, fillColor: '#eeeeee' }, pc.processorType || 'N/A'],
+                            [{ text: 'Memoria RAM', bold: true, fillColor: '#eeeeee' }, pc.memoria || 'N/A']
+                        ]
+                    },
+                    layout: 'lightHorizontalLines'
+                },
+                { text: '\n' },
+                { text: '2. ACCESORIOS Y PERIFÉRICOS', style: 'subheader' },
+                {
+                    ul: listaAccesorios,
+                    margin: [10, 0, 0, 10]
+                },
+                { text: '\n' },
+                { text: 'COMPROMISOS DEL RESPONSABLE:', style: 'subheader' },
+                {
+                    ol: [
+                        'El colaborador se hace responsable del cuidado y custodia de los elementos recibidos.',
+                        'El equipo es herramienta exclusiva de trabajo, no debe instalarse software no autorizado.',
+                        'En caso de pérdida o robo, deberá presentar la denuncia policial correspondiente en menos de 24 horas.',
+                        'Al finalizar su contrato o cambiar de cargo, deberá devolver estos elementos en el estado en que los recibió.'
+                    ],
+                    style: 'smallText'
+                },
+                { text: '\n\n\n\n' },
+                {
+                    columns: [
+                        {
+                            stack: [
+                                { text: '_____________________________', alignment: 'center' },
+                                { text: 'ENTREGADO POR', alignment: 'center', bold: true },
+                                { text: 'Dpto. de Tecnología', alignment: 'center', fontSize: 10 }
+                            ]
+                        },
+                        {
+                            stack: [
+                                { text: '_____________________________', alignment: 'center' },
+                                { text: 'RECIBIDO POR', alignment: 'center', bold: true },
+                                { text: pc.usuarioAsignado || '', alignment: 'center', fontSize: 10 },
+                                { text: `C.C. / ID: ${pc.cedula || '__________'}`, alignment: 'center', fontSize: 10 }
+                            ]
+                        }
+                    ]
+                }
+            ],
+            styles: {
+                header: { fontSize: 16, bold: true, color: '#1976d2' },
+                subheader: { fontSize: 12, bold: true, margin: [0, 5, 0, 5], color: '#333' },
+                bodyText: { fontSize: 11, lineHeight: 1.3, alignment: 'justify' },
+                smallText: { fontSize: 10, italics: true, color: '#555' }
+            }
+        };
+    
+        try {
+          if ((window as any).pdfMake) {
+            (window as any).pdfMake.createPdf(docDefinition).download(`Acta_Entrega_${(pc.usuarioAsignado || 'equipo').replace(/ /g, '_')}.pdf`);
+          } else {
+              toast({ title: 'Error', description: 'La librería para generar PDF no está cargada.', variant: 'destructive' });
+          }
+        } catch (e) {
+            console.error(e);
+            toast({ title: 'Error al generar PDF', variant: 'destructive' });
+        } finally {
+            setIsGeneratingPDF(false);
+        }
+    };
+
 
     if (isEditing) {
         return (
@@ -251,8 +376,12 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             </div>
              <div className="modal-footer" style={{ padding: '15px 25px', background:'#f8f9fa', borderTop:'1px solid #eee', display:'flex', justifyContent:'flex-end', gap:'10px' }}>
                 <Button variant="secondary" onClick={handleViewHistory}>📜 Historial</Button>
-                <button onClick={() => activarModoEdicion()} className="btn-principal" style={{ background: '#1976d2' }}>✏️ Editar</button>
-                <Button onClick={handleCreateActaClick} className="bg-[#2ecc71] text-white hover:bg-[#27ae60]">🖨️ Acta</Button>
+                <button onClick={activarModoEdicion} className="btn-principal" style={{ background: '#1976d2' }}>✏️ Editar</button>
+                <Button onClick={handleGenerateEntregaPDF} className="bg-[#4CAF50] text-white hover:bg-[#45a049]" disabled={isGeneratingPDF}>
+                    {isGeneratingPDF ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : '📄'} 
+                    Acta Entrega
+                </Button>
+                <Button onClick={handleCreateActaClick} className="bg-[#2ecc71] text-white hover:bg-[#27ae60]">🖨️ Acta Mant.</Button>
             </div>
              <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
                 <DialogContent className="max-w-5xl">
