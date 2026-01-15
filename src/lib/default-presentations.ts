@@ -110,12 +110,6 @@ export const defaultPresentations = [
         slug: 'flujo', 
         description: 'Diagrama de la interacción entre módulos y roles de usuario.',
         createdAt: new Date('2024-07-18'),
-        sections: [
-            {
-                title: 'Introducción',
-                content: '<p>Visualización del flujo de trabajo general del portal, mostrando cómo interactúan los diferentes módulos y cómo los roles de usuario determinan el acceso y las funcionalidades disponibles.</p>'
-            }
-        ] 
     },
     { 
         id: 'informe-viaticos', 
