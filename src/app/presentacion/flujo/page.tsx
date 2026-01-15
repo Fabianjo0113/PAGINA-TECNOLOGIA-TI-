@@ -48,22 +48,35 @@ export default function FlujoGeneralPage() {
             }
         });
 
+        let isMounted = true;
+        
         const renderDiagram = async () => {
-            if (diagramRef.current) {
+            if (diagramRef.current && isMounted) {
                 try {
                     const { svg } = await mermaid.render('workflow-diagram-general-svg', workflowDiagram);
-                    diagramRef.current.innerHTML = svg;
+                    if (isMounted) {
+                        diagramRef.current.innerHTML = svg;
+                    }
                 } catch (error) {
                     console.error("Error rendering mermaid diagram:", error);
-                    if (diagramRef.current) diagramRef.current.innerHTML = '<p class="text-destructive">Error al cargar el diagrama.</p>';
+                    if (isMounted && diagramRef.current) {
+                        diagramRef.current.innerHTML = '<p class="text-destructive">Error al cargar el diagrama.</p>';
+                    }
                 } finally {
-                    setLoadingDiagram(false);
+                    if (isMounted) {
+                        setLoadingDiagram(false);
+                    }
                 }
             }
         };
         
+        // Use a timeout to ensure the DOM is ready for mermaid
         const timer = setTimeout(renderDiagram, 100);
-        return () => clearTimeout(timer);
+
+        return () => {
+            isMounted = false;
+            clearTimeout(timer);
+        };
     }, []);
 
     return (
