@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -80,6 +79,7 @@ export default function ImpactoOrganizacionalPage() {
     const diagramRef2 = useRef<HTMLDivElement>(null);
 
      useEffect(() => {
+        let isMounted = true;
         mermaid.initialize({
             startOnLoad: false,
             theme: 'base',
@@ -98,20 +98,21 @@ export default function ImpactoOrganizacionalPage() {
             if (ref.current) {
                 try {
                     const { svg } = await mermaid.render(id, definition);
-                    if(ref.current) ref.current.innerHTML = svg;
+                    if(isMounted && ref.current) ref.current.innerHTML = svg;
                 } catch (error) {
                     console.error("Error rendering mermaid diagram:", error);
-                    if(ref.current) ref.current.innerHTML = '<p class="text-destructive">Error al cargar el diagrama.</p>';
+                    if(isMounted && ref.current) ref.current.innerHTML = '<p class="text-destructive">Error al cargar el diagrama.</p>';
                 } finally {
-                    setLoading(false);
+                    if(isMounted) setLoading(false);
                 }
             }
         };
 
         const timer1 = setTimeout(() => renderDiagram(diagramRef1, diagramBeforeAfter, 'beforeAfterDiagram', setLoadingDiagram1), 100);
         const timer2 = setTimeout(() => renderDiagram(diagramRef2, diagramPillars, 'pillarsDiagram', setLoadingDiagram2), 100);
-
+        
         return () => {
+            isMounted = false;
             clearTimeout(timer1);
             clearTimeout(timer2);
         }
@@ -177,7 +178,7 @@ export default function ImpactoOrganizacionalPage() {
                             <CardHeader><CardTitle>Elevator Pitch</CardTitle></CardHeader>
                             <CardContent>
                                 <blockquote className="border-l-4 border-primary pl-4 italic text-muted-foreground">
-                                    El proyecto implementa una plataforma de gestión integral que digitaliza, automatiza y centraliza la operación logística y administrativa de la organización. Su impacto radica en la eliminación de ineficiencias operativas (reducción de tiempos en trámites y viáticos), el aseguramiento del patrimonio tecnológico (control total de inventario y mantenimientos) y la evolución hacia una cultura basada en datos, donde la toma de decisiones estratégicas se respalda en indicadores de rendimiento en tiempo real y una fuente única de información confiable.
+                                    "El proyecto implementa una plataforma de gestión integral que digitaliza, automatiza y centraliza la operación logística y administrativa de la organización. Su impacto radica en la eliminación de ineficiencias operativas (reducción de tiempos en trámites y viáticos), el aseguramiento del patrimonio tecnológico (control total de inventario y mantenimientos) y la evolución hacia una cultura basada en datos, donde la toma de decisiones estratégicas se respalda en indicadores de rendimiento en tiempo real y una fuente única de información confiable."
                                 </blockquote>
                             </CardContent>
                         </Card>
