@@ -1,4 +1,5 @@
 
+
       
 "use client";
 
@@ -616,25 +617,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     setSelectedItem(null); // Close item details when opening sede management
   };
 
-  const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
-      setIsSavingActa(true);
-      const result = await saveActa(data);
-      setIsSavingActa(false);
-      if(result.id) {
-          toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
-          setIsActaFormOpen(false);
-          onSuccess(); // Refresh parent
-      } else {
-          toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
-      }
-  };
-
   return (
     <>
       {selectedItem && (
-        <div id="modalDetalleEquipo" className="modal-overlay">
-          <ViewModeDisplay item={selectedItem} onSuccess={refreshProducts} onClose={() => setSelectedItem(null)} />
-        </div>
+        <ViewModeDisplay item={selectedItem} onSuccess={refreshProducts} onClose={() => setSelectedItem(null)} />
       )}
     
       <div className={cn("flex h-full", panicMode && 'panic-mode')}>
@@ -823,4 +809,5 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
 
     
+
 
