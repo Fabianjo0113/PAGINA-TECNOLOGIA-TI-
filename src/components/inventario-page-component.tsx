@@ -587,7 +587,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 description = `Creados: ${result.createdCount || 0}, Actualizados: ${result.updatedCount || 0}, Omitidos: ${result.skippedCount || 0}.`;
             }
             toast({ title: "Importación Completa", description });
-            refreshProducts();
+            await refreshProducts(); // Refresh products list
         } else {
             throw new Error(result.error || "Error desconocido durante la importación.");
         }
@@ -835,5 +835,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </div>
   );
 }
-
-    
