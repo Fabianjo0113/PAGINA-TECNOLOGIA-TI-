@@ -141,17 +141,19 @@
     }
     .modal-card {
         background-color: #ffffff !important;
-        width: 95%;
-        max-width: 900px;
-        height: auto;
-        max-height: 90vh;
+        width: 500px;
+        max-width: 90%;
+        height: 100vh;
+        max-height: 100vh;
+        border-radius: 20px 0 0 20px;
         padding: 0 !important;
         overflow: hidden;
         position: relative;
         display: flex;
         flex-direction: column;
-        box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        box-shadow: -5px 0 25px rgba(0,0,0,0.15);
         z-index: 1010;
+        animation: slideInRight 0.4s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .modal-header {
         @apply bg-muted p-4 sm:p-6 flex justify-between items-center border-b;
@@ -425,6 +427,10 @@
 
 }
 
+@keyframes slideInRight {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+}
 
 @media print {
     body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
