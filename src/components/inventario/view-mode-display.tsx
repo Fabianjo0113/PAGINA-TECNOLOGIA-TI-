@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
 import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon } from 'lucide-react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
 import { redactarSolicitudSoporte } from '@/ai/flows/redactar-solicitud-flow';
@@ -19,8 +19,8 @@ import Barcode from 'react-barcode';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { InventarioForm } from '@/components/inventario-form';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
+import { Skeleton } from './ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from './ui/textarea';
 import { Label } from './ui/label';
@@ -59,8 +59,8 @@ const getIconForDeviceType = (type?: string) => {
 
 const SpecItem = ({ label, value }: { label: string, value: React.ReactNode }) => (
     <div className="spec-box">
-        <strong className="spec-label">{label}</strong>
-        <span className="spec-value">{value || 'N/A'}</span>
+        <div className="spec-label">{label}</div>
+        <div className="spec-value">{value || 'N/A'}</div>
     </div>
 );
 
@@ -88,13 +88,24 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
     const [isSavingActa, setIsSavingActa] = useState(false);
     
-    const getInitials = (name?: string | null): string => {
-        if (!name) return 'NA';
-        return name.split(" ").map(n => n[0]).slice(0, 2).join("");
-    };
+    // --- Lógica de Datos a Prueba de Fallos ---
+    const procesador = item.processorType || (item as any).processor || 'N/A';
+    const ram = item.memoria || (item as any).memory || 'N/A';
+    const disco = (item as any).especificaciones?.disco || 'N/A'; // Assuming 'disco' might be in a nested object
+    const so = item.sistemaOperativo || (item as any).sistema_operativo || 'N/A';
+    const placa = item.placa || item.activoFijo || 'S/N';
+    
+    // --- Cálculo del Estado Real ---
+    let estadoReal = item.estado;
+    if (!estadoReal || estadoReal === 'NO DEFINIDO') {
+        estadoReal = item.usuarioAsignado && item.usuarioAsignado !== 'sin_asignar' ? 'ASIGNADO' : 'EN BODEGA';
+    }
+    const colorEstado = (estadoReal === 'ASIGNADO' || estadoReal === 'OPERATIVO' || estadoReal === 'Activo') ? '#4caf50' : '#ff9800';
 
-    const estadoClase = item.estado === 'Activo' || item.estado === 'Operativo' ? '#4caf50' : '#ff9800'; // Verde o Naranja
-
+    // --- Iniciales para el Avatar ---
+    const nombreResp = item.usuarioAsignado || "Sin Asignar";
+    const iniciales = nombreResp.split(" ").map(n => n[0]).slice(0, 2).join("").toUpperCase() || "S/A";
+    
     const handleCreateActaClick = () => {
         setActaInitialData({
             nombreUsuario: item.usuarioAsignado,
@@ -142,33 +153,35 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         <div className="modal-card">
             <div className="modal-header-pro">
                 <div>
-                  <h2 className="modal-title-main">{item.tipo} {item.marca} {item.modelo}</h2>
-                  <p className="modal-subtitle">ID: {item.activoFijo || 'N/A'} | S/N: {item.serial || 'N/A'}</p>
+                    <h2 className="modal-title-main">{item.tipo} {item.marca} {item.modelo}</h2>
+                    <p className="modal-subtitle">PLACA: {placa} | S/N: {item.serial || 'N/A'}</p>
                 </div>
-                <div className="badge-estado-lg">
-                    <span style={{width:'8px', height:'8px', backgroundColor:estadoClase, borderRadius:'50%', display:'inline-block', marginRight:'5px'}}></span>
-                    {item.estado || 'NO DEFINIDO'}
+                <div className="badge-estado-lg" style={{ borderColor: colorEstado, backgroundColor: `${colorEstado}33` }}>
+                    <span style={{width:'8px', height:'8px', background:colorEstado, borderRadius:'50%', display:'inline-block', marginRight:'5px'}}></span>
+                    {estadoReal}
                 </div>
-                 <button onClick={onClose} className="btn-close-white">&times;</button>
+                <button onClick={onClose} className="btn-close-white">&times;</button>
             </div>
             <ScrollArea className="max-h-[70vh]">
                 <div className="modal-body" style={{ padding: '25px' }}>
                     <div className="user-card-pro">
-                        <div className="avatar-circle">{getInitials(item.usuarioAsignado)}</div>
+                        <div className="avatar-circle">{iniciales}</div>
                         <div>
                             <div style={{ fontSize: '12px', color: '#666' }}>Responsable Actual</div>
-                            <div style={{ fontWeight: 'bold', fontSize: '16px' }}>{item.usuarioAsignado || 'Sin Asignar'}</div>
-                            <div style={{ fontSize: '13px', color: '#1976d2' }}>📍 {item.ubicacion || 'Sin Ubicación'}</div>
+                            <div style={{ fontWeight: 'bold', fontSize: '16px' }}>{nombreResp}</div>
+                            <div style={{ fontSize: '13px', color: '#1976d2' }}>
+                                📍 {item.ubicacion || 'Ubicación no registrada'}
+                            </div>
                         </div>
                     </div>
                     
                     <h4 style={{ marginBottom: '15px', color: '#444' }}>⚙️ Especificaciones</h4>
-                    <div className="specs-grid-pro" id="mdlSpecs">
-                        <SpecItem label="Procesador" value={item.processorType} />
-                        <SpecItem label="Memoria RAM" value={item.memoria} />
-                        <SpecItem label="Disco Duro" value={"N/A"} />
-                        <SpecItem label="Sistema Op." value={item.sistemaOperativo} />
-                         <SpecItem label="IP Address" value={item.ip || "DHCP"} />
+                    <div className="specs-grid-pro">
+                        <SpecItem label="Procesador" value={procesador} />
+                        <SpecItem label="Memoria RAM" value={ram} />
+                        <SpecItem label="Disco Duro" value={disco} />
+                        <SpecItem label="Sistema Op." value={so} />
+                        <SpecItem label="IP Address" value={item.ip || "DHCP"} />
                     </div>
 
                     <hr style={{ border: 0, borderTop: '1px dashed #ddd', margin: '20px 0' }}/>
@@ -188,7 +201,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
              <div className="modal-footer" style={{ padding: '15px 25px', background:'#f8f9fa', borderTop:'1px solid #eee', display:'flex', justifyContent:'flex-end', gap:'10px' }}>
                 <Button variant="secondary">📜 Historial</Button>
                 <Button onClick={() => setIsEditing(true)}>✏️ Editar</Button>
-                <Button onClick={handleCreateActaClick} className="bg-[#2ecc71] text-white hover:bg-[#27ae60]">🖨️ Generar Acta</Button>
+                <Button onClick={handleCreateActaClick} className="bg-[#2ecc71] text-white hover:bg-[#27ae60]">🖨️ Acta</Button>
             </div>
              <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
                 <DialogContent className="max-w-5xl">
