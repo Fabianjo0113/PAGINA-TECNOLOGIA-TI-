@@ -571,7 +571,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         
         const dataToImport = parseResult.data.map(row => {
             const tieneUsuario = row['Usuario'] && row['Usuario'].trim() !== '';
-            const estado = tieneUsuario ? 'ASIGNADO' : 'EN BODEGA';
+            const estado = tieneUsuario ? 'Activo' : 'En bodega';
             const record: InventarioEquipoData = {
                 usuarioAsignado: row['Usuario'], cedula: row['Cedula'], regional: row['Regional'], ubicacion: row['Sede'],
                 area: row['Area'], tipo: row['Tipo de Activo'], nombreEquipo: row['Nombre Equipo'] || row['nombre'], placa: row['Placa de Inventario'],
@@ -631,11 +631,13 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   return (
     <>
-      <Dialog open={selectedItem !== null} onOpenChange={(open) => !open && setSelectedItem(null)}>
-        <DialogContent className="p-0 max-w-4xl border-0 bg-transparent shadow-none" hideCloseButton={true}>
-          {selectedItem && <ViewModeDisplay item={selectedItem} onSuccess={refreshProducts} onClose={() => setSelectedItem(null)} />}
-        </DialogContent>
-      </Dialog>
+      {selectedItem && (
+        <div id="modalDetalleEquipo" className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setSelectedItem(null); }}>
+          <div className="modal-card">
+              <ViewModeDisplay item={selectedItem} onSuccess={refreshProducts} onClose={() => setSelectedItem(null)} />
+          </div>
+        </div>
+      )}
     
       <div className={cn("flex h-full", panicMode && 'panic-mode')}>
         <main className={cn("w-full transition-all duration-300")}>
@@ -823,6 +825,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
 
     
+
 
 
 
