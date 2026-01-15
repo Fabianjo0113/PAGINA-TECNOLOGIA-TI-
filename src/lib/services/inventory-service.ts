@@ -22,7 +22,12 @@ const toISOStringOrNull = (date: any): string | null => {
 export async function fetchInventoryFromDB(): Promise<(InventarioEquipoData & { id: string })[]> {
   try {
     const collectionRef = collection(db, 'inventario');
-    const q = query(collectionRef, orderBy('nombreEquipo', 'asc'));
+    // Updated query to filter by main equipment types
+    const q = query(
+        collectionRef, 
+        where("tipo", "in", ["Computador", "Laptop", "Todo en Uno", "Servidor", "ESCRITORIO", "LAPTOP"]),
+        orderBy('nombreEquipo', 'asc')
+    );
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map(doc => {
       const data = doc.data();
