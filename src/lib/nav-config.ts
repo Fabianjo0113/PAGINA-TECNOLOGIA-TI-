@@ -1,6 +1,5 @@
-
 import {
-    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Shield, Map, ArrowLeftRight, Recycle, Check, Network, PackagePlus, PackageMinus, Handshake, DollarSign
+    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Shield, Map, ArrowLeftRight, Recycle, Check, Network, PackagePlus, PackageMinus, Handshake, DollarSign, Workflow
 } from 'lucide-react';
 
 export const navConfig = [
@@ -177,6 +176,7 @@ export const navConfig = [
                     { href: '/directorio-interno', label: 'Directorio Telefónico', icon: Phone, permissions: 'view:directorio_interno' },
                     { href: '/utilidades/generador-nomenclatura', label: 'Generador Nomenclatura', icon: Wand2, permissions: 'use:generador_nomenclatura' },
                     { href: '/utilidades/nomenclatura', label: 'Estándar de Nomenclatura', icon: BookOpen, permissions: 'view:nomenclatura' },
+                    { href: '/utilidades/generador-flujograma', label: 'Generador de Flujograma', icon: Workflow, permissions: 'use:flowchart_generator' },
                     { href: '/admin/sedes', label: 'Administrar Sedes', icon: Map, permissions: 'manage:sedes' },
                 ]
             },
