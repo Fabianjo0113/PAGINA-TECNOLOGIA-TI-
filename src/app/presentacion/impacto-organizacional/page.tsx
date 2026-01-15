@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -72,52 +73,53 @@ graph TD
 `;
 
 
+interface MermaidDiagramProps {
+  id: string;
+  chart: string;
+}
+
+const MermaidDiagram = ({ id, chart }: MermaidDiagramProps) => {
+  const [svg, setSvg] = useState<string | null>(null);
+
+  useEffect(() => {
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: 'base',
+      themeVariables: {
+        background: '#FFFFFF',
+        primaryColor: '#F9FAFB',
+        primaryTextColor: '#111827',
+        primaryBorderColor: '#E5E7EB',
+        lineColor: '#3B82F6',
+        textColor: '#1F2937',
+        fontSize: '12px',
+      },
+    });
+
+    const renderDiagram = async () => {
+      try {
+        const { svg } = await mermaid.render(id, chart);
+        setSvg(svg);
+      } catch (error) {
+        console.error(`Error rendering mermaid diagram ${id}:`, error);
+        setSvg('<p class="text-destructive text-center">Error al cargar el diagrama.</p>');
+      }
+    };
+    
+    // Defer rendering to ensure DOM is ready
+    const timer = setTimeout(renderDiagram, 100);
+    return () => clearTimeout(timer);
+  }, [id, chart]);
+
+  if (!svg) {
+    return <Skeleton className="h-[400px] w-full" />;
+  }
+
+  return <div dangerouslySetInnerHTML={{ __html: svg }} className="w-full mermaid-container" />;
+};
+
+
 export default function ImpactoOrganizacionalPage() {
-    const [loadingDiagram1, setLoadingDiagram1] = useState(true);
-    const [loadingDiagram2, setLoadingDiagram2] = useState(true);
-    const diagramRef1 = useRef<HTMLDivElement>(null);
-    const diagramRef2 = useRef<HTMLDivElement>(null);
-
-     useEffect(() => {
-        let isMounted = true;
-        mermaid.initialize({
-            startOnLoad: false,
-            theme: 'base',
-            themeVariables: {
-                background: '#FFFFFF',
-                primaryColor: '#F9FAFB',
-                primaryTextColor: '#111827',
-                primaryBorderColor: '#E5E7EB',
-                lineColor: '#3B82F6',
-                textColor: '#1F2937',
-                fontSize: '12px',
-            }
-        });
-
-        const renderDiagram = async (ref: React.RefObject<HTMLDivElement>, definition: string, id: string, setLoading: (l:boolean) => void) => {
-            if (ref.current) {
-                try {
-                    const { svg } = await mermaid.render(id, definition);
-                    if(isMounted && ref.current) ref.current.innerHTML = svg;
-                } catch (error) {
-                    console.error("Error rendering mermaid diagram:", error);
-                    if(isMounted && ref.current) ref.current.innerHTML = '<p class="text-destructive">Error al cargar el diagrama.</p>';
-                } finally {
-                    if(isMounted) setLoading(false);
-                }
-            }
-        };
-
-        const timer1 = setTimeout(() => renderDiagram(diagramRef1, diagramBeforeAfter, 'beforeAfterDiagram', setLoadingDiagram1), 100);
-        const timer2 = setTimeout(() => renderDiagram(diagramRef2, diagramPillars, 'pillarsDiagram', setLoadingDiagram2), 100);
-        
-        return () => {
-            isMounted = false;
-            clearTimeout(timer1);
-            clearTimeout(timer2);
-        }
-    }, []);
-
     return (
         <div className="w-full space-y-6">
             <PageHeader 
@@ -135,13 +137,13 @@ export default function ImpactoOrganizacionalPage() {
                             <Card className="h-full">
                                 <CardHeader><CardTitle>Flujo de Proceso: Antes vs. Después</CardTitle></CardHeader>
                                 <CardContent className="flex justify-center items-center p-2 bg-gray-50/50 rounded-b-lg min-h-[300px]">
-                                    {loadingDiagram1 ? <Skeleton className="h-[300px] w-full" /> : <div ref={diagramRef1} className="w-full mermaid-container" />}
+                                    <MermaidDiagram id="beforeAfterDiagram" chart={diagramBeforeAfter} />
                                 </CardContent>
                             </Card>
                              <Card className="h-full">
                                 <CardHeader><CardTitle>Arquitectura de Valor Estratégico</CardTitle></CardHeader>
                                 <CardContent className="flex justify-center items-center p-2 bg-gray-50/50 rounded-b-lg min-h-[300px]">
-                                    {loadingDiagram2 ? <Skeleton className="h-[300px] w-full" /> : <div ref={diagramRef2} className="w-full mermaid-container" />}
+                                    <MermaidDiagram id="pillarsDiagram" chart={diagramPillars} />
                                 </CardContent>
                             </Card>
                         </div>
