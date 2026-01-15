@@ -133,17 +133,35 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     };
 
     const handleCreateActaClick = () => {
-        if (item.id) {
-            onClose(); // Close the modal
-            router.push(`/crear-acta?inventarioId=${item.id}`);
+        setActaInitialData({
+            nombreUsuario: item.usuarioAsignado,
+            cedula: item.cedula,
+            cargo: item.cargo,
+            sede: item.ubicacion,
+            equipos: [{
+                tipo: item.tipo || '',
+                marca: item.marca || '',
+                modelo: item.modelo || '',
+                serial: item.serial || '',
+                placa: item.placa || '',
+            }, ...(item.dispositivosAdicionales || [])],
+        });
+        setIsActaFormOpen(true);
+    };
+
+    const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
+        setIsSavingActa(true);
+        const result = await saveActa({...data, status});
+        setIsSavingActa(false);
+        if(result.id) {
+            toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
+            setIsActaFormOpen(false);
+            onSuccess(); // Refresh parent
         } else {
-            toast({
-                title: "Error",
-                description: "No se puede crear un acta sin un ID de equipo.",
-                variant: "destructive",
-            });
+            toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
         }
     };
+
 
     if (isEditing) {
         return (
