@@ -148,7 +148,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         });
         setIsActaFormOpen(true);
     };
-
+    
     const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
         setIsSavingActa(true);
         const result = await saveActa({...data, status});
@@ -162,7 +162,6 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         }
     };
 
-
     if (isEditing) {
         return (
             <div className="p-4">
@@ -172,7 +171,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     }
     
     return (
-        <>
+        <div className="modal-card">
             <div className="modal-header-pro">
               <div>
                   <h2 className="modal-title-main">{item.nombreEquipo || item.nombre}</h2>
@@ -256,9 +255,12 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
              <div className="modal-footer" style={{ padding: '15px 25px', background:'#f8f9fa', display:'flex', justifyContent:'flex-end', gap:'10px' }}>
                 <Button variant="secondary" onClick={handleViewHistory}>📜 Historial</Button>
                 <button onClick={activarModoEdicion} className="btn-principal" style={{ background:'#1976d2' }}>✏️ Editar</button>
-                <Button onClick={handleCreateActaClick} className="bg-[#2ecc71] text-white hover:bg-[#27ae60]">
+                <button 
+                    onClick={handleCreateActaClick} 
+                    className="btn-accion-especial" 
+                    style={{background:'#2ecc71', color:'white', border:'none', padding:'8px 15px', borderRadius:'5px', cursor:'pointer'}}>
                     📝 Ir a Acta
-                </Button>
+                </button>
             </div>
             <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
                 <DialogContent className="max-w-5xl">
@@ -274,6 +276,6 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     />
                 </DialogContent>
               </Dialog>
-        </>
+        </div>
     );
 }
