@@ -81,12 +81,10 @@ const PeripheralItem = ({ device }: { device: DispositivoAdicionalData }) => {
 };
 
 export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayProps) {
+    const { t } = useLanguage();
     const router = useRouter();
     const [isEditing, setIsEditing] = useState(false);
     const { toast } = useToast();
-    const [isActaFormOpen, setIsActaFormOpen] = useState(false);
-    const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
-    const [isSavingActa, setIsSavingActa] = useState(false);
     const [view, setView] = useState<'details' | 'history'>('details');
     const [history, setHistory] = useState<ActaData[]>([]);
     const [loadingHistory, setLoadingHistory] = useState(false);
@@ -132,32 +130,15 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     };
 
     const handleCreateActaClick = () => {
-        setActaInitialData({
-            nombreUsuario: item.usuarioAsignado,
-            cedula: item.cedula,
-            cargo: item.cargo,
-            sede: item.ubicacion,
-            equipos: [{
-                tipo: item.tipo || '',
-                marca: item.marca || '',
-                modelo: item.modelo || '',
-                serial: item.serial || '',
-                placa: item.placa || '',
-            }, ...(item.dispositivosAdicionales || [])],
-        });
-        setIsActaFormOpen(true);
-    };
-
-    const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
-        setIsSavingActa(true);
-        const result = await saveActa(data);
-        setIsSavingActa(false);
-        if(result.id) {
-            toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
-            setIsActaFormOpen(false);
-            onSuccess(); // Refresh parent
+        if (item.id) {
+            onClose(); // Close the modal
+            router.push(`/crear-acta?inventarioId=${item.id}`);
         } else {
-            toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
+            toast({
+                title: "Error",
+                description: "No se puede crear un acta sin un ID de equipo.",
+                variant: "destructive",
+            });
         }
     };
 
@@ -251,29 +232,13 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                         </div>
                     )}
             </div>
-             <div className="modal-footer" style={{ padding: '15px 25px', background:'#f8f9fa', borderTop:'1px solid #eee', display:'flex', justifyContent:'flex-end', gap:'10px' }}>
+             <div className="modal-footer" style={{ padding: '15px 25px', background:'#f8f9fa', display:'flex', justifyContent:'flex-end', gap:'10px' }}>
                 <Button variant="secondary" onClick={handleViewHistory}>📜 Historial</Button>
                 <button onClick={activarModoEdicion} className="btn-principal" style={{ background:'#1976d2' }}>✏️ Editar</button>
                 <Button onClick={handleCreateActaClick} className="bg-[#2ecc71] text-white hover:bg-[#27ae60]">
                     📝 Ir a Acta
                 </Button>
             </div>
-             <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
-                <DialogContent className="max-w-5xl">
-                    <DialogHeader>
-                        <DialogTitle>Nueva Acta de Mantenimiento</DialogTitle>
-                        <DialogDescription>Diligencia la información para el equipo seleccionado.</DialogDescription>
-                    </DialogHeader>
-                    <ActaForm
-                        initialData={actaInitialData || {}}
-                        onSaveDraft={handleSaveActa}
-                        onFinalize={handleSaveActa}
-                        isLoading={isSavingActa}
-                    />
-                </DialogContent>
-              </Dialog>
         </div>
     );
 }
-
-    
