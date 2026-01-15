@@ -128,38 +128,36 @@
 @layer components {
     .modal-overlay {
         position: fixed;
-        top: 0; left: 0;
-        width: 100%; height: 100%;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
         z-index: 1000;
         
-        /* CAMBIO CLAVE: Fondo oscuro suave y alineación a la derecha */
-        background-color: rgba(0, 0, 0, 0.6); /* Oscuro simple */
-        backdrop-filter: none; /* Quitamos el desenfoque si molesta */
-        
-        display: flex !important;
-        justify-content: flex-end !important; /* Empuja el hijo al final (Derecha) */
-        align-items: flex-start !important;   /* Empuja el hijo arriba (Top) */
-        padding: 0 !important;                /* Sin rellenos que estorben */
+        background-color: rgba(0, 0, 0, 0.3) !important;
+        backdrop-filter: blur(1px);
+
+        display: block !important;
     }
     .modal-card {
+        position: absolute !important;
+        top: 0 !important;
+        right: 0 !important;
+        
+        height: 100% !important;
+        width: 500px;
+        max-width: 85vw;
+        
         background-color: #fff;
-        border-radius: 12px;
+        box-shadow: -5px 0 25px rgba(0,0,0,0.2);
+        border-radius: 20px 0 0 20px !important;
         
-        /* 1. TAMAÑO: Esto lo hará más ANCHO */
-        width: 95%; 
-        max-width: 900px; 
-        height: auto;
-        max-height: 90vh; 
-    
-        /* 2. LIMPIEZA */
-        padding: 0 !important; 
-        overflow: hidden; 
-        
-        /* 3. POSICIONAMIENTO */
-        position: relative;
+        padding: 0 !important;
         display: flex;
         flex-direction: column;
-        box-shadow: 0 20px 60px rgba(0,0,0,0.3); /* Sombra elegante */
+        overflow: hidden;
+
+        animation: slideEntrada 0.4s cubic-bezier(0.25, 1, 0.5, 1) forwards;
     }
     .modal-header {
         @apply bg-muted p-4 sm:p-6 flex justify-between items-center border-b;
@@ -433,9 +431,15 @@
 
 }
 
-@keyframes slideInRight {
-    from { transform: translateX(100%); }
-    to { transform: translateX(0); }
+@keyframes slideEntrada {
+    0% {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    100% {
+        transform: translateX(0);
+        opacity: 1;
+    }
 }
 
 @media print {
