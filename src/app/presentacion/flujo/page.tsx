@@ -27,58 +27,53 @@ graph TD
     end
 `;
 
-export default function FlujoGeneralPage() {
-    const [loadingDiagram, setLoadingDiagram] = useState(true);
-    const diagramRef = useRef<HTMLDivElement>(null);
+interface MermaidDiagramProps {
+  id: string;
+  chart: string;
+}
+
+const MermaidDiagram = ({ id, chart }: MermaidDiagramProps) => {
+  const [svg, setSvg] = useState<string | null>(null);
+
+  useEffect(() => {
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: 'base',
+      themeVariables: {
+        background: '#FFFFFF',
+        primaryColor: '#F9FAFB',
+        primaryTextColor: '#111827',
+        primaryBorderColor: '#E5E7EB',
+        lineColor: '#3B82F6',
+        textColor: '#1F2937',
+        fontSize: '12px',
+      },
+    });
+
+    const renderDiagram = async () => {
+      try {
+        const { svg } = await mermaid.render(id, chart);
+        setSvg(svg);
+      } catch (error) {
+        console.error(`Error rendering mermaid diagram ${id}:`, error);
+        setSvg('<p class="text-destructive text-center">Error al cargar el diagrama.</p>');
+      }
+    };
     
-    useEffect(() => {
-        mermaid.initialize({
-            startOnLoad: false,
-            theme: 'base',
-            themeVariables: {
-              background: '#ffffff',
-              primaryColor: '#F8F9FA', 
-              primaryTextColor: '#1C2B3A', 
-              primaryBorderColor: '#DEE2E6', 
-              lineColor: '#3B82F6', 
-              textColor: '#030712', 
-              fontSize: '12px',
-              clusterBkg: '#FFFFFF', 
-              clusterBorder: '#DEE2E6', 
-            }
-        });
+    // Defer rendering to ensure DOM is ready and initialized
+    const timer = setTimeout(renderDiagram, 100);
+    return () => clearTimeout(timer);
+  }, [id, chart]);
 
-        let isMounted = true;
-        
-        const renderDiagram = async () => {
-            if (diagramRef.current && isMounted) {
-                try {
-                    const { svg } = await mermaid.render('workflow-diagram-general-svg', workflowDiagram);
-                    if (isMounted) {
-                        diagramRef.current.innerHTML = svg;
-                    }
-                } catch (error) {
-                    console.error("Error rendering mermaid diagram:", error);
-                    if (isMounted && diagramRef.current) {
-                        diagramRef.current.innerHTML = '<p class="text-destructive">Error al cargar el diagrama.</p>';
-                    }
-                } finally {
-                    if (isMounted) {
-                        setLoadingDiagram(false);
-                    }
-                }
-            }
-        };
-        
-        // Use a timeout to ensure the DOM is ready for mermaid
-        const timer = setTimeout(renderDiagram, 100);
+  if (!svg) {
+    return <Skeleton className="h-[400px] w-full" />;
+  }
 
-        return () => {
-            isMounted = false;
-            clearTimeout(timer);
-        };
-    }, []);
+  return <div dangerouslySetInnerHTML={{ __html: svg }} className="w-full mermaid-container" />;
+};
 
+
+export default function FlujoGeneralPage() {
     return (
         <div className="w-full space-y-6">
             <PageHeader 
@@ -91,11 +86,7 @@ export default function FlujoGeneralPage() {
                     <CardTitle className="flex items-center gap-2"><Workflow className="text-primary"/><span>Ciclo de Vida de una Operación de Soporte</span></CardTitle>
                 </CardHeader>
                 <CardContent className="flex justify-center items-center p-6 bg-muted/50 rounded-b-lg">
-                    {loadingDiagram ? (
-                        <Skeleton className="h-[400px] w-full" />
-                    ) : (
-                        <div ref={diagramRef} className="w-full mermaid-container" />
-                    )}
+                    <MermaidDiagram id="general-workflow" chart={workflowDiagram} />
                 </CardContent>
             </Card>
         </div>
