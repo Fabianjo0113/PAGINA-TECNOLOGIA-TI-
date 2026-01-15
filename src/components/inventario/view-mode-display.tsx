@@ -141,12 +141,12 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
 
     const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
         setIsSavingActa(true);
-        const result = await saveActa(data);
+        const result = await saveActa({...data, status});
         setIsSavingActa(false);
         if(result.id) {
             toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
             setIsActaFormOpen(false);
-            onSuccess(); // Refresh parent
+            onSuccess(); // Refresh parent data
         } else {
             toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
         }
@@ -204,7 +204,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
 
                             <hr style={{ border: 0, borderTop: '1px dashed #ddd', margin: '20px 0' }}/>
 
-                            <h4 style={{ marginBottom: '15px', color: '#444' }}>🔌 Periféricos Conectados ({item.dispositivosAdicionales?.length || 0})</h4>
+                            <h4 style={{ marginBottom: '15px', color: '#444' }}>🔗 Periféricos Conectados ({item.dispositivosAdicionales?.length || 0})</h4>
                             <div id="contenedorPerifericosGrid" className="accesorios-grid">
                                 {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 ? (
                                     item.dispositivosAdicionales.map((device, index) => (
