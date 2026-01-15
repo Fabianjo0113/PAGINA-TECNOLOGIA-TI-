@@ -548,7 +548,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             return;
         }
 
-        setImportStatusText("⚙️ Analizando datos...");
+        setImportStatusText("⚙️ Analizando datos y separando periféricos...");
         setImportProgress(30);
 
         Papa.parse<any>(csvText, {
@@ -648,6 +648,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       }
   };
 
+  const procesarArchivo = (contenidoCSV: string) => {
+    document.getElementById('textoEstado')!.innerText = "⚙️ Analizando datos y separando periféricos...";
+    importInventarioEquipos(JSON.parse(contenidoCSV));
+  };
+
 
   return (
     <div className={cn("flex h-full", panicMode && 'panic-mode')}>
@@ -674,10 +679,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                           <TabsTrigger value="table"><List className="h-4 w-4" /></TabsTrigger>
                           <TabsTrigger value="schedule"><Calendar className="h-4 w-4" /></TabsTrigger>
                       </TabsList>
-                      <div className="flex items-center gap-2">
-                          <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => setIsScannerOpen(true)}><BarcodeIcon className="h-5 w-5" /></Button>
-                          <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
-                      </div>
                   </div>
                   
                   <div className="card-importacion">
@@ -686,20 +687,22 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                           <p className="text-xs text-muted-foreground">Sube tu archivo CSV para generar equipos y separar periféricos automáticamente.</p>
                       </div>
                       <div className="card-body-upload">
-                          <label htmlFor="inputArchivo" className="btn-seleccionar">
-                            <FileUp className="inline-block mr-2 h-4 w-4" /> Seleccionar Archivo CSV
+                          <input type="file" id="miArchivoReal" ref={fileInputRef} onChange={handleFileChange} accept=".csv" className="input-file-oculto" />
+                          <label htmlFor="miArchivoReal" className="btn-seleccionar">
+                              <FileUp className="inline-block mr-2 h-4 w-4" /> Seleccionar Archivo CSV
                           </label>
                           <span id="nombreArchivo" className="nombre-archivo block mt-2 text-sm text-muted-foreground">{importFileName || 'Ningún archivo seleccionado'}</span>
                       </div>
-                          {isImporting && (
-                          <div className="status-log">
+                       {isImporting && (
+                          <div id="statusArea" className="status-log">
                               <p>Estado: <span id="textoEstado">{importStatusText}</span></p>
                               <div className="w-full bg-gray-600 rounded-full h-2.5 mt-2">
-                                  <div className="bg-blue-500 h-2.5 rounded-full" style={{ width: `${importProgress}%` }}></div>
+                                  <div id="barraProgreso" className="bg-blue-500 h-2.5 rounded-full" style={{ width: `${importProgress}%` }}></div>
                               </div>
                           </div>
                       )}
                   </div>
+
 
                   <Card className="flex-grow flex flex-col mt-2">
                       <div className="p-4 border-b">
@@ -823,21 +826,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     Eliminar
                 </AlertDialogAction>
             </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-      
-      <AlertDialog open={isImporting} onOpenChange={setIsImporting}>
-        <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Importando Archivo</AlertDialogTitle>
-              <AlertDialogDescription>
-                Procesando <span className="font-semibold text-primary">{importFileName}</span>... por favor espere.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <div className="space-y-2 py-4">
-              <Progress value={importProgress} className="w-full" />
-              <p className="text-sm text-muted-foreground text-center">{Math.round(importProgress)}%</p>
-            </div>
         </AlertDialogContent>
       </AlertDialog>
       
