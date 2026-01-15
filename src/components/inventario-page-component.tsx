@@ -640,34 +640,13 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                               <Trash2 className="mr-2 h-4 w-4" /> {t('delete')} ({selectedCount})
                           </Button>
                       )}
+                      <Button onClick={handleExport} variant="outline" size="sm"><FileDown className="mr-2 h-4 w-4"/>{t('export_csv')}</Button>
+                      <Button onClick={handleImportClick} variant="outline" size="sm"><FileUp className="mr-2 h-4 w-4"/>{t('import')}</Button>
+                      <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
                       <Button onClick={openNewModal}><PlusCircle className="mr-2 h-4 w-4" /> {t('new_equipment')}</Button>
                   </div>
               </PageHeader>
               
-              <div className="card-importacion">
-                  <div className="card-header-import">
-                      <h3>📂 Carga Masiva de Inventario</h3>
-                      <p>Sube tu archivo CSV para generar equipos y separar periféricos automáticamente.</p>
-                  </div>
-
-                  <div className="card-body-upload">
-                       <button className="btn-seleccionar" onClick={handleImportClick}>
-                            <FileUp className="inline-block mr-2 h-4 w-4" /> Seleccionar Archivo CSV
-                        </button>
-                      <input type="file" id="inputArchivo" accept=".csv" style={{display: 'none'}} ref={fileInputRef} onChange={handleFileChange} />
-                      
-                      <span id="nombreArchivo" className="nombre-archivo">{importFileName || 'Ningún archivo seleccionado'}</span>
-                  </div>
-                  {isImporting && (
-                      <div id="statusArea" className="status-log">
-                          <p>Estado: <span id="textoEstado">{importStatusText}</span></p>
-                          <div className="progress-bar">
-                              <div className="progress-fill" id="barraProgreso" style={{width: `${importProgress}%`}}></div>
-                          </div>
-                      </div>
-                  )}
-              </div>
-
               <Tabs defaultValue={viewMode} onValueChange={(value) => setViewMode(value as any)} className="h-full flex flex-col">
                   <div className="flex justify-between items-center px-4">
                       <TabsList>
