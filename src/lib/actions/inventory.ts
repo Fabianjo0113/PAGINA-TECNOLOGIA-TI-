@@ -7,7 +7,7 @@ import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, setDoc, up
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { scheduleNextMaintenance } from './maintenance-schedule';
-import { auth } from '@/lib/firebase'; // Import auth to get current user
+import { auth } from '@/lib/firebase';
 import { saveMovementToDB } from '../services/inventory-service';
 
 // Helper to convert Firestore Timestamp or other date formats to an ISO string, or null.
