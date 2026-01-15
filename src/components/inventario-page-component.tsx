@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -627,6 +628,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   };
 
   return (
+    <>
     <div className={cn("flex h-full", panicMode && 'panic-mode')}>
       <main className={cn("w-full transition-all duration-300", (selectedItem || sedeGestion) && 'lg:w-[calc(100%-24rem)]')}>
            <div className="h-full flex flex-col space-y-4">
@@ -811,6 +813,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             {/* Aquí puedes mostrar la lista de equipos para la sede seleccionada */}
         </DialogContent>
       </Dialog>
+      <div id="modalDetalleEquipo" className="modal-overlay" style={{display: "none"}}>
+          <div className="modal-card">
+          </div>
+      </div>
     </div>
+    </>
   );
 }
