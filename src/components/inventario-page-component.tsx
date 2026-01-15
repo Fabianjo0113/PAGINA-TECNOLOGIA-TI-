@@ -556,6 +556,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         }
         
         const dataToImport = parseResult.data.map(row => {
+            const tieneUsuario = row['Usuario'] && row['Usuario'].trim() !== '';
+            const estado = tieneUsuario ? 'Activo' : 'En bodega';
             const record: InventarioEquipoData = {
                 usuarioAsignado: row['Usuario'], cedula: row['Cedula'], regional: row['Regional'], ubicacion: row['Sede'],
                 area: row['Area'], tipo: row['Tipo de Activo'], nombreEquipo: row['Nombre Equipo'] || row['nombre'], placa: row['Placa de Inventario'],
@@ -563,7 +565,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 fechaCompra: row['Fecha Compra'] && row['Fecha Compra'].trim() !== '' ? new Date(row['Fecha Compra']) : undefined,
                 fechaGarantia: row['Garantia'] && row['Garantia'].trim() !== '' ? new Date(row['Garantia']) : undefined,
                 processorType: row['Processor Type'], memoria: row['Memoria'], sistemaOperativo: row['Sistema operativo'],
-                ip: row['IP'], macAddress: row['Mac Addrress'], observaciones: row['Observaciones'], estado: row['Estado'],
+                ip: row['IP'], macAddress: row['Mac Addrress'], observaciones: row['Observaciones'], estado: estado,
                 dispositivosAdicionales: [],
             };
             const dispositivos: DispositivoAdicionalData[] = [];
@@ -742,7 +744,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           </div>
       </main>
 
-      <div id="modalDetalleEquipo" className="modal-overlay" style={{display: selectedItem ? 'flex' : 'none'}}>
+      <div id="modalDetalleEquipo" className="modal-overlay" style={{padding: "0 !important", overflow: "hidden", display: selectedItem ? 'flex' : 'none'}}>
           {selectedItem && (
                <ViewModeDisplay item={selectedItem} onSuccess={refreshProducts} onClose={() => setSelectedItem(null)} />
           )}
@@ -799,10 +801,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             {/* Aquí puedes mostrar la lista de equipos para la sede seleccionada */}
         </DialogContent>
       </Dialog>
-      <div id="modalDetalleEquipo" className="modal-overlay" style={{padding: "0 !important", overflow: "hidden"}}>
-          <div className="modal-card">
-          </div>
-      </div>
     </div>
     </>
   );
