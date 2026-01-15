@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -17,7 +16,6 @@ import { es } from 'date-fns/locale';
 import QRCode from 'qrcode.react';
 import Barcode from 'react-barcode';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog"
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { InventarioForm } from '@/components/inventario-form';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -182,8 +180,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 </div>
                 <button onClick={onClose} className="btn-close-white">&times;</button>
             </div>
-            <ScrollArea className="max-h-[70vh]">
-                <div className="modal-body" style={{ padding: '25px' }}>
+            <div className="modal-body">
                     {view === 'details' && (
                         <>
                             <div className="user-card-pro">
@@ -251,12 +248,10 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                             )}
                         </div>
                     )}
-
-                </div>
-            </ScrollArea>
+            </div>
              <div className="modal-footer" style={{ padding: '15px 25px', background:'#f8f9fa', borderTop:'1px solid #eee', display:'flex', justifyContent:'flex-end', gap:'10px' }}>
                 <Button variant="secondary" onClick={handleViewHistory}>📜 Historial</Button>
-                <Button onClick={activarModoEdicion} style={{ backgroundColor: '#1976d2' }}>✏️ Editar</Button>
+                <button onClick={() => activarModoEdicion()} className="btn-principal" style={{ background: '#1976d2' }}>✏️ Editar</button>
                 <Button onClick={handleCreateActaClick} className="bg-[#2ecc71] text-white hover:bg-[#27ae60]">🖨️ Acta</Button>
             </div>
              <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
@@ -276,5 +271,3 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </div>
     );
 }
-
-    
