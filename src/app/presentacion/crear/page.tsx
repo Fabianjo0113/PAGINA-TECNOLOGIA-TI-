@@ -17,7 +17,6 @@ import { savePresentation } from '@/lib/actions';
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { QuillEditor } from '@/components/quill-editor';
-import { AppShell } from '@/components/app-shell';
 
 const PresentationSectionSchema = z.object({
   title: z.string().min(1, "El título de la sección es requerido."),
@@ -200,8 +199,6 @@ function CreatePresentationPageComponent() {
 
 export default function CreatePresentationPage() {
     return (
-        <AppShell>
-            <CreatePresentationPageComponent />
-        </AppShell>
-    )
+        <CreatePresentationPageComponent />
+    );
 }
