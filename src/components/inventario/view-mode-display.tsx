@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -194,10 +195,12 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             pageMargins: [40, 60, 40, 60],
             content: [
                 { text: 'ACTA DE ENTREGA DE EQUIPOS DE CÓMPUTO', style: 'header', alignment: 'center' },
-                { text: '\n\n' },
+                { text: '\n\n' }, // Espacio
+
                 { text: `Fecha: ${new Date().toLocaleDateString('es-CO')}`, alignment: 'right' },
                 { text: `Ciudad: ${pc.ubicacion || 'General'}`, alignment: 'right' },
                 { text: '\n' },
+
                 { 
                     text: [
                         'Por medio de la presente, la empresa hace entrega formal al colaborador ',
@@ -208,6 +211,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     ],
                     style: 'bodyText'
                 },
+
                 { text: '1. EQUIPO PRINCIPAL', style: 'subheader' },
                 {
                     table: {
@@ -224,12 +228,14 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     layout: 'lightHorizontalLines'
                 },
                 { text: '\n' },
+
                 { text: '2. ACCESORIOS Y PERIFÉRICOS', style: 'subheader' },
                 {
                     ul: listaAccesorios,
                     margin: [10, 0, 0, 10]
                 },
                 { text: '\n' },
+
                 { text: 'COMPROMISOS DEL RESPONSABLE:', style: 'subheader' },
                 {
                     ol: [
@@ -241,6 +247,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     style: 'smallText'
                 },
                 { text: '\n\n\n\n' },
+
                 {
                     columns: [
                         {
@@ -377,11 +384,10 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
              <div className="modal-footer" style={{ padding: '15px 25px', background:'#f8f9fa', borderTop:'1px solid #eee', display:'flex', justifyContent:'flex-end', gap:'10px' }}>
                 <Button variant="secondary" onClick={handleViewHistory}>📜 Historial</Button>
                 <button onClick={activarModoEdicion} className="btn-principal" style={{ background: '#1976d2' }}>✏️ Editar</button>
-                <Button onClick={handleGenerateEntregaPDF} className="bg-[#4CAF50] text-white hover:bg-[#45a049]" disabled={isGeneratingPDF}>
-                    {isGeneratingPDF ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : '📄'} 
-                    Acta Entrega
+                <Button onClick={handleGenerateEntregaPDF} className="bg-[#2ecc71] text-white hover:bg-[#27ae60]" disabled={isGeneratingPDF}>
+                    {isGeneratingPDF ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : '🖨️'} 
+                    Generar Acta
                 </Button>
-                <Button onClick={handleCreateActaClick} className="bg-[#2ecc71] text-white hover:bg-[#27ae60]">🖨️ Acta Mant.</Button>
             </div>
              <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
                 <DialogContent className="max-w-5xl">
