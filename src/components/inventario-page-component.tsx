@@ -744,11 +744,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           </div>
       </main>
 
-      <div id="modalDetalleEquipo" className="modal-overlay" style={{padding: "0 !important", overflow: "hidden", display: selectedItem ? 'flex' : 'none'}}>
-          {selectedItem && (
-               <ViewModeDisplay item={selectedItem} onSuccess={refreshProducts} onClose={() => setSelectedItem(null)} />
-          )}
-      </div>
+      <Dialog open={selectedItem !== null} onOpenChange={(open) => !open && setSelectedItem(null)}>
+        <DialogContent className="modal-card" style={{ padding: '0 !important', overflow: 'hidden' }}>
+            {selectedItem && <ViewModeDisplay item={selectedItem} onSuccess={refreshProducts} onClose={() => setSelectedItem(null)} />}
+        </DialogContent>
+      </Dialog>
       
       <AlertDialog open={itemToDelete !== null} onOpenChange={() => setItemToDelete(null)}>
         <AlertDialogContent>

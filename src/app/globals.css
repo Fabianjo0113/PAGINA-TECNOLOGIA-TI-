@@ -127,8 +127,8 @@
 
 @layer components {
     .modal-overlay {
-        @apply fixed inset-0 w-full h-full bg-black/60 z-[100] flex justify-center items-center;
-        backdrop-filter: blur(3px);
+        @apply fixed inset-0 z-50 flex justify-center items-center;
+        background-color: rgba(0, 0, 0, 0.5);
     }
     .modal-card {
         background: white;
@@ -326,12 +326,6 @@
     }
     .input-file-oculto {
         @apply hidden;
-    }
-    .btn-seleccionar {
-        @apply bg-primary/10 text-primary px-6 py-3 rounded-full cursor-pointer font-semibold transition-all hover:bg-primary/20 inline-block;
-    }
-    .nombre-archivo {
-        @apply block mt-3 text-sm text-muted-foreground;
     }
     .status-log {
         @apply bg-slate-800 text-slate-300 p-4 font-mono text-xs;
