@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon } from 'lucide-react';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, ArrowLeft } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
@@ -87,6 +87,9 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const [isActaFormOpen, setIsActaFormOpen] = useState(false);
     const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
     const [isSavingActa, setIsSavingActa] = useState(false);
+    const [view, setView] = useState<'details' | 'history'>('details');
+    const [history, setHistory] = useState<ActaData[]>([]);
+    const [loadingHistory, setLoadingHistory] = useState(false);
     
     // --- Lógica de Datos a Prueba de Fallos ---
     const procesador = item.processorType || (item as any).processor || 'N/A';
@@ -105,6 +108,19 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     // --- Iniciales para el Avatar ---
     const nombreResp = item.usuarioAsignado || "Sin Asignar";
     const iniciales = nombreResp.split(" ").map(n => n[0]).slice(0, 2).join("").toUpperCase() || "S/A";
+
+    const fetchHistory = async () => {
+        if (!item.serial) return;
+        setLoadingHistory(true);
+        const actas = await findActas(item.serial);
+        setHistory(actas);
+        setLoadingHistory(false);
+    };
+
+    const handleViewHistory = () => {
+        fetchHistory();
+        setView('history');
+    };
     
     const handleCreateActaClick = () => {
         setActaInitialData({
@@ -164,42 +180,78 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             </div>
             <ScrollArea className="max-h-[70vh]">
                 <div className="modal-body" style={{ padding: '25px' }}>
-                    <div className="user-card-pro">
-                        <div className="avatar-circle">{iniciales}</div>
-                        <div>
-                            <div style={{ fontSize: '12px', color: '#666' }}>Responsable Actual</div>
-                            <div style={{ fontWeight: 'bold', fontSize: '16px' }}>{nombreResp}</div>
-                            <div style={{ fontSize: '13px', color: '#1976d2' }}>
-                                📍 {item.ubicacion || 'Ubicación no registrada'}
+                    {view === 'details' && (
+                        <>
+                            <div className="user-card-pro">
+                                <div className="avatar-circle">{iniciales}</div>
+                                <div>
+                                    <div style={{ fontSize: '12px', color: '#666' }}>Responsable Actual</div>
+                                    <div style={{ fontWeight: 'bold', fontSize: '16px' }}>{nombreResp}</div>
+                                    <div style={{ fontSize: '13px', color: '#1976d2' }}>
+                                        📍 {item.ubicacion || 'Ubicación no registrada'}
+                                    </div>
+                                </div>
                             </div>
+                            
+                            <h4 style={{ marginBottom: '15px', color: '#444' }}>⚙️ Especificaciones</h4>
+                            <div className="specs-grid-pro">
+                                <SpecItem label="Procesador" value={procesador} />
+                                <SpecItem label="Memoria RAM" value={ram} />
+                                <SpecItem label="Disco Duro" value={disco} />
+                                <SpecItem label="Sistema Op." value={so} />
+                                <SpecItem label="IP Address" value={item.ip || "DHCP"} />
+                            </div>
+
+                            <hr style={{ border: 0, borderTop: '1px dashed #ddd', margin: '20px 0' }}/>
+
+                            <h4 style={{ marginBottom: '15px', color: '#444' }}>🔌 Periféricos Conectados ({item.dispositivosAdicionales?.length || 0})</h4>
+                            <div id="contenedorPerifericosGrid" className="accesorios-grid">
+                                {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 ? (
+                                    item.dispositivosAdicionales.map((device, index) => (
+                                        <PeripheralItem key={index} device={device} />
+                                    ))
+                                ) : (
+                                    <p className="text-muted-foreground text-sm col-span-full text-center py-4">No hay periféricos vinculados a este equipo.</p>
+                                )}
+                            </div>
+                        </>
+                    )}
+
+                    {view === 'history' && (
+                        <div style={{ padding: '10px' }}>
+                            <Button onClick={() => setView('details')} variant="ghost" className="mb-4">
+                                <ArrowLeft className="mr-2 h-4 w-4" /> Volver al equipo
+                            </Button>
+                            <h3 className="text-lg font-semibold mb-4">📜 Historial del Activo</h3>
+                            {loadingHistory ? <div className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin"/></div> : (
+                                <div className="timeline space-y-4">
+                                    {history.length > 0 ? history.map(acta => (
+                                        <div key={acta.id} className="evento-timeline p-3 border-l-2 border-primary pl-4">
+                                            <div className="fecha text-xs font-bold text-primary">{acta.fechaCreacion ? format(new Date(acta.fechaCreacion as string), 'dd MMM yyyy', {locale: es}) : 'Fecha no disponible'}</div>
+                                            <div className="contenido mt-1">
+                                                <strong className="text-sm">Mantenimiento Preventivo ({acta.consecutivo})</strong>
+                                                <p className="text-xs text-muted-foreground">Realizado por: {acta.firmaEntregaNombre}</p>
+                                            </div>
+                                        </div>
+                                    )) : (
+                                        <div className="text-center text-muted-foreground p-8">No se encontró historial de mantenimiento.</div>
+                                    )}
+                                     <div className="evento-timeline p-3 border-l-2 border-gray-300 pl-4">
+                                        <div className="fecha text-xs font-bold text-gray-500">{item.createdAt ? format(new Date(item.createdAt), 'dd MMM yyyy', {locale: es}) : 'Fecha no disponible'}</div>
+                                        <div className="contenido mt-1">
+                                            <strong className="text-sm">Registro Inicial en Inventario</strong>
+                                            <p className="text-xs text-muted-foreground">El equipo fue añadido al sistema.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
                         </div>
-                    </div>
-                    
-                    <h4 style={{ marginBottom: '15px', color: '#444' }}>⚙️ Especificaciones</h4>
-                    <div className="specs-grid-pro">
-                        <SpecItem label="Procesador" value={procesador} />
-                        <SpecItem label="Memoria RAM" value={ram} />
-                        <SpecItem label="Disco Duro" value={disco} />
-                        <SpecItem label="Sistema Op." value={so} />
-                        <SpecItem label="IP Address" value={item.ip || "DHCP"} />
-                    </div>
+                    )}
 
-                    <hr style={{ border: 0, borderTop: '1px dashed #ddd', margin: '20px 0' }}/>
-
-                    <h4 style={{ marginBottom: '15px', color: '#444' }}>🔌 Periféricos Conectados ({item.dispositivosAdicionales?.length || 0})</h4>
-                    <div id="contenedorPerifericosGrid" className="accesorios-grid">
-                        {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 ? (
-                            item.dispositivosAdicionales.map((device, index) => (
-                                <PeripheralItem key={index} device={device} />
-                            ))
-                        ) : (
-                            <p className="text-muted-foreground text-sm col-span-full text-center py-4">No hay periféricos vinculados a este equipo.</p>
-                        )}
-                    </div>
                 </div>
             </ScrollArea>
              <div className="modal-footer" style={{ padding: '15px 25px', background:'#f8f9fa', borderTop:'1px solid #eee', display:'flex', justifyContent:'flex-end', gap:'10px' }}>
-                <Button variant="secondary">📜 Historial</Button>
+                <Button variant="secondary" onClick={handleViewHistory}>📜 Historial</Button>
                 <Button onClick={() => setIsEditing(true)}>✏️ Editar</Button>
                 <Button onClick={handleCreateActaClick} className="bg-[#2ecc71] text-white hover:bg-[#27ae60]">🖨️ Acta</Button>
             </div>
