@@ -10,20 +10,37 @@ import { Workflow } from "lucide-react";
 
 const workflowDiagram = `
 graph TD
-    subgraph " "
-        direction LR
-        A[<b>Técnico</b><br>Inicia sesión] --> B{¿Necesita Repuesto?};
-        B -- Sí --> C[Accede a <b>e-lab Tienda</b>];
-        C --> D[Solicita componente<br>y crea Pedido];
-        D --> E{Admin Aprueba};
-        E -- Sí --> F[Admin despacha<br>y crea <b>Remisión</b>];
-        
-        B -- No --> G[Busca equipo por serial/cédula<br>en <b>Inventario</b>];
-        G --> H[Crea y diligencia<br><b>Acta de Mantenimiento</b>];
-        H --> I[Usuario firma el Acta];
-        I --> J[Técnico finaliza el Acta];
-        J -- Actualiza --> G;
-        F --> G;
+    subgraph "Planificación y Desplazamiento"
+        A[Inicio: Ticket de Soporte / Tarea Programada] --> B{¿Requiere desplazamiento?};
+        B -- Sí --> C[Crea Solicitud de <b>Viático</b>];
+        C --> D{Viático Aprobado};
+        D -- Sí --> E[Técnico se desplaza a Sede];
+        B -- No --> E;
+    end
+
+    subgraph "Ejecución en Sitio"
+        E --> F[Busca equipo por serial/cédula<br>en <b>Inventario</b>];
+        F --> G[Diligencia <b>Acta de Mantenimiento</b>];
+        G --> H{¿Requiere repuesto?};
+    end
+
+    subgraph "Logística de Repuestos y Traslados"
+        H -- Sí --> I[Accede a <b>e-lab Tienda</b>];
+        I --> J[Crea Pedido de Componente];
+        J --> K[Admin despacha<br>y crea <b>Remisión</b> de Salida];
+
+        H -- No --> L{¿Equipo debe ser<br>retirado a bodega?};
+        L -- Sí --> M[Técnico crea<br><b>Remisión</b> de Traslado];
+        M --> N[Equipo llega a Bodega];
+    end
+
+    subgraph "Finalización"
+        L -- No --> O[Usuario firma Acta];
+        K --> O;
+        N --> O
+        O --> P[Técnico finaliza Acta];
+        P -- Actualiza --> F;
+        P --> Q[Cierre de Ticket en Jira];
     end
 `;
 
