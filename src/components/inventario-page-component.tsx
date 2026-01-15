@@ -212,6 +212,18 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const [sedeGestion, setSedeGestion] = useState<string | null>(null);
   const [panicMode, setPanicMode] = useState(false);
 
+  const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
+      setIsSavingActa(true);
+      const result = await saveActa({...data, status});
+      setIsSavingActa(false);
+      if(result.id) {
+          toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
+          setIsActaFormOpen(false);
+          refreshProducts();
+      } else {
+          toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
+      }
+  };
 
   useEffect(() => {
       const search = searchParams.get('search');
@@ -619,9 +631,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   return (
     <>
-      {selectedItem && (
-        <ViewModeDisplay item={selectedItem} onSuccess={refreshProducts} onClose={() => setSelectedItem(null)} />
-      )}
+      <Dialog open={selectedItem !== null} onOpenChange={(open) => !open && setSelectedItem(null)}>
+        <DialogContent className="p-0 max-w-4xl border-0 bg-transparent shadow-none" hideCloseButton={true}>
+          {selectedItem && <ViewModeDisplay item={selectedItem} onSuccess={refreshProducts} onClose={() => setSelectedItem(null)} />}
+        </DialogContent>
+      </Dialog>
     
       <div className={cn("flex h-full", panicMode && 'panic-mode')}>
         <main className={cn("w-full transition-all duration-300")}>
@@ -809,5 +823,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
 
     
+
 
 
