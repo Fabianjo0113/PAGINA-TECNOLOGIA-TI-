@@ -42,7 +42,7 @@ import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import Papa from 'papaparse';
 import { saveAs } from 'file-saver';
-import { ViewModeDisplay } from '@/components/view-mode-display';
+import { ViewModeDisplay } from '@/components/inventario/view-mode-display';
 import { ActaForm } from '@/components/acta-form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
@@ -629,103 +629,14 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     toast({ title: "Código Escaneado", description: `Buscando activo con serial/placa: ${code}`});
   }
 
-  const handleCreateActaClick = (item: InventarioEquipoData & { id: string }) => {
-    setActaInitialData({
-      nombreUsuario: item.usuarioAsignado,
-      cedula: item.cedula,
-      cargo: item.cargo,
-      sede: item.ubicacion,
-      equipos: [{
-          tipo: item.tipo || '',
-          marca: item.marca || '',
-          modelo: item.modelo || '',
-          serial: item.serial || '',
-          placa: item.placa || '',
-      }, ...(item.dispositivosAdicionales || [])],
-    });
-    setIsActaFormOpen(true);
-  };
-  
-     const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
-        setIsSavingActa(true);
-        const result = await saveActa(data);
-        setIsSavingActa(false);
-        if(result.id) {
-            toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
-            setIsActaFormOpen(false);
-            refreshProducts();
-        } else {
-            toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
-        }
-      };
-
-  const handlePrintJornada = async (sede: string) => {
-    toast({ title: "Generando Reporte de Jornada...", description: "Buscando actas finalizadas de hoy." });
-    
-    const todasLasActas = await findActas(sede);
-    const actasDeHoy = todasLasActas.filter(acta => 
-      acta.status === 'Finalizado' && 
-      acta.fechaMantenimiento && 
-      isToday(new Date(acta.fechaMantenimiento))
-    );
-
-    if (actasDeHoy.length === 0) {
-      toast({ title: "Sin Actividades", description: `No se encontraron actas finalizadas para ${sede} en el día de hoy.`, variant: 'default' });
-      return;
-    }
-    
-    toast({ title: `Encontradas ${actasDeHoy.length} actas`, description: "Generando PDF multi-página, por favor espera." });
-
-    const pdf = new jsPDF('p', 'mm', 'a4');
-    
-    for (let i = 0; i < actasDeHoy.length; i++) {
-        const acta = actasDeHoy[i];
-        
-        const container = document.createElement('div');
-        container.style.position = 'fixed';
-        container.style.left = '-9999px';
-        document.body.appendChild(container);
-
-        const { createRoot } = await import('react-dom/client');
-        const root = createRoot(container);
-        root.render(<ActaForm initialData={acta} readOnly={true} onSuccess={() => {}} />);
-        
-        await new Promise(resolve => setTimeout(resolve, 500));
-
-        const page1 = container.querySelector('#acta-page-1') as HTMLElement;
-        const page2 = container.querySelector('#acta-page-2') as HTMLElement;
-
-        if (page1 && page2) {
-            const canvas1 = await import('html2canvas').then(mod => mod.default(page1, { scale: 2, useCORS: true }));
-            const imgData1 = canvas1.toDataURL('image/jpeg', 0.95);
-            
-            const canvas2 = await import('html2canvas').then(mod => mod.default(page2, { scale: 2, useCORS: true }));
-            const imgData2 = canvas2.toDataURL('image/jpeg', 0.95);
-
-            if (i > 0) {
-                pdf.addPage();
-            }
-            pdf.addImage(imgData1, 'JPEG', 0, 0, pdf.internal.pageSize.getWidth(), pdf.internal.pageSize.getHeight());
-            pdf.addPage();
-            pdf.addImage(imgData2, 'JPEG', 0, 0, pdf.internal.pageSize.getWidth(), pdf.internal.pageSize.getHeight());
-        }
-
-        root.unmount();
-        document.body.removeChild(container);
-    }
-    
-    pdf.save(`Jornada_Mantenimiento_${sede.replace(/\s+/g, '_')}_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
-    toast({ title: "Reporte Generado", description: "El PDF con todas las actas de la jornada ha sido descargado." });
-  };
-  
   const handleSedeClick = (sede: string) => {
     setSedeGestion(sede);
     setSelectedItem(null); // Close item details when opening sede management
   };
 
   return (
-    <div className="flex h-full">
-      <main className="w-full">
+    <div className={cn("flex h-full", panicMode && 'panic-mode')}>
+      <main className={cn("w-full transition-all duration-300", (selectedItem || sedeGestion) && 'lg:w-[calc(100%-24rem)]')}>
            <div className="h-full flex flex-col space-y-4">
               <PageHeader
                   title={t(pageTitle || 'general_inventory_title' as any)}
@@ -864,12 +775,16 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         <DialogContent className="max-w-4xl p-0">
            {selectedItem && (
              <ScrollArea className="max-h-[90vh]">
-               <ViewModeDisplay item={selectedItem} onSuccess={() => {
-                 refreshProducts();
-                 findInventarioById(selectedItem.id).then(updatedItem => {
-                     if (updatedItem) handleOpenModal(updatedItem);
-                 });
-                }} />
+               <ViewModeDisplay
+                item={selectedItem}
+                onSuccess={() => {
+                  refreshProducts();
+                  findInventarioById(selectedItem.id).then(updatedItem => {
+                    if (updatedItem) handleOpenModal(updatedItem);
+                  });
+                }}
+                onClose={() => setSelectedItem(null)}
+              />
               </ScrollArea>
            )}
         </DialogContent>
