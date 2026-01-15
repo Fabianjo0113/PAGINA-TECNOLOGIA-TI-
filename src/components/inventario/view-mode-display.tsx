@@ -145,7 +145,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
 
     const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
         setIsSavingActa(true);
-        const result = await saveActa({...data, status});
+        const result = await saveActa(data);
         setIsSavingActa(false);
         if(result.id) {
             toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
@@ -256,7 +256,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             </ScrollArea>
              <div className="modal-footer" style={{ padding: '15px 25px', background:'#f8f9fa', borderTop:'1px solid #eee', display:'flex', justifyContent:'flex-end', gap:'10px' }}>
                 <Button variant="secondary" onClick={handleViewHistory}>📜 Historial</Button>
-                <Button onClick={activarModoEdicion}>✏️ Editar</Button>
+                <Button onClick={activarModoEdicion} style={{ backgroundColor: '#1976d2' }}>✏️ Editar</Button>
                 <Button onClick={handleCreateActaClick} className="bg-[#2ecc71] text-white hover:bg-[#27ae60]">🖨️ Acta</Button>
             </div>
              <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
@@ -276,3 +276,5 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </div>
     );
 }
+
+    
