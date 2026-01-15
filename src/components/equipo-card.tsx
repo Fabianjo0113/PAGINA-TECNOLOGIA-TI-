@@ -4,7 +4,7 @@
 import { Card } from '@/components/ui/card';
 import type { InventarioEquipoData } from '@/lib/schema';
 import { cn } from '@/lib/utils';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, MoreHorizontal } from 'lucide-react';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, MoreHorizontal, Link as LinkIcon } from 'lucide-react';
 import { Button } from './ui/button';
 
 interface EquipoCardProps {
@@ -24,20 +24,13 @@ const getIconForDeviceType = (type?: string) => {
     return Package;
 };
 
-const getStatusBadgeClass = (status?: string): string => {
-    if (!status) return "badge-disponible";
-    const s = status.toLowerCase();
-    if (s.includes("activo")) return "badge-activo";
-    if (s.includes("bodega")) return "badge-disponible";
-    if (s.includes("falla") || s.includes("baja")) return "badge-falla";
-    if (s.includes("reparacion") || s.includes("mantenimiento")) return "badge-reparacion";
-    return "badge-disponible";
-};
-
 export function EquipoCard({ equipo, onSelect }: EquipoCardProps) {
     const DeviceIcon = getIconForDeviceType(equipo.tipo);
-    const statusClass = getStatusBadgeClass(equipo.estado);
     const displayName = equipo.nombreEquipo || equipo.nombre;
+
+    const numPerifericos = equipo.dispositivosAdicionales?.length || 0;
+    const textoAccesorios = numPerifericos > 0 ? `${numPerifericos} Accesorios` : "Solo Equipo";
+    const claseBadge = numPerifericos > 0 ? "badge-info" : "badge-warning";
 
     return (
         <div className="card-equipo" onClick={onSelect}>
@@ -67,11 +60,11 @@ export function EquipoCard({ equipo, onSelect }: EquipoCardProps) {
             </div>
 
             <div className="card-footer-custom">
-                <span className={cn("badge-estado", statusClass)}>
-                    {equipo.estado || 'Disponible'}
+                <span className={cn("badge-estado", claseBadge)}>
+                    <LinkIcon className="h-3 w-3 mr-1.5" /> {textoAccesorios}
                 </span>
                 
-                <button className="btn-ver" onClick={onSelect}>Ver Detalles</button>
+                <button className="btn-ver" onClick={(e) => { e.stopPropagation(); onSelect(); }}>Ver Combo Completo</button>
             </div>
         </div>
     );
