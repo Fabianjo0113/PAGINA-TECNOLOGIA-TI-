@@ -387,7 +387,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     if (!item) return;
     const itemWithExtras = { ...item, dispositivosAdicionales: item.dispositivosAdicionales || [] };
     setSelectedItem(itemWithExtras);
-    setSedeGestion(null); // Close sede panel when opening item details
   };
   
   const handleFormSuccess = () => {
@@ -725,8 +724,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   };
 
   return (
-    <div className={cn("flex h-full", panicMode && 'panic-mode')}>
-      <main className={cn("w-full transition-all duration-300", (selectedItem || sedeGestion) && 'lg:w-[calc(100%-24rem)]')}>
+    <div className="flex h-full">
+      <main className="w-full">
            <div className="h-full flex flex-col space-y-4">
               <PageHeader
                   title={t(pageTitle || 'general_inventory_title' as any)}
@@ -755,17 +754,17 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                       </div>
                   </div>
                   
-                  <Card className="card-importacion">
-                      <CardHeader className="card-header-import">
+                  <div className="card-importacion">
+                      <div className="card-header-import">
                           <h3 className="text-base font-semibold">📂 Carga Masiva de Inventario</h3>
                           <p className="text-xs text-muted-foreground">Sube tu archivo CSV para generar equipos y separar periféricos automáticamente.</p>
-                      </CardHeader>
-                      <CardContent className="card-body-upload">
+                      </div>
+                      <div className="card-body-upload">
                           <label htmlFor="inputArchivo" className="btn-seleccionar">
-                              <FileUp className="inline-block mr-2 h-4 w-4" /> Seleccionar Archivo CSV
+                            <FileUp className="inline-block mr-2 h-4 w-4" /> Seleccionar Archivo CSV
                           </label>
                           <span id="nombreArchivo" className="nombre-archivo block mt-2 text-sm text-muted-foreground">{importFileName || 'Ningún archivo seleccionado'}</span>
-                      </CardContent>
+                      </div>
                           {isImporting && (
                           <div className="status-log">
                               <p>Estado: <span id="textoEstado">{importStatusText}</span></p>
@@ -774,7 +773,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                               </div>
                           </div>
                       )}
-                  </Card>
+                  </div>
 
                   <Card className="flex-grow flex flex-col mt-2">
                       <div className="p-4 border-b">
@@ -861,38 +860,20 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           </div>
       </main>
 
-       {/* Side Panel for Details */}
-       <motion.aside 
-        initial={{ x: "100%" }}
-        animate={{ x: (selectedItem || sedeGestion) ? "0%" : "100%" }}
-        transition={{ type: "spring", stiffness: 300, damping: 30 }}
-        className="fixed top-16 right-0 h-[calc(100vh-4rem)] w-96 bg-background border-l z-20 shadow-lg flex flex-col"
-       >
-        <ScrollArea className="h-full">
-            {selectedItem ? (
-                <ViewModeDisplay item={selectedItem} onSuccess={() => {
-                    refreshProducts();
-                    findInventarioById(selectedItem.id).then(updatedItem => {
-                        if (updatedItem) handleOpenModal(updatedItem);
-                    });
-                 }} />
-            ) : sedeGestion ? (
-                 <div className="p-4">
-                    <div className="flex justify-between items-center mb-4">
-                        <h3 className="font-bold text-lg">{sedeGestion}</h3>
-                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setSedeGestion(null)}><X className="h-4 w-4"/></Button>
-                    </div>
-                    {/* Contenido para la gestión de la sede */}
-                     <Button size="sm" onClick={() => handlePrintJornada(sedeGestion)}>
-                        <Printer className="mr-2 h-4 w-4"/>
-                        Imprimir Jornada
-                    </Button>
-                    {/* ... más UI de gestión */}
-                </div>
-            ) : null}
-        </ScrollArea>
-       </motion.aside>
-      
+      <Dialog open={selectedItem !== null} onOpenChange={(open) => !open && setSelectedItem(null)}>
+        <DialogContent className="max-w-4xl p-0">
+           {selectedItem && (
+             <ScrollArea className="max-h-[90vh]">
+               <ViewModeDisplay item={selectedItem} onSuccess={() => {
+                 refreshProducts();
+                 findInventarioById(selectedItem.id).then(updatedItem => {
+                     if (updatedItem) handleOpenModal(updatedItem);
+                 });
+                }} />
+              </ScrollArea>
+           )}
+        </DialogContent>
+      </Dialog>
       
       <AlertDialog open={itemToDelete !== null} onOpenChange={() => setItemToDelete(null)}>
         <AlertDialogContent>
@@ -949,6 +930,15 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 onFinalize={handleSaveActa}
                 isLoading={isSavingActa}
             />
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!sedeGestion} onOpenChange={(open) => !open && setSedeGestion(null)}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Equipos Pendientes en: {sedeGestion}</DialogTitle>
+            </DialogHeader>
+            {/* Aquí puedes mostrar la lista de equipos para la sede seleccionada */}
         </DialogContent>
       </Dialog>
     </div>

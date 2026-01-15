@@ -126,6 +126,57 @@
 }
 
 @layer components {
+    /* ... (previous styles) ... */
+
+    .modal-overlay {
+        @apply fixed inset-0 w-full h-full bg-black/60 z-[100] flex justify-center items-center;
+        backdrop-filter: blur(3px);
+    }
+    .modal-card {
+        @apply bg-background w-11/12 max-w-2xl rounded-xl shadow-2xl overflow-hidden;
+        animation: slideUp 0.3s ease-out;
+    }
+    .modal-header {
+        @apply bg-muted p-4 sm:p-6 flex justify-between items-center border-b;
+    }
+    .modal-header h2 {
+        @apply text-lg font-bold;
+    }
+    .btn-close {
+        @apply bg-transparent border-none text-2xl cursor-pointer text-muted-foreground hover:text-foreground;
+    }
+    .modal-body {
+        @apply p-4 sm:p-6 space-y-4;
+    }
+    .modal-footer {
+        @apply p-4 sm:p-6 border-t flex justify-end gap-2;
+    }
+    .seccion-principal h4, .seccion-perifericos h4 {
+        @apply text-sm font-semibold mb-3 flex items-center gap-2 text-primary;
+    }
+    .specs-grid {
+        @apply grid grid-cols-2 md:grid-cols-3 gap-2 mb-4;
+    }
+    .spec-item {
+        @apply bg-muted/50 p-2 rounded-md text-xs;
+    }
+    .spec-item strong {
+        @apply block text-muted-foreground text-[10px] uppercase;
+    }
+    .financiero-box {
+        @apply bg-blue-50 dark:bg-blue-900/20 border border-blue-200 text-blue-800 dark:text-blue-300 p-3 rounded-lg text-sm space-y-1;
+    }
+    .item-periferico {
+        @apply flex items-center p-3 mb-2 border rounded-lg transition-colors hover:bg-muted/50 hover:border-primary/30;
+    }
+    .icono-tipo {
+        @apply h-10 w-10 bg-primary/10 text-primary rounded-full flex items-center justify-center mr-4 text-xl flex-shrink-0;
+    }
+
+    @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+    /* ... (rest of the styles) ... */
+
     .area-trabajo-horizontal {
         display: flex;
         flex-direction: row;
@@ -393,4 +444,5 @@
 }
 
   
+
 
