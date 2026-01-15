@@ -129,38 +129,44 @@
     /* 1. EL FONDO (Overlay) */
     .modal-overlay {
         position: fixed;
-        top: 0; 
+        top: 0;
         left: 0;
-        width: 100%; 
+        width: 100%;
         height: 100%;
         z-index: 1000;
         
+        /* Fondo más suave para que veas la lista de atrás */
         background-color: rgba(0, 0, 0, 0.3) !important; 
         backdrop-filter: blur(1px); /* Desenfoque mínimo */
 
+        /* IMPORTANTE: Quitamos flexbox para usar posiciones absolutas */
         display: block !important; 
     }
 
     /* 2. EL PANEL LATERAL (Sidebar) */
     .modal-card {
+        /* POSICIONAMIENTO ABSOLUTO (La clave del éxito) */
         position: absolute !important;
         top: 0 !important;
-        right: 0 !important;
+        right: 0 !important; /* Se pega al borde derecho */
         
-        height: 100% !important;
+        /* TAMAÑO */
+        height: 100% !important; /* Ocupa toda la altura */
         width: 500px;
-        max-width: 85vw;
+        max-width: 85vw; /* En celular ocupa casi todo */
         
+        /* ESTÉTICA */
         background-color: #fff;
         box-shadow: -5px 0 25px rgba(0,0,0,0.2);
-        border-radius: 20px 0 0 20px !important;
+        border-radius: 20px 0 0 20px !important; /* Solo redondea la izquierda */
         
         padding: 0 !important;
         display: flex;
         flex-direction: column;
         overflow: hidden;
 
-        animation: slideEntrada 0.4s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+        /* ANIMACIÓN */
+        animation: entrarDerecha 0.3s ease-out forwards !important;
     }
 
     .modal-header {
@@ -435,15 +441,9 @@
 
 }
 
-@keyframes slideEntrada {
-    0% {
-        transform: translateX(100%);
-        opacity: 0;
-    }
-    100% {
-        transform: translateX(0);
-        opacity: 1;
-    }
+@keyframes entrarDerecha {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
 }
 
 @media print {
