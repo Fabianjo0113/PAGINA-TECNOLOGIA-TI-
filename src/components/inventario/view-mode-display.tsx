@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
 import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, FileSignature } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
-import { findActas } from '@/lib/actions/actas';
+import { findActas, saveActa } from '@/lib/actions/actas';
 import { findPersonalByCedula } from '@/lib/actions/planta-personal';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
 import { redactarSolicitudSoporte } from '@/ai/flows/redactar-solicitud-flow';
@@ -32,6 +32,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { DatePicker } from './ui/date-picker';
 import { Combobox } from './ui/combobox';
 import { regionalData, nomenclatureData, dependenciaOptions } from '@/lib/nomenclatura-data';
+import { ActaForm } from '@/components/acta-form';
+import { useLanguage } from '@/context/language-context';
+import { saveMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from './ui/form';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { MantenimientoProgramadoObjectSchema } from '@/lib/schema';
 
 interface ViewModeDisplayProps {
     item: Partial<InventarioEquipoData & { id: string }>;
@@ -77,10 +84,12 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const router = useRouter();
     const [isEditing, setIsEditing] = useState(false);
     const { toast } = useToast();
+    const [isActaFormOpen, setIsActaFormOpen] = useState(false);
+    const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
+    const [isSavingActa, setIsSavingActa] = useState(false);
     const [view, setView] = useState<'details' | 'history'>('details');
     const [history, setHistory] = useState<ActaData[]>([]);
     const [loadingHistory, setLoadingHistory] = useState(false);
-    const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
     
     // --- Lógica de Datos a Prueba de Fallos ---
     const procesador = item.processorType || (item as any).processor || 'N/A';
@@ -122,132 +131,35 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         onSuccess(); 
     };
 
-    const handleGenerateEntregaPDF = async () => {
-        setIsGeneratingPDF(true);
-        const pc = item;
-
-        if (!pc.usuarioAsignado) {
-            toast({
-                title: "⚠️ Equipo no asignado",
-                description: "Este equipo no tiene responsable asignado para generar el acta.",
-                variant: "destructive",
-            });
-            setIsGeneratingPDF(false);
-            return;
-        }
-        
-        const personalInfo = pc.cedula ? await findPersonalByCedula(pc.cedula) : null;
-        const email = personalInfo?.correo || 'No disponible';
-    
-        let listaAccesorios: any[] = [];
-        if (pc.dispositivosAdicionales && pc.dispositivosAdicionales.length > 0) {
-            pc.dispositivosAdicionales.forEach(d => {
-                listaAccesorios.push({ text: `• ${d.tipo || 'Dispositivo'}: ${d.modelo || ''} (S/N: ${d.serial || 'N/A'})`, margin: [0, 2] });
-            });
-        } else {
-            listaAccesorios.push({ text: '• Solo equipo principal (Sin accesorios)', margin: [0, 2] });
-        }
-    
-        const docDefinition: any = {
-            pageSize: 'LETTER',
-            pageMargins: [40, 60, 40, 60],
-            content: [
-                { text: 'ACTA DE ENTREGA DE EQUIPOS DE CÓMPUTO', style: 'header', alignment: 'center' },
-                { text: '\n\n' }, // Espacio
-
-                { text: `Fecha: ${new Date().toLocaleDateString('es-CO')}`, alignment: 'right' },
-                { text: `Ciudad: ${pc.ubicacion || 'General'}`, alignment: 'right' },
-                { text: '\n' },
-
-                { 
-                    text: [
-                        'Por medio de la presente, la empresa hace entrega formal al colaborador ',
-                        { text: (pc.usuarioAsignado || '').toUpperCase(), bold: true },
-                        ', identificado con correo ',
-                        { text: email, italics: true },
-                        ', de los siguientes elementos tecnológicos para el desempeño de sus funciones:\n\n'
-                    ],
-                    style: 'bodyText'
-                },
-
-                { text: '1. EQUIPO PRINCIPAL', style: 'subheader' },
-                {
-                    table: {
-                        widths: ['*', '*'],
-                        body: [
-                            [{ text: 'Tipo de Equipo', bold: true, fillColor: '#eeeeee' }, pc.tipo || 'N/A'],
-                            [{ text: 'Marca / Modelo', bold: true, fillColor: '#eeeeee' }, `${pc.marca || ''} ${pc.modelo || ''}`],
-                            [{ text: 'Serial (S/N)', bold: true, fillColor: '#eeeeee' }, pc.serial || 'N/A'],
-                            [{ text: 'Placa de Inventario', bold: true, fillColor: '#eeeeee' }, pc.placa || pc.activoFijo || 'N/A'],
-                            [{ text: 'Procesador', bold: true, fillColor: '#eeeeee' }, pc.processorType || 'N/A'],
-                            [{ text: 'Memoria RAM', bold: true, fillColor: '#eeeeee' }, pc.memoria || 'N/A']
-                        ]
-                    },
-                    layout: 'lightHorizontalLines'
-                },
-                { text: '\n' },
-
-                { text: '2. ACCESORIOS Y PERIFÉRICOS', style: 'subheader' },
-                {
-                    ul: listaAccesorios,
-                    margin: [10, 0, 0, 10]
-                },
-                { text: '\n' },
-
-                { text: 'COMPROMISOS DEL RESPONSABLE:', style: 'subheader' },
-                {
-                    ol: [
-                        'El colaborador se hace responsable del cuidado y custodia de los elementos recibidos.',
-                        'El equipo es herramienta exclusiva de trabajo, no debe instalarse software no autorizado.',
-                        'En caso de pérdida o robo, deberá presentar la denuncia policial correspondiente en menos de 24 horas.',
-                        'Al finalizar su contrato o cambiar de cargo, deberá devolver estos elementos en el estado en que los recibió.'
-                    ],
-                    style: 'smallText'
-                },
-                { text: '\n\n\n\n' },
-
-                {
-                    columns: [
-                        {
-                            stack: [
-                                { text: '_____________________________', alignment: 'center' },
-                                { text: 'ENTREGADO POR', alignment: 'center', bold: true },
-                                { text: 'Dpto. de Tecnología', alignment: 'center', fontSize: 10 }
-                            ]
-                        },
-                        {
-                            stack: [
-                                { text: '_____________________________', alignment: 'center' },
-                                { text: 'RECIBIDO POR', alignment: 'center', bold: true },
-                                { text: pc.usuarioAsignado || '', alignment: 'center', fontSize: 10 },
-                                { text: `C.C. / ID: ${pc.cedula || '__________'}`, alignment: 'center', fontSize: 10 }
-                            ]
-                        }
-                    ]
-                }
-            ],
-            styles: {
-                header: { fontSize: 16, bold: true, color: '#1976d2' },
-                subheader: { fontSize: 12, bold: true, margin: [0, 5, 0, 5], color: '#333' },
-                bodyText: { fontSize: 11, lineHeight: 1.3, alignment: 'justify' },
-                smallText: { fontSize: 10, italics: true, color: '#555' }
-            }
-        };
-    
-        try {
-          if ((window as any).pdfMake) {
-            (window as any).pdfMake.createPdf(docDefinition).download(`Acta_Entrega_${(pc.usuarioAsignado || 'equipo').replace(/ /g, '_')}.pdf`);
-          } else {
-              toast({ title: 'Error', description: 'La librería para generar PDF no está cargada.', variant: 'destructive' });
-          }
-        } catch (e) {
-            console.error(e);
-            toast({ title: 'Error al generar PDF', variant: 'destructive' });
-        } finally {
-            setIsGeneratingPDF(false);
-        }
+    const handleCreateActaClick = () => {
+        setActaInitialData({
+            nombreUsuario: item.usuarioAsignado,
+            cedula: item.cedula,
+            cargo: item.cargo,
+            sede: item.ubicacion,
+            equipos: [{
+                tipo: item.tipo || '',
+                marca: item.marca || '',
+                modelo: item.modelo || '',
+                serial: item.serial || '',
+                placa: item.placa || '',
+            }, ...(item.dispositivosAdicionales || [])],
+        });
+        setIsActaFormOpen(true);
     };
 
+    const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
+        setIsSavingActa(true);
+        const result = await saveActa(data);
+        setIsSavingActa(false);
+        if(result.id) {
+            toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
+            setIsActaFormOpen(false);
+            onSuccess(); // Refresh parent
+        } else {
+            toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
+        }
+    };
 
     if (isEditing) {
         return (
@@ -261,7 +173,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         <div className="modal-card">
             <div className="modal-header-pro">
                 <div>
-                    <h2 className="modal-title-main">{item.tipo} {item.marca} {item.modelo}</h2>
+                    <h2 className="modal-title-main">{item.nombreEquipo || item.nombre}</h2>
                     <p className="modal-subtitle">PLACA: {placa} | S/N: {item.serial || 'N/A'}</p>
                 </div>
                 <div className="badge-estado-lg" style={{ borderColor: colorEstado, backgroundColor: `${colorEstado}33` }}>
@@ -342,16 +254,26 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
              <div className="modal-footer" style={{ padding: '15px 25px', background:'#f8f9fa', borderTop:'1px solid #eee', display:'flex', justifyContent:'flex-end', gap:'10px' }}>
                 <Button variant="secondary" onClick={handleViewHistory}>📜 Historial</Button>
                 <button onClick={activarModoEdicion} className="btn-principal" style={{ background:'#1976d2' }}>✏️ Editar</button>
-                <Button onClick={handleGenerateEntregaPDF} className="bg-[#2ecc71] text-white hover:bg-[#27ae60]" disabled={isGeneratingPDF}>
-                    {isGeneratingPDF ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : '🖨️'} 
-                    Acta Entrega
-                </Button>
-                <Button asChild variant="secondary">
-                    <Link href={`/crear-acta?inventarioId=${item.id}`}>
-                        <FileText className="mr-2 h-4 w-4"/> Acta Mant.
-                    </Link>
+                <Button onClick={handleCreateActaClick} className="bg-[#2ecc71] text-white hover:bg-[#27ae60]">
+                    📝 Ir a Acta
                 </Button>
             </div>
+             <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
+                <DialogContent className="max-w-5xl">
+                    <DialogHeader>
+                        <DialogTitle>Nueva Acta de Mantenimiento</DialogTitle>
+                        <DialogDescription>Diligencia la información para el equipo seleccionado.</DialogDescription>
+                    </DialogHeader>
+                    <ActaForm
+                        initialData={actaInitialData || {}}
+                        onSaveDraft={handleSaveActa}
+                        onFinalize={handleSaveActa}
+                        isLoading={isSavingActa}
+                    />
+                </DialogContent>
+              </Dialog>
         </div>
     );
 }
+
+    

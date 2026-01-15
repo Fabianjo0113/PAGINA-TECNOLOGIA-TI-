@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -10,7 +9,7 @@ import type { EntregaRetiroActaData } from '@/lib/schema';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { uploadPdfAndGetUrl } from '@/lib/actions';
+import { uploadPdfAndGetUrl } from '@/lib/actions/common';
 import { generatePdfFromHtml } from '@/lib/actions/downloads';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { EntregaRetiroPreview } from './entrega-retiro-preview';
