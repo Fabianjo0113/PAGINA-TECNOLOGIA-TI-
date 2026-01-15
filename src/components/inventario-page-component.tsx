@@ -651,11 +651,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                   </div>
 
                   <div className="card-body-upload">
+                       <button className="btn-seleccionar" onClick={handleImportClick}>
+                            <FileUp className="inline-block mr-2 h-4 w-4" /> Seleccionar Archivo CSV
+                        </button>
                       <input type="file" id="inputArchivo" accept=".csv" style={{display: 'none'}} ref={fileInputRef} onChange={handleFileChange} />
-                      
-                      <button className="btn-seleccionar" onClick={() => document.getElementById('inputArchivo')?.click()}>
-                          <FileUp className="inline-block mr-2 h-4 w-4" /> Seleccionar Archivo CSV
-                      </button>
                       
                       <span id="nombreArchivo" className="nombre-archivo">{importFileName || 'Ningún archivo seleccionado'}</span>
                   </div>
@@ -836,3 +835,5 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </div>
   );
 }
+
+    
