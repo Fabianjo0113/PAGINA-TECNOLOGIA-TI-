@@ -220,15 +220,17 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
                     continue;
                 }
 
-                const payload = {
-                    ...validation.data,
-                };
+                const payload = { ...validation.data };
                 
                 // Ensure nombreEquipo is set, falling back to nombre, then generating from serial
                 if (!payload.nombreEquipo) {
                     payload.nombreEquipo = payload.nombre || `Equipo sin nombre - ${payload.serial || ''}`;
                 }
 
+                // Dynamically set estado based on whether a user is assigned
+                const tieneUsuario = payload.usuarioAsignado && payload.usuarioAsignado.trim() !== '';
+                payload.estado = tieneUsuario ? 'Activo' : 'En bodega';
+                
                 const serial = payload.serial?.trim().toLowerCase();
                 if (!serial) {
                     console.warn("Skipping record without 'serial':", payload);
@@ -419,3 +421,5 @@ export async function importStockMovements(movements: Omit<StockMovementData, 'i
         return { success: false, error: error.message };
     }
 }
+
+    
