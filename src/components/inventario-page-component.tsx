@@ -1,4 +1,5 @@
 
+      
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -585,7 +586,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         const result = await importInventarioEquipos(dataToImport);
         if (result.success) {
             let description = 'Proceso finalizado.';
-            if ((result.createdCount || 0) > 0 || (result.updatedCount || 0) > 0 || (result.skippedCount || 0) > 0) {
+            if ((result.createdCount || 0) > 0 || (result.updatedCount || 0) || (result.skippedCount || 0) > 0) {
                 description = `Creados: ${result.createdCount || 0}, Actualizados: ${result.updatedCount || 0}, Omitidos: ${result.skippedCount || 0}.`;
             }
             toast({ title: "Importación Completa", description });
@@ -630,13 +631,14 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   return (
     <>
-      <div id="modalDetalleEquipo" className="modal-overlay" style={{ display: 'none' }}>
-        <div className="modal-card" style={{ padding: '0 !important', overflow: 'hidden' }}>
-        </div>
+      <div id="modalDetalleEquipo" className="modal-overlay" style={{display: selectedItem ? 'flex' : 'none'}}>
+        {selectedItem && 
+            <ViewModeDisplay item={selectedItem} onSuccess={refreshProducts} onClose={() => setSelectedItem(null)} />
+        }
       </div>
     
       <div className={cn("flex h-full", panicMode && 'panic-mode')}>
-        <main className={cn("w-full transition-all duration-300", (selectedItem || sedeGestion) && 'lg:w-[calc(100%-24rem)]')}>
+        <main className={cn("w-full transition-all duration-300")}>
             <div className="h-full flex flex-col space-y-4">
                 <PageHeader
                     title={t(pageTitle || 'general_inventory_title' as any)}
@@ -750,10 +752,18 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         </main>
       </div>
 
-      <Dialog open={selectedItem !== null} onOpenChange={(open) => !open && setSelectedItem(null)}>
-        <DialogContent className="modal-card" style={{ padding: '0 !important', overflow: 'hidden' }}>
-            {selectedItem && <ViewModeDisplay item={selectedItem} onSuccess={refreshProducts} onClose={() => setSelectedItem(null)} />}
-        </DialogContent>
+      <Dialog open={isFormModalOpen} onOpenChange={(open) => {
+          if (!open) {
+              setEditingItem(null);
+          }
+          setIsFormModalOpen(open);
+      }}>
+          <DialogContent className="max-w-5xl max-h-[90vh]">
+              <DialogHeader>
+                  <DialogTitle>{editingItem ? t('edit_equipment') : t('new_equipment')}</DialogTitle>
+              </DialogHeader>
+              <InventarioForm initialData={editingItem || undefined} onSuccess={handleFormSuccess} onCancel={() => setIsFormModalOpen(false)} />
+          </DialogContent>
       </Dialog>
       
       <AlertDialog open={itemToDelete !== null} onOpenChange={() => setItemToDelete(null)}>
@@ -810,3 +820,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </>
   );
 }
+
+
+    
