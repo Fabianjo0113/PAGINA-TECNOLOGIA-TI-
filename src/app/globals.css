@@ -131,7 +131,14 @@
         backdrop-filter: blur(3px);
     }
     .modal-card {
-        @apply bg-background w-11/12 max-w-2xl rounded-xl shadow-2xl overflow-hidden;
+        background: white;
+        width: 90%; 
+        max-width: 700px;
+        border-radius: 12px;
+        overflow: hidden; /* Esto recorta las esquinas del encabezado azul */
+        padding: 0 !important; 
+        display: flex;
+        flex-direction: column;
         animation: slideUp 0.3s ease-out;
     }
     .modal-header {
@@ -144,7 +151,8 @@
         @apply bg-transparent border-none text-2xl cursor-pointer text-muted-foreground hover:text-foreground;
     }
     .modal-body {
-        @apply p-4 sm:p-6 space-y-4;
+        padding: 25px;
+        overflow-y: auto;
     }
     .modal-footer {
         @apply p-4 sm:p-6 border-t flex justify-end gap-2;
@@ -370,6 +378,13 @@
         align-items: center;
         gap: 15px;
     }
+    .avatar-circle {
+        width: 45px; height: 45px;
+        background: #e3f2fd; color: #1565c0;
+        border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-weight: bold; font-size: 18px;
+    }
     .specs-grid-pro {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
@@ -387,7 +402,7 @@
     .spec-value { font-size: 14px; font-weight: 600; color: #333; margin-top: 2px;}
     .accesorios-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); /* Columnas automáticas */
         gap: 10px;
     }
     .accesorio-mini-card {
