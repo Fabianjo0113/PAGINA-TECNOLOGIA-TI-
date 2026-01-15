@@ -1,7 +1,7 @@
 
 "use client";
 
-import { getEntregaRetiroActas } from '@/lib/actions';
+import { getEntregaRetiroActas } from '@/lib/actions/actas-entrega-retiro';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';

@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -10,7 +9,7 @@ import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
 import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, FileSignature } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
-import { findActas, saveActa } from '@/lib/actions/actas';
+import { findActas } from '@/lib/actions/actas';
 import { findPersonalByCedula } from '@/lib/actions/planta-personal';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
 import { redactarSolicitudSoporte } from '@/ai/flows/redactar-solicitud-flow';
@@ -19,7 +18,7 @@ import { es } from 'date-fns/locale';
 import QRCode from 'qrcode.react';
 import Barcode from 'react-barcode';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog"
-import { ScrollArea } from './ui/scroll-area';
+import { ScrollArea } from "./ui/scroll-area";
 import { InventarioForm } from '@/components/inventario-form';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { Skeleton } from './ui/skeleton';
@@ -33,13 +32,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { DatePicker } from './ui/date-picker';
 import { Combobox } from './ui/combobox';
 import { regionalData, nomenclatureData, dependenciaOptions } from '@/lib/nomenclatura-data';
-import { ActaForm } from '@/components/acta-form';
-import { useLanguage } from '@/context/language-context';
-import { saveMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from './ui/form';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { MantenimientoProgramadoObjectSchema } from '@/lib/schema';
 
 interface ViewModeDisplayProps {
     item: Partial<InventarioEquipoData & { id: string }>;
@@ -82,13 +74,9 @@ const PeripheralItem = ({ device }: { device: DispositivoAdicionalData }) => {
 };
 
 export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayProps) {
-    const { t } = useLanguage();
     const router = useRouter();
     const [isEditing, setIsEditing] = useState(false);
     const { toast } = useToast();
-    const [isActaFormOpen, setIsActaFormOpen] = useState(false);
-    const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
-    const [isSavingActa, setIsSavingActa] = useState(false);
     const [view, setView] = useState<'details' | 'history'>('details');
     const [history, setHistory] = useState<ActaData[]>([]);
     const [loadingHistory, setLoadingHistory] = useState(false);
@@ -127,36 +115,6 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     
     const activarModoEdicion = () => {
         setIsEditing(true);
-    };
-
-    const handleCreateActaClick = () => {
-        setActaInitialData({
-            nombreUsuario: item.usuarioAsignado,
-            cedula: item.cedula,
-            cargo: item.cargo,
-            sede: item.ubicacion,
-            equipos: [{
-                tipo: item.tipo || '',
-                marca: item.marca || '',
-                modelo: item.modelo || '',
-                serial: item.serial || '',
-                placa: item.placa || '',
-            }, ...(item.dispositivosAdicionales || [])],
-        });
-        setIsActaFormOpen(true);
-    };
-
-    const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
-        setIsSavingActa(true);
-        const result = await saveActa(data);
-        setIsSavingActa(false);
-        if(result.id) {
-            toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
-            setIsActaFormOpen(false);
-            onSuccess(); // Refresh parent data
-        } else {
-            toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
-        }
     };
     
     const handleFormSuccess = () => {
@@ -383,26 +341,17 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             </div>
              <div className="modal-footer" style={{ padding: '15px 25px', background:'#f8f9fa', borderTop:'1px solid #eee', display:'flex', justifyContent:'flex-end', gap:'10px' }}>
                 <Button variant="secondary" onClick={handleViewHistory}>📜 Historial</Button>
-                <button onClick={activarModoEdicion} className="btn-principal" style={{ background: '#1976d2' }}>✏️ Editar</button>
+                <button onClick={activarModoEdicion} className="btn-principal" style={{ background:'#1976d2' }}>✏️ Editar</button>
                 <Button onClick={handleGenerateEntregaPDF} className="bg-[#2ecc71] text-white hover:bg-[#27ae60]" disabled={isGeneratingPDF}>
                     {isGeneratingPDF ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : '🖨️'} 
-                    Generar Acta
+                    Acta Entrega
+                </Button>
+                <Button asChild variant="secondary">
+                    <Link href={`/crear-acta?inventarioId=${item.id}`}>
+                        <FileText className="mr-2 h-4 w-4"/> Acta Mant.
+                    </Link>
                 </Button>
             </div>
-             <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
-                <DialogContent className="max-w-5xl">
-                    <DialogHeader>
-                        <DialogTitle>Nueva Acta de Mantenimiento</DialogTitle>
-                        <DialogDescription>Diligencia la información para el equipo seleccionado.</DialogDescription>
-                    </DialogHeader>
-                    <ActaForm
-                        initialData={actaInitialData || {}}
-                        onSaveDraft={handleSaveActa}
-                        onFinalize={handleSaveActa}
-                        isLoading={isSavingActa}
-                    />
-                </DialogContent>
-              </Dialog>
         </div>
     );
 }
