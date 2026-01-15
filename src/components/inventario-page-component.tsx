@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -621,7 +620,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       if(result.id) {
           toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
           setIsActaFormOpen(false);
-          refreshProducts(); // Refresh inventory data after acta creation
+          onSuccess(); // Refresh parent
       } else {
           toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
       }
@@ -743,24 +742,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           </div>
       </main>
 
-      <Dialog open={selectedItem !== null} onOpenChange={(open) => !open && setSelectedItem(null)}>
-        <DialogContent className="max-w-4xl p-0">
-           {selectedItem && (
-             <ScrollArea className="max-h-[90vh]">
-               <ViewModeDisplay
-                item={selectedItem}
-                onSuccess={() => {
-                  refreshProducts();
-                  findInventarioById(selectedItem.id).then(updatedItem => {
-                    if (updatedItem) handleOpenModal(updatedItem);
-                  });
-                }}
-                onClose={() => setSelectedItem(null)}
-              />
-              </ScrollArea>
-           )}
-        </DialogContent>
-      </Dialog>
+      <div id="modalDetalleEquipo" className="modal-overlay" style={{display: selectedItem ? 'flex' : 'none'}}>
+          {selectedItem && (
+               <ViewModeDisplay item={selectedItem} onSuccess={refreshProducts} onClose={() => setSelectedItem(null)} />
+          )}
+      </div>
       
       <AlertDialog open={itemToDelete !== null} onOpenChange={() => setItemToDelete(null)}>
         <AlertDialogContent>
@@ -813,7 +799,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             {/* Aquí puedes mostrar la lista de equipos para la sede seleccionada */}
         </DialogContent>
       </Dialog>
-      <div id="modalDetalleEquipo" className="modal-overlay" style={{display: "none"}}>
+      <div id="modalDetalleEquipo" className="modal-overlay" style={{padding: "0 !important", overflow: "hidden"}}>
           <div className="modal-card">
           </div>
       </div>
