@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
 import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon } from 'lucide-react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
 import { redactarSolicitudSoporte } from '@/ai/flows/redactar-solicitud-flow';
@@ -17,24 +17,24 @@ import { es } from 'date-fns/locale';
 import QRCode from 'qrcode.react';
 import Barcode from 'react-barcode';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog"
-import { ScrollArea } from '../ui/scroll-area';
+import { ScrollArea } from './ui/scroll-area';
 import { InventarioForm } from '@/components/inventario-form';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
-import { Skeleton } from '../ui/skeleton';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
+import { Skeleton } from './ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { Textarea } from '../ui/textarea';
-import { Label } from '../ui/label';
-import { Input } from '../ui/input';
+import { Textarea } from './ui/textarea';
+import { Label } from './ui/label';
+import { Input } from './ui/input';
 import { useRouter } from 'next/navigation';
 import { updateInventarioEquipo } from '@/lib/actions/inventory';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import { DatePicker } from '../ui/date-picker';
-import { Combobox } from '../ui/combobox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { DatePicker } from './ui/date-picker';
+import { Combobox } from './ui/combobox';
 import { regionalData, nomenclatureData, dependenciaOptions } from '@/lib/nomenclatura-data';
 import { ActaForm } from '@/components/acta-form';
 import { useLanguage } from '@/context/language-context';
 import { saveMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '../ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from './ui/form';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { MantenimientoProgramadoObjectSchema } from '@/lib/schema';
@@ -88,6 +88,13 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
     const [isSavingActa, setIsSavingActa] = useState(false);
     
+    const getInitials = (name?: string | null): string => {
+        if (!name) return 'NA';
+        return name.split(" ").map(n => n[0]).slice(0, 2).join("");
+    };
+
+    const estadoClase = item.estado === 'Activo' || item.estado === 'Operativo' ? 'bg-green-100 text-green-800' : 'bg-orange-100 text-orange-800';
+
     const handleCreateActaClick = () => {
         setActaInitialData({
             nombreUsuario: item.usuarioAsignado,
@@ -131,62 +138,56 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         );
     }
     
-    const estadoClasses = item.estado === 'Activo' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800';
-
-
     return (
         <div className="modal-card">
             <div className="modal-header-pro">
                 <div>
-                  <h2 className="modal-title-main">{item.nombreEquipo || item.nombre}</h2>
-                  <p className="modal-subtitle">S/N: {item.serial || 'N/A'}</p>
+                  <h2 className="modal-title-main">{item.tipo} {item.marca} {item.modelo}</h2>
+                  <p className="modal-subtitle">ID: {item.activoFijo || 'N/A'} | S/N: {item.serial || 'N/A'}</p>
                 </div>
-                <div className={cn("badge-estado-lg", estadoClasses)}>
-                    {item.estado}
+                <div className={cn("badge-estado-lg", estadoClase)}>
+                    {item.estado || 'NO DEFINIDO'}
                 </div>
+                 <button onClick={onClose} className="btn-close-white">&times;</button>
             </div>
             <ScrollArea className="max-h-[70vh]">
-                <div className="modal-body">
+                <div className="modal-body" style={{ padding: '25px' }}>
                     <div className="user-card-pro">
-                        <div className="avatar-circle"><User className="h-6 w-6"/></div>
+                        <div className="avatar-circle">{getInitials(item.usuarioAsignado)}</div>
                         <div>
-                            <p className="font-bold text-base">{item.usuarioAsignado || 'Sin Asignar'}</p>
-                            <p className="text-sm text-gray-600">{item.ubicacion} - {item.regional}</p>
+                            <div style={{ fontSize: '12px', color: '#666' }}>Responsable Actual</div>
+                            <div style={{ fontWeight: 'bold', fontSize: '16px' }}>{item.usuarioAsignado || 'Sin Asignar'}</div>
+                            <div style={{ fontSize: '13px', color: '#1976d2' }}>📍 {item.ubicacion || 'Sin Ubicación'}</div>
                         </div>
                     </div>
                     
-                    <div className="seccion-principal">
-                        <h4>🖥️ Equipo Principal</h4>
-                        <div className="specs-grid-pro" id="mdlSpecs">
-                            <SpecItem label="Tipo" value={item.tipo} />
-                            <SpecItem label="Marca" value={item.marca} />
-                            <SpecItem label="Modelo" value={item.modelo} />
-                            <SpecItem label="Placa" value={item.placa} />
-                             <SpecItem label="Procesador" value={item.processorType} />
-                             <SpecItem label="Memoria RAM" value={item.memoria} />
-                             <SpecItem label="S.O." value={item.sistemaOperativo} />
-                        </div>
+                    <h4 style={{ marginBottom: '15px', color: '#444' }}>⚙️ Especificaciones</h4>
+                    <div className="specs-grid-pro" id="mdlSpecs">
+                        <SpecItem label="Procesador" value={item.processorType} />
+                        <SpecItem label="Memoria RAM" value={item.memoria} />
+                        <SpecItem label="Disco Duro" value={"N/A"} />
+                        <SpecItem label="Sistema Op." value={item.sistemaOperativo} />
+                        <SpecItem label="Dirección IP" value={item.ip || "DHCP"} />
                     </div>
 
-                    <hr className="my-4"/>
+                    <hr style={{ border: 0, borderTop: '1px dashed #ddd', margin: '20px 0' }}/>
 
-                    <div className="seccion-perifericos">
-                        <h4>🔗 Accesorios Conectados (Combo)</h4>
-                        <div id="listaPerifericos" className="accesorios-grid">
-                            {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 ? (
-                                item.dispositivosAdicionales.map((device, index) => (
-                                    <PeripheralItem key={index} device={device} />
-                                ))
-                            ) : (
-                                <p className="text-muted-foreground text-sm col-span-full text-center py-4">No hay accesorios vinculados a este equipo.</p>
-                            )}
-                        </div>
+                    <h4 style={{ marginBottom: '15px', color: '#444' }}>🔌 Periféricos Conectados ({item.dispositivosAdicionales?.length || 0})</h4>
+                    <div id="contenedorPerifericosGrid" className="accesorios-grid">
+                        {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 ? (
+                            item.dispositivosAdicionales.map((device, index) => (
+                                <PeripheralItem key={index} device={device} />
+                            ))
+                        ) : (
+                            <p className="text-muted-foreground text-sm col-span-full text-center py-4">No hay periféricos vinculados a este equipo.</p>
+                        )}
                     </div>
                 </div>
             </ScrollArea>
-            <div className="modal-footer">
-                <Button variant="secondary" onClick={handleCreateActaClick}><FileText className="mr-2 h-4 w-4"/> Crear Acta</Button>
-                <Button onClick={() => setIsEditing(true)}><Pencil className="mr-2 h-4 w-4"/> Editar Equipo</Button>
+             <div className="modal-footer" style={{ padding: '15px 25px', background:'#f8f9fa', borderTop:'1px solid #eee', display:'flex', justifyContent:'flex-end', gap:'10px' }}>
+                <Button variant="secondary">📜 Historial</Button>
+                <Button onClick={() => setIsEditing(true)}>✏️ Editar</Button>
+                <Button onClick={handleCreateActaClick} className="bg-[#2ecc71] text-white hover:bg-[#27ae60]">🖨️ Generar Acta</Button>
             </div>
              <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
                 <DialogContent className="max-w-5xl">
