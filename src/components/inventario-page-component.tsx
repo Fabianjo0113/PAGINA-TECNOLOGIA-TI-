@@ -631,11 +631,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   return (
     <>
-      <div id="modalDetalleEquipo" className="modal-overlay" style={{display: selectedItem ? 'flex' : 'none'}}>
-        {selectedItem && 
-            <ViewModeDisplay item={selectedItem} onSuccess={refreshProducts} onClose={() => setSelectedItem(null)} />
-        }
-      </div>
+      {selectedItem && (
+        <div id="modalDetalleEquipo" className="modal-overlay">
+          <ViewModeDisplay item={selectedItem} onSuccess={refreshProducts} onClose={() => setSelectedItem(null)} />
+        </div>
+      )}
     
       <div className={cn("flex h-full", panicMode && 'panic-mode')}>
         <main className={cn("w-full transition-all duration-300")}>
@@ -823,3 +823,4 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
 
     
+
