@@ -126,8 +126,6 @@
 }
 
 @layer components {
-    /* ... (previous styles) ... */
-
     .modal-overlay {
         @apply fixed inset-0 w-full h-full bg-black/60 z-[100] flex justify-center items-center;
         backdrop-filter: blur(3px);
@@ -154,28 +152,8 @@
     .seccion-principal h4, .seccion-perifericos h4 {
         @apply text-sm font-semibold mb-3 flex items-center gap-2 text-primary;
     }
-    .specs-grid {
-        @apply grid grid-cols-2 md:grid-cols-3 gap-2 mb-4;
-    }
-    .spec-item {
-        @apply bg-muted/50 p-2 rounded-md text-xs;
-    }
-    .spec-item strong {
-        @apply block text-muted-foreground text-[10px] uppercase;
-    }
-    .financiero-box {
-        @apply bg-blue-50 dark:bg-blue-900/20 border border-blue-200 text-blue-800 dark:text-blue-300 p-3 rounded-lg text-sm space-y-1;
-    }
-    .item-periferico {
-        @apply flex items-center p-3 mb-2 border rounded-lg transition-colors hover:bg-muted/50 hover:border-primary/30;
-    }
-    .icono-tipo {
-        @apply h-10 w-10 bg-primary/10 text-primary rounded-full flex items-center justify-center mr-4 text-xl flex-shrink-0;
-    }
 
     @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-
-    /* ... (rest of the styles) ... */
 
     .area-trabajo-horizontal {
         display: flex;
@@ -197,7 +175,6 @@
         padding: 2rem;
     }
 
-    /* Estilos de Tarjeta Profesional */
     .card-standard {
         @apply bg-white rounded-2xl relative transition-all duration-300 border border-gray-100 cursor-pointer;
         box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
@@ -220,9 +197,6 @@
         @apply flex items-center gap-3;
     }
     
-    .avatar-circle {
-        @apply h-10 w-10 bg-primary/10 text-primary rounded-full flex items-center justify-center font-bold text-sm flex-shrink-0;
-    }
     .card-user-name {
         @apply font-bold text-sm text-gray-800 line-clamp-1;
     }
@@ -286,8 +260,6 @@
     @keyframes typing { from { width: 0 } to { width: 100% } }
     @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 
-
-    /* VIATICOS FORM STYLES */
     .viaticos-form-container, .main-wrapper {
         @apply w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6 bg-white rounded-2xl shadow-lg;
     }
@@ -335,7 +307,6 @@
     .instrucciones { @apply text-sm text-center text-slate-600 mb-4; }
     .canvas-wrapper { @apply border-2 border-dashed rounded-xl p-2; }
 
-    /* Estilos de importación de inventario */
     .card-importacion {
         @apply bg-card rounded-2xl shadow-md max-w-2xl mx-auto my-5 overflow-hidden border;
     }
@@ -358,6 +329,79 @@
         @apply bg-slate-800 text-slate-300 p-4 font-mono text-xs;
     }
 
+    /* Nuevos Estilos para Detalles de Inventario */
+    .modal-header-pro {
+      background: linear-gradient(135deg, #0d47a1 0%, #1976d2 100%);
+      color: white;
+      padding: 20px 30px;
+      border-radius: 12px 12px 0 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+    .modal-title-main {
+        font-size: 22px;
+        font-weight: 700;
+        margin: 0;
+    }
+    .modal-subtitle {
+        font-size: 14px;
+        opacity: 0.8;
+        font-family: monospace;
+        margin-top: 4px;
+    }
+    .badge-estado-lg {
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: bold;
+        text-transform: uppercase;
+        background: rgba(255,255,255,0.2);
+        backdrop-filter: blur(5px);
+        border: 1px solid rgba(255,255,255,0.3);
+    }
+    .user-card-pro {
+        background: #f8f9fa;
+        border-left: 4px solid #1976d2;
+        padding: 15px;
+        margin: 20px 0;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+    .specs-grid-pro {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 15px;
+        margin-bottom: 25px;
+    }
+    .spec-box {
+        background: white;
+        border: 1px solid #eee;
+        padding: 10px;
+        border-radius: 8px;
+        text-align: center;
+    }
+    .spec-label { font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: 0.5px; }
+    .spec-value { font-size: 14px; font-weight: 600; color: #333; margin-top: 2px;}
+    .accesorios-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 10px;
+    }
+    .accesorio-mini-card {
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        padding: 10px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: #fff;
+        transition: transform 0.2s;
+    }
+    .accesorio-mini-card:hover { border-color: #1976d2; transform: translateY(-2px); }
+
 }
 
 
@@ -369,6 +413,3 @@
 }
 
   
-
-
-

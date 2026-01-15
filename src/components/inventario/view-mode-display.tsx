@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -7,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
 import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon } from 'lucide-react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
 import { redactarSolicitudSoporte } from '@/ai/flows/redactar-solicitud-flow';
@@ -16,24 +17,24 @@ import { es } from 'date-fns/locale';
 import QRCode from 'qrcode.react';
 import Barcode from 'react-barcode';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog"
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { ScrollArea } from '../ui/scroll-area';
 import { InventarioForm } from '@/components/inventario-form';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
-import { Skeleton } from './ui/skeleton';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
+import { Skeleton } from '../ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { Textarea } from './ui/textarea';
-import { Label } from './ui/label';
-import { Input } from './ui/input';
+import { Textarea } from '../ui/textarea';
+import { Label } from '../ui/label';
+import { Input } from '../ui/input';
 import { useRouter } from 'next/navigation';
 import { updateInventarioEquipo } from '@/lib/actions/inventory';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-import { DatePicker } from './ui/date-picker';
-import { Combobox } from './ui/combobox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { DatePicker } from '../ui/date-picker';
+import { Combobox } from '../ui/combobox';
 import { regionalData, nomenclatureData, dependenciaOptions } from '@/lib/nomenclatura-data';
 import { ActaForm } from '@/components/acta-form';
 import { useLanguage } from '@/context/language-context';
 import { saveMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from './ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '../ui/form';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { MantenimientoProgramadoObjectSchema } from '@/lib/schema';
@@ -57,18 +58,18 @@ const getIconForDeviceType = (type?: string) => {
 };
 
 const SpecItem = ({ label, value }: { label: string, value: React.ReactNode }) => (
-    <div className="spec-item">
-        <strong>{label}</strong>
-        <span>{value || 'N/A'}</span>
+    <div className="spec-box">
+        <strong className="spec-label">{label}</strong>
+        <span className="spec-value">{value || 'N/A'}</span>
     </div>
 );
 
 const PeripheralItem = ({ device }: { device: DispositivoAdicionalData }) => {
     const DeviceIcon = getIconForDeviceType(device.tipo);
     return (
-        <div className="item-periferico">
-            <div className="icono-tipo">
-                <DeviceIcon />
+        <div className="accesorio-mini-card">
+            <div className="avatar-circle">
+                <DeviceIcon className="h-5 w-5" />
             </div>
             <div className="flex-1">
                 <p className="font-bold text-sm">{device.tipo}</p>
@@ -130,30 +131,40 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         );
     }
     
+    const estadoClasses = item.estado === 'Activo' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800';
+
+
     return (
         <div className="modal-card">
-            <div className="modal-header">
-                <h2 id="mdlTitulo">{item.nombreEquipo || item.nombre}</h2>
-                 <Button variant="ghost" size="icon" onClick={onClose} className="btn-close"><X className="h-5 w-5"/></Button>
+            <div className="modal-header-pro">
+                <div>
+                  <h2 className="modal-title-main">{item.nombreEquipo || item.nombre}</h2>
+                  <p className="modal-subtitle">S/N: {item.serial || 'N/A'}</p>
+                </div>
+                <div className={cn("badge-estado-lg", estadoClasses)}>
+                    {item.estado}
+                </div>
             </div>
             <ScrollArea className="max-h-[70vh]">
                 <div className="modal-body">
+                    <div className="user-card-pro">
+                        <div className="avatar-circle"><User className="h-6 w-6"/></div>
+                        <div>
+                            <p className="font-bold text-base">{item.usuarioAsignado || 'Sin Asignar'}</p>
+                            <p className="text-sm text-gray-600">{item.ubicacion} - {item.regional}</p>
+                        </div>
+                    </div>
+                    
                     <div className="seccion-principal">
                         <h4>🖥️ Equipo Principal</h4>
-                        <div className="specs-grid" id="mdlSpecs">
+                        <div className="specs-grid-pro" id="mdlSpecs">
                             <SpecItem label="Tipo" value={item.tipo} />
                             <SpecItem label="Marca" value={item.marca} />
                             <SpecItem label="Modelo" value={item.modelo} />
-                            <SpecItem label="Serial" value={item.serial} />
                             <SpecItem label="Placa" value={item.placa} />
-                            <SpecItem label="Estado" value={<Badge variant={item.estado === 'Activo' ? 'default' : 'destructive'} className={cn(item.estado === 'Activo' ? 'bg-green-100 text-green-700': 'bg-red-100 text-red-700' )}>{item.estado}</Badge>} />
                              <SpecItem label="Procesador" value={item.processorType} />
                              <SpecItem label="Memoria RAM" value={item.memoria} />
-                             <SpecItem label="Sistema Operativo" value={item.sistemaOperativo} />
-                        </div>
-                        <div className="financiero-box">
-                            <p><strong>Responsable:</strong> <span id="mdlResponsable">{item.usuarioAsignado || 'N/A'}</span></p>
-                            <p><strong>Ubicación:</strong> <span id="mdlUbicacion">{item.ubicacion || 'N/A'}</span> ({item.regional})</p>
+                             <SpecItem label="S.O." value={item.sistemaOperativo} />
                         </div>
                     </div>
 
@@ -161,13 +172,13 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
 
                     <div className="seccion-perifericos">
                         <h4>🔗 Accesorios Conectados (Combo)</h4>
-                        <div id="listaPerifericos" className="lista-accesorios">
+                        <div id="listaPerifericos" className="accesorios-grid">
                             {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 ? (
                                 item.dispositivosAdicionales.map((device, index) => (
                                     <PeripheralItem key={index} device={device} />
                                 ))
                             ) : (
-                                <p className="text-muted-foreground text-sm">No hay accesorios vinculados a este equipo.</p>
+                                <p className="text-muted-foreground text-sm col-span-full text-center py-4">No hay accesorios vinculados a este equipo.</p>
                             )}
                         </div>
                     </div>
