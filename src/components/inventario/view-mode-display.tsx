@@ -17,7 +17,7 @@ import { es } from 'date-fns/locale';
 import QRCode from 'qrcode.react';
 import Barcode from 'react-barcode';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog"
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { ScrollArea } from './ui/scroll-area';
 import { InventarioForm } from '@/components/inventario-form';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { Skeleton } from './ui/skeleton';
@@ -58,18 +58,18 @@ const getIconForDeviceType = (type?: string) => {
 };
 
 const SpecItem = ({ label, value }: { label: string, value: React.ReactNode }) => (
-    <div className="spec-box">
-        <div className="spec-label">{label}</div>
-        <div className="spec-value">{value || 'N/A'}</div>
+    <div className="spec-item">
+        <strong>{label}</strong>
+        <span>{value || 'N/A'}</span>
     </div>
 );
 
 const PeripheralItem = ({ device }: { device: DispositivoAdicionalData }) => {
     const DeviceIcon = getIconForDeviceType(device.tipo);
     return (
-        <div className="accesorio-mini-card">
-            <div className="avatar-circle">
-                <DeviceIcon className="h-5 w-5" />
+        <div className="item-periferico">
+            <div className="icono-tipo">
+                <DeviceIcon />
             </div>
             <div className="flex-1">
                 <p className="font-bold text-sm">{device.tipo}</p>
@@ -122,6 +122,10 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         setView('history');
     };
     
+    const activarModoEdicion = () => {
+        setIsEditing(true);
+    };
+
     const handleCreateActaClick = () => {
         setActaInitialData({
             nombreUsuario: item.usuarioAsignado,
@@ -252,7 +256,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             </ScrollArea>
              <div className="modal-footer" style={{ padding: '15px 25px', background:'#f8f9fa', borderTop:'1px solid #eee', display:'flex', justifyContent:'flex-end', gap:'10px' }}>
                 <Button variant="secondary" onClick={handleViewHistory}>📜 Historial</Button>
-                <Button onClick={() => setIsEditing(true)}>✏️ Editar</Button>
+                <Button onClick={activarModoEdicion}>✏️ Editar</Button>
                 <Button onClick={handleCreateActaClick} className="bg-[#2ecc71] text-white hover:bg-[#27ae60]">🖨️ Acta</Button>
             </div>
              <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
