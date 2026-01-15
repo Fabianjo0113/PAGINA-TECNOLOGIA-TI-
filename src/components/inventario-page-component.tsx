@@ -1,5 +1,4 @@
 
-
       
 "use client";
 
@@ -631,14 +630,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   return (
     <>
-      {selectedItem && (
-        <div id="modalDetalleEquipo" className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setSelectedItem(null); }}>
-          <div className="modal-card">
+      <div id="modalDetalleEquipo" className="modal-overlay" style={{ display: selectedItem ? 'block' : 'none' }} onClick={(e) => { if (e.target === e.currentTarget) setSelectedItem(null); }}>
+          {selectedItem && (
               <ViewModeDisplay item={selectedItem} onSuccess={refreshProducts} onClose={() => setSelectedItem(null)} />
-          </div>
-        </div>
-      )}
-    
+          )}
+      </div>
+
       <div className={cn("flex h-full", panicMode && 'panic-mode')}>
         <main className={cn("w-full transition-all duration-300")}>
             <div className="h-full flex flex-col space-y-4">
@@ -822,10 +819,4 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </>
   );
 }
-
-
-    
-
-
-
 
