@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -249,7 +248,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     { accessorKey: 'modelo', header: ({ column }) => <DataTableColumnHeader column={column} title={t('model')} /> },
     { accessorKey: 'placa', header: ({ column }) => <DataTableColumnHeader column={column} title={t('plate')} /> },
     { accessorKey: 'serial', header: ({ column }) => <DataTableColumnHeader column={column} title={t('serial')} /> },
-    { id: 'estado', accessorKey: 'estado', header: ({ column }) => <DataTableColumnHeader column={column} title={t('status')} />, cell: ({row}) => <Badge variant={row.original.estado === 'Activo' ? 'default': 'destructive'} className={cn(row.original.estado === 'Activo' ? 'bg-green-100 text-green-700': 'bg-red-100 text-red-700' )}>{t((row.original.estado?.toLowerCase() || '') as any) || row.original.estado}</Badge> },
+    { id: 'estado', accessorKey: 'estado', header: ({ column }) => <DataTableColumnHeader column={column} title={t('status')} />, cell: ({row}) => <Badge variant={row.original.estado === 'Activo' ? 'default' : 'destructive'} className={cn(row.original.estado === 'Activo' ? 'bg-green-100 text-green-700': 'bg-red-100 text-red-700' )}>{t((row.original.estado?.toLowerCase() || '') as any) || row.original.estado}</Badge> },
     {
       accessorKey: 'dispositivosAdicionales',
       header: t('peripherals'),
@@ -531,97 +530,76 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
+      const file = event.target.files?.[0];
+      if (!file) return;
 
-    setImportFileName(file.name);
-    setIsImporting(true);
-    setImportStatusText("⏳ Leyendo archivo...");
-    setImportProgress(10);
-
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-        const csvText = e.target?.result;
-        if (typeof csvText !== 'string') {
-            toast({ title: "Error de Lectura", description: "No se pudo leer el archivo.", variant: "destructive" });
-            setIsImporting(false);
-            return;
-        }
-
-        setImportStatusText("⚙️ Analizando datos y separando periféricos...");
-        setImportProgress(30);
-
-        Papa.parse<any>(csvText, {
-            header: true,
-            skipEmptyLines: true,
-            delimiter: ";",
-            complete: async (results) => {
-                setImportStatusText("⚙️ Procesando registros...");
-                setImportProgress(50);
-                if (results.errors.length) {
-                    toast({ title: "Error de Lectura de CSV", description: `Error al leer CSV: ${results.errors[0].message}`, variant: "destructive" });
-                    setIsImporting(false);
-                    return;
-                }
-
-                try {
-                    const dataToImport = results.data.map(row => {
-                        const record: InventarioEquipoData = {
-                            usuarioAsignado: row['Usuario'], cedula: row['Cedula'], regional: row['Regional'], ubicacion: row['Sede'],
-                            area: row['Area'], tipo: row['Tipo de Activo'], nombreEquipo: row['Nombre Equipo'] || row['nombre'], placa: row['Placa de Inventario'],
-                            serial: row['No Serial'], marca: row['Fabricante'] || row['Marca'], modelo: row['Modelo'],
-                            fechaCompra: row['Fecha Compra'] && row['Fecha Compra'].trim() !== '' ? new Date(row['Fecha Compra']) : undefined,
-                            fechaGarantia: row['Garantia'] && row['Garantia'].trim() !== '' ? new Date(row['Garantia']) : undefined,
-                            processorType: row['Processor Type'], memoria: row['Memoria'], sistemaOperativo: row['Sistema operativo'],
-                            ip: row['IP'], macAddress: row['Mac Addrress'], observaciones: row['Observaciones'], estado: row['Estado'],
-                            dispositivosAdicionales: [],
-                        };
-                         const dispositivos: DispositivoAdicionalData[] = [];
-                        const deviceTypes = ['Monitor', 'Impresora', 'Escaner', 'Teléfono IP'];
-                        deviceTypes.forEach(type => {
-                            const modelo = row[`${type} Modelo`];
-                            const serial = row[`${type} Serial`];
-                            const placa = row[`${type} Placa`] || row[`Escáner placa`];
-                            if (modelo || serial || placa) {
-                                dispositivos.push({ tipo: type.toUpperCase(), modelo: modelo || '', serial: serial || '', placa: placa || '' });
-                            }
-                        });
-                        record.dispositivosAdicionales = dispositivos;
-
-                        return record;
-                    }).filter((item): item is InventarioEquipoData => !!(item.serial || item.usuarioAsignado || item.nombreEquipo || item.nombre));
-                    
-                    const result = await importInventarioEquipos(dataToImport);
-                    
-                    if (result.success) {
-                        let description = 'Proceso de importación finalizado.';
-                        if ((result.createdCount || 0) > 0 || (result.updatedCount || 0) > 0 || (result.skippedCount || 0) > 0) {
-                            description = `Se crearon ${result.createdCount || 0}, se actualizaron ${result.updatedCount || 0} y se omitieron ${result.skippedCount || 0}.`;
-                        }
-                        toast({ title: "Importación Completa", description });
-                        refreshProducts();
-                    } else {
-                        throw new Error(result.error || "Ocurrió un error desconocido durante la importación.");
-                    }
-
-                } catch (error: any) {
-                    toast({ title: "Error de Importación", description: error.message || "No se pudo procesar el archivo.", variant: "destructive" });
-                } finally {
-                    setImportProgress(100);
-                    setImportStatusText("¡Completado!");
-                    setTimeout(() => setIsImporting(false), 2000);
-                }
-            },
-            error: (error: Error) => {
-                toast({ title: "Error al leer archivo", description: error.message, variant: "destructive" });
-                setIsImporting(false);
-            }
-        });
-    };
-    reader.readAsText(file, "ISO-8859-1"); 
-    if (event.target) event.target.value = '';
+      setImportFileName(file.name);
+      setImportStatusText("⏳ Leyendo archivo...");
+      setIsImporting(true);
+      setImportProgress(10);
+      
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        const csvText = e.target?.result as string;
+        ejecutarImportacion(csvText);
+      };
+      reader.readAsText(file, 'ISO-8859-1');
   };
-    
+  
+  const ejecutarImportacion = async (contenidoCSV: string) => {
+    setImportStatusText("⚙️ Procesando registros...");
+    setImportProgress(50);
+    try {
+        const parseResult = Papa.parse<any>(contenidoCSV, { header: true, skipEmptyLines: true, delimiter: ";" });
+        if (parseResult.errors.length) {
+            throw new Error(`Error en CSV: ${parseResult.errors[0].message}`);
+        }
+        
+        const dataToImport = parseResult.data.map(row => {
+            const record: InventarioEquipoData = {
+                usuarioAsignado: row['Usuario'], cedula: row['Cedula'], regional: row['Regional'], ubicacion: row['Sede'],
+                area: row['Area'], tipo: row['Tipo de Activo'], nombreEquipo: row['Nombre Equipo'] || row['nombre'], placa: row['Placa de Inventario'],
+                serial: row['No Serial'], marca: row['Fabricante'] || row['Marca'], modelo: row['Modelo'],
+                fechaCompra: row['Fecha Compra'] && row['Fecha Compra'].trim() !== '' ? new Date(row['Fecha Compra']) : undefined,
+                fechaGarantia: row['Garantia'] && row['Garantia'].trim() !== '' ? new Date(row['Garantia']) : undefined,
+                processorType: row['Processor Type'], memoria: row['Memoria'], sistemaOperativo: row['Sistema operativo'],
+                ip: row['IP'], macAddress: row['Mac Addrress'], observaciones: row['Observaciones'], estado: row['Estado'],
+                dispositivosAdicionales: [],
+            };
+            const dispositivos: DispositivoAdicionalData[] = [];
+            const deviceTypes = ['Monitor', 'Impresora', 'Escaner', 'Teléfono IP'];
+            deviceTypes.forEach(type => {
+                const modelo = row[`${type} Modelo`];
+                const serial = row[`${type} Serial`];
+                const placa = row[`${type} Placa`] || row[`Escáner placa`];
+                if (modelo || serial || placa) {
+                    dispositivos.push({ tipo: type.toUpperCase(), modelo: modelo || '', serial: serial || '', placa: placa || '' });
+                }
+            });
+            record.dispositivosAdicionales = dispositivos;
+            return record;
+        }).filter((item): item is InventarioEquipoData => !!(item.serial || item.usuarioAsignado || item.nombreEquipo || item.nombre));
+
+        const result = await importInventarioEquipos(dataToImport);
+        if (result.success) {
+            let description = 'Proceso finalizado.';
+            if ((result.createdCount || 0) > 0 || (result.updatedCount || 0) > 0 || (result.skippedCount || 0) > 0) {
+                description = `Creados: ${result.createdCount || 0}, Actualizados: ${result.updatedCount || 0}, Omitidos: ${result.skippedCount || 0}.`;
+            }
+            toast({ title: "Importación Completa", description });
+            refreshProducts();
+        } else {
+            throw new Error(result.error || "Error desconocido durante la importación.");
+        }
+    } catch (error: any) {
+        toast({ title: "Error de Importación", description: error.message, variant: "destructive" });
+    } finally {
+        setImportProgress(100);
+        setImportStatusText("¡Completado!");
+        setTimeout(() => setIsImporting(false), 2000);
+    }
+  };
+
   const selectedCount = Object.keys(rowSelection).length;
   
   const handleScan = (code: string) => {
@@ -648,12 +626,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       }
   };
 
-  const procesarArchivo = (contenidoCSV: string) => {
-    document.getElementById('textoEstado')!.innerText = "⚙️ Analizando datos y separando periféricos...";
-    importInventarioEquipos(JSON.parse(contenidoCSV));
-  };
-
-
   return (
     <div className={cn("flex h-full", panicMode && 'panic-mode')}>
       <main className={cn("w-full transition-all duration-300", (selectedItem || sedeGestion) && 'lg:w-[calc(100%-24rem)]')}>
@@ -672,6 +644,31 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                   </div>
               </PageHeader>
               
+              <div className="card-importacion">
+                  <div className="card-header-import">
+                      <h3>📂 Carga Masiva de Inventario</h3>
+                      <p>Sube tu archivo CSV para generar equipos y separar periféricos automáticamente.</p>
+                  </div>
+
+                  <div className="card-body-upload">
+                      <input type="file" id="inputArchivo" accept=".csv" style={{display: 'none'}} ref={fileInputRef} onChange={handleFileChange} />
+                      
+                      <button className="btn-seleccionar" onClick={() => document.getElementById('inputArchivo')?.click()}>
+                          <FileUp className="inline-block mr-2 h-4 w-4" /> Seleccionar Archivo CSV
+                      </button>
+                      
+                      <span id="nombreArchivo" className="nombre-archivo">{importFileName || 'Ningún archivo seleccionado'}</span>
+                  </div>
+                  {isImporting && (
+                      <div id="statusArea" className="status-log">
+                          <p>Estado: <span id="textoEstado">{importStatusText}</span></p>
+                          <div className="progress-bar">
+                              <div className="progress-fill" id="barraProgreso" style={{width: `${importProgress}%`}}></div>
+                          </div>
+                      </div>
+                  )}
+              </div>
+
               <Tabs defaultValue={viewMode} onValueChange={(value) => setViewMode(value as any)} className="h-full flex flex-col">
                   <div className="flex justify-between items-center px-4">
                       <TabsList>
@@ -681,29 +678,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                       </TabsList>
                   </div>
                   
-                  <div className="card-importacion">
-                      <div className="card-header-import">
-                          <h3 className="text-base font-semibold">📂 Carga Masiva de Inventario</h3>
-                          <p className="text-xs text-muted-foreground">Sube tu archivo CSV para generar equipos y separar periféricos automáticamente.</p>
-                      </div>
-                      <div className="card-body-upload">
-                          <input type="file" id="miArchivoReal" ref={fileInputRef} onChange={handleFileChange} accept=".csv" className="input-file-oculto" />
-                          <label htmlFor="miArchivoReal" className="btn-seleccionar">
-                              <FileUp className="inline-block mr-2 h-4 w-4" /> Seleccionar Archivo CSV
-                          </label>
-                          <span id="nombreArchivo" className="nombre-archivo block mt-2 text-sm text-muted-foreground">{importFileName || 'Ningún archivo seleccionado'}</span>
-                      </div>
-                       {isImporting && (
-                          <div id="statusArea" className="status-log">
-                              <p>Estado: <span id="textoEstado">{importStatusText}</span></p>
-                              <div className="w-full bg-gray-600 rounded-full h-2.5 mt-2">
-                                  <div id="barraProgreso" className="bg-blue-500 h-2.5 rounded-full" style={{ width: `${importProgress}%` }}></div>
-                              </div>
-                          </div>
-                      )}
-                  </div>
-
-
                   <Card className="flex-grow flex flex-col mt-2">
                       <div className="p-4 border-b">
                           <div className="flex flex-col sm:flex-row gap-2">
