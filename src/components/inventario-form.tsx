@@ -310,7 +310,7 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
             tipo: '', marca: '', modelo: '', serial: '', placa: '', nombreEquipo: '', nombre: '',
             usuarioAsignado: '', cedula: '', regional: '', ubicacion: '', area: '',
             estado: 'Activo', fechaCompra: undefined, fechaGarantia: undefined, memoria: '',
-            sistemaOperativo: '', processorType: '', dispositivosAdicionales: [],
+            discoDuro: '', sistemaOperativo: '', processorType: '', dispositivosAdicionales: [],
             observaciones: '', ultimoLogin: '', ultimoArranque: '', ultimoEscaneo: '',
             fechaInstalacion: '', notas: '', ip: '',
             macAddress: '', activoFijo: '',
@@ -474,6 +474,7 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
                                 <FormField control={control} name="modelo" render={({ field: modeloField }) => ( <FormItem><FormLabel>Modelo</FormLabel><Combobox options={modelsOptions} value={modeloField.value || ''} onChange={modeloField.onChange} placeholder="Seleccionar..." disabled={!marcaEquipo}/></FormItem> )}/>
                                 <FormField control={control} name="processorType" render={({ field }) => ( <FormItem><FormLabel>Procesador</FormLabel><Combobox options={procOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem> )}/>
                                 <FormField control={control} name="memoria" render={({ field }) => ( <FormItem><FormLabel>Memoria RAM</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{memoryOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
+                                <FormField control={control} name="discoDuro" render={({ field }) => ( <FormItem><FormLabel>Disco Duro</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )}/>
                                 <FormField control={control} name="sistemaOperativo" render={({ field }) => ( <FormItem><FormLabel>Sistema Operativo</FormLabel><Combobox options={osOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem> )}/>
                              </CardContent>
                          </Card>

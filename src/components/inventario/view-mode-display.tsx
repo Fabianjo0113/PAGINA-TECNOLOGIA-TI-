@@ -94,7 +94,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     // --- Lógica de Datos a Prueba de Fallos ---
     const procesador = item.processorType || (item as any).processor || 'N/A';
     const ram = item.memoria || (item as any).memory || 'N/A';
-    const disco = (item as any).especificaciones?.disco || 'N/A'; // Assuming 'disco' might be in a nested object
+    const disco = item.discoDuro || 'N/A';
     const so = item.sistemaOperativo || (item as any).sistema_operativo || 'N/A';
     const placa = item.placa || item.activoFijo || 'S/N';
     
@@ -145,9 +145,9 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
 
     const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
         setIsSavingActa(true);
-        const result = await saveActa(data);
+        const result = await saveActa({...data, status});
         setIsSavingActa(false);
-        if (result.id) {
+        if(result.id) {
             toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
             setIsActaFormOpen(false);
             onSuccess(); // Refresh parent data

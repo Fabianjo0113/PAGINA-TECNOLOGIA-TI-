@@ -69,6 +69,7 @@ export const InventarioEquipoSchema = z.object({
   fechaCompra: z.union([z.date(), z.string()]).optional().nullable(),
   fechaGarantia: z.union([z.date(), z.string()]).optional().nullable(),
   memoria: z.string().optional().default(''),
+  discoDuro: z.string().optional().default(''),
   sistemaOperativo: z.string().optional().default(''),
   processorType: z.string().optional().default(''),
   dispositivosAdicionales: z.array(DispositivoAdicionalSchema).optional().default([]),
