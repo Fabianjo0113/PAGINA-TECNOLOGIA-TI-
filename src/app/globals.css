@@ -126,23 +126,43 @@
 }
 
 @layer components {
+    /* 1. EL FONDO (Overlay) */
+    .modal-overlay {
+        position: fixed;
+        top: 0; 
+        left: 0;
+        width: 100%; 
+        height: 100%;
+        z-index: 1000;
+        
+        background-color: rgba(0, 0, 0, 0.3) !important; 
+        backdrop-filter: blur(1px); /* Desenfoque mínimo */
+
+        display: block !important; 
+    }
+
+    /* 2. EL PANEL LATERAL (Sidebar) */
     .modal-card {
-        position: fixed !important;
+        position: absolute !important;
         top: 0 !important;
         right: 0 !important;
-        z-index: 1010;
+        
         height: 100% !important;
         width: 500px;
         max-width: 85vw;
-        background-color: #fff !important;
+        
+        background-color: #fff;
         box-shadow: -5px 0 25px rgba(0,0,0,0.2);
         border-radius: 20px 0 0 20px !important;
+        
         padding: 0 !important;
         display: flex;
         flex-direction: column;
         overflow: hidden;
+
         animation: slideEntrada 0.4s cubic-bezier(0.25, 1, 0.5, 1) forwards;
     }
+
     .modal-header {
         @apply bg-muted p-4 sm:p-6 flex justify-between items-center border-b;
     }
@@ -432,9 +452,3 @@
     .print-only { display: block !important; }
     .print-break-before { page-break-before: always; }
 }
-
-    
-
-    
-
-
