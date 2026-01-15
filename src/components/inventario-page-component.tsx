@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -633,6 +634,20 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     setSedeGestion(sede);
     setSelectedItem(null); // Close item details when opening sede management
   };
+
+  const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
+      setIsSavingActa(true);
+      const result = await saveActa(data);
+      setIsSavingActa(false);
+      if(result.id) {
+          toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
+          setIsActaFormOpen(false);
+          refreshProducts(); // Refresh inventory data after acta creation
+      } else {
+          toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
+      }
+  };
+
 
   return (
     <div className={cn("flex h-full", panicMode && 'panic-mode')}>

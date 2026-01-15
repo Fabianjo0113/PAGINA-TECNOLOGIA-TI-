@@ -179,7 +179,7 @@ function ActivityManager({ activities, onSave }: { activities: { label: string, 
              </div>
         </DialogContent>
     );
-};
+}
 
 function TablaViaticosPageComponent() {
   const [data, setData] = useState<any[]>([]);
