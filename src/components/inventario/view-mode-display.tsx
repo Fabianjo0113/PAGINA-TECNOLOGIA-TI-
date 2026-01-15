@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
 import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon } from 'lucide-react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
 import { redactarSolicitudSoporte } from '@/ai/flows/redactar-solicitud-flow';
@@ -17,10 +17,10 @@ import { es } from 'date-fns/locale';
 import QRCode from 'qrcode.react';
 import Barcode from 'react-barcode';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog"
-import { ScrollArea } from './ui/scroll-area';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { InventarioForm } from '@/components/inventario-form';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
-import { Skeleton } from './ui/skeleton';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from './ui/textarea';
 import { Label } from './ui/label';
@@ -93,7 +93,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         return name.split(" ").map(n => n[0]).slice(0, 2).join("");
     };
 
-    const estadoClase = item.estado === 'Activo' || item.estado === 'Operativo' ? 'bg-green-100 text-green-800' : 'bg-orange-100 text-orange-800';
+    const estadoClase = item.estado === 'Activo' || item.estado === 'Operativo' ? '#4caf50' : '#ff9800'; // Verde o Naranja
 
     const handleCreateActaClick = () => {
         setActaInitialData({
@@ -145,7 +145,8 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                   <h2 className="modal-title-main">{item.tipo} {item.marca} {item.modelo}</h2>
                   <p className="modal-subtitle">ID: {item.activoFijo || 'N/A'} | S/N: {item.serial || 'N/A'}</p>
                 </div>
-                <div className={cn("badge-estado-lg", estadoClase)}>
+                <div className="badge-estado-lg">
+                    <span style={{width:'8px', height:'8px', backgroundColor:estadoClase, borderRadius:'50%', display:'inline-block', marginRight:'5px'}}></span>
                     {item.estado || 'NO DEFINIDO'}
                 </div>
                  <button onClick={onClose} className="btn-close-white">&times;</button>
@@ -167,7 +168,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                         <SpecItem label="Memoria RAM" value={item.memoria} />
                         <SpecItem label="Disco Duro" value={"N/A"} />
                         <SpecItem label="Sistema Op." value={item.sistemaOperativo} />
-                        <SpecItem label="Dirección IP" value={item.ip || "DHCP"} />
+                         <SpecItem label="IP Address" value={item.ip || "DHCP"} />
                     </div>
 
                     <hr style={{ border: 0, borderTop: '1px dashed #ddd', margin: '20px 0' }}/>
