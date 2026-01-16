@@ -90,12 +90,12 @@ export function generarEtiquetaQR(placa: string, serial: string, modelo: string)
         position: fixed; 
         top: 0; left: 0; 
         width: 100vw; height: 100vh;
-        background: rgba(0,0,0,0.5); 
+        background: rgba(0,0,0,0.05); 
         z-index: 99999 !important; /* <--- ESTO LO PONE ENCIMA DE TODO */
         display: flex; 
         justify-content: center; 
         align-items: center;
-        backdrop-filter: blur(5px); /* Desenfoque elegante del fondo */
+        backdrop-filter: none; /* Quitamos borrosidad */
     `;
 
     // 4. EL HTML DE LA TARJETA DEL STICKER
