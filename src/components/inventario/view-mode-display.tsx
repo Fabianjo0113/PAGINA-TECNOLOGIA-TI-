@@ -11,7 +11,6 @@ import { format, differenceInDays, isValid } from 'date-fns';
 import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
-import { findPersonalByCedula } from '@/lib/actions/planta-personal';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
 import { redactarSolicitudSoporte } from '@/ai/flows/redactar-solicitud-flow';
 import Link from 'next/link';
@@ -63,17 +62,17 @@ const getIconForDeviceType = (type?: string) => {
 };
 
 const SpecItem = ({ label, value }: { label: string, value: React.ReactNode }) => (
-    <div className="spec-item">
-        <strong>{label}</strong>
-        <span>{value || 'N/A'}</span>
+    <div className="space-y-1">
+        <strong className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{label}</strong>
+        <p className="text-sm font-medium text-foreground truncate">{value || 'N/A'}</p>
     </div>
 );
 
 const PeripheralItem = ({ device }: { device: DispositivoAdicionalData }) => {
     const DeviceIcon = getIconForDeviceType(device.tipo);
     return (
-        <div className="item-periferico">
-            <div className="icono-tipo">
+        <div className="flex items-center gap-3 p-3 border rounded-lg hover:bg-muted/50 transition-colors">
+            <div className="bg-primary/10 text-primary p-3 rounded-lg">
                 <DeviceIcon />
             </div>
             <div className="flex-1">
@@ -186,25 +185,35 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
 
     if (isEditing) {
         return (
-            <div className="p-4">
-                <InventarioForm initialData={item} onSuccess={handleFormSuccess} onCancel={() => setIsEditing(false)} />
-            </div>
+            <div className="h-full flex flex-col bg-background">
+              <div className="p-6 border-b bg-muted/30">
+                  <h2 className="text-xl font-bold">Modo Edición</h2>
+                  <p className="text-sm text-muted-foreground">{item.nombreEquipo || item.nombre}</p>
+              </div>
+              <ScrollArea className="flex-grow">
+                   <InventarioForm initialData={item} onSuccess={handleFormSuccess} onCancel={() => setIsEditing(false)} />
+              </ScrollArea>
+          </div>
         );
     }
     
     return (
-        <div className="modal-card">
-            <div className="modal-header-pro">
-              <h2 className="modal-title-main">{item.nombreEquipo || item.nombre}</h2>
-              <p className="modal-subtitle">PLACA: {placa} | S/N: {item.serial || 'N/A'}</p>
-              <div className="badge-estado-lg" style={{ borderColor: colorEstado, backgroundColor: `${colorEstado}33`, color: colorEstado }}>
-                  <span style={{width:'8px', height:'8px', background:colorEstado, borderRadius:'50%', display:'inline-block', marginRight:'5px'}}></span>
-                  {estadoReal}
-              </div>
-              <button onClick={onClose} className="btn-close-white">&times;</button>
-          </div>
-            <div className="modal-body">
-                <Tabs defaultValue="details" value={view} onValueChange={(v) => setView(v as any)}>
+        <div className="h-full flex flex-col bg-background">
+            <div className="p-6 border-b">
+                <div className="flex justify-between items-start gap-4">
+                    <div>
+                        <h2 className="text-xl font-bold leading-tight">{item.nombreEquipo || item.nombre}</h2>
+                        <p className="text-sm text-muted-foreground">PLACA: {placa} | S/N: {item.serial || 'N/A'}</p>
+                    </div>
+                    <Badge style={{ borderColor: colorEstado, backgroundColor: `${colorEstado}20`, color: colorEstado }} className="flex-shrink-0">
+                        <span style={{width:'8px', height:'8px', background:colorEstado, borderRadius:'50%', display:'inline-block', marginRight:'5px'}}></span>
+                        {estadoReal}
+                    </Badge>
+                </div>
+            </div>
+
+            <ScrollArea className="flex-grow">
+                <Tabs defaultValue="details" value={view} onValueChange={(v) => setView(v as any)} className="p-6">
                     <TabsList className="mb-4">
                         <TabsTrigger value="details">Detalles</TabsTrigger>
                         <TabsTrigger value="history" onClick={handleViewHistory}>Historial</TabsTrigger>
@@ -212,43 +221,45 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     
                     <TabsContent value="details">
                       <div className="space-y-6">
-                        <div className="user-card-pro">
-                            <div className="avatar-circle">{iniciales}</div>
+                         <div className="flex items-center gap-4 p-4 bg-muted/50 rounded-xl border">
+                            <div className="h-12 w-12 rounded-full bg-primary/20 text-primary flex items-center justify-center font-bold text-lg">{iniciales}</div>
                             <div>
-                                <div style={{ fontSize: '12px', color: '#666' }}>Responsable Actual</div>
-                                <div style={{ fontWeight: 'bold', fontSize: '16px' }}>{nombreResp}</div>
-                                <div style={{ fontSize: '13px', color: '#1976d2' }}>
-                                    📍 {item.ubicacion || 'Ubicación no registrada'}
+                                <div className="text-xs text-muted-foreground">Responsable Actual</div>
+                                <div className="font-bold text-base">{nombreResp}</div>
+                                <div className="text-sm text-primary flex items-center gap-1.5 mt-1">
+                                    <MapPin className="h-4 w-4"/> {item.ubicacion || 'Ubicación no registrada'}
                                 </div>
                             </div>
                         </div>
                         
-                        <h4 style={{ color: '#444' }}>⚙️ Especificaciones</h4>
-                        <div className="specs-grid-pro">
-                            <SpecItem label="Procesador" value={procesador} />
-                            <SpecItem label="Memoria RAM" value={ram} />
-                            <SpecItem label="Disco Duro" value={disco} />
-                            <SpecItem label="Sistema Op." value={so} />
-                            <SpecItem label="IP Address" value={item.ip || "DHCP"} />
+                        <div className="space-y-4">
+                            <h4 className="font-semibold text-foreground">Especificaciones</h4>
+                            <div className="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-4">
+                                <SpecItem label="Procesador" value={procesador} />
+                                <SpecItem label="Memoria RAM" value={ram} />
+                                <SpecItem label="Disco Duro" value={disco} />
+                                <SpecItem label="Sistema Op." value={so} />
+                                <SpecItem label="Dirección IP" value={item.ip || "DHCP"} />
+                            </div>
                         </div>
 
-                        <hr style={{ border: 0, borderTop: '1px dashed #ddd' }}/>
-
-                        <h4 style={{ color: '#444' }}>🔗 Periféricos Conectados ({item.dispositivosAdicionales?.length || 0})</h4>
-                        <div id="contenedorPerifericosGrid" className="accesorios-grid">
-                            {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 ? (
-                                item.dispositivosAdicionales.map((device, index) => (
-                                    <PeripheralItem key={index} device={device} />
-                                ))
-                            ) : (
-                                <p className="text-muted-foreground text-sm col-span-full text-center py-4">No hay periféricos vinculados a este equipo.</p>
-                            )}
+                        <div className="space-y-4">
+                            <h4 className="font-semibold text-foreground">Periféricos Conectados ({item.dispositivosAdicionales?.length || 0})</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 ? (
+                                    item.dispositivosAdicionales.map((device, index) => (
+                                        <PeripheralItem key={index} device={device} />
+                                    ))
+                                ) : (
+                                    <p className="text-muted-foreground text-sm col-span-full text-center py-4">No hay periféricos vinculados.</p>
+                                )}
+                            </div>
                         </div>
                       </div>
                     </TabsContent>
                     
                     <TabsContent value="history">
-                      <div className="p-4">
+                      <div>
                         {loadingHistory ? (
                             <div className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin"/></div>
                         ) : (
@@ -262,20 +273,27 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                     />
                                 ))
                             ) : (
-                                <p className="text-center text-muted-foreground p-8">No hay movimientos registrados para este equipo.</p>
+                                <p className="text-center text-muted-foreground p-8">No hay movimientos registrados.</p>
                             )
                         )}
                       </div>
                     </TabsContent>
                 </Tabs>
-            </div>
+            </ScrollArea>
             
-            <div className="modal-footer">
-                <Button variant="secondary" onClick={() => generarEtiquetaQR(placa, item.serial || 'N/A', item.modelo || 'N/A')} style={{ marginRight: 'auto' }}>
+            <div className="p-4 border-t flex justify-between items-center bg-muted/30">
+                <Button variant="ghost" onClick={() => generarEtiquetaQR(placa, item.serial || 'N/A', item.modelo || 'N/A')}>
                     <QrCode className="mr-2 h-4 w-4" /> Ver QR
                 </Button>
-                <Button onClick={activarModoEdicion} className="btn-principal">✏️ Editar</Button>
-                <Button onClick={handleCreateActaClick} className="btn-accion-especial">📝 Ir a Acta</Button>
+                <div className="flex gap-2">
+                    <Button variant="outline" onClick={onClose}>Cerrar</Button>
+                    <Button onClick={activarModoEdicion}>
+                        <Pencil className="mr-2 h-4 w-4"/> Editar
+                    </Button>
+                    <Button onClick={handleCreateActaClick} variant="secondary">
+                        <FileText className="mr-2 h-4 w-4"/> Crear Acta
+                    </Button>
+                </div>
             </div>
 
              <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>

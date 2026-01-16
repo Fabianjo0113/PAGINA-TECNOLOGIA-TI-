@@ -1,4 +1,5 @@
 
+
       
 "use client";
 
@@ -89,6 +90,7 @@ import {
     magdalenaMunicipios,
     centralMunicipios
 } from '@/lib/regional-data';
+import { Sheet, SheetContent } from './ui/sheet';
 
 
 interface jsPDFWithAutoTable extends jsPDF {
@@ -632,11 +634,20 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   return (
     <>
-      <div id="modalDetalleEquipo" className="modal-overlay" style={{ display: selectedItem ? 'block' : 'none' }} onClick={(e) => { if (e.target === e.currentTarget) setSelectedItem(null); }}>
-          {selectedItem && (
-              <ViewModeDisplay item={selectedItem} onSuccess={refreshProducts} onClose={() => setSelectedItem(null)} />
-          )}
-      </div>
+      <Sheet open={!!selectedItem} onOpenChange={(open) => { if (!open) setSelectedItem(null); }}>
+          <SheetContent className="w-full max-w-4xl p-0 overflow-y-auto sm:max-w-4xl">
+              {selectedItem && (
+                  <ViewModeDisplay
+                      item={selectedItem}
+                      onSuccess={() => {
+                          refreshProducts();
+                          setSelectedItem(null);
+                      }}
+                      onClose={() => setSelectedItem(null)}
+                  />
+              )}
+          </SheetContent>
+      </Sheet>
 
       <div className={cn("w-full space-y-6", panicMode && 'panic-mode')}>
           <PageHeader
@@ -821,5 +832,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </>
   );
 }
-
-    
