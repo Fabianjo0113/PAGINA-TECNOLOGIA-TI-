@@ -107,21 +107,23 @@ export default function InventoryReportsComponent() {
                 <CardDescription>Equipos marcados "En Falla" o "Baja" que necesitan ser reemplazados.</CardDescription>
             </CardHeader>
             <CardContent>
-                 <Table>
-                    <TableHeader><TableRow><TableHead>Equipo</TableHead><TableHead>Usuario Asignado</TableHead><TableHead>Ubicación</TableHead><TableHead className="text-right">Estado</TableHead></TableRow></TableHeader>
-                    <TableBody>
-                        {replacementList.length > 0 ? replacementList.map(p => (
-                            <TableRow key={p.id}>
-                                <TableCell className="font-medium">
-                                    <Link href={`/inventario/${p.id}`} className="hover:underline">{p.nombreEquipo || p.nombre}</Link>
-                                </TableCell>
-                                <TableCell>{p.usuarioAsignado}</TableCell>
-                                <TableCell>{p.ubicacion}</TableCell>
-                                <TableCell className="text-right"><Badge variant="destructive">{p.estado}</Badge></TableCell>
-                            </TableRow>
-                        )) : <TableRow><TableCell colSpan={4} className="text-center h-24">No hay equipos que requieran reposición.</TableCell></TableRow>}
-                    </TableBody>
-                </Table>
+                <div className="table-responsive">
+                    <Table>
+                        <TableHeader><TableRow><TableHead>Equipo</TableHead><TableHead>Usuario Asignado</TableHead><TableHead>Ubicación</TableHead><TableHead className="text-right">Estado</TableHead></TableRow></TableHeader>
+                        <TableBody>
+                            {replacementList.length > 0 ? replacementList.map(p => (
+                                <TableRow key={p.id}>
+                                    <TableCell className="font-medium">
+                                        <Link href={`/inventario/${p.id}`} className="hover:underline">{p.nombreEquipo || p.nombre}</Link>
+                                    </TableCell>
+                                    <TableCell>{p.usuarioAsignado}</TableCell>
+                                    <TableCell>{p.ubicacion}</TableCell>
+                                    <TableCell className="text-right"><Badge variant="destructive">{p.estado}</Badge></TableCell>
+                                </TableRow>
+                            )) : <TableRow><TableCell colSpan={4} className="text-center h-24">No hay equipos que requieran reposición.</TableCell></TableRow>}
+                        </TableBody>
+                    </Table>
+                </div>
             </CardContent>
         </Card>
 
@@ -173,35 +175,39 @@ export default function InventoryReportsComponent() {
                     <CardDescription>Productos con {LOW_STOCK_THRESHOLD} o menos unidades.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                     <Table>
-                        <TableHeader><TableRow><TableHead>Producto</TableHead><TableHead className="text-right">Stock Actual</TableHead></TableRow></TableHeader>
-                        <TableBody>
-                            {lowStockProducts.length > 0 ? lowStockProducts.map(p => (
-                                <TableRow key={p.id}><TableCell className="font-medium">{p.nombre}</TableCell><TableCell className="text-right font-bold">{p.stock}</TableCell></TableRow>
-                            )) : <TableRow><TableCell colSpan={2} className="text-center h-24">¡Todo bien! No hay productos con bajo stock.</TableCell></TableRow>}
-                        </TableBody>
-                    </Table>
+                    <div className="table-responsive">
+                        <Table>
+                            <TableHeader><TableRow><TableHead>Producto</TableHead><TableHead className="text-right">Stock Actual</TableHead></TableRow></TableHeader>
+                            <TableBody>
+                                {lowStockProducts.length > 0 ? lowStockProducts.map(p => (
+                                    <TableRow key={p.id}><TableCell className="font-medium">{p.nombre}</TableCell><TableCell className="text-right font-bold">{p.stock}</TableCell></TableRow>
+                                )) : <TableRow><TableCell colSpan={2} className="text-center h-24">¡Todo bien! No hay productos con bajo stock.</TableCell></TableRow>}
+                            </TableBody>
+                        </Table>
+                    </div>
                 </CardContent>
             </Card>
              <Card>
                 <CardHeader><CardTitle>Últimos Movimientos</CardTitle><CardDescription>Las 10 transacciones más recientes.</CardDescription></CardHeader>
                 <CardContent>
-                   <Table>
-                        <TableHeader><TableRow><TableHead>Fecha</TableHead><TableHead>Producto</TableHead><TableHead className="text-right">Cantidad</TableHead></TableRow></TableHeader>
-                        <TableBody>
-                            {recentMovements.length > 0 ? recentMovements.map(mov => (
-                                <TableRow key={mov.id}>
-                                    <TableCell className="text-xs">{format(new Date(mov.date), "dd/MM/yy HH:mm")}</TableCell>
-                                    <TableCell className="font-medium">{mov.productName}</TableCell>
-                                    <TableCell className="text-right">
-                                        <Badge variant={mov.type === 'in' ? "secondary" : "destructive"} className={mov.type === 'in' ? "text-green-600 bg-green-100" : "text-red-600 bg-red-100"}>
-                                            {mov.type === 'in' ? '+' : '-'}{mov.quantity}
-                                        </Badge>
-                                    </TableCell>
-                                </TableRow>
-                            )) : <TableRow><TableCell colSpan={3} className="text-center h-24">No hay movimientos registrados.</TableCell></TableRow>}
-                        </TableBody>
-                    </Table>
+                   <div className="table-responsive">
+                       <Table>
+                            <TableHeader><TableRow><TableHead>Fecha</TableHead><TableHead>Producto</TableHead><TableHead className="text-right">Cantidad</TableHead></TableRow></TableHeader>
+                            <TableBody>
+                                {recentMovements.length > 0 ? recentMovements.map(mov => (
+                                    <TableRow key={mov.id}>
+                                        <TableCell className="text-xs">{format(new Date(mov.date), "dd/MM/yy HH:mm")}</TableCell>
+                                        <TableCell className="font-medium">{mov.productName}</TableCell>
+                                        <TableCell className="text-right">
+                                            <Badge variant={mov.type === 'in' ? "secondary" : "destructive"} className={mov.type === 'in' ? "text-green-600 bg-green-100" : "text-red-600 bg-red-100"}>
+                                                {mov.type === 'in' ? '+' : '-'}{mov.quantity}
+                                            </Badge>
+                                        </TableCell>
+                                    </TableRow>
+                                )) : <TableRow><TableCell colSpan={3} className="text-center h-24">No hay movimientos registrados.</TableCell></TableRow>}
+                            </TableBody>
+                        </Table>
+                   </div>
                 </CardContent>
             </Card>
         </div>
@@ -220,5 +226,3 @@ const StatCard = ({ title, value, icon: Icon }: { title: string; value: string |
         </CardContent>
     </Card>
 );
-
-    

@@ -304,7 +304,7 @@ export default function DevolucionesComponent() {
                                 </div>
                                 <div className="flex flex-col gap-2 overflow-hidden">
                                     <h4 className="font-semibold">2. Productos a Devolver</h4>
-                                    <ScrollArea className="border rounded-md flex-grow">
+                                    <div className="table-responsive border rounded-md flex-grow">
                                         <Table>
                                             <TableHeader><TableRow><TableHead>Producto</TableHead><TableHead className="w-24 text-center">Cant.</TableHead><TableHead className="w-8"></TableHead></TableRow></TableHeader>
                                             <TableBody>
@@ -325,7 +325,7 @@ export default function DevolucionesComponent() {
                                                 )}
                                             </TableBody>
                                         </Table>
-                                    </ScrollArea>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -340,22 +340,24 @@ export default function DevolucionesComponent() {
             <Card>
                  <CardHeader><CardTitle>Historial de Devoluciones a Proveedores</CardTitle><CardDescription>Lista de todos los movimientos de salida por devolución.</CardDescription></CardHeader>
                 <CardContent>
-                    <Table>
-                        <TableHeader><TableRow><TableHead>Fecha</TableHead><TableHead>Producto</TableHead><TableHead>Proveedor</TableHead><TableHead>Motivo</TableHead><TableHead className="text-right">Cantidad Devuelta</TableHead></TableRow></TableHeader>
-                        <TableBody>
-                            {returnMovements.length > 0 ? (
-                                returnMovements.map(mov => (
-                                <TableRow key={mov.id}>
-                                    <TableCell>{format(new Date(mov.date), "dd/MM/yyyy")}</TableCell>
-                                    <TableCell className="font-medium">{mov.productName}</TableCell>
-                                    <TableCell>{mov.supplier}</TableCell>
-                                    <TableCell className="text-xs text-muted-foreground">{mov.observaciones?.replace('Devolución a proveedor: ' + mov.supplier + '. Motivo: ', '')}</TableCell>
-                                    <TableCell className="text-right"><Badge variant="destructive" className="text-red-600 bg-red-100">-{mov.quantity}</Badge></TableCell>
-                                </TableRow>
-                                ))
-                            ) : ( <TableRow><TableCell colSpan={5} className="h-24 text-center">No hay devoluciones registradas.</TableCell></TableRow> )}
-                        </TableBody>
-                    </Table>
+                    <div className="table-responsive">
+                        <Table>
+                            <TableHeader><TableRow><TableHead>Fecha</TableHead><TableHead>Producto</TableHead><TableHead>Proveedor</TableHead><TableHead>Motivo</TableHead><TableHead className="text-right">Cantidad Devuelta</TableHead></TableRow></TableHeader>
+                            <TableBody>
+                                {returnMovements.length > 0 ? (
+                                    returnMovements.map(mov => (
+                                    <TableRow key={mov.id}>
+                                        <TableCell>{format(new Date(mov.date), "dd/MM/yyyy")}</TableCell>
+                                        <TableCell className="font-medium">{mov.productName}</TableCell>
+                                        <TableCell>{mov.supplier}</TableCell>
+                                        <TableCell className="text-xs text-muted-foreground">{mov.observaciones?.replace('Devolución a proveedor: ' + mov.supplier + '. Motivo: ', '')}</TableCell>
+                                        <TableCell className="text-right"><Badge variant="destructive" className="text-red-600 bg-red-100">-{mov.quantity}</Badge></TableCell>
+                                    </TableRow>
+                                    ))
+                                ) : ( <TableRow><TableCell colSpan={5} className="h-24 text-center">No hay devoluciones registradas.</TableCell></TableRow> )}
+                            </TableBody>
+                        </Table>
+                    </div>
                 </CardContent>
             </Card>
         </div>

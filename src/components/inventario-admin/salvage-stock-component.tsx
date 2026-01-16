@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useInventory, InventoryProvider } from "@/contexts/inventory-context";
@@ -283,17 +284,11 @@ export default function SalvageStockComponent() {
                     <Button onClick={handleImportClick} variant="outline"><FileUp className="mr-2 h-4 w-4"/>Importar</Button>
                     <Button onClick={handleExport} variant="outline"><FileDown className="mr-2 h-4 w-4"/>Exportar Plantilla</Button>
                     <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
-                     <Dialog open={isModalOpen} onOpenChange={(isOpen) => {
-                        if(!isOpen) {
-                            setSalvageItems([]);
-                            setProductSearchTerm('');
-                        }
-                        setIsModalOpen(isOpen)
-                     }}>
+                     <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
                         <DialogTrigger asChild>
                              <Button size="lg"><Recycle className="mr-2 h-5 w-5"/> Registrar Recuperación</Button>
                         </DialogTrigger>
-                        <DialogContent className="max-w-6xl h-[80vh] flex flex-col">
+                        <DialogContent className="max-w-4xl h-[80vh] flex flex-col">
                             <DialogHeader>
                                 <DialogTitle className="flex items-center gap-2"><Recycle className="h-6 w-6 text-primary"/>Registrar Repuestos Recuperados</DialogTitle>
                                 <DialogDescription>Haz clic en un producto de la izquierda para añadirlo a la lista de recuperación.</DialogDescription>
@@ -301,7 +296,7 @@ export default function SalvageStockComponent() {
                             <div className="flex-grow grid md:grid-cols-2 gap-6 overflow-hidden pt-4">
                                 <div className="flex flex-col gap-4 overflow-hidden">
                                     <div className="flex justify-between items-center">
-                                        <h4 className="font-semibold text-primary">1. Buscar y Añadir Productos</h4>
+                                        <h4 className="font-semibold">1. Buscar y Añadir Productos</h4>
                                         <Dialog open={isNewProductModalOpen} onOpenChange={setIsNewProductModalOpen}>
                                             <DialogTrigger asChild>
                                                 <Button variant="outline" size="sm">
@@ -327,25 +322,20 @@ export default function SalvageStockComponent() {
                                             {filteredProductsForSearch.length > 0 ? (
                                                 filteredProductsForSearch.map(p => (
                                                     <div key={p.id} className={cn("flex items-center justify-between p-2 hover:bg-muted/50 text-sm border-b cursor-pointer")} onClick={() => handleAddProductToSalvage(p as ProductWithQuantity)}>
-                                                        <div>
-                                                            <p className="font-semibold">{p.nombre}</p>
-                                                            <p className="text-xs text-muted-foreground">{p.codigo}</p>
-                                                        </div>
+                                                        <div><p className="font-semibold">{p.nombre}</p><p className="text-xs text-muted-foreground">{p.codigo}</p></div>
                                                         <Badge variant="secondary">{p.stock} en stock</Badge>
                                                     </div>
                                                 ))
-                                            ) : (
-                                                <div className="p-4 text-center text-sm text-muted-foreground">No se encontraron productos.</div>
-                                            )}
+                                            ) : (<div className="p-4 text-center text-sm text-muted-foreground">No se encontraron productos.</div>)}
                                         </div>
                                     </ScrollArea>
                                 </div>
                                 <div className="flex flex-col gap-2 overflow-hidden">
                                     <div className="flex justify-between items-center">
-                                        <h4 className="font-semibold text-primary">2. Productos a Registrar</h4>
+                                        <h4 className="font-semibold">2. Productos a Registrar</h4>
                                         <Badge variant="secondary">{salvageItems.length} ítem(s)</Badge>
                                     </div>
-                                    <ScrollArea className="border rounded-md flex-grow">
+                                    <div className="table-responsive border rounded-md flex-grow">
                                         <Table>
                                             <TableHeader><TableRow><TableHead>Producto</TableHead><TableHead className="w-24 text-center">Cantidad</TableHead><TableHead className="w-8"></TableHead></TableRow></TableHeader>
                                             <TableBody>
@@ -376,7 +366,7 @@ export default function SalvageStockComponent() {
                                                 )}
                                             </TableBody>
                                         </Table>
-                                    </ScrollArea>
+                                    </div>
                                 </div>
                             </div>
                             <DialogFooter className="pt-4">
@@ -391,21 +381,23 @@ export default function SalvageStockComponent() {
             <Card>
                  <CardHeader><CardTitle>Historial de Repuestos Recuperados</CardTitle><CardDescription>Lista de todos los movimientos de entrada de stock por recuperación.</CardDescription></CardHeader>
                 <CardContent>
-                    <Table>
-                        <TableHeader><TableRow><TableHead>Fecha</TableHead><TableHead>Producto</TableHead><TableHead>Observaciones</TableHead><TableHead className="text-right">Cantidad Recuperada</TableHead></TableRow></TableHeader>
-                        <TableBody>
-                            {stockInMovements.length > 0 ? (
-                                stockInMovements.map(mov => (
-                                <TableRow key={mov.id}>
-                                    <TableCell>{format(new Date(mov.date), "dd/MM/yyyy HH:mm")}</TableCell>
-                                    <TableCell className="font-medium">{mov.productName}</TableCell>
-                                    <TableCell className="text-xs text-muted-foreground">{mov.observaciones}</TableCell>
-                                    <TableCell className="text-right"><Badge variant="secondary" className="text-emerald-600 bg-emerald-100">+{mov.quantity}</Badge></TableCell>
-                                </TableRow>
-                                ))
-                            ) : ( <TableRow><TableCell colSpan={4} className="h-24 text-center">No hay repuestos recuperados registrados.</TableCell></TableRow> )}
-                        </TableBody>
-                    </Table>
+                    <div className="table-responsive">
+                        <Table>
+                            <TableHeader><TableRow><TableHead>Fecha</TableHead><TableHead>Producto</TableHead><TableHead>Observaciones</TableHead><TableHead className="text-right">Cantidad Recuperada</TableHead></TableRow></TableHeader>
+                            <TableBody>
+                                {stockInMovements.length > 0 ? (
+                                    stockInMovements.map(mov => (
+                                    <TableRow key={mov.id}>
+                                        <TableCell>{format(new Date(mov.date), "dd/MM/yyyy HH:mm")}</TableCell>
+                                        <TableCell className="font-medium">{mov.productName}</TableCell>
+                                        <TableCell className="text-xs text-muted-foreground">{mov.observaciones}</TableCell>
+                                        <TableCell className="text-right"><Badge variant="secondary" className="text-emerald-600 bg-emerald-100">+{mov.quantity}</Badge></TableCell>
+                                    </TableRow>
+                                    ))
+                                ) : ( <TableRow><TableCell colSpan={4} className="h-24 text-center">No hay repuestos recuperados registrados.</TableCell></TableRow> )}
+                            </TableBody>
+                        </Table>
+                    </div>
                 </CardContent>
             </Card>
             <Dialog open={isImporting}>

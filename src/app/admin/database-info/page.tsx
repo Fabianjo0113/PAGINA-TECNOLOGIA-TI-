@@ -84,26 +84,28 @@ function DatabaseInfoPageComponent() {
                                 <AccordionTrigger>{entity.title}</AccordionTrigger>
                                 <AccordionContent>
                                     <p className="text-sm text-muted-foreground mb-4">{entity.description}</p>
-                                    <Table>
-                                        <TableHeader>
-                                            <TableRow>
-                                                <TableHead>Campo</TableHead>
-                                                <TableHead>Tipo</TableHead>
-                                                <TableHead>Descripción</TableHead>
-                                                <TableHead>Requerido</TableHead>
-                                            </TableRow>
-                                        </TableHeader>
-                                        <TableBody>
-                                            {Object.entries(entity.properties).map(([propKey, propValue]: [string, any]) => (
-                                                <TableRow key={propKey}>
-                                                    <TableCell className="font-medium">{propKey}</TableCell>
-                                                    <TableCell>{propValue.type}{propValue.format ? ` (${propValue.format})` : ''}</TableCell>
-                                                    <TableCell>{propValue.description}</TableCell>
-                                                    <TableCell>{entity.required?.includes(propKey) ? 'Sí' : 'No'}</TableCell>
+                                    <div className="table-responsive">
+                                        <Table>
+                                            <TableHeader>
+                                                <TableRow>
+                                                    <TableHead>Campo</TableHead>
+                                                    <TableHead>Tipo</TableHead>
+                                                    <TableHead>Descripción</TableHead>
+                                                    <TableHead>Requerido</TableHead>
                                                 </TableRow>
-                                            ))}
-                                        </TableBody>
-                                    </Table>
+                                            </TableHeader>
+                                            <TableBody>
+                                                {Object.entries(entity.properties).map(([propKey, propValue]: [string, any]) => (
+                                                    <TableRow key={propKey}>
+                                                        <TableCell className="font-medium">{propKey}</TableCell>
+                                                        <TableCell>{propValue.type}{propValue.format ? ` (${propValue.format})` : ''}</TableCell>
+                                                        <TableCell>{propValue.description}</TableCell>
+                                                        <TableCell>{entity.required?.includes(propKey) ? 'Sí' : 'No'}</TableCell>
+                                                    </TableRow>
+                                                ))}
+                                            </TableBody>
+                                        </Table>
+                                    </div>
                                 </AccordionContent>
                             </AccordionItem>
                         ))}

@@ -268,33 +268,35 @@ export function RolesMatrix() {
                     )}
                 </div>
             </CardHeader>
-            <CardContent className="overflow-x-auto">
-                {loading ? (
-                    <div className="flex justify-center p-8"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
-                ) : (
-                    <Table className="min-w-[1200px]">
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead className="w-[350px]">Módulo / Permiso</TableHead>
-                                {roles.map(role => (
-                                    <TableHead key={role.id} className="text-center capitalize">
-                                        <div className="flex items-center justify-center gap-2">
-                                            {role.name.replace(/_/g, ' ')}
-                                            {isEditMode && (
-                                              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => openRoleDialog(role)}>
-                                                  <Settings className="h-4 w-4" />
-                                              </Button>
-                                            )}
-                                        </div>
-                                    </TableHead>
-                                ))}
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                           {renderRows(navConfig)}
-                        </TableBody>
-                    </Table>
-                )}
+            <CardContent className="p-0">
+                <div className="table-responsive">
+                    {loading ? (
+                        <div className="flex justify-center p-8"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
+                    ) : (
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead className="w-[350px]">Módulo / Permiso</TableHead>
+                                    {roles.map(role => (
+                                        <TableHead key={role.id} className="text-center capitalize">
+                                            <div className="flex items-center justify-center gap-2">
+                                                {role.name.replace(/_/g, ' ')}
+                                                {isEditMode && (
+                                                  <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => openRoleDialog(role)}>
+                                                      <Settings className="h-4 w-4" />
+                                                  </Button>
+                                                )}
+                                            </div>
+                                        </TableHead>
+                                    ))}
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                               {renderRows(navConfig)}
+                            </TableBody>
+                        </Table>
+                    )}
+                </div>
             </CardContent>
              <CardFooter>
                 <p className="text-xs text-muted-foreground pt-4">
