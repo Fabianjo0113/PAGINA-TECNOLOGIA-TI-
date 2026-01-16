@@ -31,7 +31,7 @@ export function DataTableViewOptions<TData>({
         <Button
           variant="outline"
           size="sm"
-          className="ml-auto hidden h-9 lg:flex"
+          className="ml-auto hidden h-10 lg:flex"
         >
           <SlidersHorizontal className="mr-2 h-4 w-4" />
           {t('views')}
@@ -47,7 +47,7 @@ export function DataTableViewOptions<TData>({
               typeof column.accessorFn !== "undefined" && column.getCanHide()
           )
           .map((column) => {
-            const displayName = columnNames[column.id] || column.id;
+            const displayName = t((columnNames[column.id] || column.id) as any) || column.id;
             return (
               <DropdownMenuCheckboxItem
                 key={column.id}
