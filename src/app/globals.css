@@ -285,7 +285,6 @@
         flex-direction: row;
         width: 100%;
         height: calc(100vh - 4rem); /* Altura total menos la barra superior */
-        overflow-x: auto;
     }
     .sidebar-container {
         width: 260px; /* Ancho fijo para el menú lateral */
@@ -451,7 +450,6 @@
         margin-bottom: 25px;
         width: 100%;
     }
-
     .kpi-card {
         background: white;
         padding: 10px 15px;
@@ -492,7 +490,12 @@
       padding-bottom: 50px;
     }
     .tabla-responsive {
-        @apply overflow-x-auto;
+        width: 100%;
+        overflow-x: auto; /* Habilita scroll horizontal SOLO en la tabla */
+        -webkit-overflow-scrolling: touch; /* Suavidad en móviles */
+        margin-bottom: 20px;
+        border-radius: 8px;
+        border: 1px solid #eee;
     }
 }
 
@@ -515,7 +518,7 @@
         position: absolute;
         left: 0;
         top: 0;
-        background: white;
+        background: white !important; /* Quitar fondo negro al imprimir */
         width: 100%;
         height: auto;
     }
