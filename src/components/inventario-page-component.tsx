@@ -1,5 +1,4 @@
 
-
       
 "use client";
 
@@ -407,135 +406,50 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     refreshProducts();
   };
 
-  const handleExportPdf = async () => {
-    toast({ title: "Generando Reporte...", description: "Esto puede tardar un momento." });
-    
-    const doc = new jsPDF('l', 'mm', 'a4') as jsPDFWithAutoTable;
-    const busquedaActual = globalFilter || "General";
+  const handleExport = () => {
+    const dataToExport = table.getFilteredRowModel().rows.map(row => row.original);
 
-    // Header
-    doc.setFillColor(0, 86, 179);
-    doc.rect(0, 0, 297, 35, 'F');
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(20);
-    doc.text("MUTUALSER - REPORTE DE INVENTARIO TI", 15, 18);
-    doc.setFontSize(10);
-    doc.text(`Filtro aplicado: ${busquedaActual.toUpperCase()}`, 15, 28);
-    doc.text(`Fecha de emisión: ${new Date().toLocaleDateString()}`, 282, 28, { align: 'right' });
-    
-    doc.setTextColor(0, 0, 0);
-
-    const tableData = table.getFilteredRowModel().rows.map(row => {
-        const ultimoEscaneo = row.original.ultimoEscaneo;
-        return {
-            nombreEquipo: row.original.nombreEquipo || row.original.nombre || '',
-            serial: row.original.serial || '',
-            usuario: row.original.usuarioAsignado || '',
-            estado: row.original.estado || '',
-            ubicacion: row.original.ubicacion || '',
-            ultimoEscaneo: ultimoEscaneo && isValid(new Date(ultimoEscaneo)) ? format(new Date(ultimoEscaneo), 'dd/MM/yyyy') : 'N/A',
-        };
-    });
-
-    doc.autoTable({
-        startY: 45,
-        head: [['Equipo', 'Serial', 'Usuario', 'Estado', 'Ubicación', 'Último Escaneo']],
-        body: tableData.map(Object.values),
-        theme: 'striped',
-        headStyles: { fillColor: [0, 86, 179] },
-        styles: { fontSize: 8 }
-    });
-
-    const totalPaginas = (doc as any).internal.getNumberOfPages();
-    for(let i = 1; i <= totalPaginas; i++) {
-        doc.setPage(i);
-        doc.setFontSize(8);
-        doc.text(`Página ${i} de ${totalPaginas}`, 282, 200, { align: 'right' });
+    if (dataToExport.length === 0) {
+        toast({
+            title: "No hay datos para exportar",
+            description: "No hay datos en la tabla que coincidan con los filtros actuales.",
+        });
+        return;
     }
-
-    doc.save(`Reporte_Inventario_${busquedaActual}.pdf`);
-  };
-
- const handleExport = () => {
+    
     const headers = [
-        'Usuario', 'Cedula', 'Correo Electronico Responsable', 'Regional', 'Sede', 'Area',
-        'Tipo de Activo', 'Nombre Equipo', 'Placa de Inventario', 'No Serial', 'Fabricante',
-        'Modelo', 'Fecha Compra', 'Garantia', 'Tamaño de Disco', 'Processor Type', 'Memoria',
-        'Sistema operativo', 'IP', 'Mac Addrress', 'Monitor Modelo', 'Monitor Serial',
-        'Monitor Placa', 'Impresora Modelo', 'Impresora Serial', 'Impresora Placa',
-        'Escaner Modelo', 'Escáner placa', 'Escáner serial', 'Teléfono IP', 'Teléfono IP Placa',
-        'Teléfono IP Serial', 'Observaciones', 'Equipo Asociado', 'Ultimo login', 'Last Boot Time',
-        'Last Scan Time', 'Install Date', 'IMEI', 'Marca', 'Modelo', 'PIN' , 'Regional', 'Sede',
-        'Empleado Asignado', 'Correo Asociado', 'Estado'
+        'Placa/ID', 'Serial', 'Equipo', 'Marca', 'Modelo', 'Estado', 'Sede', 'Responsable', 'Cédula'
     ];
 
-    const dataToExport = table.getFilteredRowModel().rows.map(row => {
-        const item = row.original;
-        const mainData: Record<string, any> = {
-            'Usuario': item.usuarioAsignado || '',
-            'Cedula': item.cedula || '',
-            'Regional': item.regional || '',
-            'Sede': item.ubicacion || '',
-            'Area': item.area || '',
-            'Tipo de Activo': item.tipo || '',
-            'Nombre Equipo': item.nombreEquipo || item.nombre || '',
-            'Placa de Inventario': item.placa || '',
-            'No Serial': item.serial || '',
-            'Fabricante': item.marca || '',
-            'Marca': item.marca || '', 
-            'Modelo': item.modelo || '',
-            'Fecha Compra': item.fechaCompra ? format(new Date(item.fechaCompra), 'yyyy-MM-dd') : '',
-            'Garantia': item.fechaGarantia ? format(new Date(item.fechaGarantia), 'yyyy-MM-dd') : '',
-            'Processor Type': item.processorType || '',
-            'Memoria': item.memoria || '',
-            'Sistema operativo': item.sistemaOperativo || '',
-            'IP': item.ip || '',
-            'Mac Addrress': item.macAddress || '',
-            'Observaciones': item.observaciones || '',
-            'Ultimo login': item.ultimoLogin ? format(new Date(item.ultimoLogin), 'yyyy-MM-dd HH:mm') : '',
-            'Last Boot Time': item.ultimoArranque ? format(new Date(item.ultimoArranque), 'yyyy-MM-dd HH:mm') : '',
-            'Last Scan Time': item.ultimoEscaneo ? format(new Date(item.ultimoEscaneo), 'yyyy-MM-dd HH:mm') : '',
-            'Install Date': item.fechaInstalacion ? format(new Date(item.fechaInstalacion), 'yyyy-MM-dd') : '',
-            'Estado': item.estado || ''
-        };
-        
-        const findDevice = (type: string) => (item.dispositivosAdicionales || []).find(d => d.tipo?.toUpperCase() === type.toUpperCase());
-
-        const monitor = findDevice('MONITOR');
-        mainData['Monitor Modelo'] = monitor?.modelo || '';
-        mainData['Monitor Serial'] = monitor?.serial || '';
-        mainData['Monitor Placa'] = monitor?.placa || '';
-
-        const impresora = findDevice('IMPRESORA');
-        mainData['Impresora Modelo'] = impresora?.modelo || '';
-        mainData['Impresora Serial'] = impresora?.serial || '';
-        mainData['Impresora Placa'] = impresora?.placa || '';
-        
-        const escaner = findDevice('ESCANER');
-        mainData['Escaner Modelo'] = escaner?.modelo || '';
-        mainData['Escáner placa'] = escaner?.placa || '';
-        mainData['Escáner serial'] = escaner?.serial || '';
-
-        const telefono = findDevice('TELEFONO IP');
-        mainData['Teléfono IP'] = telefono?.modelo || '';
-        mainData['Teléfono IP Placa'] = telefono?.placa || '';
-        mainData['Teléfono IP Serial'] = telefono?.serial || '';
-        
-        return mainData;
-    });
+    const csvData = dataToExport.map(pc => ({
+        'Placa/ID': pc.placa || '',
+        'Serial': pc.serial || '',
+        'Equipo': pc.tipo || '',
+        'Marca': pc.marca || '',
+        'Modelo': pc.modelo || '',
+        'Estado': pc.estado || '',
+        'Sede': pc.ubicacion || '',
+        'Responsable': (pc.usuarioAsignado || '').replace(/,/g, ''),
+        'Cédula': pc.cedula || ''
+    }));
 
     const csv = Papa.unparse({
         fields: headers,
-        data: dataToExport
+        data: csvData
     }, {
         delimiter: ";",
         header: true,
     });
 
     const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
-    saveAs(blob, 'inventario_general_ti.csv');
-  };
+    const fecha = new Date().toISOString().slice(0,10);
+    saveAs(blob, `Inventario_TI_${fecha}.csv`);
 
+    toast({
+        title: "Exportación iniciada",
+        description: "El archivo CSV se está descargando."
+    });
+  };
 
   const handleImportClick = () => {
     fileInputRef.current?.click();
@@ -832,3 +746,4 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </>
   );
 }
+
