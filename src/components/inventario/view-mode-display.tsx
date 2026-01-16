@@ -40,6 +40,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { MantenimientoProgramadoObjectSchema } from '@/lib/schema';
+import { generarEtiquetaQR } from '@/lib/app-global';
 
 interface ViewModeDisplayProps {
     item: Partial<InventarioEquipoData & { id: string }>;
@@ -103,7 +104,6 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const [view, setView] = useState<'details' | 'history'>('details');
     const [history, setHistory] = useState<any[]>([]);
     const [loadingHistory, setLoadingHistory] = useState(false);
-    const [isQrDialogOpen, setIsQrDialogOpen] = useState(false);
 
     const fetchHistory = async () => {
         if (!item?.id) return;
@@ -142,7 +142,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const ram = item.memoria || (item as any).memory || 'N/A';
     const disco = item.discoDuro || 'N/A';
     const so = item.sistemaOperativo || (item as any).sistema_operativo || 'N/A';
-    const placa = item.placa || item.activoFijo || 'S/N';
+    const placa = item.placa || item.activoFijo || 'N/A';
     
     // --- Cálculo del Estado Real ---
     let estadoReal = item.estado;
@@ -269,45 +269,14 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 )}
             </div>
              <div className="modal-footer" style={{ padding: '15px 25px', background:'#f8f9fa', display:'flex', justifyContent:'flex-end', gap:'10px' }}>
-                <Button variant="secondary" onClick={() => setIsQrDialogOpen(true)} style={{ marginRight: 'auto', background: '#34495e', color: 'white' }}>
+                <Button variant="secondary" onClick={() => generarEtiquetaQR(placa, item.serial || 'N/A', item.modelo || 'N/A')} style={{ marginRight: 'auto', background: '#34495e', color: 'white' }}>
                     <QrCode className="mr-2 h-4 w-4" /> Ver QR
                 </Button>
                 <Button variant="secondary" onClick={handleViewHistory}>📜 Historial</Button>
                 <Button onClick={activarModoEdicion} className="btn-principal" style={{ background:'#1976d2' }}>✏️ Editar</Button>
                 <Button onClick={handleCreateActaClick} className="btn-accion-especial" style={{background:'#2ecc71', color:'white', border:'none', padding:'8px 15px', borderRadius:'5px'}}>📝 Ir a Acta</Button>
             </div>
-            <Dialog open={isQrDialogOpen} onOpenChange={setIsQrDialogOpen}>
-                <DialogContent>
-                    <div id="printable-qr-area">
-                        <DialogHeader className="text-center">
-                            <DialogTitle>Identificación de Activo</DialogTitle>
-                            <DialogDescription>
-                                {item.modelo || 'Modelo no especificado'}
-                            </DialogDescription>
-                        </DialogHeader>
-                        <div className="flex flex-col items-center justify-center p-4 gap-4">
-                            <QRCode
-                                value={`ACTIVO: ${placa}\nSERIAL: ${item.serial || 'N/A'}\nMODELO: ${item.modelo || 'N/A'}\nPROPIEDAD DE LA EMPRESA`}
-                                size={180}
-                                level="H"
-                                includeMargin={true}
-                            />
-                            <div className="font-mono font-bold text-lg bg-muted p-2 rounded-md">
-                                {item.placa || item.activoFijo || 'N/A'}
-                            </div>
-                        </div>
-                    </div>
-                    <DialogFooter className="print-hide">
-                        <Button variant="outline" onClick={() => setIsQrDialogOpen(false)}>Cerrar</Button>
-                        <Button onClick={() => {
-                            toast({ title: '💡 Tip', description: "Configura tu impresora en tamaño 'Etiqueta' o '50x50mm' para que salga perfecto." });
-                            window.print();
-                        }}>
-                            <Printer className="mr-2 h-4 w-4" /> Imprimir Sticker
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+           
             <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
                 <DialogContent className="max-w-5xl">
                     <DialogHeader>

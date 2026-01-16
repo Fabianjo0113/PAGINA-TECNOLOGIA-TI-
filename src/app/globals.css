@@ -359,75 +359,6 @@
         @apply hidden;
     }
     
-    .kpi-container {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); 
-        gap: 15px;
-        margin-bottom: 25px;
-        width: 100%;
-    }
-
-    .kpi-card {
-        background: white;
-        padding: 15px 20px;
-        border-radius: 12px;
-        box-shadow: 0 4px 10px rgba(0,0,0,0.05);
-        display: flex;
-        align-items: center;
-        gap: 15px;
-        border-bottom: 4px solid transparent;
-        min-width: 0; 
-    }
-    
-    .kpi-icon {
-        flex-shrink: 0;
-        width: 36px; 
-        height: 36px;
-        border-radius: 50%;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        background: hsl(var(--primary) / 0.1);
-    }
-    
-    .kpi-icon svg {
-        width: 18px;
-        height: 18px;
-        color: hsl(var(--primary));
-    }
-
-    .kpi-info h3 {
-        margin: 0;
-        font-size: 9px;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        color: hsl(var(--muted-foreground));
-    }
-
-    .kpi-info h2 {
-        margin: 0;
-        font-size: 20px;
-        font-weight: 700;
-        line-height: 1.2;
-        color: hsl(var(--foreground));
-    }
-    .kpi-blue { border-bottom-color: hsl(var(--primary) / 0.5); }
-    .kpi-blue .kpi-icon { background-color: hsl(var(--primary) / 0.1); }
-    .kpi-blue .kpi-icon svg { color: hsl(var(--primary)); }
-
-    .kpi-green { border-color: #22c55e33; }
-    .kpi-green .kpi-icon { background-color: #dcfce7; }
-    .kpi-green .kpi-icon svg { color: #22c55e; }
-
-    .kpi-orange { border-color: #f9731633; }
-    .kpi-orange .kpi-icon { background-color: #ffedd5; }
-    .kpi-orange .kpi-icon svg { color: #f97316; }
-
-    .kpi-purple { border-color: #8b5cf633; }
-    .kpi-purple .kpi-icon { background-color: #ede9fe; }
-    .kpi-purple .kpi-icon svg { color: #8b5cf6; }
-
     .grid-resultados, #tu_contenedor_grid_o_tabla {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); 
@@ -441,6 +372,11 @@
         overflow-x: auto !important;
         -webkit-overflow-scrolling: touch;
         margin-bottom: 20px;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.8); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
     }
 }
 
