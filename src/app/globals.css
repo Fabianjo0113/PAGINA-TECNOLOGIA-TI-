@@ -186,7 +186,6 @@
 
     /* --- REGLAS ANTI-DESASTRE PARA EL FORMULARIO --- */
     .modal-card form, 
-    .modal-card .card, 
     .modal-card .container, 
     .modal-card .row {
         width: 100% !important;
@@ -195,7 +194,6 @@
         padding: 0 !important;
         box-shadow: none !important;
         border: none !important;
-        background: transparent !important;
     }
 
     .dropdown-menu, .select-dropdown {
