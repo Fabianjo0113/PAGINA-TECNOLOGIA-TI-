@@ -325,4 +325,3 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </div>
     );
 }
-
