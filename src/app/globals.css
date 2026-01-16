@@ -104,7 +104,7 @@
     --ring: 217.2 91.2% 59.8%;
 
     --sidebar-foreground: rgba(255, 255, 255, 0.7);
-    --sidebar-accent: rgba(255, 255, 255, 0.1);
+    --sidebar-accent: rgba(255, 255, 0.1);
     --sidebar-accent-foreground: #ffffff;
   }
 }
@@ -143,11 +143,15 @@
     .modal-overlay {
         position: fixed !important;
         top: 0; left: 0; width: 100vw; height: 100vh;
-        background-color: rgba(0, 0, 0, 0.5) !important; /* Oscuro suave */
-        z-index: 1000;
         
-        /* --- AQUÍ ESTABA EL ERROR: DEBE SER 'NONE' --- */
+        /* CAMBIA ESTA LÍNEA */
+        /* Antes: rgba(0, 0, 0, 0.5); */
+        /* Ahora: 0.05 es prácticamente transparente (solo un toquecito de sombra) */
+        background-color: rgba(0, 0, 0, 0.05) !important; 
+        
+        z-index: 1000;
         display: none; 
+        backdrop-filter: none; /* Quitamos el desenfoque si molesta */
     }
 
     /* 2. EL CONTENEDOR PRINCIPAL (La Barra Lateral Blanca) */
@@ -194,7 +198,7 @@
         z-index: 9999 !important; /* Para que el menú de RAM se vea */
     }
 
-    @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes popIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
     .area-trabajo-horizontal {
         display: flex;
@@ -367,11 +371,12 @@
     }
 
     .table-responsive {
-        display: block;
         width: 100%;
-        overflow-x: auto !important;
-        -webkit-overflow-scrolling: touch;
+        overflow-x: auto; /* Habilita scroll horizontal SOLO en la tabla */
+        -webkit-overflow-scrolling: touch; /* Suavidad en móviles */
         margin-bottom: 20px;
+        border-radius: 8px;
+        border: 1px solid #eee;
     }
 
     @keyframes popIn {
@@ -406,12 +411,38 @@
     }
 }
 
+/* CONTENEDOR INTELIGENTE (GRID) */
+.kpi-container {
+    display: grid;
+    /* La Magia: Crea columnas automáticas de mínimo 220px */
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); 
+    gap: 15px;
+    margin-bottom: 25px;
+    width: 100%;
+}
+
+/* TARJETA (Ya no necesita flex ni anchos fijos) */
+.kpi-card {
+    background: white;
+    padding: 15px 20px;
+    border-radius: 12px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    border-bottom: 4px solid transparent;
+    
+    /* Asegura que no se desborde */
+    min-width: 0; 
+}
+
+/* AJUSTE PARA PANTALLAS PEQUEÑAS (Texto más pequeño) */
 @media (max-width: 768px) {
     .kpi-container {
-        grid-template-columns: 1fr;
+        grid-template-columns: 1fr; /* Una sola columna en celulares */
     }
     
     .kpi-card {
-        margin-bottom: 10px;
+        margin-bottom: 10px; /* Separación entre tarjetas */
     }
 }
