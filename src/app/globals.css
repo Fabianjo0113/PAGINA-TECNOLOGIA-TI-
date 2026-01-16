@@ -446,12 +446,13 @@
     
     .kpi-container {
         display: grid;
+        /* La Magia: Crea columnas automáticas de mínimo 220px */
         grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); 
         gap: 15px;
         margin-bottom: 25px;
         width: 100%;
     }
-    
+
     .kpi-card {
         background: white;
         padding: 15px 20px;
@@ -461,16 +462,14 @@
         align-items: center;
         gap: 15px;
         border-bottom: 4px solid transparent;
+        
+        /* Asegura que no se desborde */
         min-width: 0; 
-    }
-    
-    .kpi-card:hover {
-        transform: translateY(-4px);
     }
     
     .kpi-info h3 {
         margin: 0;
-        font-size: 8px;
+        font-size: 10px;
         color: #888;
         font-weight: 500;
         text-transform: uppercase;
@@ -479,35 +478,17 @@
     
     .kpi-info h2 {
         margin-top: 1px;
-        font-size: 18px;
+        font-size: 20px;
         font-weight: 700;
         color: #333;
     }
     
     .kpi-icon {
-        font-size: 18px;
+        font-size: 16px;
         background: #f4f6f8;
-        width: 35px; height: 35px;
+        width: 40px; height: 40px;
         border-radius: 50%;
         display: flex; justify-content: center; align-items: center;
-    }
-    
-    .kpi-blue { border-color: #1976d2; }
-    .kpi-blue .kpi-icon { background: #e3f2fd; color: #1976d2; }
-    
-    .kpi-green { border-color: #2ecc71; }
-    .kpi-green .kpi-icon { background: #e8f5e9; color: #2ecc71; }
-    
-    .kpi-orange { border-color: #ff9800; }
-    .kpi-orange .kpi-icon { background: #fff3e0; color: #ff9800; }
-    
-    .kpi-purple { border-color: #9c27b0; }
-    .kpi-purple .kpi-icon { background: #f3e5f5; color: #9c27b0; }
-
-    @media (max-width: 768px) {
-        .kpi-info h2 { font-size: 22px !important; }
-        .kpi-info h3 { font-size: 11px !important; }
-        .kpi-icon { width: 45px; height: 45px; font-size: 20px; }
     }
 }
 
@@ -535,3 +516,11 @@
         height: auto;
     }
 }
+
+@media (max-width: 768px) {
+    .kpi-info h2 { font-size: 22px !important; }
+    .kpi-info h3 { font-size: 11px !important; }
+    .kpi-icon { width: 45px; height: 45px; font-size: 20px; }
+}
+
+    
