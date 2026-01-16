@@ -135,156 +135,102 @@
 }
 
 @layer components {
+    /* ================================================================== */
+    /* SOLUCIÓN DEFINITIVA PARA EL SIDEBAR Y FORMULARIO DE EDICIÓN */
+    /* ================================================================== */
+
+    /* 1. EL FONDO (La cortina oscura) - Debe ser sólido y cubrir todo */
     .modal-overlay {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
+        position: fixed !important;
+        top: 0; left: 0; width: 100vw; height: 100vh;
+        background-color: rgba(0, 0, 0, 0.5) !important; /* Oscuro y sin transparencias raras */
         z-index: 1000;
-        background-color: rgba(0, 0, 0, 0.4);
-        backdrop-filter: blur(2px);
+        display: block !important;
     }
+
+    /* 2. EL CONTENEDOR PRINCIPAL (La Barra Lateral Blanca) */
     .modal-card {
-        position: fixed;
-        top: 0;
-        right: 0;
-        bottom: 0;
-        left: auto;
-        width: 900px;
-        max-width: 90vw;
-        height: 100%;
-        background-color: #fff;
-        box-shadow: -10px 0 30px rgba(0,0,0,0.3);
-        border-radius: 20px 0 0 20px;
-        padding: 0;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
+        /* POSICIÓN: Fija a la derecha, sin estirarse a la izquierda */
+        position: fixed !important;
+        top: 0 !important; right: 0 !important; bottom: 0 !important; left: auto !important;
+        
+        /* TAMAÑO Y COLOR */
+        width: 900px !important; /* Ancho fijo suficiente para el formulario */
+        max-width: 95vw; /* Margen en celulares */
+        height: 100vh !important;
+        background-color: #fff !important; /* ¡FONDO BLANCO SÓLIDO OBLIGATORIO! */
+        
+        /* ESTRUCTURA */
         z-index: 1010;
-        transform: translateX(0);
-        animation: entrarDerecha 0.3s ease-out forwards;
+        display: flex; flex-direction: column;
+        box-shadow: -5px 0 30px rgba(0,0,0,0.3);
+        border-left: 1px solid #ddd;
     }
-    .modal-header-pro {
-      background: linear-gradient(135deg, hsl(var(--primary) / 0.9), hsl(var(--primary)));
-      color: hsl(var(--primary-foreground));
-      padding: 1rem 1.5rem;
-      border-radius: 0;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      border-bottom: 1px solid hsl(var(--primary) / 0.5);
-    }
+
+    /* 3. EL CUERPO (Donde va el formulario con scroll) */
     .modal-body {
-        flex: 1;
-        overflow-y: auto;
+        flex: 1; /* Ocupa el espacio central */
+        overflow-y: auto; /* Habilita el scroll vertical aquí */
+        overflow-x: hidden;
         padding: 25px;
-    }
-    .modal-title-main {
-        font-size: 1.25rem;
-        font-weight: 700;
-        margin: 0;
-    }
-    .modal-subtitle {
-        font-size: 0.8rem;
-        opacity: 0.8;
-        font-family: monospace;
-        margin-top: 0.25rem;
-    }
-    .badge-estado-lg {
-        padding: 0.3rem 0.8rem;
-        border-radius: 9999px;
-        font-size: 0.75rem;
-        font-weight: bold;
-        text-transform: uppercase;
-        background: hsla(var(--primary-foreground), 0.2);
-        backdrop-filter: blur(5px);
-        border: 1px solid hsla(var(--primary-foreground), 0.3);
-    }
-    .btn-close-white {
-      background: transparent;
-      border: none;
-      color: hsl(var(--primary-foreground));
-      font-size: 1.5rem;
-      cursor: pointer;
-      opacity: 0.7;
-      transition: opacity 0.2s;
-    }
-    .btn-close-white:hover {
-      opacity: 1;
-    }
-    .user-card-pro {
-        background: hsl(var(--muted));
-        border-left: 4px solid hsl(var(--primary));
-        padding: 1rem;
-        margin-bottom: 1.5rem;
-        border-radius: var(--radius);
-        display: flex;
-        align-items: center;
-        gap: 1rem;
-    }
-    .avatar-circle {
-        width: 45px; height: 45px;
-        background: hsl(var(--primary) / 0.1);
-        color: hsl(var(--primary));
-        border-radius: 50%;
-        display: flex; align-items: center; justify-content: center;
-        font-weight: bold; font-size: 1rem;
-    }
-    .specs-grid-pro {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-        gap: 1rem;
-        margin-bottom: 1.5rem;
-    }
-    .spec-item {
-        background: hsl(var(--background));
-        border: 1px solid hsl(var(--border));
-        padding: 0.75rem;
-        border-radius: var(--radius);
-        text-align: left;
-    }
-    .spec-item strong { 
-      font-size: 0.7rem; 
-      color: hsl(var(--muted-foreground)); 
-      text-transform: uppercase; 
-      letter-spacing: 0.5px; 
-      display: block;
-      margin-bottom: 0.25rem;
-    }
-    .spec-item span { 
-      font-size: 0.9rem; 
-      font-weight: 500; 
-      color: hsl(var(--foreground));
-    }
-    .accesorios-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-        gap: 15px;
-        margin-top: 10px;
-    }
-    .item-periferico {
-        border: 1px solid hsl(var(--border));
-        border-radius: var(--radius);
-        padding: 0.75rem;
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        background: hsl(var(--background));
-        transition: border-color 0.2s;
-    }
-    .item-periferico:hover { border-color: hsl(var(--primary)); }
-    .icono-tipo {
-        background: hsl(var(--primary) / 0.1);
-        color: hsl(var(--primary));
-        padding: 0.5rem;
-        border-radius: 50%;
+        background-color: #fff !important; /* Fondo blanco para el contenido */
+        position: relative;
     }
 
+    /* 4. EL PIE DE PÁGINA (Botones Cancelar/Guardar) */
+    .modal-footer {
+        /* Debe tener fondo sólido para no flotar sobre el texto */
+        background-color: #f8f9fa !important; 
+        border-top: 1px solid #dee2e6;
+        padding: 15px 25px;
+        display: flex; justify-content: flex-end; gap: 10px;
+        z-index: 1020;
+        position: relative;
+    }
 
-    /* ... (resto de tus estilos personalizados) */
-    .seccion-principal h4, .seccion-perifericos h4 {
-        @apply text-sm font-semibold mb-3 flex items-center gap-2 text-primary;
+    /* ================================================================== */
+    /* REGLAS DE "DOMA" PARA EL FORMULARIO INYECTADO */
+    /* ================================================================== */
+
+    /* A. Resetear contenedores internos que intentan estirarse */
+    .modal-card form, 
+    .modal-card .card, 
+    .modal-card .container, 
+    .modal-card .row {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important; padding: 0 !important;
+        box-shadow: none !important; border: none !important;
+        background: transparent !important; /* Usar el fondo del modal-body */
+    }
+
+    /* B. Arreglar Inputs y Selects que se ven transparentes */
+    .modal-card input, 
+    .modal-card select, 
+    .modal-card textarea, 
+    .modal-card .form-control,
+    .modal-card .form-select {
+        background-color: #fff !important; /* Fondo blanco */
+        border: 1px solid #ced4da !important;
+        color: #212529 !important;
+        opacity: 1 !important;
+        box-shadow: none !important;
+    }
+
+    /* C. ARREGLO CRÍTICO PARA EL MENÚ DESPLEGABLE (RAM) */
+    /* Asegura que los contenedores no corten el menú */
+    .modal-card .col-md-3, .modal-card .mb-3, .modal-card .form-group {
+        overflow: visible !important;
+        position: relative;
+    }
+
+    /* Fuerza al menú a estar por encima de todo */
+    .dropdown-menu, .select-dropdown, select option {
+        z-index: 9999 !important;
+        position: absolute !important;
+        background-color: #fff !important;
+        border: 1px solid #ddd !important;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2) !important;
     }
 
     @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
@@ -452,14 +398,17 @@
         @apply hidden;
     }
     
+    /* CONTENEDOR INTELIGENTE (GRID) */
     .kpi-container {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        /* La Magia: Crea columnas automáticas de mínimo 220px */
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); 
         gap: 15px;
         margin-bottom: 25px;
         width: 100%;
     }
 
+    /* TARJETA (Ya no necesita flex ni anchos fijos) */
     .kpi-card {
         background: white;
         padding: 15px 20px;
@@ -469,7 +418,9 @@
         align-items: center;
         gap: 15px;
         border-bottom: 4px solid transparent;
-        min-width: 0;
+        
+        /* Asegura que no se desborde */
+        min-width: 0; 
     }
     
     .kpi-icon {
@@ -546,6 +497,7 @@
     body * {
         visibility: hidden;
     }
+    
     #printable-qr-area, #printable-qr-area * {
         visibility: visible;
     }
