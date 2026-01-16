@@ -640,10 +640,21 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   const kpiStats = useMemo(() => {
     const total = inventario.length;
-    const asignados = inventario.filter(item => item.estado === 'Activo' && item.usuarioAsignado && item.usuarioAsignado.toLowerCase() !== 'sin_asignar').length;
-    const enBodega = inventario.filter(item => item.estado === 'En bodega' || !item.usuarioAsignado || item.usuarioAsignado.toLowerCase() === 'sin_asignar').length;
-    const enMantenimiento = inventario.filter(item => item.estado === 'En reparación' || item.estado === 'En mantenimiento').length;
-
+    let asignados = 0;
+    let enBodega = 0;
+    let enMantenimiento = 0;
+  
+    inventario.forEach(item => {
+        const estado = (item.estado || '').toUpperCase();
+        if (estado === 'ASIGNADO' || estado.includes('ENTREGADO') || estado === 'ACTIVO') {
+            asignados++;
+        } else if (estado === 'MANTENIMIENTO' || estado.includes('REPARACION') || estado === 'EN REPARACIÓN') {
+            mantenimiento++;
+        } else if (estado === 'EN BODEGA' || estado === '') {
+            enBodega++;
+        }
+    });
+  
     return { total, asignados, enBodega, enMantenimiento };
   }, [inventario]);
 
