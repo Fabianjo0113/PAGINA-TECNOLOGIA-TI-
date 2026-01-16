@@ -1,4 +1,5 @@
 
+
       
 "use client";
 
@@ -641,7 +642,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const kpiStats = useMemo(() => {
     const total = inventario.length;
     let asignados = 0;
-    let enBodega = 0;
+    let bodega = 0;
     let enMantenimiento = 0;
   
     inventario.forEach(item => {
@@ -649,9 +650,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         if (estado === 'ASIGNADO' || estado.includes('ENTREGADO') || estado === 'ACTIVO') {
             asignados++;
         } else if (estado === 'MANTENIMIENTO' || estado.includes('REPARACION') || estado === 'EN REPARACIÓN') {
-            mantenimiento++;
-        } else if (estado === 'EN BODEGA' || estado === '') {
-            enBodega++;
+            enMantenimiento++;
+        } else {
+            bodega++;
         }
     });
   
@@ -667,7 +668,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       </div>
 
       <div className={cn("flex h-full", panicMode && 'panic-mode')}>
-        <main className={cn("w-full transition-all duration-300")}>
+        <main className="w-full transition-all duration-300">
             <div className="h-full flex flex-col space-y-4">
                 <PageHeader
                     title={t(pageTitle || 'general_inventory_title' as any)}
@@ -686,7 +687,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     </div>
                 </PageHeader>
                 
-                <div className="kpi-container">
+                 <div className="kpi-container">
                     <KpiCard title="Total Equipos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.total} icon="🖥️" colorClass="kpi-blue" />
                     <KpiCard title="Asignados" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.asignados} icon="👤" colorClass="kpi-green" />
                     <KpiCard title="En Bodega" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.enBodega} icon="📦" colorClass="kpi-orange" />
