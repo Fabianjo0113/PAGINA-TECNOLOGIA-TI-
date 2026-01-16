@@ -1,5 +1,4 @@
 
-
       
 "use client";
 
@@ -161,9 +160,9 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: 
     );
 };
 
-const KpiCard = ({ title, value, icon, colorClass }: { title: string; value: string | number | React.ReactNode; icon: string; colorClass: string }) => (
+const KpiCard = ({ title, value, icon: Icon, colorClass }: { title: string; value: string | number | React.ReactNode; icon: React.ElementType; colorClass: string }) => (
     <div className={cn("kpi-card", colorClass)}>
-        <div className="kpi-icon">{icon}</div>
+        <div className="kpi-icon"><Icon /></div>
         <div className="kpi-info">
             <h3>{title}</h3>
             <h2>{value}</h2>
@@ -229,7 +228,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       if(result.id) {
           toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
           setIsActaFormOpen(false);
-          refreshProducts();
+          onSuccess(); // Refresh parent
       } else {
           toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
       }
@@ -256,11 +255,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     fetchOverdue();
   }, [fetchOverdue]);
 
-  const uniqueAreas = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.area).filter(Boolean))).sort()], [inventario]);
-  const uniqueTipos = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.tipo).filter(Boolean))).sort()], [inventario]);
-  const uniqueMarcas = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.marca).filter(Boolean))).sort()], [inventario]);
   const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.estado).filter(Boolean))).sort()], [inventario]);
-  const uniqueRegionales = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.regional).filter(Boolean))).sort()], [inventario]);
+  const uniqueSedes = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.ubicacion).filter(Boolean))).sort()], [inventario]);
 
   const defaultColumns: ColumnDef<InventarioEquipoData & { id: string }>[] = useMemo(() => [
     { id: 'select', header: ({ table }) => <Checkbox checked={table.getIsAllPageRowsSelected()} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} aria-label="Select all" />, cell: ({ row }) => <Checkbox checked={row.getIsSelected()} onCheckedChange={(value) => row.toggleSelected(!!value)} aria-label="Select row" onClick={(e) => e.stopPropagation()} />, enableSorting: false, enableHiding: false },
@@ -336,38 +332,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     onGlobalFilterChange: setGlobalFilter,
   });
   
-  const selectedRegional = useMemo(() => table.getColumn('regional')?.getFilterValue() as string | undefined, [table]);
-
-  const uniqueUbicaciones = useMemo(() => {
-      let municipios: string[] = [];
-      if (!selectedRegional || selectedRegional === 'Todos') {
-          return ['Todos', ...Array.from(new Set((inventario || []).map(item => item.ubicacion).filter(Boolean))).sort()];
-      }
-
-      const getMunicipiosForRegional = (regional: string): string[] => {
-          switch (regional.toUpperCase()) {
-              case 'BOLIVAR NORTE': return bolivarNorteMunicipios;
-              case 'BOLIVAR CENTRO': return bolivarCentroMunicipios;
-              case 'BOLIVAR SUR': return bolivarSurMunicipios;
-              case 'CÓRDOBA ALTO SINÚ': return cordobaAltoSinuMunicipios;
-              case 'CÓRDOBA BAJO SINÚ': return cordobaBajoSinuMunicipios;
-              case 'SUCRE': return sucreMunicipios;
-              case 'ATLANTICO': return atlanticoMunicipios;
-              case 'MAGDALENA': return magdalenaMunicipios;
-              case 'CENTRAL': return centralMunicipios;
-              default: return [];
-          }
-      };
-
-      municipios = getMunicipiosForRegional(selectedRegional);
-      
-      const inventoryUbicaciones = new Set(inventario.map(item => item.ubicacion?.toUpperCase()).filter(Boolean));
-      const relevantMunicipios = municipios.filter(m => inventoryUbicaciones.has(m.toUpperCase()));
-      
-      return ['Todos', ...Array.from(new Set(relevantMunicipios))].sort();
-
-  }, [inventario, selectedRegional]);
-
   const handleDelete = async () => {
     if (!itemToDelete) return;
     setIsDeleting(true);
@@ -643,21 +607,26 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     const total = inventario.length;
     let asignados = 0;
     let bodega = 0;
-    let enMantenimiento = 0;
+    let mantenimiento = 0;
   
     inventario.forEach(item => {
         const estado = (item.estado || '').toUpperCase();
         if (estado === 'ASIGNADO' || estado.includes('ENTREGADO') || estado === 'ACTIVO') {
             asignados++;
         } else if (estado === 'MANTENIMIENTO' || estado.includes('REPARACION') || estado === 'EN REPARACIÓN') {
-            enMantenimiento++;
+            mantenimiento++;
         } else {
             bodega++;
         }
     });
   
-    return { total, asignados, enBodega, enMantenimiento };
+    return { total, asignados, bodega, enMantenimiento: mantenimiento };
   }, [inventario]);
+  
+  const handleClearFilters = () => {
+    setGlobalFilter('');
+    table.resetColumnFilters();
+  };
 
   return (
     <>
@@ -688,10 +657,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 </PageHeader>
                 
                  <div className="kpi-container">
-                    <KpiCard title="Total Equipos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.total} icon="🖥️" colorClass="kpi-blue" />
-                    <KpiCard title="Asignados" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.asignados} icon="👤" colorClass="kpi-green" />
-                    <KpiCard title="En Bodega" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.enBodega} icon="📦" colorClass="kpi-orange" />
-                    <KpiCard title="En Mantenimiento" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.enMantenimiento} icon="🛠️" colorClass="kpi-purple" />
+                    <KpiCard title="Total Equipos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.total} icon={Package} colorClass="kpi-blue" />
+                    <KpiCard title="Asignados" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.asignados} icon={User} colorClass="kpi-green" />
+                    <KpiCard title="En Bodega" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.enBodega} icon={Building} colorClass="kpi-orange" />
+                    <KpiCard title="Mantenimiento" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.enMantenimiento} icon={Wrench} colorClass="kpi-purple" />
                 </div>
                 
                 <Tabs defaultValue={viewMode} onValueChange={(value) => setViewMode(value as any)} className="h-full flex flex-col">
@@ -704,23 +673,23 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     </div>
                     
                     <Card className="flex-grow flex flex-col mt-2">
-                        <div className="p-4 border-b">
+                         <div className="p-4 border-b">
                             <div className="flex flex-col sm:flex-row gap-2">
                                 <div className="relative flex-grow">
                                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/>
-                                    <Input placeholder={t('inventory_search_placeholder')} value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} className="pl-9 h-9 w-full" />
+                                    <Input placeholder={t('inventory_search_placeholder')} value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} className="pl-9 h-10 w-full" />
                                 </div>
-                                <div className="grid grid-cols-2 sm:grid-cols-3 md:flex gap-2">
-                                    <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'Todos' ? null : value)}><SelectTrigger className="h-9 text-xs"><SelectValue placeholder={t('status')}/></SelectTrigger><SelectContent>{uniqueEstados.map(s => <SelectItem key={s} value={s}>{t((s?.toLowerCase() || '') as any) || s}</SelectItem>)}</SelectContent></Select>
-                                    <Select onValueChange={(value) => table.getColumn('tipo')?.setFilterValue(value === 'Todos' ? null : value)}><SelectTrigger className="h-9 text-xs"><SelectValue placeholder={t('type')}/></SelectTrigger><SelectContent>{uniqueTipos.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent></Select>
-                                    <Select onValueChange={(value) => table.getColumn('marca')?.setFilterValue(value === 'Todos' ? null : value)}><SelectTrigger className="h-9 text-xs"><SelectValue placeholder={t('brand')}/></SelectTrigger><SelectContent>{uniqueMarcas.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select>
-                                    <Select onValueChange={(value) => table.getColumn('regional')?.setFilterValue(value === 'Todos' ? null : value)}><SelectTrigger className="h-9 text-xs"><SelectValue placeholder={t('regional')}/></SelectTrigger><SelectContent>{uniqueRegionales.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent></Select>
-                                    <Select onValueChange={(value) => table.getColumn('ubicacion')?.setFilterValue(value === 'Todos' ? null : value)} disabled={!selectedRegional || selectedRegional === 'Todos'}><SelectTrigger className="h-9 text-xs"><SelectValue placeholder={t('site')}/></SelectTrigger><SelectContent>{uniqueUbicaciones.map(u => <SelectItem key={u} value={u}>{u}</SelectItem>)}</SelectContent></Select>
-                                    <Select onValueChange={(value) => table.getColumn('area')?.setFilterValue(value === 'Todos' ? null : value)}><SelectTrigger className="h-9 text-xs"><SelectValue placeholder={t('area')}/></SelectTrigger><SelectContent>{uniqueAreas.map(a => <SelectItem key={a} value={a}>{a}</SelectItem>)}</SelectContent></Select>
+                                <div className="grid grid-cols-2 sm:grid-cols-2 md:flex gap-2">
+                                    <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger className="h-10 text-xs"><SelectValue placeholder={t('status')}/></SelectTrigger><SelectContent>{uniqueEstados.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? 'Todos los Estados' : (t((s?.toLowerCase() || '') as any) || s)}</SelectItem>)}</SelectContent></Select>
+                                    <Select onValueChange={(value) => table.getColumn('ubicacion')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger className="h-10 text-xs"><SelectValue placeholder={t('site')}/></SelectTrigger><SelectContent>{uniqueSedes.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? 'Todas las Sedes' : s}</SelectItem>)}</SelectContent></Select>
+                                    <Button variant="ghost" onClick={handleClearFilters} className="h-10 px-2"><X className="h-4 w-4" /></Button>
                                 </div>
-                                <DataTableViewOptions table={table} />
+                                <div className="ml-auto flex items-center">
+                                    <DataTableViewOptions table={table} />
+                                </div>
                             </div>
-                        </div>
+                         </div>
+
                         <div className="flex-grow relative">
                                 <TabsContent value="grid" className="m-0 h-full absolute inset-0">
                                     <ScrollArea className="h-full p-4">
