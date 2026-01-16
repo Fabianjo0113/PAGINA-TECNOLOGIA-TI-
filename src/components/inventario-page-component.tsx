@@ -41,8 +41,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import Papa from 'papaparse';
-import { saveAs } from 'file-saver';
 import { ViewModeDisplay } from '@/components/inventario/view-mode-display';
 import { ActaForm } from '@/components/acta-form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -407,49 +405,52 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   };
 
   const handleExport = () => {
-    const dataToExport = table.getFilteredRowModel().rows.map(row => row.original);
-
-    if (dataToExport.length === 0) {
+    const datosAExportar = table.getFilteredRowModel().rows.map(row => row.original);
+    
+    if (datosAExportar.length === 0) {
         toast({
-            title: "No hay datos para exportar",
+            title: "⚠️ No hay datos para exportar.",
             description: "No hay datos en la tabla que coincidan con los filtros actuales.",
         });
         return;
     }
+
+    console.log("📉 Exportando", datosAExportar.length, "registros...");
+
+    let csvContent = "Placa/ID;Serial;Equipo;Marca;Modelo;Estado;Sede;Responsable;Cédula\n";
+
+    datosAExportar.forEach(pc => {
+        const limpiar = (texto: any) => (texto || '').toString().replace(/(\r\n|\n|\r|;)/gm, " ").trim();
+
+        const fila = [
+            limpiar(pc.placa),
+            limpiar(pc.serial),
+            limpiar(pc.tipo),
+            limpiar(pc.marca),
+            limpiar(pc.modelo),
+            limpiar(pc.estado),
+            limpiar(pc.ubicacion),
+            limpiar(pc.usuarioAsignado),
+            limpiar(pc.cedula)
+        ].join(";");
+
+        csvContent += fila + "\n";
+    });
+
+    const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
     
-    const headers = [
-        'Placa/ID', 'Serial', 'Equipo', 'Marca', 'Modelo', 'Estado', 'Sede', 'Responsable', 'Cédula'
-    ];
-
-    const csvData = dataToExport.map(pc => ({
-        'Placa/ID': pc.placa || '',
-        'Serial': pc.serial || '',
-        'Equipo': pc.tipo || '',
-        'Marca': pc.marca || '',
-        'Modelo': pc.modelo || '',
-        'Estado': pc.estado || '',
-        'Sede': pc.ubicacion || '',
-        'Responsable': (pc.usuarioAsignado || '').replace(/,/g, ''),
-        'Cédula': pc.cedula || ''
-    }));
-
-    const csv = Papa.unparse({
-        fields: headers,
-        data: csvData
-    }, {
-        delimiter: ";",
-        header: true,
-    });
-
-    const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    
     const fecha = new Date().toISOString().slice(0,10);
-    saveAs(blob, `Inventario_TI_${fecha}.csv`);
-
-    toast({
-        title: "Exportación iniciada",
-        description: "El archivo CSV se está descargando."
-    });
+    link.setAttribute("download", `Inventario_TI_${fecha}.csv`);
+    
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
+
 
   const handleImportClick = () => {
     fileInputRef.current?.click();
@@ -747,3 +748,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   );
 }
 
+
+
+    
