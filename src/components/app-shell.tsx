@@ -79,7 +79,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <aside className="sidebar-container hidden lg:block">
                     <SideNav />
                 </aside>
-                <main className="contenido-pagina">
+                <main className="contenido-pagina p-4 lg:p-8">
                     {children}
                 </main>
             </div>

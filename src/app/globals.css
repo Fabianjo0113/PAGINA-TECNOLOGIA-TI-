@@ -296,7 +296,7 @@
     .contenido-pagina {
         flex: 1; /* Ocupa todo el espacio restante */
         overflow-y: auto; /* Habilita el scroll SOLO en esta área */
-        padding: 2rem;
+        overflow-x: auto; /* Permite scroll horizontal si el contenido es muy ancho */
     }
 
     .card-standard {
