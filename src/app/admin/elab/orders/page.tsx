@@ -147,7 +147,7 @@ export default function AdminOrdersPage() {
             </div>
         </CardHeader>
         <CardContent className="p-0">
-          <div className="rounded-b-lg border-t">
+          <div className="table-responsive">
             <Table>
               <TableHeader>{table.getHeaderGroups().map((headerGroup) => (<TableRow key={headerGroup.id}>{headerGroup.headers.map((header) => (<TableHead key={header.id}>{header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}</TableHead>))}</TableRow>))}</TableHeader>
               <TableBody>

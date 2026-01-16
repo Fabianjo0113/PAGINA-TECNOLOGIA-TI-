@@ -139,56 +139,58 @@ function HistorialViaticosPageComponent() {
       ) : (
         <Card>
           <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Consecutivo</TableHead>
-                  <TableHead>Fecha Solicitud</TableHead>
-                  <TableHead>Solicitante</TableHead>
-                  <TableHead>Destino(s)</TableHead>
-                  <TableHead>Total</TableHead>
-                  <TableHead>Estado</TableHead>
-                  <TableHead className="text-right">Acciones</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {viaticos.map((viatico) => (
-                  <TableRow key={viatico.id}>
-                    <TableCell className="font-medium">{viatico.consecutivo || 'N/A'}</TableCell>
-                    <TableCell>
-                      {viatico.fecha ? format(new Date(viatico.fecha as string), "dd 'de' MMM, yyyy", { locale: es }) : 'N/A'}
-                    </TableCell>
-                    <TableCell>{viatico.nombreTrabajador}</TableCell>
-                    <TableCell className="max-w-[200px] truncate">
-                        {viatico.items?.map(i => i.destino).join(', ') || 'N/A'}
-                    </TableCell>
-                     <TableCell>{formatCurrency(calculateTotalViatico(viatico.items))}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className={cn(statusColors[viatico.status || 'Pendiente'])}>
-                        {viatico.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" className="h-8 w-8 p-0">
-                            <span className="sr-only">Abrir menú</span>
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem asChild>
-                            <Link href={`/financiera/viaticos/${viatico.id}`}>
-                              <Eye className="mr-2 h-4 w-4" /> Ver Detalles
-                            </Link>
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
+            <div className="table-responsive">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Consecutivo</TableHead>
+                    <TableHead>Fecha Solicitud</TableHead>
+                    <TableHead>Solicitante</TableHead>
+                    <TableHead>Destino(s)</TableHead>
+                    <TableHead>Total</TableHead>
+                    <TableHead>Estado</TableHead>
+                    <TableHead className="text-right">Acciones</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {viaticos.map((viatico) => (
+                    <TableRow key={viatico.id}>
+                      <TableCell className="font-medium">{viatico.consecutivo || 'N/A'}</TableCell>
+                      <TableCell>
+                        {viatico.fecha ? format(new Date(viatico.fecha as string), "dd 'de' MMM, yyyy", { locale: es }) : 'N/A'}
+                      </TableCell>
+                      <TableCell>{viatico.nombreTrabajador}</TableCell>
+                      <TableCell className="max-w-[200px] truncate">
+                          {viatico.items?.map(i => i.destino).join(', ') || 'N/A'}
+                      </TableCell>
+                       <TableCell>{formatCurrency(calculateTotalViatico(viatico.items))}</TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className={cn(statusColors[viatico.status || 'Pendiente'])}>
+                          {viatico.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" className="h-8 w-8 p-0">
+                              <span className="sr-only">Abrir menú</span>
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem asChild>
+                              <Link href={`/financiera/viaticos/${viatico.id}`}>
+                                <Eye className="mr-2 h-4 w-4" /> Ver Detalles
+                              </Link>
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           </CardContent>
         </Card>
       )}

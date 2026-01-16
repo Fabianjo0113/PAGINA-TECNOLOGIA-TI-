@@ -132,7 +132,7 @@ function HistorialInformesPageComponent() {
             </div>
         </CardHeader>
         <CardContent>
-             <div className="rounded-md border">
+             <div className="table-responsive">
                 <Table>
                     <TableHeader>
                     {table.getHeaderGroups().map(headerGroup => (

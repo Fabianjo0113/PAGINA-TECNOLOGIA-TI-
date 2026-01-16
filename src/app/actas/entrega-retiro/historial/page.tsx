@@ -52,56 +52,58 @@ function HistorialEntregaRetiroPageComponent() {
       
       <Card>
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Consecutivo</TableHead>
-                <TableHead>Fecha Creación</TableHead>
-                <TableHead>Usuario</TableHead>
-                <TableHead>Tipo</TableHead>
-                <TableHead>Estado</TableHead>
-                <TableHead className="text-right">Acciones</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                <TableRow><TableCell colSpan={6} className="h-24 text-center">Cargando...</TableCell></TableRow>
-              ) : actas.length > 0 ? (
-                actas.map((acta) => (
-                  <TableRow key={acta.id}>
-                    <TableCell className="font-medium">{acta.consecutivo}</TableCell>
-                    <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion), 'dd/MM/yyyy') : 'N/A'}</TableCell>
-                    <TableCell>{acta.nombreUsuario}</TableCell>
-                    <TableCell>
-                      <Badge variant={acta.tipoActa === 'ENTREGA' ? 'default' : 'secondary'}>{acta.tipoActa}</Badge>
-                    </TableCell>
-                    <TableCell>{/* Placeholder for status if it exists */}</TableCell>
-                    <TableCell className="text-right">
-                       <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" className="h-8 w-8 p-0">
-                            <span className="sr-only">Abrir menú</span>
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem asChild>
-                             <Link href={`/actas/entrega-retiro/${acta.id}`}>
-                                <Eye className="mr-2 h-4 w-4" /> Ver Detalles
-                            </Link>
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))
-              ) : (
+          <div className="table-responsive">
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={6} className="h-24 text-center">No se encontraron actas.</TableCell>
+                  <TableHead>Consecutivo</TableHead>
+                  <TableHead>Fecha Creación</TableHead>
+                  <TableHead>Usuario</TableHead>
+                  <TableHead>Tipo</TableHead>
+                  <TableHead>Estado</TableHead>
+                  <TableHead className="text-right">Acciones</TableHead>
                 </TableRow>
-              )}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {loading ? (
+                  <TableRow><TableCell colSpan={6} className="h-24 text-center">Cargando...</TableCell></TableRow>
+                ) : actas.length > 0 ? (
+                  actas.map((acta) => (
+                    <TableRow key={acta.id}>
+                      <TableCell className="font-medium">{acta.consecutivo}</TableCell>
+                      <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion), 'dd/MM/yyyy') : 'N/A'}</TableCell>
+                      <TableCell>{acta.nombreUsuario}</TableCell>
+                      <TableCell>
+                        <Badge variant={acta.tipoActa === 'ENTREGA' ? 'default' : 'secondary'}>{acta.tipoActa}</Badge>
+                      </TableCell>
+                      <TableCell>{/* Placeholder for status if it exists */}</TableCell>
+                      <TableCell className="text-right">
+                         <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" className="h-8 w-8 p-0">
+                              <span className="sr-only">Abrir menú</span>
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem asChild>
+                               <Link href={`/actas/entrega-retiro/${acta.id}`}>
+                                  <Eye className="mr-2 h-4 w-4" /> Ver Detalles
+                              </Link>
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={6} className="h-24 text-center">No se encontraron actas.</TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
     </div>
