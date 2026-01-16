@@ -516,6 +516,20 @@
     .print-hide, .no-print { display: none !important; }
     .print-only { display: block !important; }
     .print-break-before { page-break-before: always; }
+    body * {
+        visibility: hidden;
+    }
+    #printable-qr-area, #printable-qr-area * {
+        visibility: visible;
+    }
+    #printable-qr-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: auto;
+        padding: 2rem;
+    }
 }
 
     

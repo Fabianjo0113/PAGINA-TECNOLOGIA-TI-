@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -277,26 +278,34 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             </div>
             <Dialog open={isQrDialogOpen} onOpenChange={setIsQrDialogOpen}>
                 <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Etiqueta QR del Equipo</DialogTitle>
-                        <DialogDescription>
-                            Escanea este código para acceder rápidamente a los detalles de este activo.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div className="flex flex-col items-center justify-center p-4 gap-4">
-                        <QRCode
-                            value={`${typeof window !== 'undefined' ? window.location.origin : ''}/inventario/${item.id}`}
-                            size={256}
-                            level="H"
-                            includeMargin={true}
-                        />
-                        <Barcode
-                            value={item.serial || item.placa || item.id || 'N/A'}
-                            width={2}
-                            height={50}
-                            fontSize={14}
-                        />
+                    <div id="printable-qr-area">
+                        <DialogHeader className="text-center">
+                            <DialogTitle>Identificación de Activo</DialogTitle>
+                            <DialogDescription>
+                                {item.modelo || 'Modelo no especificado'}
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div className="flex flex-col items-center justify-center p-4 gap-4">
+                            <QRCode
+                                value={`ACTIVO: ${placa}\nSERIAL: ${item.serial || 'N/A'}\nMODELO: ${item.modelo || 'N/A'}\nPROPIEDAD DE LA EMPRESA`}
+                                size={180}
+                                level="H"
+                                includeMargin={true}
+                            />
+                            <div className="font-mono font-bold text-lg bg-muted p-2 rounded-md">
+                                {item.placa || item.activoFijo || 'N/A'}
+                            </div>
+                        </div>
                     </div>
+                    <DialogFooter className="print-hide">
+                        <Button variant="outline" onClick={() => setIsQrDialogOpen(false)}>Cerrar</Button>
+                        <Button onClick={() => {
+                            toast({ title: '💡 Tip', description: "Configura tu impresora en tamaño 'Etiqueta' o '50x50mm' para que salga perfecto." });
+                            window.print();
+                        }}>
+                            <Printer className="mr-2 h-4 w-4" /> Imprimir Sticker
+                        </Button>
+                    </DialogFooter>
                 </DialogContent>
             </Dialog>
             <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
@@ -316,3 +325,4 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </div>
     );
 }
+
