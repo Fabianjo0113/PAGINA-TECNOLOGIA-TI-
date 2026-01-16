@@ -160,6 +160,16 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: 
     );
 };
 
+const KpiCard = ({ title, value, icon, colorClass }: { title: string; value: string | number | React.ReactNode; icon: string; colorClass: string }) => (
+    <div className={cn("kpi-card", colorClass)}>
+        <div className="kpi-icon">{icon}</div>
+        <div className="kpi-info">
+            <h3>{title}</h3>
+            <h2>{value}</h2>
+        </div>
+    </div>
+);
+
 
 export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription, customColumns }: InventarioPageComponentProps) {
   const { products: inventario, refreshProducts, loading: inventoryLoading } = useInventory();
@@ -213,7 +223,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
       setIsSavingActa(true);
-      const result = await saveActa({...data, status});
+      const result = await saveActa(data);
       setIsSavingActa(false);
       if(result.id) {
           toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
@@ -628,6 +638,15 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     setSelectedItem(null); // Close item details when opening sede management
   };
 
+  const kpiStats = useMemo(() => {
+    const total = inventario.length;
+    const asignados = inventario.filter(item => item.estado === 'Activo' && item.usuarioAsignado && item.usuarioAsignado.toLowerCase() !== 'sin_asignar').length;
+    const enBodega = inventario.filter(item => item.estado === 'En bodega' || !item.usuarioAsignado || item.usuarioAsignado.toLowerCase() === 'sin_asignar').length;
+    const enMantenimiento = inventario.filter(item => item.estado === 'En reparación' || item.estado === 'En mantenimiento').length;
+
+    return { total, asignados, enBodega, enMantenimiento };
+  }, [inventario]);
+
   return (
     <>
       <div id="modalDetalleEquipo" className="modal-overlay" style={{ display: selectedItem ? 'block' : 'none' }} onClick={(e) => { if (e.target === e.currentTarget) setSelectedItem(null); }}>
@@ -655,6 +674,13 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         <Button onClick={openNewModal}><PlusCircle className="mr-2 h-4 w-4" /> {t('new_equipment')}</Button>
                     </div>
                 </PageHeader>
+                
+                <div className="kpi-container">
+                    <KpiCard title="Total Equipos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.total} icon="🖥️" colorClass="kpi-blue" />
+                    <KpiCard title="Asignados" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.asignados} icon="👤" colorClass="kpi-green" />
+                    <KpiCard title="En Bodega" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.enBodega} icon="📦" colorClass="kpi-orange" />
+                    <KpiCard title="En Mantenimiento" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.enMantenimiento} icon="🛠️" colorClass="kpi-purple" />
+                </div>
                 
                 <Tabs defaultValue={viewMode} onValueChange={(value) => setViewMode(value as any)} className="h-full flex flex-col">
                     <div className="flex justify-between items-center px-4">
@@ -819,4 +845,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </>
   );
 }
-
