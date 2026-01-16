@@ -143,12 +143,7 @@
     .modal-overlay {
         position: fixed !important;
         top: 0; left: 0; width: 100vw; height: 100vh;
-        
-        /* CAMBIA ESTA LÍNEA */
-        /* Antes: rgba(0, 0, 0, 0.5); */
-        /* Ahora: 0.05 es prácticamente transparente (solo un toquecito de sombra) */
         background-color: rgba(0, 0, 0, 0.05) !important; 
-        
         z-index: 1000;
         display: none; 
         backdrop-filter: none; /* Quitamos el desenfoque si molesta */
@@ -563,4 +558,73 @@
     .kpi-card {
         margin-bottom: 10px; /* Separación entre tarjetas */
     }
+}
+
+/* ============================================== */
+/* DIETA PARA EL FORMULARIO DE EDICIÓN         */
+/* ============================================== */
+
+/* 1. Ajuste General del Contenedor */
+.modal-body {
+    padding: 15px 25px !important; /* Menos relleno en los bordes */
+}
+
+/* 2. Compactar las "Tarjetas" o Secciones (Cajas blancas internas) */
+.modal-card .card, 
+.modal-card .section-container { /* Si usas divs contenedores */
+    padding: 15px !important;
+    margin-bottom: 15px !important; /* Menos espacio entre secciones */
+    border: 1px solid #e0e0e0 !important;
+    box-shadow: none !important; /* Quitamos sombras pesadas para limpiar */
+    border-radius: 8px !important;
+}
+
+/* 3. Títulos de Sección (Ej: "Información de Usuario") */
+.modal-card h4, 
+.modal-card h5,
+.modal-card .card-title {
+    font-size: 14px !important; /* Texto mucho más pequeño */
+    font-weight: 700 !important;
+    color: #1565c0 !important; /* Azul más profesional */
+    margin-bottom: 12px !important;
+    text-transform: uppercase; /* Opcional: para que se vea más ordenado */
+    letter-spacing: 0.5px;
+}
+
+/* 4. Etiquetas (Labels) y Campos (Inputs) */
+.modal-card label {
+    font-size: 11px !important; /* Etiquetas pequeñas y discretas */
+    font-weight: 600 !important;
+    color: #666 !important;
+    margin-bottom: 4px !important;
+    display: block;
+}
+
+.modal-card input, 
+.modal-card select,
+.modal-card textarea {
+    font-size: 13px !important; /* Texto interno más compacto */
+    padding: 6px 10px !important; /* Cajas menos "gordas" */
+    height: auto !important; /* Deja que se ajuste al texto */
+    min-height: 32px !important; /* Altura mínima cómoda */
+    border-radius: 4px !important;
+    background-color: #fcfcfc !important; /* Fondo sutil */
+}
+
+/* 5. Ajuste de las Filas (Grid) para que no se separen tanto */
+.modal-card .row {
+    margin-bottom: 0 !important; /* Quita márgenes extra de bootstrap */
+}
+
+.modal-card .col-md-6, 
+.modal-card .col-md-4, 
+.modal-card .col-md-3,
+.modal-card .col-12 {
+    margin-bottom: 10px !important; /* Espacio vertical justo entre campos */
+}
+
+/* 6. (OPCIONAL) Si quieres que la ventana en sí sea más angosta */
+.modal-card {
+    /* Si 900px te parece mucho, prueba con 700px */
+    /* width: 750px !important; */ 
 }
