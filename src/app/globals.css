@@ -123,7 +123,7 @@
     font-family: 'Inter', sans-serif;
     overflow-x: hidden;
   }
-   table {
+  table {
     min-width: 800px;
     border-collapse: collapse; 
   }
@@ -136,101 +136,62 @@
 
 @layer components {
     /* ================================================================== */
-    /* SOLUCIÓN DEFINITIVA PARA EL SIDEBAR Y FORMULARIO DE EDICIÓN */
+    /* CORRECCIÓN FINAL: VISIBILIDAD Y DISEÑO */
     /* ================================================================== */
 
-    /* 1. EL FONDO (La cortina oscura) - Debe ser sólido y cubrir todo */
+    /* 1. EL FONDO (La cortina oscura) */
     .modal-overlay {
         position: fixed !important;
         top: 0; left: 0; width: 100vw; height: 100vh;
-        background-color: rgba(0, 0, 0, 0.5) !important; /* Oscuro y sin transparencias raras */
+        background-color: rgba(0, 0, 0, 0.5) !important; /* Oscuro suave */
         z-index: 1000;
-        display: block !important;
+        
+        /* --- AQUÍ ESTABA EL ERROR: DEBE SER 'NONE' --- */
+        display: none; 
     }
 
     /* 2. EL CONTENEDOR PRINCIPAL (La Barra Lateral Blanca) */
     .modal-card {
-        /* POSICIÓN: Fija a la derecha, sin estirarse a la izquierda */
         position: fixed !important;
         top: 0 !important; right: 0 !important; bottom: 0 !important; left: auto !important;
         
-        /* TAMAÑO Y COLOR */
-        width: 900px !important; /* Ancho fijo suficiente para el formulario */
-        max-width: 95vw; /* Margen en celulares */
+        width: 900px !important; /* Ancho fijo para que no se estire */
+        max-width: 95vw;
         height: 100vh !important;
-        background-color: #fff !important; /* ¡FONDO BLANCO SÓLIDO OBLIGATORIO! */
         
-        /* ESTRUCTURA */
-        z-index: 1010;
-        display: flex; flex-direction: column;
+        background-color: #fff !important; /* ¡FONDO BLANCO SÓLIDO! */
         box-shadow: -5px 0 30px rgba(0,0,0,0.3);
         border-left: 1px solid #ddd;
+        z-index: 1010;
+        
+        display: flex; flex-direction: column;
     }
 
-    /* 3. EL CUERPO (Donde va el formulario con scroll) */
+    /* 3. EL CUERPO Y EL PIE (Mantienen el diseño limpio) */
     .modal-body {
-        flex: 1; /* Ocupa el espacio central */
-        overflow-y: auto; /* Habilita el scroll vertical aquí */
-        overflow-x: hidden;
+        flex: 1;
+        overflow-y: auto;
         padding: 25px;
-        background-color: #fff !important; /* Fondo blanco para el contenido */
-        position: relative;
+        background-color: #fff !important;
     }
 
-    /* 4. EL PIE DE PÁGINA (Botones Cancelar/Guardar) */
     .modal-footer {
-        /* Debe tener fondo sólido para no flotar sobre el texto */
-        background-color: #f8f9fa !important; 
+        background-color: #f8f9fa !important;
         border-top: 1px solid #dee2e6;
         padding: 15px 25px;
         display: flex; justify-content: flex-end; gap: 10px;
-        z-index: 1020;
-        position: relative;
     }
 
-    /* ================================================================== */
-    /* REGLAS DE "DOMA" PARA EL FORMULARIO INYECTADO */
-    /* ================================================================== */
-
-    /* A. Resetear contenedores internos que intentan estirarse */
-    .modal-card form, 
-    .modal-card .card, 
-    .modal-card .container, 
-    .modal-card .row {
-        width: 100% !important;
-        max-width: 100% !important;
+    /* --- REGLAS ANTI-DESASTRE PARA EL FORMULARIO --- */
+    .modal-card form, .modal-card .card, .modal-card .container, .modal-card .row {
+        width: 100% !important; max-width: 100% !important;
         margin: 0 !important; padding: 0 !important;
         box-shadow: none !important; border: none !important;
-        background: transparent !important; /* Usar el fondo del modal-body */
+        background: transparent !important;
     }
 
-    /* B. Arreglar Inputs y Selects que se ven transparentes */
-    .modal-card input, 
-    .modal-card select, 
-    .modal-card textarea, 
-    .modal-card .form-control,
-    .modal-card .form-select {
-        background-color: #fff !important; /* Fondo blanco */
-        border: 1px solid #ced4da !important;
-        color: #212529 !important;
-        opacity: 1 !important;
-        box-shadow: none !important;
-    }
-
-    /* C. ARREGLO CRÍTICO PARA EL MENÚ DESPLEGABLE (RAM) */
-    /* Asegura que los contenedores no corten el menú */
-    .modal-card .col-md-3, .modal-card .mb-3, .modal-card .form-group {
-        overflow: visible !important;
-        position: relative;
-    }
-
-    /* Fuerza al menú a estar por encima de todo */
-    .dropdown-menu, .select-dropdown, select option {
-        z-index: 9999 !important;
-        position: absolute !important;
-        background-color: #fff !important;
-        border: 1px solid #ddd !important;
-        box-shadow: 0 5px 15px rgba(0,0,0,0.2) !important;
+    .dropdown-menu, .select-dropdown {
+        z-index: 9999 !important; /* Para que el menú de RAM se vea */
     }
 
     @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
@@ -398,17 +359,14 @@
         @apply hidden;
     }
     
-    /* CONTENEDOR INTELIGENTE (GRID) */
     .kpi-container {
         display: grid;
-        /* La Magia: Crea columnas automáticas de mínimo 220px */
         grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); 
         gap: 15px;
         margin-bottom: 25px;
         width: 100%;
     }
 
-    /* TARJETA (Ya no necesita flex ni anchos fijos) */
     .kpi-card {
         background: white;
         padding: 15px 20px;
@@ -418,8 +376,6 @@
         align-items: center;
         gap: 15px;
         border-bottom: 4px solid transparent;
-        
-        /* Asegura que no se desborde */
         min-width: 0; 
     }
     
