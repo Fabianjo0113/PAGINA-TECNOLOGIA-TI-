@@ -406,7 +406,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   const handleExport = () => {
     const datosAExportar = table.getFilteredRowModel().rows.map(row => row.original);
-    
+
     if (datosAExportar.length === 0) {
         toast({
             title: "⚠️ No hay datos para exportar.",
@@ -415,12 +415,24 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         return;
     }
 
-    console.log("📉 Exportando", datosAExportar.length, "registros...");
+    console.log("📉 Exportando con periféricos...", datosAExportar.length);
 
-    let csvContent = "Placa/ID;Serial;Equipo;Marca;Modelo;Estado;Sede;Responsable;Cédula\n";
+    let csvContent = "Placa/ID;Serial;Equipo;Marca;Modelo;Estado;Sede;Responsable;Cédula;Periféricos Conectados\n";
 
     datosAExportar.forEach(pc => {
         const limpiar = (texto: any) => (texto || '').toString().replace(/(\r\n|\n|\r|;)/gm, " ").trim();
+
+        let listaPerifericos = pc.dispositivosAdicionales || [];
+        let textoPerifericos = "";
+
+        if (Array.isArray(listaPerifericos) && listaPerifericos.length > 0) {
+            textoPerifericos = listaPerifericos.map(p => {
+                const tipo = p.tipo || 'Accesorio';
+                const serial = p.serial || 'S/N N/A';
+                const placa = p.placa || '';
+                return `${tipo}: ${serial} ${placa ? '(P: ' + placa + ')' : ''}`;
+            }).join(" || ");
+        }
 
         const fila = [
             limpiar(pc.placa),
@@ -431,7 +443,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             limpiar(pc.estado),
             limpiar(pc.ubicacion),
             limpiar(pc.usuarioAsignado),
-            limpiar(pc.cedula)
+            limpiar(pc.cedula),
+            limpiar(textoPerifericos)
         ].join(";");
 
         csvContent += fila + "\n";
@@ -439,12 +452,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
     const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
-    
     const link = document.createElement("a");
     link.setAttribute("href", url);
-    
     const fecha = new Date().toISOString().slice(0,10);
-    link.setAttribute("download", `Inventario_TI_${fecha}.csv`);
+    link.setAttribute("download", `Inventario_Completo_${fecha}.csv`);
     
     document.body.appendChild(link);
     link.click();
