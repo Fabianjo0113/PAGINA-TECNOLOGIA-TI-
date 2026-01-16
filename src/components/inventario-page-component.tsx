@@ -695,6 +695,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
                         <div className="flex-grow relative">
                                 <TabsContent value="grid" className="m-0 h-full absolute inset-0">
+                                    <div className="tabla-responsive h-full">
                                     <ScrollArea className="h-full p-4">
                                         <div className="grid-resultados">
                                         {inventoryLoading ? Array.from({length: 10}).map((_, i) => <div key={i} className="card-standard h-48 animate-pulse bg-muted"></div>)
@@ -703,8 +704,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                         ))}
                                     </div>
                                 </ScrollArea>
+                                </div>
                             </TabsContent>
                             <TabsContent value="table" className="m-0 h-full absolute inset-0">
+                                <div className="tabla-responsive h-full">
                                 <ScrollArea className="h-full">
                                     <Table className="text-xs">
                                         <TableHeader className="sticky top-0 bg-background z-10">
@@ -741,6 +744,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                         </TableBody>
                                     </Table>
                                 </ScrollArea>
+                                </div>
                             </TabsContent>
                                 <TabsContent value="schedule" className="mt-4 p-4">
                                 <MaintenanceSchedule equipos={inventario} onSedeClick={handleSedeClick} panicMode={panicMode} overdueItems={overdueMaintenance.map(item => item.id)} />
@@ -832,3 +836,4 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
 
     
+

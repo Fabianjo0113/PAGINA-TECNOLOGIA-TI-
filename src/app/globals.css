@@ -444,53 +444,45 @@
         @apply hidden;
     }
     
-    /* CONTENEDOR INTELIGENTE (GRID) */
     .kpi-container {
         display: grid;
-        /* La Magia: Crea columnas automáticas de mínimo 220px */
         grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); 
         gap: 15px;
         margin-bottom: 25px;
         width: 100%;
     }
 
-    /* TARJETA (Ya no necesita flex ni anchos fijos) */
     .kpi-card {
         background: white;
-        padding: 15px 20px;
+        padding: 10px 15px;
         border-radius: 12px;
         box-shadow: 0 4px 10px rgba(0,0,0,0.05);
         display: flex;
         align-items: center;
-        gap: 15px;
+        gap: 10px;
         border-bottom: 4px solid transparent;
-        
-        /* Asegura que no se desborde */
         min-width: 0; 
     }
-    
+    .kpi-icon {
+        font-size: 14px;
+        background: #f4f6f8;
+        width: 35px; height: 35px;
+        border-radius: 50%;
+        display: flex; justify-content: center; align-items: center;
+    }
     .kpi-info h3 {
         margin: 0;
-        font-size: 10px;
+        font-size: 9px;
         color: #888;
         font-weight: 500;
         text-transform: uppercase;
         letter-spacing: 0.5px;
     }
-    
     .kpi-info h2 {
         margin-top: 1px;
-        font-size: 20px;
+        font-size: 18px;
         font-weight: 700;
         color: #333;
-    }
-    
-    .kpi-icon {
-        font-size: 16px;
-        background: #f4f6f8;
-        width: 40px; height: 40px;
-        border-radius: 50%;
-        display: flex; justify-content: center; align-items: center;
     }
 
     .grid-resultados, #tu_contenedor_grid_o_tabla {
@@ -498,6 +490,9 @@
       grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); 
       gap: 20px;
       padding-bottom: 50px;
+    }
+    .tabla-responsive {
+        @apply overflow-x-auto;
     }
 }
 
@@ -520,14 +515,14 @@
         position: absolute;
         left: 0;
         top: 0;
-        background: white !important;
+        background: white;
         width: 100%;
         height: auto;
     }
 }
 
 @media (max-width: 768px) {
-    .kpi-info h2 { font-size: 22px !important; }
-    .kpi-info h3 { font-size: 11px !important; }
-    .kpi-icon { width: 45px; height: 45px; font-size: 20px; }
+    .kpi-info h2 { font-size: 20px; }
+    .kpi-info h3 { font-size: 10px; }
+    .kpi-icon { width: 40px; height: 40px; font-size: 18px; }
 }
