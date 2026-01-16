@@ -52,18 +52,17 @@ export function cerrarModal(idModal: string) {
 // FUNCIONES PARA ETIQUETA QR
 function cerrarQR() {
     const m = document.getElementById('modalQR');
-    if(m) {
-        m.style.opacity = '0';
-        setTimeout(() => m.remove(), 200);
-    }
+    if(m) m.remove();
 }
 
 function imprimirQR() {
+    // Escondemos temporalmente el sidebar para que no salga en la impresión
     const sidebar = document.querySelector('.modal-card');
     if(sidebar) (sidebar as HTMLElement).style.display = 'none';
     
     window.print();
     
+    // Lo volvemos a mostrar al terminar
     if(sidebar) (sidebar as HTMLElement).style.display = 'flex';
 }
 
@@ -74,72 +73,76 @@ if (typeof window !== 'undefined') {
 }
 
 export function generarEtiquetaQR(placa: string, serial: string, modelo: string) {
-    // 1. ELIMINAR CUALQUIER QR VIEJO (Por seguridad)
+    // 1. Limpieza preventiva
     const existente = document.getElementById('modalQR');
     if(existente) existente.remove();
 
-    // 2. CONTENIDO DEL CÓDIGO
-    const contenidoQR = `ACTIVO: ${placa}\nSERIAL: ${serial}\nMODELO: ${modelo}\nPROPIEDAD DE LA EMPRESA`;
-
-    // 3. CREAR EL CONTENEDOR (CON Z-INDEX EXTREMO)
+    // 2. Crear el Contenedor (Fondo oscuro transparente)
     const divQR = document.createElement('div');
     divQR.id = "modalQR";
     
-    // AQUÍ ESTÁ EL TRUCO: z-index 99999 !important
+    // ESTILOS: Fondo casi transparente (0.05) y Z-Index máximo
     divQR.style.cssText = `
         position: fixed; 
         top: 0; left: 0; 
         width: 100vw; height: 100vh;
-        background: rgba(0,0,0,0.05); 
-        z-index: 99999 !important; /* <--- ESTO LO PONE ENCIMA DE TODO */
+        background: rgba(0,0,0,0.05); /* Fondo muy sutil */
+        z-index: 99999 !important;
         display: flex; 
         justify-content: center; 
         align-items: center;
-        backdrop-filter: none; /* Quitamos borrosidad */
+        cursor: pointer; /* Manito para indicar que se puede cerrar */
     `;
 
-    // 4. EL HTML DE LA TARJETA DEL STICKER
+    // 3. EVENTO PARA CERRAR AL CLIC AFUERA (¡NUEVO!)
+    divQR.onclick = function(e) {
+        // Si el clic fue directo en el fondo oscuro (divQR) y no en la tarjeta blanca
+        if (e.target === divQR) {
+            cerrarQR();
+        }
+    };
+
+    // 4. El HTML de la Tarjeta (Le agregamos 'cursor: default' para no cerrar si das clic adentro)
     divQR.innerHTML = `
-        <div class="tarjeta-qr" style="background: white; padding: 25px; border-radius: 12px; text-align: center; width: 320px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); position: relative; animation: popIn 0.3s ease;">
+        <div class="tarjeta-qr" style="background: white; padding: 30px; border-radius: 12px; text-align: center; width: 320px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); position: relative; cursor: default;">
             
             <button onclick="cerrarQR()" style="position:absolute; top:10px; right:10px; border:none; background:#f1f1f1; width:30px; height:30px; border-radius:50%; font-weight:bold; cursor:pointer; color:#333;">✕</button>
             
-            <h3 style="margin: 0 0 5px 0; color:#1976d2; font-family: sans-serif;">CONTROL DE ACTIVOS</h3>
-            <p style="color:#666; font-size:13px; margin-bottom:15px; font-family: sans-serif;">${modelo}</p>
+            <h5 style="color:#1976d2; margin:0 0 5px 0; font-family:sans-serif; font-size:14px; font-weight:bold;">CONTROL DE ACTIVOS</h5>
+            <p style="color:#666; font-size:13px; margin-bottom:15px;">${modelo}</p>
             
-            <div id="canvasQR" style="display:flex; justify-content:center; margin-bottom:15px; padding:10px; border:1px dashed #ddd;"></div>
+            <div id="canvasQR" style="display:flex; justify-content:center; align-items:center; margin: 15px auto; width: 180px; height: 180px;"></div>
             
-            <div style="background:#eee; padding:8px; border-radius:4px; font-family: monospace; font-weight:bold; font-size:18px; letter-spacing:1px;">
+            <div style="background:#f5f5f5; padding:10px; border-radius:6px; font-family:monospace; font-weight:bold; font-size:20px; letter-spacing:2px; margin-bottom:20px;">
                 ${placa}
             </div>
             
-            <button onclick="imprimirQR()" style="margin-top:20px; width:100%; padding:12px; background:#2ecc71; color:white; border:none; border-radius:6px; font-size:14px; cursor:pointer; font-weight:bold; display:flex; align-items:center; justify-content:center; gap:8px;">
+            <button onclick="imprimirQR()" style="width:100%; padding:12px; background:#2ecc71; color:white; border:none; border-radius:6px; font-size:14px; font-weight:bold; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
                 🖨️ Imprimir Sticker
             </button>
         </div>
-        
-        <style>
-            @keyframes popIn {
-                0% { transform: scale(0.8); opacity: 0; }
-                100% { transform: scale(1); opacity: 1; }
-            }
-        </style>
     `;
 
-    // 5. INYECTAR DIRECTAMENTE AL BODY (Para evitar jaulas CSS)
     document.body.appendChild(divQR);
 
-    // 6. GENERAR EL GRÁFICO QR
+    // 5. GENERAR EL GRÁFICO (Con un pequeño retraso para asegurar que el HTML existe)
     setTimeout(() => {
-        if (typeof QRCode !== 'undefined') {
-            new QRCode(document.getElementById("canvasQR"), {
-                text: contenidoQR,
-                width: 160,
-                height: 160,
-                colorDark : "#000000",
-                colorLight : "#ffffff",
-                correctLevel : QRCode.CorrectLevel.H
-            });
+        const contenedor = document.getElementById("canvasQR");
+        if (contenedor) {
+            contenedor.innerHTML = ""; // Limpiar por si acaso
+            
+            const contenidoQR = `ACTIVO: ${placa}\nSERIAL: ${serial}\nMODELO: ${modelo}`;
+
+            if (typeof QRCode !== 'undefined') {
+                 new QRCode(contenedor, {
+                    text: contenidoQR,
+                    width: 180,
+                    height: 180,
+                    colorDark : "#000000",
+                    colorLight : "#ffffff",
+                    correctLevel : QRCode.CorrectLevel.H
+                });
+            }
         }
-    }, 50);
+    }, 100); // 100ms de espera es la clave para que aparezca
 }
