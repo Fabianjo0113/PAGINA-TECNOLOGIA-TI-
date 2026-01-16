@@ -1,4 +1,5 @@
 
+
       
 "use client";
 
@@ -695,7 +696,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         <div className="flex-grow relative">
                                 <TabsContent value="grid" className="m-0 h-full absolute inset-0">
                                     <ScrollArea className="h-full p-4">
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                                        <div className="grid-resultados">
                                         {inventoryLoading ? Array.from({length: 10}).map((_, i) => <div key={i} className="card-standard h-48 animate-pulse bg-muted"></div>)
                                         : table.getRowModel().rows.map(row => (
                                             <EquipoCard key={row.id} equipo={row.original} onSelect={() => handleOpenModal(row.original)} />

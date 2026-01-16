@@ -285,7 +285,7 @@
         flex-direction: row;
         width: 100%;
         height: calc(100vh - 4rem); /* Altura total menos la barra superior */
-        overflow-x: hidden; /* Evita que el contenedor principal se desborde */
+        overflow-x: auto;
     }
     .sidebar-container {
         width: 260px; /* Ancho fijo para el menú lateral */
@@ -444,6 +444,7 @@
         @apply hidden;
     }
     
+    /* CONTENEDOR INTELIGENTE (GRID) */
     .kpi-container {
         display: grid;
         /* La Magia: Crea columnas automáticas de mínimo 220px */
@@ -453,6 +454,7 @@
         width: 100%;
     }
 
+    /* TARJETA (Ya no necesita flex ni anchos fijos) */
     .kpi-card {
         background: white;
         padding: 15px 20px;
@@ -490,6 +492,13 @@
         border-radius: 50%;
         display: flex; justify-content: center; align-items: center;
     }
+
+    .grid-resultados, #tu_contenedor_grid_o_tabla {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); 
+      gap: 20px;
+      padding-bottom: 50px;
+    }
 }
 
 @keyframes entrarDerecha {
@@ -522,5 +531,3 @@
     .kpi-info h3 { font-size: 11px !important; }
     .kpi-icon { width: 45px; height: 45px; font-size: 20px; }
 }
-
-    
