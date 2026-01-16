@@ -122,6 +122,7 @@
     background-color: var(--bg-workspace);
     margin: 0;
     font-family: 'Inter', sans-serif;
+    overflow-x: hidden;
   }
 }
 
@@ -296,7 +297,6 @@
     .contenido-pagina {
         flex: 1; /* Ocupa todo el espacio restante */
         overflow-y: auto; /* Habilita el scroll SOLO en esta área */
-        overflow-x: hidden;
     }
 
     .card-standard {
@@ -446,32 +446,24 @@
     
     .kpi-container {
         display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 1rem;
-        margin-bottom: 1.5rem;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 15px;
+        margin-bottom: 25px;
         width: 100%;
     }
 
-    @media (min-width: 1024px) {
-        .kpi-container {
-            grid-template-columns: repeat(4, 1fr);
-        }
-    }
-
     .kpi-card {
-        background: hsl(var(--card));
-        padding: 0.75rem 1rem;
-        border-radius: var(--radius);
-        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        background: white;
+        padding: 15px 20px;
+        border-radius: 12px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.05);
         display: flex;
         align-items: center;
-        gap: 0.75rem;
-        border-bottom-width: 3px;
-        border-bottom-style: solid;
-        border-color: transparent;
-        min-width: 0; 
+        gap: 15px;
+        border-bottom: 4px solid transparent;
+        min-width: 0;
     }
-
+    
     .kpi-icon {
         flex-shrink: 0;
         width: 36px; 
@@ -527,13 +519,25 @@
       gap: 20px;
       padding-bottom: 50px; /* Espacio para hacer scroll hasta el final */
     }
-    .tabla-responsive {
+
+    .table-responsive, 
+    .datatable-container,
+    #tu_contenedor_de_lista {
+        display: block;
         width: 100%;
-        overflow-x: auto; /* Habilita scroll horizontal SOLO en la tabla */
-        -webkit-overflow-scrolling: touch; /* Suavidad en móviles */
-        margin-bottom: 20px;
-        border-radius: 8px;
-        border: 1px solid #eee;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        margin-bottom: 50px;
+    }
+
+    table {
+        min-width: 800px;
+        border-collapse: collapse; 
+    }
+
+    td, th {
+        white-space: nowrap;
+        padding: 12px 15px;
     }
 }
 
@@ -563,9 +567,15 @@
 }
 
 @media (max-width: 768px) {
-    .kpi-info h2 { font-size: 22px; }
-    .kpi-info h3 { font-size: 11px; }
+    .kpi-info h2 { font-size: 22px !important; }
+    .kpi-info h3 { font-size: 11px !important; }
     .kpi-icon { width: 45px; height: 45px; font-size: 20px; }
+    .kpi-container {
+        grid-template-columns: 1fr;
+    }
+    .kpi-card {
+        margin-bottom: 10px;
+    }
 }
 
     

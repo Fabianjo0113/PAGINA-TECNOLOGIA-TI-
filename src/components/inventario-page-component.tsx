@@ -699,7 +699,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                             </div>
                          </div>
                       <CardContent className="p-0">
-                          <ScrollArea className="h-[60vh]">
+                        <div className="table-responsive">
                             <Table className="text-xs">
                                 <TableHeader className="sticky top-0 bg-background z-10">
                                     {table.getHeaderGroups().map(headerGroup => (
@@ -734,7 +734,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                     )}
                                 </TableBody>
                             </Table>
-                          </ScrollArea>
+                          </div>
                       </CardContent>
                       <CardFooter className="flex items-center justify-between py-2 border-t">
                             <div className="text-xs text-muted-foreground">{t('selected_rows', table.getFilteredSelectedRowModel().rows.length, table.getFilteredRowModel().rows.length)}</div>

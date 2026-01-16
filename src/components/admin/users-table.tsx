@@ -77,63 +77,65 @@ export function UsersTable({ users: initialUsers, onUserUpdate }: UsersTableProp
         <>
             <Card>
                 <CardContent className="p-0">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Usuario</TableHead>
-                                <TableHead>Email</TableHead>
-                                <TableHead>Cargo</TableHead>
-                                <TableHead>Rol</TableHead>
-                                <TableHead className="text-right">Acciones</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {users.map(user => (
-                                <TableRow key={user.id}>
-                                    <TableCell className="font-medium">
-                                        <div className="flex items-center gap-3">
-                                            <Avatar>
-                                                <AvatarImage src={user.photoURL ?? undefined} />
-                                                <AvatarFallback>{getInitials(user.displayName)}</AvatarFallback>
-                                            </Avatar>
-                                            <button onClick={() => setUserToView(user)} className="hover:underline">{user.displayName || 'N/A'}</button>
-                                        </div>
-                                    </TableCell>
-                                    <TableCell>{user.email}</TableCell>
-                                    <TableCell>{user.cargo || 'No especificado'}</TableCell>
-                                    <TableCell>
-                                        <div className="flex flex-wrap gap-1">
-                                            {(Array.isArray(user.role) ? user.role : [user.role]).map(role => (
-                                                 <Badge key={role} variant="secondary" className="capitalize">{role?.replace(/_/g, ' ') || 'Sin rol'}</Badge>
-                                            ))}
-                                        </div>
-                                    </TableCell>
-                                    <TableCell className="text-right">
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                                <Button variant="ghost" className="h-8 w-8 p-0">
-                                                    <span className="sr-only">Abrir menú</span>
-                                                    <MoreHorizontal className="h-4 w-4" />
-                                                </Button>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end">
-                                                <DropdownMenuItem onSelect={() => setUserToView(user)}>
-                                                    <Eye className="mr-2 h-4 w-4" /> Ver Perfil
-                                                </DropdownMenuItem>
-                                                <DropdownMenuItem onSelect={() => setUserToEdit(user)}>
-                                                    <Pencil className="mr-2 h-4 w-4"/>
-                                                    Editar Roles
-                                                </DropdownMenuItem>
-                                                <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setUserToDelete(user)}>
-                                                    <Trash2 className="mr-2 h-4 w-4" /> Eliminar
-                                                </DropdownMenuItem>
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
-                                    </TableCell>
+                    <div className="table-responsive">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Usuario</TableHead>
+                                    <TableHead>Email</TableHead>
+                                    <TableHead>Cargo</TableHead>
+                                    <TableHead>Rol</TableHead>
+                                    <TableHead className="text-right">Acciones</TableHead>
                                 </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
+                            </TableHeader>
+                            <TableBody>
+                                {users.map(user => (
+                                    <TableRow key={user.id}>
+                                        <TableCell className="font-medium">
+                                            <div className="flex items-center gap-3">
+                                                <Avatar>
+                                                    <AvatarImage src={user.photoURL ?? undefined} />
+                                                    <AvatarFallback>{getInitials(user.displayName)}</AvatarFallback>
+                                                </Avatar>
+                                                <button onClick={() => setUserToView(user)} className="hover:underline">{user.displayName || 'N/A'}</button>
+                                            </div>
+                                        </TableCell>
+                                        <TableCell>{user.email}</TableCell>
+                                        <TableCell>{user.cargo || 'No especificado'}</TableCell>
+                                        <TableCell>
+                                            <div className="flex flex-wrap gap-1">
+                                                {(Array.isArray(user.role) ? user.role : [user.role]).map(role => (
+                                                     <Badge key={role} variant="secondary" className="capitalize">{role?.replace(/_/g, ' ') || 'Sin rol'}</Badge>
+                                                ))}
+                                            </div>
+                                        </TableCell>
+                                        <TableCell className="text-right">
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button variant="ghost" className="h-8 w-8 p-0">
+                                                        <span className="sr-only">Abrir menú</span>
+                                                        <MoreHorizontal className="h-4 w-4" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end">
+                                                    <DropdownMenuItem onSelect={() => setUserToView(user)}>
+                                                        <Eye className="mr-2 h-4 w-4" /> Ver Perfil
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem onSelect={() => setUserToEdit(user)}>
+                                                        <Pencil className="mr-2 h-4 w-4"/>
+                                                        Editar Roles
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setUserToDelete(user)}>
+                                                        <Trash2 className="mr-2 h-4 w-4" /> Eliminar
+                                                    </DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </div>
                 </CardContent>
             </Card>
 

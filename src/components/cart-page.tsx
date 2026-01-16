@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useCart } from '@/context/cart-context';
@@ -50,54 +51,56 @@ export function CartPageComponent() {
           <div className="lg:col-span-2">
             <Card>
               <CardContent className="p-0">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Producto</TableHead>
-                      <TableHead>Precio</TableHead>
-                      <TableHead className="text-center">Cantidad</TableHead>
-                      <TableHead className="text-right">Total</TableHead>
-                      <TableHead></TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {cartItems.map(item => (
-                      <TableRow key={item.id}>
-                        <TableCell className="flex items-center gap-4">
-                          <div className="relative w-16 h-16 rounded-md overflow-hidden border">
-                            <Image
-                              src={item.imageUrls?.[0] || 'https://placehold.co/100x100.png'}
-                              alt={item.name}
-                              fill
-                              className="object-cover"
-                            />
-                          </div>
-                          <div>
-                            <p className="font-medium">{item.name}</p>
-                            <p className="text-sm text-muted-foreground">{item.category}</p>
-                          </div>
-                        </TableCell>
-                        <TableCell>{formatCurrency(item.price)}</TableCell>
-                        <TableCell>
-                          <Input
-                            type="number"
-                            min="1"
-                            max={item.stock}
-                            value={item.quantity}
-                            onChange={(e) => updateQuantity(item.id!, parseInt(e.target.value, 10))}
-                            className="w-20 mx-auto text-center"
-                          />
-                        </TableCell>
-                        <TableCell className="text-right font-semibold">{formatCurrency(item.price * item.quantity)}</TableCell>
-                        <TableCell className="text-right">
-                          <Button variant="ghost" size="icon" onClick={() => removeFromCart(item.id!)}>
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <div className="table-responsive">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Producto</TableHead>
+                          <TableHead>Precio</TableHead>
+                          <TableHead className="text-center">Cantidad</TableHead>
+                          <TableHead className="text-right">Total</TableHead>
+                          <TableHead></TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {cartItems.map(item => (
+                          <TableRow key={item.id}>
+                            <TableCell className="flex items-center gap-4">
+                              <div className="relative w-16 h-16 rounded-md overflow-hidden border">
+                                <Image
+                                  src={item.imageUrls?.[0] || 'https://placehold.co/100x100.png'}
+                                  alt={item.name}
+                                  fill
+                                  className="object-cover"
+                                />
+                              </div>
+                              <div>
+                                <p className="font-medium">{item.name}</p>
+                                <p className="text-sm text-muted-foreground">{item.category}</p>
+                              </div>
+                            </TableCell>
+                            <TableCell>{formatCurrency(item.price)}</TableCell>
+                            <TableCell>
+                              <Input
+                                type="number"
+                                min="1"
+                                max={item.stock}
+                                value={item.quantity}
+                                onChange={(e) => updateQuantity(item.id!, parseInt(e.target.value, 10))}
+                                className="w-20 mx-auto text-center"
+                              />
+                            </TableCell>
+                            <TableCell className="text-right font-semibold">{formatCurrency(item.price * item.quantity)}</TableCell>
+                            <TableCell className="text-right">
+                              <Button variant="ghost" size="icon" onClick={() => removeFromCart(item.id!)}>
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                </div>
               </CardContent>
                <CardFooter className="flex justify-end p-4">
                 <AlertDialog>
