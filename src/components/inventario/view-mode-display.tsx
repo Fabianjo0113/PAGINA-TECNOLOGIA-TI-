@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, FileSignature, ArrowLeft } from 'lucide-react';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { findPersonalByCedula } from '@/lib/actions/planta-personal';
@@ -102,6 +102,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const [view, setView] = useState<'details' | 'history'>('details');
     const [history, setHistory] = useState<any[]>([]);
     const [loadingHistory, setLoadingHistory] = useState(false);
+    const [isQrDialogOpen, setIsQrDialogOpen] = useState(false);
 
     const fetchHistory = async () => {
         if (!item?.id) return;
@@ -267,10 +268,37 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 )}
             </div>
              <div className="modal-footer" style={{ padding: '15px 25px', background:'#f8f9fa', display:'flex', justifyContent:'flex-end', gap:'10px' }}>
+                <Button variant="secondary" onClick={() => setIsQrDialogOpen(true)} style={{ marginRight: 'auto', background: '#34495e', color: 'white' }}>
+                    <QrCode className="mr-2 h-4 w-4" /> Ver QR
+                </Button>
                 <Button variant="secondary" onClick={handleViewHistory}>📜 Historial</Button>
                 <Button onClick={activarModoEdicion} className="btn-principal" style={{ background:'#1976d2' }}>✏️ Editar</Button>
                 <Button onClick={handleCreateActaClick} className="btn-accion-especial" style={{background:'#2ecc71', color:'white', border:'none', padding:'8px 15px', borderRadius:'5px'}}>📝 Ir a Acta</Button>
             </div>
+            <Dialog open={isQrDialogOpen} onOpenChange={setIsQrDialogOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Etiqueta QR del Equipo</DialogTitle>
+                        <DialogDescription>
+                            Escanea este código para acceder rápidamente a los detalles de este activo.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="flex flex-col items-center justify-center p-4 gap-4">
+                        <QRCode
+                            value={`${typeof window !== 'undefined' ? window.location.origin : ''}/inventario/${item.id}`}
+                            size={256}
+                            level="H"
+                            includeMargin={true}
+                        />
+                        <Barcode
+                            value={item.serial || item.placa || item.id || 'N/A'}
+                            width={2}
+                            height={50}
+                            fontSize={14}
+                        />
+                    </div>
+                </DialogContent>
+            </Dialog>
             <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
                 <DialogContent className="max-w-5xl">
                     <DialogHeader>
