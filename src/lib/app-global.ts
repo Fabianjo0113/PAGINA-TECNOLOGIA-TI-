@@ -74,30 +74,35 @@ if (typeof window !== 'undefined') {
 }
 
 export function generarEtiquetaQR(placa: string, serial: string, modelo: string) {
+    // 1. ELIMINAR CUALQUIER QR VIEJO (Por seguridad)
     const existente = document.getElementById('modalQR');
     if(existente) existente.remove();
 
+    // 2. CONTENIDO DEL CÓDIGO
     const contenidoQR = `ACTIVO: ${placa}\nSERIAL: ${serial}\nMODELO: ${modelo}\nPROPIEDAD DE LA EMPRESA`;
 
+    // 3. CREAR EL CONTENEDOR (CON Z-INDEX EXTREMO)
     const divQR = document.createElement('div');
     divQR.id = "modalQR";
     
+    // AQUÍ ESTÁ EL TRUCO: z-index 99999 !important
     divQR.style.cssText = `
         position: fixed; 
         top: 0; left: 0; 
         width: 100vw; height: 100vh;
-        background: rgba(0,0,0,0.85); 
-        z-index: 99999 !important;
+        background: rgba(0,0,0,0.5); 
+        z-index: 99999 !important; /* <--- ESTO LO PONE ENCIMA DE TODO */
         display: flex; 
         justify-content: center; 
         align-items: center;
-        backdrop-filter: blur(5px);
+        backdrop-filter: blur(5px); /* Desenfoque elegante del fondo */
     `;
 
+    // 4. EL HTML DE LA TARJETA DEL STICKER
     divQR.innerHTML = `
         <div class="tarjeta-qr" style="background: white; padding: 25px; border-radius: 12px; text-align: center; width: 320px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); position: relative; animation: popIn 0.3s ease;">
             
-            <button onclick="cerrarQR()" style="position:absolute; top:10px; right:10px; border:none; background:#f1f1f1; width:30px; height:30px; border-radius:50%; font-weight:bold; cursor:pointer; color:#333;">✖</button>
+            <button onclick="cerrarQR()" style="position:absolute; top:10px; right:10px; border:none; background:#f1f1f1; width:30px; height:30px; border-radius:50%; font-weight:bold; cursor:pointer; color:#333;">✕</button>
             
             <h3 style="margin: 0 0 5px 0; color:#1976d2; font-family: sans-serif;">CONTROL DE ACTIVOS</h3>
             <p style="color:#666; font-size:13px; margin-bottom:15px; font-family: sans-serif;">${modelo}</p>
@@ -112,10 +117,19 @@ export function generarEtiquetaQR(placa: string, serial: string, modelo: string)
                 🖨️ Imprimir Sticker
             </button>
         </div>
+        
+        <style>
+            @keyframes popIn {
+                0% { transform: scale(0.8); opacity: 0; }
+                100% { transform: scale(1); opacity: 1; }
+            }
+        </style>
     `;
 
+    // 5. INYECTAR DIRECTAMENTE AL BODY (Para evitar jaulas CSS)
     document.body.appendChild(divQR);
 
+    // 6. GENERAR EL GRÁFICO QR
     setTimeout(() => {
         if (typeof QRCode !== 'undefined') {
             new QRCode(document.getElementById("canvasQR"), {
