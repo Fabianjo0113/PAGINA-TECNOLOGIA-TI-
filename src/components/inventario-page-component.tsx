@@ -88,6 +88,7 @@ import {
     centralMunicipios
 } from '@/lib/regional-data';
 import { Sheet, SheetContent } from './ui/sheet';
+import Papa from 'papaparse';
 
 
 interface jsPDFWithAutoTable extends jsPDF {
@@ -405,61 +406,90 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   };
 
   const handleExport = () => {
-    const datosAExportar = table.getFilteredRowModel().rows.map(row => row.original);
-
-    if (datosAExportar.length === 0) {
-        toast({
-            title: "⚠️ No hay datos para exportar.",
-            description: "No hay datos en la tabla que coincidan con los filtros actuales.",
-        });
-        return;
-    }
-
-    console.log("📉 Exportando con periféricos...", datosAExportar.length);
-
-    let csvContent = "Placa/ID;Serial;Equipo;Marca;Modelo;Estado;Sede;Responsable;Cédula;Periféricos Conectados\n";
-
-    datosAExportar.forEach(pc => {
-        const limpiar = (texto: any) => (texto || '').toString().replace(/(\r\n|\n|\r|;)/gm, " ").trim();
-
-        let listaPerifericos = pc.dispositivosAdicionales || [];
-        let textoPerifericos = "";
-
-        if (Array.isArray(listaPerifericos) && listaPerifericos.length > 0) {
-            textoPerifericos = listaPerifericos.map(p => {
-                const tipo = p.tipo || 'Accesorio';
-                const serial = p.serial || 'S/N N/A';
-                const placa = p.placa || '';
-                return `${tipo}: ${serial} ${placa ? '(P: ' + placa + ')' : ''}`;
-            }).join(" || ");
-        }
-
-        const fila = [
-            limpiar(pc.placa),
-            limpiar(pc.serial),
-            limpiar(pc.tipo),
-            limpiar(pc.marca),
-            limpiar(pc.modelo),
-            limpiar(pc.estado),
-            limpiar(pc.ubicacion),
-            limpiar(pc.usuarioAsignado),
-            limpiar(pc.cedula),
-            limpiar(textoPerifericos)
-        ].join(";");
-
-        csvContent += fila + "\n";
-    });
-
-    const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.setAttribute("href", url);
-    const fecha = new Date().toISOString().slice(0,10);
-    link.setAttribute("download", `Inventario_Completo_${fecha}.csv`);
-    
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+      const datos = table.getFilteredRowModel().rows.map(row => row.original);
+  
+      if (datos.length === 0) {
+          toast({
+              title: "⚠️ No hay datos para exportar.",
+              description: "No hay datos en la tabla que coincidan con los filtros actuales.",
+          });
+          return;
+      }
+  
+      console.log("📉 Exportando tabla detallada...", datos.length);
+  
+      let csvContent = "Placa/ID;Serial;Equipo;Marca;Modelo;Estado;Sede;Responsable;Cédula;" +
+                       "Monitor (Serial);Monitor (Placa);" + 
+                       "Teclado (Serial);Teclado (Placa);" +
+                       "Mouse (Serial);Mouse (Placa);" +
+                       "Impresora (Serial);Impresora (Placa);" +
+                       "Otros Periféricos\n";
+  
+      datos.forEach(pc => {
+          const limpiar = (texto: any) => (texto || '').toString().replace(/(\r\n|\n|\r|;)/gm, " ").trim();
+  
+          let pMonitor = { s: '', p: '' };
+          let pTeclado = { s: '', p: '' };
+          let pMouse = { s: '', p: '' };
+          let pImpresora = { s: '', p: '' };
+          let otros: string[] = [];
+  
+          let lista = pc.dispositivosAdicionales || [];
+          
+          if (Array.isArray(lista)) {
+              lista.forEach(item => {
+                  const tipo = (item.tipo || '').toUpperCase();
+                  const infoSerial = item.serial || 'S/N N/A';
+                  const infoPlaca = item.placa || '';
+  
+                  if (tipo.includes('MONITOR')) {
+                      pMonitor.s = infoSerial;
+                      pMonitor.p = infoPlaca;
+                  } else if (tipo.includes('TECLADO')) {
+                      pTeclado.s = infoSerial;
+                      pTeclado.p = infoPlaca;
+                  } else if (tipo.includes('MOUSE') || tipo.includes('RATON')) {
+                      pMouse.s = infoSerial;
+                      pMouse.p = infoPlaca;
+                  } else if (tipo.includes('IMPRESORA')) {
+                      pImpresora.s = infoSerial;
+                      pImpresora.p = infoPlaca;
+                  } else {
+                      otros.push(`${item.tipo}: ${infoSerial}`);
+                  }
+              });
+          }
+  
+          const fila = [
+              limpiar(pc.placa),
+              limpiar(pc.serial),
+              limpiar(pc.tipo),
+              limpiar(pc.marca),
+              limpiar(pc.modelo),
+              limpiar(pc.estado),
+              limpiar(pc.ubicacion),
+              limpiar(pc.usuarioAsignado),
+              limpiar(pc.cedula),
+              limpiar(pMonitor.s), limpiar(pMonitor.p),
+              limpiar(pTeclado.s), limpiar(pTeclado.p),
+              limpiar(pMouse.s),   limpiar(pMouse.p),
+              limpiar(pImpresora.s), limpiar(pImpresora.p),
+              limpiar(otros.join(" | "))
+          ].join(";");
+  
+          csvContent += fila + "\n";
+      });
+  
+      const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.setAttribute("href", url);
+      const fecha = new Date().toISOString().slice(0,10);
+      link.setAttribute("download", `Inventario_Detallado_${fecha}.csv`);
+      
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
   };
 
 
@@ -561,7 +591,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   return (
     <>
       <Sheet open={!!selectedItem} onOpenChange={(open) => { if (!open) setSelectedItem(null); }}>
-          <SheetContent className="w-full max-w-4xl p-0 overflow-y-auto sm:max-w-4xl">
+          <SheetContent className="w-full max-w-xl p-0 sm:max-w-xl">
               {selectedItem && (
                   <ViewModeDisplay
                       item={selectedItem}
@@ -760,5 +790,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 }
 
 
+
+    
 
     
