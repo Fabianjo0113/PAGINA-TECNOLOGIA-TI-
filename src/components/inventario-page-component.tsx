@@ -160,12 +160,13 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: 
     );
 };
 
-const KpiCard = ({ title, value, icon: Icon, colorClass }: { title: string; value: string | number | React.ReactNode; icon: React.ElementType; colorClass: string }) => (
+const KpiCard = ({ title, value, icon: Icon, colorClass, description }: { title: string; value: string | number | React.ReactNode; icon: React.ElementType; colorClass: string, description?: string }) => (
     <div className={cn("kpi-card", colorClass)}>
         <div className="kpi-icon"><Icon /></div>
         <div className="kpi-info">
             <h3>{title}</h3>
             <h2>{value}</h2>
+            {description && <p className="text-xs text-muted-foreground mt-1">{description}</p>}
         </div>
     </div>
 );
@@ -331,6 +332,27 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     state: { sorting, columnFilters, rowSelection, columnVisibility, globalFilter: globalFilter },
     onGlobalFilterChange: setGlobalFilter,
   });
+
+  const kpiStats = useMemo(() => {
+    const dataToCalculate = table.getFilteredRowModel().rows.map(row => row.original);
+    const total = dataToCalculate.length;
+    let asignados = 0;
+    let bodega = 0;
+    let mantenimiento = 0;
+  
+    dataToCalculate.forEach(item => {
+        const estado = (item.estado || '').toUpperCase();
+        if (estado === 'ASIGNADO' || estado.includes('ENTREGADO') || estado === 'ACTIVO') {
+            asignados++;
+        } else if (estado === 'MANTENIMIENTO' || estado.includes('REPARACION') || estado === 'EN REPARACIÓN') {
+            mantenimiento++;
+        } else {
+            bodega++;
+        }
+    });
+  
+    return { total, asignados, bodega, enMantenimiento: mantenimiento };
+  }, [table.getFilteredRowModel().rows]);
   
   const handleDelete = async () => {
     if (!itemToDelete) return;
@@ -603,26 +625,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     setSelectedItem(null); // Close item details when opening sede management
   };
 
-  const kpiStats = useMemo(() => {
-    const total = inventario.length;
-    let asignados = 0;
-    let bodega = 0;
-    let mantenimiento = 0;
-  
-    inventario.forEach(item => {
-        const estado = (item.estado || '').toUpperCase();
-        if (estado === 'ASIGNADO' || estado.includes('ENTREGADO') || estado === 'ACTIVO') {
-            asignados++;
-        } else if (estado === 'MANTENIMIENTO' || estado.includes('REPARACION') || estado === 'EN REPARACIÓN') {
-            mantenimiento++;
-        } else {
-            bodega++;
-        }
-    });
-  
-    return { total, asignados, bodega, enMantenimiento: mantenimiento };
-  }, [inventario]);
-  
   const handleClearFilters = () => {
     setGlobalFilter('');
     table.resetColumnFilters();
@@ -657,9 +659,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 </PageHeader>
                 
                  <div className="kpi-container">
-                    <KpiCard title="Total Equipos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.total} icon={Package} colorClass="kpi-blue" />
+                    <KpiCard title="Total Equipos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.total} icon={Package} colorClass="kpi-blue" description={`${inventario.length} activos en total.`} />
                     <KpiCard title="Asignados" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.asignados} icon={User} colorClass="kpi-green" />
-                    <KpiCard title="En Bodega" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.enBodega} icon={Building} colorClass="kpi-orange" />
+                    <KpiCard title="En Bodega" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.bodega} icon={Building} colorClass="kpi-orange" />
                     <KpiCard title="Mantenimiento" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.enMantenimiento} icon={Wrench} colorClass="kpi-purple" />
                 </div>
                 
@@ -826,3 +828,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </>
   );
 }
+
+
+    
