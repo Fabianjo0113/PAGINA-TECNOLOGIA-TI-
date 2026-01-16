@@ -159,11 +159,11 @@
         position: fixed !important;
         top: 0 !important; right: 0 !important; bottom: 0 !important; left: auto !important;
         
-        width: 900px !important; /* Ancho fijo para que no se estire */
+        width: 800px !important;
         max-width: 95vw;
         height: 100vh !important;
         
-        background-color: #fff !important; /* ¡FONDO BLANCO SÓLIDO! */
+        background-color: #fff !important;
         box-shadow: -5px 0 30px rgba(0,0,0,0.3);
         border-left: 1px solid #ddd;
         z-index: 1010;
@@ -177,6 +177,7 @@
         overflow-y: auto;
         padding: 25px;
         background-color: #fff !important;
+        position: relative;
     }
 
     .modal-footer {
@@ -184,13 +185,21 @@
         border-top: 1px solid #dee2e6;
         padding: 15px 25px;
         display: flex; justify-content: flex-end; gap: 10px;
+        z-index: 1020;
+        position: relative;
     }
 
     /* --- REGLAS ANTI-DESASTRE PARA EL FORMULARIO --- */
-    .modal-card form, .modal-card .card, .modal-card .container, .modal-card .row {
-        width: 100% !important; max-width: 100% !important;
-        margin: 0 !important; padding: 0 !important;
-        box-shadow: none !important; border: none !important;
+    .modal-card form, 
+    .modal-card .card, 
+    .modal-card .container, 
+    .modal-card .row {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
         background: transparent !important;
     }
 
@@ -378,6 +387,115 @@
         border-radius: 8px;
         border: 1px solid #eee;
     }
+    .modal-header-pro {
+        @apply p-6 border-b bg-muted/30 relative;
+    }
+    .modal-title-main {
+        @apply text-2xl font-bold text-foreground;
+    }
+    .modal-subtitle {
+        @apply text-sm text-muted-foreground;
+    }
+    .badge-estado-lg {
+        @apply absolute top-6 right-6 px-3 py-1 text-xs font-bold rounded-full border-2;
+    }
+    .user-card-pro {
+        @apply flex items-center gap-4 p-4 bg-muted/50 rounded-xl border;
+    }
+    .avatar-circle {
+        @apply h-12 w-12 rounded-full bg-primary/20 text-primary flex items-center justify-center font-bold text-lg;
+    }
+    .specs-grid-pro {
+        @apply grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-4;
+    }
+    .spec-item {
+        @apply flex flex-col;
+    }
+    .spec-item strong {
+        @apply text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-0.5;
+    }
+    .spec-item span {
+        @apply text-sm font-medium text-foreground truncate;
+    }
+    .accesorios-grid {
+        @apply grid grid-cols-1 md:grid-cols-2 gap-3;
+    }
+    .item-periferico {
+        @apply flex items-center gap-3 p-3 border rounded-lg hover:bg-muted/50 transition-colors;
+    }
+    .icono-tipo {
+        @apply bg-primary/10 text-primary p-3 rounded-lg;
+    }
+    .btn-principal {
+        @apply bg-primary text-primary-foreground hover:bg-primary/90;
+    }
+    .btn-accion-especial {
+        @apply bg-emerald-500 text-white hover:bg-emerald-500/90;
+    }
+    .btn-close-white {
+        @apply absolute top-4 right-4 text-gray-500 hover:text-gray-900 transition-colors bg-transparent border-none text-2xl cursor-pointer p-1 rounded-full;
+    }
+    .banner-anulado {
+        @apply bg-red-100 border-l-4 border-red-500 text-red-700 p-4 font-semibold;
+    }
+    .timeline-contable {
+        @apply flex items-center justify-center p-4 bg-gray-50 rounded-lg;
+    }
+    .timeline-contable .step {
+        @apply flex flex-col items-center text-center mx-2;
+    }
+    .timeline-contable .icon-circle {
+        @apply w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-lg mb-1;
+        @apply bg-gray-300; /* Default */
+    }
+    .timeline-contable .step.completed .icon-circle,
+    .timeline-contable .step.active .icon-circle {
+        @apply bg-green-500;
+    }
+    .timeline-contable .step-label {
+        @apply text-xs font-semibold text-gray-600;
+    }
+    .timeline-contable .step-date {
+        @apply text-xs text-gray-400;
+    }
+    .timeline-contable .connector {
+        @apply flex-1 h-1 bg-gray-300;
+    }
+     .timeline-contable .step.completed + .connector,
+    .timeline-contable .step.active + .connector {
+        @apply bg-green-500;
+    }
+    .panic-mode {
+        border: 2px solid red;
+        animation: pulse-red 1s infinite;
+    }
+    .kpi-container {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); 
+        gap: 15px;
+        margin-bottom: 25px;
+        width: 100%;
+    }
+    .kpi-card {
+        background: white;
+        padding: 15px 20px;
+        border-radius: 12px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        border-bottom: 4px solid transparent;
+        min-width: 0; 
+    }
+    @media (max-width: 768px) {
+        .kpi-container {
+            grid-template-columns: 1fr;
+        }
+        
+        .kpi-card {
+            margin-bottom: 10px;
+        }
+    }
 
     @keyframes popIn {
       0% { transform: scale(0.8); opacity: 0; }
@@ -415,7 +533,7 @@
 .kpi-container {
     display: grid;
     /* La Magia: Crea columnas automáticas de mínimo 220px */
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); 
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); 
     gap: 15px;
     margin-bottom: 25px;
     width: 100%;

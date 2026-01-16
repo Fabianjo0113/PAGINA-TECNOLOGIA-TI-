@@ -41,6 +41,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { MantenimientoProgramadoObjectSchema } from '@/lib/schema';
 import { generarEtiquetaQR } from '@/lib/app-global';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
+
 
 interface ViewModeDisplayProps {
     item: Partial<InventarioEquipoData & { id: string }>;
@@ -193,19 +195,23 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     return (
         <div className="modal-card">
             <div className="modal-header-pro">
-              <div>
-                  <h2 className="modal-title-main">{item.nombreEquipo || item.nombre}</h2>
-                  <p className="modal-subtitle">PLACA: {placa} | S/N: {item.serial || 'N/A'}</p>
-              </div>
-              <div className="badge-estado-lg" style={{ borderColor: colorEstado, backgroundColor: `${colorEstado}33` }}>
+              <h2 className="modal-title-main">{item.nombreEquipo || item.nombre}</h2>
+              <p className="modal-subtitle">PLACA: {placa} | S/N: {item.serial || 'N/A'}</p>
+              <div className="badge-estado-lg" style={{ borderColor: colorEstado, backgroundColor: `${colorEstado}33`, color: colorEstado }}>
                   <span style={{width:'8px', height:'8px', background:colorEstado, borderRadius:'50%', display:'inline-block', marginRight:'5px'}}></span>
                   {estadoReal}
               </div>
               <button onClick={onClose} className="btn-close-white">&times;</button>
           </div>
             <div className="modal-body">
-                {view === 'details' && (
-                    <>
+                <Tabs defaultValue="details" value={view} onValueChange={(v) => setView(v as any)}>
+                    <TabsList className="mb-4">
+                        <TabsTrigger value="details">Detalles</TabsTrigger>
+                        <TabsTrigger value="history" onClick={handleViewHistory}>Historial</TabsTrigger>
+                    </TabsList>
+                    
+                    <TabsContent value="details">
+                      <div className="space-y-6">
                         <div className="user-card-pro">
                             <div className="avatar-circle">{iniciales}</div>
                             <div>
@@ -217,7 +223,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                             </div>
                         </div>
                         
-                        <h4 style={{ marginBottom: '15px', color: '#444' }}>⚙️ Especificaciones</h4>
+                        <h4 style={{ color: '#444' }}>⚙️ Especificaciones</h4>
                         <div className="specs-grid-pro">
                             <SpecItem label="Procesador" value={procesador} />
                             <SpecItem label="Memoria RAM" value={ram} />
@@ -226,9 +232,9 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                             <SpecItem label="IP Address" value={item.ip || "DHCP"} />
                         </div>
 
-                        <hr style={{ border: 0, borderTop: '1px dashed #ddd', margin: '20px 0' }}/>
+                        <hr style={{ border: 0, borderTop: '1px dashed #ddd' }}/>
 
-                        <h4 style={{ marginBottom: '15px', color: '#444' }}>🔗 Periféricos Conectados ({item.dispositivosAdicionales?.length || 0})</h4>
+                        <h4 style={{ color: '#444' }}>🔗 Periféricos Conectados ({item.dispositivosAdicionales?.length || 0})</h4>
                         <div id="contenedorPerifericosGrid" className="accesorios-grid">
                             {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 ? (
                                 item.dispositivosAdicionales.map((device, index) => (
@@ -238,46 +244,41 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                 <p className="text-muted-foreground text-sm col-span-full text-center py-4">No hay periféricos vinculados a este equipo.</p>
                             )}
                         </div>
-                    </>
-                )}
-
-                {view === 'history' && (
-                    <>
-                        <Button onClick={() => setView('details')} variant="ghost" className="mb-4">
-                            <ArrowLeft className="mr-2 h-4 w-4" /> Volver al Detalle
-                        </Button>
-                        <h3 className="text-lg font-semibold mb-4">📜 Historial del Activo</h3>
+                      </div>
+                    </TabsContent>
+                    
+                    <TabsContent value="history">
+                      <div className="p-4">
                         {loadingHistory ? (
                             <div className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin"/></div>
                         ) : (
-                            <div className="p-4">
-                                {history.length > 0 ? (
-                                    history.map(evento => (
-                                        <TimelineEvent 
-                                            key={evento.id}
-                                            fecha={evento.fecha}
-                                            tipo_evento={evento.tipo_evento}
-                                            descripcion={evento.descripcion}
-                                        />
-                                    ))
-                                ) : (
-                                    <p className="text-center text-muted-foreground p-8">No hay movimientos registrados para este equipo.</p>
-                                )}
-                            </div>
+                            history.length > 0 ? (
+                                history.map(evento => (
+                                    <TimelineEvent 
+                                        key={evento.id}
+                                        fecha={evento.fecha}
+                                        tipo_evento={evento.tipo_evento}
+                                        descripcion={evento.descripcion}
+                                    />
+                                ))
+                            ) : (
+                                <p className="text-center text-muted-foreground p-8">No hay movimientos registrados para este equipo.</p>
+                            )
                         )}
-                    </>
-                )}
+                      </div>
+                    </TabsContent>
+                </Tabs>
             </div>
-             <div className="modal-footer" style={{ padding: '15px 25px', background:'#f8f9fa', display:'flex', justifyContent:'flex-end', gap:'10px' }}>
-                <Button variant="secondary" onClick={() => generarEtiquetaQR(placa, item.serial || 'N/A', item.modelo || 'N/A')} style={{ marginRight: 'auto', background: '#34495e', color: 'white' }}>
+            
+            <div className="modal-footer">
+                <Button variant="secondary" onClick={() => generarEtiquetaQR(placa, item.serial || 'N/A', item.modelo || 'N/A')} style={{ marginRight: 'auto' }}>
                     <QrCode className="mr-2 h-4 w-4" /> Ver QR
                 </Button>
-                <Button variant="secondary" onClick={handleViewHistory}>📜 Historial</Button>
-                <Button onClick={activarModoEdicion} className="btn-principal" style={{ background:'#1976d2' }}>✏️ Editar</Button>
-                <Button onClick={handleCreateActaClick} className="btn-accion-especial" style={{background:'#2ecc71', color:'white', border:'none', padding:'8px 15px', borderRadius:'5px'}}>📝 Ir a Acta</Button>
+                <Button onClick={activarModoEdicion} className="btn-principal">✏️ Editar</Button>
+                <Button onClick={handleCreateActaClick} className="btn-accion-especial">📝 Ir a Acta</Button>
             </div>
-           
-            <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
+
+             <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
                 <DialogContent className="max-w-5xl">
                     <DialogHeader>
                         <DialogTitle>Nueva Acta de Mantenimiento</DialogTitle>
