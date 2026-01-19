@@ -230,10 +230,10 @@
         @apply text-center text-xs font-bold mt-3 py-1.5 px-3 rounded-lg w-full;
     }
     
-    .status-activo, .status-approved, .status-paid, .status-recibido, .badge-disponible {
+    .status-activo, .status-approved, .status-paid, .status-recibido, .badge-disponible, .badge-success {
         background-color: #e8f5e9; color: #388e3c;
     }
-    .status-falla, .status-rejected, .status-vencido, .badge-falla {
+    .status-falla, .status-rejected, .status-vencido, .badge-falla, .badge-danger {
         background-color: #fbe9e7; color: #d32f2f;
     }
     .status-mantenimiento, .status-reparacion, .status-pending, .status-proximo, .badge-warning {
@@ -241,6 +241,9 @@
     }
      .status-scheduled, .badge-info {
         background-color: #e3f2fd; color: #1e88e5;
+    }
+    .badge-secondary {
+        background-color: #f1f5f9; color: #475569;
     }
 
     .shimmer {

@@ -582,13 +582,13 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     }
 
     const obtenerClaseEstado = (estado?: string): string => {
-        if (!estado) return 'badge-secondary'; // Gris por defecto
+        if (!estado) return 'badge-secondary';
         const e = estado.toUpperCase();
-        if (e === 'ASIGNADO' || e === 'ACTIVO') return 'badge-success'; // Verde
-        if (e.includes('BODEGA') || e.includes('STOCK')) return 'badge-secondary'; // Gris
-        if (e.includes('MANTENIMIENTO') || e.includes('REPARACION') || e.includes('EN REPARACIÓN')) return 'badge-warning'; // Amarillo
-        if (e.includes('BAJA') || e.includes('DAÑO') || e.includes('FALLA')) return 'badge-danger'; // Rojo
-        return 'badge-info'; // Azul por defecto
+        if (e === 'ASIGNADO') return 'badge-success';
+        if (e.includes('BODEGA')) return 'badge-secondary';
+        if (e.includes('MANTENIMIENTO')) return 'badge-warning';
+        if (e.includes('BAJA')) return 'badge-danger';
+        return 'badge-info';
     };
 
     const activarModoEdicion = () => {
@@ -637,7 +637,12 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
            <div className="bg-white p-5 rounded-t-lg mb-5 border-b border-gray-200 shadow-sm relative">
                 <Badge className={cn(obtenerClaseEstado(estadoReal), "mb-2.5")}>{estadoReal || 'SIN ESTADO'}</Badge>
                 <Button 
-                    onClick={() => gestionarCicloVidaPrincipal(item.id, item.serial, item.usuarioAsignado)}
+                    onClick={() => {
+                        const safeID = (item.id || '').replace(/'/g, "\\'");
+                        const safeSerial = (item.serial || '').replace(/'/g, "\\'");
+                        const safeResp = (item.usuarioAsignado || 'Sin Asignar').replace(/'/g, "\\'");
+                        gestionarCicloVidaPrincipal(safeID, safeSerial, safeResp);
+                    }}
                     className="absolute top-5 right-5 bg-slate-800 hover:bg-slate-700 text-white font-bold py-2 px-4 rounded-lg shadow-md flex items-center gap-2 h-auto z-10">
                     <Settings className="h-4 w-4" /> GESTIONAR ESTADO
                 </Button>
