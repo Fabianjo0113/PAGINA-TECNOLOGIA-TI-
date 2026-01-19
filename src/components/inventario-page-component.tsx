@@ -457,6 +457,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             limpiar(pc.regional),
             limpiar(pc.ubicacion),
             limpiar(pc.area),
+            
             limpiar(pc.tipo),
             limpiar(pc.nombreEquipo || pc.nombre),
             limpiar(pc.placa),
@@ -484,7 +485,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             limpiar(getPeriferico(pc, 'IMPRESORA', 'Estado')),
 
             limpiar(getPeriferico(pc, 'ESCANER', 'Modelo')),
-            limpiar(getPeriferico(pc, 'ESCANER', 'Placa')),
+            limpiar(getPeriferico(pc, 'ESCANER', 'Placa')), // Ojo: tu lista cambia el orden aquí
             limpiar(getPeriferico(pc, 'ESCANER', 'Serial')),
             limpiar(getPeriferico(pc, 'ESCANER', 'Estado')),
 
@@ -618,7 +619,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   return (
     <>
       <Sheet open={!!selectedItem} onOpenChange={(open) => { if (!open) setSelectedItem(null); }}>
-          <SheetContent className="w-full max-w-xl p-0 sm:max-w-xl">
+          <SheetContent className="w-full max-w-3xl p-0 sm:max-w-3xl modal-card">
               {selectedItem && (
                   <ViewModeDisplay
                       item={selectedItem}
@@ -823,3 +824,5 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     
 
     
+
+  
