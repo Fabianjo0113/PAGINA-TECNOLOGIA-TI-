@@ -571,6 +571,72 @@
     .evt-bodega .timeline-icon { border-color: #757575; color: #757575; background: #eeeeee; }
     .evt-mto .timeline-icon { border-color: #f57c00; color: #f57c00; background: #fff3e0; }
     .evt-nuevo .timeline-icon { border-color: #2e7d32; color: #2e7d32; background: #e8f5e9; }
+    
+    /* --- BARRA DE FILTROS Y BÚSQUEDA --- */
+    .toolbar-container {
+        background: white;
+        padding: 15px 25px;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        margin-bottom: 30px; /* Espacio antes de los equipos */
+        display: flex;
+        gap: 15px;
+        align-items: center;
+        flex-wrap: wrap;
+        border: 1px solid #f0f0f0;
+    }
+
+    .search-box {
+        flex: 2; /* Ocupa más espacio */
+        position: relative;
+    }
+
+    .search-input {
+        width: 100%;
+        padding: 12px 15px 12px 40px; /* Espacio para el icono */
+        border: 2px solid #f0f0f0;
+        border-radius: 8px;
+        font-size: 14px;
+        outline: none;
+        transition: 0.3s;
+    }
+
+    .search-input:focus {
+        border-color: #1976d2;
+        background: #fdfdfd;
+    }
+
+    .search-icon {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #999;
+    }
+
+    .filter-select {
+        flex: 1; /* Ocupa espacio normal */
+        min-width: 150px;
+        padding: 12px;
+        border: 2px solid #f0f0f0;
+        border-radius: 8px;
+        background: white;
+        cursor: pointer;
+        font-size: 14px;
+        color: #555;
+        outline: none;
+    }
+
+    .filter-select:hover {
+        border-color: #ddd;
+    }
+
+    .contador-resultados {
+        font-size: 12px;
+        color: #888;
+        font-weight: bold;
+        margin-left: auto; /* Se empuja a la derecha */
+    }
 }
 
 @keyframes entrarDerecha {
