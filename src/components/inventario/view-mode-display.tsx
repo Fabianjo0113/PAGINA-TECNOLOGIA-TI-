@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
 import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse, Settings, Trash2, Wrench, PlusCircle, ArrowLeftRight, ClipboardList } from 'lucide-react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
 import { redactarSolicitudSoporte } from '@/ai/flows/redactar-solicitud-flow';
@@ -18,7 +18,7 @@ import { es } from 'date-fns/locale';
 import QRCode from 'qrcode.react';
 import Barcode from 'react-barcode';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog"
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { ScrollArea } from './ui/scroll-area';
 import { InventarioForm } from '@/components/inventario-form';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { Skeleton } from './ui/skeleton';
@@ -130,7 +130,7 @@ function generarActaMovimiento(datosActa: any) {
                 </tr>
                 <tr>
                     <td class="label">MARCA:</td>
-                    <td>${datosActa.marca || 'GENÉRICO'}</td>
+                    <td>${datosActa.marca || 'VER FICHA'}</td>
                     <td class="label">MODELO:</td>
                     <td>${datosActa.modelo || 'N/A'}</td>
                 </tr>
@@ -412,121 +412,121 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     }, [actualizarPeriferico, toast, item.usuarioAsignado]);
 
     const gestionarCicloVidaPrincipal = async (idActivo?: string, serial?: string, responsableActual?: string) => {
-        if (!idActivo) return;
+        // Sanitize inputs as per user's request to prevent issues with special characters.
+        const idSafe = (idActivo || '').replace(/['"]/g, ''); 
+        const serialSafe = (serial || '').replace(/['"]/g, ''); 
+        const respSafe = (responsableActual || 'Sin Asignar').replace(/['"]/g, ''); 
+
+        if (!idSafe) return;
     
-        console.log("🟢 Botón presionado para:", idActivo);
+        console.log("🟢 Botón presionado para:", idSafe); // Diagnóstico
     
         const menu = `
-        🏢 GESTIÓN DE CICLO DE VIDA
-        ---------------------------
-        Escribe SOLO el número de la opción:
+    🏢 GESTIÓN DE CICLO DE VIDA
+    Activo: ${idSafe}
     
-        1  ->  REASIGNAR (Cambio de Usuario)
-        2  ->  ENVIAR A BODEGA (Stock)
-        3  ->  ENVIAR A MANTENIMIENTO
-        4  ->  BAJA DEFINITIVA
-        `;
-    
+    Escribe el NÚMERO de la opción:
+
+    1. REASIGNAR (Cambio de Usuario)
+    2. ENVIAR A BODEGA (Stock)
+    3. ENVIAR A MANTENIMIENTO
+    4. BAJA DEFINITIVA (Basura/Donación)
+    `;
+
         let opcion = prompt(menu);
-    
-        if (opcion === null) return;
-        opcion = opcion.trim();
-    
-        console.log("Opción elegida:", opcion);
-    
+
+        if (opcion === null) return; // Canceló
+        opcion = opcion.trim(); // QUITA ESPACIOS (El secreto para que funcione)
+        console.log("Opción elegida:", opcion); // Ver en consola qué eligió
+
         let nuevosDatos: Partial<InventarioEquipoData> = {};
         let traza = "";
-        let tipoMovimientoTexto = "";
-        let destinoTexto = "";
-    
-        switch (opcion) {
-            case "1": 
-                const nuevoUser = prompt("Nombre del Nuevo Responsable:");
-                if(!nuevoUser) return;
-                const nuevaCedula = prompt("Cédula:") || "";
-                const nuevaSede = prompt("Nueva Sede:") || "";
-                
-                nuevosDatos = { 
-                    usuarioAsignado: nuevoUser, 
-                    cedula: nuevaCedula, 
-                    ubicacion: nuevaSede,
-                    estado: "ASIGNADO" 
-                };
-                traza = `🔄 REASIGNACIÓN: De ${responsableActual} a ${nuevoUser}.`;
-                tipoMovimientoTexto = "TRASLADO DE ACTIVO";
-                destinoTexto = nuevoUser;
-                break;
+        let tipoMovimiento = "";
+        let destino = "";
 
-            case "2":
-                const motivoBodega = prompt("Motivo de ingreso a Bodega:") || "Devolución";
-                nuevosDatos = { 
-                    usuarioAsignado: "BODEGA TI", 
-                    cedula: "N/A",
-                    area: "Almacén", 
-                    estado: "En bodega" 
-                };
-                traza = `📦 ENTRADA A BODEGA: ${motivoBodega}`;
-                tipoMovimientoTexto = "DEVOLUCIÓN A STOCK";
-                destinoTexto = "ALMACÉN TI";
-                break;
-
-            case "3":
-                const falla = prompt("Falla del equipo:") || "Revisión";
-                nuevosDatos = { estado: "En reparación" };
-                traza = `🛠️ MANTENIMIENTO: ${falla}`;
-                tipoMovimientoTexto = "SALIDA A TALLER";
-                destinoTexto = "TALLER";
-                break;
-
-            case "4":
-                const motivoBaja = prompt("Motivo de la baja:") || "Obsoleto";
-                nuevosDatos = { 
-                    estado: "Baja", 
-                    usuarioAsignado: "DISPOSICIÓN FINAL",
-                    ubicacion: "Almacén RAEE"
-                };
-                traza = `♻️ BAJA DEFINITIVA: ${motivoBaja}`;
-                tipoMovimientoTexto = "BAJA DE INVENTARIO";
-                destinoTexto = "RAEE / BASURA";
-                break;
-
-            default:
-                toast({title: "Opción no válida", description: `La opción '${opcion}' no es válida. Escribe solo 1, 2, 3 o 4.`, variant: 'destructive'});
-                return;
-        }
-    
-        if (!confirm(`¿Confirmar cambio?\n\n${traza}`)) return;
-    
         try {
-            const result = await updateInventarioEquipo(idActivo, nuevosDatos, traza, { estado_nuevo: nuevosDatos.estado || "No cambia" });
+            switch (opcion) {
+                case "1": 
+                    const nuevoUser = prompt("Nombre del Nuevo Responsable:") || "Pendiente";
+                    const nuevaCedula = prompt("Cédula:") || "";
+                    const nuevaSede = prompt("Nueva Sede:") || "";
+                    
+                    nuevosDatos = { 
+                        usuarioAsignado: nuevoUser, 
+                        cedula: nuevaCedula, 
+                        ubicacion: nuevaSede,
+                        estado: "ASIGNADO" 
+                    };
+                    traza = `🔄 REASIGNACIÓN: De ${respSafe} a ${nuevoUser}.`;
+                    tipoMovimiento = "TRASLADO DE ACTIVO";
+                    destino = nuevoUser;
+                    break;
+
+                case "2":
+                    const motivoBodega = prompt("Motivo de ingreso a Bodega:") || "Devolución";
+                    nuevosDatos = { 
+                        usuarioAsignado: "BODEGA TI", 
+                        cedula: "NIT EMPRESA",
+                        area: "Almacén", 
+                        estado: "EN BODEGA" 
+                    };
+                    traza = `📦 ENTRADA A BODEGA: ${motivoBodega}`;
+                    tipoMovimiento = "DEVOLUCIÓN A STOCK";
+                    destino = "ALMACÉN TI";
+                    break;
+
+                case "3":
+                    const falla = prompt("Falla del equipo:") || "Revisión";
+                    nuevosDatos = { estado: "EN MANTENIMIENTO" };
+                    traza = `🛠️ MANTENIMIENTO: ${falla}`;
+                    tipoMovimiento = "SALIDA A TALLER";
+                    destino = "PROVEEDOR EXT.";
+                    break;
+
+                case "4":
+                    const motivoBaja = prompt("Motivo de la baja:") || "Obsoleto";
+                    nuevosDatos = { 
+                        estado: "DE BAJA", 
+                        usuarioAsignado: "DISPOSICIÓN FINAL" 
+                    };
+                    traza = `♻️ BAJA DEFINITIVA: ${motivoBaja}`;
+                    tipoMovimiento = "BAJA DE INVENTARIO";
+                    destino = "RAEE / BASURA";
+                    break;
+
+                default:
+                    alert("⚠️ Opción '" + opcion + "' no es válida. Escribe solo 1, 2, 3 o 4.");
+                    return;
+            }
+
+            if (!confirm(`¿Confirmar cambio?\n\n${traza}`)) return;
+
+            const result = await updateInventarioEquipo(idSafe, nuevosDatos, traza, { estado_nuevo: nuevosDatos.estado || "No cambia" });
 
             if (!result.success) {
                 throw new Error(result.error);
             }
-    
-            toast({title: "✅ ¡Cambio Exitoso!"});
-    
+        
+            toast({title: "✅ ¡Cambio realizado con éxito!"});
+
             if (typeof generarActaMovimiento === "function") {
                 if(confirm("¿Generar Acta PDF?")) {
                     generarActaMovimiento({
-                        tipoMovimiento: tipoMovimientoTexto,
-                        origen: responsableActual,
-                        destino: destinoTexto,
+                        tipoMovimiento: tipoMovimiento,
+                        origen: respSafe,
+                        destino: destino,
                         motivo: traza,
                         tipoEquipo: "EQUIPO PRINCIPAL",
-                        placa: item.placa || item.activoFijo,
-                        serial: serial,
-                        marca: item.marca || "VER FICHA",
-                        modelo: item.modelo || "VER FICHA",
+                        placa: idSafe,
+                        serial: serialSafe,
                         usuarioEntrega: "TI"
                     });
                 }
             }
-    
+
             onSuccess();
-    
         } catch (error: any) {
-            toast({title: "❌ Error en la operación", description: error.message, variant: 'destructive'});
+            alert("❌ Ocurrió un error: " + error.message);
             console.error(error);
         }
     };
@@ -576,13 +576,13 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     }
 
     const obtenerClaseEstado = (estado?: string): string => {
-        if (!estado) return 'badge-secondary';
+        if (!estado) return 'badge-secondary'; // Gris por defecto
         const e = estado.toUpperCase();
-        if (e === 'ASIGNADO') return 'badge-success';
-        if (e.includes('BODEGA')) return 'badge-secondary';
-        if (e.includes('MANTENIMIENTO')) return 'badge-warning';
-        if (e.includes('BAJA')) return 'badge-danger';
-        return 'badge-info';
+        if (e === 'ASIGNADO') return 'badge-success'; // Verde
+        if (e.includes('BODEGA') || e.includes('STOCK')) return 'badge-secondary'; // Gris
+        if (e.includes('MANTENIMIENTO')) return 'badge-warning'; // Amarillo
+        if (e.includes('BAJA')) return 'badge-danger'; // Rojo
+        return 'badge-info'; // Azul
     };
 
     const activarModoEdicion = () => {
@@ -628,24 +628,21 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     
     return (
         <div className="modal-card">
-           <div className="bg-white p-5 rounded-t-lg mb-5 border-b border-gray-200 shadow-sm relative">
+           <div className="modal-header">
                 <Badge className={cn(obtenerClaseEstado(estadoReal), "mb-2.5")}>{estadoReal || 'SIN ESTADO'}</Badge>
                 <Button 
                     onClick={() => {
-                        const safeID = (item.id || '').replace(/'/g, "\\'");
-                        const safeSerial = (item.serial || '').replace(/'/g, "\\'");
-                        const safeResp = (item.usuarioAsignado || 'Sin Asignar').replace(/'/g, "\\'");
-                        gestionarCicloVidaPrincipal(safeID, safeSerial, safeResp);
+                        gestionarCicloVidaPrincipal(item.id, item.serial, item.usuarioAsignado);
                     }}
                     className="absolute top-5 right-5 bg-slate-800 hover:bg-slate-700 text-white font-bold py-2 px-4 rounded-lg shadow-md flex items-center gap-2 h-auto z-10">
                     <Settings className="h-4 w-4" /> GESTIONAR ESTADO
                 </Button>
-                <h2 className="text-2xl font-bold my-1 text-slate-800">{item.nombreEquipo || 'Sin Nombre'}</h2>
+                <h2 id="mdlTitulo" className="text-2xl font-bold my-1 text-slate-800">{item.nombreEquipo || 'Sin Nombre'}</h2>
                 <p className="text-gray-500">{item.tipo || 'Equipo'} | <span dangerouslySetInnerHTML={{__html: `${dato(item.marca)} ${dato(item.modelo)}`}} /></p>
             </div>
 
             <ScrollArea className="flex-grow">
-                <div className="p-6 pt-0">
+                <div className="modal-body">
                     <Tabs defaultValue="details" value={view} onValueChange={(v) => {
                         if (v === 'history') {
                             handleViewHistory();
@@ -782,4 +779,4 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     );
 }
 
-    
+```
