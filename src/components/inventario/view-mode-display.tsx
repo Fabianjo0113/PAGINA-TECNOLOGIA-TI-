@@ -1,3 +1,6 @@
+
+
+      
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
@@ -6,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse, Settings } from 'lucide-react';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
@@ -18,22 +21,22 @@ import Barcode from 'react-barcode';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { InventarioForm } from '@/components/inventario-form';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
+import { Skeleton } from './ui/skeleton';
 import { useToast } from "@/hooks/use-toast";
-import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
+import { Textarea } from './ui/textarea';
+import { Label } from './ui/label';
+import { Input } from './ui/input';
 import { useRouter } from 'next/navigation';
 import { updateInventarioEquipo, getInventarioHistory } from '@/lib/actions/inventory';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { DatePicker } from '@/components/ui/date-picker';
-import { Combobox } from '@/components/ui/combobox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { DatePicker } from './ui/date-picker';
+import { Combobox } from './ui/combobox';
 import { regionalData, nomenclatureData, dependenciaOptions } from '@/lib/nomenclatura-data';
 import { ActaForm } from '@/components/acta-form';
 import { useLanguage } from '@/context/language-context';
 import { saveMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from './ui/form';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { MantenimientoProgramadoObjectSchema } from '@/lib/schema';
@@ -57,10 +60,10 @@ function generarActaMovimiento(datosActa: any) {
     const ventana = window.open('', 'PRINT', 'height=800,width=1000');
     if (!ventana) return;
 
-    ventana.document.write(\`
+    ventana.document.write(`
         <html>
         <head>
-            <title>Acta de Movimiento - \${datosActa.serial}</title>
+            <title>Acta de Movimiento - ${datosActa.serial}</title>
             <style>
                 body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; font-size: 12px; color: #333; margin: 0; padding: 20px; }
                 .header-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; border: 1px solid #333; }
@@ -84,7 +87,7 @@ function generarActaMovimiento(datosActa: any) {
         <body>
             <table class="header-table">
                 <tr>
-                    <td width="20%"><img src="\${LOGO_URL}" style="max-height: 50px; max-width: 100%;"></td>
+                    <td width="20%"><img src="${LOGO_URL}" style="max-height: 50px; max-width: 100%;"></td>
                     <td width="60%">
                         <div class="titulo-doc">ACTA DE MOVIMIENTO DE ACTIVOS TI</div>
                         <div style="font-size:11px; margin-top:5px;">GERENCIA DE TECNOLOGÍA</div>
@@ -92,30 +95,33 @@ function generarActaMovimiento(datosActa: any) {
                     <td width="20%">
                         <div class="codigo-iso">CÓDIGO: TI-F-004</div>
                         <div class="codigo-iso">VERSIÓN: 2.0</div>
-                        <div class="codigo-iso">FECHA: \${new Date().toLocaleDateString()}</div>
+                        <div class="codigo-iso">FECHA: ${new Date().toLocaleDateString()}</div>
                     </td>
                 </tr>
             </table>
-            <p style="text-align: justify; margin-bottom: 15px;">Por medio del presente documento se deja constancia del movimiento, estado y custodia del activo tecnológico descrito a continuación, siguiendo los lineamientos de la política de inventarios de <b>\${EMPRESA}</b>.</p>
+            <p style="text-align: justify; margin-bottom: 15px;">Por medio del presente documento se deja constancia del movimiento, estado y custodia del activo tecnológico descrito a continuación, siguiendo los lineamientos de la política de inventarios de <b>${EMPRESA}</b>.</p>
             <div class="section-title">1. DETALLE DEL MOVIMIENTO</div>
             <table class="info-table">
-                <tr><td class="label">TIPO DE MOVIMIENTO:</td><td style="font-weight:bold; color:#d32f2f;">\${datosActa.tipoMovimiento}</td><td class="label">FECHA Y HORA:</td><td>\${FECHA}</td></tr>
-                <tr><td class="label">ORIGEN / CUSTODIO ANTERIOR:</td><td>\${datosActa.origen}</td><td class="label">DESTINO / NUEVO CUSTODIO:</td><td>\${datosActa.destino}</td></tr>
-                <tr><td class="label">MOTIVO / OBSERVACIÓN:</td><td colspan="3">\${datosActa.motivo}</td></tr>
+                <tr><td class="label">TIPO DE MOVIMIENTO:</td><td style="font-weight:bold; color:#d32f2f;">${datosActa.tipoMovimiento}</td><td class="label">FECHA Y HORA:</td><td>${FECHA}</td></tr>
+                <tr><td class="label">ORIGEN / CUSTODIO ANTERIOR:</td><td>${datosActa.origen}</td><td class="label">DESTINO / NUEVO CUSTODIO:</td><td>${datosActa.destino}</td></tr>
+                <tr><td class="label">MOTIVO / OBSERVACIÓN:</td><td colspan="3">${datosActa.motivo}</td></tr>
             </table>
             <div class="section-title">2. IDENTIFICACIÓN DEL ACTIVO</div>
             <table class="info-table">
-                <tr><td class="label">TIPO DE DISPOSITIVO:</td><td>\${datosActa.tipoEquipo}</td><td class="label">PLACA DE INVENTARIO:</td><td>\${datosActa.placa}</td></tr>
-                <tr><td class="label">MARCA:</td><td>\${datosActa.marca || 'GENÉRICO'}</td><td class="label">MODELO:</td><td>\${datosActa.modelo || 'N/A'}</td></tr>
-                <tr><td class="label">NÚMERO DE SERIAL:</td><td colspan="3" style="font-family: monospace; font-size: 14px; font-weight: bold;">\${datosActa.serial}</td></tr>
+                <tr><td class="label">TIPO DE DISPOSITIVO:</td><td>${datosActa.tipoEquipo}</td><td class="label">PLACA DE INVENTARIO:</td><td>${datosActa.placa}</td></tr>
+                <tr><td class="label">MARCA:</td><td>${datosActa.marca || 'GENÉRICO'}</td><td class="label">MODELO:</td><td>${datosActa.modelo || 'N/A'}</td></tr>
+                <tr><td class="label">NÚMERO DE SERIAL:</td><td colspan="3" style="font-family: monospace; font-size: 14px; font-weight: bold;">${datosActa.serial}</td></tr>
             </table>
             <div class="section-title">3. COMPROMISO Y DECLARACIÓN</div>
             <div style="border: 1px solid #ccc; padding: 10px; font-size: 11px; background: #fff;"><p style="margin:0;">El receptor declara recibir el equipo anteriormente descrito. Si el destino es <b>MANTENIMIENTO/LABORATORIO</b>, el técnico responsable asume la custodia temporal. Si el destino es <b>BAJA/BODEGA</b>, el área de almacén certifica el ingreso físico del activo.</p></div>
-            <div class="firmas-container"><div class="firma-box"><b>ENTREGADO POR (TI / USUARIO)</b><br><br><br>____________________________________<br>Nombre: \${datosActa.usuarioEntrega}<br>Cargo: Responsable de Activo</div><div class="firma-box"><b>RECIBIDO POR (TÉCNICO / BODEGA / USUARIO)</b><br><br><br>____________________________________<br>Nombre: ____________________________<br>Fecha: ____/____/______</div></div>
-            <div class="footer">Documento generado automáticamente por el Sistema de Gestión de Inventarios - \${EMPRESA} | Página 1 de 1</div>
-            <script>window.onload = function() { window.print(); window.close(); }</script>
-        </body></html>
-    \`);
+            <div class="firmas-container"><div class="firma-box"><b>ENTREGADO POR (TI / USUARIO)</b><br><br><br>____________________________________<br>Nombre: ${datosActa.usuarioEntrega}<br>Cargo: Responsable de Activo</div><div class="firma-box"><b>RECIBIDO POR (TÉCNICO / BODEGA / USUARIO)</b><br><br><br>____________________________________<br>Nombre: ____________________________<br>Fecha: ____/____/______</div></div>
+            <div class="footer">Documento generado automáticamente por el Sistema de Gestión de Inventarios - ${EMPRESA} | Página 1 de 1</div>
+            <script>
+                window.onload = function() { window.print(); window.close(); }
+            <\/script>
+        </body>
+        </html>
+    `);
     ventana.document.close();
     ventana.focus();
 }
@@ -130,7 +136,7 @@ const getIconForDeviceType = (type?: string) => {
     if (!type) return Package;
     const lowerType = type.toLowerCase();
     if (lowerType.includes('laptop') || lowerType.includes('portatil')) return Laptop;
-    if (lowerType.includes('escritorio') || lowerType.includes('todo en uno')) return Monitor;
+    if (lowerType.includes('escritorio') || lowerType.includes('todo en uno') || lowerType.includes('monitor')) return Monitor;
     if (lowerType.includes('impresora')) return Printer;
     if (lowerType.includes('escaner')) return Scan;
     if (lowerType.includes('servidor')) return Server;
@@ -232,18 +238,18 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
 
     const gestionarPeriferico = useCallback(async (idEquipo: string, tipo: string, serialViejo: string, placaVieja: string, marcaVieja: string, modeloViejo: string, tieneEquipo: boolean) => {
         if (!tieneEquipo) {
-            const serialNuevo = prompt(\`🆕 INSTALACIÓN NUEVA\n\nIngresa el SERIAL del nuevo ${tipo}:\`);
+            const serialNuevo = prompt(`🆕 INSTALACIÓN NUEVA\n\nIngresa el SERIAL del nuevo ${tipo}:`);
             if (!serialNuevo) return;
-            const placaNueva = prompt(\`Ingresa la PLACA/ID (Opcional):\`) || "S/P";
-            const modeloNuevo = prompt(\`Ingresa el MODELO:\`) || "";
+            const placaNueva = prompt(`Ingresa la PLACA/ID (Opcional):`) || "S/P";
+            const modeloNuevo = prompt(`Ingresa el MODELO:`) || "";
             await actualizarPeriferico(idEquipo, tipo, 
                 { tipo, serial: serialNuevo, placa: placaNueva, modelo: modeloNuevo, estado: 'ASIGNADO' }, 
-                \`🟢 ALTA DE ACTIVO: Se instaló un nuevo ${tipo} (S/N: ${serialNuevo}).\`
+                `🟢 ALTA DE ACTIVO: Se instaló un nuevo ${tipo} (S/N: ${serialNuevo}).`
             );
             return;
         }
 
-        const menu = \`
+        const menu = `
     📋 GESTIÓN DE CICLO DE VIDA: ${tipo.toUpperCase()}
     Serial: ${serialViejo} | Placa: ${placaVieja}
     
@@ -254,7 +260,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     3️⃣ LABORATORIO DE APROVECHAMIENTO 🧪
     4️⃣ RETORNO A BODEGA (Stock)
     5️⃣ BAJA DEFINITIVA (RAEE) ♻️
-    \`;
+    `;
         const ruta = prompt(menu);
         if (!ruta) return;
 
@@ -265,42 +271,42 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         switch (ruta) {
             case "1":
                 const nuevoDestino = prompt("¿A qué Área, Sede o Persona se traslada?") || "Sin especificar";
-                traza = \`🔄 REUBICACIÓN: El activo salió de este equipo. Nuevo destino: ${nuevoDestino}.\`;
-                motivo = \`Reubicado a: ${nuevoDestino}\`;
+                traza = `🔄 REUBICACIÓN: El activo salió de este equipo. Nuevo destino: ${nuevoDestino}.`;
+                motivo = `Reubicado a: ${nuevoDestino}`;
                 break;
             case "2":
                 const ticket = prompt("Número de Ticket o Proveedor:") || "Interno";
                 const falla = prompt("Describe la falla:") || "Revisión general";
-                traza = \`🛠️ ENVIADO A MANTENIMIENTO: Proveedor/Ticket: ${ticket}. Falla: ${falla}.\`;
-                motivo = \`Mantenimiento. Falla: ${falla}\`;
+                traza = `🛠️ ENVIADO A MANTENIMIENTO: Proveedor/Ticket: ${ticket}. Falla: ${falla}.`;
+                motivo = `Mantenimiento. Falla: ${falla}`;
                 break;
             case "3":
                 const uso = prompt("¿Qué componentes se van a aprovechar? (Ej: Disco, Fuente)") || "General";
-                traza = \`🧪 LABORATORIO DE APROVECHAMIENTO: El equipo se retira para canibalización/repuestos. Partes útiles: ${uso}.\`;
-                motivo = \`Laboratorio. Partes: ${uso}\`;
+                traza = `🧪 LABORATORIO DE APROVECHAMIENTO: El equipo se retira para canibalización/repuestos. Partes útiles: ${uso}.`;
+                motivo = `Laboratorio. Partes: ${uso}`;
                 break;
             case "4":
                 const estadoFisico = prompt("¿En qué estado ingresa a bodega? (Bueno, Regular, Malo)") || "Bueno";
-                traza = \`📦 RETORNO A BODEGA: Activo disponible en stock. Estado: ${estadoFisico}.\`;
-                motivo = \`Retorno a bodega. Estado: ${estadoFisico}\`;
+                traza = `📦 RETORNO A BODEGA: Activo disponible en stock. Estado: ${estadoFisico}.`;
+                motivo = `Retorno a bodega. Estado: ${estadoFisico}`;
                 break;
             case "5":
                 const causa = prompt("Causa de la baja (Obsoleto, Daño Irreparable, Robo):") || "Obsoleto";
                 const actaBaja = prompt("¿Número de Acta de Baja? (Opcional):") || "Pendiente";
-                traza = \`♻️ BAJA DEFINITIVA: Activo dado de baja del inventario. Causa: ${causa}. Acta: ${actaBaja}.\`;
-                motivo = \`Baja. Causa: ${causa}\`;
+                traza = `♻️ BAJA DEFINITIVA: Activo dado de baja del inventario. Causa: ${causa}. Acta: ${actaBaja}.`;
+                motivo = `Baja. Causa: ${causa}`;
                 break;
             default:
                 toast({ title: "Opción no válida", variant: "destructive" });
                 return;
         }
 
-        const reemplazo = confirm(\`✅ Proceso registrado.\n\n¿Deseas ASIGNAR UN REEMPLAZO (Instalar otro ${tipo}) ahora mismo?\`);
+        const reemplazo = confirm(`✅ Proceso registrado.\n\n¿Deseas ASIGNAR UN REEMPLAZO (Instalar otro ${tipo}) ahora mismo?`);
         if (reemplazo) {
             const serialNew = prompt("Ingresa el SERIAL del reemplazo:") || "N/A";
             const placaNew = prompt("Ingresa la PLACA del reemplazo:") || "S/P";
             nuevoItem = { tipo, serial: serialNew, placa: placaNew, estado: 'ASIGNADO' };
-            traza += \` || 📥 SE INSTALÓ REEMPLAZO: Serial ${serialNew}.\`;
+            traza += ` || 📥 SE INSTALÓ REEMPLAZO: Serial ${serialNew}.`;
         }
 
         await actualizarPeriferico(idEquipo, tipo, nuevoItem, traza);
@@ -309,7 +315,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             const datosParaPDF = {
                 tipoMovimiento: "TRASLADO / " + (ruta === "5" ? "BAJA DE ACTIVO" : "REASIGNACIÓN"),
                 fecha: new Date().toLocaleString(),
-                origen: \`Equipo: ${placaVieja} (Usuario: ${item.usuarioAsignado})\`,
+                origen: `Equipo: ${placaVieja} (Usuario: ${item.usuarioAsignado})`,
                 destino: obtenerTextoDestino(ruta!),
                 motivo: motivo,
                 tipoEquipo: tipo,
@@ -326,7 +332,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const gestionarCicloVidaPrincipal = async (idEquipo?: string, serial?: string, custodioActual?: string) => {
         if(!idEquipo) return;
         
-        const menu = \`
+        const menu = `
         📋 GESTIÓN DE CICLO DE VIDA: EQUIPO PRINCIPAL
         Serial: ${serial} | Custodio: ${custodioActual}
         
@@ -336,7 +342,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         2️⃣ ASIGNAR a un nuevo usuario
         3️⃣ ENVIAR A MANTENIMIENTO / GARANTÍA
         4️⃣ DAR DE BAJA (Obsoleto / Dañado)
-        \`;
+        `;
     
         const ruta = prompt(menu);
         if (!ruta) return;
@@ -349,7 +355,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             case '1':
                 nuevoEstado = "En bodega";
                 detalles = { usuarioAsignado: "BODEGA", cedula: "", area: "BODEGA TI", ubicacion: "BODEGA PRINCIPAL" };
-                mensajeHistorial = \`📦 RETORNO A BODEGA: El equipo ahora está disponible en stock.\`;
+                mensajeHistorial = `📦 RETORNO A BODEGA: El equipo ahora está disponible en stock.`;
                 break;
             case '2':
                 nuevoEstado = "Activo";
@@ -358,19 +364,19 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 const nuevaSede = prompt("Nueva sede/ubicación:");
                 if (!nuevoUsuario) { toast({title: "El nombre es requerido.", variant: "destructive"}); return; }
                 detalles = { usuarioAsignado: nuevoUsuario, cedula: nuevaCedula, ubicacion: nuevaSede, estado: 'Activo' };
-                mensajeHistorial = \`👤 REASIGNACIÓN: Equipo asignado a ${nuevoUsuario} en ${nuevaSede}.\`;
+                mensajeHistorial = `👤 REASIGNACIÓN: Equipo asignado a ${nuevoUsuario} en ${nuevaSede}.`;
                 break;
             case '3':
                 nuevoEstado = "En mantenimiento";
                 const motivoMantenimiento = prompt("Motivo del envío a mantenimiento:");
-                detalles = { estado: 'En mantenimiento', observaciones: \`Enviado a mantenimiento: ${motivoMantenimiento}. ${item.observaciones || ''}\`.trim() };
-                mensajeHistorial = \`🛠️ MANTENIMIENTO: Equipo enviado a taller. Motivo: ${motivoMantenimiento}.\`;
+                detalles = { estado: 'En mantenimiento', observaciones: `Enviado a mantenimiento: ${motivoMantenimiento}. ${item.observaciones || ''}`.trim() };
+                mensajeHistorial = `🛠️ MANTENIMIENTO: Equipo enviado a taller. Motivo: ${motivoMantenimiento}.`;
                 break;
             case '4':
                 nuevoEstado = "De baja";
                 const motivoBaja = prompt("Motivo de la baja (ej: Daño irreparable, obsoleto):");
-                detalles = { estado: 'De baja', observaciones: \`Equipo dado de baja: ${motivoBaja}. ${item.observaciones || ''}\`.trim() };
-                mensajeHistorial = \`🗑️ BAJA DE ACTIVO: Equipo marcado para disposición final. Motivo: ${motivoBaja}.\`;
+                detalles = { estado: 'De baja', observaciones: `Equipo dado de baja: ${motivoBaja}. ${item.observaciones || ''}`.trim() };
+                mensajeHistorial = `🗑️ BAJA DE ACTIVO: Equipo marcado para disposición final. Motivo: ${motivoBaja}.`;
                 break;
             default:
                 toast({title: "Opción no válida.", variant: "destructive"});
@@ -379,7 +385,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         
         const result = await updateInventarioEquipo(idEquipo, { estado: nuevoEstado, ...detalles }, mensajeHistorial);
         if (result.success) {
-            toast({ title: "Estado Actualizado", description: \`El equipo ahora está: ${nuevoEstado}.\`});
+            toast({ title: "Estado Actualizado", description: `El equipo ahora está: ${nuevoEstado}.`});
             onSuccess(); // Refresh
         } else {
             toast({ title: "Error", description: result.error, variant: "destructive" });
@@ -400,7 +406,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 id: acta.id,
                 fecha: acta.fechaMantenimiento || acta.fechaCreacion,
                 tipo_evento: "MANTENIMIENTO",
-                descripcion: \`Acta ${acta.consecutivo} generada.\`,
+                descripcion: `Acta ${acta.consecutivo} generada.`,
                 usuario_admin: acta.firmaEntregaNombre
             }));
     
@@ -433,7 +439,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         const e = estado.toUpperCase();
         if (e === 'ASIGNADO' || e === 'ACTIVO') return 'bg-green-100 text-green-700';
         if (e.includes('BODEGA') || e.includes('STOCK')) return 'bg-gray-100 text-gray-800';
-        if (e.includes('MANTENIMIENTO') || e.includes('REPARACION') || e.includes('REPARACIÓN')) return 'bg-yellow-100 text-yellow-800';
+        if (e.includes('MANTENIMIENTO') || e.includes('REPARACION') || e.includes('EN REPARACIÓN')) return 'bg-yellow-100 text-yellow-800';
         if (e.includes('BAJA') || e.includes('DAÑO') || e.includes('FALLA')) return 'bg-red-100 text-red-700';
         return 'bg-blue-100 text-blue-800';
     };
@@ -448,7 +454,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     };
 
     const handleCreateActaClick = () => {
-        router.push(\`/crear-acta?inventarioId=\${item.id}\`);
+        router.push(`/crear-acta?inventarioId=${item.id}`);
         if(onClose) onClose();
     };
     
@@ -457,7 +463,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         const result = await saveActa(data);
         setIsSavingActa(false);
         if(result.id) {
-            toast({ title: \`Acta \${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}\`, description: 'El acta se ha creado exitosamente.' });
+            toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
             setIsActaFormOpen(false);
             onSuccess(); // Refresh parent
         } else {
@@ -489,7 +495,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     <Settings className="h-4 w-4" /> GESTIONAR ESTADO
                 </Button>
                 <h2 className="text-2xl font-bold my-1 text-slate-800">{item.nombreEquipo || 'Sin Nombre'}</h2>
-                <p className="text-gray-500">{item.tipo} | <span dangerouslySetInnerHTML={{__html: \`\${dato(item.marca)} \${dato(item.modelo)}\`}} /></p>
+                <p className="text-gray-500">{item.tipo} | <span dangerouslySetInnerHTML={{__html: `${dato(item.marca)} ${dato(item.modelo)}`}} /></p>
             </div>
 
             <ScrollArea className="flex-grow">
@@ -533,9 +539,9 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                 </SpecCard>
                                 <SpecCard title="Auditoría" className="bg-yellow-100/50 border-yellow-200">
                                     <SpecInfo label="Último Login" value={item.ultimoLogin ? dato(format(new Date(item.ultimoLogin), 'PPP', { locale: es })) : '---'} />
-                                    <SpecInfo label="Último Arranque" value={item.ultimoArranque ? dato(format(new Date(item.ultimoArranque), 'PPP', { locale: es })) : '---'} />
-                                    <SpecInfo label="Último Escaneo" value={item.ultimoEscaneo ? dato(format(new Date(item.ultimoEscaneo), 'PPP', { locale: es })) : '---'} />
-                                    <SpecInfo label="Fecha Instalación" value={item.fechaInstalacion ? dato(format(new Date(item.fechaInstalacion), 'PPP', { locale: es })) : '---'} />
+                                    <SpecInfo label="Last Boot" value={item.ultimoArranque ? dato(format(new Date(item.ultimoArranque), 'PPP', { locale: es })) : '---'} />
+                                    <SpecInfo label="Last Scan" value={item.ultimoEscaneo ? dato(format(new Date(item.ultimoEscaneo), 'PPP', { locale: es })) : '---'} />
+                                    <SpecInfo label="Instalación" value={item.fechaInstalacion ? dato(format(new Date(item.fechaInstalacion), 'PPP', { locale: es })) : '---'} />
                                 </SpecCard>
                                 <SpecCard title="Seguridad / Móvil" className="bg-blue-100/50 border-blue-200">
                                     <SpecInfo label="IMEI" value={dato(item.imei)} />
@@ -578,7 +584,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                             </Button>
                                             <div className="text-2xl text-primary/70 mb-1"><Icono/></div>
                                             <div className="font-bold uppercase text-xs text-foreground">{tipo}</div>
-                                            <div className="text-xs text-muted-foreground mt-1 text-center" dangerouslySetInnerHTML={{ __html: tieneEquipo ? \`S/N: <b>\${dato(dispositivo?.serial)}</b><br>Placa: \${dato(dispositivo?.placa)}\` : '<span class="italic">No asignado</span>' }} />
+                                            <div className="text-xs text-muted-foreground mt-1 text-center" dangerouslySetInnerHTML={{ __html: tieneEquipo ? `S/N: <b>${dato(dispositivo?.serial)}</b><br>Placa: ${dato(dispositivo?.placa)}` : '<span class="italic">No asignado</span>' }} />
                                         </div>
                                       );
                                   })}
