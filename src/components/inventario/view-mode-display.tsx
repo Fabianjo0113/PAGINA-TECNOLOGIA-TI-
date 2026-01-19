@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse, Settings, Trash2, Wrench, PlusCircle, ArrowLeftRight } from 'lucide-react';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse, Settings, Trash2, Wrench, PlusCircle, ArrowLeftRight, ClipboardList } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
@@ -52,7 +52,7 @@ function obtenerTextoDestino(opcion: string) {
 
 function generarActaMovimiento(datosActa: any) {
     const EMPRESA = "MUTUAL SER EPS";
-    const LOGO_URL = "https://i.ibb.co/VWKHwtkh/logo-mutualser.png";
+    const LOGO_URL = "https://i.ibb.co/VWKHwtkh/logo-mutualser.png"; 
     const FECHA = new Date().toLocaleString();
     
     const ventana = window.open('', 'PRINT', 'height=800,width=1000');
@@ -591,12 +591,16 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             <ScrollArea className="flex-grow">
                 <div className="p-6 pt-0">
                     <Tabs defaultValue="details" value={view} onValueChange={(v) => setView(v as any)} >
-                        <TabsList className="mb-4">
-                            <TabsTrigger value="details">Detalles</TabsTrigger>
-                            <TabsTrigger value="history" onClick={handleViewHistory}>Historial</TabsTrigger>
+                        <TabsList className="w-full flex justify-start rounded-none bg-transparent p-0 border-b">
+                            <TabsTrigger value="details" className="flex-none px-4 py-3 h-auto rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:shadow-none data-[state=active]:font-bold bg-transparent text-muted-foreground">
+                                <ClipboardList className="mr-2 h-4 w-4"/> Detalles
+                            </TabsTrigger>
+                            <TabsTrigger value="history" onClick={handleViewHistory} className="flex-none px-4 py-3 h-auto rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:shadow-none data-[state=active]:font-bold bg-transparent text-muted-foreground">
+                                <History className="mr-2 h-4 w-4"/> Historial
+                            </TabsTrigger>
                         </TabsList>
                         
-                        <TabsContent value="details" className="m-0">
+                        <TabsContent value="details" className="m-0 pt-6">
                             <div className="bg-slate-50 p-4 rounded-lg mb-5 border-l-4 border-blue-500">
                                 <div className="text-xs font-bold text-gray-500 uppercase">Usuario Responsable</div>
                                 <div className="text-lg font-bold text-gray-800 mt-0.5" dangerouslySetInnerHTML={{__html: dato(item.usuarioAsignado)}}/>
@@ -681,7 +685,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                 </div>
                             </div>
                         </TabsContent>
-                        <TabsContent value="history">
+                        <TabsContent value="history" className="m-0 pt-6">
                             <div className="timeline-container">{loadingHistory ? (<div className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin"/></div>) : (history.length > 0 ? (history.map(evento => (<TimelineEvent key={evento.id} evento={evento} />))) : (<p className="text-center text-muted-foreground p-8">No hay movimientos registrados.</p>))}</div>
                         </TabsContent>
                     </Tabs>
