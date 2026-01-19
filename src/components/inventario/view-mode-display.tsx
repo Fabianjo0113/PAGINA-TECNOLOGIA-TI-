@@ -1,6 +1,4 @@
 
-
-      
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
@@ -125,6 +123,7 @@ function generarActaMovimiento(datosActa: any) {
     ventana.document.close();
     ventana.focus();
 }
+
 
 interface ViewModeDisplayProps {
     item: Partial<InventarioEquipoData & { id: string }>;
@@ -308,7 +307,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             nuevoItem = { tipo, serial: serialNew, placa: placaNew, estado: 'ASIGNADO' };
             traza += ` || 📥 SE INSTALÓ REEMPLAZO: Serial ${serialNew}.`;
         }
-
+        
         await actualizarPeriferico(idEquipo, tipo, nuevoItem, traza);
 
         if (confirm("✅ El movimiento fue registrado con éxito.\n\n¿Deseas GENERAR EL ACTA DE MOVIMIENTO (PDF) para firmar?")) {
@@ -317,78 +316,141 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 fecha: new Date().toLocaleString(),
                 origen: `Equipo: ${placaVieja} (Usuario: ${item.usuarioAsignado})`,
                 destino: obtenerTextoDestino(ruta!),
-                motivo: motivo,
+                motivo: motivo + " | " + traza,
                 tipoEquipo: tipo,
                 placa: placaVieja,
                 serial: serialViejo,
-                marca: marcaVieja || 'GENÉRICO',
-                modelo: modeloViejo || 'ESTÁNDAR',
+                marca: marcaVieja || 'VER FICHA',
+                modelo: modeloViejo || 'VER FICHA',
                 usuarioEntrega: "Área de Tecnología"
             };
             generarActaMovimiento(datosParaPDF);
         }
     }, [actualizarPeriferico, toast, item.usuarioAsignado]);
 
-    const gestionarCicloVidaPrincipal = async (idEquipo?: string, serial?: string, custodioActual?: string) => {
-        if(!idEquipo) return;
-        
-        const menu = `
-        📋 GESTIÓN DE CICLO DE VIDA: EQUIPO PRINCIPAL
-        Serial: ${serial} | Custodio: ${custodioActual}
-        
-        Selecciona el nuevo estado o acción para este equipo:
+    const gestionarCicloVidaPrincipal = async (idActivo?: string, serial?: string, responsableActual?: string) => {
+        if (!idActivo) return;
     
-        1️⃣ EN BODEGA (Disponible para asignar)
-        2️⃣ ASIGNAR a un nuevo usuario
-        3️⃣ ENVIAR A MANTENIMIENTO / GARANTÍA
-        4️⃣ DAR DE BAJA (Obsoleto / Dañado)
+        const menu = `
+        🏢 GESTIÓN DE CICLO DE VIDA DEL EQUIPO PRINCIPAL
+        Activo: ${idActivo} | Usuario: ${responsableActual}
+        
+        Selecciona el nuevo destino de este equipo:
+    
+        1️⃣ REASIGNACIÓN DIRECTA
+           -> Pasa a otro usuario inmediatamente (Ej: Cambio de dueño).
+    
+        2️⃣ RETORNO A BODEGA (Stock)
+           -> El usuario recibe uno nuevo (o se va), y este equipo queda libre.
+           -> (Estado cambia a EN BODEGA).
+    
+        3️⃣ ENVIAR A MANTENIMIENTO
+           -> El equipo presenta fallas y sale a reparación.
+           -> (Estado cambia a EN MANTENIMIENTO).
+    
+        4️⃣ BAJA DEFINITIVA / OBSOLETO ♻️
+           -> El equipo ya no sirve o es muy viejo.
+           -> (Estado cambia a DE BAJA).
         `;
     
-        const ruta = prompt(menu);
-        if (!ruta) return;
+        const opcion = prompt(menu);
+        if (!opcion) return;
     
-        let nuevoEstado = "";
-        let detalles: Partial<InventarioEquipoData> = {};
-        let mensajeHistorial = "";
+        let nuevosDatos: Partial<InventarioEquipoData> = {};
+        let traza = "";
+        let tipoMovimientoTexto = "";
+        let destinoTexto = "";
     
-        switch (ruta) {
-            case '1':
-                nuevoEstado = "En bodega";
-                detalles = { usuarioAsignado: "BODEGA", cedula: "", area: "BODEGA TI", ubicacion: "BODEGA PRINCIPAL" };
-                mensajeHistorial = `📦 RETORNO A BODEGA: El equipo ahora está disponible en stock.`;
+        switch (opcion) {
+            case "1": // REASIGNACIÓN
+                const nuevoUser = prompt("Nombre del NUEVO Responsable:") || "Sin Asignar";
+                const nuevaCedula = prompt("Cédula del Nuevo Responsable:") || "";
+                const nuevaUbi = prompt("Nueva Sede/Ubicación:") || "";
+                
+                nuevosDatos = {
+                    usuarioAsignado: nuevoUser,
+                    cedula: nuevaCedula,
+                    ubicacion: nuevaUbi,
+                    estado: "Activo"
+                };
+                traza = `🔄 REASIGNACIÓN DE USUARIO: De ${responsableActual} a ${nuevoUser}.`;
+                tipoMovimientoTexto = "REASIGNACIÓN DE ACTIVO";
+                destinoTexto = nuevoUser + " (" + nuevaUbi + ")";
                 break;
-            case '2':
-                nuevoEstado = "Activo";
-                const nuevoUsuario = prompt("Nombre del nuevo usuario:");
-                const nuevaCedula = prompt("Cédula del nuevo usuario:");
-                const nuevaSede = prompt("Nueva sede/ubicación:");
-                if (!nuevoUsuario) { toast({title: "El nombre es requerido.", variant: "destructive"}); return; }
-                detalles = { usuarioAsignado: nuevoUsuario, cedula: nuevaCedula, ubicacion: nuevaSede, estado: 'Activo' };
-                mensajeHistorial = `👤 REASIGNACIÓN: Equipo asignado a ${nuevoUsuario} en ${nuevaSede}.`;
+    
+            case "2": // BODEGA
+                const motivoStock = prompt("¿Por qué ingresa a bodega? (Ej: Usuario recibió equipo nuevo):") || "Devolución";
+                
+                nuevosDatos = {
+                    usuarioAsignado: "ALMACÉN TI / BODEGA",
+                    cedula: "N/A",
+                    area: "Stock Tecnología",
+                    estado: "En bodega"
+                };
+                traza = `📦 INGRESO A BODEGA: El equipo queda libre. Motivo: ${motivoStock}.`;
+                tipoMovimientoTexto = "DEVOLUCIÓN A STOCK";
+                destinoTexto = "BODEGA DE TECNOLOGÍA";
                 break;
-            case '3':
-                nuevoEstado = "En mantenimiento";
-                const motivoMantenimiento = prompt("Motivo del envío a mantenimiento:");
-                detalles = { estado: 'En mantenimiento', observaciones: `Enviado a mantenimiento: ${motivoMantenimiento}. ${item.observaciones || ''}`.trim() };
-                mensajeHistorial = `🛠️ MANTENIMIENTO: Equipo enviado a taller. Motivo: ${motivoMantenimiento}.`;
+    
+            case "3": // MANTENIMIENTO
+                const falla = prompt("Descripción de la falla o motivo:") || "Preventivo";
+                
+                nuevosDatos = {
+                    estado: "En reparación"
+                };
+                traza = `🛠️ ENTRADA A MANTENIMIENTO: ${falla}.`;
+                tipoMovimientoTexto = "SALIDA A MANTENIMIENTO";
+                destinoTexto = "TALLER / PROVEEDOR";
                 break;
-            case '4':
-                nuevoEstado = "De baja";
-                const motivoBaja = prompt("Motivo de la baja (ej: Daño irreparable, obsoleto):");
-                detalles = { estado: 'De baja', observaciones: `Equipo dado de baja: ${motivoBaja}. ${item.observaciones || ''}`.trim() };
-                mensajeHistorial = `🗑️ BAJA DE ACTIVO: Equipo marcado para disposición final. Motivo: ${motivoBaja}.`;
+    
+            case "4": // BAJA
+                const concepto = prompt("Concepto técnico de la baja:") || "Obsolescencia";
+                
+                nuevosDatos = {
+                    usuarioAsignado: "DISPOSICIÓN FINAL",
+                    estado: "Baja",
+                    ubicacion: "Almacén RAEE"
+                };
+                traza = `♻️ BAJA DE ACTIVO: Retiro definitivo del inventario. Concepto: ${concepto}.`;
+                tipoMovimientoTexto = "BAJA DEFINITIVA";
+                destinoTexto = "GESTOR DE RESIDUOS / DONACIÓN";
                 break;
+    
             default:
-                toast({title: "Opción no válida.", variant: "destructive"});
+                toast({title: "Opción no válida.", variant: 'destructive'});
                 return;
         }
-        
-        const result = await updateInventarioEquipo(idEquipo, { estado: nuevoEstado, ...detalles }, mensajeHistorial);
-        if (result.success) {
-            toast({ title: "Estado Actualizado", description: `El equipo ahora está: ${nuevoEstado}.`});
-            onSuccess(); // Refresh
-        } else {
-            toast({ title: "Error", description: result.error, variant: "destructive" });
+    
+        if(!confirm(`⚠️ ¿Seguro que deseas aplicar este cambio?\n\n${traza}`)) return;
+    
+        try {
+            const result = await updateInventarioEquipo(idActivo, nuevosDatos, traza, { estado_nuevo: nuevosDatos.estado || "No cambia" });
+
+            if (!result.success) {
+                throw new Error(result.error);
+            }
+    
+            toast({title: "✅ Estado del equipo actualizado correctamente."});
+    
+            if(confirm("¿Deseas generar el ACTA DE NOVEDAD (PDF)?")) {
+                generarActaMovimiento({
+                    tipoMovimiento: tipoMovimientoTexto,
+                    origen: responsableActual,
+                    destino: destinoTexto,
+                    motivo: traza,
+                    tipoEquipo: "EQUIPO DE CÓMPUTO",
+                    placa: item.placa || item.activoFijo,
+                    serial: serial,
+                    marca: item.marca || "VER FICHA", 
+                    modelo: item.modelo || "VER FICHA",
+                    usuarioEntrega: "Tecnología"
+                });
+            }
+            onSuccess();
+    
+        } catch (e: any) {
+            console.error(e);
+            toast({title: "Error al actualizar el equipo.", variant: 'destructive'});
         }
     }
 
@@ -487,7 +549,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     
     return (
         <div className="modal-card">
-            <div className="bg-white p-5 rounded-t-lg mb-5 border-b border-gray-200 shadow-sm relative">
+           <div className="bg-white p-5 rounded-t-lg mb-5 border-b border-gray-200 shadow-sm relative">
                 <Badge className={cn(obtenerClaseEstado(estadoReal), "mb-2.5")}>{estadoReal}</Badge>
                 <Button 
                     onClick={() => gestionarCicloVidaPrincipal(item.id, item.serial, item.usuarioAsignado)}
@@ -625,3 +687,5 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </div>
     );
 }
+
+    
