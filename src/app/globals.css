@@ -572,7 +572,6 @@
     .evt-mto .timeline-icon { border-color: #f57c00; color: #f57c00; background: #fff3e0; }
     .evt-nuevo .timeline-icon { border-color: #2e7d32; color: #2e7d32; background: #e8f5e9; }
     
-    /* --- BARRA DE FILTROS Y BÚSQUEDA --- */
     .toolbar-container {
         background: white;
         padding: 15px 25px;
@@ -585,12 +584,10 @@
         flex-wrap: wrap;
         border: 1px solid #f0f0f0;
     }
-
     .search-box {
         flex: 2; /* Ocupa más espacio */
         position: relative;
     }
-
     .search-input {
         width: 100%;
         padding: 12px 15px 12px 40px; /* Espacio para el icono */
@@ -600,12 +597,10 @@
         outline: none;
         transition: 0.3s;
     }
-
     .search-input:focus {
         border-color: #1976d2;
         background: #fdfdfd;
     }
-
     .search-icon {
         position: absolute;
         left: 12px;
@@ -613,7 +608,6 @@
         transform: translateY(-50%);
         color: #999;
     }
-
     .filter-select {
         flex: 1; /* Ocupa espacio normal */
         min-width: 150px;
@@ -626,11 +620,9 @@
         color: #555;
         outline: none;
     }
-
     .filter-select:hover {
         border-color: #ddd;
     }
-
     .contador-resultados {
         font-size: 12px;
         color: #888;
@@ -700,5 +692,3 @@
         margin-bottom: 10px; /* Separación entre tarjetas */
     }
 }
-
-    

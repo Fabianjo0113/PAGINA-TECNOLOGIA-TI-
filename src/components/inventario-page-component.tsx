@@ -225,7 +225,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
       setIsSavingActa(true);
-      const result = await saveActa(data);
+      const result = await saveActa({...data, status});
       setIsSavingActa(false);
       if(result.id) {
           toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
@@ -235,6 +235,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
       }
   };
+
+  const onSuccess = () => {
+    refreshProducts();
+    fetchOverdue();
+  }
 
   useEffect(() => {
       const search = searchParams.get('search');
@@ -678,6 +683,44 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
               </div>
               
               <TabsContent value="grid">
+                <div className="toolbar-container">
+                    <div className="search-box">
+                        <Search className="search-icon h-5 w-5" />
+                        <Input
+                            id="txtBuscador"
+                            className="search-input"
+                            placeholder="Buscar por Serial, Placa, Responsable o Modelo..."
+                            value={globalFilter}
+                            onChange={(e) => setGlobalFilter(e.target.value)}
+                        />
+                    </div>
+                    <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value || undefined)}>
+                        <SelectTrigger className="filter-select">
+                            <SelectValue placeholder="📋 Todos los Estados" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="">📋 Todos los Estados</SelectItem>
+                            <SelectItem value="Asignado">✅ Asignados</SelectItem>
+                            <SelectItem value="En Bodega">📦 En Bodega</SelectItem>
+                            <SelectItem value="En Mantenimiento">🛠️ Mantenimiento</SelectItem>
+                            <SelectItem value="Baja">⛔ De Baja</SelectItem>
+                        </SelectContent>
+                    </Select>
+                     <Select onValueChange={(value) => table.getColumn('tipo')?.setFilterValue(value || undefined)}>
+                        <SelectTrigger className="filter-select">
+                            <SelectValue placeholder="💻 Todos los Tipos" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="">💻 Todos los Tipos</SelectItem>
+                            <SelectItem value="Torre">Torre / PC</SelectItem>
+                            <SelectItem value="Portatil">Portátil</SelectItem>
+                            <SelectItem value="Todo en Uno">Todo en Uno</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    <div className="contador-resultados">
+                        Mostrando {table.getFilteredRowModel().rows.length} de {filteredData.length}
+                    </div>
+                </div>
                 <div className="grid-resultados">
                   {inventoryLoading ? Array.from({length: 12}).map((_, i) => <Card key={i} className="h-48 animate-pulse bg-muted"></Card>)
                   : table.getRowModel().rows.map(row => (
@@ -850,3 +893,4 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     
 
   
+
