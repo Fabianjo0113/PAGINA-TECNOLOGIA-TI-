@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
@@ -17,7 +18,7 @@ import { es } from 'date-fns/locale';
 import QRCode from 'qrcode.react';
 import Barcode from 'react-barcode';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog"
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { InventarioForm } from '@/components/inventario-form';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { Skeleton } from './ui/skeleton';
@@ -50,11 +51,14 @@ function obtenerTextoDestino(opcion: string) {
     return "OTRO";
 }
 
+
 function generarActaMovimiento(datosActa: any) {
-    const EMPRESA = "MUTUAL SER EPS";
-    const LOGO_URL = "https://i.ibb.co/VWKHwtkh/logo-mutualser.png"; 
+    // 1. CONFIGURACIÓN CORPORATIVA (Ajusta aquí tu logo)
+    const EMPRESA = "MUTUAL SER EPS"; // O el nombre exacto de tu empresa
+    const LOGO_URL = "https://i.ibb.co/VWKHwtkh/logo-mutualser.png"; // ⚠️ CAMBIA ESTO por la URL de tu logo real
     const FECHA = new Date().toLocaleString();
     
+    // 2. CREAR VENTANA DE IMPRESIÓN
     const ventana = window.open('', 'PRINT', 'height=800,width=1000');
     if (!ventana) return;
 
@@ -64,17 +68,37 @@ function generarActaMovimiento(datosActa: any) {
             <title>Acta de Movimiento - ${datosActa.serial}</title>
             <style>
                 body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; font-size: 12px; color: #333; margin: 0; padding: 20px; }
+                
+                /* ENCABEZADO TIPO ISO */
                 .header-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; border: 1px solid #333; }
                 .header-table td { padding: 10px; border: 1px solid #333; text-align: center; }
                 .titulo-doc { font-size: 16px; font-weight: bold; text-transform: uppercase; }
                 .codigo-iso { font-size: 10px; color: #666; }
-                .section-title { background-color: #0d47a1; color: white; padding: 5px 10px; font-weight: bold; text-transform: uppercase; font-size: 11px; margin-top: 15px; border-radius: 4px 4px 0 0; }
+
+                /* SECCIONES */
+                .section-title { 
+                    background-color: #0d47a1; /* Azul Corporativo */
+                    color: white; 
+                    padding: 5px 10px; 
+                    font-weight: bold; 
+                    text-transform: uppercase; 
+                    font-size: 11px;
+                    margin-top: 15px;
+                    border-radius: 4px 4px 0 0;
+                }
+                
                 .info-table { width: 100%; border-collapse: collapse; border: 1px solid #ccc; margin-bottom: 10px; }
                 .info-table td, .info-table th { padding: 6px 10px; border: 1px solid #ccc; text-align: left; vertical-align: top; }
                 .label { font-weight: bold; background-color: #f4f6f9; width: 25%; color: #444; }
+
+                /* FIRMAS */
                 .firmas-container { display: flex; justify-content: space-between; margin-top: 60px; page-break-inside: avoid; }
                 .firma-box { width: 45%; border-top: 1px solid #333; text-align: center; padding-top: 10px; }
+                
+                /* PIE DE PÁGINA */
                 .footer { margin-top: 30px; font-size: 9px; color: #777; text-align: center; border-top: 1px solid #eee; padding-top: 10px; }
+
+                /* MODO IMPRESIÓN */
                 @media print {
                     @page { margin: 1cm; size: A4; }
                     body { -webkit-print-color-adjust: exact; }
@@ -83,6 +107,7 @@ function generarActaMovimiento(datosActa: any) {
             </style>
         </head>
         <body>
+            
             <table class="header-table">
                 <tr>
                     <td width="20%"><img src="${LOGO_URL}" style="max-height: 50px; max-width: 100%;"></td>
@@ -97,30 +122,88 @@ function generarActaMovimiento(datosActa: any) {
                     </td>
                 </tr>
             </table>
-            <p style="text-align: justify; margin-bottom: 15px;">Por medio del presente documento se deja constancia del movimiento, estado y custodia del activo tecnológico descrito a continuación, siguiendo los lineamientos de la política de inventarios de <b>${EMPRESA}</b>.</p>
+
+            <p style="text-align: justify; margin-bottom: 15px;">
+                Por medio del presente documento se deja constancia del movimiento, estado y custodia del activo tecnológico descrito a continuación, siguiendo los lineamientos de la política de inventarios de <b>${EMPRESA}</b>.
+            </p>
+
             <div class="section-title">1. DETALLE DEL MOVIMIENTO</div>
             <table class="info-table">
-                <tr><td class="label">TIPO DE MOVIMIENTO:</td><td style="font-weight:bold; color:#d32f2f;">${datosActa.tipoMovimiento}</td><td class="label">FECHA Y HORA:</td><td>${FECHA}</td></tr>
-                <tr><td class="label">ORIGEN / CUSTODIO ANTERIOR:</td><td>${datosActa.origen}</td><td class="label">DESTINO / NUEVO CUSTODIO:</td><td>${datosActa.destino}</td></tr>
-                <tr><td class="label">MOTIVO / OBSERVACIÓN:</td><td colspan="3">${datosActa.motivo}</td></tr>
+                <tr>
+                    <td class="label">TIPO DE MOVIMIENTO:</td>
+                    <td style="font-weight:bold; color:#d32f2f;">${datosActa.tipoMovimiento}</td>
+                    <td class="label">FECHA Y HORA:</td>
+                    <td>${FECHA}</td>
+                </tr>
+                <tr>
+                    <td class="label">ORIGEN / CUSTODIO ANTERIOR:</td>
+                    <td>${datosActa.origen}</td>
+                    <td class="label">DESTINO / NUEVO CUSTODIO:</td>
+                    <td>${datosActa.destino}</td>
+                </tr>
+                <tr>
+                    <td class="label">MOTIVO / OBSERVACIÓN:</td>
+                    <td colspan="3">${datosActa.motivo}</td>
+                </tr>
             </table>
+
             <div class="section-title">2. IDENTIFICACIÓN DEL ACTIVO</div>
             <table class="info-table">
-                <tr><td class="label">TIPO DE DISPOSITIVO:</td><td>${datosActa.tipoEquipo}</td><td class="label">PLACA DE INVENTARIO:</td><td>${datosActa.placa}</td></tr>
-                <tr><td class="label">MARCA:</td><td>${datosActa.marca || 'GENÉRICO'}</td><td class="label">MODELO:</td><td>${datosActa.modelo || 'N/A'}</td></tr>
-                <tr><td class="label">NÚMERO DE SERIAL:</td><td colspan="3" style="font-family: monospace; font-size: 14px; font-weight: bold;">${datosActa.serial}</td></tr>
+                <tr>
+                    <td class="label">TIPO DE DISPOSITIVO:</td>
+                    <td>${datosActa.tipoEquipo}</td>
+                    <td class="label">PLACA DE INVENTARIO:</td>
+                    <td>${datosActa.placa}</td>
+                </tr>
+                <tr>
+                    <td class="label">MARCA:</td>
+                    <td>${datosActa.marca || 'GENÉRICO'}</td>
+                    <td class="label">MODELO:</td>
+                    <td>${datosActa.modelo || 'N/A'}</td>
+                </tr>
+                <tr>
+                    <td class="label">NÚMERO DE SERIAL:</td>
+                    <td colspan="3" style="font-family: monospace; font-size: 14px; font-weight: bold;">${datosActa.serial}</td>
+                </tr>
             </table>
+
             <div class="section-title">3. COMPROMISO Y DECLARACIÓN</div>
-            <div style="border: 1px solid #ccc; padding: 10px; font-size: 11px; background: #fff;"><p style="margin:0;">El receptor declara recibir el equipo anteriormente descrito. Si el destino es <b>MANTENIMIENTO/LABORATORIO</b>, el técnico responsable asume la custodia temporal. Si el destino es <b>BAJA/BODEGA</b>, el área de almacén certifica el ingreso físico del activo.</p></div>
-            <div class="firmas-container"><div class="firma-box"><b>ENTREGADO POR (TI / USUARIO)</b><br><br><br>____________________________________<br>Nombre: ${datosActa.usuarioEntrega}<br>Cargo: Responsable de Activo</div><div class="firma-box"><b>RECIBIDO POR (TÉCNICO / BODEGA / USUARIO)</b><br><br><br>____________________________________<br>Nombre: ____________________________<br>Fecha: ____/____/______</div></div>
-            <div class="footer">Documento generado automáticamente por el Sistema de Gestión de Inventarios - ${EMPRESA} | Página 1 de 1</div>
+            <div style="border: 1px solid #ccc; padding: 10px; font-size: 11px; background: #fff;">
+                <p style="margin:0;">
+                    El receptor declara recibir el equipo anteriormente descrito. 
+                    Si el destino es <b>MANTENIMIENTO/LABORATORIO</b>, el técnico responsable asume la custodia temporal.
+                    Si el destino es <b>BAJA/BODEGA</b>, el área de almacén certifica el ingreso físico del activo.
+                </p>
+            </div>
+
+            <div class="firmas-container">
+                <div class="firma-box">
+                    <b>ENTREGADO POR (TI / USUARIO)</b><br><br><br>
+                    ____________________________________<br>
+                    Nombre: ${datosActa.usuarioEntrega}<br>
+                    Cargo: Responsable de Activo
+                </div>
+                <div class="firma-box">
+                    <b>RECIBIDO POR (TÉCNICO / BODEGA / USUARIO)</b><br><br><br>
+                    ____________________________________<br>
+                    Nombre: ____________________________<br>
+                    Fecha: ____/____/______
+                </div>
+            </div>
+
+            <div class="footer">
+                Documento generado automáticamente por el Sistema de Gestión de Inventarios - ${EMPRESA} | Página 1 de 1
+            </div>
+
             <script>
+                // Imprimir automáticamente al abrir
                 window.onload = function() { window.print(); window.close(); }
-            <\/script>
+            </script>
         </body>
         </html>
     `);
-    ventana.document.close();
+
+    ventana.document.close(); // Necesario para que termine de cargar
     ventana.focus();
 }
 
@@ -585,14 +668,14 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     return (
         <div className="modal-card">
            <div className="bg-white p-5 rounded-t-lg mb-5 border-b border-gray-200 shadow-sm relative">
-                <Badge className={cn(obtenerClaseEstado(estadoReal), "mb-2.5")}>{estadoReal}</Badge>
+                <Badge className={cn(obtenerClaseEstado(estadoReal), "mb-2.5")}>{estadoReal || 'SIN ESTADO'}</Badge>
                 <Button 
                     onClick={() => gestionarCicloVidaPrincipal(item.id, item.serial, item.usuarioAsignado)}
-                    className="absolute top-5 right-5 bg-slate-800 hover:bg-slate-700 text-white font-bold py-2 px-4 rounded-lg shadow-md flex items-center gap-2 h-auto">
+                    className="absolute top-5 right-5 bg-slate-800 hover:bg-slate-700 text-white font-bold py-2 px-4 rounded-lg shadow-md flex items-center gap-2 h-auto z-10">
                     <Settings className="h-4 w-4" /> GESTIONAR ESTADO
                 </Button>
                 <h2 className="text-2xl font-bold my-1 text-slate-800">{item.nombreEquipo || 'Sin Nombre'}</h2>
-                <p className="text-gray-500">{item.tipo} | <span dangerouslySetInnerHTML={{__html: `${dato(item.marca)} ${dato(item.modelo)}`}} /></p>
+                <p className="text-gray-500">{item.tipo || 'Equipo'} | <span dangerouslySetInnerHTML={{__html: `${dato(item.marca)} ${dato(item.modelo)}`}} /></p>
             </div>
 
             <ScrollArea className="flex-grow">
@@ -732,3 +815,5 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </div>
     );
 }
+
+    
