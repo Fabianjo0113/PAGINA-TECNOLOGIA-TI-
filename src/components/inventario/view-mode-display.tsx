@@ -51,14 +51,11 @@ function obtenerTextoDestino(opcion: string) {
     return "OTRO";
 }
 
-
 function generarActaMovimiento(datosActa: any) {
-    // 1. CONFIGURACIÓN CORPORATIVA (Ajusta aquí tu logo)
-    const EMPRESA = "MUTUAL SER EPS"; // O el nombre exacto de tu empresa
-    const LOGO_URL = "https://i.ibb.co/VWKHwtkh/logo-mutualser.png"; // ⚠️ CAMBIA ESTO por la URL de tu logo real
+    const EMPRESA = "MUTUAL SER EPS";
+    const LOGO_URL = "https://i.ibb.co/VWKHwtkh/logo-mutualser.png";
     const FECHA = new Date().toLocaleString();
     
-    // 2. CREAR VENTANA DE IMPRESIÓN
     const ventana = window.open('', 'PRINT', 'height=800,width=1000');
     if (!ventana) return;
 
@@ -68,37 +65,17 @@ function generarActaMovimiento(datosActa: any) {
             <title>Acta de Movimiento - ${datosActa.serial}</title>
             <style>
                 body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; font-size: 12px; color: #333; margin: 0; padding: 20px; }
-                
-                /* ENCABEZADO TIPO ISO */
                 .header-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; border: 1px solid #333; }
                 .header-table td { padding: 10px; border: 1px solid #333; text-align: center; }
                 .titulo-doc { font-size: 16px; font-weight: bold; text-transform: uppercase; }
                 .codigo-iso { font-size: 10px; color: #666; }
-
-                /* SECCIONES */
-                .section-title { 
-                    background-color: #0d47a1; /* Azul Corporativo */
-                    color: white; 
-                    padding: 5px 10px; 
-                    font-weight: bold; 
-                    text-transform: uppercase; 
-                    font-size: 11px;
-                    margin-top: 15px;
-                    border-radius: 4px 4px 0 0;
-                }
-                
+                .section-title { background-color: #0d47a1; color: white; padding: 5px 10px; font-weight: bold; text-transform: uppercase; font-size: 11px; margin-top: 15px; border-radius: 4px 4px 0 0; }
                 .info-table { width: 100%; border-collapse: collapse; border: 1px solid #ccc; margin-bottom: 10px; }
                 .info-table td, .info-table th { padding: 6px 10px; border: 1px solid #ccc; text-align: left; vertical-align: top; }
                 .label { font-weight: bold; background-color: #f4f6f9; width: 25%; color: #444; }
-
-                /* FIRMAS */
                 .firmas-container { display: flex; justify-content: space-between; margin-top: 60px; page-break-inside: avoid; }
                 .firma-box { width: 45%; border-top: 1px solid #333; text-align: center; padding-top: 10px; }
-                
-                /* PIE DE PÁGINA */
                 .footer { margin-top: 30px; font-size: 9px; color: #777; text-align: center; border-top: 1px solid #eee; padding-top: 10px; }
-
-                /* MODO IMPRESIÓN */
                 @media print {
                     @page { margin: 1cm; size: A4; }
                     body { -webkit-print-color-adjust: exact; }
@@ -107,7 +84,6 @@ function generarActaMovimiento(datosActa: any) {
             </style>
         </head>
         <body>
-            
             <table class="header-table">
                 <tr>
                     <td width="20%"><img src="${LOGO_URL}" style="max-height: 50px; max-width: 100%;"></td>
@@ -122,11 +98,9 @@ function generarActaMovimiento(datosActa: any) {
                     </td>
                 </tr>
             </table>
-
             <p style="text-align: justify; margin-bottom: 15px;">
                 Por medio del presente documento se deja constancia del movimiento, estado y custodia del activo tecnológico descrito a continuación, siguiendo los lineamientos de la política de inventarios de <b>${EMPRESA}</b>.
             </p>
-
             <div class="section-title">1. DETALLE DEL MOVIMIENTO</div>
             <table class="info-table">
                 <tr>
@@ -146,7 +120,6 @@ function generarActaMovimiento(datosActa: any) {
                     <td colspan="3">${datosActa.motivo}</td>
                 </tr>
             </table>
-
             <div class="section-title">2. IDENTIFICACIÓN DEL ACTIVO</div>
             <table class="info-table">
                 <tr>
@@ -166,7 +139,6 @@ function generarActaMovimiento(datosActa: any) {
                     <td colspan="3" style="font-family: monospace; font-size: 14px; font-weight: bold;">${datosActa.serial}</td>
                 </tr>
             </table>
-
             <div class="section-title">3. COMPROMISO Y DECLARACIÓN</div>
             <div style="border: 1px solid #ccc; padding: 10px; font-size: 11px; background: #fff;">
                 <p style="margin:0;">
@@ -175,7 +147,6 @@ function generarActaMovimiento(datosActa: any) {
                     Si el destino es <b>BAJA/BODEGA</b>, el área de almacén certifica el ingreso físico del activo.
                 </p>
             </div>
-
             <div class="firmas-container">
                 <div class="firma-box">
                     <b>ENTREGADO POR (TI / USUARIO)</b><br><br><br>
@@ -190,20 +161,17 @@ function generarActaMovimiento(datosActa: any) {
                     Fecha: ____/____/______
                 </div>
             </div>
-
             <div class="footer">
                 Documento generado automáticamente por el Sistema de Gestión de Inventarios - ${EMPRESA} | Página 1 de 1
             </div>
-
             <script>
-                // Imprimir automáticamente al abrir
                 window.onload = function() { window.print(); window.close(); }
             </script>
         </body>
         </html>
     `);
 
-    ventana.document.close(); // Necesario para que termine de cargar
+    ventana.document.close();
     ventana.focus();
 }
 
@@ -264,7 +232,7 @@ const getEventStyle = (eventType?: string, description?: string) => {
     const desc = description?.toUpperCase() || "";
 
     if (desc.includes("BAJA") || type.includes("BAJA")) return { icon: <Trash2 className="h-4 w-4"/>, className: 'evt-baja' };
-    if (desc.includes("BODEGA") || desc.includes("SALIDA")) return { icon: <Package className="h-4 w-4"/>, className: 'evt-bodega' };
+    if (desc.includes("BODEGA") || type.includes("SALIDA")) return { icon: <Package className="h-4 w-4"/>, className: 'evt-bodega' };
     if (desc.includes("MANTENIMIENTO") || type.includes("MANTENIMIENTO")) return { icon: <Wrench className="h-4 w-4"/>, className: 'evt-mto' };
     if (desc.includes("NUEVO") || desc.includes("ALTA") || type.includes("CREACIÓN")) return { icon: <PlusCircle className="h-4 w-4"/>, className: 'evt-nuevo' };
     if (desc.includes('REUBICACIÓN') || desc.includes('REASIGNACIÓN')) return { icon: <ArrowLeftRight className="h-4 w-4"/>, className: ''}; 
@@ -303,7 +271,6 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const [loadingHistory, setLoadingHistory] = useState(false);
     
     useEffect(() => {
-        // Reset to details view whenever the item changes
         setView('details');
     }, [item.id]);
 
@@ -487,7 +454,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     usuarioAsignado: nuevoUser,
                     cedula: nuevaCedula,
                     ubicacion: nuevaUbi,
-                    estado: "Activo"
+                    estado: "ASIGNADO"
                 };
                 traza = `🔄 REASIGNACIÓN DE USUARIO: De ${responsableActual} a ${nuevoUser}.`;
                 tipoMovimientoTexto = "REASIGNACIÓN DE ACTIVO";
@@ -515,7 +482,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     estado: "En reparación"
                 };
                 traza = `🛠️ ENTRADA A MANTENIMIENTO: ${falla}.`;
-                tipoMovimientoTexto = "SALIDA A MANTENIMIENTO";
+                tipoMovimientoTexto = "SALIDA A TALLER";
                 destinoTexto = "TALLER / PROVEEDOR";
                 break;
     
@@ -527,8 +494,8 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     estado: "Baja",
                     ubicacion: "Almacén RAEE"
                 };
-                traza = `♻️ BAJA DE ACTIVO: Retiro definitivo del inventario. Concepto: ${concepto}.`;
-                tipoMovimientoTexto = "BAJA DEFINITIVA";
+                traza = `♻️ BAJA DEFINITIVA: Retiro definitivo del inventario. Concepto: ${concepto}.`;
+                tipoMovimientoTexto = "BAJA DE INVENTARIO";
                 destinoTexto = "GESTOR DE RESIDUOS / DONACIÓN";
                 break;
     
@@ -554,7 +521,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     origen: responsableActual,
                     destino: destinoTexto,
                     motivo: traza,
-                    tipoEquipo: "EQUIPO DE CÓMPUTO",
+                    tipoEquipo: "EQUIPO PRINCIPAL",
                     placa: item.placa || item.activoFijo,
                     serial: serial,
                     marca: item.marca || "VER FICHA", 
@@ -615,13 +582,13 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     }
 
     const obtenerClaseEstado = (estado?: string): string => {
-        if (!estado) return 'bg-gray-100 text-gray-800';
+        if (!estado) return 'badge-secondary'; // Gris por defecto
         const e = estado.toUpperCase();
-        if (e === 'ASIGNADO' || e === 'ACTIVO') return 'bg-green-100 text-green-700';
-        if (e.includes('BODEGA') || e.includes('STOCK')) return 'bg-gray-100 text-gray-800';
-        if (e.includes('MANTENIMIENTO') || e.includes('REPARACION') || e.includes('EN REPARACIÓN')) return 'bg-yellow-100 text-yellow-800';
-        if (e.includes('BAJA') || e.includes('DAÑO') || e.includes('FALLA')) return 'bg-red-100 text-red-700';
-        return 'bg-blue-100 text-blue-800';
+        if (e === 'ASIGNADO' || e === 'ACTIVO') return 'badge-success'; // Verde
+        if (e.includes('BODEGA') || e.includes('STOCK')) return 'badge-secondary'; // Gris
+        if (e.includes('MANTENIMIENTO') || e.includes('REPARACION') || e.includes('EN REPARACIÓN')) return 'badge-warning'; // Amarillo
+        if (e.includes('BAJA') || e.includes('DAÑO') || e.includes('FALLA')) return 'badge-danger'; // Rojo
+        return 'badge-info'; // Azul por defecto
     };
 
     const activarModoEdicion = () => {
@@ -797,7 +764,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                         <FileText className="mr-2 h-4 w-4"/> Crear Acta
                     </Button>
                 </div>
-            </div>
+             </div>
              <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
                 <DialogContent className="max-w-5xl">
                     <DialogHeader>
@@ -815,5 +782,3 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </div>
     );
 }
-
-    
