@@ -1,5 +1,4 @@
 
-
       
 "use client";
 
@@ -50,7 +49,7 @@ import { cn } from '@/lib/utils';
 import { Search } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
-import { PageHeader } from './page-header';
+import { PageHeader } from '@/components/page-header';
 import {
   ColumnDef,
   flexRender,
@@ -64,12 +63,13 @@ import {
   type RowSelectionState,
   type VisibilityState,
   type Column,
+  type FilterFn,
 } from '@tanstack/react-table';
-import { DataTableColumnHeader } from './data-table-column-header';
+import { DataTableColumnHeader } from '@/components/data-table-column-header';
 import { DataTableViewOptions } from '@/components/ui/data-table-view-options';
-import { ScrollArea, ScrollBar } from './ui/scroll-area';
-import { InventarioForm } from './inventario-form';
-import { EquipoCard } from './equipo-card';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { InventarioForm } from '@/components/inventario-form';
+import { EquipoCard } from '../equipo-card';
 import { differenceInDays, format, isToday, isValid } from 'date-fns';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
@@ -88,7 +88,7 @@ import {
     magdalenaMunicipios,
     centralMunicipios
 } from '@/lib/regional-data';
-import { Sheet, SheetContent } from './ui/sheet';
+import { Sheet, SheetContent } from '../ui/sheet';
 import Papa from 'papaparse';
 
 
@@ -171,6 +171,21 @@ const KpiCard = ({ title, value, icon: Icon, colorClass, description }: { title:
         </div>
     </div>
 );
+
+const customGlobalFilterFn: FilterFn<InventarioEquipoData & { id: string }> = (row, columnId, filterValue, addMeta) => {
+    const search = (filterValue as string).toLowerCase();
+    const pc = row.original;
+
+    const match = 
+        (pc.serial || '').toLowerCase().includes(search) ||
+        (pc.placa || '').toLowerCase().includes(search) ||
+        (pc.activoFijo || '').toLowerCase().includes(search) ||
+        (pc.usuarioAsignado || '').toLowerCase().includes(search) ||
+        (pc.modelo || '').toLowerCase().includes(search) ||
+        (pc.ubicacion || '').toLowerCase().includes(search);
+    
+    return match;
+};
 
 
 export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription, customColumns }: InventarioPageComponentProps) {
@@ -327,6 +342,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const table = useReactTable({
     data: filteredData,
     columns,
+    globalFilterFn: customGlobalFilterFn,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     getCoreRowModel: getCoreRowModel(),
@@ -557,7 +573,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 agregarSiExiste("MONITOR", fila["Monitor Modelo"], fila["Monitor Serial"], fila["Monitor Placa"]),
                 agregarSiExiste("IMPRESORA", fila["Impresora Modelo"], fila["Impresora Serial"], fila["Impresora Placa"]),
                 agregarSiExiste("ESCANER", fila["Escaner Modelo"], fila["Escáner serial"], fila["Escáner placa"]),
-                agregarSiExiste("TELEFONO IP", fila["Teléfono IP Modelo"], fila["Teléfono IP Serial"], fila["Teléfono IP Placa"]),
+                agregarSiExiste("TELEFONO IP", fila["Teléfono IP Modelo"], fila["Teléfono IP Placa"], fila["Teléfono IP Serial"]),
             ].filter((d): d is DispositivoAdicionalData => d !== null);
 
             return {
@@ -883,14 +899,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </>
   );
 }
-
-
-
-    
-
-    
-
-    
-
-  
-
