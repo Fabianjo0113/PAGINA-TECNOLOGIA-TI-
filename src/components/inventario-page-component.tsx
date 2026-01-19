@@ -1,4 +1,5 @@
 
+
       
 "use client";
 
@@ -407,118 +408,98 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   const handleExport = () => {
     const datos = table.getFilteredRowModel().rows.map(row => row.original);
-
     if (datos.length === 0) {
-        toast({
-            title: "⚠️ No hay datos para exportar.",
-            description: "No hay datos en la tabla que coincidan con los filtros actuales.",
-        });
-        return;
+      toast({ title: "No hay datos para exportar.", variant: "default" });
+      return;
     }
-
-    console.log("📉 Exportando formato maestro...", datos.length);
-
     const encabezados = [
-        "Usuario", "Cedula", "Correo Electronico", "Regional", "Sede", "Area",
-        "Tipo de Activo", "Nombre Equipo", "Placa de Inventario", "No Serial",
-        "Fabricante", "Modelo", "Fecha Compra", "tipo de garantía", "tiempo de Garantia",
-        "Tamaño de Disco", "Processor Type", "Memoria", "Sistema operativo",
-        "IP", "Mac Address",
-        "Monitor Modelo", "Monitor Serial", "Monitor Placa", "Monitor Estado",
-        "Impresora Modelo", "Impresora Serial", "Impresora Placa", "Impresora Estado",
-        "Escaner Modelo", "Escáner placa", "Escáner serial", "Escaner Estado",
-        "Teléfono IP Modelo", "Teléfono IP Placa", "Teléfono IP Serial", "Teléfono IP Estado",
-        "Observaciones", "Equipo Asociado", "Ultimo login", "Last Boot Time",
-        "Last Scan Time", "Install Date", "IMEI", "PIN", "Correo Asociado"
+      "Usuario", "Cedula", "Correo Electronico", "Regional", "Sede", "Area",
+      "Tipo de Activo", "Nombre Equipo", "Placa de Inventario", "No Serial",
+      "Fabricante", "Modelo", "Fecha Compra", "tipo de garantía", "tiempo de Garantia",
+      "Tamaño de Disco", "Processor Type", "Memoria", "Sistema operativo",
+      "IP", "Mac Address",
+      "Monitor Modelo", "Monitor Serial", "Monitor Placa", "Monitor Estado",
+      "Impresora Modelo", "Impresora Serial", "Impresora Placa", "Impresora Estado",
+      "Escaner Modelo", "Escáner placa", "Escáner serial", "Escaner Estado",
+      "Teléfono IP Modelo", "Teléfono IP Placa", "Teléfono IP Serial", "Teléfono IP Estado",
+      "Observaciones", "Equipo Asociado", "Ultimo login", "Last Boot Time",
+      "Last Scan Time", "Install Date", "IMEI", "PIN", "Correo Asociado"
     ];
-
     let csvContent = encabezados.join(";") + "\n";
-
     const getPeriferico = (pc: InventarioEquipoData, tipo: string, campo: 'Modelo' | 'Serial' | 'Placa' | 'Estado') => {
-        if (pc.dispositivosAdicionales && Array.isArray(pc.dispositivosAdicionales)) {
-            const encontrado = pc.dispositivosAdicionales.find(p => p.tipo && p.tipo.toUpperCase().includes(tipo.toUpperCase()));
-            if (encontrado) {
-                if (campo === 'Modelo') return encontrado.modelo || '';
-                if (campo === 'Serial') return encontrado.serial || '';
-                if (campo === 'Placa') return encontrado.placa || '';
-                if (campo === 'Estado') return 'Asignado'; // Assuming estado is not available on peripherals
-            }
+      if (pc.dispositivosAdicionales && Array.isArray(pc.dispositivosAdicionales)) {
+        const encontrado = pc.dispositivosAdicionales.find(p => p.tipo && p.tipo.toUpperCase().includes(tipo.toUpperCase()));
+        if (encontrado) {
+          if (campo === 'Modelo') return encontrado.modelo || '';
+          if (campo === 'Serial') return encontrado.serial || '';
+          if (campo === 'Placa') return encontrado.placa || '';
+          if (campo === 'Estado') return 'Asignado';
         }
-        return "";
+      }
+      return "";
     };
-
     datos.forEach(pc => {
-        const limpiar = (txt: any) => (txt || '').toString().replace(/(\r\n|\n|\r|;)/gm, " ").trim();
-        
-        const row = [
-            limpiar(pc.usuarioAsignado),
-            limpiar(pc.cedula),
-            '', // Correo Electronico not in this data structure
-            limpiar(pc.regional),
-            limpiar(pc.ubicacion),
-            limpiar(pc.area),
-            
-            limpiar(pc.tipo),
-            limpiar(pc.nombreEquipo || pc.nombre),
-            limpiar(pc.placa),
-            limpiar(pc.serial),
-            limpiar(pc.marca),
-            limpiar(pc.modelo),
-            pc.fechaCompra ? limpiar(format(new Date(pc.fechaCompra), 'yyyy-MM-dd')) : '',
-            '', // tipo de garantía not in data
-            pc.fechaGarantia ? limpiar(format(new Date(pc.fechaGarantia), 'yyyy-MM-dd')) : '',
-            limpiar(pc.discoDuro),
-            limpiar(pc.processorType),
-            limpiar(pc.memoria),
-            limpiar(pc.sistemaOperativo),
-            limpiar(pc.ip),
-            limpiar(pc.macAddress),
-            
-            limpiar(getPeriferico(pc, 'MONITOR', 'Modelo')),
-            limpiar(getPeriferico(pc, 'MONITOR', 'Serial')),
-            limpiar(getPeriferico(pc, 'MONITOR', 'Placa')),
-            limpiar(getPeriferico(pc, 'MONITOR', 'Estado')),
-
-            limpiar(getPeriferico(pc, 'IMPRESORA', 'Modelo')),
-            limpiar(getPeriferico(pc, 'IMPRESORA', 'Serial')),
-            limpiar(getPeriferico(pc, 'IMPRESORA', 'Placa')),
-            limpiar(getPeriferico(pc, 'IMPRESORA', 'Estado')),
-
-            limpiar(getPeriferico(pc, 'ESCANER', 'Modelo')),
-            limpiar(getPeriferico(pc, 'ESCANER', 'Placa')), // Ojo: tu lista cambia el orden aquí
-            limpiar(getPeriferico(pc, 'ESCANER', 'Serial')),
-            limpiar(getPeriferico(pc, 'ESCANER', 'Estado')),
-
-            limpiar(getPeriferico(pc, 'TELÉFONO IP', 'Modelo')),
-            limpiar(getPeriferico(pc, 'TELÉFONO IP', 'Placa')),
-            limpiar(getPeriferico(pc, 'TELÉFONO IP', 'Serial')),
-            limpiar(getPeriferico(pc, 'TELÉFONO IP', 'Estado')),
-            
-            limpiar(pc.observaciones),
-            '', // Equipo Asociado not in data
-            pc.ultimoLogin ? limpiar(format(new Date(pc.ultimoLogin), 'yyyy-MM-dd HH:mm')) : '',
-            pc.ultimoArranque ? limpiar(format(new Date(pc.ultimoArranque), 'yyyy-MM-dd HH:mm')) : '',
-            pc.ultimoEscaneo ? limpiar(format(new Date(pc.ultimoEscaneo), 'yyyy-MM-dd HH:mm')) : '',
-            pc.fechaInstalacion ? limpiar(format(new Date(pc.fechaInstalacion), 'yyyy-MM-dd')) : '',
-            '', // IMEI not in data
-            '', // PIN not in data
-            '' // Correo Asociado not in data
-        ].join(";");
-
-        csvContent += row + "\n";
+      const limpiar = (txt: any) => (txt || '').toString().replace(/(\r\n|\n|\r|;)/gm, " ").trim();
+      const row = [
+        limpiar(pc.usuarioAsignado),
+        limpiar(pc.cedula),
+        '', // Correo Electronico not in data
+        limpiar(pc.regional),
+        limpiar(pc.ubicacion),
+        limpiar(pc.area),
+        limpiar(pc.tipo),
+        limpiar(pc.nombreEquipo || pc.nombre),
+        limpiar(pc.placa || pc.activoFijo),
+        limpiar(pc.serial),
+        limpiar(pc.marca),
+        limpiar(pc.modelo),
+        pc.fechaCompra ? limpiar(format(new Date(pc.fechaCompra), 'yyyy-MM-dd')) : '',
+        '', // tipo de garantía not in data
+        pc.fechaGarantia ? limpiar(format(new Date(pc.fechaGarantia), 'yyyy-MM-dd')) : '',
+        limpiar(pc.discoDuro),
+        limpiar(pc.processorType),
+        limpiar(pc.memoria),
+        limpiar(pc.sistemaOperativo),
+        limpiar(pc.ip),
+        limpiar(pc.macAddress),
+        limpiar(getPeriferico(pc, 'MONITOR', 'Modelo')),
+        limpiar(getPeriferico(pc, 'MONITOR', 'Serial')),
+        limpiar(getPeriferico(pc, 'MONITOR', 'Placa')),
+        limpiar(getPeriferico(pc, 'MONITOR', 'Estado')),
+        limpiar(getPeriferico(pc, 'IMPRESORA', 'Modelo')),
+        limpiar(getPeriferico(pc, 'IMPRESORA', 'Serial')),
+        limpiar(getPeriferico(pc, 'IMPRESORA', 'Placa')),
+        limpiar(getPeriferico(pc, 'IMPRESORA', 'Estado')),
+        limpiar(getPeriferico(pc, 'ESCANER', 'Modelo')),
+        limpiar(getPeriferico(pc, 'ESCANER', 'Placa')),
+        limpiar(getPeriferico(pc, 'ESCANER', 'Serial')),
+        limpiar(getPeriferico(pc, 'ESCANER', 'Estado')),
+        limpiar(getPeriferico(pc, 'TELÉFONO IP', 'Modelo')),
+        limpiar(getPeriferico(pc, 'TELÉFONO IP', 'Placa')),
+        limpiar(getPeriferico(pc, 'TELÉFONO IP', 'Serial')),
+        limpiar(getPeriferico(pc, 'TELÉFONO IP', 'Estado')),
+        limpiar(pc.observaciones),
+        '', // Equipo Asociado
+        pc.ultimoLogin ? limpiar(format(new Date(pc.ultimoLogin), 'yyyy-MM-dd HH:mm')) : '',
+        pc.ultimoArranque ? limpiar(format(new Date(pc.ultimoArranque), 'yyyy-MM-dd HH:mm')) : '',
+        pc.ultimoEscaneo ? limpiar(format(new Date(pc.ultimoEscaneo), 'yyyy-MM-dd HH:mm')) : '',
+        pc.fechaInstalacion ? limpiar(format(new Date(pc.fechaInstalacion), 'yyyy-MM-dd')) : '',
+        '', // IMEI
+        '', // PIN
+        '' // Correo Asociado
+      ].join(";");
+      csvContent += row + "\n";
     });
-
     const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.setAttribute("href", url);
-    const fecha = new Date().toISOString().slice(0,10);
+    const fecha = new Date().toISOString().slice(0, 10);
     link.setAttribute("download", `Inventario_Maestro_${fecha}.csv`);
-    
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-};
+  };
 
 
   const handleImportClick = () => {
@@ -526,66 +507,94 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0];
-      if (!file) return;
+    const file = event.target.files?.[0];
+    if (!file) return;
 
-      setImportFileName(file.name);
-      setImportStatusText("⏳ Leyendo archivo...");
-      setIsImporting(true);
-      setImportProgress(10);
-      
-      const reader = new FileReader();
-      reader.onload = async (e) => {
+    setImportFileName(file.name);
+    setIsImporting(true);
+    setImportProgress(10);
+    setImportStatusText("Leyendo archivo...");
+
+    const reader = new FileReader();
+    reader.onload = async (e) => {
         const csvText = e.target?.result as string;
-        ejecutarImportacion(csvText);
-      };
-      reader.readAsText(file, 'ISO-8859-1');
+        await ejecutarImportacion(csvText);
+    };
+    reader.readAsText(file, 'ISO-8859-1');
+
+    if (event.target) event.target.value = '';
   };
   
   const ejecutarImportacion = async (contenidoCSV: string) => {
     setImportStatusText("⚙️ Procesando registros...");
-    setImportProgress(50);
+    setImportProgress(30);
     try {
         const parseResult = Papa.parse<any>(contenidoCSV, { header: true, skipEmptyLines: true, delimiter: ";" });
         if (parseResult.errors.length) {
-            throw new Error(`Error en CSV: ${parseResult.errors[0].message}`);
+            throw new Error(`Error en CSV en la fila ${parseResult.errors[0].row}: ${parseResult.errors[0].message}`);
         }
         
-        const dataToImport = parseResult.data.map(row => {
-            const tieneUsuario = row['Usuario'] && row['Usuario'].trim() !== '';
-            const estado = tieneUsuario ? 'Activo' : 'En bodega';
-            const record: InventarioEquipoData = {
-                usuarioAsignado: row['Usuario'], cedula: row['Cedula'], regional: row['Regional'], ubicacion: row['Sede'],
-                area: row['Area'], tipo: row['Tipo de Activo'], nombreEquipo: row['Nombre Equipo'] || row['nombre'], placa: row['Placa de Inventario'],
-                serial: row['No Serial'], marca: row['Fabricante'] || row['Marca'], modelo: row['Modelo'],
-                fechaCompra: row['Fecha Compra'] && row['Fecha Compra'].trim() !== '' ? new Date(row['Fecha Compra']) : undefined,
-                fechaGarantia: row['Garantia'] && row['Garantia'].trim() !== '' ? new Date(row['Garantia']) : undefined,
-                processorType: row['Processor Type'], memoria: row['Memoria'], sistemaOperativo: row['Sistema operativo'],
-                ip: row['IP'], macAddress: row['Mac Address'], observaciones: row['Observaciones'], estado: estado,
-                dispositivosAdicionales: [],
-            };
-            const dispositivos: DispositivoAdicionalData[] = [];
-            const deviceTypes = ['Monitor', 'Impresora', 'Escaner', 'Teléfono IP'];
-            deviceTypes.forEach(type => {
-                const modelo = row[`${type} Modelo`];
-                const serial = row[`${type} Serial`];
-                const placa = row[`${type} Placa`] || row[`Escáner placa`];
+        setImportStatusText(`Mapeando ${parseResult.data.length} filas...`);
+        setImportProgress(50);
+        
+        const dataToImport: InventarioEquipoData[] = parseResult.data.map((fila: any) => {
+            const tieneUsuario = fila['Usuario'] && fila['Usuario'].trim() !== '';
+            const estado = fila['Estado'] || (tieneUsuario ? 'Activo' : 'En bodega');
+            
+            const agregarSiExiste = (tipo: string, modelo: any, serial: any, placa: any) => {
                 if (modelo || serial || placa) {
-                    dispositivos.push({ tipo: type.toUpperCase(), modelo: modelo || '', serial: serial || '', placa: placa || '' });
+                    return { tipo, modelo: modelo || "", serial: serial || "", placa: placa || "" };
                 }
-            });
-            record.dispositivosAdicionales = dispositivos;
-            return record;
-        }).filter((item): item is InventarioEquipoData => !!(item.serial || item.usuarioAsignado || item.nombreEquipo || item.nombre));
+                return null;
+            };
 
+            const dispositivosAdicionales: DispositivoAdicionalData[] = [
+                agregarSiExiste("MONITOR", fila["Monitor Modelo"], fila["Monitor Serial"], fila["Monitor Placa"]),
+                agregarSiExiste("IMPRESORA", fila["Impresora Modelo"], fila["Impresora Serial"], fila["Impresora Placa"]),
+                agregarSiExiste("ESCANER", fila["Escaner Modelo"], fila["Escáner serial"], fila["Escáner placa"]),
+                agregarSiExiste("TELEFONO IP", fila["Teléfono IP Modelo"], fila["Teléfono IP Serial"], fila["Teléfono IP Placa"]),
+            ].filter((d): d is DispositivoAdicionalData => d !== null);
+
+            return {
+                placa: (fila["Placa de Inventario"] || fila["Placa"])?.toString().trim(),
+                activoFijo: (fila["Placa de Inventario"] || fila["Placa"])?.toString().trim(),
+                serial: (fila["No Serial"] || "").toString(),
+                nombreEquipo: fila["Nombre Equipo"] || "",
+                nombre: fila["Nombre Equipo"] || "",
+                tipo: fila["Tipo de Activo"] || "Equipo",
+                marca: fila["Fabricante"] || "",
+                modelo: fila["Modelo"] || "",
+                estado: estado,
+                usuarioAsignado: fila["Usuario"] || "Sin Asignar",
+                cedula: (fila["Cedula"] || "").toString(),
+                regional: fila["Regional"] || "",
+                ubicacion: fila["Sede"] || "",
+                area: fila["Area"] || "",
+                fechaCompra: fila["Fecha Compra"] || undefined,
+                fechaGarantia: fila["tiempo de Garantia"] || undefined,
+                discoDuro: (fila["Tamaño de Disco"] || "").toString(),
+                processorType: fila["Processor Type"] || "",
+                memoria: (fila["Memoria"] || "").toString(),
+                sistemaOperativo: fila["Sistema operativo"] || "",
+                ip: fila["IP"] || "",
+                macAddress: fila["Mac Address"] || "",
+                observaciones: fila["Observaciones"] || "",
+                ultimoLogin: fila["Ultimo login"] || "",
+                ultimoArranque: fila["Last Boot Time"] || "",
+                ultimoEscaneo: fila["Last Scan Time"] || "",
+                fechaInstalacion: fila["Install Date"] || "",
+                dispositivosAdicionales,
+            };
+        }).filter((item): item is InventarioEquipoData => !!(item.placa || item.activoFijo));
+
+        setImportProgress(70);
+        setImportStatusText(`Enviando ${dataToImport.length} registros a la base de datos...`);
+        
         const result = await importInventarioEquipos(dataToImport);
         if (result.success) {
-            let description = 'Proceso finalizado.';
-            if ((result.createdCount || 0) > 0 || (result.updatedCount || 0) || (result.skippedCount || 0) > 0) {
-                description = `Creados: ${result.createdCount || 0}, Actualizados: ${result.updatedCount || 0}, Omitidos: ${result.skippedCount || 0}.`;
-            }
+            let description = `Procesados: ${result.updatedCount || 0}. Omitidos: ${result.skippedCount || 0}.`;
             toast({ title: "Importación Completa", description });
-            await refreshProducts(); // Refresh products list
+            await refreshProducts();
         } else {
             throw new Error(result.error || "Error desconocido durante la importación.");
         }
@@ -597,6 +606,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         setTimeout(() => setIsImporting(false), 2000);
     }
   };
+
 
   const selectedCount = Object.keys(rowSelection).length;
   
@@ -646,7 +656,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                   )}
                   <Button onClick={handleExport} variant="outline" size="sm"><FileDown className="mr-2 h-4 w-4"/>{t('export_csv')}</Button>
                   <Button onClick={handleImportClick} variant="outline" size="sm"><FileUp className="mr-2 h-4 w-4"/>{t('import')}</Button>
-                  <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
+                  <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel" />
                   <Button onClick={openNewModal}><PlusCircle className="mr-2 h-4 w-4" /> {t('new_equipment')}</Button>
               </div>
           </PageHeader>
@@ -813,6 +823,20 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             {/* Aquí puedes mostrar la lista de equipos para la sede seleccionada */}
         </DialogContent>
       </Dialog>
+       <Dialog open={isImporting}>
+        <DialogContent onInteractOutside={(e) => e.preventDefault()} hideCloseButton>
+            <DialogHeader>
+                <DialogTitle>Importando Archivo</DialogTitle>
+                <DialogDescription>
+                    Procesando <span className="font-semibold text-primary">{importFileName}</span>... por favor espere.
+                </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-2 py-4">
+                <Progress value={importProgress} className="w-full" />
+                <p className="text-sm text-muted-foreground text-center">{importStatusText}</p>
+            </div>
+        </DialogContent>
+    </Dialog>
     </>
   );
 }

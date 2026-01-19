@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -193,23 +194,13 @@ export async function deleteMultipleInventarioEquipos(ids: string[]): Promise<{ 
     }
 }
 
-export async function importInventarioEquipos(data: InventarioEquipoData[]): Promise<{ success: boolean; error?: string; createdCount?: number; updatedCount?: number; skippedCount?: number; }> {
-    let createdCount = 0;
-    let updatedCount = 0;
+export async function importInventarioEquipos(data: InventarioEquipoData[]): Promise<{ success: boolean; error?: string; updatedCount?: number; skippedCount?: number; }> {
+    let processedCount = 0;
     let skippedCount = 0;
-    const BATCH_SIZE = 499;
+    const BATCH_SIZE = 400;
 
     try {
         const inventarioCollection = collection(db, 'inventario');
-        const allDocsSnapshot = await getDocs(inventarioCollection);
-        const existingSerials = new Map<string, string>();
-        allDocsSnapshot.forEach(doc => {
-            const docData = doc.data() as InventarioEquipoData;
-            const serial = docData.serial;
-            if (serial) {
-                existingSerials.set(serial.trim().toLowerCase(), doc.id);
-            }
-        });
 
         for (let i = 0; i < data.length; i += BATCH_SIZE) {
             const batch = writeBatch(db);
@@ -225,46 +216,29 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
 
                 const payload = { ...validation.data };
                 
-                // Ensure nombreEquipo is set, falling back to nombre, then generating from serial
-                if (!payload.nombreEquipo) {
-                    payload.nombreEquipo = payload.nombre || `Equipo sin nombre - ${payload.serial || ''}`;
-                }
-
-                // Dynamically set estado based on whether a user is assigned
-                const tieneUsuario = payload.usuarioAsignado && payload.usuarioAsignado.trim() !== '';
-                payload.estado = tieneUsuario ? 'Activo' : 'En bodega';
-                
-                const serial = payload.serial?.trim().toLowerCase();
-                if (!serial) {
-                    console.warn("Skipping record without 'serial':", payload);
+                const docId = (payload.placa || payload.activoFijo)?.trim();
+                if (!docId) {
+                    console.warn("Skipping record without 'placa' or 'activoFijo' for ID:", payload);
                     skippedCount++;
                     continue;
                 }
-                
-                const existingDocId = existingSerials.get(serial);
                 
                 const dataToSave = {
                     ...payload,
                     fechaCompra: (payload.fechaCompra && !isNaN(new Date(payload.fechaCompra).getTime())) ? Timestamp.fromDate(new Date(payload.fechaCompra)) : null,
                     fechaGarantia: (payload.fechaGarantia && !isNaN(new Date(payload.fechaGarantia).getTime())) ? Timestamp.fromDate(new Date(payload.fechaGarantia)) : null,
-                    dispositivosAdicionales: payload.dispositivosAdicionales || [],
+                    updatedAt: Timestamp.now(),
                 };
                 
-                if (existingDocId) {
-                    const docRef = doc(inventarioCollection, existingDocId);
-                    batch.update(docRef, { ...dataToSave, updatedAt: Timestamp.now() });
-                    updatedCount++;
-                } else {
-                    const newDocRef = doc(inventarioCollection);
-                    batch.set(newDocRef, { ...dataToSave, createdAt: Timestamp.now() });
-                    createdCount++;
-                }
+                const docRef = doc(inventarioCollection, docId);
+                batch.set(docRef, dataToSave, { merge: true });
+                processedCount++;
             }
             await batch.commit();
         }
 
         revalidatePath('/inventario');
-        return { success: true, createdCount, updatedCount, skippedCount };
+        return { success: true, updatedCount: processedCount, skippedCount };
 
     } catch (error: any) {
         console.error("Error importing inventory data:", error);
