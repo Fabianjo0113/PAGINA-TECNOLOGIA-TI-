@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, HardDrive, RotateCw, Plus } from 'lucide-react';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, HardDrive, RotateCw, Plus, Mouse, Keyboard } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
@@ -472,4 +472,4 @@ const PeripheralFormDialog = ({ isOpen, onClose, onSave, peripheralInfo }: { isO
             </DialogContent>
         </Dialog>
     );
-};
+}
