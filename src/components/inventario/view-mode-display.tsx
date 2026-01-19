@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse, Settings, Trash2, Wrench, PlusCircle, ArrowLeftRight, ClipboardList } from 'lucide-react';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse, Settings, Trash2, Wrench, PlusCircle, ArrowLeftRight, ClipboardList, UserCheck } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
@@ -99,14 +99,13 @@ const getEventStyle = (eventType?: string, description?: string) => {
     const type = eventType?.toUpperCase() || "";
     const desc = description?.toUpperCase() || "";
 
-    if (desc.includes("BAJA") || type.includes("BAJA")) return { icon: <Trash2 className="h-4 w-4"/>, className: 'evt-baja' };
-    if (desc.includes("BODEGA")) return { icon: <Package className="h-4 w-4"/>, className: 'evt-bodega' };
-    if (desc.includes("MANTENIMIENTO")) return { icon: <Wrench className="h-4 w-4"/>, className: 'evt-mto' };
-    if (desc.includes("NUEVO") || desc.includes("ALTA") || type.includes("CREACIÓN")) return { icon: <PlusCircle className="h-4 w-4"/>, className: 'evt-nuevo' };
-    if (desc.includes('REUBICACIÓN') || desc.includes('REASIGNACIÓN')) return { icon: <ArrowLeftRight className="h-4 w-4"/>, className: ''}; 
-    if (desc.includes('CAMBIO')) return { icon: <Pencil className="h-4 w-4"/>, className: ''};
+    if (desc.includes("BAJA")) return { icon: <Trash2 className="h-4 w-4"/>, color: 'text-red-600' };
+    if (desc.includes("BODEGA")) return { icon: <Package className="h-4 w-4"/>, color: 'text-gray-600' };
+    if (desc.includes("MANTENIMIENTO")) return { icon: <Wrench className="h-4 w-4"/>, color: 'text-orange-600' };
+    if (desc.includes("REASIGNACIÓN")) return { icon: <UserCheck className="h-4 w-4"/>, color: 'text-green-600' };
+    if (desc.includes("NUEVO") || desc.includes("ALTA") || type.includes("CREACIÓN")) return { icon: <PlusCircle className="h-4 w-4"/>, color: 'text-blue-600' };
 
-    return { icon: <Pencil className="h-4 w-4"/>, className: '' };
+    return { icon: <Pencil className="h-4 w-4"/>, color: 'text-blue-600' };
 };
 
 const TimelineEvent = ({ evento }: { evento: any }) => {
@@ -114,16 +113,19 @@ const TimelineEvent = ({ evento }: { evento: any }) => {
     const usuario = evento.usuario_cambio || evento.usuario_admin || 'Sistema';
 
     return (
-        <div className={cn("timeline-item", style.className)}>
-            <div className="timeline-icon">{style.icon}</div>
-            <div className="timeline-content">
-                <p className="timeline-date">{evento.fecha ? format(new Date(evento.fecha), 'dd MMM yyyy, HH:mm', { locale: es }) : 'Fecha no disponible'} | Por: {usuario}</p>
-                <h4 className="timeline-title">{evento.tipo_evento || 'Movimiento'}</h4>
-                <p className="timeline-desc">{evento.descripcion}</p>
+        <div className="flex gap-4 items-start py-4">
+            <div className={cn("flex-shrink-0 mt-1", style.color)}>
+                {React.cloneElement(style.icon, { className: "h-5 w-5" })}
+            </div>
+            <div className="flex-grow">
+                <p className="text-xs text-muted-foreground font-semibold">{evento.fecha ? format(new Date(evento.fecha), 'dd MMM yyyy, HH:mm', { locale: es }) : 'Fecha no disponible'} | Por: {usuario}</p>
+                <h4 className={cn("text-sm font-bold mt-0.5", style.color)}>{evento.tipo_evento || 'Movimiento'}</h4>
+                <p className="text-sm text-foreground mt-1">{evento.descripcion}</p>
             </div>
         </div>
     );
 };
+
 
 export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayProps) {
     const { t } = useLanguage();
@@ -185,6 +187,70 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         }
     }, [item.id, item.dispositivosAdicionales, onSuccess, toast]);
 
+    const gestionarCicloVidaPrincipal = useCallback(async (idActivo: string, serial: string, responsableActual: string) => {
+      console.log("🛠️ Iniciando gestión para:", idActivo);
+      let opcion = prompt(`
+    🏢 GESTIÓN DE CICLO DE VIDA
+    ---------------------------
+    Activo: ${idActivo}
+    
+    Escribe SOLO el número de la opción:
+
+    1  ->  REASIGNAR (Cambio de Usuario)
+    2  ->  ENVIAR A BODEGA (Stock)
+    3  ->  ENVIAR A MANTENIMIENTO
+    4  ->  BAJA DEFINITIVA
+      `);
+    
+      if (opcion === null) return;
+      opcion = opcion.trim();
+    
+      console.log("Opción elegida:", opcion);
+    
+      let nuevosDatos: Partial<InventarioEquipoData> = {};
+      let traza = "";
+    
+      switch (opcion) {
+        case "1":
+          const nuevoUser = prompt("Nombre del Nuevo Responsable:");
+          if (!nuevoUser) return;
+          const nuevaSede = prompt("Nueva Sede:") || "";
+          nuevosDatos = { usuarioAsignado: nuevoUser, ubicacion: nuevaSede, estado: "ASIGNADO" };
+          traza = `🔄 REASIGNACIÓN: De ${responsableActual} a ${nuevoUser}`;
+          break;
+        case "2":
+          const motivoBodega = prompt("Motivo de ingreso a Bodega:") || "Devolución";
+          nuevosDatos = { usuarioAsignado: "BODEGA TI", area: "Almacén", estado: "EN BODEGA" };
+          traza = `📦 ENTRADA A BODEGA: ${motivoBodega}`;
+          break;
+        case "3":
+          const falla = prompt("Falla del equipo:") || "Revisión";
+          nuevosDatos = { estado: "EN MANTENIMIENTO" };
+          traza = `🛠️ MANTENIMIENTO: ${falla}`;
+          break;
+        case "4":
+          const motivoBaja = prompt("Motivo de la baja:") || "Obsoleto";
+          nuevosDatos = { estado: "DE BAJA", usuarioAsignado: "DISPOSICIÓN FINAL" };
+          traza = `♻️ BAJA DEFINITIVA: ${motivoBaja}`;
+          break;
+        default:
+          alert("⚠️ Opción '" + opcion + "' no es válida. Escribe solo 1, 2, 3 o 4.");
+          return;
+      }
+    
+      if (!confirm(`¿Confirmar cambio?\n\n${traza}`)) return;
+    
+      try {
+        const result = await updateInventarioEquipo(idActivo, nuevosDatos, traza, { estado_nuevo: nuevosDatos.estado });
+        if (!result.success) throw new Error(result.error);
+        alert("✅ ¡Cambio Exitoso!");
+        onSuccess(); // Refresh data
+      } catch (error: any) {
+        alert("❌ Error en la operación: " + error.message);
+        console.error(error);
+      }
+    }, [onSuccess]);
+    
     const gestionarPeriferico = useCallback(async (idEquipo: string, tipo: string, serialViejo: string, placaVieja: string, marcaVieja: string, modeloViejo: string, tieneEquipo: boolean) => {
         if (!tieneEquipo) {
             const serialNuevo = prompt(`🆕 INSTALACIÓN NUEVA\n\nIngresa el SERIAL del nuevo ${tipo}:`);
@@ -316,13 +382,13 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     }
 
     const obtenerClaseEstado = (estado?: string): string => {
-        if (!estado) return 'badge-secondary';
+        if (!estado) return 'badge-secondary'; // Gris por defecto
         const e = estado.toUpperCase();
-        if (e === 'ASIGNADO' || e === 'ACTIVO') return 'badge-success';
-        if (e.includes('BODEGA')) return 'badge-secondary';
-        if (e.includes('MANTENIMIENTO') || e.includes('EN REPARACIÓN') || e.includes('EN REPARACION')) return 'badge-warning';
-        if (e.includes('BAJA')) return 'badge-danger';
-        return 'badge-info';
+        if (e === 'ASIGNADO' || e === 'ACTIVO') return 'badge-success'; // Verde
+        if (e.includes('BODEGA')) return 'badge-secondary'; // Gris
+        if (e.includes('MANTENIMIENTO') || e.includes('EN REPARACIÓN') || e.includes('EN REPARACION')) return 'badge-warning'; // Amarillo
+        if (e.includes('BAJA')) return 'badge-danger'; // Rojo
+        return 'badge-info'; // Azul por defecto para otros estados
     };
 
     const activarModoEdicion = () => {
@@ -367,7 +433,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 break;
             case "2": // BODEGA
                 nuevosDatos = { usuarioAsignado: "BODEGA TI", area: "Almacén", estado: "EN BODEGA" };
-                traza = `📦 RETORNO A BODEGA: ${gestionState.detail || 'Disponible'}`;
+                traza = `📦 ENTRADA A BODEGA: ${gestionState.detail || 'Disponible'}`;
                 break;
             case "3": // MANTENIMIENTO
                 nuevosDatos = { estado: "EN MANTENIMIENTO" };
@@ -412,7 +478,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
            <div className="modal-header">
                 <Badge className={cn(obtenerClaseEstado(estadoReal), "mb-2.5")}>{estadoReal || 'SIN ESTADO'}</Badge>
                  <Button
-                    onClick={() => setGestionState({ isOpen: true, action: '1', detail: '' })}
+                    onClick={() => gestionarCicloVidaPrincipal(item.id, item.serial, item.usuarioAsignado)}
                     className="absolute top-5 right-5 bg-slate-800 hover:bg-slate-700 text-white font-bold py-2 px-4 rounded-lg shadow-md flex items-center gap-2 h-auto z-10">
                     <Settings className="h-4 w-4" /> GESTIONAR ESTADO
                 </Button>
@@ -425,7 +491,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     <Tabs defaultValue="details" value={view} onValueChange={(v) => {
                         if (v === 'history') { handleViewHistory(); } else { setView(v as 'details'); }
                     }}>
-                        <TabsList className="w-full flex justify-start rounded-none bg-transparent p-0 border-b">
+                         <TabsList className="w-full flex justify-start rounded-none bg-transparent p-0 border-b">
                             <TabsTrigger value="details" className="flex-none px-4 py-3 h-auto rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:shadow-none data-[state=active]:font-bold bg-transparent text-muted-foreground">
                                 <ClipboardList className="mr-2 h-4 w-4"/> Detalles
                             </TabsTrigger>
@@ -519,8 +585,22 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                 </div>
                             </div>
                         </TabsContent>
-                        <TabsContent value="history" className="m-0 pt-6">
-                            <div className="timeline-container">{loadingHistory ? (<div className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin"/></div>) : (history.length > 0 ? (history.map(evento => (<TimelineEvent key={evento.id} evento={evento} />))) : (<p className="text-center text-muted-foreground p-8">No hay movimientos registrados.</p>))}</div>
+                        <TabsContent value="history" className="m-0 pt-2">
+                             <div className="divide-y">
+                                {loadingHistory ? (
+                                    <div className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin"/></div>
+                                ) : history.length > 0 ? (
+                                    history.map((evento, index) => (
+                                        <TimelineEvent key={evento.id || index} evento={evento} />
+                                    ))
+                                ) : (
+                                    <div className="text-center text-muted-foreground p-8">
+                                        <div className="font-sans text-4xl mb-2">📭</div>
+                                        <p>No hay movimientos registrados aún para este activo.</p>
+                                        <small>Usa el botón "Gestionar Estado" para crear el primer registro.</small>
+                                    </div>
+                                )}
+                            </div>
                         </TabsContent>
                     </Tabs>
                 </div>
@@ -617,4 +697,3 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </div>
     );
 }
-
