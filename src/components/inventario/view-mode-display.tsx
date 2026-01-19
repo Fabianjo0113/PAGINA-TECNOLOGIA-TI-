@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -8,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon } from 'lucide-react';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, HardDrive } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
@@ -61,15 +60,15 @@ const getIconForDeviceType = (type?: string) => {
     return Package;
 };
 
-const SpecCard = ({ title, children }: { title: string, children: React.ReactNode }) => (
-    <div className="border rounded-lg p-3 bg-card shadow-sm">
-        <h5 className="text-xs font-bold text-muted-foreground mb-2 uppercase">{title}</h5>
-        <div className="text-sm space-y-1">{children}</div>
+const SpecCard = ({ title, children, className }: { title: string, children: React.ReactNode, className?: string }) => (
+    <div className={cn("border rounded-lg p-3 bg-card shadow-sm", className)}>
+        <h5 className="text-xs font-bold text-primary mb-2 uppercase">{title}</h5>
+        <div className="text-xs space-y-1 text-muted-foreground">{children}</div>
     </div>
 );
 
 const SpecInfo = ({ label, value }: { label: React.ReactNode, value: React.ReactNode }) => (
-    <p><strong className="font-medium text-foreground">{label}:</strong> {value}</p>
+    <p><strong className="font-medium text-foreground">{label}:</strong> <span dangerouslySetInnerHTML={{ __html: value as string }} /></p>
 );
 
 const PeripheralItem = ({ device }: { device: DispositivoAdicionalData }) => {
@@ -143,12 +142,9 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     };
     
     // --- Lógica de Datos a Prueba de Fallos ---
-    const dato = (valor: any) => valor ? valor : <span className="text-gray-400 italic">---</span>;
-    const procesador = item.processorType || (item as any).processor || 'N/A';
-    const ram = item.memoria || (item as any).memory || 'N/A';
-    const disco = item.discoDuro || 'N/A';
-    const so = item.sistemaOperativo || (item as any).sistema_operativo || 'N/A';
-    const placa = item.placa || item.activoFijo || 'N/A';
+    const dato = (valor: any) => valor ? valor : '<span class="text-gray-400 italic">---</span>';
+    
+    const placa = item.placa || item.activoFijo || '';
     
     // --- Cálculo del Estado Real ---
     let estadoReal = item.estado;
@@ -157,9 +153,6 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     }
     const colorEstado = (estadoReal === 'ASIGNADO' || estadoReal === 'OPERATIVO' || estadoReal === 'Activo') ? '#4caf50' : '#ff9800';
 
-    // --- Iniciales para el Avatar ---
-    const nombreResp = item.usuarioAsignado || "Sin Asignar";
-    const iniciales = nombreResp.split(" ").map(n => n[0]).slice(0, 2).join("").toUpperCase() || "S/A";
     
     const activarModoEdicion = () => {
         setIsEditing(true);
@@ -204,17 +197,13 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     
     return (
         <div className="h-full flex flex-col bg-background">
-            <div className="p-6 border-b">
-                <div className="flex justify-between items-start gap-4">
-                    <div>
-                        <h2 className="text-xl font-bold leading-tight">{item.nombreEquipo || item.nombre}</h2>
-                        <p className="text-sm text-muted-foreground">PLACA: {placa} | S/N: {item.serial || 'N/A'}</p>
-                    </div>
-                    <Badge style={{ borderColor: colorEstado, backgroundColor: `${colorEstado}20`, color: colorEstado }} className="flex-shrink-0">
-                        <span style={{width:'8px', height:'8px', background:colorEstado, borderRadius:'50%', display:'inline-block', marginRight:'5px'}}></span>
-                        {estadoReal}
-                    </Badge>
-                </div>
+            <div className="modal-header-pro">
+                <Badge style={{ borderColor: colorEstado, backgroundColor: `${colorEstado}20`, color: colorEstado }} className="badge-estado-lg">
+                    <span style={{width:'8px', height:'8px', background:colorEstado, borderRadius:'50%', display:'inline-block', marginRight:'5px'}}></span>
+                    {estadoReal}
+                </Badge>
+                <h2 className="modal-title-main">{item.nombreEquipo || item.nombre}</h2>
+                <p className="modal-subtitle">PLACA: {placa} | S/N: {item.serial || 'N/A'}</p>
             </div>
 
             <ScrollArea className="flex-grow">
@@ -224,48 +213,71 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                         <TabsTrigger value="history" onClick={handleViewHistory}>Historial</TabsTrigger>
                     </TabsList>
                     
-                    <TabsContent value="details">
-                        <div className="space-y-6">
-                            <div className="bg-muted p-4 rounded-lg border-l-4 border-primary">
-                                <div className="text-xs text-muted-foreground uppercase font-bold">Usuario Responsable</div>
-                                <div className="text-lg font-bold text-foreground mt-1">{dato(item.usuarioAsignado)}</div>
-                                <div className="text-xs text-muted-foreground flex items-center flex-wrap gap-x-2">
-                                    <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {dato(item.ubicacion)}</span>
-                                    <span className="text-gray-300">|</span>
-                                    <span className="flex items-center gap-1"><Building className="h-3 w-3" /> {dato(item.area)}</span>
-                                    <span className="text-gray-300">|</span>
-                                    <span className="flex items-center gap-1"><Info className="h-3 w-3" /> C.C. {dato(item.cedula)}</span>
+                    <TabsContent value="details" className="m-0">
+                       <div className="space-y-6">
+                            <div className="user-card-pro">
+                                <div className="avatar-circle">{(item.usuarioAsignado || 'S/A').split(" ").map(n=>n[0]).slice(0,2).join("").toUpperCase()}</div>
+                                <div>
+                                    <div className="text-xs text-muted-foreground uppercase font-bold">Usuario Responsable</div>
+                                    <div className="text-base font-bold text-foreground mt-1">{dato(item.usuarioAsignado)}</div>
+                                    <div className="text-xs text-muted-foreground flex flex-wrap gap-x-2">
+                                        <span className="flex items-center gap-1"><Mail className="h-3 w-3" /> {dato(item.email)}</span>
+                                        <span className="flex items-center gap-1">|</span>
+                                        <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {dato(item.ubicacion)}</span>
+                                        <span className="flex items-center gap-1">|</span>
+                                        <span className="flex items-center gap-1">🆔 C.C. {dato(item.cedula)}</span>
+                                    </div>
                                 </div>
                             </div>
                     
-                            <h4 className="font-semibold text-primary border-b pb-2">⚙️ Información Técnica Detallada</h4>
+                            <h4 className="font-semibold text-primary border-b pb-2">⚙️ Ficha Técnica Completa</h4>
                             
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <SpecCard title="HARDWARE">
+                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                <SpecCard title="Hardware">
                                     <SpecInfo label="Marca" value={dato(item.marca)} />
                                     <SpecInfo label="Modelo" value={dato(item.modelo)} />
                                     <SpecInfo label="Serial" value={dato(item.serial)} />
-                                    <SpecInfo label="Placa Inv" value={dato(placa)} />
+                                    <SpecInfo label="Placa Inv." value={dato(placa)} />
+                                    <SpecInfo label="Tipo" value={dato(item.tipo)} />
                                 </SpecCard>
-                                <SpecCard title="CAPACIDAD">
-                                    <SpecInfo label="Procesador" value={dato(procesador)} />
-                                    <SpecInfo label="RAM" value={dato(ram)} />
-                                    <SpecInfo label="Disco Duro" value={dato(disco)} />
-                                    <SpecInfo label="Sistema Op" value={dato(so)} />
+                                
+                                <SpecCard title="Capacidad">
+                                    <SpecInfo label="CPU" value={dato(item.processorType)} />
+                                    <SpecInfo label="RAM" value={dato(item.memoria)} />
+                                    <SpecInfo label="Disco" value={dato(item.discoDuro)} />
+                                    <SpecInfo label="Sistema Op." value={dato(item.sistemaOperativo)} />
                                 </SpecCard>
-                                 <SpecCard title="RED & CONEXIÓN">
-                                    <SpecInfo label="IP Address" value={dato(item.ip)} />
-                                    <SpecInfo label="MAC Address" value={dato(item.macAddress)} />
+
+                                <SpecCard title="Red">
+                                    <SpecInfo label="IP" value={dato(item.ip)} />
+                                    <SpecInfo label="MAC" value={dato(item.macAddress)} />
+                                    <SpecInfo label="Dominio" value={'---'} />
+                                    <SpecInfo label="AnyDesk" value={'---'} />
                                 </SpecCard>
-                                 <SpecCard title="ADMINISTRATIVO">
-                                    <SpecInfo label="F. Compra" value={item.fechaCompra ? dato(format(new Date(item.fechaCompra), 'PPP', { locale: es })) : '---'} />
-                                    <SpecInfo label="Garantía" value={item.fechaGarantia ? dato(format(new Date(item.fechaGarantia), 'PPP', { locale: es })) : '---'} />
+                                
+                                <SpecCard title="Auditoría" className="bg-yellow-100/50 border-yellow-200">
                                     <SpecInfo label="Último Login" value={item.ultimoLogin ? dato(format(new Date(item.ultimoLogin), 'PPP', { locale: es })) : '---'} />
+                                    <SpecInfo label="Último Arranque" value={item.ultimoArranque ? dato(format(new Date(item.ultimoArranque), 'PPP', { locale: es })) : '---'} />
+                                    <SpecInfo label="Último Escaneo" value={item.ultimoEscaneo ? dato(format(new Date(item.ultimoEscaneo), 'PPP', { locale: es })) : '---'} />
+                                    <SpecInfo label="Fecha Instalación" value={item.fechaInstalacion ? dato(format(new Date(item.fechaInstalacion), 'PPP', { locale: es })) : '---'} />
+                                </SpecCard>
+                                
+                                <SpecCard title="Seguridad / Móvil" className="bg-blue-100/50 border-blue-200">
+                                    <SpecInfo label="IMEI" value={'---'} />
+                                    <SpecInfo label="PIN" value={'---'} />
+                                    <SpecInfo label="Eq. Asociado" value={'---'} />
+                                    <SpecInfo label="Email Asoc." value={'---'} />
+                                </SpecCard>
+
+                                <SpecCard title="Administrativo">
+                                    <SpecInfo label="F. Compra" value={item.fechaCompra ? dato(format(new Date(item.fechaCompra), 'PPP', { locale: es })) : '---'} />
+                                    <SpecInfo label="Garantía" value={'---'} />
+                                    <SpecInfo label="Vence" value={item.fechaGarantia ? dato(format(new Date(item.fechaGarantia), 'PPP', { locale: es })) : '---'} />
                                 </SpecCard>
                             </div>
                     
-                            <div className="bg-yellow-50 border-l-4 border-yellow-400 text-yellow-800 p-4 rounded-md">
-                                <strong className="text-xs font-bold">📝 OBSERVACIONES:</strong>
+                            <div className="bg-card border p-3 rounded-lg">
+                                <strong className="text-xs font-bold text-muted-foreground">📝 OBSERVACIONES</strong>
                                 <p className="text-sm mt-1">{item.observaciones || "Sin observaciones registradas."}</p>
                             </div>
                     
@@ -307,16 +319,13 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 </Tabs>
             </ScrollArea>
             
-            <div className="p-4 border-t flex justify-between items-center bg-muted/30">
-                <Button variant="ghost" onClick={() => generarEtiquetaQR(placa, item.serial || 'N/A', item.modelo || 'N/A')}>
-                    <QrCode className="mr-2 h-4 w-4" /> Ver QR
-                </Button>
+            <div className="modal-footer">
+                <Button variant="ghost" onClick={onClose}>Cerrar</Button>
                 <div className="flex gap-2">
-                    <Button variant="outline" onClick={onClose}>Cerrar</Button>
-                    <Button onClick={activarModoEdicion}>
+                    <Button variant="outline" onClick={activarModoEdicion}>
                         <Pencil className="mr-2 h-4 w-4"/> Editar
                     </Button>
-                    <Button onClick={handleCreateActaClick} variant="secondary">
+                    <Button onClick={handleCreateActaClick}>
                         <FileText className="mr-2 h-4 w-4"/> Crear Acta
                     </Button>
                 </div>
@@ -339,3 +348,5 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </div>
     );
 }
+
+    
