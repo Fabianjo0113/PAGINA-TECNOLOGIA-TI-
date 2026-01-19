@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -15,7 +16,8 @@ import Link from 'next/link';
 import { es } from 'date-fns/locale';
 import QRCode from 'qrcode.react';
 import Barcode from 'react-barcode';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter, AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter as ShadcnAlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter as ShadcnAlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { InventarioForm } from '@/components/inventario-form';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -27,7 +29,7 @@ import { Input } from '@/components/ui/input';
 import { useRouter } from 'next/navigation';
 import { updateInventarioEquipo, getInventarioHistory } from '@/lib/actions/inventory';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { DatePicker } from '@/components/ui/date-picker';
+import { DatePicker } from '../ui/date-picker';
 import { Combobox } from '@/components/ui/combobox';
 import { regionalData, nomenclatureData, dependenciaOptions } from '@/lib/nomenclatura-data';
 import { ActaForm } from '@/components/acta-form';
@@ -607,7 +609,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     />
                 </DialogContent>
               </Dialog>
-            <Dialog open={gestionState.isOpen} onOpenChange={(open) => setGestionState(s => ({...s, isOpen: open}))}>
+              <Dialog open={gestionState.isOpen} onOpenChange={(open) => setGestionState(s => ({...s, isOpen: open}))}>
               <DialogContent className="sm:max-w-md p-0">
                 <div style={{ background: 'rgba(255, 255, 255, 0.95)', width: '100%', padding: '30px', borderRadius: '16px', position: 'relative', fontFamily: "'Segoe UI', sans-serif" }}>
                     <Button variant="ghost" size="icon" className="absolute top-3 right-3 h-7 w-7" onClick={() => setGestionState(s => ({ ...s, isOpen: false }))}>
