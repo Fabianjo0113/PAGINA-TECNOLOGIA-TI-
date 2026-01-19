@@ -1,15 +1,14 @@
 
-
 "use client";
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import type { InventarioEquipoData, ActaData, DispositivoAdicionalData, MantenimientoProgramadoData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse, Settings, Trash2, Wrench, PlusCircle, ArrowLeftRight, ClipboardList } from 'lucide-react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse, Settings, Trash2, Wrench, PlusCircle, ArrowLeftRight } from 'lucide-react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
 import { redactarSolicitudSoporte } from '@/ai/flows/redactar-solicitud-flow';
@@ -18,30 +17,30 @@ import { es } from 'date-fns/locale';
 import QRCode from 'qrcode.react';
 import Barcode from 'react-barcode';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog"
-import { ScrollArea } from './ui/scroll-area';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { InventarioForm } from '@/components/inventario-form';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
-import { Skeleton } from './ui/skeleton';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { Textarea } from './ui/textarea';
-import { Label } from './ui/label';
-import { Input } from './ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { useRouter } from 'next/navigation';
 import { updateInventarioEquipo, getInventarioHistory } from '@/lib/actions/inventory';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-import { DatePicker } from './ui/date-picker';
-import { Combobox } from './ui/combobox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { DatePicker } from '@/components/ui/date-picker';
+import { Combobox } from '@/components/ui/combobox';
 import { regionalData, nomenclatureData, dependenciaOptions } from '@/lib/nomenclatura-data';
 import { ActaForm } from '@/components/acta-form';
 import { useLanguage } from '@/context/language-context';
 import { saveMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from './ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { MantenimientoProgramadoObjectSchema } from '@/lib/schema';
 import { generarEtiquetaQR } from '@/lib/app-global';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogFooter as ShadcnAlertDialogFooter } from './ui/alert-dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogFooter as ShadcnAlertDialogFooter } from '@/components/ui/alert-dialog';
 
 
 interface ViewModeDisplayProps {
@@ -101,8 +100,8 @@ const getEventStyle = (eventType?: string, description?: string) => {
     const desc = description?.toUpperCase() || "";
 
     if (desc.includes("BAJA") || type.includes("BAJA")) return { icon: <Trash2 className="h-4 w-4"/>, className: 'evt-baja' };
-    if (desc.includes("BODEGA") || type.includes("SALIDA")) return { icon: <Package className="h-4 w-4"/>, className: 'evt-bodega' };
-    if (desc.includes("MANTENIMIENTO") || type.includes("MANTENIMIENTO")) return { icon: <Wrench className="h-4 w-4"/>, className: 'evt-mto' };
+    if (desc.includes("BODEGA")) return { icon: <Package className="h-4 w-4"/>, className: 'evt-bodega' };
+    if (desc.includes("MANTENIMIENTO")) return { icon: <Wrench className="h-4 w-4"/>, className: 'evt-mto' };
     if (desc.includes("NUEVO") || desc.includes("ALTA") || type.includes("CREACIÓN")) return { icon: <PlusCircle className="h-4 w-4"/>, className: 'evt-nuevo' };
     if (desc.includes('REUBICACIÓN') || desc.includes('REASIGNACIÓN')) return { icon: <ArrowLeftRight className="h-4 w-4"/>, className: ''}; 
     if (desc.includes('CAMBIO')) return { icon: <Pencil className="h-4 w-4"/>, className: ''};
@@ -147,7 +146,9 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const [isConfirmingGestion, setIsConfirmingGestion] = useState(false);
     
     useEffect(() => {
-        setView('details');
+        if (item.id) {
+            setView('details');
+        }
     }, [item.id]);
 
     const actualizarPeriferico = useCallback(async (idEquipo: string, tipoDestino: string, nuevoObjeto: DispositivoAdicionalData | null, mensajeHistorial: string) => {
@@ -315,13 +316,13 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     }
 
     const obtenerClaseEstado = (estado?: string): string => {
-        if (!estado) return 'badge-secondary';
+        if (!estado) return 'badge-secondary'; // Gris por defecto
         const e = estado.toUpperCase();
-        if (e === 'ASIGNADO') return 'badge-success';
-        if (e.includes('BODEGA')) return 'badge-secondary';
-        if (e.includes('MANTENIMIENTO')) return 'badge-warning';
-        if (e.includes('BAJA')) return 'badge-danger';
-        return 'badge-info';
+        if (e === 'ASIGNADO' || e === 'ACTIVO') return 'badge-success'; // Verde
+        if (e.includes('BODEGA')) return 'badge-secondary'; // Gris
+        if (e.includes('MANTENIMIENTO') || e.includes('EN REPARACIÓN') || e.includes('EN REPARACION')) return 'badge-warning'; // Amarillo
+        if (e.includes('BAJA')) return 'badge-danger'; // Rojo
+        return 'badge-info'; // Azul
     };
 
     const activarModoEdicion = () => {
@@ -351,24 +352,8 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         }
     };
     
-    const placeholderText = {
-        '1': 'Nombre del Nuevo Responsable...',
-        '2': 'Motivo de ingreso a Bodega (Ej: Devolución)...',
-        '3': 'Descripción de la falla o motivo del mantenimiento...',
-        '4': 'Motivo de la baja (Ej: Obsoleto, Daño irreparable)...',
-    }[gestionState.action] || 'Escribe aquí...';
-
-    const handleApplyGestion = () => {
-        if (!gestionState.detail && gestionState.action !== '2') { // Bodega puede no tener detalle
-            toast({ title: "Detalle requerido", description: "Por favor, ingresa el detalle para la acción seleccionada.", variant: "destructive"});
-            return;
-        }
-        setIsConfirmingGestion(true);
-    };
-    
     const executeGestionCicloVida = async () => {
         const idActivo = item.id;
-        const serial = item.serial;
         const responsableActual = item.usuarioAsignado;
         if (!idActivo) return;
 
@@ -427,7 +412,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
            <div className="modal-header">
                 <Badge className={cn(obtenerClaseEstado(estadoReal), "mb-2.5")}>{estadoReal || 'SIN ESTADO'}</Badge>
                  <Button
-                    onClick={() => setGestionState({ isOpen: true, action: '1', detail: '', itemToManage: item as any })}
+                    onClick={() => setGestionState({ isOpen: true, action: '1', detail: '' })}
                     className="absolute top-5 right-5 bg-slate-800 hover:bg-slate-700 text-white font-bold py-2 px-4 rounded-lg shadow-md flex items-center gap-2 h-auto z-10">
                     <Settings className="h-4 w-4" /> GESTIONAR ESTADO
                 </Button>
@@ -565,7 +550,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     />
                 </DialogContent>
               </Dialog>
-            <Dialog open={gestionState.isOpen} onOpenChange={(open) => setGestionState(s => ({...s, isOpen: open}))}>
+              <Dialog open={gestionState.isOpen} onOpenChange={(open) => setGestionState(s => ({...s, isOpen: open}))}>
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>⚙️ Gestión de Ciclo de Vida</DialogTitle>
@@ -574,7 +559,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     <div className="py-4 space-y-4">
                         <div className="space-y-1">
                             <Label>Acción a realizar:</Label>
-                            <Select value={gestionState.action} onValueChange={(val) => setGestionState(s => ({...s, action: val as '1'|'2'|'3'|'4'}))}>
+                            <Select value={gestionState.action} onValueChange={(val) => setGestionState(s => ({...s, action: val, detail: ''}))}>
                                 <SelectTrigger><SelectValue /></SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="1">👤 Reasignar a Otra Persona</SelectItem>
@@ -585,18 +570,32 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                             </Select>
                         </div>
                         <div className="space-y-1">
-                            <Label htmlFor="gestion-detail">{placeholderText.startsWith('Nombre') ? 'Nombre del Nuevo Responsable:' : 'Detalle / Motivo:'}</Label>
+                            <Label htmlFor="gestion-detail">{
+                                {
+                                    '1': 'Nombre del Nuevo Responsable:',
+                                    '2': '¿Por qué ingresa a Bodega?',
+                                    '3': 'Falla o Motivo del Mantenimiento:',
+                                    '4': 'Causa de la Baja:',
+                                }[gestionState.action] || 'Detalle'
+                            }</Label>
                             <Textarea 
                                 id="gestion-detail"
                                 value={gestionState.detail}
                                 onChange={(e) => setGestionState(s => ({...s, detail: e.target.value}))}
-                                placeholder={placeholderText}
+                                placeholder={
+                                     {
+                                        '1': 'Ej: Juan Pérez',
+                                        '2': 'Ej: Devolución de usuario, equipo sobrante...',
+                                        '3': 'Ej: No enciende, pantalla azul...',
+                                        '4': 'Ej: Obsoleto, Daño irreparable...',
+                                    }[gestionState.action] || 'Escribe aquí...'
+                                }
                             />
                         </div>
                     </div>
                     <DialogFooter>
                         <Button variant="ghost" onClick={() => setGestionState(s => ({...s, isOpen: false}))}>Cancelar</Button>
-                        <Button onClick={handleApplyGestion}>✅ Aplicar Cambio</Button>
+                        <Button onClick={() => setIsConfirmingGestion(true)}>✅ Aplicar Cambio</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
@@ -619,4 +618,3 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     );
 }
 
-```
