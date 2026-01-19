@@ -61,18 +61,22 @@ const getIconForDeviceType = (type?: string) => {
     return Package;
 };
 
-const SpecItem = ({ label, value }: { label: string, value: React.ReactNode }) => (
-    <div className="space-y-1">
-        <strong className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{label}</strong>
-        <p className="text-sm font-medium text-foreground truncate">{value || 'N/A'}</p>
+const SpecCard = ({ title, children }: { title: string, children: React.ReactNode }) => (
+    <div className="border rounded-lg p-3 bg-card shadow-sm">
+        <h5 className="text-xs font-bold text-muted-foreground mb-2 uppercase">{title}</h5>
+        <div className="text-sm space-y-1">{children}</div>
     </div>
+);
+
+const SpecInfo = ({ label, value }: { label: React.ReactNode, value: React.ReactNode }) => (
+    <p><strong className="font-medium text-foreground">{label}:</strong> {value}</p>
 );
 
 const PeripheralItem = ({ device }: { device: DispositivoAdicionalData }) => {
     const DeviceIcon = getIconForDeviceType(device.tipo);
     return (
-        <div className="flex items-center gap-3 p-3 border rounded-lg hover:bg-muted/50 transition-colors">
-            <div className="bg-primary/10 text-primary p-3 rounded-lg">
+        <div className="item-periferico">
+            <div className="icono-tipo">
                 <DeviceIcon />
             </div>
             <div className="flex-1">
@@ -139,6 +143,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     };
     
     // --- Lógica de Datos a Prueba de Fallos ---
+    const dato = (valor: any) => valor ? valor : <span className="text-gray-400 italic">---</span>;
     const procesador = item.processorType || (item as any).processor || 'N/A';
     const ram = item.memoria || (item as any).memory || 'N/A';
     const disco = item.discoDuro || 'N/A';
@@ -220,42 +225,63 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     </TabsList>
                     
                     <TabsContent value="details">
-                      <div className="space-y-6">
-                         <div className="flex items-center gap-4 p-4 bg-muted/50 rounded-xl border">
-                            <div className="h-12 w-12 rounded-full bg-primary/20 text-primary flex items-center justify-center font-bold text-lg">{iniciales}</div>
+                        <div className="space-y-6">
+                            <div className="bg-muted p-4 rounded-lg border-l-4 border-primary">
+                                <div className="text-xs text-muted-foreground uppercase font-bold">Usuario Responsable</div>
+                                <div className="text-lg font-bold text-foreground mt-1">{dato(item.usuarioAsignado)}</div>
+                                <div className="text-xs text-muted-foreground flex items-center flex-wrap gap-x-2">
+                                    <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {dato(item.ubicacion)}</span>
+                                    <span className="text-gray-300">|</span>
+                                    <span className="flex items-center gap-1"><Building className="h-3 w-3" /> {dato(item.area)}</span>
+                                    <span className="text-gray-300">|</span>
+                                    <span className="flex items-center gap-1"><Info className="h-3 w-3" /> C.C. {dato(item.cedula)}</span>
+                                </div>
+                            </div>
+                    
+                            <h4 className="font-semibold text-primary border-b pb-2">⚙️ Información Técnica Detallada</h4>
+                            
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <SpecCard title="HARDWARE">
+                                    <SpecInfo label="Marca" value={dato(item.marca)} />
+                                    <SpecInfo label="Modelo" value={dato(item.modelo)} />
+                                    <SpecInfo label="Serial" value={dato(item.serial)} />
+                                    <SpecInfo label="Placa Inv" value={dato(placa)} />
+                                </SpecCard>
+                                <SpecCard title="CAPACIDAD">
+                                    <SpecInfo label="Procesador" value={dato(procesador)} />
+                                    <SpecInfo label="RAM" value={dato(ram)} />
+                                    <SpecInfo label="Disco Duro" value={dato(disco)} />
+                                    <SpecInfo label="Sistema Op" value={dato(so)} />
+                                </SpecCard>
+                                 <SpecCard title="RED & CONEXIÓN">
+                                    <SpecInfo label="IP Address" value={dato(item.ip)} />
+                                    <SpecInfo label="MAC Address" value={dato(item.macAddress)} />
+                                </SpecCard>
+                                 <SpecCard title="ADMINISTRATIVO">
+                                    <SpecInfo label="F. Compra" value={item.fechaCompra ? dato(format(new Date(item.fechaCompra), 'PPP', { locale: es })) : '---'} />
+                                    <SpecInfo label="Garantía" value={item.fechaGarantia ? dato(format(new Date(item.fechaGarantia), 'PPP', { locale: es })) : '---'} />
+                                    <SpecInfo label="Último Login" value={item.ultimoLogin ? dato(format(new Date(item.ultimoLogin), 'PPP', { locale: es })) : '---'} />
+                                </SpecCard>
+                            </div>
+                    
+                            <div className="bg-yellow-50 border-l-4 border-yellow-400 text-yellow-800 p-4 rounded-md">
+                                <strong className="text-xs font-bold">📝 OBSERVACIONES:</strong>
+                                <p className="text-sm mt-1">{item.observaciones || "Sin observaciones registradas."}</p>
+                            </div>
+                    
                             <div>
-                                <div className="text-xs text-muted-foreground">Responsable Actual</div>
-                                <div className="font-bold text-base">{nombreResp}</div>
-                                <div className="text-sm text-primary flex items-center gap-1.5 mt-1">
-                                    <MapPin className="h-4 w-4"/> {item.ubicacion || 'Ubicación no registrada'}
+                                <h4 className="font-semibold text-primary border-b pb-2 mb-2">🖱️ Periféricos Conectados</h4>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 ? (
+                                        item.dispositivosAdicionales.map((device, index) => (
+                                            <PeripheralItem key={index} device={device} />
+                                        ))
+                                    ) : (
+                                        <p className="text-muted-foreground text-sm col-span-full text-center py-4">No hay periféricos vinculados.</p>
+                                    )}
                                 </div>
                             </div>
                         </div>
-                        
-                        <div className="space-y-4">
-                            <h4 className="font-semibold text-foreground">Especificaciones</h4>
-                            <div className="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-4">
-                                <SpecItem label="Procesador" value={procesador} />
-                                <SpecItem label="Memoria RAM" value={ram} />
-                                <SpecItem label="Disco Duro" value={disco} />
-                                <SpecItem label="Sistema Op." value={so} />
-                                <SpecItem label="Dirección IP" value={item.ip || "DHCP"} />
-                            </div>
-                        </div>
-
-                        <div className="space-y-4">
-                            <h4 className="font-semibold text-foreground">Periféricos Conectados ({item.dispositivosAdicionales?.length || 0})</h4>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 ? (
-                                    item.dispositivosAdicionales.map((device, index) => (
-                                        <PeripheralItem key={index} device={device} />
-                                    ))
-                                ) : (
-                                    <p className="text-muted-foreground text-sm col-span-full text-center py-4">No hay periféricos vinculados.</p>
-                                )}
-                            </div>
-                        </div>
-                      </div>
                     </TabsContent>
                     
                     <TabsContent value="history">
