@@ -95,7 +95,12 @@ export async function saveInventarioEquipo(data: Omit<InventarioEquipoData, 'id'
   }
 }
 
-export async function updateInventarioEquipo(id: string, data: Partial<InventarioEquipoData>): Promise<{ success: boolean; error?: string }> {
+export async function updateInventarioEquipo(
+    id: string, 
+    data: Partial<InventarioEquipoData>, 
+    historyDescription?: string,
+    historyDetails?: Record<string, any>
+): Promise<{ success: boolean; error?: string }> {
     const validation = InventarioEquipoSchema.partial().safeParse(data);
     if (!validation.success) {
         return { success: false, error: "Validation failed" };
@@ -125,7 +130,6 @@ export async function updateInventarioEquipo(id: string, data: Partial<Inventari
             }
         }
         
-        // Ensure nombreEquipo is set
         if (dataToUpdate.nombre) {
             dataToUpdate.nombreEquipo = dataToUpdate.nombre;
         }
@@ -140,14 +144,18 @@ export async function updateInventarioEquipo(id: string, data: Partial<Inventari
         // 2. Add a record to the root 'historial' collection
         if (Object.keys(changes).length > 0) {
             const historyRef = doc(collection(db, "historial"));
-            batch.set(historyRef, {
+            const historyEntry: any = {
                 id_activo: id,
                 usuario_cambio: auth.currentUser?.email || 'Sistema',
                 fecha: Timestamp.now(),
-                tipo_evento: "EDICION",
-                descripcion: `Se actualizaron datos del activo.`,
+                tipo_evento: historyDescription ? "GESTION_PERIFERICO" : "EDICION",
+                descripcion: historyDescription || `Se actualizaron datos del activo.`,
                 cambios: changes
-            });
+            };
+            if(historyDetails){
+                historyEntry.detalle_cambio = historyDetails;
+            }
+            batch.set(historyRef, historyEntry);
         }
         
         await batch.commit();
@@ -216,7 +224,7 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
 
                 const payload = { ...validation.data };
                 
-                const docId = (payload.placa || payload.activoFijo)?.trim();
+                const docId = (payload.placa || payload.activoFijo)?.toString().trim();
                 if (!docId) {
                     console.warn("Skipping record without 'placa' or 'activoFijo' for ID:", payload);
                     skippedCount++;
