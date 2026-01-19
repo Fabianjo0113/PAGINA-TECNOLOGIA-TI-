@@ -21,7 +21,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { InventarioForm } from '@/components/inventario-form';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useToast } from '@/hooks/use-toast';
+import { useToast } from "@/hooks/use-toast";
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -41,6 +41,7 @@ import { MantenimientoProgramadoObjectSchema } from '@/lib/schema';
 import { generarEtiquetaQR } from '@/lib/app-global';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogFooter as ShadcnAlertDialogFooter } from '@/components/ui/alert-dialog';
+import { useAuth } from '@/hooks/use-auth';
 
 
 interface ViewModeDisplayProps {
@@ -99,7 +100,7 @@ const getEventStyle = (eventType?: string, description?: string) => {
     const type = eventType?.toUpperCase() || "";
     const desc = description?.toUpperCase() || "";
 
-    if (desc.includes("BAJA")) return { icon: <Recycle className="h-4 w-4"/>, color: 'text-red-600' };
+    if (desc.includes("BAJA")) return { icon: <Trash2 className="h-4 w-4"/>, color: 'text-red-600' };
     if (desc.includes("BODEGA")) return { icon: <Package className="h-4 w-4"/>, color: 'text-gray-600' };
     if (desc.includes("MANTENIMIENTO")) return { icon: <Wrench className="h-4 w-4"/>, color: 'text-orange-600' };
     if (desc.includes("REASIGNACIÓN") || desc.includes("CAMBIO DE DUEÑO")) return { icon: <User className="h-4 w-4"/>, color: 'text-green-600' };
@@ -128,6 +129,7 @@ const TimelineEvent = ({ evento }: { evento: any }) => {
 
 
 export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayProps) {
+    const { userProfile } = useAuth();
     const { t } = useLanguage();
     const router = useRouter();
     const [isEditing, setIsEditing] = useState(false);
@@ -337,10 +339,36 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     };
 
     const handleCreateActaClick = () => {
-        router.push(`/crear-acta?inventarioId=${item.id}`);
-        if(onClose) onClose();
+        setActaInitialData({
+            nombreUsuario: item.usuarioAsignado,
+            cedula: item.cedula,
+            cargo: item.cargo,
+            sede: item.ubicacion,
+            equipos: [{
+                tipo: item.tipo || '',
+                marca: item.marca || '',
+                modelo: item.modelo || '',
+                serial: item.serial || '',
+                placa: item.placa || '',
+            }, ...(item.dispositivosAdicionales || [])],
+        });
+        setIsActaFormOpen(true);
+    };
+
+    const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
+        setIsSavingActa(true);
+        const result = await saveActa({...data, status});
+        setIsSavingActa(false);
+        if(result.id) {
+            toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
+            setIsActaFormOpen(false);
+            onSuccess(); // Refresh parent
+        } else {
+            toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
+        }
     };
     
+
     const executeGestionCicloVida = async () => {
         const idActivo = item.id;
         const responsableActual = item.usuarioAsignado;
@@ -372,7 +400,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         }
 
         try {
-            const result = await updateInventarioEquipo(idActivo, nuevosDatos, traza, { estado_nuevo: nuevosDatos.estado });
+            const result = await updateInventarioEquipo(idActivo, nuevosDatos, traza, { tipo_evento: 'GESTION_TORRE', estado_nuevo: nuevosDatos.estado });
             if (!result.success) throw new Error(result.error);
             toast({ title: "✅ ¡Cambio Exitoso!" });
             onSuccess();
@@ -553,6 +581,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                         onSaveDraft={handleSaveActa}
                         onFinalize={handleSaveActa}
                         isLoading={isSavingActa}
+                        userNameForSignature={userProfile?.displayName}
                     />
                 </DialogContent>
               </Dialog>
@@ -568,10 +597,10 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                             <Select value={gestionState.action} onValueChange={(val) => setGestionState(s => ({...s, action: val, detail: ''}))}>
                                 <SelectTrigger id="selAccionCiclo"><SelectValue /></SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="1">👤 Reasignar TORRE a otra persona</SelectItem>
-                                    <SelectItem value="2">📦 Enviar TORRE a Bodega (Stock)</SelectItem>
+                                    <SelectItem value="1">👤 Reasignar TORRE a Otra Persona</SelectItem>
+                                    <SelectItem value="2">📦 Enviar TORRE a Bodega</SelectItem>
                                     <SelectItem value="3">🛠️ Enviar TORRE a Mantenimiento</SelectItem>
-                                    <SelectItem value="4" className="text-destructive font-bold focus:bg-destructive/10 focus:text-destructive">⛔ Dar de Baja (Solo Torre/Chasis)</SelectItem>
+                                    <SelectItem value="4" className="text-destructive focus:bg-destructive/10 focus:text-destructive">♻️ Dar de Baja (Solo Torre/Chasis)</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
