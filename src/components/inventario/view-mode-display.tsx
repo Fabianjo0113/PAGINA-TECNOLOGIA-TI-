@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
@@ -18,7 +17,7 @@ import { es } from 'date-fns/locale';
 import QRCode from 'qrcode.react';
 import Barcode from 'react-barcode';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog"
-import { ScrollArea } from './ui/scroll-area';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { InventarioForm } from '@/components/inventario-form';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { Skeleton } from './ui/skeleton';
@@ -166,7 +165,7 @@ function generarActaMovimiento(datosActa: any) {
             </div>
             <script>
                 window.onload = function() { window.print(); window.close(); }
-            </script>
+            <\/script>
         </body>
         </html>
     `);
@@ -207,7 +206,7 @@ const SpecInfo = ({ label, value }: { label: React.ReactNode, value: React.React
     return (
         <div className="flex justify-between items-center text-xs">
             <strong className="font-medium text-foreground">{label}:</strong>
-            <span className="text-right truncate" dangerouslySetInnerHTML={{ __html: content as string }} />
+            <span className="text-right truncate" dangerouslySetInnerHTML={{__html: content as string }} />
         </div>
     );
 };
@@ -411,39 +410,38 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         }
     }, [actualizarPeriferico, toast, item.usuarioAsignado]);
 
-    const gestionarCicloVidaPrincipal = async (idActivo?: string, serial?: string, responsableActual?: string) => {
-        // Sanitize inputs as per user's request to prevent issues with special characters.
-        const idSafe = (idActivo || '').replace(/['"]/g, ''); 
-        const serialSafe = (serial || '').replace(/['"]/g, ''); 
-        const respSafe = (responsableActual || 'Sin Asignar').replace(/['"]/g, ''); 
+    const gestionarCicloVidaPrincipal = useCallback(async (idActivo?: string, serial?: string, responsableActual?: string) => {
+        const idSafe = (idActivo || '').replace(/['"]/g, '');
+        const serialSafe = (serial || '').replace(/['"]/g, '');
+        const respSafe = (responsableActual || 'Sin Asignar').replace(/['"]/g, '');
 
         if (!idSafe) return;
-    
-        console.log("🟢 Botón presionado para:", idSafe); // Diagnóstico
-    
+
+        console.log("🟢 Botón presionado para:", idSafe);
+
         const menu = `
-    🏢 GESTIÓN DE CICLO DE VIDA
-    Activo: ${idSafe}
+        🏢 GESTIÓN DE CICLO DE VIDA
+        Activo: ${idSafe}
+        
+        Escribe el NÚMERO de la opción:
     
-    Escribe el NÚMERO de la opción:
-
-    1. REASIGNAR (Cambio de Usuario)
-    2. ENVIAR A BODEGA (Stock)
-    3. ENVIAR A MANTENIMIENTO
-    4. BAJA DEFINITIVA (Basura/Donación)
-    `;
-
+        1  ->  REASIGNAR (Cambio de Usuario)
+        2  ->  ENVIAR A BODEGA (Stock)
+        3  ->  ENVIAR A MANTENIMIENTO
+        4  ->  BAJA DEFINITIVA
+        `;
+    
         let opcion = prompt(menu);
-
-        if (opcion === null) return; // Canceló
-        opcion = opcion.trim(); // QUITA ESPACIOS (El secreto para que funcione)
-        console.log("Opción elegida:", opcion); // Ver en consola qué eligió
-
+    
+        if (opcion === null) return;
+        opcion = opcion.trim();
+        console.log("Opción elegida:", opcion);
+    
         let nuevosDatos: Partial<InventarioEquipoData> = {};
         let traza = "";
         let tipoMovimiento = "";
         let destino = "";
-
+    
         try {
             switch (opcion) {
                 case "1": 
@@ -461,7 +459,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     tipoMovimiento = "TRASLADO DE ACTIVO";
                     destino = nuevoUser;
                     break;
-
+    
                 case "2":
                     const motivoBodega = prompt("Motivo de ingreso a Bodega:") || "Devolución";
                     nuevosDatos = { 
@@ -470,45 +468,45 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                         area: "Almacén", 
                         estado: "EN BODEGA" 
                     };
-                    traza = `📦 ENTRADA A BODEGA: ${motivoBodega}`;
+                    traza = `📦 INGRESO A BODEGA: El equipo queda libre. Motivo: ${motivoBodega}.`;
                     tipoMovimiento = "DEVOLUCIÓN A STOCK";
                     destino = "ALMACÉN TI";
                     break;
-
+    
                 case "3":
                     const falla = prompt("Falla del equipo:") || "Revisión";
                     nuevosDatos = { estado: "EN MANTENIMIENTO" };
-                    traza = `🛠️ MANTENIMIENTO: ${falla}`;
+                    traza = `🛠️ MANTENIMIENTO: ${falla}.`;
                     tipoMovimiento = "SALIDA A TALLER";
                     destino = "PROVEEDOR EXT.";
                     break;
-
+    
                 case "4":
                     const motivoBaja = prompt("Motivo de la baja:") || "Obsoleto";
                     nuevosDatos = { 
                         estado: "DE BAJA", 
                         usuarioAsignado: "DISPOSICIÓN FINAL" 
                     };
-                    traza = `♻️ BAJA DEFINITIVA: ${motivoBaja}`;
+                    traza = `♻️ BAJA DEFINITIVA: ${motivoBaja}.`;
                     tipoMovimiento = "BAJA DE INVENTARIO";
                     destino = "RAEE / BASURA";
                     break;
-
+    
                 default:
                     alert("⚠️ Opción '" + opcion + "' no es válida. Escribe solo 1, 2, 3 o 4.");
                     return;
             }
 
             if (!confirm(`¿Confirmar cambio?\n\n${traza}`)) return;
-
+    
             const result = await updateInventarioEquipo(idSafe, nuevosDatos, traza, { estado_nuevo: nuevosDatos.estado || "No cambia" });
-
+    
             if (!result.success) {
                 throw new Error(result.error);
             }
         
             toast({title: "✅ ¡Cambio realizado con éxito!"});
-
+    
             if (typeof generarActaMovimiento === "function") {
                 if(confirm("¿Generar Acta PDF?")) {
                     generarActaMovimiento({
@@ -523,14 +521,14 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     });
                 }
             }
-
+    
             onSuccess();
         } catch (error: any) {
             alert("❌ Ocurrió un error: " + error.message);
             console.error(error);
         }
-    };
-
+    }, [onSuccess, toast]);
+    
 
     const fetchHistory = async () => {
         if (!item?.id) return;
@@ -579,7 +577,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         if (!estado) return 'badge-secondary'; // Gris por defecto
         const e = estado.toUpperCase();
         if (e === 'ASIGNADO') return 'badge-success'; // Verde
-        if (e.includes('BODEGA') || e.includes('STOCK')) return 'badge-secondary'; // Gris
+        if (e.includes('BODEGA')) return 'badge-secondary'; // Gris
         if (e.includes('MANTENIMIENTO')) return 'badge-warning'; // Amarillo
         if (e.includes('BAJA')) return 'badge-danger'; // Rojo
         return 'badge-info'; // Azul
@@ -632,7 +630,10 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 <Badge className={cn(obtenerClaseEstado(estadoReal), "mb-2.5")}>{estadoReal || 'SIN ESTADO'}</Badge>
                 <Button 
                     onClick={() => {
-                        gestionarCicloVidaPrincipal(item.id, item.serial, item.usuarioAsignado);
+                        const idSafe = (item.id || '').replace(/['"]/g, '');
+                        const serialSafe = (item.serial || '').replace(/['"]/g, '');
+                        const respSafe = (item.usuarioAsignado || 'Sin Asignar').replace(/['"]/g, '');
+                        gestionarCicloVidaPrincipal(idSafe, serialSafe, respSafe);
                     }}
                     className="absolute top-5 right-5 bg-slate-800 hover:bg-slate-700 text-white font-bold py-2 px-4 rounded-lg shadow-md flex items-center gap-2 h-auto z-10">
                     <Settings className="h-4 w-4" /> GESTIONAR ESTADO
@@ -778,5 +779,3 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </div>
     );
 }
-
-```
