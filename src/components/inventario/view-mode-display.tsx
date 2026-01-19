@@ -352,6 +352,23 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         }
     };
     
+    const handleCreateActaClick = () => {
+        setActaInitialData({
+            nombreUsuario: item.usuarioAsignado,
+            cedula: item.cedula,
+            cargo: item.cargo,
+            sede: item.ubicacion,
+            equipos: [{
+                tipo: item.tipo || '',
+                marca: item.marca || '',
+                modelo: item.modelo || '',
+                serial: item.serial || '',
+                placa: item.placa || '',
+            }, ...(item.dispositivosAdicionales || [])],
+        });
+        setIsActaFormOpen(true);
+    };
+
 
     const executeGestionCicloVida = async () => {
         const idActivo = item.id;
@@ -571,37 +588,31 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
               </Dialog>
               <Dialog open={gestionState.isOpen} onOpenChange={(open) => setGestionState(s => ({...s, isOpen: open}))}>
                 <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Gestión de Activo</DialogTitle>
-                        <DialogDescription>Torre / CPU Principal</DialogDescription>
-                    </DialogHeader>
-                    <div className="py-4 space-y-4">
-                        <div className="space-y-1">
-                            <Label htmlFor="selAccionCiclo">Acción</Label>
+                     <div style={{ background: 'rgba(255, 255, 255, 0.95)', width: '380px', padding: '30px', borderRadius: '16px', boxShadow: '0 20px 60px rgba(0,0,0,0.15), 0 0 0 1px rgba(0,0,0,0.05)', position: 'relative', fontFamily: "'Segoe UI', sans-serif" }}>
+                        <h3 style={{ marginTop: 0, color: '#111', fontSize: '16px' }}>Gestión de Activo</h3>
+                        <p style={{ fontSize: '12px', color: '#888', marginBottom: '20px' }}>Torre / CPU Principal</p>
+                        <div style={{ marginBottom: '15px' }}>
+                            <label style={{ fontSize: '11px', fontWeight: 700, color: '#555', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Acción</label>
                             <Select value={gestionState.action} onValueChange={(val) => setGestionState(s => ({...s, action: val, detail: ''}))}>
-                                <SelectTrigger id="selAccionCiclo"><SelectValue /></SelectTrigger>
+                                <SelectTrigger className="w-full mt-1"><SelectValue /></SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="1">👤 Reasignar a Persona</SelectItem>
-                                    <SelectItem value="2">📦 Enviar a Bodega</SelectItem>
-                                    <SelectItem value="3">🛠️ Enviar a Mantenimiento</SelectItem>
-                                    <SelectItem value="4" className="text-destructive focus:text-destructive">⛔ Dar de Baja Definitiva</SelectItem>
+                                    <SelectItem value="1">👤 Reasignar TORRE a Otra Persona</SelectItem>
+                                    <SelectItem value="2">📦 Enviar TORRE a Bodega (Stock)</SelectItem>
+                                    <SelectItem value="3">🛠️ Enviar TORRE a Mantenimiento</SelectItem>
+                                    <SelectItem value="4" className="text-destructive focus:text-destructive">⛔ Dar de Baja TORRE (Solo Chasis/CPU)</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
-                        <div className="space-y-1">
-                            <Label id="lblDetalleCiclo">Detalle</Label>
-                            <Textarea 
-                                id="txtDetalleCiclo"
-                                value={gestionState.detail}
-                                onChange={(e) => setGestionState(s => ({...s, detail: e.target.value}))}
-                                placeholder="..."
-                            />
+                        <div style={{ marginBottom: '20px' }}>
+                            <Label id="lblDetalleCiclo" style={{ fontSize: '11px', fontWeight: 700, color: '#555', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                {gestionState.action === '1' ? 'Nuevo Responsable:' : gestionState.action === '4' ? '¿Por qué das de baja la Torre?' : 'Motivo / Detalle:'}
+                            </Label>
+                            <Textarea id="txtDetalleCiclo" rows={2} style={{ width: '100%', padding: '10px', marginTop: '5px', border: '1px solid #eee', borderRadius: '8px', background: '#fafafa', fontSize: '13px', fontFamily: 'sans-serif', outline: 'none', resize: 'none' }} placeholder="..." value={gestionState.detail} onChange={(e) => setGestionState(s => ({...s, detail: e.target.value}))}/>
                         </div>
+                        <Button onClick={() => setIsConfirmingGestion(true)} style={{ width: '100%', marginTop: '20px', padding: '12px', background: '#111', color: 'white', border: 'none', borderRadius: '10px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
+                            Confirmar Cambio
+                        </Button>
                     </div>
-                    <DialogFooter>
-                        <Button type="button" variant="ghost" onClick={() => setGestionState(s => ({...s, isOpen: false}))}>Cancelar</Button>
-                        <Button type="button" onClick={() => setIsConfirmingGestion(true)}>Confirmar Cambio</Button>
-                    </DialogFooter>
                 </DialogContent>
             </Dialog>
 
