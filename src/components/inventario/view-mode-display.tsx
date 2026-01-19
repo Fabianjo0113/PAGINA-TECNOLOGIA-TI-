@@ -18,17 +18,17 @@ import { es } from 'date-fns/locale';
 import QRCode from 'qrcode.react';
 import Barcode from 'react-barcode';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog"
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { ScrollArea } from './ui/scroll-area';
 import { InventarioForm } from '@/components/inventario-form';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton } from './ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { useRouter } from 'next/navigation';
 import { updateInventarioEquipo, getInventarioHistory } from '@/lib/actions/inventory';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { DatePicker } from './ui/date-picker';
 import { Combobox } from './ui/combobox';
 import { regionalData, nomenclatureData, dependenciaOptions } from '@/lib/nomenclatura-data';
@@ -103,7 +103,7 @@ const getEventStyle = (eventType?: string, description?: string) => {
     if (desc.includes("BAJA")) return { icon: <Trash2 className="h-4 w-4"/>, color: 'text-red-600' };
     if (desc.includes("BODEGA")) return { icon: <Package className="h-4 w-4"/>, color: 'text-gray-600' };
     if (desc.includes("MANTENIMIENTO")) return { icon: <Wrench className="h-4 w-4"/>, color: 'text-orange-600' };
-    if (desc.includes("REASIGNACIÓN")) return { icon: <UserCheck className="h-4 w-4"/>, color: 'text-green-600' };
+    if (desc.includes("REASIGNACIÓN") || desc.includes("CAMBIO DE DUEÑO")) return { icon: <UserCheck className="h-4 w-4"/>, color: 'text-green-600' };
     if (desc.includes("NUEVO") || desc.includes("ALTA") || type.includes("CREACIÓN")) return { icon: <PlusCircle className="h-4 w-4"/>, color: 'text-blue-600' };
 
     return { icon: <Pencil className="h-4 w-4"/>, color: 'text-blue-600' };
@@ -327,13 +327,13 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     }
 
     const obtenerClaseEstado = (estado?: string): string => {
-        if (!estado) return 'badge-secondary';
+        if (!estado) return 'badge-secondary'; // Gris por defecto
         const e = estado.toUpperCase();
-        if (e === 'ASIGNADO' || e === 'ACTIVO') return 'badge-success';
-        if (e.includes('BODEGA')) return 'badge-secondary';
-        if (e.includes('MANTENIMIENTO') || e.includes('EN REPARACIÓN') || e.includes('EN REPARACION')) return 'badge-warning';
-        if (e.includes('BAJA')) return 'badge-danger';
-        return 'badge-info';
+        if (e === 'ASIGNADO' || e === 'ACTIVO') return 'badge-success'; // Verde
+        if (e.includes('BODEGA')) return 'badge-secondary'; // Gris
+        if (e.includes('MANTENIMIENTO') || e.includes('EN REPARACIÓN') || e.includes('EN REPARACION')) return 'badge-warning'; // Amarillo
+        if (e.includes('BAJA')) return 'badge-danger'; // Rojo
+        return 'badge-info'; // Azul
     };
 
     const activarModoEdicion = () => {
@@ -372,21 +372,24 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         let traza = "";
 
         switch (gestionState.action) {
-            case "1": // REASIGNACIÓN
+            case "1": // Reasignar
                 nuevosDatos = { usuarioAsignado: gestionState.detail, estado: "ASIGNADO" };
-                traza = `🔄 REASIGNACIÓN: De ${responsableActual} a ${gestionState.detail}.`;
+                traza = `👤 CAMBIO DE DUEÑO (TORRE): De ${responsableActual} a ${gestionState.detail}.`;
                 break;
-            case "2": // BODEGA
+            case "2": // Bodega
                 nuevosDatos = { usuarioAsignado: "BODEGA TI", area: "Almacén", estado: "EN BODEGA" };
-                traza = `📦 ENTRADA A BODEGA: ${gestionState.detail || 'Disponible'}`;
+                traza = `📦 TORRE A BODEGA: ${gestionState.detail}`;
                 break;
-            case "3": // MANTENIMIENTO
+            case "3": // Mantenimiento
                 nuevosDatos = { estado: "EN MANTENIMIENTO" };
-                traza = `🛠️ MANTENIMIENTO: ${gestionState.detail}.`;
+                traza = `🛠️ TORRE A MANTENIMIENTO: ${gestionState.detail}`;
                 break;
             case "4": // BAJA
-                nuevosDatos = { estado: "DE BAJA", usuarioAsignado: "DISPOSICIÓN FINAL" };
-                traza = `♻️ BAJA DEFINITIVA: ${gestionState.detail}.`;
+                nuevosDatos = { 
+                    estado: "DE BAJA", 
+                    usuarioAsignado: "DISPOSICIÓN FINAL" 
+                };
+                traza = `⛔ BAJA DE ACTIVO PRINCIPAL (TORRE): ${gestionState.detail}. Los periféricos quedan asociados al registro histórico.`;
                 break;
         }
 
@@ -598,9 +601,9 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                             <Label htmlFor="gestion-detail">{
                                 {
                                     '1': 'Nombre del Nuevo Responsable:',
-                                    '2': '¿Por qué ingresa a Bodega?',
-                                    '3': 'Falla o Motivo del Mantenimiento:',
-                                    '4': 'Causa de la Baja:',
+                                    '2': 'Motivo / Detalle:',
+                                    '3': 'Motivo / Detalle:',
+                                    '4': '¿Por qué das de baja la Torre?',
                                 }[gestionState.action] || 'Detalle'
                             }</Label>
                             <Textarea 
@@ -642,4 +645,3 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </div>
     );
 }
-
