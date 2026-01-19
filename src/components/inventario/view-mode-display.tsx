@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -7,8 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse, Settings, Trash2, Wrench, PlusCircle, ArrowLeftRight, ClipboardList, UserCheck } from 'lucide-react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse, Settings, Trash2, Wrench, PlusCircle, ArrowLeftRight, ClipboardList, UserCheck, Workflow } from 'lucide-react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
 import { redactarSolicitudSoporte } from '@/ai/flows/redactar-solicitud-flow';
@@ -19,7 +20,7 @@ import Barcode from 'react-barcode';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { InventarioForm } from '@/components/inventario-form';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '@/components/ui/textarea';
@@ -28,13 +29,13 @@ import { Input } from '@/components/ui/input';
 import { useRouter } from 'next/navigation';
 import { updateInventarioEquipo, getInventarioHistory } from '@/lib/actions/inventory';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { DatePicker } from '@/components/ui/date-picker';
-import { Combobox } from '@/components/ui/combobox';
+import { DatePicker } from './ui/date-picker';
+import { Combobox } from './ui/combobox';
 import { regionalData, nomenclatureData, dependenciaOptions } from '@/lib/nomenclatura-data';
 import { ActaForm } from '@/components/acta-form';
 import { useLanguage } from '@/context/language-context';
 import { saveMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from './ui/form';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { MantenimientoProgramadoObjectSchema } from '@/lib/schema';
@@ -119,7 +120,7 @@ const TimelineEvent = ({ evento }: { evento: any }) => {
             </div>
             <div className="flex-grow">
                 <p className="text-xs text-muted-foreground font-semibold">{evento.fecha ? format(new Date(evento.fecha), 'dd MMM yyyy, HH:mm', { locale: es }) : 'Fecha no disponible'} | Por: {usuario}</p>
-                <h4 className={cn("text-sm font-bold mt-0.5", style.color)}>{evento.tipo_evento || 'Movimiento'}</h4>
+                <h4 className={cn("text-sm font-bold mt-0.5", style.color)}>{evento.tipo_evento}</h4>
                 <p className="text-sm text-foreground mt-1">{evento.descripcion}</p>
             </div>
         </div>
@@ -187,69 +188,13 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         }
     }, [item.id, item.dispositivosAdicionales, onSuccess, toast]);
 
-    const gestionarCicloVidaPrincipal = useCallback(async (idActivo: string, serial: string, responsableActual: string) => {
-      console.log("🛠️ Iniciando gestión para:", idActivo);
-      let opcion = prompt(`
-    🏢 GESTIÓN DE CICLO DE VIDA
-    ---------------------------
-    Activo: ${idActivo}
-    
-    Escribe SOLO el número de la opción:
-
-    1  ->  REASIGNAR (Cambio de Usuario)
-    2  ->  ENVIAR A BODEGA (Stock)
-    3  ->  ENVIAR A MANTENIMIENTO
-    4  ->  BAJA DEFINITIVA
-      `);
-    
-      if (opcion === null) return;
-      opcion = opcion.trim();
-    
-      console.log("Opción elegida:", opcion);
-    
-      let nuevosDatos: Partial<InventarioEquipoData> = {};
-      let traza = "";
-    
-      switch (opcion) {
-        case "1":
-          const nuevoUser = prompt("Nombre del Nuevo Responsable:");
-          if (!nuevoUser) return;
-          const nuevaSede = prompt("Nueva Sede:") || "";
-          nuevosDatos = { usuarioAsignado: nuevoUser, ubicacion: nuevaSede, estado: "ASIGNADO" };
-          traza = `🔄 REASIGNACIÓN: De ${responsableActual} a ${nuevoUser}`;
-          break;
-        case "2":
-          const motivoBodega = prompt("Motivo de ingreso a Bodega:") || "Devolución";
-          nuevosDatos = { usuarioAsignado: "BODEGA TI", area: "Almacén", estado: "EN BODEGA" };
-          traza = `📦 ENTRADA A BODEGA: ${motivoBodega}`;
-          break;
-        case "3":
-          const falla = prompt("Falla del equipo:") || "Revisión";
-          nuevosDatos = { estado: "EN MANTENIMIENTO" };
-          traza = `🛠️ MANTENIMIENTO: ${falla}`;
-          break;
-        case "4":
-          const motivoBaja = prompt("Motivo de la baja:") || "Obsoleto";
-          nuevosDatos = { estado: "DE BAJA", usuarioAsignado: "DISPOSICIÓN FINAL" };
-          traza = `♻️ BAJA DEFINITIVA: ${motivoBaja}`;
-          break;
-        default:
-          alert("⚠️ Opción '" + opcion + "' no es válida. Escribe solo 1, 2, 3 o 4.");
-          return;
-      }
-    
-      if (!confirm(`¿Confirmar cambio?\n\n${traza}`)) return;
-    
-      try {
-        const result = await updateInventarioEquipo(idActivo, nuevosDatos, traza, { estado_nuevo: nuevosDatos.estado });
-        if (!result.success) throw new Error(result.error);
-        alert("✅ ¡Cambio Exitoso!");
-        onSuccess(); // Refresh data
-      } catch (error: any) {
-        alert("❌ Error en la operación: " + error.message);
-        console.error(error);
-      }
-    }, [onSuccess]);
+    const gestionarCicloVidaPrincipal = () => {
+        setGestionState({
+            isOpen: true,
+            action: '1',
+            detail: '',
+        });
+    };
     
     const gestionarPeriferico = useCallback(async (idEquipo: string, tipo: string, serialViejo: string, placaVieja: string, marcaVieja: string, modeloViejo: string, tieneEquipo: boolean) => {
         if (!tieneEquipo) {
@@ -372,7 +317,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         }
     };
     
-    const dato = (valor: any) => valor ? String(valor) : '<span class="text-gray-400 italic">---</span>';
+    const dato = (valor: any) => valor ? String(valor).replace(/['"]/g, '') : '<span class="text-gray-400 italic">---</span>';
     
     const placa = item.placa || item.activoFijo || '';
     
@@ -382,13 +327,13 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     }
 
     const obtenerClaseEstado = (estado?: string): string => {
-        if (!estado) return 'badge-secondary'; // Gris por defecto
+        if (!estado) return 'badge-secondary';
         const e = estado.toUpperCase();
-        if (e === 'ASIGNADO' || e === 'ACTIVO') return 'badge-success'; // Verde
-        if (e.includes('BODEGA')) return 'badge-secondary'; // Gris
-        if (e.includes('MANTENIMIENTO') || e.includes('EN REPARACIÓN') || e.includes('EN REPARACION')) return 'badge-warning'; // Amarillo
-        if (e.includes('BAJA')) return 'badge-danger'; // Rojo
-        return 'badge-info'; // Azul por defecto para otros estados
+        if (e === 'ASIGNADO' || e === 'ACTIVO') return 'badge-success';
+        if (e.includes('BODEGA')) return 'badge-secondary';
+        if (e.includes('MANTENIMIENTO') || e.includes('EN REPARACIÓN') || e.includes('EN REPARACION')) return 'badge-warning';
+        if (e.includes('BAJA')) return 'badge-danger';
+        return 'badge-info';
     };
 
     const activarModoEdicion = () => {
@@ -478,7 +423,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
            <div className="modal-header">
                 <Badge className={cn(obtenerClaseEstado(estadoReal), "mb-2.5")}>{estadoReal || 'SIN ESTADO'}</Badge>
                  <Button
-                    onClick={() => gestionarCicloVidaPrincipal(item.id, item.serial, item.usuarioAsignado)}
+                    onClick={gestionarCicloVidaPrincipal}
                     className="absolute top-5 right-5 bg-slate-800 hover:bg-slate-700 text-white font-bold py-2 px-4 rounded-lg shadow-md flex items-center gap-2 h-auto z-10">
                     <Settings className="h-4 w-4" /> GESTIONAR ESTADO
                 </Button>
@@ -642,10 +587,10 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                             <Select value={gestionState.action} onValueChange={(val) => setGestionState(s => ({...s, action: val, detail: ''}))}>
                                 <SelectTrigger><SelectValue /></SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="1">👤 Reasignar a Otra Persona</SelectItem>
-                                    <SelectItem value="2">📦 Enviar a Bodega (Stock)</SelectItem>
-                                    <SelectItem value="3">🛠️ Enviar a Mantenimiento</SelectItem>
-                                    <SelectItem value="4">♻️ Baja Definitiva (Salida)</SelectItem>
+                                    <SelectItem value="1">👤 Reasignar TORRE a Otra Persona</SelectItem>
+                                    <SelectItem value="2">📦 Enviar TORRE a Bodega (Stock)</SelectItem>
+                                    <SelectItem value="3">🛠️ Enviar TORRE a Mantenimiento</SelectItem>
+                                    <SelectItem value="4">♻️ Dar de Baja TORRE (Solo Chasis/CPU)</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
@@ -697,3 +642,4 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </div>
     );
 }
+
