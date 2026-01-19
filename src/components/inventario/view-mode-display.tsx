@@ -7,8 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse, Settings, Trash2 } from 'lucide-react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse, Settings, Trash2, Wrench, PlusCircle, ArrowLeftRight } from 'lucide-react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
 import { redactarSolicitudSoporte } from '@/ai/flows/redactar-solicitud-flow';
@@ -17,24 +17,24 @@ import { es } from 'date-fns/locale';
 import QRCode from 'qrcode.react';
 import Barcode from 'react-barcode';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog"
-import { ScrollArea } from './ui/scroll-area';
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { InventarioForm } from '@/components/inventario-form';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
-import { Skeleton } from './ui/skeleton';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from "@/hooks/use-toast";
-import { Textarea } from './ui/textarea';
-import { Label } from './ui/label';
-import { Input } from './ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { useRouter } from 'next/navigation';
 import { updateInventarioEquipo, getInventarioHistory } from '@/lib/actions/inventory';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-import { DatePicker } from './ui/date-picker';
-import { Combobox } from './ui/combobox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { DatePicker } from '@/components/ui/date-picker';
+import { Combobox } from '@/components/ui/combobox';
 import { regionalData, nomenclatureData, dependenciaOptions } from '@/lib/nomenclatura-data';
 import { ActaForm } from '@/components/acta-form';
 import { useLanguage } from '@/context/language-context';
 import { saveMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from './ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { MantenimientoProgramadoObjectSchema } from '@/lib/schema';
@@ -52,7 +52,7 @@ function obtenerTextoDestino(opcion: string) {
 
 function generarActaMovimiento(datosActa: any) {
     const EMPRESA = "MUTUAL SER EPS";
-    const LOGO_URL = "https://i.ibb.co/VWKHwtkh/logo-mutualser.png"; // Changed placeholder
+    const LOGO_URL = "https://i.ibb.co/VWKHwtkh/logo-mutualser.png";
     const FECHA = new Date().toLocaleString();
     
     const ventana = window.open('', 'PRINT', 'height=800,width=1000');
@@ -124,7 +124,6 @@ function generarActaMovimiento(datosActa: any) {
     ventana.focus();
 }
 
-
 interface ViewModeDisplayProps {
     item: Partial<InventarioEquipoData & { id: string }>;
     onSuccess: () => void;
@@ -177,26 +176,31 @@ const PeripheralItem = ({ device }: { device: DispositivoAdicionalData }) => {
     );
 };
 
-const getEventStyle = (eventType?: string) => {
-    const type = eventType?.toUpperCase() || "EDICION";
+const getEventStyle = (eventType?: string, description?: string) => {
+    const type = eventType?.toUpperCase() || "";
+    const desc = description?.toUpperCase() || "";
 
-    if (type.includes("BAJA")) return { icon: <Trash2 />, className: 'evt-baja' };
-    if (type.includes("BODEGA") || type.includes("SALIDA")) return { icon: <Package />, className: 'evt-bodega' };
-    if (type.includes("MANTENIMIENTO")) return { icon: <Wrench />, className: 'evt-mto' };
-    if (type.includes("ALTA") || type.includes("CREACIÓN")) return { icon: <PlusCircle />, className: 'evt-nuevo' };
-    
-    return { icon: <Pencil />, className: '' };
+    if (desc.includes("BAJA") || type.includes("BAJA")) return { icon: <Trash2 className="h-4 w-4"/>, className: 'evt-baja' };
+    if (desc.includes("BODEGA") || desc.includes("SALIDA")) return { icon: <Package className="h-4 w-4"/>, className: 'evt-bodega' };
+    if (desc.includes("MANTENIMIENTO") || type.includes("MANTENIMIENTO")) return { icon: <Wrench className="h-4 w-4"/>, className: 'evt-mto' };
+    if (desc.includes("NUEVO") || desc.includes("ALTA") || type.includes("CREACIÓN")) return { icon: <PlusCircle className="h-4 w-4"/>, className: 'evt-nuevo' };
+    if (desc.includes('REUBICACIÓN') || desc.includes('REASIGNACIÓN')) return { icon: <ArrowLeftRight className="h-4 w-4"/>, className: ''}; 
+    if (desc.includes('CAMBIO')) return { icon: <Pencil className="h-4 w-4"/>, className: ''};
+
+    return { icon: <Pencil className="h-4 w-4"/>, className: '' };
 };
 
-const TimelineEvent = ({ fecha, tipo_evento, descripcion }: { fecha: string | null, tipo_evento: string, descripcion: string }) => {
-    const style = getEventStyle(tipo_evento);
+const TimelineEvent = ({ evento }: { evento: any }) => {
+    const style = getEventStyle(evento.tipo_evento, evento.descripcion);
+    const usuario = evento.usuario_cambio || evento.usuario_admin || 'Sistema';
+
     return (
         <div className={cn("timeline-item", style.className)}>
             <div className="timeline-icon">{style.icon}</div>
             <div className="timeline-content">
-                <p className="timeline-date">{fecha ? format(new Date(fecha), 'dd MMM yyyy, HH:mm', { locale: es }) : 'Fecha no disponible'}</p>
-                <h4 className="timeline-title">{tipo_evento || 'Movimiento'}</h4>
-                <p className="timeline-desc">{descripcion}</p>
+                <p className="timeline-date">{evento.fecha ? format(new Date(evento.fecha), 'dd MMM yyyy, HH:mm', { locale: es }) : 'Fecha no disponible'} | Por: {usuario}</p>
+                <h4 className="timeline-title">{evento.tipo_evento || 'Movimiento'}</h4>
+                <p className="timeline-desc">{evento.descripcion}</p>
             </div>
         </div>
     );
@@ -314,7 +318,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 motivo = `Retorno a bodega. Estado: ${estadoFisico}`;
                 break;
             case "5":
-                const causa = prompt("Causa de la baja (Obsoleto, Daño Irreparable, Robo):") || "Obsoleto";
+                const causa = prompt("Causa de la baja (Obsoleto, Daño Irreparable, Robo):") || "Obsolescencia";
                 const actaBaja = prompt("¿Número de Acta de Baja? (Opcional):") || "Pendiente";
                 traza = `♻️ BAJA DEFINITIVA: Activo dado de baja del inventario. Causa: ${causa}. Acta: ${actaBaja}.`;
                 motivo = `Baja. Causa: ${causa}`;
@@ -678,7 +682,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                             </div>
                         </TabsContent>
                         <TabsContent value="history">
-                            <div className="timeline-container">{loadingHistory ? (<div className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin"/></div>) : (history.length > 0 ? (history.map(evento => (<TimelineEvent key={evento.id} fecha={evento.fecha} tipo_evento={evento.tipo_evento} descripcion={evento.descripcion} />))) : (<p className="text-center text-muted-foreground p-8">No hay movimientos registrados.</p>))}</div>
+                            <div className="timeline-container">{loadingHistory ? (<div className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin"/></div>) : (history.length > 0 ? (history.map(evento => (<TimelineEvent key={evento.id} evento={evento} />))) : (<p className="text-center text-muted-foreground p-8">No hay movimientos registrados.</p>))}</div>
                         </TabsContent>
                     </Tabs>
                 </div>

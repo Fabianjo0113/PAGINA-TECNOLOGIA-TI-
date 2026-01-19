@@ -488,6 +488,86 @@
     .btn-gestion-periferico.btn-agregar {
         @apply bg-green-100 text-green-700 hover:bg-green-200;
     }
+
+    /* --- ESTILOS PARA EL HISTORIAL (TIMELINE) --- */
+    .timeline-container {
+        padding: 20px 10px;
+        max-height: 500px;
+        overflow-y: auto; /* Scroll si es muy largo */
+    }
+
+    .timeline-item {
+        position: relative;
+        padding-left: 40px;
+        margin-bottom: 25px;
+    }
+
+    /* La línea vertical */
+    .timeline-item::before {
+        content: '';
+        position: absolute;
+        left: 15px;
+        top: 5px;
+        bottom: -25px; /* Conecta con el siguiente */
+        width: 2px;
+        background: #e0e0e0;
+    }
+
+    .timeline-item:last-child::before {
+        display: none; /* El último no tiene línea abajo */
+    }
+
+    /* El punto o icono */
+    .timeline-icon {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: #fff;
+        border: 2px solid #1976d2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        z-index: 2;
+    }
+
+    /* Contenido */
+    .timeline-content {
+        background: #f8f9fa;
+        padding: 12px 15px;
+        border-radius: 8px;
+        border: 1px solid #eee;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+
+    .timeline-date {
+        font-size: 11px;
+        color: #888;
+        margin-bottom: 4px;
+        font-weight: bold;
+    }
+
+    .timeline-title {
+        font-size: 13px;
+        font-weight: bold;
+        color: #333;
+        margin-bottom: 4px;
+    }
+
+    .timeline-desc {
+        font-size: 12px;
+        color: #555;
+        line-height: 1.4;
+    }
+
+    /* Colores según evento */
+    .evt-baja .timeline-icon { border-color: #d32f2f; color: #d32f2f; background: #ffebee; }
+    .evt-bodega .timeline-icon { border-color: #757575; color: #757575; background: #eeeeee; }
+    .evt-mto .timeline-icon { border-color: #f57c00; color: #f57c00; background: #fff3e0; }
+    .evt-nuevo .timeline-icon { border-color: #2e7d32; color: #2e7d32; background: #e8f5e9; }
 }
 
 @keyframes entrarDerecha {
@@ -552,82 +632,4 @@
     }
 }
 
-/* --- ESTILOS PARA EL HISTORIAL (TIMELINE) --- */
-.timeline-container {
-    padding: 20px 10px;
-    max-height: 500px;
-    overflow-y: auto; /* Scroll si es muy largo */
-}
-
-.timeline-item {
-    position: relative;
-    padding-left: 40px;
-    margin-bottom: 25px;
-}
-
-/* La línea vertical */
-.timeline-item::before {
-    content: '';
-    position: absolute;
-    left: 15px;
-    top: 5px;
-    bottom: -25px; /* Conecta con el siguiente */
-    width: 2px;
-    background: #e0e0e0;
-}
-
-.timeline-item:last-child::before {
-    display: none; /* El último no tiene línea abajo */
-}
-
-/* El punto o icono */
-.timeline-icon {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    background: #fff;
-    border: 2px solid #1976d2;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 14px;
-    z-index: 2;
-}
-
-/* Contenido */
-.timeline-content {
-    background: #f8f9fa;
-    padding: 12px 15px;
-    border-radius: 8px;
-    border: 1px solid #eee;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-}
-
-.timeline-date {
-    font-size: 11px;
-    color: #888;
-    margin-bottom: 4px;
-    font-weight: bold;
-}
-
-.timeline-title {
-    font-size: 13px;
-    font-weight: bold;
-    color: #333;
-    margin-bottom: 4px;
-}
-
-.timeline-desc {
-    font-size: 12px;
-    color: #555;
-    line-height: 1.4;
-}
-
-/* Colores según evento */
-.evt-baja .timeline-icon { border-color: #d32f2f; color: #d32f2f; background: #ffebee; }
-.evt-bodega .timeline-icon { border-color: #757575; color: #757575; background: #eeeeee; }
-.evt-mto .timeline-icon { border-color: #f57c00; color: #f57c00; background: #fff3e0; }
-.evt-nuevo .timeline-icon { border-color: #2e7d32; color: #2e7d32; background: #e8f5e9; }
+    
