@@ -18,11 +18,11 @@ import { es } from 'date-fns/locale';
 import QRCode from 'qrcode.react';
 import Barcode from 'react-barcode';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog"
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { InventarioForm } from '@/components/inventario-form';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { Skeleton } from './ui/skeleton';
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from '@/hooks/use-toast';
 import { Textarea } from './ui/textarea';
 import { Label } from './ui/label';
 import { Input } from './ui/input';
@@ -399,7 +399,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 fecha: new Date().toLocaleString(),
                 origen: `Equipo: ${placaVieja} (Usuario: ${item.usuarioAsignado})`,
                 destino: obtenerTextoDestino(ruta!),
-                motivo: motivo + " | " + traza,
+                motivo: traza,
                 tipoEquipo: tipo,
                 placa: placaVieja,
                 serial: serialViejo,
@@ -414,30 +414,25 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const gestionarCicloVidaPrincipal = async (idActivo?: string, serial?: string, responsableActual?: string) => {
         if (!idActivo) return;
     
+        console.log("🟢 Botón presionado para:", idActivo);
+    
         const menu = `
-        🏢 GESTIÓN DE CICLO DE VIDA DEL EQUIPO PRINCIPAL
-        Activo: ${idActivo} | Usuario: ${responsableActual}
-        
-        Selecciona el nuevo destino de este equipo:
+        🏢 GESTIÓN DE CICLO DE VIDA
+        ---------------------------
+        Escribe SOLO el número de la opción:
     
-        1️⃣ REASIGNACIÓN DIRECTA
-           -> Pasa a otro usuario inmediatamente (Ej: Cambio de dueño).
-    
-        2️⃣ RETORNO A BODEGA (Stock)
-           -> El usuario recibe uno nuevo (o se va), y este equipo queda libre.
-           -> (Estado cambia a EN BODEGA).
-    
-        3️⃣ ENVIAR A MANTENIMIENTO
-           -> El equipo presenta fallas y sale a reparación.
-           -> (Estado cambia a EN MANTENIMIENTO).
-    
-        4️⃣ BAJA DEFINITIVA / OBSOLETO ♻️
-           -> El equipo ya no sirve o es muy viejo.
-           -> (Estado cambia a DE BAJA).
+        1  ->  REASIGNAR (Cambio de Usuario)
+        2  ->  ENVIAR A BODEGA (Stock)
+        3  ->  ENVIAR A MANTENIMIENTO
+        4  ->  BAJA DEFINITIVA
         `;
     
-        const opcion = prompt(menu);
-        if (!opcion) return;
+        let opcion = prompt(menu);
+    
+        if (opcion === null) return;
+        opcion = opcion.trim();
+    
+        console.log("Opción elegida:", opcion);
     
         let nuevosDatos: Partial<InventarioEquipoData> = {};
         let traza = "";
@@ -445,66 +440,62 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         let destinoTexto = "";
     
         switch (opcion) {
-            case "1": // REASIGNACIÓN
-                const nuevoUser = prompt("Nombre del NUEVO Responsable:") || "Sin Asignar";
-                const nuevaCedula = prompt("Cédula del Nuevo Responsable:") || "";
-                const nuevaUbi = prompt("Nueva Sede/Ubicación:") || "";
+            case "1": 
+                const nuevoUser = prompt("Nombre del Nuevo Responsable:");
+                if(!nuevoUser) return;
+                const nuevaCedula = prompt("Cédula:") || "";
+                const nuevaSede = prompt("Nueva Sede:") || "";
                 
-                nuevosDatos = {
-                    usuarioAsignado: nuevoUser,
-                    cedula: nuevaCedula,
-                    ubicacion: nuevaUbi,
-                    estado: "ASIGNADO"
+                nuevosDatos = { 
+                    usuarioAsignado: nuevoUser, 
+                    cedula: nuevaCedula, 
+                    ubicacion: nuevaSede,
+                    estado: "ASIGNADO" 
                 };
-                traza = `🔄 REASIGNACIÓN DE USUARIO: De ${responsableActual} a ${nuevoUser}.`;
-                tipoMovimientoTexto = "REASIGNACIÓN DE ACTIVO";
-                destinoTexto = nuevoUser + " (" + nuevaUbi + ")";
+                traza = `🔄 REASIGNACIÓN: De ${responsableActual} a ${nuevoUser}.`;
+                tipoMovimientoTexto = "TRASLADO DE ACTIVO";
+                destinoTexto = nuevoUser;
                 break;
-    
-            case "2": // BODEGA
-                const motivoStock = prompt("¿Por qué ingresa a bodega? (Ej: Usuario recibió equipo nuevo):") || "Devolución";
-                
-                nuevosDatos = {
-                    usuarioAsignado: "ALMACÉN TI / BODEGA",
+
+            case "2":
+                const motivoBodega = prompt("Motivo de ingreso a Bodega:") || "Devolución";
+                nuevosDatos = { 
+                    usuarioAsignado: "BODEGA TI", 
                     cedula: "N/A",
-                    area: "Stock Tecnología",
-                    estado: "En bodega"
+                    area: "Almacén", 
+                    estado: "En bodega" 
                 };
-                traza = `📦 INGRESO A BODEGA: El equipo queda libre. Motivo: ${motivoStock}.`;
+                traza = `📦 ENTRADA A BODEGA: ${motivoBodega}`;
                 tipoMovimientoTexto = "DEVOLUCIÓN A STOCK";
-                destinoTexto = "BODEGA DE TECNOLOGÍA";
+                destinoTexto = "ALMACÉN TI";
                 break;
-    
-            case "3": // MANTENIMIENTO
-                const falla = prompt("Descripción de la falla o motivo:") || "Preventivo";
-                
-                nuevosDatos = {
-                    estado: "En reparación"
-                };
-                traza = `🛠️ ENTRADA A MANTENIMIENTO: ${falla}.`;
+
+            case "3":
+                const falla = prompt("Falla del equipo:") || "Revisión";
+                nuevosDatos = { estado: "En reparación" };
+                traza = `🛠️ MANTENIMIENTO: ${falla}`;
                 tipoMovimientoTexto = "SALIDA A TALLER";
-                destinoTexto = "TALLER / PROVEEDOR";
+                destinoTexto = "TALLER";
                 break;
-    
-            case "4": // BAJA
-                const concepto = prompt("Concepto técnico de la baja:") || "Obsolescencia";
-                
-                nuevosDatos = {
+
+            case "4":
+                const motivoBaja = prompt("Motivo de la baja:") || "Obsoleto";
+                nuevosDatos = { 
+                    estado: "Baja", 
                     usuarioAsignado: "DISPOSICIÓN FINAL",
-                    estado: "Baja",
                     ubicacion: "Almacén RAEE"
                 };
-                traza = `♻️ BAJA DEFINITIVA: Retiro definitivo del inventario. Concepto: ${concepto}.`;
+                traza = `♻️ BAJA DEFINITIVA: ${motivoBaja}`;
                 tipoMovimientoTexto = "BAJA DE INVENTARIO";
-                destinoTexto = "GESTOR DE RESIDUOS / DONACIÓN";
+                destinoTexto = "RAEE / BASURA";
                 break;
-    
+
             default:
-                toast({title: "Opción no válida.", variant: 'destructive'});
+                toast({title: "Opción no válida", description: `La opción '${opcion}' no es válida. Escribe solo 1, 2, 3 o 4.`, variant: 'destructive'});
                 return;
         }
     
-        if(!confirm(`⚠️ ¿Seguro que deseas aplicar este cambio?\n\n${traza}`)) return;
+        if (!confirm(`¿Confirmar cambio?\n\n${traza}`)) return;
     
         try {
             const result = await updateInventarioEquipo(idActivo, nuevosDatos, traza, { estado_nuevo: nuevosDatos.estado || "No cambia" });
@@ -513,29 +504,32 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 throw new Error(result.error);
             }
     
-            toast({title: "✅ Estado del equipo actualizado correctamente."});
+            toast({title: "✅ ¡Cambio Exitoso!"});
     
-            if(confirm("¿Deseas generar el ACTA DE NOVEDAD (PDF)?")) {
-                generarActaMovimiento({
-                    tipoMovimiento: tipoMovimientoTexto,
-                    origen: responsableActual,
-                    destino: destinoTexto,
-                    motivo: traza,
-                    tipoEquipo: "EQUIPO PRINCIPAL",
-                    placa: item.placa || item.activoFijo,
-                    serial: serial,
-                    marca: item.marca || "VER FICHA", 
-                    modelo: item.modelo || "VER FICHA",
-                    usuarioEntrega: "Tecnología"
-                });
+            if (typeof generarActaMovimiento === "function") {
+                if(confirm("¿Generar Acta PDF?")) {
+                    generarActaMovimiento({
+                        tipoMovimiento: tipoMovimientoTexto,
+                        origen: responsableActual,
+                        destino: destinoTexto,
+                        motivo: traza,
+                        tipoEquipo: "EQUIPO PRINCIPAL",
+                        placa: item.placa || item.activoFijo,
+                        serial: serial,
+                        marca: item.marca || "VER FICHA",
+                        modelo: item.modelo || "VER FICHA",
+                        usuarioEntrega: "TI"
+                    });
+                }
             }
+    
             onSuccess();
     
-        } catch (e: any) {
-            console.error(e);
-            toast({title: "Error al actualizar el equipo.", variant: 'destructive'});
+        } catch (error: any) {
+            toast({title: "❌ Error en la operación", description: error.message, variant: 'destructive'});
+            console.error(error);
         }
-    }
+    };
 
 
     const fetchHistory = async () => {
@@ -787,3 +781,5 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </div>
     );
 }
+
+    
