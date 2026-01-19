@@ -156,6 +156,36 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         }
     }, [item.id]);
 
+    const handleCreateActaClick = () => {
+        setActaInitialData({
+            nombreUsuario: item.usuarioAsignado,
+            cedula: item.cedula,
+            cargo: item.cargo,
+            sede: item.ubicacion,
+            equipos: [{
+                tipo: item.tipo || '',
+                marca: item.marca || '',
+                modelo: item.modelo || '',
+                serial: item.serial || '',
+                placa: item.placa || '',
+            }, ...(item.dispositivosAdicionales || [])],
+        });
+        setIsActaFormOpen(true);
+    };
+
+    const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
+        setIsSavingActa(true);
+        const result = await saveActa({...data, status});
+        setIsSavingActa(false);
+        if(result.id) {
+            toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
+            setIsActaFormOpen(false);
+            onSuccess(); // Refresh parent
+        } else {
+            toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
+        }
+    };
+    
     const actualizarPeriferico = useCallback(async (idEquipo: string, tipoDestino: string, nuevoObjeto: DispositivoAdicionalData | null, mensajeHistorial: string) => {
         if (!item.id) return;
         
@@ -310,6 +340,74 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             setView('history');
         }
     };
+
+    const executeGestionCicloVida = async () => {
+        if (!gestionState.detail.trim()) {
+            toast({
+                title: "Detalle Requerido",
+                description: "Por favor escribe el detalle o motivo para continuar.",
+                variant: "destructive"
+            });
+            return;
+        }
+    
+        setIsConfirmingGestion(false);
+        toast({ title: "Guardando cambios...", description: "Por favor espera.", variant: "info" });
+        
+        const idActivo = item.id;
+        const responsableActual = item.usuarioAsignado;
+        if (!idActivo) {
+            toast({ title: "Error", description: "ID del activo no encontrado.", variant: "destructive" });
+            return;
+        };
+    
+        let nuevosDatos: Partial<InventarioEquipoData> = {};
+        let traza = "";
+    
+        switch (gestionState.action) {
+            case "1":
+                nuevosDatos = { usuarioAsignado: gestionState.detail, estado: "ASIGNADO" };
+                traza = `👤 TRASLADO: El equipo fue reasignado a ${gestionState.detail}. Responsable anterior: ${responsableActual}.`;
+                break;
+            case "2":
+                nuevosDatos = { usuarioAsignado: "BODEGA TI", area: "Almacén", estado: "EN BODEGA" };
+                traza = `📦 ENVÍO A BODEGA: ${gestionState.detail}`;
+                break;
+            case "3":
+                nuevosDatos = { estado: "EN MANTENIMIENTO" };
+                traza = `🛠️ ENVÍO A MANTENIMIENTO: ${gestionState.detail}`;
+                break;
+            case "4":
+                nuevosDatos = { 
+                    estado: "DE BAJA", 
+                    usuarioAsignado: "DISPOSICIÓN FINAL" 
+                };
+                traza = `⛔ BAJA DE ACTIVO (TORRE): ${gestionState.detail}.`;
+                break;
+        }
+    
+        try {
+            const result = await updateInventarioEquipo(idActivo, nuevosDatos, traza, { tipo_evento: 'GESTION_TORRE', estado_nuevo: nuevosDatos.estado });
+            if (!result.success) throw new Error(result.error);
+            
+            toast({
+                title: "¡Cambio guardado correctamente!",
+                variant: 'success'
+            });
+            
+            setTimeout(() => {
+                onSuccess();
+                setGestionState(s => ({ ...s, isOpen: false }));
+            }, 1500);
+    
+        } catch (error: any) {
+            toast({
+                title: "Error al actualizar",
+                description: error.message,
+                variant: "destructive"
+            });
+        }
+    };
     
     const dato = (valor: any) => valor ? String(valor).replace(/['"]/g, '') : '<span class="text-gray-400 italic">---</span>';
     
@@ -339,78 +437,13 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         onSuccess(); 
     };
 
-    const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
-        setIsSavingActa(true);
-        const result = await saveActa({...data, status});
-        setIsSavingActa(false);
-        if(result.id) {
-            toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
-            setIsActaFormOpen(false);
-            onSuccess(); // Refresh parent
-        } else {
-            toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
-        }
-    };
-    
-    const handleCreateActaClick = () => {
-        setActaInitialData({
-            nombreUsuario: item.usuarioAsignado,
-            cedula: item.cedula,
-            cargo: item.cargo,
-            sede: item.ubicacion,
-            equipos: [{
-                tipo: item.tipo || '',
-                marca: item.marca || '',
-                modelo: item.modelo || '',
-                serial: item.serial || '',
-                placa: item.placa || '',
-            }, ...(item.dispositivosAdicionales || [])],
-        });
-        setIsActaFormOpen(true);
-    };
-
-
-    const executeGestionCicloVida = async () => {
-        const idActivo = item.id;
-        const responsableActual = item.usuarioAsignado;
-        if (!idActivo) return;
-
-        let nuevosDatos: Partial<InventarioEquipoData> = {};
-        let traza = "";
-
-        switch (gestionState.action) {
-            case "1": // Reasignar
-                nuevosDatos = { usuarioAsignado: gestionState.detail, estado: "ASIGNADO" };
-                traza = `👤 CAMBIO DE DUEÑO (TORRE): De ${responsableActual} a ${gestionState.detail}.`;
-                break;
-            case "2": // Bodega
-                nuevosDatos = { usuarioAsignado: "BODEGA TI", area: "Almacén", estado: "EN BODEGA" };
-                traza = `📦 TORRE A BODEGA: ${gestionState.detail}`;
-                break;
-            case "3": // Mantenimiento
-                nuevosDatos = { estado: "EN MANTENIMIENTO" };
-                traza = `🛠️ TORRE A MANTENIMIENTO: ${gestionState.detail}`;
-                break;
-            case "4": // BAJA
-                nuevosDatos = { 
-                    estado: "DE BAJA", 
-                    usuarioAsignado: "DISPOSICIÓN FINAL" 
-                };
-                traza = `⛔ BAJA DE ACTIVO PRINCIPAL (TORRE): ${gestionState.detail}. Los periféricos quedan asociados al registro histórico.`;
-                break;
-        }
-
-        try {
-            const result = await updateInventarioEquipo(idActivo, nuevosDatos, traza, { tipo_evento: 'GESTION_TORRE', estado_nuevo: nuevosDatos.estado });
-            if (!result.success) throw new Error(result.error);
-            toast({ title: "✅ ¡Cambio Exitoso!" });
-            onSuccess();
-        } catch (error: any) {
-            toast({ title: "❌ Error al actualizar", description: error.message, variant: "destructive" });
-        } finally {
-            setIsConfirmingGestion(false);
-            setGestionState(s => ({ ...s, isOpen: false }));
-        }
+    const handleUpdatePlaceholder = () => {
+        const val = gestionState.action;
+        let placeholder = '...';
+        if (val === "1") placeholder = 'Nuevo Responsable';
+        else if (val === "4") placeholder = '¿Por qué das de baja la Torre?';
+        else placeholder = 'Motivo / Detalle';
+        return placeholder;
     };
 
 
@@ -589,27 +622,28 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
               <Dialog open={gestionState.isOpen} onOpenChange={(open) => setGestionState(s => ({...s, isOpen: open}))}>
                 <DialogContent className="sm:max-w-md">
                      <div style={{ background: 'rgba(255, 255, 255, 0.95)', width: '380px', padding: '30px', borderRadius: '16px', boxShadow: '0 20px 60px rgba(0,0,0,0.15), 0 0 0 1px rgba(0,0,0,0.05)', position: 'relative', fontFamily: "'Segoe UI', sans-serif" }}>
-                        <h3 style={{ marginTop: 0, color: '#111', fontSize: '16px' }}>Gestión de Activo</h3>
+                        <Button variant="ghost" size="icon" className="absolute top-3 right-3 h-7 w-7" onClick={() => setGestionState(s => ({ ...s, isOpen: false }))}>
+                            <X className="h-4 w-4"/>
+                        </Button>
+                        <h3 style={{ margin: '0 0 5px 0', color: '#111', fontSize: '16px' }}>Gestión de Activo</h3>
                         <p style={{ fontSize: '12px', color: '#888', marginBottom: '20px' }}>Torre / CPU Principal</p>
                         <div style={{ marginBottom: '15px' }}>
                             <label style={{ fontSize: '11px', fontWeight: 700, color: '#555', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Acción</label>
                             <Select value={gestionState.action} onValueChange={(val) => setGestionState(s => ({...s, action: val, detail: ''}))}>
                                 <SelectTrigger className="w-full mt-1"><SelectValue /></SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="1">👤 Reasignar TORRE a Otra Persona</SelectItem>
-                                    <SelectItem value="2">📦 Enviar TORRE a Bodega (Stock)</SelectItem>
-                                    <SelectItem value="3">🛠️ Enviar TORRE a Mantenimiento</SelectItem>
-                                    <SelectItem value="4" className="text-destructive focus:text-destructive">⛔ Dar de Baja TORRE (Solo Chasis/CPU)</SelectItem>
+                                    <SelectItem value="1">👤 Reasignar a Persona</SelectItem>
+                                    <SelectItem value="2">📦 Enviar a Bodega</SelectItem>
+                                    <SelectItem value="3">🛠️ Enviar a Mantenimiento</SelectItem>
+                                    <SelectItem value="4" className="text-destructive focus:text-destructive">⛔ Dar de Baja Definitiva</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
                         <div style={{ marginBottom: '20px' }}>
-                            <Label id="lblDetalleCiclo" style={{ fontSize: '11px', fontWeight: 700, color: '#555', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                                {gestionState.action === '1' ? 'Nuevo Responsable:' : gestionState.action === '4' ? '¿Por qué das de baja la Torre?' : 'Motivo / Detalle:'}
-                            </Label>
-                            <Textarea id="txtDetalleCiclo" rows={2} style={{ width: '100%', padding: '10px', marginTop: '5px', border: '1px solid #eee', borderRadius: '8px', background: '#fafafa', fontSize: '13px', fontFamily: 'sans-serif', outline: 'none', resize: 'none' }} placeholder="..." value={gestionState.detail} onChange={(e) => setGestionState(s => ({...s, detail: e.target.value}))}/>
+                            <Label id="lblDetalleCiclo" style={{ fontSize: '11px', fontWeight: 700, color: '#555', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Detalle</Label>
+                            <Textarea id="txtDetalleCiclo" rows={2} style={{ width: '100%', padding: '10px', marginTop: '5px', border: '1px solid #eee', borderRadius: '8px', background: '#fafafa', fontSize: '13px', fontFamily: 'sans-serif', outline: 'none', resize: 'none' }} placeholder={handleUpdatePlaceholder()} value={gestionState.detail} onChange={(e) => setGestionState(s => ({...s, detail: e.target.value}))}/>
                         </div>
-                        <Button onClick={() => setIsConfirmingGestion(true)} style={{ width: '100%', marginTop: '20px', padding: '12px', background: '#111', color: 'white', border: 'none', borderRadius: '10px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
+                        <Button onClick={() => setIsConfirmingGestion(true)} className="w-full mt-4 bg-slate-800 hover:bg-slate-700">
                             Confirmar Cambio
                         </Button>
                     </div>
@@ -633,3 +667,5 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </div>
     );
 }
+
+```
