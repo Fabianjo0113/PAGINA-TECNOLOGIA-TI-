@@ -406,91 +406,118 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   };
 
   const handleExport = () => {
-      const datos = table.getFilteredRowModel().rows.map(row => row.original);
-  
-      if (datos.length === 0) {
-          toast({
-              title: "⚠️ No hay datos para exportar.",
-              description: "No hay datos en la tabla que coincidan con los filtros actuales.",
-          });
-          return;
-      }
-  
-      console.log("📉 Exportando tabla detallada...", datos.length);
-  
-      let csvContent = "Placa/ID;Serial;Equipo;Marca;Modelo;Estado;Sede;Responsable;Cédula;" +
-                       "Monitor (Serial);Monitor (Placa);" + 
-                       "Teclado (Serial);Teclado (Placa);" +
-                       "Mouse (Serial);Mouse (Placa);" +
-                       "Impresora (Serial);Impresora (Placa);" +
-                       "Otros Periféricos\n";
-  
-      datos.forEach(pc => {
-          const limpiar = (texto: any) => (texto || '').toString().replace(/(\r\n|\n|\r|;)/gm, " ").trim();
-  
-          let pMonitor = { s: '', p: '' };
-          let pTeclado = { s: '', p: '' };
-          let pMouse = { s: '', p: '' };
-          let pImpresora = { s: '', p: '' };
-          let otros: string[] = [];
-  
-          let lista = pc.dispositivosAdicionales || [];
-          
-          if (Array.isArray(lista)) {
-              lista.forEach(item => {
-                  const tipo = (item.tipo || '').toUpperCase();
-                  const infoSerial = item.serial || 'S/N N/A';
-                  const infoPlaca = item.placa || '';
-  
-                  if (tipo.includes('MONITOR')) {
-                      pMonitor.s = infoSerial;
-                      pMonitor.p = infoPlaca;
-                  } else if (tipo.includes('TECLADO')) {
-                      pTeclado.s = infoSerial;
-                      pTeclado.p = infoPlaca;
-                  } else if (tipo.includes('MOUSE') || tipo.includes('RATON')) {
-                      pMouse.s = infoSerial;
-                      pMouse.p = infoPlaca;
-                  } else if (tipo.includes('IMPRESORA')) {
-                      pImpresora.s = infoSerial;
-                      pImpresora.p = infoPlaca;
-                  } else {
-                      otros.push(`${item.tipo}: ${infoSerial}`);
-                  }
-              });
-          }
-  
-          const fila = [
-              limpiar(pc.placa),
-              limpiar(pc.serial),
-              limpiar(pc.tipo),
-              limpiar(pc.marca),
-              limpiar(pc.modelo),
-              limpiar(pc.estado),
-              limpiar(pc.ubicacion),
-              limpiar(pc.usuarioAsignado),
-              limpiar(pc.cedula),
-              limpiar(pMonitor.s), limpiar(pMonitor.p),
-              limpiar(pTeclado.s), limpiar(pTeclado.p),
-              limpiar(pMouse.s),   limpiar(pMouse.p),
-              limpiar(pImpresora.s), limpiar(pImpresora.p),
-              limpiar(otros.join(" | "))
-          ].join(";");
-  
-          csvContent += fila + "\n";
-      });
-  
-      const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.setAttribute("href", url);
-      const fecha = new Date().toISOString().slice(0,10);
-      link.setAttribute("download", `Inventario_Detallado_${fecha}.csv`);
-      
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-  };
+    const datos = table.getFilteredRowModel().rows.map(row => row.original);
+
+    if (datos.length === 0) {
+        toast({
+            title: "⚠️ No hay datos para exportar.",
+            description: "No hay datos en la tabla que coincidan con los filtros actuales.",
+        });
+        return;
+    }
+
+    console.log("📉 Exportando formato maestro...", datos.length);
+
+    const encabezados = [
+        "Usuario", "Cedula", "Correo Electronico", "Regional", "Sede", "Area",
+        "Tipo de Activo", "Nombre Equipo", "Placa de Inventario", "No Serial",
+        "Fabricante", "Modelo", "Fecha Compra", "tipo de garantía", "tiempo de Garantia",
+        "Tamaño de Disco", "Processor Type", "Memoria", "Sistema operativo",
+        "IP", "Mac Address",
+        "Monitor Modelo", "Monitor Serial", "Monitor Placa", "Monitor Estado",
+        "Impresora Modelo", "Impresora Serial", "Impresora Placa", "Impresora Estado",
+        "Escaner Modelo", "Escáner placa", "Escáner serial", "Escaner Estado",
+        "Teléfono IP Modelo", "Teléfono IP Placa", "Teléfono IP Serial", "Teléfono IP Estado",
+        "Observaciones", "Equipo Asociado", "Ultimo login", "Last Boot Time",
+        "Last Scan Time", "Install Date", "IMEI", "PIN", "Correo Asociado"
+    ];
+
+    let csvContent = encabezados.join(";") + "\n";
+
+    const getPeriferico = (pc: InventarioEquipoData, tipo: string, campo: 'Modelo' | 'Serial' | 'Placa' | 'Estado') => {
+        if (pc.dispositivosAdicionales && Array.isArray(pc.dispositivosAdicionales)) {
+            const encontrado = pc.dispositivosAdicionales.find(p => p.tipo && p.tipo.toUpperCase().includes(tipo.toUpperCase()));
+            if (encontrado) {
+                if (campo === 'Modelo') return encontrado.modelo || '';
+                if (campo === 'Serial') return encontrado.serial || '';
+                if (campo === 'Placa') return encontrado.placa || '';
+                if (campo === 'Estado') return 'Asignado'; // Assuming estado is not available on peripherals
+            }
+        }
+        return "";
+    };
+
+    datos.forEach(pc => {
+        const limpiar = (txt: any) => (txt || '').toString().replace(/(\r\n|\n|\r|;)/gm, " ").trim();
+        
+        const row = [
+            limpiar(pc.usuarioAsignado),
+            limpiar(pc.cedula),
+            '', // Correo Electronico not in this data structure
+            limpiar(pc.regional),
+            limpiar(pc.ubicacion),
+            limpiar(pc.area),
+            limpiar(pc.tipo),
+            limpiar(pc.nombreEquipo || pc.nombre),
+            limpiar(pc.placa),
+            limpiar(pc.serial),
+            limpiar(pc.marca),
+            limpiar(pc.modelo),
+            pc.fechaCompra ? limpiar(format(new Date(pc.fechaCompra), 'yyyy-MM-dd')) : '',
+            '', // tipo de garantía not in data
+            pc.fechaGarantia ? limpiar(format(new Date(pc.fechaGarantia), 'yyyy-MM-dd')) : '',
+            limpiar(pc.discoDuro),
+            limpiar(pc.processorType),
+            limpiar(pc.memoria),
+            limpiar(pc.sistemaOperativo),
+            limpiar(pc.ip),
+            limpiar(pc.macAddress),
+            
+            limpiar(getPeriferico(pc, 'MONITOR', 'Modelo')),
+            limpiar(getPeriferico(pc, 'MONITOR', 'Serial')),
+            limpiar(getPeriferico(pc, 'MONITOR', 'Placa')),
+            limpiar(getPeriferico(pc, 'MONITOR', 'Estado')),
+
+            limpiar(getPeriferico(pc, 'IMPRESORA', 'Modelo')),
+            limpiar(getPeriferico(pc, 'IMPRESORA', 'Serial')),
+            limpiar(getPeriferico(pc, 'IMPRESORA', 'Placa')),
+            limpiar(getPeriferico(pc, 'IMPRESORA', 'Estado')),
+
+            limpiar(getPeriferico(pc, 'ESCANER', 'Modelo')),
+            limpiar(getPeriferico(pc, 'ESCANER', 'Placa')),
+            limpiar(getPeriferico(pc, 'ESCANER', 'Serial')),
+            limpiar(getPeriferico(pc, 'ESCANER', 'Estado')),
+
+            limpiar(getPeriferico(pc, 'TELÉFONO IP', 'Modelo')),
+            limpiar(getPeriferico(pc, 'TELÉFONO IP', 'Placa')),
+            limpiar(getPeriferico(pc, 'TELÉFONO IP', 'Serial')),
+            limpiar(getPeriferico(pc, 'TELÉFONO IP', 'Estado')),
+            
+            limpiar(pc.observaciones),
+            '', // Equipo Asociado not in data
+            pc.ultimoLogin ? limpiar(format(new Date(pc.ultimoLogin), 'yyyy-MM-dd HH:mm')) : '',
+            pc.ultimoArranque ? limpiar(format(new Date(pc.ultimoArranque), 'yyyy-MM-dd HH:mm')) : '',
+            pc.ultimoEscaneo ? limpiar(format(new Date(pc.ultimoEscaneo), 'yyyy-MM-dd HH:mm')) : '',
+            pc.fechaInstalacion ? limpiar(format(new Date(pc.fechaInstalacion), 'yyyy-MM-dd')) : '',
+            '', // IMEI not in data
+            '', // PIN not in data
+            '' // Correo Asociado not in data
+        ].join(";");
+
+        csvContent += row + "\n";
+    });
+
+    const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    const fecha = new Date().toISOString().slice(0,10);
+    link.setAttribute("download", `Inventario_Maestro_${fecha}.csv`);
+    
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+};
 
 
   const handleImportClick = () => {
@@ -533,7 +560,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 fechaCompra: row['Fecha Compra'] && row['Fecha Compra'].trim() !== '' ? new Date(row['Fecha Compra']) : undefined,
                 fechaGarantia: row['Garantia'] && row['Garantia'].trim() !== '' ? new Date(row['Garantia']) : undefined,
                 processorType: row['Processor Type'], memoria: row['Memoria'], sistemaOperativo: row['Sistema operativo'],
-                ip: row['IP'], macAddress: row['Mac Addrress'], observaciones: row['Observaciones'], estado: estado,
+                ip: row['IP'], macAddress: row['Mac Address'], observaciones: row['Observaciones'], estado: estado,
                 dispositivosAdicionales: [],
             };
             const dispositivos: DispositivoAdicionalData[] = [];
@@ -790,6 +817,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 }
 
 
+
+    
 
     
 
