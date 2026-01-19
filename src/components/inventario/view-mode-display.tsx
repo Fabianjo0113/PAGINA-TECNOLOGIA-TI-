@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -338,23 +339,6 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         onSuccess(); 
     };
 
-    const handleCreateActaClick = () => {
-        setActaInitialData({
-            nombreUsuario: item.usuarioAsignado,
-            cedula: item.cedula,
-            cargo: item.cargo,
-            sede: item.ubicacion,
-            equipos: [{
-                tipo: item.tipo || '',
-                marca: item.marca || '',
-                modelo: item.modelo || '',
-                serial: item.serial || '',
-                placa: item.placa || '',
-            }, ...(item.dispositivosAdicionales || [])],
-        });
-        setIsActaFormOpen(true);
-    };
-
     const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
         setIsSavingActa(true);
         const result = await saveActa({...data, status});
@@ -586,51 +570,37 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 </DialogContent>
               </Dialog>
               <Dialog open={gestionState.isOpen} onOpenChange={(open) => setGestionState(s => ({...s, isOpen: open}))}>
-                <DialogContent>
+                <DialogContent className="sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle className="flex items-center gap-2">⚙️ Gestión de Torre / CPU</DialogTitle>
-                        <DialogDescription>Estás actuando sobre el <b>Equipo Principal</b> (La Torre).</DialogDescription>
+                        <DialogTitle>Gestión de Activo</DialogTitle>
+                        <DialogDescription>Torre / CPU Principal</DialogDescription>
                     </DialogHeader>
                     <div className="py-4 space-y-4">
                         <div className="space-y-1">
-                            <Label htmlFor="selAccionCiclo">¿Qué deseas hacer?</Label>
+                            <Label htmlFor="selAccionCiclo">Acción</Label>
                             <Select value={gestionState.action} onValueChange={(val) => setGestionState(s => ({...s, action: val, detail: ''}))}>
                                 <SelectTrigger id="selAccionCiclo"><SelectValue /></SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="1">👤 Reasignar TORRE a Otra Persona</SelectItem>
-                                    <SelectItem value="2">📦 Enviar TORRE a Bodega</SelectItem>
-                                    <SelectItem value="3">🛠️ Enviar TORRE a Mantenimiento</SelectItem>
-                                    <SelectItem value="4" className="text-destructive focus:bg-destructive/10 focus:text-destructive">♻️ Dar de Baja (Solo Torre/Chasis)</SelectItem>
+                                    <SelectItem value="1">👤 Reasignar a Persona</SelectItem>
+                                    <SelectItem value="2">📦 Enviar a Bodega</SelectItem>
+                                    <SelectItem value="3">🛠️ Enviar a Mantenimiento</SelectItem>
+                                    <SelectItem value="4" className="text-destructive focus:text-destructive">⛔ Dar de Baja Definitiva</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
                         <div className="space-y-1">
-                            <Label htmlFor="gestion-detail">{
-                                {
-                                    '1': 'Nombre del Nuevo Responsable:',
-                                    '2': '¿Por qué ingresa a Bodega?',
-                                    '3': 'Falla o Motivo del Mantenimiento:',
-                                    '4': '¿Por qué das de baja la Torre?',
-                                }[gestionState.action] || 'Detalle'
-                            }</Label>
+                            <Label id="lblDetalleCiclo">Detalle</Label>
                             <Textarea 
-                                id="gestion-detail"
+                                id="txtDetalleCiclo"
                                 value={gestionState.detail}
                                 onChange={(e) => setGestionState(s => ({...s, detail: e.target.value}))}
-                                placeholder={
-                                     {
-                                        '1': 'Ej: Juan Pérez',
-                                        '2': 'Ej: Devolución de usuario, equipo sobrante...',
-                                        '3': 'Ej: No enciende, pantalla azul...',
-                                        '4': 'Ej: Obsoleto, Daño irreparable...',
-                                    }[gestionState.action] || 'Escribe aquí...'
-                                }
+                                placeholder="..."
                             />
                         </div>
                     </div>
                     <DialogFooter>
                         <Button type="button" variant="ghost" onClick={() => setGestionState(s => ({...s, isOpen: false}))}>Cancelar</Button>
-                        <Button type="button" onClick={() => setIsConfirmingGestion(true)}>✅ Aplicar Cambio</Button>
+                        <Button type="button" onClick={() => setIsConfirmingGestion(true)}>Confirmar Cambio</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
