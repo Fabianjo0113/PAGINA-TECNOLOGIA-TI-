@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
@@ -17,7 +18,7 @@ import { es } from 'date-fns/locale';
 import QRCode from 'qrcode.react';
 import Barcode from 'react-barcode';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog"
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { ScrollArea } from './ui/scroll-area';
 import { InventarioForm } from '@/components/inventario-form';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { Skeleton } from './ui/skeleton';
@@ -40,139 +41,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { MantenimientoProgramadoObjectSchema } from '@/lib/schema';
 import { generarEtiquetaQR } from '@/lib/app-global';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogFooter as ShadcnAlertDialogFooter } from './ui/alert-dialog';
 
-function obtenerTextoDestino(opcion: string) {
-    if (opcion === "1") return "REUBICACIÓN / NUEVO USUARIO";
-    if (opcion === "2") return "PROVEEDOR DE MANTENIMIENTO";
-    if (opcion === "3") return "LABORATORIO TI (REPUESTOS)";
-    if (opcion === "4") return "ALMACÉN / BODEGA TI";
-    if (opcion === "5") return "DISPOSICIÓN FINAL (RAEE)";
-    return "OTRO";
-}
-
-function generarActaMovimiento(datosActa: any) {
-    const EMPRESA = "MUTUAL SER EPS";
-    const LOGO_URL = "https://i.ibb.co/VWKHwtkh/logo-mutualser.png";
-    const FECHA = new Date().toLocaleString();
-    
-    const ventana = window.open('', 'PRINT', 'height=800,width=1000');
-    if (!ventana) return;
-
-    ventana.document.write(`
-        <html>
-        <head>
-            <title>Acta de Movimiento - ${datosActa.serial}</title>
-            <style>
-                body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; font-size: 12px; color: #333; margin: 0; padding: 20px; }
-                .header-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; border: 1px solid #333; }
-                .header-table td { padding: 10px; border: 1px solid #333; text-align: center; }
-                .titulo-doc { font-size: 16px; font-weight: bold; text-transform: uppercase; }
-                .codigo-iso { font-size: 10px; color: #666; }
-                .section-title { background-color: #0d47a1; color: white; padding: 5px 10px; font-weight: bold; text-transform: uppercase; font-size: 11px; margin-top: 15px; border-radius: 4px 4px 0 0; }
-                .info-table { width: 100%; border-collapse: collapse; border: 1px solid #ccc; margin-bottom: 10px; }
-                .info-table td, .info-table th { padding: 6px 10px; border: 1px solid #ccc; text-align: left; vertical-align: top; }
-                .label { font-weight: bold; background-color: #f4f6f9; width: 25%; color: #444; }
-                .firmas-container { display: flex; justify-content: space-between; margin-top: 60px; page-break-inside: avoid; }
-                .firma-box { width: 45%; border-top: 1px solid #333; text-align: center; padding-top: 10px; }
-                .footer { margin-top: 30px; font-size: 9px; color: #777; text-align: center; border-top: 1px solid #eee; padding-top: 10px; }
-                @media print {
-                    @page { margin: 1cm; size: A4; }
-                    body { -webkit-print-color-adjust: exact; }
-                    .no-print { display: none; }
-                }
-            </style>
-        </head>
-        <body>
-            <table class="header-table">
-                <tr>
-                    <td width="20%"><img src="${LOGO_URL}" style="max-height: 50px; max-width: 100%;"></td>
-                    <td width="60%">
-                        <div class="titulo-doc">ACTA DE MOVIMIENTO DE ACTIVOS TI</div>
-                        <div style="font-size:11px; margin-top:5px;">GERENCIA DE TECNOLOGÍA</div>
-                    </td>
-                    <td width="20%">
-                        <div class="codigo-iso">CÓDIGO: TI-F-004</div>
-                        <div class="codigo-iso">VERSIÓN: 2.0</div>
-                        <div class="codigo-iso">FECHA: ${new Date().toLocaleDateString()}</div>
-                    </td>
-                </tr>
-            </table>
-            <p style="text-align: justify; margin-bottom: 15px;">
-                Por medio del presente documento se deja constancia del movimiento, estado y custodia del activo tecnológico descrito a continuación, siguiendo los lineamientos de la política de inventarios de <b>${EMPRESA}</b>.
-            </p>
-            <div class="section-title">1. DETALLE DEL MOVIMIENTO</div>
-            <table class="info-table">
-                <tr>
-                    <td class="label">TIPO DE MOVIMIENTO:</td>
-                    <td style="font-weight:bold; color:#d32f2f;">${datosActa.tipoMovimiento}</td>
-                    <td class="label">FECHA Y HORA:</td>
-                    <td>${FECHA}</td>
-                </tr>
-                <tr>
-                    <td class="label">ORIGEN / CUSTODIO ANTERIOR:</td>
-                    <td>${datosActa.origen}</td>
-                    <td class="label">DESTINO / NUEVO CUSTODIO:</td>
-                    <td>${datosActa.destino}</td>
-                </tr>
-                <tr>
-                    <td class="label">MOTIVO / OBSERVACIÓN:</td>
-                    <td colspan="3">${datosActa.motivo}</td>
-                </tr>
-            </table>
-            <div class="section-title">2. IDENTIFICACIÓN DEL ACTIVO</div>
-            <table class="info-table">
-                <tr>
-                    <td class="label">TIPO DE DISPOSITIVO:</td>
-                    <td>${datosActa.tipoEquipo}</td>
-                    <td class="label">PLACA DE INVENTARIO:</td>
-                    <td>${datosActa.placa}</td>
-                </tr>
-                <tr>
-                    <td class="label">MARCA:</td>
-                    <td>${datosActa.marca || 'VER FICHA'}</td>
-                    <td class="label">MODELO:</td>
-                    <td>${datosActa.modelo || 'N/A'}</td>
-                </tr>
-                <tr>
-                    <td class="label">NÚMERO DE SERIAL:</td>
-                    <td colspan="3" style="font-family: monospace; font-size: 14px; font-weight: bold;">${datosActa.serial}</td>
-                </tr>
-            </table>
-            <div class="section-title">3. COMPROMISO Y DECLARACIÓN</div>
-            <div style="border: 1px solid #ccc; padding: 10px; font-size: 11px; background: #fff;">
-                <p style="margin:0;">
-                    El receptor declara recibir el equipo anteriormente descrito. 
-                    Si el destino es <b>MANTENIMIENTO/LABORATORIO</b>, el técnico responsable asume la custodia temporal.
-                    Si el destino es <b>BAJA/BODEGA</b>, el área de almacén certifica el ingreso físico del activo.
-                </p>
-            </div>
-            <div class="firmas-container">
-                <div class="firma-box">
-                    <b>ENTREGADO POR (TI / USUARIO)</b><br><br><br>
-                    ____________________________________<br>
-                    Nombre: ${datosActa.usuarioEntrega}<br>
-                    Cargo: Responsable de Activo
-                </div>
-                <div class="firma-box">
-                    <b>RECIBIDO POR (TÉCNICO / BODEGA / USUARIO)</b><br><br><br>
-                    ____________________________________<br>
-                    Nombre: ____________________________<br>
-                    Fecha: ____/____/______
-                </div>
-            </div>
-            <div class="footer">
-                Documento generado automáticamente por el Sistema de Gestión de Inventarios - ${EMPRESA} | Página 1 de 1
-            </div>
-            <script>
-                window.onload = function() { window.print(); window.close(); }
-            <\/script>
-        </body>
-        </html>
-    `);
-
-    ventana.document.close();
-    ventana.focus();
-}
 
 interface ViewModeDisplayProps {
     item: Partial<InventarioEquipoData & { id: string }>;
@@ -268,6 +138,13 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const [view, setView] = useState<'details' | 'history'>('details');
     const [history, setHistory] = useState<any[]>([]);
     const [loadingHistory, setLoadingHistory] = useState(false);
+
+    const [gestionState, setGestionState] = useState({
+        isOpen: false,
+        action: '1',
+        detail: '',
+    });
+    const [isConfirmingGestion, setIsConfirmingGestion] = useState(false);
     
     useEffect(() => {
         setView('details');
@@ -392,143 +269,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         
         await actualizarPeriferico(idEquipo, tipo, nuevoItem, traza);
 
-        if (confirm("✅ El movimiento fue registrado con éxito.\n\n¿Deseas GENERAR EL ACTA DE MOVIMIENTO (PDF) para firmar?")) {
-            const datosParaPDF = {
-                tipoMovimiento: "TRASLADO / " + (ruta === "5" ? "BAJA DE ACTIVO" : "REASIGNACIÓN"),
-                fecha: new Date().toLocaleString(),
-                origen: `Equipo: ${placaVieja} (Usuario: ${item.usuarioAsignado})`,
-                destino: obtenerTextoDestino(ruta!),
-                motivo: traza,
-                tipoEquipo: tipo,
-                placa: placaVieja,
-                serial: serialViejo,
-                marca: marcaVieja || 'VER FICHA',
-                modelo: modeloViejo || 'VER FICHA',
-                usuarioEntrega: "Área de Tecnología"
-            };
-            generarActaMovimiento(datosParaPDF);
-        }
     }, [actualizarPeriferico, toast, item.usuarioAsignado]);
-
-    const gestionarCicloVidaPrincipal = useCallback(async (idActivo?: string, serial?: string, responsableActual?: string) => {
-        const idSafe = (idActivo || '').replace(/['"]/g, '');
-        const serialSafe = (serial || '').replace(/['"]/g, '');
-        const respSafe = (responsableActual || 'Sin Asignar').replace(/['"]/g, '');
-
-        if (!idSafe) return;
-
-        console.log("🟢 Botón presionado para:", idSafe);
-
-        const menu = `
-        🏢 GESTIÓN DE CICLO DE VIDA
-        Activo: ${idSafe}
-        
-        Escribe el NÚMERO de la opción:
-    
-        1  ->  REASIGNAR (Cambio de Usuario)
-        2  ->  ENVIAR A BODEGA (Stock)
-        3  ->  ENVIAR A MANTENIMIENTO
-        4  ->  BAJA DEFINITIVA
-        `;
-    
-        let opcion = prompt(menu);
-    
-        if (opcion === null) return;
-        opcion = opcion.trim();
-        console.log("Opción elegida:", opcion);
-    
-        let nuevosDatos: Partial<InventarioEquipoData> = {};
-        let traza = "";
-        let tipoMovimiento = "";
-        let destino = "";
-    
-        try {
-            switch (opcion) {
-                case "1": 
-                    const nuevoUser = prompt("Nombre del Nuevo Responsable:") || "Pendiente";
-                    const nuevaCedula = prompt("Cédula:") || "";
-                    const nuevaSede = prompt("Nueva Sede:") || "";
-                    
-                    nuevosDatos = { 
-                        usuarioAsignado: nuevoUser, 
-                        cedula: nuevaCedula, 
-                        ubicacion: nuevaSede,
-                        estado: "ASIGNADO" 
-                    };
-                    traza = `🔄 REASIGNACIÓN: De ${respSafe} a ${nuevoUser}.`;
-                    tipoMovimiento = "TRASLADO DE ACTIVO";
-                    destino = nuevoUser;
-                    break;
-    
-                case "2":
-                    const motivoBodega = prompt("Motivo de ingreso a Bodega:") || "Devolución";
-                    nuevosDatos = { 
-                        usuarioAsignado: "BODEGA TI", 
-                        cedula: "NIT EMPRESA",
-                        area: "Almacén", 
-                        estado: "EN BODEGA" 
-                    };
-                    traza = `📦 INGRESO A BODEGA: El equipo queda libre. Motivo: ${motivoBodega}.`;
-                    tipoMovimiento = "DEVOLUCIÓN A STOCK";
-                    destino = "ALMACÉN TI";
-                    break;
-    
-                case "3":
-                    const falla = prompt("Falla del equipo:") || "Revisión";
-                    nuevosDatos = { estado: "EN MANTENIMIENTO" };
-                    traza = `🛠️ MANTENIMIENTO: ${falla}.`;
-                    tipoMovimiento = "SALIDA A TALLER";
-                    destino = "PROVEEDOR EXT.";
-                    break;
-    
-                case "4":
-                    const motivoBaja = prompt("Motivo de la baja:") || "Obsoleto";
-                    nuevosDatos = { 
-                        estado: "DE BAJA", 
-                        usuarioAsignado: "DISPOSICIÓN FINAL" 
-                    };
-                    traza = `♻️ BAJA DEFINITIVA: ${motivoBaja}.`;
-                    tipoMovimiento = "BAJA DE INVENTARIO";
-                    destino = "RAEE / BASURA";
-                    break;
-    
-                default:
-                    alert("⚠️ Opción '" + opcion + "' no es válida. Escribe solo 1, 2, 3 o 4.");
-                    return;
-            }
-
-            if (!confirm(`¿Confirmar cambio?\n\n${traza}`)) return;
-    
-            const result = await updateInventarioEquipo(idSafe, nuevosDatos, traza, { estado_nuevo: nuevosDatos.estado || "No cambia" });
-    
-            if (!result.success) {
-                throw new Error(result.error);
-            }
-        
-            toast({title: "✅ ¡Cambio realizado con éxito!"});
-    
-            if (typeof generarActaMovimiento === "function") {
-                if(confirm("¿Generar Acta PDF?")) {
-                    generarActaMovimiento({
-                        tipoMovimiento: tipoMovimiento,
-                        origen: respSafe,
-                        destino: destino,
-                        motivo: traza,
-                        tipoEquipo: "EQUIPO PRINCIPAL",
-                        placa: idSafe,
-                        serial: serialSafe,
-                        usuarioEntrega: "TI"
-                    });
-                }
-            }
-    
-            onSuccess();
-        } catch (error: any) {
-            alert("❌ Ocurrió un error: " + error.message);
-            console.error(error);
-        }
-    }, [onSuccess, toast]);
-    
 
     const fetchHistory = async () => {
         if (!item?.id) return;
@@ -574,13 +315,13 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     }
 
     const obtenerClaseEstado = (estado?: string): string => {
-        if (!estado) return 'badge-secondary'; // Gris por defecto
+        if (!estado) return 'badge-secondary';
         const e = estado.toUpperCase();
-        if (e === 'ASIGNADO') return 'badge-success'; // Verde
-        if (e.includes('BODEGA')) return 'badge-secondary'; // Gris
-        if (e.includes('MANTENIMIENTO')) return 'badge-warning'; // Amarillo
-        if (e.includes('BAJA')) return 'badge-danger'; // Rojo
-        return 'badge-info'; // Azul
+        if (e === 'ASIGNADO') return 'badge-success';
+        if (e.includes('BODEGA')) return 'badge-secondary';
+        if (e.includes('MANTENIMIENTO')) return 'badge-warning';
+        if (e.includes('BAJA')) return 'badge-danger';
+        return 'badge-info';
     };
 
     const activarModoEdicion = () => {
@@ -609,6 +350,63 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
         }
     };
+    
+    const placeholderText = {
+        '1': 'Nombre del Nuevo Responsable...',
+        '2': 'Motivo de ingreso a Bodega (Ej: Devolución)...',
+        '3': 'Descripción de la falla o motivo del mantenimiento...',
+        '4': 'Motivo de la baja (Ej: Obsoleto, Daño irreparable)...',
+    }[gestionState.action] || 'Escribe aquí...';
+
+    const handleApplyGestion = () => {
+        if (!gestionState.detail && gestionState.action !== '2') { // Bodega puede no tener detalle
+            toast({ title: "Detalle requerido", description: "Por favor, ingresa el detalle para la acción seleccionada.", variant: "destructive"});
+            return;
+        }
+        setIsConfirmingGestion(true);
+    };
+    
+    const executeGestionCicloVida = async () => {
+        const idActivo = item.id;
+        const serial = item.serial;
+        const responsableActual = item.usuarioAsignado;
+        if (!idActivo) return;
+
+        let nuevosDatos: Partial<InventarioEquipoData> = {};
+        let traza = "";
+
+        switch (gestionState.action) {
+            case "1": // REASIGNACIÓN
+                nuevosDatos = { usuarioAsignado: gestionState.detail, estado: "ASIGNADO" };
+                traza = `🔄 REASIGNACIÓN: De ${responsableActual} a ${gestionState.detail}.`;
+                break;
+            case "2": // BODEGA
+                nuevosDatos = { usuarioAsignado: "BODEGA TI", area: "Almacén", estado: "EN BODEGA" };
+                traza = `📦 RETORNO A BODEGA: ${gestionState.detail || 'Disponible'}`;
+                break;
+            case "3": // MANTENIMIENTO
+                nuevosDatos = { estado: "EN MANTENIMIENTO" };
+                traza = `🛠️ MANTENIMIENTO: ${gestionState.detail}.`;
+                break;
+            case "4": // BAJA
+                nuevosDatos = { estado: "DE BAJA", usuarioAsignado: "DISPOSICIÓN FINAL" };
+                traza = `♻️ BAJA DEFINITIVA: ${gestionState.detail}.`;
+                break;
+        }
+
+        try {
+            const result = await updateInventarioEquipo(idActivo, nuevosDatos, traza, { estado_nuevo: nuevosDatos.estado });
+            if (!result.success) throw new Error(result.error);
+            toast({ title: "✅ ¡Cambio Exitoso!" });
+            onSuccess();
+        } catch (error: any) {
+            toast({ title: "❌ Error al actualizar", description: error.message, variant: "destructive" });
+        } finally {
+            setIsConfirmingGestion(false);
+            setGestionState(s => ({ ...s, isOpen: false }));
+        }
+    };
+
 
     if (isEditing) {
         return (
@@ -628,28 +426,19 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         <div className="modal-card">
            <div className="modal-header">
                 <Badge className={cn(obtenerClaseEstado(estadoReal), "mb-2.5")}>{estadoReal || 'SIN ESTADO'}</Badge>
-                <Button 
-                    onClick={() => {
-                        const idSafe = (item.id || '').replace(/['"]/g, '');
-                        const serialSafe = (item.serial || '').replace(/['"]/g, '');
-                        const respSafe = (item.usuarioAsignado || 'Sin Asignar').replace(/['"]/g, '');
-                        gestionarCicloVidaPrincipal(idSafe, serialSafe, respSafe);
-                    }}
+                 <Button
+                    onClick={() => setGestionState({ isOpen: true, action: '1', detail: '', itemToManage: item as any })}
                     className="absolute top-5 right-5 bg-slate-800 hover:bg-slate-700 text-white font-bold py-2 px-4 rounded-lg shadow-md flex items-center gap-2 h-auto z-10">
                     <Settings className="h-4 w-4" /> GESTIONAR ESTADO
                 </Button>
                 <h2 id="mdlTitulo" className="text-2xl font-bold my-1 text-slate-800">{item.nombreEquipo || 'Sin Nombre'}</h2>
-                <p className="text-gray-500">{item.tipo || 'Equipo'} | <span dangerouslySetInnerHTML={{__html: `${dato(item.marca)} ${dato(item.modelo)}`}} /></p>
+                <p className="text-gray-500">{item.tipo} | <span dangerouslySetInnerHTML={{__html: `${dato(item.marca)} ${dato(item.modelo)}`}} /></p>
             </div>
 
             <ScrollArea className="flex-grow">
                 <div className="modal-body">
                     <Tabs defaultValue="details" value={view} onValueChange={(v) => {
-                        if (v === 'history') {
-                            handleViewHistory();
-                        } else {
-                            setView(v as 'details');
-                        }
+                        if (v === 'history') { handleViewHistory(); } else { setView(v as 'details'); }
                     }}>
                         <TabsList className="w-full flex justify-start rounded-none bg-transparent p-0 border-b">
                             <TabsTrigger value="details" className="flex-none px-4 py-3 h-auto rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:shadow-none data-[state=active]:font-bold bg-transparent text-muted-foreground">
@@ -776,6 +565,58 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     />
                 </DialogContent>
               </Dialog>
+            <Dialog open={gestionState.isOpen} onOpenChange={(open) => setGestionState(s => ({...s, isOpen: open}))}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>⚙️ Gestión de Ciclo de Vida</DialogTitle>
+                        <DialogDescription>Selecciona el nuevo destino para este activo.</DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4 space-y-4">
+                        <div className="space-y-1">
+                            <Label>Acción a realizar:</Label>
+                            <Select value={gestionState.action} onValueChange={(val) => setGestionState(s => ({...s, action: val as '1'|'2'|'3'|'4'}))}>
+                                <SelectTrigger><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="1">👤 Reasignar a Otra Persona</SelectItem>
+                                    <SelectItem value="2">📦 Enviar a Bodega (Stock)</SelectItem>
+                                    <SelectItem value="3">🛠️ Enviar a Mantenimiento</SelectItem>
+                                    <SelectItem value="4">♻️ Baja Definitiva (Salida)</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-1">
+                            <Label htmlFor="gestion-detail">{placeholderText.startsWith('Nombre') ? 'Nombre del Nuevo Responsable:' : 'Detalle / Motivo:'}</Label>
+                            <Textarea 
+                                id="gestion-detail"
+                                value={gestionState.detail}
+                                onChange={(e) => setGestionState(s => ({...s, detail: e.target.value}))}
+                                placeholder={placeholderText}
+                            />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="ghost" onClick={() => setGestionState(s => ({...s, isOpen: false}))}>Cancelar</Button>
+                        <Button onClick={handleApplyGestion}>✅ Aplicar Cambio</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <AlertDialog open={isConfirmingGestion} onOpenChange={setIsConfirmingGestion}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>¿Confirmar acción?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Estás a punto de cambiar el estado del equipo. Esta acción se registrará en el historial.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <ShadcnAlertDialogFooter>
+                        <AlertDialogCancel>No, volver</AlertDialogCancel>
+                        <AlertDialogAction onClick={executeGestionCicloVida}>Sí, confirmar</AlertDialogAction>
+                    </ShadcnAlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }
+
+```
