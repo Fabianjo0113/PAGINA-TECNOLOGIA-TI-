@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
 import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse, Settings, Trash2, Wrench, PlusCircle, ArrowLeftRight, ClipboardList } from 'lucide-react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
 import { redactarSolicitudSoporte } from '@/ai/flows/redactar-solicitud-flow';
@@ -27,20 +27,20 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { useRouter } from 'next/navigation';
 import { updateInventarioEquipo, getInventarioHistory } from '@/lib/actions/inventory';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-import { DatePicker } from './ui/date-picker';
-import { Combobox } from './ui/combobox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { DatePicker } from '@/components/ui/date-picker';
+import { Combobox } from '@/components/ui/combobox';
 import { regionalData, nomenclatureData, dependenciaOptions } from '@/lib/nomenclatura-data';
 import { ActaForm } from '@/components/acta-form';
 import { useLanguage } from '@/context/language-context';
 import { saveMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from './ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { MantenimientoProgramadoObjectSchema } from '@/lib/schema';
 import { generarEtiquetaQR } from '@/lib/app-global';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogFooter as ShadcnAlertDialogFooter } from './ui/alert-dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogFooter as ShadcnAlertDialogFooter } from '@/components/ui/alert-dialog';
 
 
 interface ViewModeDisplayProps {
@@ -103,7 +103,7 @@ const getEventStyle = (eventType?: string, description?: string) => {
     if (desc.includes("BODEGA")) return { icon: <Package className="h-4 w-4"/>, color: 'text-gray-600' };
     if (desc.includes("MANTENIMIENTO")) return { icon: <Wrench className="h-4 w-4"/>, color: 'text-orange-600' };
     if (desc.includes("REASIGNACIÓN") || desc.includes("CAMBIO DE DUEÑO")) return { icon: <User className="h-4 w-4"/>, color: 'text-green-600' };
-    if (desc.includes("NUEVO") || desc.includes("ALTA") || type.includes("CREACIÓN")) return { icon: <PlusCircle className="h-4 w-4"/>, color: 'text-blue-600' };
+    if (desc.includes("NUEVO") || desc.includes("ALTA") || type.includes("CREACIÓN") || type.includes("GESTION_PERIFERICO")) return { icon: <PlusCircle className="h-4 w-4"/>, color: 'text-blue-600' };
 
     return { icon: <Pencil className="h-4 w-4"/>, color: 'text-blue-600' };
 };
@@ -187,14 +187,6 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         }
     }, [item.id, item.dispositivosAdicionales, onSuccess, toast]);
 
-    const gestionarCicloVidaPrincipal = () => {
-        setGestionState({
-            isOpen: true,
-            action: '1',
-            detail: '',
-        });
-    };
-    
     const gestionarPeriferico = useCallback(async (idEquipo: string, tipo: string, serialViejo: string, placaVieja: string, marcaVieja: string, modeloViejo: string, tieneEquipo: boolean) => {
         if (!tieneEquipo) {
             const serialNuevo = prompt(`🆕 INSTALACIÓN NUEVA\n\nIngresa el SERIAL del nuevo ${tipo}:`);
@@ -412,7 +404,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
            <div className="modal-header">
                 <Badge className={cn(obtenerClaseEstado(estadoReal), "mb-2.5")}>{estadoReal || 'SIN ESTADO'}</Badge>
                  <Button
-                    onClick={gestionarCicloVidaPrincipal}
+                    onClick={() => setGestionState({ isOpen: true, action: '1', detail: '' })}
                     className="absolute top-5 right-5 bg-slate-800 hover:bg-slate-700 text-white font-bold py-2 px-4 rounded-lg shadow-md flex items-center gap-2 h-auto z-10">
                     <Settings className="h-4 w-4" /> GESTIONAR ESTADO
                 </Button>
@@ -576,9 +568,9 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                             <Select value={gestionState.action} onValueChange={(val) => setGestionState(s => ({...s, action: val, detail: ''}))}>
                                 <SelectTrigger id="selAccionCiclo"><SelectValue /></SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="1">👤 Reasignar Torre a otra persona</SelectItem>
-                                    <SelectItem value="2">📦 Enviar Torre a Bodega</SelectItem>
-                                    <SelectItem value="3">🛠️ Enviar Torre a Mantenimiento</SelectItem>
+                                    <SelectItem value="1">👤 Reasignar TORRE a otra persona</SelectItem>
+                                    <SelectItem value="2">📦 Enviar TORRE a Bodega (Stock)</SelectItem>
+                                    <SelectItem value="3">🛠️ Enviar TORRE a Mantenimiento</SelectItem>
                                     <SelectItem value="4" className="text-destructive font-bold focus:bg-destructive/10 focus:text-destructive">⛔ Dar de Baja (Solo Torre/Chasis)</SelectItem>
                                 </SelectContent>
                             </Select>
