@@ -1,15 +1,14 @@
 
-
 "use client";
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import type { InventarioEquipoData, ActaData, DispositivoAdicionalData, MantenimientoProgramadoData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
 import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse } from 'lucide-react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
 import { redactarSolicitudSoporte } from '@/ai/flows/redactar-solicitud-flow';
@@ -18,29 +17,110 @@ import { es } from 'date-fns/locale';
 import QRCode from 'qrcode.react';
 import Barcode from 'react-barcode';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog"
-import { ScrollArea } from "../ui/scroll-area";
+import { ScrollArea } from "./ui/scroll-area";
 import { InventarioForm } from '@/components/inventario-form';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
-import { Skeleton } from '../ui/skeleton';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
+import { Skeleton } from './ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { Textarea } from '../ui/textarea';
-import { Label } from '../ui/label';
-import { Input } from '../ui/input';
+import { Textarea } from './ui/textarea';
+import { Label } from './ui/label';
+import { Input } from './ui/input';
 import { useRouter } from 'next/navigation';
 import { updateInventarioEquipo, getInventarioHistory } from '@/lib/actions/inventory';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import { DatePicker } from '../ui/date-picker';
-import { Combobox } from '../ui/combobox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { DatePicker } from './ui/date-picker';
+import { Combobox } from './ui/combobox';
 import { regionalData, nomenclatureData, dependenciaOptions } from '@/lib/nomenclatura-data';
 import { ActaForm } from '@/components/acta-form';
 import { useLanguage } from '@/context/language-context';
 import { saveMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '../ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from './ui/form';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { MantenimientoProgramadoObjectSchema } from '@/lib/schema';
 import { generarEtiquetaQR } from '@/lib/app-global';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
+
+// Función para generar el PDF del Acta de Movimiento
+function generarActaMovimiento(datosActa: any) {
+    const EMPRESA = "MUTUAL SER EPS";
+    const LOGO_URL = "https://i.ibb.co/hRmNq6qD/Imagen4.png";
+    const FECHA = new Date().toLocaleString();
+    
+    const ventana = window.open('', 'PRINT', 'height=800,width=1000');
+    if (!ventana) return;
+
+    ventana.document.write(`
+        <html>
+        <head>
+            <title>Acta de Movimiento - ${datosActa.serial}</title>
+            <style>
+                body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; font-size: 12px; color: #333; margin: 0; padding: 20px; }
+                .header-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; border: 1px solid #333; }
+                .header-table td { padding: 10px; border: 1px solid #333; text-align: center; }
+                .titulo-doc { font-size: 16px; font-weight: bold; text-transform: uppercase; }
+                .codigo-iso { font-size: 10px; color: #666; }
+                .section-title { background-color: #0d47a1; color: white; padding: 5px 10px; font-weight: bold; text-transform: uppercase; font-size: 11px; margin-top: 15px; border-radius: 4px 4px 0 0; }
+                .info-table { width: 100%; border-collapse: collapse; border: 1px solid #ccc; margin-bottom: 10px; }
+                .info-table td, .info-table th { padding: 6px 10px; border: 1px solid #ccc; text-align: left; vertical-align: top; }
+                .label { font-weight: bold; background-color: #f4f6f9; width: 25%; color: #444; }
+                .firmas-container { display: flex; justify-content: space-between; margin-top: 60px; page-break-inside: avoid; }
+                .firma-box { width: 45%; border-top: 1px solid #333; text-align: center; padding-top: 10px; }
+                .footer { margin-top: 30px; font-size: 9px; color: #777; text-align: center; border-top: 1px solid #eee; padding-top: 10px; }
+                @media print {
+                    @page { margin: 1cm; size: A4; }
+                    body { -webkit-print-color-adjust: exact; }
+                    .no-print { display: none; }
+                }
+            </style>
+        </head>
+        <body>
+            <table class="header-table">
+                <tr>
+                    <td width="20%"><img src="${LOGO_URL}" style="max-height: 50px; max-width: 100%;"></td>
+                    <td width="60%">
+                        <div class="titulo-doc">ACTA DE MOVIMIENTO DE ACTIVOS TI</div>
+                        <div style="font-size:11px; margin-top:5px;">GERENCIA DE TECNOLOGÍA</div>
+                    </td>
+                    <td width="20%">
+                        <div class="codigo-iso">CÓDIGO: TI-F-004</div>
+                        <div class="codigo-iso">VERSIÓN: 2.0</div>
+                        <div class="codigo-iso">FECHA: ${new Date().toLocaleDateString()}</div>
+                    </td>
+                </tr>
+            </table>
+            <p style="text-align: justify; margin-bottom: 15px;">Por medio del presente documento se deja constancia del movimiento, estado y custodia del activo tecnológico descrito a continuación, siguiendo los lineamientos de la política de inventarios de <b>${EMPRESA}</b>.</p>
+            <div class="section-title">1. DETALLE DEL MOVIMIENTO</div>
+            <table class="info-table">
+                <tr><td class="label">TIPO DE MOVIMIENTO:</td><td style="font-weight:bold; color:#d32f2f;">${datosActa.tipoMovimiento}</td><td class="label">FECHA Y HORA:</td><td>${FECHA}</td></tr>
+                <tr><td class="label">ORIGEN / CUSTODIO ANTERIOR:</td><td>${datosActa.origen}</td><td class="label">DESTINO / NUEVO CUSTODIO:</td><td>${datosActa.destino}</td></tr>
+                <tr><td class="label">MOTIVO / OBSERVACIÓN:</td><td colspan="3">${datosActa.motivo}</td></tr>
+            </table>
+            <div class="section-title">2. IDENTIFICACIÓN DEL ACTIVO</div>
+            <table class="info-table">
+                <tr><td class="label">TIPO DE DISPOSITIVO:</td><td>${datosActa.tipoEquipo}</td><td class="label">PLACA DE INVENTARIO:</td><td>${datosActa.placa}</td></tr>
+                <tr><td class="label">MARCA:</td><td>${datosActa.marca || 'GENÉRICO'}</td><td class="label">MODELO:</td><td>${datosActa.modelo || 'N/A'}</td></tr>
+                <tr><td class="label">NÚMERO DE SERIAL:</td><td colspan="3" style="font-family: monospace; font-size: 14px; font-weight: bold;">${datosActa.serial}</td></tr>
+            </table>
+            <div class="section-title">3. COMPROMISO Y DECLARACIÓN</div>
+            <div style="border: 1px solid #ccc; padding: 10px; font-size: 11px; background: #fff;"><p style="margin:0;">El receptor declara recibir el equipo anteriormente descrito. Si el destino es <b>MANTENIMIENTO/LABORATORIO</b>, el técnico responsable asume la custodia temporal. Si el destino es <b>BAJA/BODEGA</b>, el área de almacén certifica el ingreso físico del activo.</p></div>
+            <div class="firmas-container"><div class="firma-box"><b>ENTREGADO POR (TI / USUARIO)</b><br><br><br>____________________________________<br>Nombre: ${datosActa.usuarioEntrega}<br>Cargo: Responsable de Activo</div><div class="firma-box"><b>RECIBIDO POR (TÉCNICO / BODEGA / USUARIO)</b><br><br><br>____________________________________<br>Nombre: ____________________________<br>Fecha: ____/____/______</div></div>
+            <div class="footer">Documento generado automáticamente por el Sistema de Gestión de Inventarios - ${EMPRESA} | Página 1 de 1</div>
+            <script>window.onload = function() { window.print(); window.close(); }</script>
+        </body></html>
+    `);
+    ventana.document.close();
+    ventana.focus();
+}
+
+function obtenerTextoDestino(opcion: string) {
+    if (opcion === "1") return "REUBICACIÓN / NUEVO USUARIO";
+    if (opcion === "2") return "PROVEEDOR DE MANTENIMIENTO";
+    if (opcion === "3") return "LABORATORIO TI (REPUESTOS)";
+    if (opcion === "4") return "ALMACÉN / BODEGA TI";
+    if (opcion === "5") return "DISPOSICIÓN FINAL (RAEE)";
+    return "OTRO";
+}
 
 
 interface ViewModeDisplayProps {
@@ -114,6 +194,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const [isActaFormOpen, setIsActaFormOpen] = useState(false);
     const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
     const [isSavingActa, setIsSavingActa] = useState(false);
+    
     const [view, setView] = useState<'details' | 'history'>('details');
     const [history, setHistory] = useState<any[]>([]);
     const [loadingHistory, setLoadingHistory] = useState(false);
@@ -152,101 +233,82 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         }
     }, [item.id, item.dispositivosAdicionales, onSuccess, toast]);
 
-    const gestionarPeriferico = useCallback(async (idEquipo: string, tipo: string, serialViejo: string, placaVieja: string, tieneEquipo: boolean) => {
+    const gestionarPeriferico = useCallback(async (idEquipo: string, tipo: string, serialViejo: string, placaVieja: string, marcaVieja: string, modeloViejo: string, tieneEquipo: boolean) => {
         if (!tieneEquipo) {
             const serialNuevo = prompt(`🆕 INSTALACIÓN NUEVA\n\nIngresa el SERIAL del nuevo ${tipo}:`);
-            if (!serialNuevo) return; 
-    
+            if (!serialNuevo) return;
             const placaNueva = prompt(`Ingresa la PLACA/ID (Opcional):`) || "S/P";
             const modeloNuevo = prompt(`Ingresa el MODELO:`) || "";
-    
             await actualizarPeriferico(idEquipo, tipo, 
-                { tipo: tipo, serial: serialNuevo, placa: placaNueva, modelo: modeloNuevo, estado: 'ASIGNADO' }, 
+                { tipo, serial: serialNuevo, placa: placaNueva, modelo: modeloNuevo, estado: 'ASIGNADO' }, 
                 `🟢 ALTA DE ACTIVO: Se instaló un nuevo ${tipo} (S/N: ${serialNuevo}).`
             );
             return;
         }
-    
-        const menu = `
-        📋 GESTIÓN DE CICLO DE VIDA: ${tipo.toUpperCase()}
-        Serial: ${serialViejo} | Placa: ${placaVieja}
-        
-        Escribe el número de la ruta a seguir:
-    
-        1️⃣ REUBICACIÓN (Cambio de Usuario/Sede)
-           -> Se mueve a otro lugar sin pasar por bodega.
-    
-        2️⃣ MANTENIMIENTO / GARANTÍA
-           -> Sale a reparación externa o interna.
-    
-        3️⃣ LABORATORIO DE APROVECHAMIENTO 🧪
-           -> Se retira para usar sus partes como repuestos.
-    
-        4️⃣ RETORNO A BODEGA (Stock)
-           -> Está funcional y se guarda para luego.
-    
-        5️⃣ BAJA DEFINITIVA (RAEE) ♻️
-           -> Obsoleto, dañado sin arreglo o robado.
-        `;
-    
+
+        const menu = `📋 GESTIÓN DE CICLO DE VIDA: ${tipo.toUpperCase()}\nSerial: ${serialViejo} | Placa: ${placaVieja}\n\nEscribe el número de la ruta a seguir:\n\n1️⃣ REUBICACIÓN (Cambio de Usuario/Sede)\n2️⃣ MANTENIMIENTO / GARANTÍA\n3️⃣ LABORATORIO DE APROVECHAMIENTO 🧪\n4️⃣ RETORNO A BODEGA (Stock)\n5️⃣ BAJA DEFINITIVA (RAEE) ♻️`;
         const ruta = prompt(menu);
-        if (!ruta) return; // Cancelado
-    
-        let nuevoItem: DispositivoAdicionalData | null = null; // Por defecto el item sale del equipo
-        let traza = "";       // Lo que quedará en el historial
-    
+        if (!ruta) return;
+
+        let nuevoItem: DispositivoAdicionalData | null = null;
+        let traza = "";
+        let motivo = "";
+
         switch (ruta) {
-            case "1": // REUBICACIÓN
+            case "1":
                 const nuevoDestino = prompt("¿A qué Área, Sede o Persona se traslada?") || "Sin especificar";
                 traza = `🔄 REUBICACIÓN: El activo salió de este equipo. Nuevo destino: ${nuevoDestino}.`;
                 break;
-    
-            case "2": // MANTENIMIENTO
+            case "2":
                 const ticket = prompt("Número de Ticket o Proveedor:") || "Interno";
                 const falla = prompt("Describe la falla:") || "Revisión general";
                 traza = `🛠️ ENVIADO A MANTENIMIENTO: Proveedor/Ticket: ${ticket}. Falla: ${falla}.`;
                 break;
-    
-            case "3": // LABORATORIO (Tu nueva idea)
+            case "3":
                 const uso = prompt("¿Qué componentes se van a aprovechar? (Ej: Disco, Fuente)") || "General";
                 traza = `🧪 LABORATORIO DE APROVECHAMIENTO: El equipo se retira para canibalización/repuestos. Partes útiles: ${uso}.`;
                 break;
-    
-            case "4": // BODEGA
+            case "4":
                 const estadoFisico = prompt("¿En qué estado ingresa a bodega? (Bueno, Regular, Malo)") || "Bueno";
                 traza = `📦 RETORNO A BODEGA: Activo disponible en stock. Estado: ${estadoFisico}.`;
                 break;
-    
-            case "5": // BAJA
+            case "5":
                 const causa = prompt("Causa de la baja (Obsoleto, Daño Irreparable, Robo):") || "Obsoleto";
-                const acta = prompt("¿Número de Acta de Baja? (Opcional):") || "Pendiente";
-                traza = `♻️ BAJA DEFINITIVA: Activo dado de baja del inventario. Causa: ${causa}. Acta: ${acta}.`;
+                const actaBaja = prompt("¿Número de Acta de Baja? (Opcional):") || "Pendiente";
+                traza = `♻️ BAJA DEFINITIVA: Activo dado de baja del inventario. Causa: ${causa}. Acta: ${actaBaja}.`;
                 break;
-    
             default:
                 toast({ title: "Opción no válida", variant: "destructive" });
                 return;
         }
 
         const reemplazo = confirm(`✅ Proceso registrado.\n\n¿Deseas ASIGNAR UN REEMPLAZO (Instalar otro ${tipo}) ahora mismo?`);
-    
         if (reemplazo) {
             const serialNew = prompt("Ingresa el SERIAL del reemplazo:") || "N/A";
             const placaNew = prompt("Ingresa la PLACA del reemplazo:") || "S/P";
-            
-            nuevoItem = { 
-                tipo: tipo, 
-                serial: serialNew, 
-                placa: placaNew, 
-                estado: 'ASIGNADO' 
-            };
-            
+            nuevoItem = { tipo, serial: serialNew, placa: placaNew, estado: 'ASIGNADO' };
             traza += ` || 📥 SE INSTALÓ REEMPLAZO: Serial ${serialNew}.`;
         }
-    
+
         await actualizarPeriferico(idEquipo, tipo, nuevoItem, traza);
-    }, [actualizarPeriferico, toast]);
-    
+
+        if (confirm("✅ El movimiento fue registrado con éxito.\n\n¿Deseas GENERAR EL ACTA DE MOVIMIENTO (PDF) para firmar?")) {
+            const datosParaPDF = {
+                tipoMovimiento: "TRASLADO / " + (ruta === "5" ? "BAJA DE ACTIVO" : "REASIGNACIÓN"),
+                fecha: new Date().toLocaleString(),
+                origen: `Equipo: ${placaVieja} (Usuario: ${item.usuarioAsignado})`,
+                destino: obtenerTextoDestino(ruta!),
+                motivo: motivo + " | " + traza,
+                tipoEquipo: tipo,
+                placa: placaVieja,
+                serial: serialViejo,
+                marca: marcaVieja || 'GENÉRICO',
+                modelo: modeloViejo || 'ESTÁNDAR',
+                usuarioEntrega: "Área de Tecnología"
+            };
+            generarActaMovimiento(datosParaPDF);
+        }
+    }, [actualizarPeriferico, toast, item.usuarioAsignado]);
 
     const fetchHistory = async () => {
         if (!item?.id) return;
@@ -383,8 +445,8 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                 <SpecCard title="Red">
                                     <SpecInfo label="IP" value={dato(item.ip)} />
                                     <SpecInfo label="MAC" value={dato(item.macAddress)} />
-                                    <SpecInfo label="Dominio" value={'---'} />
-                                    <SpecInfo label="AnyDesk" value={'---'} />
+                                    <SpecInfo label="Dominio" value={dato(item.dominio || 'NO')} />
+                                    <SpecInfo label="AnyDesk" value={dato(item.anydesk)} />
                                 </SpecCard>
                                 
                                 <SpecCard title="Auditoría" className="bg-yellow-100/50 border-yellow-200">
@@ -395,15 +457,15 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                 </SpecCard>
                                 
                                 <SpecCard title="Seguridad / Móvil" className="bg-blue-100/50 border-blue-200">
-                                    <SpecInfo label="IMEI" value={'---'} />
-                                    <SpecInfo label="PIN" value={'---'} />
-                                    <SpecInfo label="Eq. Asociado" value={'---'} />
-                                    <SpecInfo label="Email Asoc." value={'---'} />
+                                    <SpecInfo label="IMEI" value={dato(item.imei)} />
+                                    <SpecInfo label="PIN" value={dato(item.pin)} />
+                                    <SpecInfo label="Eq. Asociado" value={dato(item.equipo_asociado)} />
+                                    <SpecInfo label="Email Asoc." value={dato(item.correo_asociado)} />
                                 </SpecCard>
 
                                 <SpecCard title="Administrativo">
                                     <SpecInfo label="F. Compra" value={item.fechaCompra ? dato(format(new Date(item.fechaCompra), 'PPP', { locale: es })) : '---'} />
-                                    <SpecInfo label="Garantía" value={'---'} />
+                                    <SpecInfo label="Garantía" value={dato(item.tipo_garantia)} />
                                     <SpecInfo label="Vence" value={item.fechaGarantia ? dato(format(new Date(item.fechaGarantia), 'PPP', { locale: es })) : '---'} />
                                 </SpecCard>
                             </div>
@@ -422,7 +484,9 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                       const Icono = getIconForDeviceType(tipo);
                                       const serial = dispositivo?.serial || '';
                                       const placa = dispositivo?.placa || '';
-
+                                      const marca = dispositivo?.marca || '';
+                                      const modelo = dispositivo?.modelo || '';
+                                      
                                       return (
                                         <div key={tipo} className={cn("card-periferico", !tieneEquipo && "card-periferico-vacio")}>
                                             <Button 
@@ -430,7 +494,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                                 size="icon" 
                                                 className={cn("btn-gestion-periferico", tieneEquipo ? "btn-editar" : "btn-agregar")} 
                                                 title={tieneEquipo ? 'Cambiar o Dar de Baja' : 'Asignar Nuevo'} 
-                                                onClick={(e) => { e.stopPropagation(); gestionarPeriferico(item.id!, tipo, serial, placa, tieneEquipo); }}
+                                                onClick={(e) => { e.stopPropagation(); gestionarPeriferico(item.id!, tipo, serial, placa, marca, modelo, tieneEquipo); }}
                                             >
                                                 {tieneEquipo ? <RotateCw className="h-3 w-3" /> : <Plus className="h-4 w-4" />}
                                             </Button>
@@ -503,4 +567,3 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </div>
     );
 }
-
