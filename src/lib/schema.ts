@@ -97,6 +97,13 @@ export const InventarioEquipoSchema = z.object({
   numeroActivo: z.string().optional(),
   origen: z.enum(['Compra', 'Laboratorio', 'Otro']).optional(),
   precioCompra: z.coerce.number().optional(),
+  imei: z.string().optional(),
+  pin: z.string().optional(),
+  correo_asociado: z.string().optional(),
+  equipo_asociado: z.string().optional(),
+  dominio: z.string().optional(),
+  anydesk: z.string().optional(),
+  tipo_garantia: z.string().optional(),
 });
 export type InventarioEquipoData = z.infer<typeof InventarioEquipoSchema>;
 
