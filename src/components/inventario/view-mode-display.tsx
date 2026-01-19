@@ -7,8 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse, Settings, Trash2, Wrench, PlusCircle, ArrowLeftRight } from 'lucide-react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse, Settings, Trash2, Wrench, PlusCircle, ArrowLeftRight, ClipboardList } from 'lucide-react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
 import { redactarSolicitudSoporte } from '@/ai/flows/redactar-solicitud-flow';
@@ -27,20 +27,20 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { useRouter } from 'next/navigation';
 import { updateInventarioEquipo, getInventarioHistory } from '@/lib/actions/inventory';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { DatePicker } from '@/components/ui/date-picker';
-import { Combobox } from '@/components/ui/combobox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { DatePicker } from './ui/date-picker';
+import { Combobox } from './ui/combobox';
 import { regionalData, nomenclatureData, dependenciaOptions } from '@/lib/nomenclatura-data';
 import { ActaForm } from '@/components/acta-form';
 import { useLanguage } from '@/context/language-context';
 import { saveMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from './ui/form';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { MantenimientoProgramadoObjectSchema } from '@/lib/schema';
 import { generarEtiquetaQR } from '@/lib/app-global';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogFooter as ShadcnAlertDialogFooter } from '@/components/ui/alert-dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogFooter as ShadcnAlertDialogFooter } from './ui/alert-dialog';
 
 
 interface ViewModeDisplayProps {
@@ -99,10 +99,10 @@ const getEventStyle = (eventType?: string, description?: string) => {
     const type = eventType?.toUpperCase() || "";
     const desc = description?.toUpperCase() || "";
 
-    if (desc.includes("BAJA")) return { icon: <Trash2 className="h-4 w-4"/>, color: 'text-red-600' };
+    if (desc.includes("BAJA")) return { icon: <Recycle className="h-4 w-4"/>, color: 'text-red-600' };
     if (desc.includes("BODEGA")) return { icon: <Package className="h-4 w-4"/>, color: 'text-gray-600' };
     if (desc.includes("MANTENIMIENTO")) return { icon: <Wrench className="h-4 w-4"/>, color: 'text-orange-600' };
-    if (desc.includes("REASIGNACIÓN") || desc.includes("CAMBIO DE DUEÑO")) return { icon: <UserCheck className="h-4 w-4"/>, color: 'text-green-600' };
+    if (desc.includes("REASIGNACIÓN") || desc.includes("CAMBIO DE DUEÑO")) return { icon: <User className="h-4 w-4"/>, color: 'text-green-600' };
     if (desc.includes("NUEVO") || desc.includes("ALTA") || type.includes("CREACIÓN")) return { icon: <PlusCircle className="h-4 w-4"/>, color: 'text-blue-600' };
 
     return { icon: <Pencil className="h-4 w-4"/>, color: 'text-blue-600' };
@@ -330,7 +330,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         const e = estado.toUpperCase();
         if (e === 'ASIGNADO' || e === 'ACTIVO') return 'badge-success'; // Verde
         if (e.includes('BODEGA')) return 'badge-secondary'; // Gris
-        if (e.includes('MANTENIMIENTO') || e.includes('EN REPARACIÓN') || e.includes('EN REPARACION')) return 'badge-warning'; // Amarillo
+        if (e.includes('MANTENIMIENTO') || e.includes('REPARACION') || e.includes('EN REPARACIÓN')) return 'badge-warning'; // Amarillo
         if (e.includes('BAJA')) return 'badge-danger'; // Rojo
         return 'badge-info'; // Azul
     };
@@ -347,19 +347,6 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const handleCreateActaClick = () => {
         router.push(`/crear-acta?inventarioId=${item.id}`);
         if(onClose) onClose();
-    };
-    
-    const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
-        setIsSavingActa(true);
-        const result = await saveActa(data);
-        setIsSavingActa(false);
-        if(result.id) {
-            toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
-            setIsActaFormOpen(false);
-            onSuccess(); // Refresh parent
-        } else {
-            toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
-        }
     };
     
     const executeGestionCicloVida = async () => {
@@ -440,7 +427,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     }}>
                          <TabsList className="w-full flex justify-start rounded-none bg-transparent p-0 border-b">
                             <TabsTrigger value="details" className="flex-none px-4 py-3 h-auto rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:shadow-none data-[state=active]:font-bold bg-transparent text-muted-foreground">
-                                <FileText className="mr-2 h-4 w-4"/> Detalles
+                                <ClipboardList className="mr-2 h-4 w-4"/> Detalles
                             </TabsTrigger>
                             <TabsTrigger value="history" className="flex-none px-4 py-3 h-auto rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:shadow-none data-[state=active]:font-bold bg-transparent text-muted-foreground">
                                 <History className="mr-2 h-4 w-4"/> Historial
@@ -580,19 +567,19 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
               <Dialog open={gestionState.isOpen} onOpenChange={(open) => setGestionState(s => ({...s, isOpen: open}))}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>⚙️ Gestión de Ciclo de Vida</DialogTitle>
-                        <DialogDescription>Selecciona el nuevo destino para este activo.</DialogDescription>
+                        <DialogTitle className="flex items-center gap-2">⚙️ Gestión de Torre / CPU</DialogTitle>
+                        <DialogDescription>Estás actuando sobre el <b>Equipo Principal</b> (La Torre).</DialogDescription>
                     </DialogHeader>
                     <div className="py-4 space-y-4">
                         <div className="space-y-1">
-                            <Label>Acción a realizar:</Label>
+                            <Label htmlFor="selAccionCiclo">¿Qué deseas hacer?</Label>
                             <Select value={gestionState.action} onValueChange={(val) => setGestionState(s => ({...s, action: val, detail: ''}))}>
-                                <SelectTrigger><SelectValue /></SelectTrigger>
+                                <SelectTrigger id="selAccionCiclo"><SelectValue /></SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="1">👤 Reasignar TORRE a Otra Persona</SelectItem>
-                                    <SelectItem value="2">📦 Enviar TORRE a Bodega (Stock)</SelectItem>
-                                    <SelectItem value="3">🛠️ Enviar TORRE a Mantenimiento</SelectItem>
-                                    <SelectItem value="4">♻️ Dar de Baja TORRE (Solo Chasis/CPU)</SelectItem>
+                                    <SelectItem value="1">👤 Reasignar Torre a otra persona</SelectItem>
+                                    <SelectItem value="2">📦 Enviar Torre a Bodega</SelectItem>
+                                    <SelectItem value="3">🛠️ Enviar Torre a Mantenimiento</SelectItem>
+                                    <SelectItem value="4" className="text-destructive font-bold focus:bg-destructive/10 focus:text-destructive">⛔ Dar de Baja (Solo Torre/Chasis)</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
@@ -600,8 +587,8 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                             <Label htmlFor="gestion-detail">{
                                 {
                                     '1': 'Nombre del Nuevo Responsable:',
-                                    '2': 'Motivo / Detalle:',
-                                    '3': 'Motivo / Detalle:',
+                                    '2': '¿Por qué ingresa a Bodega?',
+                                    '3': 'Falla o Motivo del Mantenimiento:',
                                     '4': '¿Por qué das de baja la Torre?',
                                 }[gestionState.action] || 'Detalle'
                             }</Label>
@@ -621,8 +608,8 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                         </div>
                     </div>
                     <DialogFooter>
-                        <Button variant="ghost" onClick={() => setGestionState(s => ({...s, isOpen: false}))}>Cancelar</Button>
-                        <Button onClick={() => setIsConfirmingGestion(true)}>✅ Aplicar Cambio</Button>
+                        <Button type="button" variant="ghost" onClick={() => setGestionState(s => ({...s, isOpen: false}))}>Cancelar</Button>
+                        <Button type="button" onClick={() => setIsConfirmingGestion(true)}>✅ Aplicar Cambio</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
@@ -644,6 +631,3 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </div>
     );
 }
-
-
-    
