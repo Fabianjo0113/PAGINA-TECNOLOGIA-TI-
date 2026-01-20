@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -39,10 +40,9 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { MantenimientoProgramadoObjectSchema } from '@/lib/schema';
-import { generarEtiquetaQR } from '@/lib/app-global';
+import { generarEtiquetaQR, mostrarNotificacion } from '@/lib/app-global';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/use-auth';
-import { mostrarNotificacion } from '@/lib/notifications';
 
 
 interface ViewModeDisplayProps {
@@ -130,7 +130,7 @@ const TimelineEvent = ({ evento }: { evento: any }) => {
 
 
 export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayProps) {
-    const { userProfile } = useAuth();
+    const { userProfile, user } = useAuth();
     const { t } = useLanguage();
     const router = useRouter();
     const [isEditing, setIsEditing] = useState(false);
@@ -187,7 +187,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     };
     
     const actualizarPeriferico = useCallback(async (idEquipo: string, tipoDestino: string, nuevoObjeto: DispositivoAdicionalData | null, mensajeHistorial: string) => {
-        if (!item.id) return;
+        if (!item.id || !user?.uid) return;
         
         let perifericos = [...(item.dispositivosAdicionales || [])];
         const index = perifericos.findIndex(p => p.tipo?.toUpperCase() === tipoDestino.toUpperCase());
@@ -205,6 +205,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         const result = await updateInventarioEquipo(
             idEquipo,
             { dispositivosAdicionales: perifericos },
+            user.uid,
             mensajeHistorial,
             {
                 tipo_periferico: tipoDestino,
@@ -218,7 +219,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         } else {
             toast({ title: "Error", description: result.error || "Error al gestionar el periférico.", variant: "destructive" });
         }
-    }, [item.id, item.dispositivosAdicionales, onSuccess, toast]);
+    }, [item.id, item.dispositivosAdicionales, onSuccess, toast, user]);
 
     const gestionarPeriferico = useCallback(async (idEquipo: string, tipo: string, serialViejo: string, placaVieja: string, marcaVieja: string, modeloViejo: string, tieneEquipo: boolean) => {
         if (!tieneEquipo) {
@@ -352,8 +353,8 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         
         const idActivo = item.id;
         const responsableActual = item.usuarioAsignado;
-        if (!idActivo) {
-            mostrarNotificacion("ID del activo no encontrado.", "error");
+        if (!idActivo || !user?.uid) {
+            mostrarNotificacion("ID del activo o de usuario no encontrado.", "error");
             return;
         };
     
@@ -383,7 +384,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         }
     
         try {
-            const result = await updateInventarioEquipo(idActivo, nuevosDatos, traza, { tipo_evento: 'GESTION_TORRE', estado_nuevo: nuevosDatos.estado });
+            const result = await updateInventarioEquipo(idActivo, nuevosDatos, user.uid, traza, { tipo_evento: 'GESTION_TORRE', estado_nuevo: nuevosDatos.estado });
             if (!result.success) throw new Error(result.error);
             
             mostrarNotificacion("¡Cambio guardado correctamente!", "success");
@@ -445,7 +446,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                   <p className="text-sm text-muted-foreground">{item.nombreEquipo || item.nombre}</p>
               </div>
               <ScrollArea className="flex-grow">
-                   <InventarioForm initialData={item} onSuccess={handleFormSuccess} onCancel={() => setIsEditing(false)} />
+                   <InventarioForm initialData={item} onSuccess={handleFormSuccess} onCancel={() => setIsEditing(false)} userId={user?.uid} />
               </ScrollArea>
           </div>
         );

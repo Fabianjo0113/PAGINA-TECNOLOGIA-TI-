@@ -2,21 +2,23 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { getInventarioEquipos, updateInventarioEquipo, findInventarioById } from '@/lib/actions';
+import { findInventarioById } from '@/lib/actions';
 import { InventarioForm } from '@/components/inventario-form';
 import type { InventarioEquipoData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, useParams, notFound } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { PageHeader } from '@/components/page-header';
+import { AppShell } from '@/components/app-shell';
+import { useAuth } from '@/hooks/use-auth';
 
-export default function EditInventarioPage() {
+function EditInventarioPageComponent() {
     const { toast } = useToast();
     const router = useRouter();
     const params = useParams<{ id: string }>();
     const id = params.id;
+    const { user } = useAuth();
 
-    const [isLoading, setIsLoading] = useState(false);
     const [initialData, setInitialData] = useState<InventarioEquipoData | null>(null);
     const [loadingData, setLoadingData] = useState(true);
 
@@ -59,7 +61,16 @@ export default function EditInventarioPage() {
             <InventarioForm
                 initialData={initialData}
                 onSuccess={handleSuccess}
+                userId={user?.uid}
             />
         </div>
+    );
+}
+
+export default function EditInventarioPage() {
+    return (
+        <AppShell>
+            <EditInventarioPageComponent />
+        </AppShell>
     );
 }

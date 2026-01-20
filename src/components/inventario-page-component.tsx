@@ -1,4 +1,5 @@
 
+
       
 "use client";
 
@@ -228,6 +229,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const router = useRouter();
   const searchParams = useSearchParams();
   const { t } = useLanguage();
+  const { user } = useAuth();
 
   const [isActaFormOpen, setIsActaFormOpen] = useState(false);
   const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
@@ -827,7 +829,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
               <DialogHeader>
                   <DialogTitle>{editingItem ? t('edit_equipment') : t('new_equipment')}</DialogTitle>
               </DialogHeader>
-              <InventarioForm initialData={editingItem || undefined} onSuccess={handleFormSuccess} onCancel={() => setIsFormModalOpen(false)} />
+              <InventarioForm initialData={editingItem || undefined} onSuccess={handleFormSuccess} onCancel={() => setIsFormModalOpen(false)} userId={user?.uid} />
           </DialogContent>
       </Dialog>
       

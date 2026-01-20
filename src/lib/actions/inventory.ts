@@ -8,7 +8,7 @@ import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, setDoc, up
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { scheduleNextMaintenance } from './maintenance-schedule';
-import { auth } from '@/lib/firebase';
+import { getUserProfile } from './users';
 import { saveMovementToDB } from '../services/inventory-service';
 
 // Helper to convert Firestore Timestamp or other date formats to an ISO string, or null.
@@ -98,9 +98,13 @@ export async function saveInventarioEquipo(data: Omit<InventarioEquipoData, 'id'
 export async function updateInventarioEquipo(
     id: string, 
     data: Partial<InventarioEquipoData>, 
+    userId: string,
     historyDescription?: string,
     historyDetails?: Record<string, any>
 ): Promise<{ success: boolean; error?: string }> {
+    if (!userId) {
+        return { success: false, error: "User ID is required for logging history." };
+    }
     const validation = InventarioEquipoSchema.partial().safeParse(data);
     if (!validation.success) {
         return { success: false, error: "Validation failed" };
@@ -143,10 +147,11 @@ export async function updateInventarioEquipo(
 
         // 2. Add a record to the root 'historial' collection
         if (Object.keys(changes).length > 0) {
+            const userProfile = await getUserProfile(userId);
             const historyRef = doc(collection(db, "historial"));
             const historyEntry: any = {
                 id_activo: id,
-                usuario_cambio: auth.currentUser?.email || 'Sistema',
+                usuario_cambio: userProfile?.email || 'Sistema',
                 fecha: Timestamp.now(),
                 tipo_evento: historyDescription ? "GESTION_PERIFERICO" : "EDICION",
                 descripcion: historyDescription || `Se actualizaron datos del activo.`,

@@ -31,6 +31,7 @@ interface InventarioFormProps {
     onSuccess: () => void;
     onCancel?: () => void; // Make cancel optional
     readOnly?: boolean;
+    userId?: string;
 }
 
 type ModelsByBrandByType = Record<string, Record<string, string[]>>;
@@ -292,7 +293,7 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
 };
 
 
-export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = false }: InventarioFormProps) {
+export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = false, userId }: InventarioFormProps) {
     const { toast } = useToast();
     const [isLoading, setIsLoading] = React.useState(false);
     const [isCatalogManagerOpen, setIsCatalogManagerOpen] = useState(false);
@@ -401,9 +402,18 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
         if (!data.nombreEquipo) {
             data.nombreEquipo = data.nombre;
         }
-        const result = isEditing 
-            ? await updateInventarioEquipo(initialData!.id!, data)
-            : await saveInventarioEquipo(data);
+        
+        let result;
+        if (isEditing) {
+            if (!userId) {
+                toast({ title: "Error", description: "No se pudo identificar al usuario para la actualización.", variant: "destructive" });
+                setIsLoading(false);
+                return;
+            }
+            result = await updateInventarioEquipo(initialData!.id!, data, userId);
+        } else {
+            result = await saveInventarioEquipo(data);
+        }
 
         if (result.success || result.id) {
             toast({ title: `Equipo ${isEditing ? 'Actualizado' : 'Registrado'}`, description: result.message || `El equipo ha sido ${isEditing ? 'actualizado' : 'registrado'} con éxito.` });
