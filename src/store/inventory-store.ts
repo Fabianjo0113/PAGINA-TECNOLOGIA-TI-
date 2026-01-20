@@ -24,9 +24,10 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
   fetchProducts: async () => {
     try {
       const fetchedProducts = await fetchInventoryFromDB();
-      set({ products: fetchedProducts });
+      set({ products: fetchedProducts, loading: false });
     } catch (error) {
       console.error("Store fetchProducts error:", error);
+      set({ loading: false });
     }
   },
 
@@ -79,7 +80,3 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
     await get().fetchMovements();
   }
 }));
-
-// Initialize store data
-useInventoryStore.getState().fetchProducts();
-useInventoryStore.getState().fetchMovements();
