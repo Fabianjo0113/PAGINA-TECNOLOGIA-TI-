@@ -1,5 +1,5 @@
 
-'use client';
+"use client";
 
 import React, { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
@@ -173,10 +173,12 @@ export function TopBar({ onProfileClick }: { onProfileClick: () => void }) {
                         </DropdownMenuSubContent>
                     </DropdownMenuPortal>
                 </DropdownMenuSub>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => logout()}><LogOut className="mr-2 h-4 w-4"/>{t('logout')}</DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>
+        <Button variant="ghost" onClick={() => logout()} className="hidden sm:flex items-center gap-2 text-primary-foreground hover:bg-white/10 hover:text-primary-foreground" title="Cerrar Sesión">
+          <LogOut size={16} />
+          <span>Salir</span>
+        </Button>
       </div>
 
     </header>
