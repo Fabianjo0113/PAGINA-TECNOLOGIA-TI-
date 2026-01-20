@@ -38,7 +38,7 @@ interface InventarioFormProps {
 type ModelsByBrandByType = Record<string, Record<string, string[]>>;
 
 
-const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { tiposDeEquipo: string[], modelsByBrand: ModelsByBrandByType, onSave: (newTipos: string[], newModels: ModelsByBrandByType) => void, onCancel: () => void }) => {
+const CatalogManager = ({ open, tiposDeEquipo, modelsByBrand, onSave, onCancel }: { open: boolean, tiposDeEquipo: string[], modelsByBrand: ModelsByBrandByType, onSave: (newTipos: string[], newModels: ModelsByBrandByType) => void, onCancel: () => void }) => {
     const [localTipos, setLocalTipos] = useState(tiposDeEquipo);
     const [localModels, setLocalModels] = useState(modelsByBrand);
 
@@ -317,7 +317,7 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
             discoDuro: '', sistemaOperativo: '', processorType: '', dispositivosAdicionales: [],
             observaciones: '', ultimoLogin: '', ultimoArranque: '', ultimoEscaneo: '',
             fechaInstalacion: '', notas: '', ip: '',
-            macAddress: '', activoFijo: '',
+            macAddress: '', activoFijo: '', anydesk: '',
             ...initialData,
         };
 
@@ -530,6 +530,8 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
                            <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck/> Estado y Adquisición</CardTitle></CardHeader>
                             <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                                 <FormField control={control} name="ip" render={({ field }) => ( <FormItem><FormLabel>Dirección IP</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )}/>
+                                <FormField control={control} name="macAddress" render={({ field }) => ( <FormItem><FormLabel>Dirección MAC</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )}/>
+                                <FormField control={control} name="anydesk" render={({ field }) => ( <FormItem><FormLabel>AnyDesk ID</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )}/>
                                 <FormField control={control} name="estado" render={({ field }) => ( <FormItem><FormLabel>Estado</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{equipoEstados.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )} />
                                 <FormField control={control} name="fechaCompra" render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel>Fecha de Compra</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} /></FormItem> )} />
                                 <FormField control={control} name="fechaGarantia" render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel>Vencimiento Garantía</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} /></FormItem> )} />

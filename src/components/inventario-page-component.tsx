@@ -687,20 +687,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
               title={t(pageTitle || 'general_inventory_title' as any)}
               description={t(pageDescription || 'general_inventory_description' as any)}
           >
-              <div className="contador-resultados">{t('showing_x_of_y', table.getFilteredRowModel().rows.length, filteredData.length)}</div>
-              <div className="flex items-center justify-end sm:justify-end gap-2">
-                  {selectedCount > 0 && (
-                      <Button variant="destructive" size="sm" onClick={() => setItemToDelete({ id: 'multiple' } as any)}>
-                          <Trash2 className="mr-2 h-4 w-4" /> {t('delete')} ({selectedCount})
-                      </Button>
-                  )}
-                  <Button onClick={handleExport} variant="outline" size="sm"><FileDown className="mr-2 h-4 w-4"/>{t('export_csv')}</Button>
-                  <Button onClick={handleImportClick} variant="outline" size="sm"><FileUp className="mr-2 h-4 w-4"/>{t('import')}</Button>
-                  <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel" />
-                   <Button onClick={openNewModal} className="bg-[#2a2a2a] text-white hover:bg-gray-700 shadow-lg font-bold">
-                        <PlusCircle className="mr-2 h-4 w-4" /> {t('new_equipment')}
-                    </Button>
-              </div>
+             <div className="flex items-center gap-2">
+                <div id="lblContador" className="contador-resultados">{t('showing_x_of_y', table.getFilteredRowModel().rows.length, filteredData.length)}</div>
+                <Button onClick={openNewModal} style={{ background: '#111', color: 'white', border: 'none', padding: '12px 20px', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', boxShadow: '0 4px 10px rgba(0,0,0,0.2)'}}>
+                    <span style={{ fontSize: '18px' }}>+</span> {t('new_equipment')}
+                </Button>
+            </div>
           </PageHeader>
           
           <div className="kpi-grid">
@@ -938,3 +930,4 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </>
   );
 }
+
