@@ -587,11 +587,11 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             <div className="modal-footer">
                 {onClose && <Button variant="ghost" onClick={onClose}>Cerrar</Button>}
                 <div className="flex gap-2">
-                    <Button variant="outline" onClick={activarModoEdicion}>
-                        <Pencil className="mr-2 h-4 w-4"/> Editar
-                    </Button>
-                    <Button onClick={handleCreateActaClick}>
+                    <Button variant="outline" onClick={handleCreateActaClick}>
                         <FileText className="mr-2 h-4 w-4"/> Crear Acta
+                    </Button>
+                    <Button onClick={activarModoEdicion}>
+                        <Pencil className="mr-2 h-4 w-4"/> Editar Equipo
                     </Button>
                 </div>
              </div>
