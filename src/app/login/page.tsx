@@ -63,28 +63,15 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="relative flex items-center justify-center min-h-screen overflow-hidden">
+    <div className="relative flex items-center justify-center min-h-screen overflow-hidden p-4">
         <AnimatedBackground />
         <AnimatedParticles />
-        <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 max-w-6xl mx-auto bg-[#161623]/80 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl overflow-hidden">
-            <div className="hidden md:flex flex-col justify-center items-center p-12 text-center border-r border-white/20">
-                 <Image src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" alt="Logo Gerencia de TI" width={120} height={120} />
-                 <h2 className="text-3xl font-bold text-white mt-4">PORTAL DE GESTIÓN Y SOPORTE</h2>
-                 <p className="text-gray-300 mt-2 text-sm">Tu centro de operaciones para una gestión eficiente.</p>
-                 <div className="mt-8 text-xs text-gray-400">
-                    <p>¿No tienes una cuenta?</p>
-                    <Button variant="link" asChild className="text-[#0ef] h-auto p-0 hover:text-cyan-200">
-                        <Link href="/signup">
-                           Crea una cuenta aquí
-                        </Link>
-                    </Button>
-                </div>
-            </div>
+        <div className="relative z-10 w-full max-w-md mx-auto bg-[#161623]/80 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl overflow-hidden">
             <div className="p-8 md:p-12">
                  <div className="text-center mb-8">
-                     <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Logo Mutual SER" width={100} height={100} className="mx-auto mb-4" />
-                     <h2 className="text-2xl font-bold text-[#0ef]">Iniciar Sesión</h2>
-                     <p className="text-gray-400 text-sm">Ingresa a tu cuenta para continuar.</p>
+                     <Image src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" alt="Logo Gerencia de TI" width={80} height={80} className="mx-auto mb-4" />
+                     <h2 className="text-2xl font-bold text-[#0ef]">Acceso al Portal de Gestión TI</h2>
+                     <p className="text-gray-400 text-sm">Ingresa con tus credenciales corporativas.</p>
                  </div>
 
                 {authError && (
@@ -101,7 +88,7 @@ export default function LoginPage() {
                                 <FormControl>
                                     <Input 
                                         type="email" 
-                                        placeholder="Correo electrónico"
+                                        placeholder="Correo Corporativo"
                                         className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
                                         {...field}
                                     />
@@ -135,17 +122,12 @@ export default function LoginPage() {
                         </div>
 
                         <Button type="submit" className="w-full p-3 bg-[#0ef] text-black font-bold rounded-md cursor-pointer transition-colors hover:bg-[#00c0cc]" disabled={isLoading}>
-                             {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin"/> Ingresando...</> : (
-                                <>
-                                    <LogIn className="mr-2 h-4 w-4"/>
-                                    Ingresar
-                                </>
-                             )}
+                             {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin"/> Ingresando...</> : "INGRESAR"}
                         </Button>
                     </form>
                 </Form>
 
-                 <div className="mt-8 text-center text-xs text-gray-400 md:hidden">
+                 <div className="mt-8 text-center text-xs text-gray-400">
                     <p>¿No tienes una cuenta? <Link href="/signup" className="font-medium text-[#0ef] hover:underline">Crea una aquí</Link></p>
                 </div>
             </div>
