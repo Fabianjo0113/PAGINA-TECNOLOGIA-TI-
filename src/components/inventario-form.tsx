@@ -470,7 +470,7 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
                                     <Button type="button" variant="outline" size="sm"><Settings className="mr-2 h-4 w-4"/>Catálogo</Button>
                                 </DialogTrigger>
                                 <DialogContent className="max-w-4xl">
-                                    <CatalogManager tiposDeEquipo={tiposDeEquipo} modelsByBrand={modelsByBrand} onSave={handleSaveCatalog} onCancel={() => setIsCatalogManagerOpen(false)} />
+                                    <CatalogManager open={isCatalogManagerOpen} tiposDeEquipo={tiposDeEquipo} modelsByBrand={modelsByBrand} onSave={handleSaveCatalog} onCancel={() => setIsCatalogManagerOpen(false)} />
                                 </DialogContent>
                             </Dialog>
                           </CardHeader>
@@ -594,3 +594,4 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
         </div>
     );
 }
+
