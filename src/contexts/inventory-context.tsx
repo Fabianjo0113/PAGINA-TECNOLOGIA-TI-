@@ -18,18 +18,19 @@ interface InventoryContextType {
 const InventoryContext = createContext<InventoryContextType | undefined>(undefined);
 
 export function InventoryProvider({ children }: { children: ReactNode }) {
-    // Use the Zustand store directly.
     const store = useInventoryStore();
+    const fetchProducts = useInventoryStore((state) => state.fetchProducts);
+    const fetchMovements = useInventoryStore((state) => state.fetchMovements);
 
     useEffect(() => {
-        const unsubscribe = store.fetchProducts();
-        store.fetchMovements();
+        const unsubscribe = fetchProducts();
+        fetchMovements();
         
         // Cleanup subscription on unmount
         return () => {
           unsubscribe();
         };
-    }, [store]);
+    }, [fetchProducts, fetchMovements]);
 
     // The value provided to the context is now the state and actions from the Zustand store.
     return (
