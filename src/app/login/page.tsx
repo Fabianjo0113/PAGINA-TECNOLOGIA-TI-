@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -12,12 +11,11 @@ import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { LogIn, AlertCircle, Eye, EyeOff, Loader2 } from 'lucide-react';
-import { initiateEmailSignIn, onAuthUIError } from '@/firebase/non-blocking-login';
 import { useAuth } from '@/hooks/use-auth';
-import { findUserByEmail, type UserProfileData } from '@/lib/actions';
 import Image from 'next/image';
 import { AnimatedBackground } from '@/components/ui/animated-background';
 import { AnimatedParticles } from '@/components/ui/animated-particles';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 
 const loginSchema = z.object({
   email: z.string().email("Por favor, introduce un correo válido."),
@@ -25,8 +23,6 @@ const loginSchema = z.object({
 });
 
 type LoginFormValues = z.infer<typeof loginSchema>;
-
-const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -42,23 +38,32 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (!loading && user) {
-      router.push('/');
+      router.replace('/');
     }
   }, [user, loading, router]);
 
-  useEffect(() => {
-    const unsubscribe = onAuthUIError(error => {
-      setAuthError(error);
-      setIsLoading(false);
-    });
-    return () => unsubscribe();
-  }, []);
-
-  const handleLoginSubmit = (data: LoginFormValues) => {
+  const handleLoginSubmit = async (data: LoginFormValues) => {
     setIsLoading(true);
     setAuthError(null);
-    if (auth) {
-      initiateEmailSignIn(auth, data.email, data.password);
+    if (!auth) {
+        setAuthError("La configuración de autenticación no está disponible.");
+        setIsLoading(false);
+        return;
+    }
+    
+    try {
+        await signInWithEmailAndPassword(auth, data.email, data.password);
+        // onAuthStateChanged in useAuth hook will handle the redirect on successful login
+    } catch (error: any) {
+        let errorMessage = "Ocurrió un error al iniciar sesión.";
+        if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+            errorMessage = "Usuario o contraseña incorrectos.";
+        } else if (error.code === 'auth/invalid-email') {
+            errorMessage = "El formato del correo electrónico no es válido.";
+        }
+        setAuthError(errorMessage);
+    } finally {
+        setIsLoading(false);
     }
   };
 
