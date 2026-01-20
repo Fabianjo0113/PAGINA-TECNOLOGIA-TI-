@@ -168,14 +168,14 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: 
     );
 };
 
-const KpiCard = ({ title, value, icon: Icon, colorClass, description }: { title: string; value: string | number | React.ReactNode; icon: React.ElementType; colorClass: string, description?: string }) => (
+const KpiCard = ({ title, value, icon, colorClass, description }: { title: string; value: string | number | React.ReactNode; icon: React.ReactNode; colorClass: string, description?: string }) => (
     <div className={cn("kpi-card", colorClass)}>
         <div className="kpi-info">
             <h4>{title}</h4>
             <span>{value}</span>
             {description && <p className="text-xs text-muted-foreground mt-1">{description}</p>}
         </div>
-        <div className="kpi-icon"><Icon className="h-8 w-8" /></div>
+        <div className="kpi-icon">{icon}</div>
     </div>
 );
 
@@ -248,7 +248,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
       setIsSavingActa(true);
-      const result = await saveActa({...data, status});
+      const result = await saveActa(data);
       setIsSavingActa(false);
       if(result.id) {
           toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
@@ -378,12 +378,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   
     dataToCalculate.forEach(item => {
         const estado = (item.estado || '').toUpperCase();
-        if (estado === 'ASIGNADO' || estado.includes('ENTREGADO') || estado === 'ACTIVO') {
+        if (estado === 'ASIGNADO' || estado === 'ACTIVO') {
             asignados++;
-        } else if (estado === 'MANTENIMIENTO' || estado.includes('REPARACION') || estado === 'EN REPARACIÓN') {
-            mantenimiento++;
-        } else {
+        } else if (estado === 'EN BODEGA') {
             bodega++;
+        } else if (estado === 'EN MANTENIMIENTO' || estado === 'EN REPARACIÓN') {
+            mantenimiento++;
         }
     });
   
@@ -691,10 +691,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           </PageHeader>
           
           <div className="kpi-grid">
-              <KpiCard title="Total Equipos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.total} icon={Package} colorClass="kpi-total" description={`${inventario.length} activos en total.`} />
-              <KpiCard title="Asignados" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.asignados} icon={User} colorClass="kpi-asignados" />
-              <KpiCard title="En Bodega" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.bodega} icon={Building} colorClass="kpi-bodega" />
-              <KpiCard title="Mantenimiento" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.enMantenimiento} icon={Wrench} colorClass="kpi-mto" />
+              <KpiCard title="Total Activos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.total} icon={"🖥️"} colorClass="kpi-total" />
+              <KpiCard title="Operativos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.asignados} icon={"✅"} colorClass="kpi-asignados" />
+              <KpiCard title="En Stock" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.bodega} icon={"📦"} colorClass="kpi-bodega" />
+              <KpiCard title="En Taller" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.enMantenimiento} icon={"🛠️"} colorClass="kpi-mto" />
           </div>
           
           <Tabs defaultValue={viewMode} onValueChange={(value) => setViewMode(value as any)}>
@@ -921,4 +921,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   );
 }
 
-    
