@@ -1,4 +1,3 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -156,6 +155,7 @@
     }
 
     @keyframes popIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes floatUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
     .area-trabajo-horizontal {
         display: flex;
@@ -474,9 +474,9 @@
 
     .kpi-mto { border-left-color: #f57c00; } /* Naranja */
     .kpi-mto .kpi-icon { color: #f57c00; }
-
+    
     .loader-container {
-        display: none; /* Oculto por defecto */
+        display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
@@ -493,9 +493,9 @@
         animation: spin 1s linear infinite;
         margin-bottom: 15px;
     }
-
+    
     .empty-state {
-        display: none; /* Oculto por defecto */
+        display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
@@ -510,6 +510,19 @@
         font-size: 48px;
         margin-bottom: 15px;
         opacity: 0.5;
+    }
+    
+    .input-glass {
+        @apply w-full p-2.5 mt-1 border border-gray-300 rounded-md bg-gray-50 text-sm;
+        outline: none;
+    }
+    .input-glass:focus {
+        @apply border-blue-600 bg-white;
+    }
+
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
     }
     
     @keyframes popIn {
@@ -757,5 +770,3 @@
         height: auto;
     }
 }
-
-    

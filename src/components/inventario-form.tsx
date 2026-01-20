@@ -1,7 +1,8 @@
 
+
 "use client";
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { useForm, useFieldArray, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { InventarioEquipoSchema, type InventarioEquipoData } from '@/lib/schema';
@@ -12,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from "@/hooks/use-toast";
 import { saveInventarioEquipo, updateInventarioEquipo, getInventarioEquipos as fetchInventarioEquipos } from '@/lib/actions/inventory';
-import { Loader2, Save, PlusCircle, Trash2, Settings, Pencil, Laptop, Monitor, Printer, Scan, Cpu, HardDrive, MemoryStick, MapPin, Building, User, Calendar, ShieldCheck, Info, Package } from 'lucide-react';
+import { Loader2, Save, PlusCircle, Trash2, Settings, Pencil, Laptop, Monitor, Printer, Scan, Cpu, HardDrive, MemoryStick, MapPin, Building, User, Calendar, ShieldCheck, Info, Package, X } from 'lucide-react';
 import { regions } from '@/lib/regional-data';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from './ui/card';
@@ -52,9 +53,11 @@ const CatalogManager = ({ tiposDeEquipo, modelsByBrand, onSave, onCancel }: { ti
     const [editText, setEditText] = useState('');
 
     useEffect(() => {
-        setLocalTipos(tiposDeEquipo);
-        setLocalModels(modelsByBrand);
-    }, [tiposDeEquipo, modelsByBrand]);
+        if(open) {
+            setLocalTipos(tiposDeEquipo);
+            setLocalModels(modelsByBrand);
+        }
+    }, [tiposDeEquipo, modelsByBrand, open]);
     
     useEffect(() => {
         if (selectedTipo && !localModels[selectedTipo]) {
@@ -400,7 +403,7 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
     const onSubmit = async (data: InventarioEquipoData) => {
         setIsLoading(true);
         if (!data.nombreEquipo) {
-            data.nombreEquipo = data.nombre;
+            data.nombreEquipo = `${data.tipo || 'Equipo'} ${data.marca || ''} ${data.modelo || ''}`.trim();
         }
         
         let result;
@@ -430,7 +433,8 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
     const brandsOptions = useMemo(() => availableBrands.map(o => ({label:o, value: o})), [availableBrands]);
     const modelsOptions = useMemo(() => availableModels.map(m => ({label: m, value: m})), [availableModels]);
 
-    return (
+    if (isEditing) {
+      return (
         <FormProvider {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-0">
                 <Tabs defaultValue="asignacion" className="h-full p-6">
@@ -554,5 +558,37 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
                 </CardFooter>
             </form>
         </FormProvider>
+    );
+    }
+    
+    // New Asset Form
+    return (
+        <div className="animate-[floatUp_0.3s_ease-out] relative bg-background rounded-xl">
+             <Button type="button" variant="ghost" size="icon" onClick={onCancel} className="absolute top-4 right-4 h-8 w-8 text-muted-foreground"><X className="h-5 w-5"/></Button>
+            <DialogHeader className="p-8 pb-6 text-left">
+                <DialogTitle className="text-2xl">Registrar Nuevo Activo</DialogTitle>
+                <DialogDescription>Ingresa los datos del equipo físico.</DialogDescription>
+            </DialogHeader>
+            <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)}>
+                    <CardContent className="p-8 pt-0 grid grid-cols-2 gap-x-4 gap-y-3">
+                         <FormField control={form.control} name="placa" render={({ field }) => (<FormItem className="col-span-1"><FormLabel className="text-xs">PLACA / ID *</FormLabel><FormControl><Input placeholder="Ej: 14502" {...field} className="input-glass" /></FormControl><FormMessage /></FormItem>)} />
+                         <FormField control={form.control} name="serial" render={({ field }) => (<FormItem className="col-span-1"><FormLabel className="text-xs">SERIAL *</FormLabel><FormControl><Input placeholder="Ej: CN-0H..." {...field} className="input-glass" /></FormControl><FormMessage /></FormItem>)} />
+                         <FormField control={form.control} name="tipo" render={({ field }) => (<FormItem className="col-span-1"><FormLabel className="text-xs">TIPO</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="input-glass"><SelectValue placeholder="Selecciona..." /></SelectTrigger></FormControl><SelectContent>{['Torre / PC', 'Portatil', 'Todo en Uno', 'Monitor', 'Impresora'].map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>)} />
+                         <FormField control={form.control} name="marca" render={({ field }) => (<FormItem className="col-span-1"><FormLabel className="text-xs">MARCA</FormLabel><FormControl><Input placeholder="Ej: Dell" {...field} className="input-glass" /></FormControl><FormMessage /></FormItem>)} />
+                         <FormField control={form.control} name="modelo" render={({ field }) => (<FormItem className="col-span-2"><FormLabel className="text-xs">MODELO</FormLabel><FormControl><Input placeholder="Ej: Optiplex 3020" {...field} className="input-glass" /></FormControl><FormMessage /></FormItem>)} />
+                         <FormField control={form.control} name="usuarioAsignado" render={({ field }) => (<FormItem className="col-span-2"><FormLabel className="text-xs">RESPONSABLE INICIAL</FormLabel><FormControl><Input placeholder="Nombre completo (O dejar vacío si va a Bodega)" {...field} className="input-glass" /></FormControl><FormMessage /></FormItem>)} />
+                         <FormField control={form.control} name="estado" render={({ field }) => (<FormItem className="col-span-1"><FormLabel className="text-xs">ESTADO</FormLabel><Select onValueChange={field.onChange} defaultValue="EN BODEGA"><FormControl><SelectTrigger className="input-glass"><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="ASIGNADO">✅ Asignado</SelectItem><SelectItem value="EN BODEGA">📦 En Bodega</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
+                         <FormField control={form.control} name="ubicacion" render={({ field }) => (<FormItem className="col-span-1"><FormLabel className="text-xs">SEDE</FormLabel><FormControl><Input placeholder="Ej: Administrativa" {...field} className="input-glass" /></FormControl><FormMessage /></FormItem>)} />
+                    </CardContent>
+                    <CardFooter className="p-8 pt-2">
+                         <Button type="submit" disabled={isLoading} className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-base font-bold">
+                            {isLoading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : '💾'}
+                            GUARDAR EQUIPO
+                        </Button>
+                    </CardFooter>
+                </form>
+            </Form>
+        </div>
     );
 }

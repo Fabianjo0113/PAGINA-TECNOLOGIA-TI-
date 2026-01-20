@@ -676,6 +676,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                           refreshProducts();
                           setSelectedItem(null);
                       }}
+                      onClose={() => setSelectedItem(null)}
                   />
               )}
           </SheetContent>
@@ -686,10 +687,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
               title={t(pageTitle || 'general_inventory_title' as any)}
               description={t(pageDescription || 'general_inventory_description' as any)}
           >
+              <div className="contador-resultados">{t('showing_x_of_y', table.getFilteredRowModel().rows.length, filteredData.length)}</div>
               <div className="flex items-center justify-end sm:justify-end gap-2">
-                   <div className="text-sm text-muted-foreground font-bold mr-4">
-                        {t('showing_x_of_y', table.getFilteredRowModel().rows.length, filteredData.length)}
-                    </div>
                   {selectedCount > 0 && (
                       <Button variant="destructive" size="sm" onClick={() => setItemToDelete({ id: 'multiple' } as any)}>
                           <Trash2 className="mr-2 h-4 w-4" /> {t('delete')} ({selectedCount})
@@ -699,7 +698,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                   <Button onClick={handleImportClick} variant="outline" size="sm"><FileUp className="mr-2 h-4 w-4"/>{t('import')}</Button>
                   <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel" />
                    <Button onClick={openNewModal} className="bg-[#2a2a2a] text-white hover:bg-gray-700 shadow-lg font-bold">
-                        <PlusCircle className="mr-2 h-4 w-4" /> Nuevo Activo
+                        <PlusCircle className="mr-2 h-4 w-4" /> {t('new_equipment')}
                     </Button>
               </div>
           </PageHeader>
@@ -755,19 +754,17 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         Limpiar Filtros
                     </Button>
                 </div>
-                <div className="loader-container" style={{ display: inventoryLoading ? 'flex' : 'none' }}>
-                    <div className="spinner"></div>
-                    <span style={{ color: "#666", fontSize: "14px", fontWeight: 500 }}>Cargando inventario...</span>
-                </div>
-                <div className="grid-resultados" style={{ display: !inventoryLoading ? 'grid' : 'none' }}>
-                  {table.getRowModel().rows.length > 0 ? (
-                      table.getRowModel().rows.map(row => (
-                          <EquipoCard key={row.id} equipo={row.original} onSelect={() => handleOpenModal(row.original)} />
-                      ))
-                  ) : (
-                    !inventoryLoading && <EmptyState onClearFilters={handleClearFilters} />
-                  )}
-                </div>
+                {inventoryLoading ? <div className="loader-container"><div className="spinner"></div></div> : (
+                  <div className="grid-resultados">
+                      {table.getRowModel().rows.length > 0 ? (
+                          table.getRowModel().rows.map(row => (
+                              <EquipoCard key={row.id} equipo={row.original} onSelect={() => handleOpenModal(row.original)} />
+                          ))
+                      ) : (
+                        <EmptyState onClearFilters={handleClearFilters} />
+                      )}
+                  </div>
+                )}
               </TabsContent>
               <TabsContent value="table">
                   <Card>
@@ -805,7 +802,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                     {inventoryLoading ? (
                                         <TableRow>
                                           <TableCell colSpan={columns.length} className="h-24 text-center">
-                                            <Loader2 className="m-auto h-6 w-6 animate-spin" />
+                                            <div className="loader-container"><div className="spinner"></div></div>
                                           </TableCell>
                                         </TableRow>
                                     ) : table.getRowModel().rows.length > 0 ? (
@@ -850,11 +847,26 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           }
           setIsFormModalOpen(open);
       }}>
-          <DialogContent className="max-w-5xl max-h-[90vh]">
-              <DialogHeader>
-                  <DialogTitle>{editingItem ? t('edit_equipment') : t('new_equipment')}</DialogTitle>
-              </DialogHeader>
-              <InventarioForm initialData={editingItem || undefined} onSuccess={handleFormSuccess} onCancel={() => setIsFormModalOpen(false)} userId={user?.uid} />
+          <DialogContent className={cn("p-0", editingItem ? "max-w-5xl" : "sm:max-w-[500px] bg-white/95 dark:bg-slate-900/95 border-none")}>
+              {editingItem ? (
+                  <>
+                      <DialogHeader className="p-6 pb-0">
+                          <DialogTitle>{t('edit_equipment')}</DialogTitle>
+                      </DialogHeader>
+                      <InventarioForm 
+                          initialData={editingItem} 
+                          onSuccess={handleFormSuccess} 
+                          onCancel={() => setIsFormModalOpen(false)} 
+                          userId={user?.uid} 
+                      />
+                  </>
+              ) : (
+                  <InventarioForm 
+                      onSuccess={handleFormSuccess} 
+                      onCancel={() => setIsFormModalOpen(false)} 
+                      userId={user?.uid} 
+                  />
+              )}
           </DialogContent>
       </Dialog>
       
