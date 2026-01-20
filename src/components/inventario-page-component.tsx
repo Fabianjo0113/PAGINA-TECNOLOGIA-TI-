@@ -733,15 +733,30 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                             <SelectItem value="Todo en Uno">Todo en Uno</SelectItem>
                         </SelectContent>
                     </Select>
-                    <div className="contador-resultados">
+                    <div id="lblContador" className="contador-resultados">
                         Mostrando {table.getFilteredRowModel().rows.length} de {filteredData.length}
                     </div>
                 </div>
                 <div className="grid-resultados">
-                  {inventoryLoading ? Array.from({length: 12}).map((_, i) => <Card key={i} className="h-48 animate-pulse bg-muted"></Card>)
-                  : table.getRowModel().rows.map(row => (
-                      <EquipoCard key={row.id} equipo={row.original} onSelect={() => handleOpenModal(row.original)} />
-                  ))}
+                  {inventoryLoading ? (
+                      <div className="loader-container col-span-full flex flex-col items-center justify-center p-12">
+                          <div className="spinner"></div>
+                          <span style={{color:"#666", fontSize:"14px", fontWeight:500}}>Cargando inventario...</span>
+                      </div>
+                  ) : table.getRowModel().rows.length > 0 ? (
+                      table.getRowModel().rows.map(row => (
+                          <EquipoCard key={row.id} equipo={row.original} onSelect={() => handleOpenModal(row.original)} />
+                      ))
+                  ) : (
+                      <div className="empty-state col-span-full flex flex-col items-center justify-center p-16 text-center">
+                          <div className="empty-icon text-5xl mb-4">🔍</div>
+                          <h3 style={{margin:0, color:"#333", fontSize: "1.25rem", fontWeight: 600}}>No encontramos coincidencias</h3>
+                          <p className="text-sm text-muted-foreground" style={{maxWidth: "300px"}}>Intenta buscar por otro término o ajusta los filtros de estado.</p>
+                          <Button onClick={handleClearFilters} variant="secondary" className="mt-4">
+                              Limpiar Filtros
+                          </Button>
+                      </div>
+                  )}
                 </div>
               </TabsContent>
               <TabsContent value="table">
