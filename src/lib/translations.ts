@@ -19,7 +19,7 @@ export const translations = {
         'dark': 'Oscuro',
         'system': 'Sistema',
         'logout': 'Cerrar Sesión',
-        'new_equipment': 'Nuevo Equipo',
+        'new_equipment': 'Nuevo Activo',
         'import': 'Importar',
         'export_csv': 'Exportar CSV',
         'export_pdf': 'Exportar PDF',
@@ -38,6 +38,7 @@ export const translations = {
         'page_x_of_y': (current: number, total: number) => `Página ${current} de ${total}`,
         'previous': 'Anterior',
         'next': 'Siguiente',
+        'showing_x_of_y': (filtered: number, total: number) => `Mostrando ${filtered} de ${total}`,
 
         // Titles and descriptions
         'general_inventory_title': 'Inventario General de Equipos',
@@ -227,7 +228,7 @@ export const translations = {
         'dark': 'Dark',
         'system': 'System',
         'logout': 'Log Out',
-        'new_equipment': 'New Equipment',
+        'new_equipment': 'New Asset',
         'import': 'Import',
         'export_csv': 'Export CSV',
         'export_pdf': 'Export PDF',
@@ -246,6 +247,7 @@ export const translations = {
         'page_x_of_y': (current: number, total: number) => `Page ${current} of ${total}`,
         'previous': 'Previous',
         'next': 'Next',
+        'showing_x_of_y': (filtered: number, total: number) => `Showing ${filtered} of ${total}`,
         
         // Titles and descriptions
         'general_inventory_title': 'General Equipment Inventory',

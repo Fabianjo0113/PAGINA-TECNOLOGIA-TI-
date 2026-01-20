@@ -687,6 +687,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
               description={t(pageDescription || 'general_inventory_description' as any)}
           >
               <div className="flex items-center justify-end sm:justify-end gap-2">
+                   <div className="text-sm text-muted-foreground font-bold mr-4">
+                        {t('showing_x_of_y', table.getFilteredRowModel().rows.length, filteredData.length)}
+                    </div>
                   {selectedCount > 0 && (
                       <Button variant="destructive" size="sm" onClick={() => setItemToDelete({ id: 'multiple' } as any)}>
                           <Trash2 className="mr-2 h-4 w-4" /> {t('delete')} ({selectedCount})
@@ -695,7 +698,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                   <Button onClick={handleExport} variant="outline" size="sm"><FileDown className="mr-2 h-4 w-4"/>{t('export_csv')}</Button>
                   <Button onClick={handleImportClick} variant="outline" size="sm"><FileUp className="mr-2 h-4 w-4"/>{t('import')}</Button>
                   <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel" />
-                  <Button onClick={openNewModal}><PlusCircle className="mr-2 h-4 w-4" /> {t('new_equipment')}</Button>
+                   <Button onClick={openNewModal} className="bg-[#2a2a2a] text-white hover:bg-gray-700 shadow-lg font-bold">
+                        <PlusCircle className="mr-2 h-4 w-4" /> Nuevo Activo
+                    </Button>
               </div>
           </PageHeader>
           
@@ -728,22 +733,18 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         />
                     </div>
                     <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'Todos' ? undefined : value)}>
-                        <SelectTrigger className="filter-select">
+                        <SelectTrigger className="filter-select" id="filtroEstado">
                             <SelectValue placeholder="📋 Todos los Estados" />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="Todos">📋 Todos los Estados</SelectItem>
-                            <SelectItem value="Asignado">✅ Asignados</SelectItem>
-                            <SelectItem value="En Bodega">📦 En Bodega</SelectItem>
-                            <SelectItem value="En Mantenimiento">🛠️ Mantenimiento</SelectItem>
-                            <SelectItem value="Baja">⛔ De Baja</SelectItem>
+                             {uniqueEstados.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? '📋 Todos los Estados' : (t((s?.toLowerCase() || '') as any) || s)}</SelectItem>)}
                         </SelectContent>
                     </Select>
                      <Select onValueChange={(value) => table.getColumn('tipo')?.setFilterValue(value === 'Todos' ? undefined : value)}>
-                        <SelectTrigger className="filter-select">
+                        <SelectTrigger className="filter-select" id="filtroTipo">
                             <SelectValue placeholder="💻 Todos los Tipos" />
                         </SelectTrigger>
-                        <SelectContent>
+                         <SelectContent>
                             <SelectItem value="Todos">💻 Todos los Tipos</SelectItem>
                             <SelectItem value="Torre">Torre / PC</SelectItem>
                             <SelectItem value="Portatil">Portátil</SelectItem>
@@ -753,9 +754,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     <Button onClick={handleClearFilters} variant="secondary" className="h-12">
                         Limpiar Filtros
                     </Button>
-                    <div id="lblContador" className="contador-resultados">
-                        Mostrando {table.getFilteredRowModel().rows.length} de {filteredData.length}
-                    </div>
                 </div>
                 <div className="loader-container" style={{ display: inventoryLoading ? 'flex' : 'none' }}>
                     <div className="spinner"></div>
