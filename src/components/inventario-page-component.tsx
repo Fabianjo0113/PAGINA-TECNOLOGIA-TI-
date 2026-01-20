@@ -710,24 +710,24 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                             onChange={(e) => setGlobalFilter(e.target.value)}
                         />
                     </div>
-                    <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value || undefined)}>
+                    <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'all' ? undefined : value)}>
                         <SelectTrigger className="filter-select">
                             <SelectValue placeholder="📋 Todos los Estados" />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="">📋 Todos los Estados</SelectItem>
+                            <SelectItem value="all">📋 Todos los Estados</SelectItem>
                             <SelectItem value="Asignado">✅ Asignados</SelectItem>
                             <SelectItem value="En Bodega">📦 En Bodega</SelectItem>
                             <SelectItem value="En Mantenimiento">🛠️ Mantenimiento</SelectItem>
                             <SelectItem value="Baja">⛔ De Baja</SelectItem>
                         </SelectContent>
                     </Select>
-                     <Select onValueChange={(value) => table.getColumn('tipo')?.setFilterValue(value || undefined)}>
+                     <Select onValueChange={(value) => table.getColumn('tipo')?.setFilterValue(value === 'all' ? undefined : value)}>
                         <SelectTrigger className="filter-select">
                             <SelectValue placeholder="💻 Todos los Tipos" />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="">💻 Todos los Tipos</SelectItem>
+                            <SelectItem value="all">💻 Todos los Tipos</SelectItem>
                             <SelectItem value="Torre">Torre / PC</SelectItem>
                             <SelectItem value="Portatil">Portátil</SelectItem>
                             <SelectItem value="Todo en Uno">Todo en Uno</SelectItem>
@@ -737,7 +737,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         Mostrando {table.getFilteredRowModel().rows.length} de {filteredData.length}
                     </div>
                 </div>
-                <div className="grid-resultados">
+                <div id="gridEquipos" className="grid-resultados">
                   {inventoryLoading ? (
                       <div className="loader-container col-span-full flex flex-col items-center justify-center p-12">
                           <div className="spinner"></div>
@@ -748,7 +748,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                           <EquipoCard key={row.id} equipo={row.original} onSelect={() => handleOpenModal(row.original)} />
                       ))
                   ) : (
-                      <div className="empty-state col-span-full flex flex-col items-center justify-center p-16 text-center">
+                      <div id="noResultados" className="empty-state col-span-full flex flex-col items-center justify-center p-16 text-center">
                           <div className="empty-icon text-5xl mb-4">🔍</div>
                           <h3 style={{margin:0, color:"#333", fontSize: "1.25rem", fontWeight: 600}}>No encontramos coincidencias</h3>
                           <p className="text-sm text-muted-foreground" style={{maxWidth: "300px"}}>Intenta buscar por otro término o ajusta los filtros de estado.</p>
