@@ -90,6 +90,7 @@ import {
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import Papa from 'papaparse';
 import { useAuth } from '@/hooks/use-auth';
+import { EmptyState } from '@/components/empty-state';
 
 
 interface jsPDFWithAutoTable extends jsPDF {
@@ -194,6 +195,7 @@ const customGlobalFilterFn: FilterFn<InventarioEquipoData & { id: string }> = (r
     return match;
 };
 
+
 export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription, customColumns }: InventarioPageComponentProps) {
   const { products: inventario, refreshProducts, loading: inventoryLoading } = useInventory();
   
@@ -292,18 +294,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     table.resetColumnFilters();
   };
   
-  const EmptyState = ({ onClearFilters }: { onClearFilters: () => void }) => (
-    <div className="empty-state col-span-full">
-        <div className="empty-icon">🔍</div>
-        <h3 className="text-xl font-semibold mt-4 text-foreground">No encontramos coincidencias</h3>
-        <p className="mt-2 text-sm text-muted-foreground max-w-sm">
-            Intenta buscar por otro término o ajusta los filtros.
-        </p>
-        <Button onClick={onClearFilters} variant="outline" className="mt-6">
-            Limpiar Filtros
-        </Button>
-    </div>
-  );
 
   const defaultColumns: ColumnDef<InventarioEquipoData & { id: string }>[] = useMemo(() => [
     { id: 'select', header: ({ table }) => <Checkbox checked={table.getIsAllPageRowsSelected()} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} aria-label="Select all" />, cell: ({ row }) => <Checkbox checked={row.getIsSelected()} onCheckedChange={(value) => row.toggleSelected(!!value)} aria-label="Select row" onClick={(e) => e.stopPropagation()} />, enableSorting: false, enableHiding: false },
@@ -759,12 +749,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         Mostrando {table.getFilteredRowModel().rows.length} de {filteredData.length}
                     </div>
                 </div>
-                <div id="gridEquipos" className="grid-resultados">
+                <div id="contenedorInventario" className="grid-resultados">
                   {inventoryLoading ? (
-                      <div className="loader-container col-span-full">
-                          <div className="spinner"></div>
-                          <span style={{color:"#666", fontSize:"14px", fontWeight:500}}>Cargando inventario...</span>
-                      </div>
+                    <div className="loader-container">
+                      <div className="spinner"></div>
+                      <span>Cargando inventario...</span>
+                    </div>
                   ) : table.getRowModel().rows.length > 0 ? (
                       table.getRowModel().rows.map(row => (
                           <EquipoCard key={row.id} equipo={row.original} onSelect={() => handleOpenModal(row.original)} />
@@ -808,11 +798,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                 </TableHeader>
                                 <TableBody>
                                     {inventoryLoading ? (
-                                        Array.from({ length: 10 }).map((_, i) => (
-                                            <TableRow key={i}>
-                                                <TableCell colSpan={columns.length + 1}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell>
-                                            </TableRow>
-                                        ))
+                                        <TableRow>
+                                          <TableCell colSpan={columns.length} className="h-24 text-center">
+                                            <Loader2 className="m-auto h-6 w-6 animate-spin" />
+                                          </TableCell>
+                                        </TableRow>
                                     ) : table.getRowModel().rows.length > 0 ? (
                                         table.getRowModel().rows.map(row => (
                                             <TableRow key={row.id} data-state={row.getIsSelected() && "selected"} onClick={() => handleOpenModal(row.original)} className="cursor-pointer h-12">
