@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -369,6 +370,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     onGlobalFilterChange: setGlobalFilter,
   });
 
+  const { globalFilter: currentGlobalFilter, columnFilters: currentColFilters } = table.getState();
+  const isFiltered = currentGlobalFilter || currentColFilters.length > 0;
+
   const kpiStats = useMemo(() => {
     const dataToCalculate = table.getFilteredRowModel().rows.map(row => row.original);
     const total = dataToCalculate.length;
@@ -383,7 +387,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             asignados++;
         } else if (est.includes('BODEGA')) {
             bodega++;
-        } else if (est.includes('MANTENIMIENTO') || est.includes('REPARACION') || est.includes('REPARACIÓN')) {
+        } else if (est.includes('MANTENIMIENTO') || est.includes('REPARACION') || est.includes('EN REPARACIÓN')) {
             mantenimiento++;
         }
     });
@@ -391,6 +395,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     return { total, asignados, bodega, enMantenimiento: mantenimiento };
   }, [table.getFilteredRowModel().rows]);
   
+  const kpiTotalDescription = isFiltered
+    ? `de ${inventario.length} activos en total`
+    : `${inventario.length} activos en total`;
+
   const handleDelete = async () => {
     if (!itemToDelete) return;
     setIsDeleting(true);
@@ -692,7 +700,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           </PageHeader>
           
           <div className="kpi-grid">
-              <KpiCard title="Total Activos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.total} icon={"🖥️"} colorClass="kpi-total" />
+              <KpiCard title="Total Activos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.total} icon={"🖥️"} colorClass="kpi-total" description={kpiTotalDescription} />
               <KpiCard title="Operativos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.asignados} icon={"✅"} colorClass="kpi-asignados" />
               <KpiCard title="En Stock" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.bodega} icon={"📦"} colorClass="kpi-bodega" />
               <KpiCard title="En Taller" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.enMantenimiento} icon={"🛠️"} colorClass="kpi-mto" />
@@ -719,24 +727,24 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                             onChange={(e) => setGlobalFilter(e.target.value)}
                         />
                     </div>
-                    <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'all' ? undefined : value)}>
+                    <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'Todos' ? undefined : value)}>
                         <SelectTrigger className="filter-select">
                             <SelectValue placeholder="📋 Todos los Estados" />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="all">📋 Todos los Estados</SelectItem>
+                            <SelectItem value="Todos">📋 Todos los Estados</SelectItem>
                             <SelectItem value="Asignado">✅ Asignados</SelectItem>
                             <SelectItem value="En Bodega">📦 En Bodega</SelectItem>
                             <SelectItem value="En Mantenimiento">🛠️ Mantenimiento</SelectItem>
                             <SelectItem value="Baja">⛔ De Baja</SelectItem>
                         </SelectContent>
                     </Select>
-                     <Select onValueChange={(value) => table.getColumn('tipo')?.setFilterValue(value === 'all' ? undefined : value)}>
+                     <Select onValueChange={(value) => table.getColumn('tipo')?.setFilterValue(value === 'Todos' ? undefined : value)}>
                         <SelectTrigger className="filter-select">
                             <SelectValue placeholder="💻 Todos los Tipos" />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="all">💻 Todos los Tipos</SelectItem>
+                            <SelectItem value="Todos">💻 Todos los Tipos</SelectItem>
                             <SelectItem value="Torre">Torre / PC</SelectItem>
                             <SelectItem value="Portatil">Portátil</SelectItem>
                             <SelectItem value="Todo en Uno">Todo en Uno</SelectItem>
@@ -749,18 +757,17 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         Mostrando {table.getFilteredRowModel().rows.length} de {filteredData.length}
                     </div>
                 </div>
-                <div id="contenedorInventario" className="grid-resultados">
-                  {inventoryLoading ? (
-                    <div id="loadingSpinner" className="loader-container" style={{display: 'flex'}}>
-                      <div className="spinner"></div>
-                      <span style={{color:"#666", fontSize:"14px", fontWeight:500}}>Cargando inventario...</span>
-                    </div>
-                  ) : table.getRowModel().rows.length > 0 ? (
+                <div className="loader-container" style={{ display: inventoryLoading ? 'flex' : 'none' }}>
+                    <div className="spinner"></div>
+                    <span style={{ color: "#666", fontSize: "14px", fontWeight: 500 }}>Cargando inventario...</span>
+                </div>
+                <div className="grid-resultados" style={{ display: !inventoryLoading ? 'grid' : 'none' }}>
+                  {table.getRowModel().rows.length > 0 ? (
                       table.getRowModel().rows.map(row => (
                           <EquipoCard key={row.id} equipo={row.original} onSelect={() => handleOpenModal(row.original)} />
                       ))
                   ) : (
-                    <EmptyState onClearFilters={handleClearFilters} />
+                    !inventoryLoading && <EmptyState onClearFilters={handleClearFilters} />
                   )}
                 </div>
               </TabsContent>
@@ -921,5 +928,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </>
   );
 }
-
-    
