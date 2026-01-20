@@ -194,7 +194,6 @@ const customGlobalFilterFn: FilterFn<InventarioEquipoData & { id: string }> = (r
     return match;
 };
 
-
 export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription, customColumns }: InventarioPageComponentProps) {
   const { products: inventario, refreshProducts, loading: inventoryLoading } = useInventory();
   
@@ -287,6 +286,24 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.estado).filter(Boolean))).sort()], [inventario]);
   const uniqueSedes = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.ubicacion).filter(Boolean))).sort()], [inventario]);
+  
+  const handleClearFilters = () => {
+    setGlobalFilter('');
+    table.resetColumnFilters();
+  };
+  
+  const EmptyState = ({ onClearFilters }: { onClearFilters: () => void }) => (
+    <div className="empty-state col-span-full">
+        <div className="empty-icon">🔍</div>
+        <h3 className="text-xl font-semibold mt-4 text-foreground">No encontramos coincidencias</h3>
+        <p className="mt-2 text-sm text-muted-foreground max-w-sm">
+            Intenta buscar por otro término o ajusta los filtros.
+        </p>
+        <Button onClick={onClearFilters} variant="outline" className="mt-6">
+            Limpiar Filtros
+        </Button>
+    </div>
+  );
 
   const defaultColumns: ColumnDef<InventarioEquipoData & { id: string }>[] = useMemo(() => [
     { id: 'select', header: ({ table }) => <Checkbox checked={table.getIsAllPageRowsSelected()} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} aria-label="Select all" />, cell: ({ row }) => <Checkbox checked={row.getIsSelected()} onCheckedChange={(value) => row.toggleSelected(!!value)} aria-label="Select row" onClick={(e) => e.stopPropagation()} />, enableSorting: false, enableHiding: false },
@@ -650,11 +667,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     setSelectedItem(null); // Close item details when opening sede management
   };
 
-  const handleClearFilters = () => {
-    setGlobalFilter('');
-    table.resetColumnFilters();
-  };
-
   return (
     <>
       <Sheet open={!!selectedItem} onOpenChange={(open) => { if (!open) setSelectedItem(null); }}>
@@ -758,14 +770,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                           <EquipoCard key={row.id} equipo={row.original} onSelect={() => handleOpenModal(row.original)} />
                       ))
                   ) : (
-                      <div id="noResultados" className="empty-state col-span-full">
-                          <div className="empty-icon">🔍</div>
-                          <h3 style={{margin:0, color:"#333"}}>No encontramos coincidencias</h3>
-                          <p>Intenta buscar por otro término o ajusta los filtros de estado.</p>
-                          <button onClick={handleClearFilters} style={{marginTop:"15px", padding:"8px 15px", background:"#f1f1f1", border:"none", borderRadius:"4px", cursor:"pointer", color:"#333"}}>
-                              Limpiar Filtros
-                          </button>
-                      </div>
+                    <EmptyState onClearFilters={handleClearFilters} />
                   )}
                 </div>
               </TabsContent>
@@ -818,7 +823,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                         ))
                                     ) : (
                                         <TableRow>
-                                            <TableCell colSpan={columns.length + 1} className="h-24 text-center">{t('no_results')}</TableCell>
+                                            <TableCell colSpan={columns.length} className="h-64">
+                                                <EmptyState onClearFilters={handleClearFilters} />
+                                            </TableCell>
                                         </TableRow>
                                     )}
                                 </TableBody>
