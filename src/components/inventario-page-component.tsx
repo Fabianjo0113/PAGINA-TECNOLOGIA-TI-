@@ -97,7 +97,6 @@ interface jsPDFWithAutoTable extends jsPDF {
   autoTable: (options: UserOptions) => jsPDF;
 }
 
-
 const BarcodeScanner = dynamic(
     () => import('@/components/barcode-scanner').then(mod => mod.BarcodeScanner),
     { ssr: false, loading: () => <div className="flex items-center justify-center h-48"><Loader2 className="h-8 w-8 animate-spin"/></div> }
@@ -171,12 +170,12 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: 
 
 const KpiCard = ({ title, value, icon: Icon, colorClass, description }: { title: string; value: string | number | React.ReactNode; icon: React.ElementType; colorClass: string, description?: string }) => (
     <div className={cn("kpi-card", colorClass)}>
-        <div className="kpi-icon"><Icon /></div>
         <div className="kpi-info">
-            <h3>{title}</h3>
-            <h2>{value}</h2>
+            <h4>{title}</h4>
+            <span>{value}</span>
             {description && <p className="text-xs text-muted-foreground mt-1">{description}</p>}
         </div>
+        <div className="kpi-icon"><Icon className="h-8 w-8" /></div>
     </div>
 );
 
@@ -691,11 +690,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
               </div>
           </PageHeader>
           
-          <div className="kpi-container">
-              <KpiCard title="Total Equipos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.total} icon={Package} colorClass="kpi-blue" description={`${inventario.length} activos en total.`} />
-              <KpiCard title="Asignados" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.asignados} icon={User} colorClass="kpi-green" />
-              <KpiCard title="En Bodega" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.bodega} icon={Building} colorClass="kpi-orange" />
-              <KpiCard title="Mantenimiento" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.enMantenimiento} icon={Wrench} colorClass="kpi-purple" />
+          <div className="kpi-grid">
+              <KpiCard title="Total Equipos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.total} icon={Package} colorClass="kpi-total" description={`${inventario.length} activos en total.`} />
+              <KpiCard title="Asignados" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.asignados} icon={User} colorClass="kpi-asignados" />
+              <KpiCard title="En Bodega" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.bodega} icon={Building} colorClass="kpi-bodega" />
+              <KpiCard title="Mantenimiento" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.enMantenimiento} icon={Wrench} colorClass="kpi-mto" />
           </div>
           
           <Tabs defaultValue={viewMode} onValueChange={(value) => setViewMode(value as any)}>
@@ -751,9 +750,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 </div>
                 <div id="contenedorInventario" className="grid-resultados">
                   {inventoryLoading ? (
-                    <div className="loader-container">
+                    <div id="loadingSpinner" className="loader-container" style={{display: 'flex'}}>
                       <div className="spinner"></div>
-                      <span>Cargando inventario...</span>
+                      <span style={{color:"#666", fontSize:"14px", fontWeight:500}}>Cargando inventario...</span>
                     </div>
                   ) : table.getRowModel().rows.length > 0 ? (
                       table.getRowModel().rows.map(row => (
@@ -921,3 +920,5 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </>
   );
 }
+
+    
