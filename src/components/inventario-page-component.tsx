@@ -153,6 +153,13 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: 
                         <div className="p-4 flex flex-col gap-2 flex-grow">
                              <h3 className="font-bold text-slate-800 uppercase tracking-wide">{sede}</h3>
                              <p className="text-[11px] text-slate-500 mb-4">{pendientes} equipo(s) pendiente(s) de {total} totales</p>
+                             <Button
+                                size="xs"
+                                className="w-full mt-auto"
+                            >
+                                <Eye className="mr-2 h-3 w-3" />
+                                Gestionar Sede
+                            </Button>
                         </div>
                     </div>
                 );
@@ -651,7 +658,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   return (
     <>
       <Sheet open={!!selectedItem} onOpenChange={(open) => { if (!open) setSelectedItem(null); }}>
-          <SheetContent className="w-full max-w-3xl p-0 sm:max-w-3xl modal-card">
+          <SheetContent className="w-full max-w-3xl p-0 sm:max-w-3xl">
               {selectedItem && (
                   <ViewModeDisplay
                       item={selectedItem}
@@ -733,13 +740,16 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                             <SelectItem value="Todo en Uno">Todo en Uno</SelectItem>
                         </SelectContent>
                     </Select>
+                    <Button onClick={handleClearFilters} variant="secondary" className="h-12">
+                        Limpiar Filtros
+                    </Button>
                     <div id="lblContador" className="contador-resultados">
                         Mostrando {table.getFilteredRowModel().rows.length} de {filteredData.length}
                     </div>
                 </div>
                 <div id="gridEquipos" className="grid-resultados">
                   {inventoryLoading ? (
-                      <div className="loader-container col-span-full flex flex-col items-center justify-center p-12">
+                      <div className="loader-container col-span-full">
                           <div className="spinner"></div>
                           <span style={{color:"#666", fontSize:"14px", fontWeight:500}}>Cargando inventario...</span>
                       </div>
@@ -748,13 +758,13 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                           <EquipoCard key={row.id} equipo={row.original} onSelect={() => handleOpenModal(row.original)} />
                       ))
                   ) : (
-                      <div id="noResultados" className="empty-state col-span-full flex flex-col items-center justify-center p-16 text-center">
-                          <div className="empty-icon text-5xl mb-4">🔍</div>
-                          <h3 style={{margin:0, color:"#333", fontSize: "1.25rem", fontWeight: 600}}>No encontramos coincidencias</h3>
-                          <p className="text-sm text-muted-foreground" style={{maxWidth: "300px"}}>Intenta buscar por otro término o ajusta los filtros de estado.</p>
-                          <Button onClick={handleClearFilters} variant="secondary" className="mt-4">
+                      <div id="noResultados" className="empty-state col-span-full">
+                          <div className="empty-icon">🔍</div>
+                          <h3 style={{margin:0, color:"#333"}}>No encontramos coincidencias</h3>
+                          <p>Intenta buscar por otro término o ajusta los filtros de estado.</p>
+                          <button onClick={handleClearFilters} style={{marginTop:"15px", padding:"8px 15px", background:"#f1f1f1", border:"none", borderRadius:"4px", cursor:"pointer", color:"#333"}}>
                               Limpiar Filtros
-                          </Button>
+                          </button>
                       </div>
                   )}
                 </div>
