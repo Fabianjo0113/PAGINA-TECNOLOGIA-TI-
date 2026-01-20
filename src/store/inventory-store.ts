@@ -1,18 +1,31 @@
-
 "use client";
 
 import { create } from 'zustand';
-import { fetchInventoryFromDB, fetchMovementsFromDB, saveMovementToDB, updateProductStockInDB } from '@/lib/services/inventory-service';
+import { db } from '@/lib/firebase';
+import { collection, query, orderBy, onSnapshot, Timestamp } from 'firebase/firestore';
+import { fetchMovementsFromDB, saveMovementToDB, updateProductStockInDB } from '@/lib/services/inventory-service';
 import type { InventarioEquipoData, StockMovementData } from '@/lib/schema';
+
+// Helper function to serialize dates
+const toISOStringOrNull = (date: any): string | null => {
+    if (!date) return null;
+    if (date instanceof Timestamp) return date.toDate().toISOString();
+    if (date instanceof Date) return date.toISOString();
+    if (typeof date === 'string' || typeof date === 'number') {
+        const d = new Date(date);
+        if (!isNaN(d.getTime())) return d.toISOString();
+    }
+    return null;
+};
 
 interface InventoryState {
   products: (InventarioEquipoData & { id: string })[];
   movements: StockMovementData[];
   loading: boolean;
-  fetchProducts: () => Promise<void>;
+  fetchProducts: () => () => void; // Returns an unsubscribe function
   fetchMovements: () => Promise<void>;
   addStockMovement: (movement: Omit<StockMovementData, 'id' | 'date'> & { date?: string }) => Promise<{ success: boolean, error?: string }>;
-  refreshProducts: () => Promise<void>;
+  refreshProducts: () => void;
   refreshMovements: () => Promise<void>;
 }
 
@@ -21,14 +34,44 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
   movements: [],
   loading: true,
 
-  fetchProducts: async () => {
-    try {
-      const fetchedProducts = await fetchInventoryFromDB();
-      set({ products: fetchedProducts, loading: false });
-    } catch (error) {
-      console.error("Store fetchProducts error:", error);
-      set({ loading: false });
-    }
+  fetchProducts: () => {
+    set({ loading: true });
+    
+    const collectionRef = collection(db, 'inventario');
+    const q = query(
+        collectionRef, 
+        orderBy('nombreEquipo', 'asc')
+    );
+
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+        const fetchedProducts = querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                createdAt: toISOStringOrNull(data.createdAt),
+                fechaCompra: toISOStringOrNull(data.fechaCompra),
+                fechaGarantia: toISOStringOrNull(data.fechaGarantia),
+                ultimoLogin: toISOStringOrNull(data.ultimoLogin),
+                ultimoArranque: toISOStringOrNull(data.ultimoArranque),
+                ultimoEscaneo: toISOStringOrNull(data.ultimoEscaneo),
+                fechaInstalacion: toISOStringOrNull(data.fechaInstalacion),
+            } as InventarioEquipoData & { id: string };
+        });
+
+        const mainEquipment = fetchedProducts.filter(item => {
+            const mainTypes = ["COMPUTADOR", "LAPTOP", "TODO EN UNO", "SERVIDOR", "ESCRITORIO"];
+            return item.tipo && mainTypes.includes(item.tipo.toUpperCase());
+        });
+
+        set({ products: mainEquipment, loading: false });
+
+    }, (error) => {
+        console.error("Store fetchProducts onSnapshot error:", error);
+        set({ loading: false });
+    });
+
+    return unsubscribe;
   },
 
   fetchMovements: async () => {
@@ -66,14 +109,15 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
       return { success: false, error: movementResult.error };
     }
 
-    // Refresh state after successful operation
-    await get().fetchProducts();
+    // Don't need to manually update state, onSnapshot will do it.
+    // But we still need to refresh movements if they are kept separate.
     await get().fetchMovements();
     return { success: true };
   },
   
-  refreshProducts: async () => {
-    await get().fetchProducts();
+  refreshProducts: () => {
+    // This is now a no-op because data is real-time.
+    // The listener handles updates automatically.
   },
   
   refreshMovements: async () => {

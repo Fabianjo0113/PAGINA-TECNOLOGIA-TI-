@@ -10,7 +10,7 @@ interface InventoryContextType {
     products: (InventarioEquipoData & { id: string })[];
     movements: StockMovementData[];
     loading: boolean;
-    refreshProducts: () => Promise<void>;
+    refreshProducts: () => void;
     refreshMovements: () => Promise<void>;
     addStockMovement: (movement: Omit<StockMovementData, 'id' | 'date'> & { date?: string }) => Promise<{ success: boolean, error?: string }>;
 }
@@ -21,12 +21,15 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     // Use the Zustand store directly.
     const store = useInventoryStore();
 
-    // The initial data fetch is already handled inside the Zustand store,
-    // but we ensure it's called on mount for consistency.
     useEffect(() => {
-        store.fetchProducts();
+        const unsubscribe = store.fetchProducts();
         store.fetchMovements();
-    }, [store.fetchProducts, store.fetchMovements]);
+        
+        // Cleanup subscription on unmount
+        return () => {
+          unsubscribe();
+        };
+    }, [store]);
 
     // The value provided to the context is now the state and actions from the Zustand store.
     return (
