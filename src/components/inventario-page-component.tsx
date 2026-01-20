@@ -70,7 +70,7 @@ import { DataTableColumnHeader } from '@/components/data-table-column-header';
 import { DataTableViewOptions } from '@/components/ui/data-table-view-options';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { InventarioForm } from '@/components/inventario-form';
-import { EquipoCard } from '../equipo-card';
+import { EquipoCard } from '@/components/equipo-card';
 import { differenceInDays, format, isToday, isValid } from 'date-fns';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
@@ -89,7 +89,7 @@ import {
     magdalenaMunicipios,
     centralMunicipios
 } from '@/lib/regional-data';
-import { Sheet, SheetContent } from '../ui/sheet';
+import { Sheet, SheetContent } from '@/components/ui/sheet';
 import Papa from 'papaparse';
 
 
@@ -901,3 +901,5 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </>
   );
 }
+
+    
