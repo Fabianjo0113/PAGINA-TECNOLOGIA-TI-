@@ -377,12 +377,13 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     let mantenimiento = 0;
   
     dataToCalculate.forEach(item => {
-        const estado = (item.estado || '').toUpperCase();
-        if (estado === 'ASIGNADO' || estado === 'ACTIVO') {
+        const est = (item.estado || '').toUpperCase();
+        
+        if (est === 'ASIGNADO' || est === 'ACTIVO') {
             asignados++;
-        } else if (estado === 'EN BODEGA') {
+        } else if (est.includes('BODEGA')) {
             bodega++;
-        } else if (estado === 'EN MANTENIMIENTO' || estado === 'EN REPARACIÓN') {
+        } else if (est.includes('MANTENIMIENTO') || est.includes('REPARACION') || est.includes('REPARACIÓN')) {
             mantenimiento++;
         }
     });
@@ -921,3 +922,4 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   );
 }
 
+    
