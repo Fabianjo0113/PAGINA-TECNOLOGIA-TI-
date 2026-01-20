@@ -459,3 +459,4 @@ export async function getInventarioHistory(equipoId: string): Promise<any[]> {
         return [];
     }
 }
+
