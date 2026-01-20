@@ -89,6 +89,7 @@ import {
 } from '@/lib/regional-data';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import Papa from 'papaparse';
+import { useAuth } from '@/hooks/use-auth';
 
 
 interface jsPDFWithAutoTable extends jsPDF {
@@ -658,7 +659,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                           refreshProducts();
                           setSelectedItem(null);
                       }}
-                      onClose={() => setSelectedItem(null)}
                   />
               )}
           </SheetContent>
