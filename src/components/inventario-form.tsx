@@ -415,7 +415,7 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
             }
             result = await updateInventarioEquipo(initialData!.id!, data, userId);
         } else {
-            result = await saveInventarioEquipo(data);
+            result = await saveInventarioEquipo(data, userId);
         }
 
         if (result.success || result.id) {

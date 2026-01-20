@@ -105,6 +105,14 @@ export const InventarioEquipoSchema = z.object({
   anydesk: z.string().optional().default(''),
   tipo_garantia: z.string().optional().default(''),
   email: z.string().optional().default(''),
+}).refine((data) => {
+    if ((data.estado === 'ASIGNADO' || data.estado === 'Activo') && !data.usuarioAsignado) {
+        return false;
+    }
+    return true;
+}, {
+    message: "Si el estado es 'Asignado' o 'Activo', se debe especificar un responsable.",
+    path: ["usuarioAsignado"],
 });
 export type InventarioEquipoData = z.infer<typeof InventarioEquipoSchema>;
 

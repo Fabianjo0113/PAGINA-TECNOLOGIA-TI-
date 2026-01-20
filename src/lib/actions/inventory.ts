@@ -43,45 +43,73 @@ function getChanges(oldData: Partial<InventarioEquipoData>, newData: Partial<Inv
     return changes;
 }
 
-export async function saveInventarioEquipo(data: Omit<InventarioEquipoData, 'id'>): Promise<{ success: boolean; id?: string; error?: string; issues?: ZodIssue[], message?: string }> {
+export async function saveInventarioEquipo(data: Omit<InventarioEquipoData, 'id'>, userId?: string): Promise<{ success: boolean; id?: string; error?: string; issues?: ZodIssue[], message?: string }> {
   const validation = InventarioEquipoSchema.safeParse(data);
   if (!validation.success) {
     return { success: false, error: "Validation failed", issues: validation.error.issues };
   }
   
   try {
-    const payload = {
-      ...validation.data,
-      nombreEquipo: validation.data.nombreEquipo || validation.data.nombre, // Fallback
-      fechaCompra: (data.fechaCompra && !isNaN(new Date(data.fechaCompra).getTime())) ? Timestamp.fromDate(new Date(data.fechaCompra)) : null,
-      fechaGarantia: (data.fechaGarantia && !isNaN(new Date(data.fechaGarantia).getTime())) ? Timestamp.fromDate(new Date(data.fechaGarantia)) : null,
-      origen: data.origen || 'Compra', // Set a default if not provided
-      precioCompra: data.precioCompra || 0,
-    };
+    const payload = { ...validation.data };
     
-    const serial = payload.serial?.trim().toLowerCase();
-    
-    if (serial) {
-        const existingQuery = query(collection(db, 'inventario'), where('serial', '==', serial));
-        const existingDocs = await getDocs(existingQuery);
-        
-        if (!existingDocs.empty) {
-            const docRef = existingDocs.docs[0].ref;
-            await updateDoc(docRef, { ...payload, updatedAt: Timestamp.now() } as any);
-            revalidatePath('/inventario');
-            revalidatePath('/inventario-admin/salidas');
-            return { success: true, id: docRef.id, message: `Equipo con serial ${serial} ya existía. Se actualizaron sus datos.` };
-        }
+    const placa = payload.placa?.trim();
+    if (!placa) {
+        return { success: false, error: "La Placa es obligatoria." };
     }
 
-    // If no serial or serial doesn't exist, create a new document
-    const docRef = await addDoc(collection(db, 'inventario'), { ...payload, createdAt: Timestamp.now() });
+    const docRef = doc(db, 'inventario', placa);
+    const docSnap = await getDoc(docRef);
 
-    if (payload.fechaCompra) {
+    if (docSnap.exists()) {
+        return { success: false, error: `¡Error! La placa ${placa} ya existe en el inventario.` };
+    }
+    
+    // User logic: if state is 'EN BODEGA' and no user assigned, assign to 'BODEGA TI'
+    if (payload.estado === 'EN BODEGA' && !payload.usuarioAsignado) {
+        payload.usuarioAsignado = "BODEGA TI";
+    }
+
+    const dataToSave = {
+      ...payload,
+      nombreEquipo: payload.nombreEquipo || payload.nombre, // Fallback
+      fechaCompra: (payload.fechaCompra && !isNaN(new Date(payload.fechaCompra).getTime())) ? Timestamp.fromDate(new Date(payload.fechaCompra)) : null,
+      fechaGarantia: (payload.fechaGarantia && !isNaN(new Date(payload.fechaGarantia).getTime())) ? Timestamp.fromDate(new Date(payload.fechaGarantia)) : null,
+      origen: payload.origen || 'Compra',
+      precioCompra: payload.precioCompra || 0,
+      createdAt: Timestamp.now(),
+    };
+
+    const batch = writeBatch(db);
+    
+    // 1. Save new equipment using 'placa' as ID
+    batch.set(docRef, dataToSave);
+
+    // 2. Create initial history record
+    let actor = "Sistema";
+    if (userId) {
+        const userProfile = await getUserProfile(userId);
+        actor = userProfile?.email || userId;
+    }
+    const historyRef = doc(collection(db, "historial"));
+    const historyEntry = {
+        id_activo: placa,
+        fecha: Timestamp.now(),
+        tipo_evento: "ALTA DE INVENTARIO",
+        descripcion: `🟢 Ingreso inicial al sistema. Estado: ${payload.estado}. Responsable: ${payload.usuarioAsignado}`,
+        usuario_cambio: actor,
+        cambios: {
+            ...Object.fromEntries(Object.entries(payload).map(([key, value]) => [key, { from: null, to: value }]))
+        }
+    };
+    batch.set(historyRef, historyEntry);
+
+    await batch.commit();
+
+    if (dataToSave.fechaCompra) {
         await scheduleNextMaintenance(
-            payload.cargo || 'N/A',
-            (payload.fechaCompra as Timestamp).toDate(),
-            payload.ubicacion || 'No especificado'
+            dataToSave.cargo || 'N/A',
+            (dataToSave.fechaCompra as Timestamp).toDate(),
+            dataToSave.ubicacion || 'No especificado'
         );
     }
     
