@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -71,7 +72,7 @@ import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { InventarioForm } from '@/components/inventario-form';
 import { EquipoCard } from '@/components/equipo-card';
 import { differenceInDays, format, isToday, isValid } from 'date-fns';
-import jsPDF from 'jspdf';
+import { jsPDF } from 'jspdf';
 import 'jspdf-autotable';
 import type { UserOptions } from 'jspdf-autotable';
 import { useLanguage } from '@/context/language-context';
@@ -449,7 +450,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     refreshProducts();
   };
 
-  const handleExport = () => {
+  const handleExportCsv = () => {
     const datos = table.getFilteredRowModel().rows.map(row => row.original);
     if (datos.length === 0) {
       toast({ title: "No hay datos para exportar.", variant: "default" });
@@ -569,21 +570,18 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         "FECHA REGISTRO": pc.createdAt ? format(new Date(pc.createdAt as string), 'yyyy-MM-dd') : ''
     }));
 
-    // 3. CREAR EL ARCHIVO EXCEL
     const hoja = XLSX.utils.json_to_sheet(reporte);
     const libro = XLSX.utils.book_new();
     
-    // Ajustar ancho de columnas automáticamente (Opcional, pero se ve mejor)
     const wscols = [
         {wch: 15}, {wch: 20}, {wch: 15}, {wch: 15}, {wch: 20}, 
-        {wch: 30}, {wch: 15}, {wch: 15}, {wch: 10}, {wch: 10}
+        {wch: 30}, {wch: 15}, {wch: 15}, {wch: 10}, {wch: 10},
+        {wch: 15}, {wch: 15}
     ];
     hoja['!cols'] = wscols;
 
     XLSX.utils.book_append_sheet(libro, hoja, "Inventario");
 
-    // 4. DESCARGAR
-    // Nombre del archivo con fecha: Inventario_2023-10-25.xlsx
     const fechaHoy = new Date().toISOString().split('T')[0];
     XLSX.writeFile(libro, `Inventario_TI_${fechaHoy}.xlsx`);
 
@@ -735,7 +733,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
              <div className="flex items-center gap-2">
                 <Button onClick={handleImportClick} variant="outline" size="sm"><FileUp className="mr-2 h-4 w-4"/> {t('import')}</Button>
                 <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
-                <Button onClick={handleExport} variant="outline" size="sm"><FileDown className="mr-2 h-4 w-4"/>{t('export_csv')}</Button>
+                <Button onClick={handleExportCsv} variant="outline" size="sm"><FileDown className="mr-2 h-4 w-4"/>{t('export_csv')}</Button>
                 <Button onClick={handleExportExcel} size="sm" className="bg-[#217346] text-white hover:bg-[#1c623a] flex items-center gap-2">
                     <span className="text-lg">📊</span> Excel
                 </Button>
