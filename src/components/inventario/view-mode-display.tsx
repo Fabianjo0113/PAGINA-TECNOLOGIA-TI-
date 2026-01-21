@@ -1,3 +1,5 @@
+
+
 "use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -38,7 +40,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { MantenimientoProgramadoObjectSchema } from '@/lib/schema';
-import { imprimirSticker, mostrarNotificacion, imprimirStickerPeriferico } from '@/lib/app-global';
+import { imprimirSticker, mostrarNotificacion, imprimirStickerPeriferico, imprimirTodoLote } from '@/lib/app-global';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/use-auth';
 
@@ -66,7 +68,7 @@ const getIconForDeviceType = (type?: string) => {
 const SpecItem = ({ label, value }: { label: string; value: React.ReactNode }) => (
     <div className="spec-item">
         <strong>{label}</strong>
-        <div dangerouslySetInnerHTML={{ __html: String(value || '<span class="text-gray-400 italic">---</span>') }} />
+        <span>{value || 'N/A'}</span>
     </div>
 );
 
@@ -231,29 +233,28 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             );
             return;
         }
-
+    
         const menu = `
-GESTIÓN DE CICLO DE VIDA: ${tipo.toUpperCase()}
-Serial: ${serialViejo} | Placa: ${placaVieja}
+    GESTIÓN DE CICLO DE VIDA: ${tipo.toUpperCase()}
+    Serial: ${serialViejo} | Placa: ${placaVieja}
 
-Escribe el número de la ruta a seguir:
+    Escribe el número de la ruta a seguir:
 
-1. REUBICACION (Cambio de Usuario/Sede)
-   -> Se mueve a otro lugar sin pasar por bodega.
+    1. REUBICACION (Cambio de Usuario/Sede)
+       -> Se mueve a otro lugar sin pasar por bodega.
 
-2. MANTENIMIENTO / GARANTIA
-   -> Sale a reparación externa o interna.
+    2. MANTENIMIENTO / GARANTIA
+       -> Sale a reparación externa o interna.
 
-3. LABORATORIO DE APROVECHAMIENTO
-   -> Se retira para usar sus partes como repuestos.
+    3. LABORATORIO DE APROVECHAMIENTO
+       -> Se retira para usar sus partes como repuestos.
 
-4. RETORNO A BODEGA (Stock)
-   -> Está funcional y se guarda para luego.
+    4. RETORNO A BODEGA (Stock)
+       -> Está funcional y se guarda para luego.
 
-5. BAJA DEFINITIVA (RAEE)
-   -> Obsoleto, dañado sin arreglo o robado.
-`;
-
+    5. BAJA DEFINITIVA (RAEE)
+       -> Obsoleto, dañado sin arreglo o robado.
+    `;
         const ruta = prompt(menu);
         if (!ruta) return;
 
@@ -337,6 +338,12 @@ Escribe el número de la ruta a seguir:
         if (view !== 'history') {
             fetchHistory();
             setView('history');
+        }
+    };
+    
+    const handleImprimirLote = () => {
+        if (item.id) {
+            imprimirTodoLote(item);
         }
     };
 
@@ -489,15 +496,15 @@ Escribe el número de la ruta a seguir:
                             </div>
                             <h4 className="font-semibold text-primary border-b pb-2 mb-3">Ficha Técnica Completa</h4>
                             <div className="specs-grid-pro mb-5">
-                                <SpecItem label="Marca" value={dato(item.marca)} />
-                                <SpecItem label="Modelo" value={dato(item.modelo)} />
-                                <SpecItem label="Serial" value={dato(item.serial)} />
-                                <SpecItem label="Placa Inv." value={dato(placa)} />
-                                <SpecItem label="Tipo" value={dato(item.tipo)} />
-                                <SpecItem label="Procesador" value={dato(item.processorType)} />
-                                <SpecItem label="RAM" value={dato(item.memoria)} />
-                                <SpecItem label="Disco" value={dato(item.discoDuro)} />
-                                <SpecItem label="Sistema Op." value={dato(item.sistemaOperativo)} />
+                                <SpecItem label="Marca" value={item.marca} />
+                                <SpecItem label="Modelo" value={item.modelo} />
+                                <SpecItem label="Serial" value={item.serial} />
+                                <SpecItem label="Placa Inv." value={placa} />
+                                <SpecItem label="Tipo" value={item.tipo} />
+                                <SpecItem label="Procesador" value={item.processorType} />
+                                <SpecItem label="RAM" value={item.memoria} />
+                                <SpecItem label="Disco" value={item.discoDuro} />
+                                <SpecItem label="Sistema Op." value={item.sistemaOperativo} />
                             </div>
                             <div className="bg-amber-50 p-3 rounded-lg border border-amber-200 mb-5">
                                 <strong className="text-xs font-bold text-amber-800">OBSERVACIONES</strong>
@@ -548,7 +555,8 @@ Escribe el número de la ruta a seguir:
                 <div className="flex items-center gap-2">
                     <Button 
                         onClick={() => setIsPrintModalOpen(true)}
-                        className="bg-[#2c3e50] text-white hover:bg-[#2c3e50]/90 shadow-md font-bold"
+                        style={{background:'#2c3e50', color:'white'}}
+                        className="shadow-md font-bold"
                     >
                         <Printer className="mr-2 h-4 w-4"/> Centro de Impresión
                     </Button>
@@ -617,59 +625,56 @@ Escribe el número de la ruta a seguir:
             </AlertDialog>
             <Dialog open={isPrintModalOpen} onOpenChange={setIsPrintModalOpen}>
                 <DialogContent className="sm:max-w-md">
-                     <DialogHeader>
+                    <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
                             <Printer /> Centro de Etiquetas
                         </DialogTitle>
-                        <DialogDescription id="lblPrintTitulo">
-                            Selecciona la etiqueta que deseas imprimir para {item.nombreEquipo || item.nombre}.
+                        <DialogDescription>
+                            Activo: {item.placa || item.id}
                         </DialogDescription>
                     </DialogHeader>
-                     <div id="listaStickers" className="py-4 space-y-2 max-h-80 overflow-y-auto">
-                        <div className="mb-4">
-                            <div className="text-xs font-bold text-muted-foreground mb-1 uppercase">Equipo Principal</div>
-                            <div className="flex items-center justify-between bg-muted/50 p-3 rounded-lg">
-                                <div className="flex items-center gap-3">
-                                    <div className="text-2xl">{React.createElement(getIconForDeviceType(item.tipo))}</div>
-                                    <div>
-                                        <div className="font-bold text-foreground">{item.tipo} (Principal)</div>
-                                        <div className="text-xs text-muted-foreground">Incluye lista de accesorios en QR</div>
-                                    </div>
-                                </div>
-                                <Button size="sm" onClick={() => item.id && imprimirSticker(item)}>Imprimir</Button>
-                            </div>
-                        </div>
-
+                    <div className="py-4 space-y-4 max-h-[60vh] overflow-y-auto">
                         {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 && (
-                            <div>
-                                <div className="text-xs font-bold text-muted-foreground mb-2 uppercase">Periféricos Asociados ({item.dispositivosAdicionales.length})</div>
-                                <div className="space-y-2">
-                                {item.dispositivosAdicionales.map((p, index) => {
-                                    const Icon = getIconForDeviceType(p.tipo);
-                                    return (
-                                        <div key={index} className="flex items-center justify-between bg-white border p-2 rounded-lg">
-                                            <div className="flex items-center gap-3">
-                                                <div className="text-xl text-muted-foreground">{React.createElement(Icon)}</div>
-                                                <div>
-                                                    <div className="font-semibold text-sm text-foreground">{p.tipo}</div>
-                                                    <div className="text-xs text-muted-foreground">{p.marca} | S/N: {p.serial}</div>
-                                                </div>
-                                            </div>
-                                            <Button variant="outline" size="sm" onClick={() => imprimirStickerPeriferico(p.tipo || 'Accesorio', p.marca || '', p.serial || 'S/N', item.id || 'N/A')}>Imprimir</Button>
-                                        </div>
-                                    )
-                                })}
-                                </div>
+                             <div className="bg-green-50 border border-green-200 p-4 rounded-lg text-center">
+                                <div className="font-bold text-green-800 mb-1">🚀 MODO RÁPIDO</div>
+                                <p className="text-xs text-green-700 mb-2">Imprime la etiqueta de la Torre y todos sus accesorios en una sola tira.</p>
+                                <Button onClick={() => imprimirTodoLote(item)} className="bg-green-600 hover:bg-green-700 text-white w-full">
+                                    🖨️ IMPRIMIR KIT COMPLETO ({item.dispositivosAdicionales.length + 1} Etiquetas)
+                                </Button>
                             </div>
                         )}
-                    </div>
-                     <DialogFooter className="border-t pt-4">
-                        <div className="text-xs text-center text-muted-foreground w-full">
-                            Tip: Asegúrate de tener la impresora de etiquetas seleccionada en el diálogo de impresión.
+                        <div className="space-y-2">
+                             <h4 className="text-xs font-bold text-muted-foreground uppercase">Impresión Individual</h4>
+                             <div className="flex items-center justify-between bg-blue-50 border border-blue-200 p-3 rounded-lg">
+                                <div className="flex items-center gap-3">
+                                    <Monitor className="h-6 w-6 text-blue-600"/>
+                                    <div>
+                                        <div className="font-bold text-blue-800">Etiqueta Principal</div>
+                                        <div className="text-xs text-blue-700">Incluye accesorios en QR</div>
+                                    </div>
+                                </div>
+                                <Button variant="outline" size="sm" onClick={() => imprimirSticker(item)}>Imprimir</Button>
+                            </div>
+                             {(item.dispositivosAdicionales || []).map((p, index) => {
+                                const Icon = getIconForDeviceType(p.tipo);
+                                return (
+                                    <div key={index} className="flex items-center justify-between bg-white border p-2 rounded-lg">
+                                        <div className="flex items-center gap-3">
+                                            <Icon className="h-5 w-5 text-muted-foreground"/>
+                                            <div>
+                                                <div className="font-semibold text-sm">{p.tipo}</div>
+                                                <div className="text-xs text-muted-foreground">{p.marca} | S/N: {p.serial}</div>
+                                            </div>
+                                        </div>
+                                        <Button variant="outline" size="sm" onClick={() => imprimirStickerPeriferico(p.tipo || '', p.marca || '', p.serial || '', item.id || '')}>Imprimir</Button>
+                                    </div>
+                                );
+                            })}
                         </div>
-                    </DialogFooter>
+                    </div>
                 </DialogContent>
             </Dialog>
         </div>
     );
 }
+```
