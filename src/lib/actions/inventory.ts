@@ -95,7 +95,7 @@ export async function saveInventarioEquipo(data: Omit<InventarioEquipoData, 'id'
         id_activo: placa,
         fecha: Timestamp.now(),
         tipo_evento: "ALTA DE INVENTARIO",
-        descripcion: `🟢 Ingreso inicial al sistema. Estado: ${payload.estado}. Responsable: ${payload.usuarioAsignado}`,
+        descripcion: `🟢 Ingreso inicial al sistema. Estado: ${payload.estado}.`,
         usuario_cambio: actor,
         cambios: {
             ...Object.fromEntries(Object.entries(payload).map(([key, value]) => [key, { from: null, to: value }]))
@@ -459,4 +459,5 @@ export async function getInventarioHistory(equipoId: string): Promise<any[]> {
         return [];
     }
 }
+
 
