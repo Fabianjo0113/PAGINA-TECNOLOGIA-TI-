@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -68,11 +66,11 @@ const getIconForDeviceType = (type?: string) => {
 const SpecItem = ({ label, value }: { label: string; value: React.ReactNode }) => (
     <div className="spec-item">
         <strong>{label}</strong>
-        <span dangerouslySetInnerHTML={{ __html: String(value || '<span class="text-gray-400 italic">---</span>') }} />
+        <div dangerouslySetInnerHTML={{ __html: String(value || '<span class="text-gray-400 italic">---</span>') }} />
     </div>
 );
 
-const PeripheralItem = ({ device, parentId }: { device: DispositivoAdicionalData, parentId: string }) => {
+const PeripheralItem = ({ device }: { device: DispositivoAdicionalData }) => {
     const DeviceIcon = getIconForDeviceType(device.tipo);
     return (
         <div className="item-periferico group relative">
@@ -83,18 +81,6 @@ const PeripheralItem = ({ device, parentId }: { device: DispositivoAdicionalData
                 <p className="font-bold text-sm">{device.tipo}</p>
                 <p className="text-xs text-muted-foreground">S/N: {device.serial || 'N/A'} | Placa: {device.placa || 'N/A'}</p>
             </div>
-            <Button
-                variant="ghost"
-                size="icon"
-                className="absolute top-1 right-1 h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
-                title="Imprimir Sticker del Periférico"
-                onClick={(e) => {
-                    e.stopPropagation();
-                    imprimirStickerPeriferico(device.tipo || 'N/A', device.marca || 'N/A', device.serial || 'N/A', parentId);
-                }}
-            >
-                <Printer className="h-4 w-4" />
-            </Button>
         </div>
     );
 };
@@ -144,6 +130,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const [view, setView] = useState<'details' | 'history'>('details');
     const [history, setHistory] = useState<any[]>([]);
     const [loadingHistory, setLoadingHistory] = useState(false);
+    const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
 
     const [gestionState, setGestionState] = useState({
         isOpen: false,
@@ -236,27 +223,26 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             return;
         }
 
-        const menu = `
-    GESTION DE CICLO DE VIDA: ${tipo.toUpperCase()}
-    Serial: ${serialViejo} | Placa: ${placaVieja}
-    
-    Escribe el número de la ruta a seguir:
+        const menu = `GESTIÓN DE CICLO DE VIDA: ${tipo.toUpperCase()}
+Serial: ${serialViejo} | Placa: ${placaVieja}
 
-    1. REUBICACION (Cambio de Usuario/Sede)
-       -> Se mueve a otro lugar sin pasar por bodega.
+Escribe el número de la ruta a seguir:
 
-    2. MANTENIMIENTO / GARANTIA
-       -> Sale a reparación externa o interna.
+1. REUBICACION (Cambio de Usuario/Sede)
+   -> Se mueve a otro lugar sin pasar por bodega.
 
-    3. LABORATORIO DE APROVECHAMIENTO
-       -> Se retira para usar sus partes como repuestos.
+2. MANTENIMIENTO / GARANTIA
+   -> Sale a reparación externa o interna.
 
-    4. RETORNO A BODEGA (Stock)
-       -> Está funcional y se guarda para luego.
+3. LABORATORIO DE APROVECHAMIENTO
+   -> Se retira para usar sus partes como repuestos.
 
-    5. BAJA DEFINITIVA (RAEE)
-       -> Obsoleto, dañado sin arreglo o robado.
-    `;
+4. RETORNO A BODEGA (Stock)
+   -> Está funcional y se guarda para luego.
+
+5. BAJA DEFINITIVA (RAEE)
+   -> Obsoleto, dañado sin arreglo o robado.
+`;
 
         const ruta = prompt(menu);
         if (!ruta) return;
@@ -509,31 +495,11 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                             </div>
                             <div>
                                 <h4 className="font-semibold text-primary border-b pb-2 mb-4">🖱️ Gestión de Periféricos</h4>
-                                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                <div className="accesorios-grid">
                                   {['Monitor', 'Impresora', 'Escaner', 'Teléfono IP', 'Teclado', 'Mouse'].map(tipo => {
                                       const dispositivo = item.dispositivosAdicionales?.find(p => p.tipo?.toUpperCase() === tipo.toUpperCase());
-                                      const tieneEquipo = !!dispositivo;
-                                      const Icono = getIconForDeviceType(tipo);
-                                      const serial = dispositivo?.serial || '';
-                                      const placa = dispositivo?.placa || '';
-                                      const marca = dispositivo?.marca || '';
-                                      const modelo = dispositivo?.modelo || '';
-                                      
                                       return (
-                                        <div key={tipo} className={cn("card-periferico", !tieneEquipo && "card-periferico-vacio")}>
-                                            <Button 
-                                                variant="ghost" 
-                                                size="icon" 
-                                                className={cn("btn-gestion-periferico", tieneEquipo ? "btn-editar" : "btn-agregar")} 
-                                                title={tieneEquipo ? 'Cambiar o Dar de Baja' : 'Asignar Nuevo'} 
-                                                onClick={(e) => { e.stopPropagation(); gestionarPeriferico(item.id!, tipo, serial, placa, marca, modelo, tieneEquipo); }}
-                                            >
-                                                {tieneEquipo ? <RotateCw className="h-3 w-3" /> : <Plus className="h-4 w-4" />}
-                                            </Button>
-                                            <div className="text-2xl text-primary/70 mb-1"><Icono/></div>
-                                            <div className="font-bold uppercase text-xs text-foreground">{tipo}</div>
-                                            <div className="text-xs text-muted-foreground mt-1 text-center" dangerouslySetInnerHTML={{ __html: tieneEquipo ? `S/N: <b>${dato(dispositivo?.serial)}</b><br>Placa: ${dato(dispositivo?.placa)}` : '<span class="italic">No asignado</span>' }} />
-                                        </div>
+                                        <PeripheralItem key={tipo} device={dispositivo || { tipo }} />
                                       );
                                   })}
                                 </div>
@@ -559,22 +525,16 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     </Tabs>
                 </div>
             </ScrollArea>
-            <div className="modal-footer">
-                <Button variant="ghost" onClick={onClose}>
-                    Cerrar
-                </Button>
+             <div className="modal-footer">
+                <Button variant="ghost" onClick={onClose}>Cerrar</Button>
                 <div className="flex items-center gap-2">
-                    <Button className="bg-gray-800 text-white hover:bg-gray-700" onClick={() => imprimirSticker(item)}>
-                        <Printer className="mr-2 h-4 w-4"/> Sticker
+                    <Button className="bg-gray-800 text-white hover:bg-gray-700" onClick={() => setIsPrintModalOpen(true)}>
+                        <Printer className="mr-2 h-4 w-4"/> Imprimir Etiquetas
                     </Button>
-                    <Button variant="outline" onClick={handleCreateActaClick}>
-                        <FileText className="mr-2 h-4 w-4"/> Acta
-                    </Button>
-                    <Button onClick={activarModoEdicion} className="btn-principal">
-                        <Pencil className="mr-2 h-4 w-4"/> Editar
-                    </Button>
+                    <Button variant="outline" onClick={handleCreateActaClick}><FileText className="mr-2 h-4 w-4"/> Acta</Button>
+                    <Button onClick={activarModoEdicion} className="btn-principal"><Pencil className="mr-2 h-4 w-4"/> Editar</Button>
                 </div>
-             </div>
+            </div>
              <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
                 <DialogContent className="max-w-5xl">
                     <DialogHeader>
@@ -634,6 +594,42 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     </ShadcnAlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
+            <Dialog open={isPrintModalOpen} onOpenChange={setIsPrintModalOpen}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2">
+                            <Printer /> Centro de Etiquetas
+                        </DialogTitle>
+                        <DialogDescription>
+                            Selecciona la etiqueta que deseas imprimir para {item.nombreEquipo || item.nombre}.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4 space-y-2 max-h-80 overflow-y-auto">
+                        <div className="flex items-center justify-between p-2 rounded-md border">
+                            <div className="font-semibold">{item.nombreEquipo || item.nombre} (Principal)</div>
+                            <Button size="sm" onClick={() => imprimirSticker(item)}>Imprimir</Button>
+                        </div>
+                        {item.dispositivosAdicionales?.map((device, index) => (
+                            <div key={index} className="flex items-center justify-between p-2 rounded-md border">
+                                <div>
+                                    <div className="font-semibold">{device.tipo}</div>
+                                    <div className="text-xs text-muted-foreground">S/N: {device.serial || 'N/A'}</div>
+                                </div>
+                                <Button size="sm" onClick={() => {
+                                    if (item && item.id) {
+                                        imprimirStickerPeriferico(device.tipo || 'N/A', device.marca || 'N/A', device.serial || 'N/A', item.id);
+                                    } else {
+                                        toast({ title: 'Error', description: 'ID del equipo padre no encontrado.', variant: 'destructive' });
+                                    }
+                                }}>Imprimir</Button>
+                            </div>
+                        ))}
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setIsPrintModalOpen(false)}>Cerrar</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }
