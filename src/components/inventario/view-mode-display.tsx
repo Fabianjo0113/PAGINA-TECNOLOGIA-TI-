@@ -17,7 +17,7 @@ import Link from 'next/link';
 import { es } from 'date-fns/locale';
 import QRCode from 'qrcode.react';
 import Barcode from 'react-barcode';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter as ShadcnAlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { InventarioForm } from '@/components/inventario-form';
@@ -40,7 +40,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { MantenimientoProgramadoObjectSchema } from '@/lib/schema';
-import { imprimirSticker, mostrarNotificacion } from '@/lib/app-global';
+import { imprimirSticker, mostrarNotificacion, imprimirStickerPeriferico } from '@/lib/app-global';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/use-auth';
 
@@ -65,23 +65,6 @@ const getIconForDeviceType = (type?: string) => {
     return Package;
 };
 
-const SpecCard = ({ title, children, className }: { title: string, children: React.ReactNode, className?: string }) => (
-    <div className={cn("border rounded-lg p-3 bg-card shadow-sm", className)}>
-        <h5 className="text-xs font-bold text-primary mb-2 uppercase">{title}</h5>
-        <div className="text-xs space-y-1 text-muted-foreground">{children}</div>
-    </div>
-);
-
-const SpecInfo = ({ label, value }: { label: React.ReactNode, value: React.ReactNode }) => {
-    const content = value || '<span class="text-gray-400 italic">---</span>';
-    return (
-        <div className="flex justify-between items-center text-xs">
-            <strong className="font-medium text-foreground">{label}:</strong>
-            <span className="text-right truncate" dangerouslySetInnerHTML={{__html: content as string }} />
-        </div>
-    );
-};
-
 const SpecItem = ({ label, value }: { label: string; value: React.ReactNode }) => (
     <div className="spec-item">
         <strong>{label}</strong>
@@ -89,10 +72,10 @@ const SpecItem = ({ label, value }: { label: string; value: React.ReactNode }) =
     </div>
 );
 
-const PeripheralItem = ({ device }: { device: DispositivoAdicionalData }) => {
+const PeripheralItem = ({ device, parentId }: { device: DispositivoAdicionalData, parentId: string }) => {
     const DeviceIcon = getIconForDeviceType(device.tipo);
     return (
-        <div className="item-periferico">
+        <div className="item-periferico group relative">
             <div className="icono-tipo">
                 <DeviceIcon />
             </div>
@@ -100,6 +83,18 @@ const PeripheralItem = ({ device }: { device: DispositivoAdicionalData }) => {
                 <p className="font-bold text-sm">{device.tipo}</p>
                 <p className="text-xs text-muted-foreground">S/N: {device.serial || 'N/A'} | Placa: {device.placa || 'N/A'}</p>
             </div>
+            <Button
+                variant="ghost"
+                size="icon"
+                className="absolute top-1 right-1 h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+                title="Imprimir Sticker del Periférico"
+                onClick={(e) => {
+                    e.stopPropagation();
+                    imprimirStickerPeriferico(device.tipo || 'N/A', device.marca || 'N/A', device.serial || 'N/A', parentId);
+                }}
+            >
+                <Printer className="h-4 w-4" />
+            </Button>
         </div>
     );
 };
@@ -242,15 +237,15 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         }
 
         const menu = `
-    GESTIÓN DE CICLO DE VIDA: ${tipo.toUpperCase()}
+    GESTION DE CICLO DE VIDA: ${tipo.toUpperCase()}
     Serial: ${serialViejo} | Placa: ${placaVieja}
     
     Escribe el número de la ruta a seguir:
 
-    1. REUBICACIÓN (Cambio de Usuario/Sede)
+    1. REUBICACION (Cambio de Usuario/Sede)
        -> Se mueve a otro lugar sin pasar por bodega.
 
-    2. MANTENIMIENTO / GARANTÍA
+    2. MANTENIMIENTO / GARANTIA
        -> Sale a reparación externa o interna.
 
     3. LABORATORIO DE APROVECHAMIENTO
@@ -308,7 +303,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             const serialNew = prompt("Ingresa el SERIAL del reemplazo:") || "N/A";
             const placaNew = prompt("Ingresa la PLACA del reemplazo:") || "S/P";
             nuevoItem = { tipo, serial: serialNew, placa: placaNew, estado: 'ASIGNADO' };
-            traza += ` || 📥 SE INSTALÓ REEMPLAZO: Serial ${serialNew}.`;
+            traza += ` || SE INSTALÓ REEMPLAZO: Serial ${serialNew}.`;
         }
         
         await actualizarPeriferico(idEquipo, tipo, nuevoItem, traza);
@@ -565,7 +560,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 </div>
             </ScrollArea>
             <div className="modal-footer">
-                <Button variant="outline" onClick={onClose}>
+                <Button variant="ghost" onClick={onClose}>
                     Cerrar
                 </Button>
                 <div className="flex items-center gap-2">
