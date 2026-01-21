@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -25,7 +24,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, X, ChevronDown, List, LayoutGrid, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, FileText, Printer } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, X, ChevronDown, List, LayoutGrid, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, FileText, Printer, BarChart } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -547,34 +546,47 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     document.body.removeChild(link);
   };
   
-    const handleExportExcel = () => {
-    const datos = table.getFilteredRowModel().rows.map(row => row.original);
-    if (datos.length === 0) {
-      toast({ title: "No hay datos para exportar.", variant: "default" });
-      return;
-    }
+  const handleExportExcel = () => {
+    toast({ title: "Generando reporte...", description: "Por favor espera." });
 
-    const dataToExport = datos.map(pc => ({
-        "Nombre Equipo": pc.nombreEquipo || pc.nombre,
-        "Placa": pc.placa || pc.activoFijo,
-        "Serial": pc.serial,
-        "Estado": pc.estado,
-        "Usuario Asignado": pc.usuarioAsignado,
-        "Ubicación": pc.ubicacion,
-        "Marca": pc.marca,
-        "Modelo": pc.modelo,
-        "Tipo": pc.tipo,
-        "Último Escaneo": pc.ultimoEscaneo ? format(new Date(pc.ultimoEscaneo), 'yyyy-MM-dd') : 'N/A',
+    const datosFiltrados = table.getFilteredRowModel().rows.map(row => row.original);
+
+    if (datosFiltrados.length === 0) {
+        toast({ title: "La búsqueda actual no tiene resultados", variant: "destructive" });
+        return;
+    }
+    
+    const reporte = datosFiltrados.map(pc => ({
+        "PLACA / ID": pc.placa || pc.activoFijo || pc.id,
+        "SERIAL": pc.serial,
+        "TIPO": pc.tipo,
+        "MARCA": pc.marca,
+        "MODELO": pc.modelo,
+        "RESPONSABLE": pc.usuarioAsignado,
+        "ESTADO ACTUAL": pc.estado,
+        "SEDE": pc.ubicacion,
+        "RAM": pc.memoria || 'N/A',
+        "DISCO": pc.discoDuro || 'N/A',
+        "Nº PERIFÉRICOS": pc.dispositivosAdicionales ? pc.dispositivosAdicionales.length : 0,
+        "FECHA REGISTRO": pc.createdAt ? format(new Date(pc.createdAt as string), 'yyyy-MM-dd') : ''
     }));
 
-    const ws = XLSX.utils.json_to_sheet(dataToExport);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Inventario");
+    const hoja = XLSX.utils.json_to_sheet(reporte);
+    const libro = XLSX.utils.book_new();
     
-    const fecha = new Date().toISOString().slice(0, 10);
-    XLSX.writeFile(wb, `Inventario_Maestro_${fecha}.xlsx`);
+    const wscols = [
+        {wch: 15}, {wch: 20}, {wch: 15}, {wch: 15}, {wch: 20}, 
+        {wch: 30}, {wch: 15}, {wch: 15}, {wch: 10}, {wch: 10},
+        {wch: 15}, {wch: 15}
+    ];
+    hoja['!cols'] = wscols;
 
-    toast({ title: "Exportación a Excel Completa", description: "El archivo de inventario ha sido descargado." });
+    XLSX.utils.book_append_sheet(libro, hoja, "Inventario");
+
+    const fechaHoy = new Date().toISOString().split('T')[0];
+    XLSX.writeFile(libro, `Inventario_TI_${fechaHoy}.xlsx`);
+
+    toast({ title: "✅ Reporte descargado exitosamente", variant: "success" });
   };
 
 
@@ -720,7 +732,36 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
               description={t(pageDescription || 'general_inventory_description' as any)}
           >
              <div className="flex items-center gap-2">
-                <div id="lblContador" className="contador-resultados">{t('showing_x_of_y', table.getFilteredRowModel().rows.length, filteredData.length)}</div>
+                <Button onClick={handleImportClick} variant="outline" size="sm"><FileUp className="mr-2 h-4 w-4"/> {t('import')}</Button>
+                <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
+                <Button onClick={handleExport} variant="outline" size="sm"><FileDown className="mr-2 h-4 w-4"/>{t('export_csv')}</Button>
+                <Button onClick={handleExportExcel} size="sm" className="bg-[#217346] text-white hover:bg-[#1c623a] flex items-center gap-2">
+                    <span className="text-lg">📊</span> Excel
+                </Button>
+                
+                {selectedCount > 0 && (
+                    <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                            <Button variant="destructive" size="sm">
+                                <Trash2 className="mr-2 h-4 w-4"/> {t('delete')} ({selectedCount})
+                            </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+                                <AlertDialogDescription>Esta acción eliminará permanentemente {selectedCount} registro(s).</AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction onClick={confirmDeleteMultiple} className="bg-destructive hover:bg-destructive/90" disabled={isDeleting}>
+                                     {isDeleting && <Loader2 className="animate-spin mr-2"/>}
+                                    Eliminar
+                                </AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
+                )}
+                
                 <Button onClick={openNewModal} style={{ background: '#111', color: 'white', border: 'none', padding: '12px 20px', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', boxShadow: '0 4px 10px rgba(0,0,0,0.2)'}}>
                     <span style={{ fontSize: '18px' }}>+</span> {t('new_equipment')}
                 </Button>
@@ -962,4 +1003,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </>
   );
 }
-
