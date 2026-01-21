@@ -149,7 +149,7 @@
     }
 
     .modal-footer {
-        @apply bg-muted/50 border-t p-4 flex justify-end gap-2;
+        @apply bg-muted/50 border-t p-4 flex justify-between items-center gap-2;
     }
 
     .dropdown-menu, .select-dropdown {
@@ -477,7 +477,7 @@
     .kpi-mto .kpi-icon { color: #f57c00; }
     
     .loader-container {
-        display: flex; /* Changed from none */
+        display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
@@ -496,231 +496,7 @@
     }
     
     .empty-state {
-        display: flex; /* Changed from none */
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        padding: 60px 20px;
-        text-align: center;
-        color: #888;
-        width: 100%;
-        grid-column: 1 / -1; /* Para que ocupe todo el ancho si usas Grid */
-    }
-
-    .empty-icon {
-        font-size: 48px;
-        margin-bottom: 15px;
-        opacity: 0.5;
-    }
-
-    @keyframes spin {
-        0% { transform: rotate(0deg); }
-        100% { transform: rotate(360deg); }
-    }
-    
-    @keyframes popIn {
-      0% { transform: scale(0.8); opacity: 0; }
-      100% { transform: scale(1); opacity: 1; }
-    }
-    
-    /* DIETA PARA EL FORMULARIO DE EDICIÓN */
-    .modal-card .card {
-        background-color: transparent !important;
-    }
-    
-    .modal-card label {
-        font-size: 11px !important;
-        font-weight: 600 !important;
-        color: #666 !important;
-        margin-bottom: 4px !important;
-        display: block;
-    }
-    .modal-card input, 
-    .modal-card select,
-    .modal-card textarea {
-        font-size: 13px !important;
-        padding: 6px 10px !important;
-        height: auto !important;
-        min-height: 32px !important;
-        border-radius: 4px !important;
-        background-color: #fcfcfc !important;
-    }
-
-    .card-periferico {
-        @apply bg-white border border-gray-200 p-2.5 rounded-lg relative transition-all;
-    }
-    .card-periferico-vacio {
-        @apply bg-gray-50 border-dashed opacity-70;
-    }
-    .btn-gestion-periferico {
-        @apply absolute top-1.5 right-1.5 h-7 w-7 rounded-full shadow-sm;
-    }
-    .btn-gestion-periferico.btn-editar {
-        @apply bg-amber-100 text-amber-700 hover:bg-amber-200;
-    }
-    .btn-gestion-periferico.btn-agregar {
-        @apply bg-green-100 text-green-700 hover:bg-green-200;
-    }
-
-    /* --- ESTILOS PARA EL HISTORIAL (TIMELINE) --- */
-    .timeline-container {
-        padding: 20px 10px;
-        max-height: 500px;
-        overflow-y: auto; /* Scroll si es muy largo */
-    }
-
-    .timeline-item {
-        position: relative;
-        padding-left: 40px;
-        margin-bottom: 25px;
-    }
-
-    /* La línea vertical */
-    .timeline-item::before {
-        content: '';
-        position: absolute;
-        left: 15px;
-        top: 5px;
-        bottom: -25px; /* Conecta con el siguiente */
-        width: 2px;
-        background: #e0e0e0;
-    }
-
-    .timeline-item:last-child::before {
-        display: none; /* El último no tiene línea abajo */
-    }
-
-    /* El punto o icono */
-    .timeline-icon {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 32px;
-        height: 32px;
-        border-radius: 50%;
-        background: #fff;
-        border: 2px solid #1976d2;
         display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 14px;
-        z-index: 2;
-    }
-
-    /* Contenido */
-    .timeline-content {
-        background: #f8f9fa;
-        padding: 12px 15px;
-        border-radius: 8px;
-        border: 1px solid #eee;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-    }
-
-    .timeline-date {
-        font-size: 11px;
-        color: #888;
-        margin-bottom: 4px;
-        font-weight: bold;
-    }
-
-    .timeline-title {
-        font-size: 13px;
-        font-weight: bold;
-        color: #333;
-        margin-bottom: 4px;
-    }
-
-    .timeline-desc {
-        font-size: 12px;
-        color: #555;
-        line-height: 1.4;
-    }
-
-    /* Colores según evento */
-    .evt-baja .timeline-icon { border-color: #d32f2f; color: #d32f2f; background: #ffebee; }
-    .evt-bodega .timeline-icon { border-color: #757575; color: #757575; background: #eeeeee; }
-    .evt-mto .timeline-icon { border-color: #f57c00; color: #f57c00; background: #fff3e0; }
-    .evt-nuevo .timeline-icon { border-color: #2e7d32; color: #2e7d32; background: #e8f5e9; }
-    
-    .toolbar-container {
-        background: white;
-        padding: 15px 25px;
-        border-radius: 12px;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-        margin-bottom: 30px; /* Espacio antes de los equipos */
-        display: flex;
-        gap: 15px;
-        align-items: center;
-        flex-wrap: wrap;
-        border: 1px solid #f0f0f0;
-    }
-    .search-box {
-        flex: 2; /* Ocupa más espacio */
-        position: relative;
-    }
-    .search-input {
-        width: 100%;
-        padding: 12px 15px 12px 40px; /* Espacio para el icono */
-        border: 2px solid #f0f0f0;
-        border-radius: 8px;
-        font-size: 14px;
-        outline: none;
-        transition: 0.3s;
-    }
-    .search-input:focus {
-        border-color: #1976d2;
-        background: #fdfdfd;
-    }
-    .search-icon {
-        position: absolute;
-        left: 12px;
-        top: 50%;
-        transform: translateY(-50%);
-        color: #999;
-    }
-    .filter-select {
-        flex: 1; /* Ocupa espacio normal */
-        min-width: 150px;
-        padding: 12px;
-        border: 2px solid #f0f0f0;
-        border-radius: 8px;
-        background: white;
-        cursor: pointer;
-        font-size: 14px;
-        color: #555;
-        outline: none;
-    }
-    .filter-select:hover {
-        border-color: #ddd;
-    }
-    .contador-resultados {
-        font-size: 12px;
-        color: #888;
-        font-weight: bold;
-        margin-left: auto; /* Se empuja a la derecha */
-    }
-
-    .loader-container {
-        display: none; /* Oculto por defecto */
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        padding: 50px;
-        width: 100%;
-    }
-
-    .spinner {
-        width: 40px;
-        height: 40px;
-        border: 4px solid #f3f3f3;
-        border-top: 4px solid #1976d2; /* Azul Corporativo */
-        border-radius: 50%;
-        animation: spin 1s linear infinite;
-        margin-bottom: 15px;
-    }
-
-    .empty-state {
-        display: none; /* Oculto por defecto */
         flex-direction: column;
         align-items: center;
         justify-content: center;
@@ -759,9 +535,3 @@
         left: 0;
         top: 0;
         background: white !important; /* Quitar fondo negro al imprimir */
-        width: 100%;
-        height: auto;
-    }
-}
-
-    

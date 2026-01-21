@@ -585,15 +585,18 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 </div>
             </ScrollArea>
             <div className="modal-footer">
-                <Button variant="outline" onClick={() => imprimirSticker(placa, item.serial || 'N/A', item.modelo || 'N/A')}>
-                    <QrCode className="mr-2 h-4 w-4"/> Imprimir Sticker
+                <Button variant="outline" onClick={onClose}>
+                    Cerrar
                 </Button>
-                <div className="flex gap-2">
+                <div className="flex items-center gap-2">
+                    <Button className="bg-gray-800 text-white hover:bg-gray-700" onClick={() => imprimirSticker(placa, item.serial || 'N/A', item.modelo || 'N/A')}>
+                        <Printer className="mr-2 h-4 w-4"/> Sticker
+                    </Button>
                     <Button variant="outline" onClick={handleCreateActaClick}>
-                        <FileText className="mr-2 h-4 w-4"/> Crear Acta
+                        <FileText className="mr-2 h-4 w-4"/> Acta
                     </Button>
                     <Button onClick={activarModoEdicion}>
-                        <Pencil className="mr-2 h-4 w-4"/> Editar Equipo
+                        <Pencil className="mr-2 h-4 w-4"/> Editar
                     </Button>
                 </div>
              </div>
