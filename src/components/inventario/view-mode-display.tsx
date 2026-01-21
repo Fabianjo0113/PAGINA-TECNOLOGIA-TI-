@@ -64,12 +64,15 @@ const getIconForDeviceType = (type?: string) => {
     return Package;
 };
 
-const SpecItem = ({ label, value }: { label: string, value: React.ReactNode }) => (
-    <div className="spec-item">
-        <strong>{label}</strong>
-        <span>{value || 'N/A'}</span>
-    </div>
-);
+const SpecItem = ({ label, value }: { label: string, value: React.ReactNode }) => {
+    const { t } = useLanguage();
+    return (
+        <div className="spec-item">
+            <strong>{t(label as any)}</strong>
+            <span>{value || 'N/A'}</span>
+        </div>
+    );
+};
 
 const PeripheralItem = ({ device, onPrintClick }: { device: DispositivoAdicionalData, onPrintClick: () => void }) => {
     const DeviceIcon = getIconForDeviceType(device.tipo);
@@ -103,14 +106,17 @@ const getEventStyle = (eventType?: string, description?: string) => {
     if (desc.includes("BODEGA")) return { icon: <Package className="h-4 w-4"/>, color: 'text-gray-600' };
     if (desc.includes("MANTENIMIENTO")) return { icon: <Wrench className="h-4 w-4"/>, color: 'text-orange-600' };
     if (desc.includes("REASIGNACIÓN") || desc.includes("CAMBIO DE DUEÑO")) return { icon: <User className="h-4 w-4"/>, color: 'text-green-600' };
-    if (desc.includes("NUEVO") || desc.includes("ALTA") || type.includes("CREACIÓN") || type.includes("GESTION_PERIFERICO")) return { icon: <PlusCircle className="h-4 w-4"/>, color: 'text-blue-600' };
+    if (desc.includes("NUEVO") || desc.includes("ALTA") || type.includes("CREACIÓN") || type.includes("GESTIÓN DE PERIFÉRICO")) return { icon: <PlusCircle className="h-4 w-4"/>, color: 'text-blue-600' };
 
     return { icon: <Pencil className="h-4 w-4"/>, color: 'text-blue-600' };
 };
 
 const TimelineEvent = ({ evento }: { evento: any }) => {
+    const { t } = useLanguage();
     const style = getEventStyle(evento.tipo_evento, evento.descripcion);
     const usuario = evento.usuario_cambio || evento.usuario_admin || 'Sistema';
+    const tipoEventoKey = (evento.tipo_evento || '').toLowerCase().replace(/ /g, '_');
+    const tipoEventoTraducido = t(tipoEventoKey as any, evento.tipo_evento);
 
     return (
         <div className="flex gap-4 items-start py-4">
@@ -119,7 +125,7 @@ const TimelineEvent = ({ evento }: { evento: any }) => {
             </div>
             <div className="flex-grow">
                 <p className="text-xs text-muted-foreground font-semibold">{evento.fecha ? format(new Date(evento.fecha), 'dd MMM yyyy, HH:mm', { locale: es }) : 'Fecha no disponible'} | Por: {usuario}</p>
-                <h4 className={cn("text-sm font-bold mt-0.5", style.color)}>{evento.tipo_evento}</h4>
+                <h4 className={cn("text-sm font-bold mt-0.5", style.color)}>{tipoEventoTraducido}</h4>
                 <p className="text-sm text-foreground mt-1">{evento.descripcion}</p>
             </div>
         </div>
@@ -187,7 +193,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         }
     };
     
-    const actualizarPeriferico = useCallback(async (idEquipo: string, tipoDestino: string, nuevoObjeto: DispositivoAdicionalData | null, mensajeHistorial: string) => {
+    const actualizarPeriferico = useCallback(async (idEquipo: string, tipoDestino: string, nuevoObjeto: DispositivoAdicionalData | null, mensajeHistorial: string, tipoEvento: string) => {
         if (!item.id || !user?.uid) return;
         
         let perifericos = [...(item.dispositivosAdicionales || [])];
@@ -210,7 +216,8 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             mensajeHistorial,
             {
                 tipo_periferico: tipoDestino,
-                accion: accion
+                accion: accion,
+                tipo_evento: tipoEvento
             }
         );
 
@@ -230,7 +237,8 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             const modeloNuevo = prompt(`Ingresa el MODELO:`) || "";
             await actualizarPeriferico(idEquipo, tipo, 
                 { tipo, serial: serialNuevo, placa: placaNueva, modelo: modeloNuevo, estado: 'ASIGNADO' }, 
-                `ALTA DE ACTIVO: Se instaló un nuevo ${tipo} (S/N: ${serialNuevo}).`
+                `ALTA DE ACTIVO: Se instaló un nuevo ${tipo} (S/N: ${serialNuevo}).`,
+                'ALTA DE ACTIVO'
             );
             return;
         }
@@ -254,6 +262,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
 
         let nuevoItem: DispositivoAdicionalData | null = null;
         let traza = "";
+        let tipoEventoTraza = "GESTIÓN DE PERIFÉRICO";
         let motivo = "";
 
         switch (ruta) {
@@ -261,28 +270,33 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 const nuevoDestino = prompt("¿A qué Área, Sede o Persona se traslada?") || "Sin especificar";
                 traza = `REUBICACIÓN: El activo salió de este equipo. Nuevo destino: ${nuevoDestino}.`;
                 motivo = `Reubicado a: ${nuevoDestino}`;
+                tipoEventoTraza = 'REUBICACIÓN';
                 break;
             case "2":
                 const ticket = prompt("Número de Ticket o Proveedor:") || "Interno";
                 const falla = prompt("Describe la falla:") || "Revisión general";
                 traza = `ENVIADO A MANTENIMIENTO: Proveedor/Ticket: ${ticket}. Falla: ${falla}.`;
                 motivo = `Mantenimiento. Falla: ${falla}`;
+                tipoEventoTraza = 'ENVIADO A MANTENIMIENTO';
                 break;
             case "3":
                 const uso = prompt("¿Qué componentes se van a aprovechar? (Ej: Disco, Fuente)") || "General";
                 traza = `LABORATORIO DE APROVECHAMIENTO: El equipo se retira para canibalización/repuestos. Partes útiles: ${uso}.`;
                 motivo = `Laboratorio. Partes: ${uso}`;
+                tipoEventoTraza = 'LABORATORIO DE APROVECHAMIENTO';
                 break;
             case "4":
                 const estadoFisico = prompt("¿En qué estado ingresa a bodega? (Bueno, Regular, Malo)") || "Bueno";
                 traza = `RETORNO A BODEGA: Activo disponible en stock. Estado: ${estadoFisico}.`;
                 motivo = `Retorno a bodega. Estado: ${estadoFisico}`;
+                tipoEventoTraza = 'RETORNO A BODEGA';
                 break;
             case "5":
                 const causa = prompt("Causa de la baja (Obsoleto, Daño Irreparable, Robo):") || "Obsolescencia";
                 const actaBaja = prompt("¿Número de Acta de Baja? (Opcional):") || "Pendiente";
                 traza = `BAJA DEFINITIVA: Activo dado de baja del inventario. Causa: ${causa}. Acta: ${actaBaja}.`;
                 motivo = `Baja. Causa: ${causa}`;
+                tipoEventoTraza = 'BAJA DEFINITIVA';
                 break;
             default:
                 toast({ title: "Opción no válida", variant: "destructive" });
@@ -297,7 +311,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             traza += ` || SE INSTALÓ REEMPLAZO: Serial ${serialNew}.`;
         }
         
-        await actualizarPeriferico(idEquipo, tipo, nuevoItem, traza);
+        await actualizarPeriferico(idEquipo, tipo, nuevoItem, traza, tipoEventoTraza);
 
     }, [actualizarPeriferico, toast, item.usuarioAsignado]);
 
@@ -383,7 +397,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         }
     
         try {
-            const result = await updateInventarioEquipo(idActivo, nuevosDatos, user.uid, traza, { tipo_evento: 'GESTION_TORRE', estado_nuevo: nuevosDatos.estado });
+            const result = await updateInventarioEquipo(idActivo, nuevosDatos, user.uid, traza, { tipo_evento: 'GESTIÓN DE TORRE', estado_nuevo: nuevosDatos.estado });
             if (!result.success) throw new Error(result.error);
             
             mostrarNotificacion("¡Cambio guardado correctamente!", "success");
@@ -469,10 +483,10 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     }}>
                          <TabsList className="w-full flex justify-start rounded-none bg-transparent p-0 border-b">
                             <TabsTrigger value="details" className="flex-none px-4 py-3 h-auto rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:shadow-none data-[state=active]:font-bold bg-transparent text-muted-foreground">
-                                <ClipboardList className="mr-2 h-4 w-4"/> Detalles
+                                <ClipboardList className="mr-2 h-4 w-4"/> {t('details')}
                             </TabsTrigger>
                             <TabsTrigger value="history" className="flex-none px-4 py-3 h-auto rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:shadow-none data-[state=active]:font-bold bg-transparent text-muted-foreground">
-                                <History className="mr-2 h-4 w-4"/> Historial
+                                <History className="mr-2 h-4 w-4"/> {t('maintenance_history')}
                             </TabsTrigger>
                         </TabsList>
                         
@@ -488,18 +502,18 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                             </div>
                             <h4 className="font-semibold text-primary border-b pb-2 mb-3">Ficha Técnica Completa</h4>
                             <div className="specs-grid-pro mb-5">
-                                <SpecItem label="Marca" value={dato(item.marca)} />
-                                <SpecItem label="Modelo" value={dato(item.modelo)} />
-                                <SpecItem label="Serial" value={dato(item.serial)} />
-                                <SpecItem label="Placa Inv." value={dato(placa)} />
-                                <SpecItem label="Tipo" value={dato(item.tipo)} />
-                                <SpecItem label="Procesador" value={dato(item.processorType)} />
-                                <SpecItem label="RAM" value={dato(item.memoria)} />
-                                <SpecItem label="Disco" value={dato(item.discoDuro)} />
-                                <SpecItem label="Sistema Op." value={dato(item.sistemaOperativo)} />
+                                <SpecItem label="marca" value={dato(item.marca)} />
+                                <SpecItem label="modelo" value={dato(item.modelo)} />
+                                <SpecItem label="serial" value={dato(item.serial)} />
+                                <SpecItem label="placa" value={dato(placa)} />
+                                <SpecItem label="tipo" value={dato(item.tipo)} />
+                                <SpecItem label="processor" value={dato(item.processorType)} />
+                                <SpecItem label="ram_memory" value={dato(item.memoria)} />
+                                <SpecItem label="discoDuro" value={dato(item.discoDuro)} />
+                                <SpecItem label="operating_system" value={dato(item.sistemaOperativo)} />
                             </div>
                             <div className="bg-amber-50 p-3 rounded-lg border border-amber-200 mb-5">
-                                <strong className="text-xs font-bold text-amber-800">OBSERVACIONES</strong>
+                                <strong className="text-xs font-bold text-amber-800">{t('observations')}</strong>
                                 <p className="text-sm mt-1 text-amber-900">{dato(item.observaciones) }</p>
                             </div>
                             <div>
@@ -669,5 +683,3 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </div>
     );
 }
-
-    

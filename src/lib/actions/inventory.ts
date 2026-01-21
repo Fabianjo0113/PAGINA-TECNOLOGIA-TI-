@@ -181,12 +181,13 @@ export async function updateInventarioEquipo(
                 id_activo: id,
                 usuario_cambio: userProfile?.email || 'Sistema',
                 fecha: Timestamp.now(),
-                tipo_evento: historyDescription ? "GESTION_PERIFERICO" : "EDICION",
+                tipo_evento: historyDetails?.tipo_evento || (historyDescription ? "GESTIÓN DE PERIFÉRICO" : "EDICIÓN"),
                 descripcion: historyDescription || `Se actualizaron datos del activo.`,
                 cambios: changes
             };
             if(historyDetails){
-                historyEntry.detalle_cambio = historyDetails;
+                const { tipo_evento, ...details } = historyDetails;
+                historyEntry.detalle_cambio = details;
             }
             batch.set(historyRef, historyEntry);
         }
@@ -459,5 +460,3 @@ export async function getInventarioHistory(equipoId: string): Promise<any[]> {
         return [];
     }
 }
-
-
