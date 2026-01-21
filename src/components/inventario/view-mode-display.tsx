@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -29,7 +30,7 @@ import { useRouter } from 'next/navigation';
 import { updateInventarioEquipo, getInventarioHistory } from '@/lib/actions/inventory';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '../ui/date-picker';
-import { Combobox } from '@/components/ui/combobox';
+import { Combobox } from './ui/combobox';
 import { regionalData, nomenclatureData, dependenciaOptions } from '@/lib/nomenclatura-data';
 import { ActaForm } from '@/components/acta-form';
 import { useLanguage } from '@/context/language-context';
@@ -528,7 +529,7 @@ Escribe el número de la ruta a seguir:
              <div className="modal-footer">
                 <Button variant="ghost" onClick={onClose}>Cerrar</Button>
                 <div className="flex items-center gap-2">
-                    <Button className="bg-gray-800 text-white hover:bg-gray-700" onClick={() => setIsPrintModalOpen(true)}>
+                     <Button className="bg-slate-800 text-white hover:bg-slate-700" onClick={() => setIsPrintModalOpen(true)}>
                         <Printer className="mr-2 h-4 w-4"/> Imprimir Etiquetas
                     </Button>
                     <Button variant="outline" onClick={handleCreateActaClick}><FileText className="mr-2 h-4 w-4"/> Acta</Button>
@@ -600,36 +601,58 @@ Escribe el número de la ruta a seguir:
                         <DialogTitle className="flex items-center gap-2">
                             <Printer /> Centro de Etiquetas
                         </DialogTitle>
-                        <DialogDescription>
+                        <DialogDescription id="lblPrintTitulo">
                             Selecciona la etiqueta que deseas imprimir para {item.nombreEquipo || item.nombre}.
                         </DialogDescription>
                     </DialogHeader>
-                    <div className="py-4 space-y-2 max-h-80 overflow-y-auto">
-                        <div className="flex items-center justify-between p-2 rounded-md border">
-                            <div className="font-semibold">{item.nombreEquipo || item.nombre} (Principal)</div>
-                            <Button size="sm" onClick={() => imprimirSticker(item)}>Imprimir</Button>
-                        </div>
-                        {item.dispositivosAdicionales?.map((device, index) => (
-                            <div key={index} className="flex items-center justify-between p-2 rounded-md border">
-                                <div>
-                                    <div className="font-semibold">{device.tipo}</div>
-                                    <div className="text-xs text-muted-foreground">S/N: {device.serial || 'N/A'}</div>
+                    <div id="listaStickers" className="py-4 space-y-2 max-h-80 overflow-y-auto">
+                        {/* Main Equipment */}
+                        <div className="mb-4">
+                            <div className="text-xs font-bold text-muted-foreground mb-1 uppercase">Equipo Principal</div>
+                            <div className="flex items-center justify-between bg-muted/50 p-3 rounded-lg">
+                                <div className="flex items-center gap-3">
+                                    <div className="text-2xl">{React.createElement(getIconForDeviceType(item.tipo))}</div>
+                                    <div>
+                                        <div className="font-bold text-foreground">{item.tipo} (Principal)</div>
+                                        <div className="text-xs text-muted-foreground">Incluye lista de accesorios en QR</div>
+                                    </div>
                                 </div>
-                                <Button size="sm" onClick={() => {
-                                    if (item && item.id) {
-                                        imprimirStickerPeriferico(device.tipo || 'N/A', device.marca || 'N/A', device.serial || 'N/A', item.id);
-                                    } else {
-                                        toast({ title: 'Error', description: 'ID del equipo padre no encontrado.', variant: 'destructive' });
-                                    }
-                                }}>Imprimir</Button>
+                                <Button size="sm" onClick={() => imprimirSticker(item)}>Imprimir</Button>
                             </div>
-                        ))}
+                        </div>
+
+                        {/* Peripherals */}
+                        {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 && (
+                            <div>
+                                <div className="text-xs font-bold text-muted-foreground mb-2 uppercase">Periféricos Asociados ({item.dispositivosAdicionales.length})</div>
+                                <div className="space-y-2">
+                                {item.dispositivosAdicionales.map((p, index) => {
+                                    const Icon = getIconForDeviceType(p.tipo);
+                                    return (
+                                        <div key={index} className="flex items-center justify-between bg-white border p-2 rounded-lg">
+                                            <div className="flex items-center gap-3">
+                                                <div className="text-xl text-muted-foreground">{React.createElement(Icon)}</div>
+                                                <div>
+                                                    <div className="font-semibold text-sm text-foreground">{p.tipo}</div>
+                                                    <div className="text-xs text-muted-foreground">{p.marca} | S/N: {p.serial}</div>
+                                                </div>
+                                            </div>
+                                            <Button variant="outline" size="sm" onClick={() => imprimirStickerPeriferico(p.tipo || 'Accesorio', p.marca || '', p.serial || 'S/N', item.id || 'N/A')}>Imprimir</Button>
+                                        </div>
+                                    )
+                                })}
+                                </div>
+                            </div>
+                        )}
                     </div>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setIsPrintModalOpen(false)}>Cerrar</Button>
+                     <DialogFooter className="border-t pt-4">
+                        <div className="text-xs text-center text-muted-foreground w-full">
+                            Tip: Asegúrate de tener la impresora de etiquetas seleccionada en el diálogo de impresión.
+                        </div>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
         </div>
     );
 }
+
