@@ -40,6 +40,23 @@ export const translations = {
         'next': 'Siguiente',
         'showing_x_of_y': (filtered: number, total: number) => `Mostrando ${filtered} de ${total}`,
 
+        // AI Chat
+        'ai_assistant_greeting': '¡Hola! Soy tu asistente de base de conocimiento. ¿En qué puedo ayudarte hoy?',
+        'ai_assistant': 'Asistente de TI',
+        'ai_assistant_description': 'Respuestas basadas en la documentación oficial.',
+        'type_your_question': 'Escribe tu pregunta aquí...',
+        'processing_file': 'Procesando archivo...',
+        'file_is_loading': (fileName: string) => `"${fileName}" se está cargando.`,
+        'unsupported_format': 'Formato no soportado',
+        'unsupported_format_desc': 'Por favor, sube un archivo .txt, .pdf o .docx.',
+        'file_ready': 'Archivo listo',
+        'file_ready_desc': (fileName: string) => `Ahora puedes hacer preguntas sobre "${fileName}".`,
+        'file_process_error': 'Error al procesar archivo',
+        'file_process_error_desc': 'No se pudo leer el contenido del documento.',
+        'file_removed': 'Archivo removido',
+        'file_removed_desc': 'La conversación volverá a usar la base de conocimiento general.',
+
+
         // Titles and descriptions
         'general_inventory_title': 'Inventario General de Equipos',
         'general_inventory_description': 'Visualiza, gestiona y exporta todos los activos de TI de la organización.',
@@ -248,6 +265,22 @@ export const translations = {
         'previous': 'Previous',
         'next': 'Next',
         'showing_x_of_y': (filtered: number, total: number) => `Showing ${filtered} of ${total}`,
+
+        // AI Chat
+        'ai_assistant_greeting': 'Hello! I am your knowledge base assistant. How can I help you today?',
+        'ai_assistant': 'IT Assistant',
+        'ai_assistant_description': 'Answers based on official documentation.',
+        'type_your_question': 'Type your question here...',
+        'processing_file': 'Processing file...',
+        'file_is_loading': (fileName: string) => `"${fileName}" is loading.`,
+        'unsupported_format': 'Unsupported Format',
+        'unsupported_format_desc': 'Please upload a .txt, .pdf, or .docx file.',
+        'file_ready': 'File ready',
+        'file_ready_desc': (fileName: string) => `You can now ask questions about "${fileName}".`,
+        'file_process_error': 'Error processing file',
+        'file_process_error_desc': 'Could not read the document content.',
+        'file_removed': 'File removed',
+        'file_removed_desc': 'The conversation will now use the general knowledge base.',
         
         // Titles and descriptions
         'general_inventory_title': 'General Equipment Inventory',

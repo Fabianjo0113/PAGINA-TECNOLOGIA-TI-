@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import * as pdfjs from 'pdfjs-dist/build/pdf.mjs';
 import mammoth from 'mammoth';
+import { useLanguage } from '@/context/language-context';
 
 if (typeof window !== 'undefined') {
   pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
@@ -25,8 +26,9 @@ interface FloatingChatProps {
 }
 
 export function FloatingChat({ isOpen, onClose }: FloatingChatProps) {
+    const { t } = useLanguage();
     const [messages, setMessages] = useState<{ role: 'user' | 'model'; content: string }[]>([
-        { role: 'model', content: '¡Hola! Soy tu asistente de base de conocimiento. ¿En qué puedo ayudarte hoy?' }
+        { role: 'model', content: t('ai_assistant_greeting') }
     ]);
     const [input, setInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);
@@ -71,7 +73,7 @@ export function FloatingChat({ isOpen, onClose }: FloatingChatProps) {
         if (file) {
             setIsLoading(true);
             setDocumentName(file.name);
-            toast({ title: 'Procesando archivo...', description: `"${file.name}" se está cargando.` });
+            toast({ title: t('processing_file'), description: t('file_is_loading', file.name) });
 
             try {
                 let content = '';
@@ -92,16 +94,16 @@ export function FloatingChat({ isOpen, onClose }: FloatingChatProps) {
                 } else if (file.type === 'text/plain') {
                     content = await file.text();
                 } else {
-                    toast({ title: 'Formato no soportado', description: 'Por favor, sube un archivo .txt, .pdf o .docx.', variant: 'destructive' });
+                    toast({ title: t('unsupported_format'), description: t('unsupported_format_desc'), variant: 'destructive' });
                     setDocumentName(null);
                     setIsLoading(false);
                     return;
                 }
                 setDocumentContent(content);
-                toast({ title: 'Archivo listo', description: `Ahora puedes hacer preguntas sobre "${file.name}".` });
+                toast({ title: t('file_ready'), description: t('file_ready_desc', file.name) });
             } catch (error) {
                 console.error("Error processing file:", error);
-                toast({ title: 'Error al procesar archivo', description: 'No se pudo leer el contenido del documento.', variant: 'destructive' });
+                toast({ title: t('file_process_error'), description: t('file_process_error_desc'), variant: 'destructive' });
                 setDocumentName(null);
             } finally {
                 setIsLoading(false);
@@ -116,8 +118,8 @@ export function FloatingChat({ isOpen, onClose }: FloatingChatProps) {
             fileInputRef.current.value = '';
         }
         toast({
-            title: 'Archivo removido',
-            description: 'La conversación volverá a usar la base de conocimiento general.',
+            title: t('file_removed'),
+            description: t('file_removed_desc'),
         });
     };
     
@@ -136,9 +138,9 @@ export function FloatingChat({ isOpen, onClose }: FloatingChatProps) {
                 <div className="space-y-1">
                     <CardTitle className="text-lg flex items-center gap-2">
                         <Image src="https://i.ibb.co/PZmsLqqZ/logo-chat.png" alt="Asistente de TI Icon" width={24} height={24} />
-                        Asistente de TI
+                        {t('ai_assistant')}
                     </CardTitle>
-                    <CardDescription className="text-xs">Respuestas basadas en la documentación oficial.</CardDescription>
+                    <CardDescription className="text-xs">{t('ai_assistant_description')}</CardDescription>
                 </div>
                 <Button variant="ghost" size="icon" onClick={onClose} className="h-8 w-8 rounded-full">
                     <X className="h-4 w-4" />
@@ -196,7 +198,7 @@ export function FloatingChat({ isOpen, onClose }: FloatingChatProps) {
                     </Button>
                     <Input
                         type="text"
-                        placeholder="Escribe tu pregunta..."
+                        placeholder={t('type_your_question')}
                         value={input}
                         onChange={(e) => setInput(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
