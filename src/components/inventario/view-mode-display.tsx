@@ -234,7 +234,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             return;
         }
 
-        const menu = `
+        const menu = \`
     📋 GESTIÓN DE CICLO DE VIDA: ${tipo.toUpperCase()}
     Serial: ${serialViejo} | Placa: ${placaVieja}
     
@@ -254,7 +254,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
 
     5️⃣ BAJA DEFINITIVA (RAEE) ♻️
        -> Obsoleto, dañado sin arreglo o robado.
-    `;
+    \`;
 
         const ruta = prompt(menu);
         if (!ruta) return;
@@ -266,42 +266,42 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         switch (ruta) {
             case "1":
                 const nuevoDestino = prompt("¿A qué Área, Sede o Persona se traslada?") || "Sin especificar";
-                traza = `🔄 REUBICACIÓN: El activo salió de este equipo. Nuevo destino: ${nuevoDestino}.`;
-                motivo = `Reubicado a: ${nuevoDestino}`;
+                traza = \`🔄 REUBICACIÓN: El activo salió de este equipo. Nuevo destino: ${nuevoDestino}.\`;
+                motivo = \`Reubicado a: ${nuevoDestino}\`;
                 break;
             case "2":
                 const ticket = prompt("Número de Ticket o Proveedor:") || "Interno";
                 const falla = prompt("Describe la falla:") || "Revisión general";
-                traza = `🛠️ ENVIADO A MANTENIMIENTO: Proveedor/Ticket: ${ticket}. Falla: ${falla}.`;
-                motivo = `Mantenimiento. Falla: ${falla}`;
+                traza = \`🛠️ ENVIADO A MANTENIMIENTO: Proveedor/Ticket: ${ticket}. Falla: ${falla}.\`;
+                motivo = \`Mantenimiento. Falla: ${falla}\`;
                 break;
             case "3":
                 const uso = prompt("¿Qué componentes se van a aprovechar? (Ej: Disco, Fuente)") || "General";
-                traza = `🧪 LABORATORIO DE APROVECHAMIENTO: El equipo se retira para canibalización/repuestos. Partes útiles: ${uso}.`;
-                motivo = `Laboratorio. Partes: ${uso}`;
+                traza = \`🧪 LABORATORIO DE APROVECHAMIENTO: El equipo se retira para canibalización/repuestos. Partes útiles: ${uso}.\`;
+                motivo = \`Laboratorio. Partes: ${uso}\`;
                 break;
             case "4":
                 const estadoFisico = prompt("¿En qué estado ingresa a bodega? (Bueno, Regular, Malo)") || "Bueno";
-                traza = `📦 RETORNO A BODEGA: Activo disponible en stock. Estado: ${estadoFisico}.`;
-                motivo = `Retorno a bodega. Estado: ${estadoFisico}`;
+                traza = \`📦 RETORNO A BODEGA: Activo disponible en stock. Estado: ${estadoFisico}.\`;
+                motivo = \`Retorno a bodega. Estado: ${estadoFisico}\`;
                 break;
             case "5":
                 const causa = prompt("Causa de la baja (Obsoleto, Daño Irreparable, Robo):") || "Obsolescencia";
                 const actaBaja = prompt("¿Número de Acta de Baja? (Opcional):") || "Pendiente";
-                traza = `♻️ BAJA DEFINITIVA: Activo dado de baja del inventario. Causa: ${causa}. Acta: ${actaBaja}.`;
-                motivo = `Baja. Causa: ${causa}`;
+                traza = \`♻️ BAJA DEFINITIVA: Activo dado de baja del inventario. Causa: ${causa}. Acta: ${actaBaja}.\`;
+                motivo = \`Baja. Causa: ${causa}\`;
                 break;
             default:
                 toast({ title: "Opción no válida", variant: "destructive" });
                 return;
         }
 
-        const reemplazo = confirm(`✅ Proceso registrado.\n\n¿Deseas ASIGNAR UN REEMPLAZO (Instalar otro ${tipo}) ahora mismo?`);
+        const reemplazo = confirm(\`✅ Proceso registrado.\n\n¿Deseas ASIGNAR UN REEMPLAZO (Instalar otro ${tipo}) ahora mismo?\`);
         if (reemplazo) {
             const serialNew = prompt("Ingresa el SERIAL del reemplazo:") || "N/A";
             const placaNew = prompt("Ingresa la PLACA del reemplazo:") || "S/P";
             nuevoItem = { tipo, serial: serialNew, placa: placaNew, estado: 'ASIGNADO' };
-            traza += ` || 📥 SE INSTALÓ REEMPLAZO: Serial ${serialNew}.`;
+            traza += \` || 📥 SE INSTALÓ REEMPLAZO: Serial ${serialNew}.\`;
         }
         
         await actualizarPeriferico(idEquipo, tipo, nuevoItem, traza);
@@ -321,7 +321,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 id: acta.id,
                 fecha: acta.fechaMantenimiento || acta.fechaCreacion,
                 tipo_evento: "MANTENIMIENTO",
-                descripcion: `Acta ${acta.consecutivo} generada.`,
+                descripcion: \`Acta ${acta.consecutivo} generada.\`,
                 usuario_admin: acta.firmaEntregaNombre
             }));
     
@@ -364,22 +364,22 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         switch (gestionState.action) {
             case "1":
                 nuevosDatos = { usuarioAsignado: gestionState.detail, estado: "ASIGNADO" };
-                traza = `👤 TRASLADO: El equipo fue reasignado de ${responsableActual} a ${gestionState.detail}.`;
+                traza = \`👤 TRASLADO: El equipo fue reasignado de ${responsableActual} a ${gestionState.detail}.\`;
                 break;
             case "2":
                 nuevosDatos = { usuarioAsignado: "BODEGA TI", area: "Almacén", estado: "EN BODEGA" };
-                traza = `📦 ENVÍO A BODEGA (TORRE): ${gestionState.detail}`;
+                traza = \`📦 ENVÍO A BODEGA (TORRE): ${gestionState.detail}\`;
                 break;
             case "3":
                 nuevosDatos = { estado: "EN MANTENIMIENTO" };
-                traza = `🛠️ ENVÍO A MANTENIMIENTO (TORRE): ${gestionState.detail}`;
+                traza = \`🛠️ ENVÍO A MANTENIMIENTO (TORRE): ${gestionState.detail}\`;
                 break;
             case "4":
                 nuevosDatos = { 
                     estado: "DE BAJA", 
                     usuarioAsignado: "DISPOSICIÓN FINAL" 
                 };
-                traza = `⛔ BAJA DE ACTIVO (TORRE): ${gestionState.detail}.`;
+                traza = \`⛔ BAJA DE ACTIVO (TORRE): ${gestionState.detail}.\`;
                 break;
         }
     
@@ -462,7 +462,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     <Settings className="h-4 w-4" /> GESTIONAR ESTADO
                 </Button>
                 <h2 id="mdlTitulo" className="text-2xl font-bold my-1 text-slate-800">{item.nombreEquipo || 'Sin Nombre'}</h2>
-                <p className="text-gray-500">{item.tipo} | <span dangerouslySetInnerHTML={{__html: `${dato(item.marca)} ${dato(item.modelo)}`}} /></p>
+                <p className="text-gray-500">{item.tipo} | <span dangerouslySetInnerHTML={{__html: \`${dato(item.marca)} ${dato(item.modelo)}\`}} /></p>
             </div>
 
             <ScrollArea className="flex-grow">
@@ -557,7 +557,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                             </Button>
                                             <div className="text-2xl text-primary/70 mb-1"><Icono/></div>
                                             <div className="font-bold uppercase text-xs text-foreground">{tipo}</div>
-                                            <div className="text-xs text-muted-foreground mt-1 text-center" dangerouslySetInnerHTML={{ __html: tieneEquipo ? `S/N: <b>${dato(dispositivo?.serial)}</b><br>Placa: ${dato(dispositivo?.placa)}` : '<span class="italic">No asignado</span>' }} />
+                                            <div className="text-xs text-muted-foreground mt-1 text-center" dangerouslySetInnerHTML={{ __html: tieneEquipo ? \`S/N: <b>${dato(dispositivo?.serial)}</b><br>Placa: ${dato(dispositivo?.placa)}\` : '<span class="italic">No asignado</span>' }} />
                                         </div>
                                       );
                                   })}
@@ -589,7 +589,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     Cerrar
                 </Button>
                 <div className="flex items-center gap-2">
-                    <Button className="bg-gray-800 text-white hover:bg-gray-700" onClick={() => imprimirSticker(placa, item.serial || 'N/A', item.modelo || 'N/A')}>
+                    <Button className="bg-gray-800 text-white hover:bg-gray-700" onClick={() => imprimirSticker(item)}>
                         <Printer className="mr-2 h-4 w-4"/> Sticker
                     </Button>
                     <Button variant="outline" onClick={handleCreateActaClick}>
