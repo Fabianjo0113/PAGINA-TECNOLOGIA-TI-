@@ -8,7 +8,7 @@ import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Mor
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import NextImage from 'next/image';
-import { SubirEvidencia } from './subir-evidencia';
+import { SubirEvidencia } from '@/components/subir-evidencia';
 import { useInventory } from '@/contexts/inventory-context';
 
 interface EquipoCardProps {
@@ -83,4 +83,3 @@ export function EquipoCard({ equipo, onSelect }: EquipoCardProps) {
         </Card>
     );
 }
-
