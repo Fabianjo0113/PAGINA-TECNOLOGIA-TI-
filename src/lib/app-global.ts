@@ -96,65 +96,23 @@ export function imprimirSticker(pc: any) {
         return;
     }
     
-    ventana.document.write(\`
+    const htmlContent = `
         <html>
         <head>
-            <title>Sticker \${idActivo}</title>
+            <title>Sticker ${idActivo}</title>
             <style>
                 body { margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; height: 100vh; background: #eee; }
-                
-                .sticker {
-                    width: 320px; /* Un poco más ancho para que quepa info */
-                    height: 190px;
-                    background: white;
-                    border: 2px solid #000;
-                    padding: 10px;
-                    box-sizing: border-box;
-                    display: flex;
-                    gap: 10px;
-                    font-family: Arial, sans-serif;
-                    border-radius: 8px; /* Bordes redondeados modernos */
-                }
-
-                .qr-zone {
-                    width: 95px;
-                    display: flex;
-                    flex-direction: column;
-                    justify-content: center;
-                    align-items: center;
-                    border-right: 1px dashed #ccc;
-                    padding-right: 10px;
-                }
-
-                .info-zone {
-                    flex: 1;
-                    display: flex;
-                    flex-direction: column;
-                    justify-content: space-between;
-                }
-
+                .sticker { width: 320px; height: 190px; background: white; border: 2px solid #000; padding: 10px; box-sizing: border-box; display: flex; gap: 10px; font-family: Arial, sans-serif; border-radius: 8px; }
+                .qr-zone { width: 95px; display: flex; flex-direction: column; justify-content: center; align-items: center; border-right: 1px dashed #ccc; padding-right: 10px; }
+                .info-zone { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
                 .header { border-bottom: 2px solid #1976d2; padding-bottom: 5px; margin-bottom: 5px; }
                 .titulo { font-size: 9px; color: #888; font-weight: bold; letter-spacing: 1px; }
                 .placa { font-size: 22px; font-weight: 900; color: #111; line-height: 1; margin: 3px 0; }
-                
                 .detalles { font-size: 10px; color: #333; }
                 .row { display: flex; justify-content: space-between; margin-bottom: 2px; }
                 .label { font-weight: bold; color: #555; }
-
-                .perifericos-box {
-                    background: #f4f6f9;
-                    border: 1px solid #e0e0e0;
-                    border-radius: 4px;
-                    padding: 4px;
-                    font-size: 9px;
-                    color: #444;
-                    margin-top: 5px;
-                    height: 45px;
-                    overflow: hidden;
-                }
-
+                .perifericos-box { background: #f4f6f9; border: 1px solid #e0e0e0; border-radius: 4px; padding: 4px; font-size: 9px; color: #444; margin-top: 5px; height: 45px; overflow: hidden; }
                 .footer { font-size: 7px; text-align: right; color: #999; margin-top: auto; }
-
                 @media print {
                     body { background: white; display: block; }
                     .sticker { border: none; page-break-inside: avoid; box-shadow: none; }
@@ -163,55 +121,47 @@ export function imprimirSticker(pc: any) {
             </style>
         </head>
         <body>
-            
             <div class="sticker">
                 <div class="qr-zone">
                     <div id="qrcode"></div>
                     <div style="font-size:8px; text-align:center; margin-top:5px; font-weight:bold;">ESCANEAR<br>DETALLE</div>
                 </div>
-
                 <div class="info-zone">
                     <div class="header">
-                        <img src="\${LOGO_URL}" style="height: 25px;">
+                        <img src="${LOGO_URL}" style="height: 25px;">
                     </div>
-                    
                     <div>
                         <div class="titulo">PLACA DE INVENTARIO</div>
-                        <div class="placa">\${idActivo}</div>
-                        
+                        <div class="placa">${idActivo}</div>
                         <div class="detalles">
-                            <div class="row"><span class="label">S/N:</span> <span>\${serial}</span></div>
-                            <div class="row"><span class="label">Modelo:</span> <span>\${(modelo || '').substring(0,18)}</span></div>
+                            <div class="row"><span class="label">S/N:</span> <span>${serial}</span></div>
+                            <div class="row"><span class="label">Modelo:</span> <span>${(modelo || '').substring(0,18)}</span></div>
                         </div>
-
                         <div class="perifericos-box">
                             <b>INCLUYE:</b>
-                            \${listaPerifericosVisual}
+                            ${listaPerifericosVisual}
                         </div>
                     </div>
-
-                    <div class="footer">Propiedad de \${EMPRESA} | Activo Fijo</div>
+                    <div class="footer">Propiedad de ${EMPRESA} | Activo Fijo</div>
                 </div>
             </div>
-
             <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
             <script>
                 new QRCode(document.getElementById("qrcode"), {
-                    text: \${JSON.stringify(textoParaQR)}, // Pasamos el texto seguro
+                    text: ${JSON.stringify(textoParaQR)},
                     width: 90,
                     height: 90,
                     correctLevel : QRCode.CorrectLevel.M
                 });
-
-                // Imprimir automático
                 setTimeout(() => {
                     window.print();
-                    // window.close(); // Descomenta si quieres que se cierre sola
                 }, 800);
             </script>
         </body>
         </html>
-    \`);
+    `;
+
+    ventana.document.write(htmlContent);
     ventana.document.close();
 }
 

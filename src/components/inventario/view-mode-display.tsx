@@ -223,38 +223,38 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
 
     const gestionarPeriferico = useCallback(async (idEquipo: string, tipo: string, serialViejo: string, placaVieja: string, marcaVieja: string, modeloViejo: string, tieneEquipo: boolean) => {
         if (!tieneEquipo) {
-            const serialNuevo = prompt(`🆕 INSTALACIÓN NUEVA\n\nIngresa el SERIAL del nuevo ${tipo}:`);
+            const serialNuevo = prompt(`INSTALACIÓN NUEVA\n\nIngresa el SERIAL del nuevo ${tipo}:`);
             if (!serialNuevo) return;
             const placaNueva = prompt(`Ingresa la PLACA/ID (Opcional):`) || "S/P";
             const modeloNuevo = prompt(`Ingresa el MODELO:`) || "";
             await actualizarPeriferico(idEquipo, tipo, 
                 { tipo, serial: serialNuevo, placa: placaNueva, modelo: modeloNuevo, estado: 'ASIGNADO' }, 
-                `🟢 ALTA DE ACTIVO: Se instaló un nuevo ${tipo} (S/N: ${serialNuevo}).`
+                `ALTA DE ACTIVO: Se instaló un nuevo ${tipo} (S/N: ${serialNuevo}).`
             );
             return;
         }
 
-        const menu = \`
-    📋 GESTIÓN DE CICLO DE VIDA: ${tipo.toUpperCase()}
+        const menu = `
+    GESTIÓN DE CICLO DE VIDA: ${tipo.toUpperCase()}
     Serial: ${serialViejo} | Placa: ${placaVieja}
     
     Escribe el número de la ruta a seguir:
 
-    1️⃣ REUBICACIÓN (Cambio de Usuario/Sede)
+    1. REUBICACIÓN (Cambio de Usuario/Sede)
        -> Se mueve a otro lugar sin pasar por bodega.
 
-    2️⃣ MANTENIMIENTO / GARANTÍA
+    2. MANTENIMIENTO / GARANTÍA
        -> Sale a reparación externa o interna.
 
-    3️⃣ LABORATORIO DE APROVECHAMIENTO 🧪
+    3. LABORATORIO DE APROVECHAMIENTO
        -> Se retira para usar sus partes como repuestos.
 
-    4️⃣ RETORNO A BODEGA (Stock)
+    4. RETORNO A BODEGA (Stock)
        -> Está funcional y se guarda para luego.
 
-    5️⃣ BAJA DEFINITIVA (RAEE) ♻️
+    5. BAJA DEFINITIVA (RAEE)
        -> Obsoleto, dañado sin arreglo o robado.
-    \`;
+    `;
 
         const ruta = prompt(menu);
         if (!ruta) return;
@@ -266,42 +266,42 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         switch (ruta) {
             case "1":
                 const nuevoDestino = prompt("¿A qué Área, Sede o Persona se traslada?") || "Sin especificar";
-                traza = \`🔄 REUBICACIÓN: El activo salió de este equipo. Nuevo destino: ${nuevoDestino}.\`;
-                motivo = \`Reubicado a: ${nuevoDestino}\`;
+                traza = `REUBICACIÓN: El activo salió de este equipo. Nuevo destino: ${nuevoDestino}.`;
+                motivo = `Reubicado a: ${nuevoDestino}`;
                 break;
             case "2":
                 const ticket = prompt("Número de Ticket o Proveedor:") || "Interno";
                 const falla = prompt("Describe la falla:") || "Revisión general";
-                traza = \`🛠️ ENVIADO A MANTENIMIENTO: Proveedor/Ticket: ${ticket}. Falla: ${falla}.\`;
-                motivo = \`Mantenimiento. Falla: ${falla}\`;
+                traza = `ENVIADO A MANTENIMIENTO: Proveedor/Ticket: ${ticket}. Falla: ${falla}.`;
+                motivo = `Mantenimiento. Falla: ${falla}`;
                 break;
             case "3":
                 const uso = prompt("¿Qué componentes se van a aprovechar? (Ej: Disco, Fuente)") || "General";
-                traza = \`🧪 LABORATORIO DE APROVECHAMIENTO: El equipo se retira para canibalización/repuestos. Partes útiles: ${uso}.\`;
-                motivo = \`Laboratorio. Partes: ${uso}\`;
+                traza = `LABORATORIO DE APROVECHAMIENTO: El equipo se retira para canibalización/repuestos. Partes útiles: ${uso}.`;
+                motivo = `Laboratorio. Partes: ${uso}`;
                 break;
             case "4":
                 const estadoFisico = prompt("¿En qué estado ingresa a bodega? (Bueno, Regular, Malo)") || "Bueno";
-                traza = \`📦 RETORNO A BODEGA: Activo disponible en stock. Estado: ${estadoFisico}.\`;
-                motivo = \`Retorno a bodega. Estado: ${estadoFisico}\`;
+                traza = `RETORNO A BODEGA: Activo disponible en stock. Estado: ${estadoFisico}.`;
+                motivo = `Retorno a bodega. Estado: ${estadoFisico}`;
                 break;
             case "5":
                 const causa = prompt("Causa de la baja (Obsoleto, Daño Irreparable, Robo):") || "Obsolescencia";
                 const actaBaja = prompt("¿Número de Acta de Baja? (Opcional):") || "Pendiente";
-                traza = \`♻️ BAJA DEFINITIVA: Activo dado de baja del inventario. Causa: ${causa}. Acta: ${actaBaja}.\`;
-                motivo = \`Baja. Causa: ${causa}\`;
+                traza = `BAJA DEFINITIVA: Activo dado de baja del inventario. Causa: ${causa}. Acta: ${actaBaja}.`;
+                motivo = `Baja. Causa: ${causa}`;
                 break;
             default:
                 toast({ title: "Opción no válida", variant: "destructive" });
                 return;
         }
 
-        const reemplazo = confirm(\`✅ Proceso registrado.\n\n¿Deseas ASIGNAR UN REEMPLAZO (Instalar otro ${tipo}) ahora mismo?\`);
+        const reemplazo = confirm(`✅ Proceso registrado.\n\n¿Deseas ASIGNAR UN REEMPLAZO (Instalar otro ${tipo}) ahora mismo?`);
         if (reemplazo) {
             const serialNew = prompt("Ingresa el SERIAL del reemplazo:") || "N/A";
             const placaNew = prompt("Ingresa la PLACA del reemplazo:") || "S/P";
             nuevoItem = { tipo, serial: serialNew, placa: placaNew, estado: 'ASIGNADO' };
-            traza += \` || 📥 SE INSTALÓ REEMPLAZO: Serial ${serialNew}.\`;
+            traza += ` || 📥 SE INSTALÓ REEMPLAZO: Serial ${serialNew}.`;
         }
         
         await actualizarPeriferico(idEquipo, tipo, nuevoItem, traza);
@@ -321,7 +321,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 id: acta.id,
                 fecha: acta.fechaMantenimiento || acta.fechaCreacion,
                 tipo_evento: "MANTENIMIENTO",
-                descripcion: \`Acta ${acta.consecutivo} generada.\`,
+                descripcion: `Acta ${acta.consecutivo} generada.`,
                 usuario_admin: acta.firmaEntregaNombre
             }));
     
@@ -364,22 +364,22 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         switch (gestionState.action) {
             case "1":
                 nuevosDatos = { usuarioAsignado: gestionState.detail, estado: "ASIGNADO" };
-                traza = \`👤 TRASLADO: El equipo fue reasignado de ${responsableActual} a ${gestionState.detail}.\`;
+                traza = `👤 TRASLADO: El equipo fue reasignado de ${responsableActual} a ${gestionState.detail}.`;
                 break;
             case "2":
                 nuevosDatos = { usuarioAsignado: "BODEGA TI", area: "Almacén", estado: "EN BODEGA" };
-                traza = \`📦 ENVÍO A BODEGA (TORRE): ${gestionState.detail}\`;
+                traza = `📦 ENVÍO A BODEGA (TORRE): ${gestionState.detail}`;
                 break;
             case "3":
                 nuevosDatos = { estado: "EN MANTENIMIENTO" };
-                traza = \`🛠️ ENVÍO A MANTENIMIENTO (TORRE): ${gestionState.detail}\`;
+                traza = `🛠️ ENVÍO A MANTENIMIENTO (TORRE): ${gestionState.detail}`;
                 break;
             case "4":
                 nuevosDatos = { 
                     estado: "DE BAJA", 
                     usuarioAsignado: "DISPOSICIÓN FINAL" 
                 };
-                traza = \`⛔ BAJA DE ACTIVO (TORRE): ${gestionState.detail}.\`;
+                traza = `⛔ BAJA DE ACTIVO (TORRE): ${gestionState.detail}.`;
                 break;
         }
     
@@ -454,15 +454,15 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     
     return (
         <div className="modal-card">
-           <div className="modal-header">
-                <Badge className={cn(obtenerClaseEstado(estadoReal), "mb-2.5")}>{estadoReal || 'SIN ESTADO'}</Badge>
+           <div className="modal-header-pro">
+                <Badge className={cn(obtenerClaseEstado(estadoReal), "badge-estado-lg")}>{estadoReal || 'SIN ESTADO'}</Badge>
                  <Button
                     onClick={() => setGestionState({ isOpen: true, action: '1', detail: '' })}
                     className="absolute top-5 right-5 bg-slate-800 hover:bg-slate-700 text-white font-bold py-2 px-4 rounded-lg shadow-md flex items-center gap-2 h-auto z-10">
                     <Settings className="h-4 w-4" /> GESTIONAR ESTADO
                 </Button>
-                <h2 id="mdlTitulo" className="text-2xl font-bold my-1 text-slate-800">{item.nombreEquipo || 'Sin Nombre'}</h2>
-                <p className="text-gray-500">{item.tipo} | <span dangerouslySetInnerHTML={{__html: \`${dato(item.marca)} ${dato(item.modelo)}\`}} /></p>
+                <h2 id="mdlTitulo" className="modal-title-main">{item.nombreEquipo || 'Sin Nombre'}</h2>
+                <p className="modal-subtitle">{item.tipo} | <span dangerouslySetInnerHTML={{__html: `${dato(item.marca)} ${dato(item.modelo)}`}} /></p>
             </div>
 
             <ScrollArea className="flex-grow">
@@ -480,60 +480,33 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                         </TabsList>
                         
                         <TabsContent value="details" className="m-0 pt-6">
-                            <div className="bg-slate-50 p-4 rounded-lg mb-5 border-l-4 border-blue-500">
-                                <div className="text-xs font-bold text-gray-500 uppercase">Usuario Responsable</div>
-                                <div className="text-lg font-bold text-gray-800 mt-0.5" dangerouslySetInnerHTML={{__html: dato(item.usuarioAsignado)}}/>
-                                <div className="text-xs text-gray-600 flex flex-wrap gap-x-4 gap-y-1 mt-1">
-                                    <span className="flex items-center gap-1.5"><Mail className="h-3.5 w-3.5"/> {dato(item.email)}</span>
-                                    <span className="flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5"/> {dato(item.ubicacion)}</span>
-                                    <span className="flex items-center gap-1.5">🆔 C.C. {dato(item.cedula)}</span>
-                                </div>
+                            <div className="user-card-pro mb-5">
+                                 <div className="avatar-circle">
+                                     <User className="h-6 w-6"/>
+                                 </div>
+                                 <div>
+                                     <h4 className="font-bold text-base text-foreground" dangerouslySetInnerHTML={{__html: dato(item.usuarioAsignado)}}/>
+                                     <p className="text-xs text-muted-foreground" dangerouslySetInnerHTML={{__html: `${dato(item.ubicacion)} - ${dato(item.area)}`}}/>
+                                 </div>
                             </div>
-                            <h4 className="font-semibold text-blue-700 border-b pb-2 mb-3">⚙️ Ficha Técnica Completa</h4>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-5">
-                                <SpecCard title="Hardware">
-                                    <SpecInfo label="Marca" value={dato(item.marca)} />
-                                    <SpecInfo label="Modelo" value={dato(item.modelo)} />
-                                    <SpecInfo label="Serial" value={dato(item.serial)} />
-                                    <SpecInfo label="Placa Inv." value={dato(placa)} />
-                                    <SpecInfo label="Tipo" value={dato(item.tipo)} />
-                                </SpecCard>
-                                <SpecCard title="Capacidad">
-                                    <SpecInfo label="CPU" value={dato(item.processorType)} />
-                                    <SpecInfo label="RAM" value={dato(item.memoria)} />
-                                    <SpecInfo label="Disco" value={dato(item.discoDuro)} />
-                                    <SpecInfo label="Sistema Op." value={dato(item.sistemaOperativo)} />
-                                </SpecCard>
-                                <SpecCard title="Red">
-                                    <SpecInfo label="IP" value={dato(item.ip)} />
-                                    <SpecInfo label="MAC" value={dato(item.macAddress)} />
-                                    <SpecInfo label="Dominio" value={dato(item.dominio || 'NO')} />
-                                    <SpecInfo label="AnyDesk" value={dato(item.anydesk)} />
-                                </SpecCard>
-                                <SpecCard title="Auditoría" className="bg-yellow-100/50 border-yellow-200">
-                                    <SpecInfo label="Último Login" value={item.ultimoLogin ? dato(format(new Date(item.ultimoLogin), 'PPP', { locale: es })) : '---'} />
-                                    <SpecInfo label="Last Boot" value={item.ultimoArranque ? dato(format(new Date(item.ultimoArranque), 'PPP', { locale: es })) : '---'} />
-                                    <SpecInfo label="Last Scan" value={item.ultimoEscaneo ? dato(format(new Date(item.ultimoEscaneo), 'PPP', { locale: es })) : '---'} />
-                                    <SpecInfo label="Instalación" value={item.fechaInstalacion ? dato(format(new Date(item.fechaInstalacion), 'PPP', { locale: es })) : '---'} />
-                                </SpecCard>
-                                <SpecCard title="Seguridad / Móvil" className="bg-blue-100/50 border-blue-200">
-                                    <SpecInfo label="IMEI" value={dato(item.imei)} />
-                                    <SpecInfo label="PIN" value={dato(item.pin)} />
-                                    <SpecInfo label="Eq. Asociado" value={dato(item.equipo_asociado)} />
-                                    <SpecInfo label="Email Asoc." value={dato(item.correo_asociado)} />
-                                </SpecCard>
-                                <SpecCard title="Administrativo">
-                                    <SpecInfo label="F. Compra" value={item.fechaCompra ? dato(format(new Date(item.fechaCompra), 'PPP', { locale: es })) : '---'} />
-                                    <SpecInfo label="Garantía" value={dato(item.tipo_garantia)} />
-                                    <SpecInfo label="Vence" value={item.fechaGarantia ? dato(format(new Date(item.fechaGarantia), 'PPP', { locale: es })) : '---'} />
-                                </SpecCard>
+                            <h4 className="font-semibold text-primary border-b pb-2 mb-3">⚙️ Ficha Técnica Completa</h4>
+                            <div className="specs-grid-pro mb-5">
+                                <SpecItem label="Marca" value={dato(item.marca)} />
+                                <SpecItem label="Modelo" value={dato(item.modelo)} />
+                                <SpecItem label="Serial" value={dato(item.serial)} />
+                                <SpecItem label="Placa Inv." value={dato(placa)} />
+                                <SpecItem label="Tipo" value={dato(item.tipo)} />
+                                <SpecItem label="Procesador" value={dato(item.processorType)} />
+                                <SpecItem label="RAM" value={dato(item.memoria)} />
+                                <SpecItem label="Disco" value={dato(item.discoDuro)} />
+                                <SpecItem label="Sistema Op." value={dato(item.sistemaOperativo)} />
                             </div>
                             <div className="bg-amber-50 p-3 rounded-lg border border-amber-200 mb-5">
                                 <strong className="text-xs font-bold text-amber-800">📝 OBSERVACIONES</strong>
-                                <p className="text-sm mt-1 text-amber-900" dangerouslySetInnerHTML={{ __html: dato(item.observaciones) }}/>
+                                <p className="text-sm mt-1 text-amber-900" dangerouslySetInnerHTML={{__html: dato(item.observaciones) }}/>
                             </div>
                             <div>
-                                <h4 className="font-semibold text-blue-700 border-b pb-2 mb-4">🖱️ Gestión de Periféricos</h4>
+                                <h4 className="font-semibold text-primary border-b pb-2 mb-4">🖱️ Gestión de Periféricos</h4>
                                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                                   {['Monitor', 'Impresora', 'Escaner', 'Teléfono IP', 'Teclado', 'Mouse'].map(tipo => {
                                       const dispositivo = item.dispositivosAdicionales?.find(p => p.tipo?.toUpperCase() === tipo.toUpperCase());
@@ -557,7 +530,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                             </Button>
                                             <div className="text-2xl text-primary/70 mb-1"><Icono/></div>
                                             <div className="font-bold uppercase text-xs text-foreground">{tipo}</div>
-                                            <div className="text-xs text-muted-foreground mt-1 text-center" dangerouslySetInnerHTML={{ __html: tieneEquipo ? \`S/N: <b>${dato(dispositivo?.serial)}</b><br>Placa: ${dato(dispositivo?.placa)}\` : '<span class="italic">No asignado</span>' }} />
+                                            <div className="text-xs text-muted-foreground mt-1 text-center" dangerouslySetInnerHTML={{ __html: tieneEquipo ? `S/N: <b>${dato(dispositivo?.serial)}</b><br>Placa: ${dato(dispositivo?.placa)}` : '<span class="italic">No asignado</span>' }} />
                                         </div>
                                       );
                                   })}
@@ -595,7 +568,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     <Button variant="outline" onClick={handleCreateActaClick}>
                         <FileText className="mr-2 h-4 w-4"/> Acta
                     </Button>
-                    <Button onClick={activarModoEdicion}>
+                    <Button onClick={activarModoEdicion} className="btn-principal">
                         <Pencil className="mr-2 h-4 w-4"/> Editar
                     </Button>
                 </div>
@@ -662,4 +635,3 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </div>
     );
 }
-
