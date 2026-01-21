@@ -1,12 +1,10 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
-import * as XLSX from 'xlsx';
 import { 
     deleteInventarioEquipo, 
     importInventarioEquipos, 
@@ -38,6 +36,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Input } from '@/components/ui/input';
 import { Progress } from "@/components/ui/progress";
@@ -93,6 +92,8 @@ import { Sheet, SheetContent } from '@/components/ui/sheet';
 import Papa from 'papaparse';
 import { useAuth } from '@/hooks/use-auth';
 import { EmptyState } from '@/components/empty-state';
+
+declare const XLSX: any;
 
 interface jsPDFWithAutoTable extends jsPDF {
   autoTable: (options: UserOptions) => jsPDF;
@@ -541,7 +542,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     const fecha = new Date().toISOString().slice(0, 10);
     link.setAttribute("download", `Inventario_Maestro_${fecha}.csv`);
     document.body.appendChild(link);
-    link.click();
     document.body.removeChild(link);
   };
   
@@ -734,8 +734,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 <Button onClick={handleImportClick} variant="outline" size="sm"><FileUp className="mr-2 h-4 w-4"/> {t('import')}</Button>
                 <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
                 <Button onClick={handleExportCsv} variant="outline" size="sm"><FileDown className="mr-2 h-4 w-4"/>{t('export_csv')}</Button>
-                <Button onClick={handleExportExcel} size="sm" className="bg-[#217346] text-white hover:bg-[#1c623a] flex items-center gap-2">
-                    <span className="text-lg">📊</span> Excel
+                <Button onClick={handleExportExcel} size="sm" style={{ background: '#217346', color: 'white' }}>
+                    <span style={{ fontSize: '18px', marginRight: '8px' }}>📊</span> Excel
                 </Button>
                 
                 {selectedCount > 0 && (
@@ -1002,3 +1002,5 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </>
   );
 }
+
+    
