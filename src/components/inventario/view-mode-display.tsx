@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -71,6 +70,7 @@ const SpecItem = ({ label, value }: { label: string; value: React.ReactNode }) =
         <span>{value || 'N/A'}</span>
     </div>
 );
+
 
 const PeripheralItem = ({ device, onPrintClick }: { device: DispositivoAdicionalData, onPrintClick: () => void }) => {
     const DeviceIcon = getIconForDeviceType(device.tipo);
@@ -234,27 +234,20 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             return;
         }
     
-        const menu = `
-    GESTIÓN DE CICLO DE VIDA: ${tipo.toUpperCase()}
-    Serial: ${serialViejo} | Placa: ${placaVieja}
+        const menu = "GESTION DE CICLO DE VIDA: " + tipo.toUpperCase() + "\n" +
+                 "Serial: " + serialViejo + " | Placa: " + placaVieja + "\n\n" +
+                 "Escribe el número de la ruta a seguir:\n\n" +
+                 "1. REUBICACION (Cambio de Usuario/Sede)\n" +
+                 "   -> Se mueve a otro lugar sin pasar por bodega.\n\n" +
+                 "2. MANTENIMIENTO / GARANTIA\n" +
+                 "   -> Sale a reparación externa o interna.\n\n" +
+                 "3. LABORATORIO DE APROVECHAMIENTO\n" +
+                 "   -> Se retira para usar sus partes como repuestos.\n\n" +
+                 "4. RETORNO A BODEGA (Stock)\n" +
+                 "   -> Está funcional y se guarda para luego.\n\n" +
+                 "5. BAJA DEFINITIVA (RAEE)\n" +
+                 "   -> Obsoleto, dañado sin arreglo o robado.";
 
-    Escribe el número de la ruta a seguir:
-
-    1. REUBICACION (Cambio de Usuario/Sede)
-       -> Se mueve a otro lugar sin pasar por bodega.
-
-    2. MANTENIMIENTO / GARANTIA
-       -> Sale a reparación externa o interna.
-
-    3. LABORATORIO DE APROVECHAMIENTO
-       -> Se retira para usar sus partes como repuestos.
-
-    4. RETORNO A BODEGA (Stock)
-       -> Está funcional y se guarda para luego.
-
-    5. BAJA DEFINITIVA (RAEE)
-       -> Obsoleto, dañado sin arreglo o robado.
-    `;
         const ruta = prompt(menu);
         if (!ruta) return;
 
@@ -677,4 +670,4 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </div>
     );
 }
-```
+

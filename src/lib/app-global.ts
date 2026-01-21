@@ -136,7 +136,9 @@ export function imprimirStickerPeriferico(tipo: string, marca: string, serial: s
                     '<img src="' + LOGO_URL + '" style="max-height: 20px; align-self: flex-start;">' +
                     '<div class="tipo-header">' + tipo + ' - ' + marca + '</div>' +
                     '<div class="datos-serial">S/N: ' + serial + '</div>' +
-                    '<div class="padre-badge">ASIGNADO A: <b>' + idPadre + '</b></div>' +
+                    '<div class="padre-badge">' +
+                        'ASIGNADO A: <b>' + idPadre + '</b>' +
+                    '</div>' +
                 '</div>' +
             '</div>' +
             '<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>' +
@@ -153,6 +155,109 @@ export function imprimirStickerPeriferico(tipo: string, marca: string, serial: s
         '</html>';
     
     ventana.document.write(htmlContent);
+    ventana.document.close();
+}
+
+export function imprimirTodoLote(pc: any) {
+    if (!pc) {
+        alert("Error: No se encontró la información del equipo.");
+        return;
+    }
+    const idActivo = pc.placa || pc.activoFijo || pc.id || 'N/A';
+    const serial = pc.serial || 'N/A';
+    const modelo = pc.modelo || '';
+    const perifericos = pc.dispositivosAdicionales || [];
+
+    const EMPRESA = "MUTUAL SER EPS";
+    const LOGO_URL = "https://i.ibb.co/VWKHwtkh/logo-mutualser.png";
+
+    // PREPARAMOS LA VENTANA
+    const ventana = window.open('', 'PRINT', 'height=600,width=800');
+    if (!ventana) {
+        alert('No se pudo abrir la ventana de impresión. Revisa si tu navegador está bloqueando las ventanas emergentes.');
+        return;
+    }
+    
+    // INICIO DEL HTML
+    let html = '<html><head><title>Lote ' + idActivo + '</title>';
+    
+    // ESTILOS CSS
+    html += '<style>' +
+        'body { margin: 0; padding: 0; font-family: Arial, sans-serif; }' +
+        '.page-break { page-break-after: always; display: block; height: 1px; }' +
+        '.sticker-main { width: 320px; height: 190px; border: 2px solid #000; padding: 10px; box-sizing: border-box; display: flex; gap: 10px; margin: 0 auto; }' +
+        '.qr-main { width: 95px; display:flex; justify-content:center; align-items:center; border-right:1px dashed #ccc; padding-right:10px; }' +
+        '.info-main { flex: 1; display:flex; flex-direction:column; justify-content:space-between; }' +
+        '.placa-main { font-size: 22px; font-weight: 900; }' +
+        '.sticker-mini { width: 250px; height: 140px; border: 1px dashed #333; padding: 8px; box-sizing: border-box; display: flex; gap: 8px; margin: 0 auto; }' +
+        '.qr-mini { width: 80px; display:flex; justify-content:center; align-items:center; border-right:1px solid #eee; padding-right:5px; }' +
+        '.info-mini { flex: 1; display:flex; flex-direction:column; justify-content:space-between; }' +
+        '.serial-mini { font-size: 14px; font-weight: 900; word-break: break-all; }' +
+        '@media print { body { background: white; } .sticker-main, .sticker-mini { border: none; margin: 0; } .page-break { page-break-after: always; } }' +
+    '</style>' +
+    '<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>' +
+    '</head><body>';
+
+    // --- 1. GENERAR ETIQUETA PRINCIPAL (TORRE) ---
+    let listaPerifericosQR = perifericos.length > 0 ? "\n--- INCLUYE ---\n" + perifericos.map((p: any)=>p.tipo).join("\n") : "";
+    const textoQRTorre = `ACTIVO: ${idActivo}\nS/N: ${serial}\n${listaPerifericosQR}`;
+    
+    html +=
+        '<div class="sticker-main">' +
+            '<div class="qr-main" id="qr_main"></div>' +
+            '<div class="info-main">' +
+                '<div>' +
+                    '<img src="' + LOGO_URL + '" style="height:25px;">' +
+                    '<div style="font-size:9px;color:#888;font-weight:bold;margin-top:5px;">ACTIVO PRINCIPAL</div>' +
+                    '<div class="placa-main">' + idActivo + '</div>' +
+                    '<div style="font-size:10px;">S/N: ' + serial + '</div>' +
+                    '<div style="font-size:10px;">' + (modelo || '').substring(0,15) + '</div>' +
+                '</div>' +
+                '<div style="font-size:7px;text-align:right;color:#999;">Propiedad de ' + EMPRESA + '</div>' +
+            '</div>' +
+        '</div>' +
+        '<div class="page-break"></div>';
+
+    // --- 2. GENERAR ETIQUETAS HIJAS (PERIFÉRICOS) ---
+    if (perifericos.length > 0) {
+        perifericos.forEach((p: any, index: number) => {
+            html +=
+                '<div class="sticker-mini">' +
+                    '<div class="qr-mini" id="qr_p_' + index + '"></div>' +
+                    '<div class="info-mini">' +
+                        '<img src="' + LOGO_URL + '" style="height:20px; align-self:flex-start;">' +
+                        '<div style="font-size:10px;font-weight:bold;color:#1976d2;border-bottom:1px solid #eee;">' + p.tipo + '</div>' +
+                        '<div class="serial-mini">' + (p.serial || '') + '</div>' +
+                        '<div style="background:#f0f0f0;border-radius:3px;padding:2px;font-size:8px;text-align:center;">' +
+                            'PERTENECE A: <b>' + idActivo + '</b>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+            
+            if (index < perifericos.length - 1) {
+                html += '<div class="page-break"></div>';
+            }
+        });
+    }
+    
+    // --- 3. SCRIPT PARA GENERAR QR Y LLAMAR A IMPRESIÓN ---
+    let script = '<script>' +
+        `new QRCode(document.getElementById("qr_main"), { text: ${JSON.stringify(textoQRTorre)}, width: 90, height: 90 });`;
+
+    if (perifericos.length > 0) {
+        script += perifericos.map((p: any, i: number) => `
+            new QRCode(document.getElementById("qr_p_${i}"), { 
+                text: ${JSON.stringify(`TIPO: ${p.tipo}\nS/N: ${p.serial}\nPADRE: ${idActivo}`)}, 
+                width: 75, height: 75 
+            });
+        `).join('');
+    }
+    
+    script += 'setTimeout(() => { window.print(); }, 1000);</script>';
+    
+    html += script + '</body></html>';
+    
+    ventana.document.write(html);
     ventana.document.close();
 }
 
