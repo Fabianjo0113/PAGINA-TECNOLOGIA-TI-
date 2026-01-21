@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -8,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
 import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse, Settings, Trash2, Wrench, PlusCircle, ArrowLeftRight, ClipboardList } from 'lucide-react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
 import { redactarSolicitudSoporte } from '@/ai/flows/redactar-solicitud-flow';
@@ -18,24 +17,24 @@ import QRCode from 'qrcode.react';
 import Barcode from 'react-barcode';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter as ShadcnAlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { ScrollArea } from './ui/scroll-area';
 import { InventarioForm } from '@/components/inventario-form';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from "@/hooks/use-toast";
-import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
+import { Textarea } from './ui/textarea';
+import { Label } from './ui/label';
+import { Input } from './ui/input';
 import { useRouter } from 'next/navigation';
 import { updateInventarioEquipo, getInventarioHistory } from '@/lib/actions/inventory';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { DatePicker } from '../ui/date-picker';
 import { Combobox } from './ui/combobox';
 import { regionalData, nomenclatureData, dependenciaOptions } from '@/lib/nomenclatura-data';
 import { ActaForm } from '@/components/acta-form';
 import { useLanguage } from '@/context/language-context';
 import { saveMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from './ui/form';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { MantenimientoProgramadoObjectSchema } from '@/lib/schema';
@@ -70,7 +69,6 @@ const SpecItem = ({ label, value }: { label: string; value: React.ReactNode }) =
         <span>{value || 'N/A'}</span>
     </div>
 );
-
 
 const PeripheralItem = ({ device, onPrintClick }: { device: DispositivoAdicionalData, onPrintClick: () => void }) => {
     const DeviceIcon = getIconForDeviceType(device.tipo);
@@ -149,6 +147,8 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         detail: '',
     });
     const [isConfirmingGestion, setIsConfirmingGestion] = useState(false);
+    
+    const dato = (valor: any) => valor || 'N/A';
     
     useEffect(() => {
         if (item.id) {
@@ -398,8 +398,6 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     };
 
     
-    const dato = (valor: any) => valor ? String(valor).replace(/['"]/g, '') : '<span class="text-gray-400 italic">---</span>';
-    
     const placa = item.placa || item.activoFijo || '';
     
     let estadoReal = item.estado;
@@ -460,7 +458,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     <Settings className="h-4 w-4" /> GESTIONAR ESTADO
                 </Button>
                 <h2 id="mdlTitulo" className="modal-title-main">{item.nombreEquipo || 'Sin Nombre'}</h2>
-                <p className="modal-subtitle">{item.tipo} | <span dangerouslySetInnerHTML={{__html: `${dato(item.marca)} ${dato(item.modelo)}`}} /></p>
+                <p className="modal-subtitle">{item.tipo} | {dato(item.marca)} {dato(item.modelo)}</p>
             </div>
 
             <ScrollArea className="flex-grow">
@@ -483,25 +481,25 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                      <User className="h-6 w-6"/>
                                  </div>
                                  <div>
-                                     <h4 className="font-bold text-base text-foreground" dangerouslySetInnerHTML={{__html: dato(item.usuarioAsignado)}}/>
-                                     <p className="text-xs text-muted-foreground" dangerouslySetInnerHTML={{__html: `${dato(item.ubicacion)} - ${dato(item.area)}`}}/>
+                                     <h4 className="font-bold text-base text-foreground">{dato(item.usuarioAsignado)}</h4>
+                                     <p className="text-xs text-muted-foreground">{`${dato(item.ubicacion)} - ${dato(item.area)}`}</p>
                                  </div>
                             </div>
                             <h4 className="font-semibold text-primary border-b pb-2 mb-3">Ficha Técnica Completa</h4>
                             <div className="specs-grid-pro mb-5">
-                                <SpecItem label="Marca" value={item.marca} />
-                                <SpecItem label="Modelo" value={item.modelo} />
-                                <SpecItem label="Serial" value={item.serial} />
-                                <SpecItem label="Placa Inv." value={placa} />
-                                <SpecItem label="Tipo" value={item.tipo} />
-                                <SpecItem label="Procesador" value={item.processorType} />
-                                <SpecItem label="RAM" value={item.memoria} />
-                                <SpecItem label="Disco" value={item.discoDuro} />
-                                <SpecItem label="Sistema Op." value={item.sistemaOperativo} />
+                                <SpecItem label="Marca" value={dato(item.marca)} />
+                                <SpecItem label="Modelo" value={dato(item.modelo)} />
+                                <SpecItem label="Serial" value={dato(item.serial)} />
+                                <SpecItem label="Placa Inv." value={dato(placa)} />
+                                <SpecItem label="Tipo" value={dato(item.tipo)} />
+                                <SpecItem label="Procesador" value={dato(item.processorType)} />
+                                <SpecItem label="RAM" value={dato(item.memoria)} />
+                                <SpecItem label="Disco" value={dato(item.discoDuro)} />
+                                <SpecItem label="Sistema Op." value={dato(item.sistemaOperativo)} />
                             </div>
                             <div className="bg-amber-50 p-3 rounded-lg border border-amber-200 mb-5">
                                 <strong className="text-xs font-bold text-amber-800">OBSERVACIONES</strong>
-                                <p className="text-sm mt-1 text-amber-900" dangerouslySetInnerHTML={{__html: dato(item.observaciones) }}/>
+                                <p className="text-sm mt-1 text-amber-900">{dato(item.observaciones) }</p>
                             </div>
                             <div>
                                 <h4 className="font-semibold text-primary border-b pb-2 mb-4">Gestión de Periféricos</h4>
@@ -617,28 +615,28 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 </AlertDialogContent>
             </AlertDialog>
             <Dialog open={isPrintModalOpen} onOpenChange={setIsPrintModalOpen}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent className="sm:max-w-md" id="modalCentroImpresion">
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
                             <Printer /> Centro de Etiquetas
                         </DialogTitle>
-                        <DialogDescription>
+                        <DialogDescription id="lblPrintTitulo">
                             Activo: {item.placa || item.id}
                         </DialogDescription>
                     </DialogHeader>
-                    <div className="py-4 space-y-4 max-h-[60vh] overflow-y-auto">
+                    <div className="py-4 space-y-4 max-h-[60vh] overflow-y-auto" id="listaStickers">
                         {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 && (
-                             <div className="bg-green-50 border border-green-200 p-4 rounded-lg text-center">
-                                <div className="font-bold text-green-800 mb-1">🚀 MODO RÁPIDO</div>
+                            <div className="bg-green-50 border border-green-200 p-4 rounded-lg text-center">
+                                <div className="font-bold text-green-800 mb-1">MODO RÁPIDO</div>
                                 <p className="text-xs text-green-700 mb-2">Imprime la etiqueta de la Torre y todos sus accesorios en una sola tira.</p>
                                 <Button onClick={() => imprimirTodoLote(item)} className="bg-green-600 hover:bg-green-700 text-white w-full">
-                                    🖨️ IMPRIMIR KIT COMPLETO ({item.dispositivosAdicionales.length + 1} Etiquetas)
+                                    IMPRIMIR KIT COMPLETO ({item.dispositivosAdicionales.length + 1} Etiquetas)
                                 </Button>
                             </div>
                         )}
                         <div className="space-y-2">
-                             <h4 className="text-xs font-bold text-muted-foreground uppercase">Impresión Individual</h4>
-                             <div className="flex items-center justify-between bg-blue-50 border border-blue-200 p-3 rounded-lg">
+                            <h4 className="text-xs font-bold text-muted-foreground uppercase">Impresión Individual</h4>
+                            <div className="flex items-center justify-between bg-blue-50 border border-blue-200 p-3 rounded-lg">
                                 <div className="flex items-center gap-3">
                                     <Monitor className="h-6 w-6 text-blue-600"/>
                                     <div>
@@ -648,7 +646,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                 </div>
                                 <Button variant="outline" size="sm" onClick={() => imprimirSticker(item)}>Imprimir</Button>
                             </div>
-                             {(item.dispositivosAdicionales || []).map((p, index) => {
+                            {(item.dispositivosAdicionales || []).map((p, index) => {
                                 const Icon = getIconForDeviceType(p.tipo);
                                 return (
                                     <div key={index} className="flex items-center justify-between bg-white border p-2 rounded-lg">
@@ -670,4 +668,3 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </div>
     );
 }
-
