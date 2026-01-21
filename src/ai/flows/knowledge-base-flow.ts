@@ -54,7 +54,8 @@ const knowledgeBaseFlow = ai.defineFlow(
       }
 
       const {text} = await ai.generate({
-        prompt: `Eres un asistente experto. Tus respuestas deben ser siempre en español.
+        system: 'Responde siempre y únicamente en idioma español. No uses inglés bajo ninguna circunstancia.',
+        prompt: `Eres un asistente experto.
           Se te proporcionará el contenido de un documento.
           Tu tarea es responder a la pregunta del usuario basándote *únicamente* en la información contenida en ese documento.
           Si la respuesta no se encuentra en el documento, indica claramente que no puedes encontrar la información en el contexto proporcionado.
@@ -74,7 +75,7 @@ const knowledgeBaseFlow = ai.defineFlow(
         if (error.message.includes('503') && error.message.includes('model is overloaded')) {
           return 'El servicio de IA está experimentando una alta demanda en este momento. Por favor, inténtalo de nuevo en unos momentos.';
         }
-        return `Error al procesar la solicitud: ${error.message}`;
+        return `Se ha producido un error al procesar tu solicitud.`;
       }
       return 'Ocurrió un error inesperado.';
     }
