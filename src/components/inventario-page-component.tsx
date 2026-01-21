@@ -94,7 +94,6 @@ import { EmptyState } from '@/components/empty-state';
 
 declare const XLSX: any;
 
-
 interface jsPDFWithAutoTable extends jsPDF {
   autoTable: (options: UserOptions) => jsPDF;
 }
