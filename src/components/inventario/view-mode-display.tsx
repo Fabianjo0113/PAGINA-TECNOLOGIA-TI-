@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -71,10 +70,19 @@ const SpecItem = ({ label, value }: { label: string; value: React.ReactNode }) =
     </div>
 );
 
-const PeripheralItem = ({ device }: { device: DispositivoAdicionalData }) => {
+const PeripheralItem = ({ device, onPrintClick }: { device: DispositivoAdicionalData, onPrintClick: () => void }) => {
     const DeviceIcon = getIconForDeviceType(device.tipo);
     return (
         <div className="item-periferico group relative">
+             <Button
+                size="icon"
+                variant="outline"
+                className="absolute top-1.5 right-1.5 h-7 w-7 rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity z-10 bg-background"
+                onClick={(e) => { e.stopPropagation(); onPrintClick(); }}
+                title="Imprimir sticker para este periférico"
+            >
+                <Printer className="h-4 w-4" />
+            </Button>
             <div className="icono-tipo">
                 <DeviceIcon />
             </div>
@@ -224,7 +232,8 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             return;
         }
 
-        const menu = `GESTIÓN DE CICLO DE VIDA: ${tipo.toUpperCase()}
+        const menu = `
+GESTIÓN DE CICLO DE VIDA: ${tipo.toUpperCase()}
 Serial: ${serialViejo} | Placa: ${placaVieja}
 
 Escribe el número de la ruta a seguir:
@@ -478,7 +487,7 @@ Escribe el número de la ruta a seguir:
                                      <p className="text-xs text-muted-foreground" dangerouslySetInnerHTML={{__html: `${dato(item.ubicacion)} - ${dato(item.area)}`}}/>
                                  </div>
                             </div>
-                            <h4 className="font-semibold text-primary border-b pb-2 mb-3">⚙️ Ficha Técnica Completa</h4>
+                            <h4 className="font-semibold text-primary border-b pb-2 mb-3">Ficha Técnica Completa</h4>
                             <div className="specs-grid-pro mb-5">
                                 <SpecItem label="Marca" value={dato(item.marca)} />
                                 <SpecItem label="Modelo" value={dato(item.modelo)} />
@@ -491,16 +500,24 @@ Escribe el número de la ruta a seguir:
                                 <SpecItem label="Sistema Op." value={dato(item.sistemaOperativo)} />
                             </div>
                             <div className="bg-amber-50 p-3 rounded-lg border border-amber-200 mb-5">
-                                <strong className="text-xs font-bold text-amber-800">📝 OBSERVACIONES</strong>
+                                <strong className="text-xs font-bold text-amber-800">OBSERVACIONES</strong>
                                 <p className="text-sm mt-1 text-amber-900" dangerouslySetInnerHTML={{__html: dato(item.observaciones) }}/>
                             </div>
                             <div>
-                                <h4 className="font-semibold text-primary border-b pb-2 mb-4">🖱️ Gestión de Periféricos</h4>
+                                <h4 className="font-semibold text-primary border-b pb-2 mb-4">Gestión de Periféricos</h4>
                                 <div className="accesorios-grid">
                                   {['Monitor', 'Impresora', 'Escaner', 'Teléfono IP', 'Teclado', 'Mouse'].map(tipo => {
                                       const dispositivo = item.dispositivosAdicionales?.find(p => p.tipo?.toUpperCase() === tipo.toUpperCase());
                                       return (
-                                        <PeripheralItem key={tipo} device={dispositivo || { tipo }} />
+                                        <PeripheralItem 
+                                            key={tipo} 
+                                            device={dispositivo || { tipo }}
+                                            onPrintClick={() => {
+                                                if (dispositivo) {
+                                                    imprimirStickerPeriferico(dispositivo.tipo || tipo, dispositivo.marca || '', dispositivo.serial || 'S/N', item.id || 'N/A');
+                                                }
+                                            }}
+                                        />
                                       );
                                   })}
                                 </div>
@@ -529,8 +546,11 @@ Escribe el número de la ruta a seguir:
              <div className="modal-footer">
                 <Button variant="ghost" onClick={onClose}>Cerrar</Button>
                 <div className="flex items-center gap-2">
-                     <Button className="bg-slate-800 text-white hover:bg-slate-700" onClick={() => setIsPrintModalOpen(true)}>
-                        <Printer className="mr-2 h-4 w-4"/> Imprimir Etiquetas
+                    <Button 
+                        onClick={() => setIsPrintModalOpen(true)}
+                        className="bg-[#2c3e50] text-white hover:bg-[#2c3e50]/90 shadow-md font-bold"
+                    >
+                        <Printer className="mr-2 h-4 w-4"/> Centro de Impresión
                     </Button>
                     <Button variant="outline" onClick={handleCreateActaClick}><FileText className="mr-2 h-4 w-4"/> Acta</Button>
                     <Button onClick={activarModoEdicion} className="btn-principal"><Pencil className="mr-2 h-4 w-4"/> Editar</Button>
@@ -563,10 +583,10 @@ Escribe el número de la ruta a seguir:
                         <Select value={gestionState.action} onValueChange={(val) => setGestionState(s => ({...s, action: val, detail: ''}))}>
                             <SelectTrigger className="w-full mt-1"><SelectValue /></SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="1">👤 Reasignar a Persona</SelectItem>
-                                <SelectItem value="2">📦 Enviar a Bodega</SelectItem>
-                                <SelectItem value="3">🛠️ Enviar a Mantenimiento</SelectItem>
-                                <SelectItem value="4" className="text-destructive focus:text-destructive">⛔ Dar de Baja Definitiva</SelectItem>
+                                <SelectItem value="1">Reasignar a Persona</SelectItem>
+                                <SelectItem value="2">Enviar a Bodega</SelectItem>
+                                <SelectItem value="3">Enviar a Mantenimiento</SelectItem>
+                                <SelectItem value="4" className="text-destructive focus:text-destructive">Dar de Baja Definitiva</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
@@ -597,7 +617,7 @@ Escribe el número de la ruta a seguir:
             </AlertDialog>
             <Dialog open={isPrintModalOpen} onOpenChange={setIsPrintModalOpen}>
                 <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
+                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
                             <Printer /> Centro de Etiquetas
                         </DialogTitle>
@@ -605,8 +625,7 @@ Escribe el número de la ruta a seguir:
                             Selecciona la etiqueta que deseas imprimir para {item.nombreEquipo || item.nombre}.
                         </DialogDescription>
                     </DialogHeader>
-                    <div id="listaStickers" className="py-4 space-y-2 max-h-80 overflow-y-auto">
-                        {/* Main Equipment */}
+                     <div id="listaStickers" className="py-4 space-y-2 max-h-80 overflow-y-auto">
                         <div className="mb-4">
                             <div className="text-xs font-bold text-muted-foreground mb-1 uppercase">Equipo Principal</div>
                             <div className="flex items-center justify-between bg-muted/50 p-3 rounded-lg">
@@ -617,11 +636,10 @@ Escribe el número de la ruta a seguir:
                                         <div className="text-xs text-muted-foreground">Incluye lista de accesorios en QR</div>
                                     </div>
                                 </div>
-                                <Button size="sm" onClick={() => imprimirSticker(item)}>Imprimir</Button>
+                                <Button size="sm" onClick={() => item.id && imprimirSticker(item)}>Imprimir</Button>
                             </div>
                         </div>
 
-                        {/* Peripherals */}
                         {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 && (
                             <div>
                                 <div className="text-xs font-bold text-muted-foreground mb-2 uppercase">Periféricos Asociados ({item.dispositivosAdicionales.length})</div>
@@ -655,4 +673,3 @@ Escribe el número de la ruta a seguir:
         </div>
     );
 }
-
