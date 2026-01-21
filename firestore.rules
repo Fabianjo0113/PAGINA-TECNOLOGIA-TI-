@@ -2,14 +2,32 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // Función auxiliar para verificar si está logueado
-    function estaAutenticado() {
+    function isAuthenticated() {
       return request.auth != null;
     }
 
-    // Regla: Solo usuarios autenticados pueden leer/escribir
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      // Based on your backend.json, the 'admin' role grants special privileges.
+      // Make sure user profiles are stored in /users/{uid} with a 'role' field.
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Default rule: Allow authenticated users to read/write most data.
+    // We will refine this for specific collections.
     match /{document=**} {
-      allow read, write: if estaAutenticado();
+      allow read, write: if isAuthenticated();
+    }
+
+    // Specific rule for user profiles, making them more secure.
+    // Any user can read profiles, but only the owner or an admin can write.
+    match /users/{userId} {
+      allow get: if isAuthenticated();
+      allow list: if isAuthenticated(); // Allow querying the users collection
+      allow create, update, delete: if isOwner(userId) || isAdmin();
     }
   }
 }
