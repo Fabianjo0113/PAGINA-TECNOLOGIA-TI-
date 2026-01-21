@@ -11,22 +11,20 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      // Based on your backend.json, the 'admin' role grants special privileges.
-      // Make sure user profiles are stored in /users/{uid} with a 'role' field.
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
-    // Default rule: Allow authenticated users to read/write most data.
-    // We will refine this for specific collections.
+    // Default rule: Allow reads for all, but only authenticated writes.
+    // This is to accommodate server-side logic that may not pass auth context.
     match /{document=**} {
-      allow read, write: if isAuthenticated();
+      allow read: if true;
+      allow write: if isAuthenticated();
     }
 
-    // Specific rule for user profiles, making them more secure.
-    // Any user can read profiles, but only the owner or an admin can write.
+    // Specific rule for user profiles to secure write operations.
+    // The general read rule above applies, making profiles world-readable.
     match /users/{userId} {
-      allow get: if isAuthenticated();
-      allow list: if isAuthenticated(); // Allow querying the users collection
       allow create, update, delete: if isOwner(userId) || isAdmin();
     }
   }
