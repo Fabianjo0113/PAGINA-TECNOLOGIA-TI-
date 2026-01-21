@@ -93,6 +93,8 @@ import Papa from 'papaparse';
 import { useAuth } from '@/hooks/use-auth';
 import { EmptyState } from '@/components/empty-state';
 
+declare const XLSX: any;
+
 
 interface jsPDFWithAutoTable extends jsPDF {
   autoTable: (options: UserOptions) => jsPDF;
@@ -543,6 +545,36 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+  };
+  
+    const handleExportExcel = () => {
+    const datos = table.getFilteredRowModel().rows.map(row => row.original);
+    if (datos.length === 0) {
+      toast({ title: "No hay datos para exportar.", variant: "default" });
+      return;
+    }
+
+    const dataToExport = datos.map(pc => ({
+        "Nombre Equipo": pc.nombreEquipo || pc.nombre,
+        "Placa": pc.placa || pc.activoFijo,
+        "Serial": pc.serial,
+        "Estado": pc.estado,
+        "Usuario Asignado": pc.usuarioAsignado,
+        "Ubicación": pc.ubicacion,
+        "Marca": pc.marca,
+        "Modelo": pc.modelo,
+        "Tipo": pc.tipo,
+        "Último Escaneo": pc.ultimoEscaneo ? format(new Date(pc.ultimoEscaneo), 'yyyy-MM-dd') : 'N/A',
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(dataToExport);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Inventario");
+    
+    const fecha = new Date().toISOString().slice(0, 10);
+    XLSX.writeFile(wb, `Inventario_Maestro_${fecha}.xlsx`);
+
+    toast({ title: "Exportación a Excel Completa", description: "El archivo de inventario ha sido descargado." });
   };
 
 
