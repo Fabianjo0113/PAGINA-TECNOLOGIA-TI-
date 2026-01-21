@@ -82,6 +82,13 @@ const SpecInfo = ({ label, value }: { label: React.ReactNode, value: React.React
     );
 };
 
+const SpecItem = ({ label, value }: { label: string; value: React.ReactNode }) => (
+    <div className="spec-item">
+        <strong>{label}</strong>
+        <span dangerouslySetInnerHTML={{ __html: String(value || '<span class="text-gray-400 italic">---</span>') }} />
+    </div>
+);
+
 const PeripheralItem = ({ device }: { device: DispositivoAdicionalData }) => {
     const DeviceIcon = getIconForDeviceType(device.tipo);
     return (
