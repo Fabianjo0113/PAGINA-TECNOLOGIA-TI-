@@ -1,11 +1,13 @@
 
 "use client";
 
-import { Card } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import type { InventarioEquipoData } from '@/lib/schema';
 import { cn } from '@/lib/utils';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, MoreHorizontal, Link as LinkIcon } from 'lucide-react';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, MoreHorizontal, Link as LinkIcon, Image as ImageIcon } from 'lucide-react';
 import { Button } from './ui/button';
+import { Badge } from './ui/badge';
+import NextImage from 'next/image';
 
 interface EquipoCardProps {
     equipo: InventarioEquipoData;
@@ -24,48 +26,52 @@ const getIconForDeviceType = (type?: string) => {
     return Package;
 };
 
+const obtenerClaseEstado = (estado?: string): string => {
+    if (!estado) return 'bg-gray-400';
+    const e = estado.toUpperCase();
+    if (e === 'ASIGNADO' || e === 'ACTIVO') return 'bg-green-500';
+    if (e.includes('BODEGA')) return 'bg-gray-500';
+    if (e.includes('MANTENIMIENTO') || e.includes('REPARACION') || e.includes('EN REPARACIÓN')) return 'bg-yellow-500';
+    if (e.includes('BAJA') || e.includes('EN FALLA')) return 'bg-red-500';
+    return 'bg-blue-500';
+};
+
 export function EquipoCard({ equipo, onSelect }: EquipoCardProps) {
     const DeviceIcon = getIconForDeviceType(equipo.tipo);
     const displayName = equipo.nombreEquipo || equipo.nombre;
-
-    const numPerifericos = equipo.dispositivosAdicionales?.length || 0;
-    const textoAccesorios = numPerifericos > 0 ? `${numPerifericos} Accesorios` : "Solo Equipo";
-    const claseBadge = numPerifericos > 0 ? "badge-info" : "badge-warning";
+    const imageUrl = equipo.evidencias?.[0]?.url;
+    const estado = equipo.estado || 'Indefinido';
 
     return (
-        <div className="card-equipo" onClick={onSelect}>
-            <div className="card-header-custom">
-                <div className="icono-container">
-                    <DeviceIcon className="h-5 w-5" /> 
+        <Card onClick={onSelect} className="overflow-hidden flex flex-col h-full cursor-pointer group hover:border-primary transition-colors">
+            <CardHeader className="p-0">
+                <div className="aspect-video bg-muted flex items-center justify-center relative">
+                    {imageUrl ? (
+                        <NextImage 
+                            src={imageUrl} 
+                            alt={displayName || 'Imagen del equipo'} 
+                            fill 
+                            className="object-cover group-hover:scale-105 transition-transform"
+                        />
+                    ) : (
+                        <DeviceIcon className="w-16 h-16 text-muted-foreground/50" />
+                    )}
+                    <Badge className={cn("absolute top-2 right-2 border-none text-white", obtenerClaseEstado(estado))}>
+                        {estado}
+                    </Badge>
                 </div>
-                <div className="menu-acciones">
-                     <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground">
-                        <MoreHorizontal className="h-4 w-4" />
-                    </Button>
+            </CardHeader>
+            <CardContent className="p-4 flex-grow">
+                <h3 className="font-bold text-base text-foreground truncate group-hover:text-primary">{displayName || "Sin Nombre"}</h3>
+                <p className="text-xs text-muted-foreground">S/N: {equipo.serial || 'N/A'}</p>
+                <p className="text-xs text-muted-foreground">Placa: {equipo.placa || equipo.activoFijo || 'N/A'}</p>
+            </CardContent>
+            <CardFooter className="p-4 pt-0">
+                <div className="flex items-center gap-2 text-xs text-muted-foreground w-full">
+                    <User className="h-3 w-3" />
+                    <span className="truncate">{equipo.usuarioAsignado || 'Sin asignar'}</span>
                 </div>
-            </div>
-
-            <div className="card-body-custom">
-                <h3 className="equipo-nombre">
-                    {displayName || "Sin Nombre"}
-                </h3>
-                <p className="equipo-serial">
-                    S/N: {equipo.serial || 'N/A'}
-                </p>
-                
-                <div className="info-extra">
-                    <span><User className="h-3 w-3 text-slate-400" /> {equipo.usuarioAsignado || 'Sin asignar'}</span>
-                    <span><MapPin className="h-3 w-3 text-slate-400" /> {equipo.ubicacion || 'Sin ubicación'}</span>
-                </div>
-            </div>
-
-            <div className="card-footer-custom">
-                <span className={cn("badge-estado", claseBadge)}>
-                    <LinkIcon className="h-3 w-3 mr-1.5" /> {textoAccesorios}
-                </span>
-                
-                <button className="btn-ver" onClick={(e) => { e.stopPropagation(); onSelect(); }}>Ver Combo Completo</button>
-            </div>
-        </div>
+            </CardFooter>
+        </Card>
     );
 }
