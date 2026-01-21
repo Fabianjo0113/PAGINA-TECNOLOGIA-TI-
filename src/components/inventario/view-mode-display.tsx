@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse, Settings, Trash2, Wrench, PlusCircle, ArrowLeftRight, ClipboardList } from 'lucide-react';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse, Settings, Trash2, Wrench, PlusCircle, ArrowLeftRight, ClipboardList, File, Download } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
@@ -42,6 +42,7 @@ import { MantenimientoProgramadoObjectSchema } from '@/lib/schema';
 import { imprimirSticker, mostrarNotificacion, imprimirStickerPeriferico, imprimirTodoLote } from '@/lib/app-global';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/use-auth';
+import { SubirEvidencia } from '@/components/subir-evidencia';
 
 
 interface ViewModeDisplayProps {
@@ -156,6 +157,17 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     });
     const [isConfirmingGestion, setIsConfirmingGestion] = useState(false);
     
+    const handleUploadSuccess = (newUrl: string) => {
+        onSuccess();
+    };
+
+    const formatDate = (dateValue: any) => {
+        if (!dateValue) return 'Fecha no disponible';
+        if (dateValue.seconds) { // Handle Firestore Timestamp
+            return format(new Date(dateValue.seconds * 1000), 'dd MMM yyyy', { locale: es });
+        }
+        return format(new Date(dateValue), 'dd MMM yyyy', { locale: es });
+    };
     
     useEffect(() => {
         if (item.id) {
@@ -535,6 +547,28 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                   })}
                                 </div>
                             </div>
+                             <div className="seccion-perifericos mt-4">
+                              <h4 className="font-semibold text-primary border-b pb-2 mb-4">📸 Evidencias y Documentos</h4>
+                              <div className="space-y-2 mt-2">
+                                  {item.evidencias && item.evidencias.length > 0 ? (
+                                      item.evidencias.map((ev, index) => (
+                                          <div key={index} className="flex items-center justify-between p-2 border rounded-lg bg-slate-50">
+                                              <div className="flex items-center gap-3">
+                                                  <File className="h-5 w-5 text-slate-500" />
+                                                  <div>
+                                                    <a href={ev.url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium hover:underline">{ev.name}</a>
+                                                    <p className="text-xs text-muted-foreground">Subido: {formatDate(ev.uploadedAt)}</p>
+                                                  </div>
+                                              </div>
+                                              <Button asChild variant="ghost" size="icon" className="h-8 w-8"><a href={ev.url} download={ev.name}><Download className="h-4 w-4"/></a></Button>
+                                          </div>
+                                      ))
+                                  ) : (
+                                      <p className="text-muted-foreground text-sm">No hay evidencias adjuntas.</p>
+                                  )}
+                              </div>
+                              <SubirEvidencia activoId={item.id!} onUploadSuccess={handleUploadSuccess} />
+                          </div>
                         </TabsContent>
                         <TabsContent value="history" className="m-0 pt-2">
                              <div className="divide-y">
