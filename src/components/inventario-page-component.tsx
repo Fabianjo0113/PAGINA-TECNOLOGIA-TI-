@@ -5,6 +5,7 @@ import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
+import * as XLSX from 'xlsx';
 import { 
     deleteInventarioEquipo, 
     importInventarioEquipos, 
@@ -91,8 +92,6 @@ import { Sheet, SheetContent } from '@/components/ui/sheet';
 import Papa from 'papaparse';
 import { useAuth } from '@/hooks/use-auth';
 import { EmptyState } from '@/components/empty-state';
-
-declare const XLSX: any;
 
 interface jsPDFWithAutoTable extends jsPDF {
   autoTable: (options: UserOptions) => jsPDF;
@@ -570,22 +569,25 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         "FECHA REGISTRO": pc.createdAt ? format(new Date(pc.createdAt as string), 'yyyy-MM-dd') : ''
     }));
 
+    // 3. CREAR EL ARCHIVO EXCEL
     const hoja = XLSX.utils.json_to_sheet(reporte);
     const libro = XLSX.utils.book_new();
     
+    // Ajustar ancho de columnas automáticamente (Opcional, pero se ve mejor)
     const wscols = [
         {wch: 15}, {wch: 20}, {wch: 15}, {wch: 15}, {wch: 20}, 
-        {wch: 30}, {wch: 15}, {wch: 15}, {wch: 10}, {wch: 10},
-        {wch: 15}, {wch: 15}
+        {wch: 30}, {wch: 15}, {wch: 15}, {wch: 10}, {wch: 10}
     ];
     hoja['!cols'] = wscols;
 
     XLSX.utils.book_append_sheet(libro, hoja, "Inventario");
 
+    // 4. DESCARGAR
+    // Nombre del archivo con fecha: Inventario_2023-10-25.xlsx
     const fechaHoy = new Date().toISOString().split('T')[0];
     XLSX.writeFile(libro, `Inventario_TI_${fechaHoy}.xlsx`);
 
-    toast({ title: "✅ Reporte descargado exitosamente", variant: "success" });
+    toast({ title: "✅ Reporte descargado exitosamente" });
   };
 
 
