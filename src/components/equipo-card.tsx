@@ -18,7 +18,7 @@ const getIconForDeviceType = (type?: string) => {
     if (!type) return Package;
     const lowerType = type.toLowerCase();
     if (lowerType.includes('laptop') || lowerType.includes('portatil')) return Laptop;
-    if (lowerType.includes('escritorio') || lowerType.includes('todo en uno')) return Monitor;
+    if (lowerType.includes('escritorio') || lowerType.includes('todo en uno') || lowerType.includes('monitor')) return Monitor;
     if (lowerType.includes('impresora')) return Printer;
     if (lowerType.includes('escaner')) return Scan;
     if (lowerType.includes('servidor')) return Server;
@@ -26,6 +26,7 @@ const getIconForDeviceType = (type?: string) => {
     return Package;
 };
 
+// Based on the user's request, this will determine the badge color
 const obtenerClaseEstado = (estado?: string): string => {
     if (!estado) return 'bg-gray-400';
     const e = estado.toUpperCase();
@@ -33,8 +34,9 @@ const obtenerClaseEstado = (estado?: string): string => {
     if (e.includes('BODEGA')) return 'bg-gray-500';
     if (e.includes('MANTENIMIENTO') || e.includes('REPARACION') || e.includes('EN REPARACIÓN')) return 'bg-yellow-500';
     if (e.includes('BAJA') || e.includes('EN FALLA')) return 'bg-red-500';
-    return 'bg-blue-500';
+    return 'bg-blue-500'; // Default for other states
 };
+
 
 export function EquipoCard({ equipo, onSelect }: EquipoCardProps) {
     const DeviceIcon = getIconForDeviceType(equipo.tipo);
@@ -63,8 +65,8 @@ export function EquipoCard({ equipo, onSelect }: EquipoCardProps) {
             </CardHeader>
             <CardContent className="p-4 flex-grow">
                 <h3 className="font-bold text-base text-foreground truncate group-hover:text-primary">{displayName || "Sin Nombre"}</h3>
-                <p className="text-xs text-muted-foreground">S/N: {equipo.serial || 'N/A'}</p>
-                <p className="text-xs text-muted-foreground">Placa: {equipo.placa || equipo.activoFijo || 'N/A'}</p>
+                <p className="text-sm text-gray-500">Serial: {equipo.serial || 'N/A'}</p>
+                <p className="text-xs text-gray-400 mt-1">ID: {equipo.placa || equipo.activoFijo || 'N/A'}</p>
             </CardContent>
             <CardFooter className="p-4 pt-0">
                 <div className="flex items-center gap-2 text-xs text-muted-foreground w-full">
