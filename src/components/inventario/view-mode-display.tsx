@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -7,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
 import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse, Settings, Trash2, Wrench, PlusCircle, ArrowLeftRight, ClipboardList } from 'lucide-react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
 import { redactarSolicitudSoporte } from '@/ai/flows/redactar-solicitud-flow';
@@ -17,24 +18,24 @@ import QRCode from 'qrcode.react';
 import Barcode from 'react-barcode';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter as ShadcnAlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { ScrollArea } from './ui/scroll-area';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { InventarioForm } from '@/components/inventario-form';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from "@/hooks/use-toast";
-import { Textarea } from './ui/textarea';
-import { Label } from './ui/label';
-import { Input } from './ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { useRouter } from 'next/navigation';
 import { updateInventarioEquipo, getInventarioHistory } from '@/lib/actions/inventory';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-import { DatePicker } from '../ui/date-picker';
-import { Combobox } from './ui/combobox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { DatePicker } from '@/components/ui/date-picker';
+import { Combobox } from '@/components/ui/combobox';
 import { regionalData, nomenclatureData, dependenciaOptions } from '@/lib/nomenclatura-data';
 import { ActaForm } from '@/components/acta-form';
 import { useLanguage } from '@/context/language-context';
 import { saveMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from './ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { MantenimientoProgramadoObjectSchema } from '@/lib/schema';
@@ -63,7 +64,7 @@ const getIconForDeviceType = (type?: string) => {
     return Package;
 };
 
-const SpecItem = ({ label, value }: { label: string; value: React.ReactNode }) => (
+const SpecItem = ({ label, value }: { label: string, value: React.ReactNode }) => (
     <div className="spec-item">
         <strong>{label}</strong>
         <span>{value || 'N/A'}</span>
@@ -125,6 +126,7 @@ const TimelineEvent = ({ evento }: { evento: any }) => {
     );
 };
 
+const dato = (valor: any) => valor || 'N/A';
 
 export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayProps) {
     const { userProfile, user } = useAuth();
@@ -148,7 +150,6 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     });
     const [isConfirmingGestion, setIsConfirmingGestion] = useState(false);
     
-    const dato = (valor: any) => valor || 'N/A';
     
     useEffect(() => {
         if (item.id) {
@@ -549,7 +550,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                         style={{background:'#2c3e50', color:'white'}}
                         className="shadow-md font-bold"
                     >
-                        <Printer className="mr-2 h-4 w-4"/> Centro de Impresión
+                        <Printer className="mr-2 h-4 w-4"/> Imprimir Etiquetas
                     </Button>
                     <Button variant="outline" onClick={handleCreateActaClick}><FileText className="mr-2 h-4 w-4"/> Acta</Button>
                     <Button onClick={activarModoEdicion} className="btn-principal"><Pencil className="mr-2 h-4 w-4"/> Editar</Button>
@@ -627,10 +628,10 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     <div className="py-4 space-y-4 max-h-[60vh] overflow-y-auto" id="listaStickers">
                         {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 && (
                             <div className="bg-green-50 border border-green-200 p-4 rounded-lg text-center">
-                                <div className="font-bold text-green-800 mb-1">MODO RÁPIDO</div>
+                                <div className="font-bold text-green-800 mb-1">🚀 MODO RÁPIDO</div>
                                 <p className="text-xs text-green-700 mb-2">Imprime la etiqueta de la Torre y todos sus accesorios en una sola tira.</p>
                                 <Button onClick={() => imprimirTodoLote(item)} className="bg-green-600 hover:bg-green-700 text-white w-full">
-                                    IMPRIMIR KIT COMPLETO ({item.dispositivosAdicionales.length + 1} Etiquetas)
+                                    🖨️ IMPRIMIR KIT COMPLETO ({item.dispositivosAdicionales.length + 1} Etiquetas)
                                 </Button>
                             </div>
                         )}
@@ -668,3 +669,5 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </div>
     );
 }
+
+    
