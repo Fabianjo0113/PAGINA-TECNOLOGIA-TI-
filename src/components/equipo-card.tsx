@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -7,6 +8,8 @@ import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Mor
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import NextImage from 'next/image';
+import { SubirEvidencia } from './subir-evidencia';
+import { useInventory } from '@/contexts/inventory-context';
 
 interface EquipoCardProps {
     equipo: InventarioEquipoData;
@@ -42,6 +45,7 @@ export function EquipoCard({ equipo, onSelect }: EquipoCardProps) {
     const displayName = equipo.nombreEquipo || equipo.nombre;
     const imageUrl = equipo.evidencias?.[0]?.url;
     const estado = equipo.estado || 'Indefinido';
+    const { refreshProducts } = useInventory();
 
     return (
         <Card onClick={onSelect} className="overflow-hidden flex flex-col h-full cursor-pointer group hover:border-primary transition-colors">
@@ -67,12 +71,16 @@ export function EquipoCard({ equipo, onSelect }: EquipoCardProps) {
                 <p className="text-sm text-gray-500">Serial: {equipo.serial || 'N/A'}</p>
                 <p className="text-xs text-gray-400 mt-1">ID: {equipo.placa || equipo.activoFijo || 'N/A'}</p>
             </CardContent>
-            <CardFooter className="p-4 pt-0">
+             <CardFooter className="p-4 pt-0 flex-col items-start gap-2">
                 <div className="flex items-center gap-2 text-xs text-muted-foreground w-full">
                     <User className="h-3 w-3" />
                     <span className="truncate">{equipo.usuarioAsignado || 'Sin asignar'}</span>
+                </div>
+                <div className="w-full mt-2" onClick={(e) => e.stopPropagation()}>
+                    <SubirEvidencia activoId={equipo.id!} onUploadSuccess={refreshProducts} />
                 </div>
             </CardFooter>
         </Card>
     );
 }
+
