@@ -40,7 +40,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { MantenimientoProgramadoObjectSchema } from '@/lib/schema';
-import { generarEtiquetaQR, mostrarNotificacion } from '@/lib/app-global';
+import { imprimirSticker, mostrarNotificacion } from '@/lib/app-global';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/use-auth';
 
@@ -585,7 +585,9 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 </div>
             </ScrollArea>
             <div className="modal-footer">
-                {onClose && <Button variant="ghost" onClick={onClose}>Cerrar</Button>}
+                <Button variant="outline" onClick={() => imprimirSticker(placa, item.serial || 'N/A', item.modelo || 'N/A')}>
+                    <QrCode className="mr-2 h-4 w-4"/> Imprimir Sticker
+                </Button>
                 <div className="flex gap-2">
                     <Button variant="outline" onClick={handleCreateActaClick}>
                         <FileText className="mr-2 h-4 w-4"/> Crear Acta
@@ -606,7 +608,6 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                         onSaveDraft={handleSaveActa}
                         onFinalize={handleSaveActa}
                         isLoading={isSavingActa}
-                        userNameForSignature={userProfile?.displayName}
                     />
                 </DialogContent>
               </Dialog>
@@ -658,3 +659,4 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </div>
     );
 }
+

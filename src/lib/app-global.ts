@@ -6,10 +6,6 @@ import html2pdf from 'html2pdf.js';
 // Add QRCode declaration for the global script
 declare global {
   const QRCode: any; // To tell TS that QRCode is a global constructor
-  interface Window {
-    cerrarQR: () => void;
-    imprimirQR: () => void;
-  }
 }
 
 // Función Genérica para Imprimir cualquier sección como PDF Oficial
@@ -49,100 +45,85 @@ export function cerrarModal(idModal: string) {
     window.dispatchEvent(event);
 }
 
-// FUNCIONES PARA ETIQUETA QR
-function cerrarQR() {
-    const m = document.getElementById('modalQR');
-    if(m) m.remove();
-}
-
-function imprimirQR() {
-    // Escondemos temporalmente el sidebar para que no salga en la impresión
-    const sidebar = document.querySelector('.modal-card');
-    if(sidebar) (sidebar as HTMLElement).style.display = 'none';
+export function imprimirSticker(id: string, serial: string, modelo: string) {
+    // 1. CONFIGURACIÓN
+    const EMPRESA = "MUTUAL SER EPS";
+    const LOGO_URL = "https://i.ibb.co/VWKHwtkh/logo-mutualser.png";
     
-    window.print();
+    // 2. CREAR VENTANA POPUP
+    const ventana = window.open('', 'PRINT', 'height=400,width=600');
+    if (!ventana) {
+        alert('No se pudo abrir la ventana de impresión. Revisa si tu navegador está bloqueando las ventanas emergentes.');
+        return;
+    }
     
-    // Lo volvemos a mostrar al terminar
-    if(sidebar) (sidebar as HTMLElement).style.display = 'flex';
-}
-
-// Ensure functions are attached to window for inline HTML onclick
-if (typeof window !== 'undefined') {
-  window.cerrarQR = cerrarQR;
-  window.imprimirQR = imprimirQR;
-}
-
-export function generarEtiquetaQR(placa: string, serial: string, modelo: string) {
-    // 1. Limpieza preventiva
-    const existente = document.getElementById('modalQR');
-    if(existente) existente.remove();
-
-    // 2. Crear el Contenedor (Fondo oscuro transparente)
-    const divQR = document.createElement('div');
-    divQR.id = "modalQR";
-    
-    // ESTILOS: Fondo casi transparente (0.05) y Z-Index máximo
-    divQR.style.cssText = `
-        position: fixed; 
-        top: 0; left: 0; 
-        width: 100vw; height: 100vh;
-        background: rgba(0,0,0,0.05); /* Fondo muy sutil */
-        z-index: 99999 !important;
-        display: flex; 
-        justify-content: center; 
-        align-items: center;
-        cursor: pointer; /* Manito para indicar que se puede cerrar */
-    `;
-
-    // 3. EVENTO PARA CERRAR AL CLIC AFUERA (¡NUEVO!)
-    divQR.onclick = function(e) {
-        // Si el clic fue directo en el fondo oscuro (divQR) y no en la tarjeta blanca
-        if (e.target === divQR) {
-            cerrarQR();
-        }
-    };
-
-    // 4. El HTML de la Tarjeta (Le agregamos 'cursor: default' para no cerrar si das clic adentro)
-    divQR.innerHTML = `
-        <div class="tarjeta-qr" style="background: white; padding: 30px; border-radius: 12px; text-align: center; width: 320px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); position: relative; cursor: default;">
-            
-            <button onclick="cerrarQR()" style="position:absolute; top:10px; right:10px; border:none; background:#f1f1f1; width:30px; height:30px; border-radius:50%; font-weight:bold; cursor:pointer; color:#333;">✕</button>
-            
-            <h5 style="color:#1976d2; margin:0 0 5px 0; font-family:sans-serif; font-size:14px; font-weight:bold;">CONTROL DE ACTIVOS</h5>
-            <p style="color:#666; font-size:13px; margin-bottom:15px;">${modelo}</p>
-            
-            <div id="canvasQR" style="display:flex; justify-content:center; align-items:center; margin: 15px auto; width: 180px; height: 180px;"></div>
-            
-            <div style="background:#f5f5f5; padding:10px; border-radius:6px; font-family:monospace; font-weight:bold; font-size:20px; letter-spacing:2px; margin-bottom:20px;">
-                ${placa}
+    ventana.document.write(`
+        <html>
+        <head>
+            <title>Sticker ${id}</title>
+            <style>
+                body { margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; height: 100vh; background: #eee; }
+                .sticker {
+                    width: 300px;
+                    height: 180px;
+                    background: white;
+                    border: 2px solid #000;
+                    padding: 10px;
+                    box-sizing: border-box;
+                    display: flex;
+                    flex-direction: row;
+                    align-items: center;
+                    font-family: Arial, sans-serif;
+                    position: relative;
+                }
+                .qr-zone { width: 100px; height: 100px; margin-right: 15px; display: flex; align-items: center; justify-content: center; }
+                .info-zone { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+                .logo { max-width: 100%; max-height: 30px; margin-bottom: 5px; object-fit: contain; }
+                .titulo { font-size: 8px; text-transform: uppercase; color: #555; letter-spacing: 1px; }
+                .placa-grande { font-size: 24px; font-weight: 900; color: #000; margin: 2px 0; }
+                .serial { font-size: 10px; font-family: monospace; margin-bottom: 5px; }
+                .footer-text { font-size: 7px; color: #666; margin-top: 5px; font-style: italic; }
+                @media print {
+                    body { background: white; display: block; }
+                    .sticker { border: none; page-break-inside: avoid; }
+                    @page { margin: 0; size: auto; }
+                }
+            </style>
+        </head>
+        <body>
+            <div class="sticker">
+                <div id="qrcode" class="qr-zone"></div>
+                <div class="info-zone">
+                    <img src="${LOGO_URL}" class="logo">
+                    <div class="titulo">ACTIVO FIJO</div>
+                    <div class="placa-grande">${id}</div>
+                    <div class="serial">S/N: ${serial}</div>
+                    <div style="font-size:9px; font-weight:bold;">${modelo.substring(0, 15)}</div>
+                    <div class="footer-text">Propiedad de ${EMPRESA}<br>No retirar esta etiqueta.</div>
+                </div>
             </div>
-            
-            <button onclick="imprimirQR()" style="width:100%; padding:12px; background:#2ecc71; color:white; border:none; border-radius:6px; font-size:14px; font-weight:bold; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
-                🖨️ Imprimir Sticker
-            </button>
-        </div>
-    `;
-
-    document.body.appendChild(divQR);
-
-    // 5. GENERAR EL GRÁFICO (Con un pequeño retraso para asegurar que el HTML existe)
-    setTimeout(() => {
-        const contenedor = document.getElementById("canvasQR");
-        if (contenedor) {
-            contenedor.innerHTML = ""; // Limpiar por si acaso
-            
-            const contenidoQR = `ACTIVO: ${placa}\nSERIAL: ${serial}\nMODELO: ${modelo}`;
-
-            if (typeof QRCode !== 'undefined') {
-                 new QRCode(contenedor, {
-                    text: contenidoQR,
-                    width: 180,
-                    height: 180,
+            <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+            <script>
+                new QRCode(document.getElementById("qrcode"), {
+                    text: "Placa: ${id}\\nSerial: ${serial}\\nModelo: ${modelo}",
+                    width: 95,
+                    height: 95,
                     colorDark : "#000000",
                     colorLight : "#ffffff",
                     correctLevel : QRCode.CorrectLevel.H
                 });
-            }
-        }
-    }, 100); // 100ms de espera es la clave para que aparezca
+                setTimeout(() => {
+                    window.print();
+                    window.close();
+                }, 500);
+            </script>
+        </body>
+        </html>
+    `);
+    ventana.document.close();
+}
+
+
+export function mostrarNotificacion(mensaje: string, tipo: 'success' | 'error' | 'info') {
+    // ...
 }
