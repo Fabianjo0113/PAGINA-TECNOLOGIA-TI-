@@ -39,10 +39,9 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
     set({ loading: true });
     
     const collectionRef = collection(db, 'activos');
-    const q = query(
-        collectionRef, 
-        orderBy('nombreEquipo', 'asc')
-    );
+    // Removing server-side ordering to prevent potential indexing errors.
+    // Sorting will be handled on the client after data is fetched.
+    const q = query(collectionRef);
 
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
         const fetchedProducts = querySnapshot.docs.map(doc => {
@@ -59,6 +58,9 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
                 fechaInstalacion: toISOStringOrNull(data.fechaInstalacion),
             } as InventarioEquipoData & { id: string };
         });
+
+        // Sort products on the client side
+        fetchedProducts.sort((a, b) => (a.nombreEquipo || a.nombre || '').localeCompare(b.nombreEquipo || b.nombre || ''));
 
         set({ products: fetchedProducts, loading: false });
 
