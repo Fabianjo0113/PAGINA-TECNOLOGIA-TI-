@@ -46,6 +46,10 @@ export function TopBar({ onProfileClick }: { onProfileClick: () => void }) {
     const router = useRouter();
     const [searchTerm, setSearchTerm] = useState('');
 
+    const displayName = userProfile?.displayName || user?.displayName || user?.email || 'Usuario';
+    const roleDisplay = userProfile?.role ? (Array.isArray(userProfile.role) ? userProfile.role.join(', ') : userProfile.role) : 'usuario';
+
+
     const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         if (searchTerm.trim()) {
@@ -134,12 +138,12 @@ export function TopBar({ onProfileClick }: { onProfileClick: () => void }) {
             <DropdownMenuTrigger asChild>
                  <button className="flex items-center gap-3 cursor-pointer hover:bg-white/10 p-1 pr-2 rounded-full transition-colors">
                     <Avatar className="h-9 w-9">
-                        <AvatarImage src={userProfile?.photoURL || user?.photoURL || undefined} alt={user?.displayName || 'Avatar'} />
-                        <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
+                        <AvatarImage src={userProfile?.photoURL || user?.photoURL || undefined} alt={displayName || 'Avatar'} />
+                        <AvatarFallback>{getInitials(displayName)}</AvatarFallback>
                     </Avatar>
                     <div className="hidden flex-col md:flex items-start">
-                        <span className="text-sm font-semibold text-primary-foreground">{userProfile?.displayName}</span>
-                        <span className="text-xs text-gray-300 capitalize">{Array.isArray(userProfile?.role) ? userProfile.role.join(', ') : userProfile?.role}</span>
+                        <span className="text-sm font-semibold text-primary-foreground">{displayName}</span>
+                        <span className="text-xs text-gray-300 capitalize">{roleDisplay}</span>
                     </div>
                  </button>
             </DropdownMenuTrigger>
