@@ -57,7 +57,7 @@ export async function saveInventarioEquipo(data: Omit<InventarioEquipoData, 'id'
         return { success: false, error: "La Placa es obligatoria." };
     }
 
-    const docRef = doc(db, 'inventario', placa);
+    const docRef = doc(db, 'activos', placa);
     const docSnap = await getDoc(docRef);
 
     if (docSnap.exists()) {
@@ -138,7 +138,7 @@ export async function updateInventarioEquipo(
         return { success: false, error: "Validation failed" };
     }
     
-    const docRef = doc(db, 'inventario', id);
+    const docRef = doc(db, 'activos', id);
     try {
         const docSnap = await getDoc(docRef);
         if (!docSnap.exists()) {
@@ -205,7 +205,7 @@ export async function updateInventarioEquipo(
 
 export async function deleteInventarioEquipo(id: string): Promise<{ success: boolean; error?: string }> {
     try {
-        const docRef = doc(db, 'inventario', id);
+        const docRef = doc(db, 'activos', id);
         await deleteDoc(docRef);
         revalidatePath('/inventario');
         return { success: true };
@@ -222,7 +222,7 @@ export async function deleteMultipleInventarioEquipos(ids: string[]): Promise<{ 
 
     const batch = writeBatch(db);
     ids.forEach(id => {
-        const docRef = doc(db, 'inventario', id);
+        const docRef = doc(db, 'activos', id);
         batch.delete(docRef);
     });
 
@@ -242,7 +242,7 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
     const BATCH_SIZE = 400;
 
     try {
-        const inventarioCollection = collection(db, 'inventario');
+        const inventarioCollection = collection(db, 'activos');
 
         for (let i = 0; i < data.length; i += BATCH_SIZE) {
             const batch = writeBatch(db);
@@ -309,7 +309,7 @@ export async function getProductsForInventoryAdmin(): Promise<(InventarioEquipoD
 export async function findInventarioById(id: string): Promise<(InventarioEquipoData & { id: string }) | null> {
     if (!id) return null;
     try {
-        const docRef = doc(db, 'inventario', id);
+        const docRef = doc(db, 'activos', id);
         const docSnap = await getDoc(docRef);
         if (docSnap.exists()) {
             const data = docSnap.data();
@@ -336,7 +336,7 @@ export async function findInventarioBySerial(serial: string): Promise<(Inventari
         return null;
     }
     try {
-        const inventarioCollection = collection(db, 'inventario');
+        const inventarioCollection = collection(db, 'activos');
         const q = query(inventarioCollection, where('serial', '==', serial.trim()));
         const querySnapshot = await getDocs(q);
 
@@ -365,7 +365,7 @@ export async function findInventarioBySerial(serial: string): Promise<(Inventari
 
 export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { id: string })[]> {
   try {
-    const collectionRef = collection(db, 'inventario');
+    const collectionRef = collection(db, 'activos');
     const q = query(collectionRef, orderBy('nombreEquipo', 'asc'));
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map(doc => {
@@ -391,7 +391,7 @@ export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { 
 export async function getInventarioEquiposByCedula(cedula: string): Promise<(InventarioEquipoData & { id: string })[]> {
     if (!cedula) return [];
     try {
-        const q = query(collection(db, 'inventario'), where('cedula', '==', cedula.trim()));
+        const q = query(collection(db, 'activos'), where('cedula', '==', cedula.trim()));
         const querySnapshot = await getDocs(q);
         return querySnapshot.docs.map(doc => {
             const data = doc.data();
@@ -410,7 +410,7 @@ export async function importStockMovements(movements: Omit<StockMovementData, 'i
     const batch = writeBatch(db);
     
     for (const movement of movements) {
-        const productRef = doc(db, 'inventario', movement.productId);
+        const productRef = doc(db, 'activos', movement.productId);
         const productSnap = await getDoc(productRef);
 
         if (!productSnap.exists()) {

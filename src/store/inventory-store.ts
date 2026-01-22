@@ -1,3 +1,4 @@
+
 "use client";
 
 import { create } from 'zustand';
@@ -37,7 +38,7 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
   fetchProducts: () => {
     set({ loading: true });
     
-    const collectionRef = collection(db, 'inventario');
+    const collectionRef = collection(db, 'activos');
     const q = query(
         collectionRef, 
         orderBy('nombreEquipo', 'asc')

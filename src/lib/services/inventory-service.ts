@@ -1,3 +1,4 @@
+
 "use server";
 
 import { db } from '@/lib/firebase';
@@ -28,7 +29,7 @@ export async function fetchMovementsFromDB(): Promise<StockMovementData[]> {
 // This function updates the stock for a single product.
 export async function updateProductStockInDB(productId: string, newStock: number): Promise<{ success: boolean; error?: string }> {
     try {
-        const docRef = doc(db, 'inventario', productId);
+        const docRef = doc(db, 'activos', productId);
         await updateDoc(docRef, { stock: newStock });
         return { success: true };
     } catch (error: any) {
@@ -55,7 +56,7 @@ export async function saveMovementToDB(movement: Omit<StockMovementData, 'id'>):
 export async function batchUpdateStockInDB(updates: { productId: string; newStock: number }[]): Promise<{ success: boolean; error?: string }> {
     const batch = writeBatch(db);
     updates.forEach(({ productId, newStock }) => {
-        const docRef = doc(db, 'inventario', productId);
+        const docRef = doc(db, 'activos', productId);
         batch.update(docRef, { stock: newStock });
     });
     try {
