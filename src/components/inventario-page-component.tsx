@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -273,7 +272,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   const fetchOverdue = useCallback(async () => {
     const result = await checkOverdueMaintenance();
-    if(result.success) {
+    if(result?.success) {
         setOverdueMaintenance(result.overdueItems || []);
         if (result.overdueItems && result.overdueItems.length > 0) {
             setPanicMode(true);
@@ -1001,3 +1000,5 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </>
   );
 }
+
+    
