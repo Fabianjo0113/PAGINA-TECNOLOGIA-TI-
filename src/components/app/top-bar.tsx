@@ -47,7 +47,14 @@ export function TopBar({ onProfileClick }: { onProfileClick: () => void }) {
     const [searchTerm, setSearchTerm] = useState('');
 
     const displayName = userProfile?.displayName || user?.displayName || user?.email || 'Usuario';
-    const roleDisplay = userProfile?.role ? (Array.isArray(userProfile.role) ? userProfile.role.join(', ') : userProfile.role) : 'usuario';
+    
+    // Correctly determine the role display
+    let roleDisplay = 'usuario';
+    if (user?.email === 'soporteti.mutualser@gmail.com') {
+      roleDisplay = 'admin';
+    } else if (userProfile?.role) {
+      roleDisplay = Array.isArray(userProfile.role) ? userProfile.role.join(', ') : userProfile.role;
+    }
 
 
     const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {

@@ -31,6 +31,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const router = useRouter();
 
     const fetchUserPermissions = useCallback(async (profile: UserProfileData | null) => {
+        // Super-admin check by email as a failsafe
+        if (profile?.email === ADMIN_EMAIL) {
+            return new Set(['*']);
+        }
+        
         if (!profile) return new Set<string>();
 
         const userRole = profile.role;
