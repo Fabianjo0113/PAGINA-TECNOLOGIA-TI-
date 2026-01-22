@@ -63,6 +63,10 @@ export function SideNav() {
 
     const itemsToRender = useMemo(() => {
         if (!user) return [];
+        // Admin check short-circuit: If user has wildcard permission, show everything.
+        if (userPermissions.has('*')) {
+            return navConfig;
+        }
         return filterNavItems(navConfig);
     }, [user, userPermissions, filterNavItems]);
 
