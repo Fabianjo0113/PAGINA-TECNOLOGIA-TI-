@@ -2,13 +2,13 @@
 
 "use client";
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import type { InventarioEquipoData, ActaData, DispositivoAdicionalData, MantenimientoProgramadoData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse, Settings, Trash2, Wrench, PlusCircle, ArrowLeftRight, ClipboardList, File, Download } from 'lucide-react';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse, Settings, Trash2, Wrench, PlusCircle, ArrowLeftRight, ClipboardList, File, Download, Camera, Upload, ImageIcon } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
@@ -43,8 +43,10 @@ import { MantenimientoProgramadoObjectSchema } from '@/lib/schema';
 import { imprimirSticker, mostrarNotificacion, imprimirStickerPeriferico, imprimirTodoLote } from '@/lib/app-global';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/use-auth';
-import { SubirEvidencia } from '@/components/subir-evidencia';
 import Image from 'next/image';
+import { storage, db } from '@/lib/firebase';
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { doc, updateDoc, Timestamp } from "firebase/firestore";
 
 
 interface ViewModeDisplayProps {
@@ -146,6 +148,8 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const [isActaFormOpen, setIsActaFormOpen] = useState(false);
     const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
     const [isSavingActa, setIsSavingActa] = useState(false);
+    const [isUploading, setIsUploading] = useState(false);
+    const evidenceInputRef = useRef<HTMLInputElement>(null);
     
     const [view, setView] = useState<'details' | 'history'>('details');
     const [history, setHistory] = useState<any[]>([]);
@@ -161,6 +165,36 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     
     const handleUploadSuccess = (newUrl: string) => {
         onSuccess();
+    };
+
+    const handleEvidenceUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file || !item.id) return;
+    
+        setIsUploading(true);
+        toast({ title: "Subiendo evidencia..." });
+    
+        try {
+            const fileName = `${Date.now()}_${file.name}`;
+            const fileRef = ref(storage, `evidencias/${item.id}/${fileName}`);
+            
+            await uploadBytes(fileRef, file);
+            const url = await getDownloadURL(fileRef);
+            
+            const itemRef = doc(db, "inventario", item.id);
+            await updateDoc(itemRef, {
+                fotoUrl: url,
+                fechaEvidencia: Timestamp.now()
+            });
+    
+            toast({ title: "¡Éxito!", description: "Evidencia guardada correctamente." });
+            onSuccess();
+        } catch (error: any) {
+            console.error("Error uploading evidence:", error);
+            toast({ title: "Error", description: "No se pudo subir el archivo.", variant: "destructive" });
+        } finally {
+            setIsUploading(false);
+        }
     };
 
     const formatDate = (dateValue: any) => {
@@ -549,18 +583,43 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                   })}
                                 </div>
                             </div>
-                             <div className="seccion-perifericos mt-4">
-                              <h4 className="font-semibold text-primary border-b pb-2 mb-4">📸 Evidencia Fotográfica</h4>
-                                <div className="space-y-2 mt-2">
-                                  {item.fotoUrl ? (
-                                      <a href={item.fotoUrl} target="_blank" rel="noopener noreferrer" className="block">
-                                        <Image src={item.fotoUrl} alt="Evidencia del equipo" width={200} height={150} className="rounded-lg object-cover border" />
-                                      </a>
-                                  ) : (
-                                      <p className="text-muted-foreground text-sm">No hay evidencia fotográfica adjunta.</p>
-                                  )}
+                             <div className="mt-6 border-t pt-4">
+                                <h4 className="font-semibold text-primary mb-3">📸 Evidencia Fotográfica</h4>
+                                <div className="flex items-center gap-4">
+                                    <div className="w-24 h-24 bg-muted rounded-lg overflow-hidden border flex items-center justify-center">
+                                        {item.fotoUrl ? (
+                                            <a href={item.fotoUrl} target="_blank" rel="noopener noreferrer" title="Ver imagen completa">
+                                                <Image src={item.fotoUrl} alt="Evidencia del equipo" width={96} height={96} className="object-cover" />
+                                            </a>
+                                        ) : (
+                                            <ImageIcon className="w-10 h-10 text-muted-foreground" />
+                                        )}
+                                    </div>
+                                    <div>
+                                        <input
+                                            type="file"
+                                            accept="image/*"
+                                            capture="environment"
+                                            onChange={handleEvidenceUpload}
+                                            ref={evidenceInputRef}
+                                            className="hidden"
+                                        />
+                                        <Button
+                                            onClick={() => evidenceInputRef.current?.click()}
+                                            disabled={isUploading}
+                                        >
+                                            {isUploading 
+                                                ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> 
+                                                : <Camera className="mr-2 h-4 w-4"/>
+                                            }
+                                            {isUploading 
+                                                ? "Subiendo..." 
+                                                : item.fotoUrl ? "Actualizar Foto" : "Tomar Foto"
+                                            }
+                                        </Button>
+                                        <p className="text-xs text-muted-foreground mt-2">Sube una foto del estado actual del equipo.</p>
+                                    </div>
                                 </div>
-                                <SubirEvidencia activoId={item.id!} onUploadSuccess={onSuccess} />
                             </div>
                         </TabsContent>
                         <TabsContent value="history" className="m-0 pt-2">
@@ -710,3 +769,4 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </div>
     );
 }
+
