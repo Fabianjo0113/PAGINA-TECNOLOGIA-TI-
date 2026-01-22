@@ -44,6 +44,7 @@ import { imprimirSticker, mostrarNotificacion, imprimirStickerPeriferico, imprim
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/use-auth';
 import { SubirEvidencia } from '@/components/subir-evidencia';
+import Image from 'next/image';
 
 
 interface ViewModeDisplayProps {
@@ -549,27 +550,18 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                 </div>
                             </div>
                              <div className="seccion-perifericos mt-4">
-                              <h4 className="font-semibold text-primary border-b pb-2 mb-4">📸 Evidencias y Documentos</h4>
-                              <div className="space-y-2 mt-2">
-                                  {item.evidencias && item.evidencias.length > 0 ? (
-                                      item.evidencias.map((ev, index) => (
-                                          <div key={index} className="flex items-center justify-between p-2 border rounded-lg bg-slate-50">
-                                              <div className="flex items-center gap-3">
-                                                  <File className="h-5 w-5 text-slate-500" />
-                                                  <div>
-                                                    <a href={ev.url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium hover:underline">{ev.name}</a>
-                                                    <p className="text-xs text-muted-foreground">Subido: {formatDate(ev.uploadedAt)}</p>
-                                                  </div>
-                                              </div>
-                                              <Button asChild variant="ghost" size="icon" className="h-8 w-8"><a href={ev.url} download={ev.name}><Download className="h-4 w-4"/></a></Button>
-                                          </div>
-                                      ))
+                              <h4 className="font-semibold text-primary border-b pb-2 mb-4">📸 Evidencia Fotográfica</h4>
+                                <div className="space-y-2 mt-2">
+                                  {item.fotoUrl ? (
+                                      <a href={item.fotoUrl} target="_blank" rel="noopener noreferrer" className="block">
+                                        <Image src={item.fotoUrl} alt="Evidencia del equipo" width={200} height={150} className="rounded-lg object-cover border" />
+                                      </a>
                                   ) : (
-                                      <p className="text-muted-foreground text-sm">No hay evidencias adjuntas.</p>
+                                      <p className="text-muted-foreground text-sm">No hay evidencia fotográfica adjunta.</p>
                                   )}
-                              </div>
-                              <SubirEvidencia activoId={item.id!} onUploadSuccess={handleUploadSuccess} />
-                          </div>
+                                </div>
+                                <SubirEvidencia activoId={item.id!} onUploadSuccess={onSuccess} />
+                            </div>
                         </TabsContent>
                         <TabsContent value="history" className="m-0 pt-2">
                              <div className="divide-y">

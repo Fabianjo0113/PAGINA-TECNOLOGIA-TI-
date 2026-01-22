@@ -1,7 +1,12 @@
 
+
 "use client";
 
 import html2pdf from 'html2pdf.js';
+import { toast } from '@/hooks/use-toast';
+import { storage, db } from '@/lib/firebase';
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { doc, updateDoc, arrayUnion, Timestamp } from "firebase/firestore";
 
 // Add QRCode declaration for the global script
 declare global {
@@ -269,5 +274,15 @@ export function imprimirTodoLote(pc: any) {
 
 
 export function mostrarNotificacion(mensaje: string, tipo: 'success' | 'error' | 'info') {
-    // ...
+    const variantMap = {
+        success: 'success',
+        error: 'destructive',
+        info: 'default'
+    } as const;
+
+    toast({
+        title: tipo.charAt(0).toUpperCase() + tipo.slice(1),
+        description: mensaje,
+        variant: variantMap[tipo],
+    });
 }

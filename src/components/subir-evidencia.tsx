@@ -1,10 +1,11 @@
 
+
 "use client";
 
 import { useState, useRef } from "react";
 import { storage, db } from "@/lib/firebase";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { doc, updateDoc, arrayUnion, Timestamp } from "firebase/firestore";
+import { doc, updateDoc, Timestamp } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -46,11 +47,8 @@ export function SubirEvidencia({ activoId, onUploadSuccess }: SubirEvidenciaProp
       
       const activoRef = doc(db, "inventario", activoId);
       await updateDoc(activoRef, {
-        evidencias: arrayUnion({
-            url: url,
-            name: archivo.name,
-            uploadedAt: Timestamp.now(),
-        })
+        fotoUrl: url,
+        fechaEvidencia: Timestamp.now()
       });
 
       toast({ title: "¡Éxito!", description: "Evidencia guardada correctamente." });

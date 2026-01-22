@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -43,7 +44,7 @@ const obtenerClaseEstado = (estado?: string): string => {
 export function EquipoCard({ equipo, onSelect }: EquipoCardProps) {
     const DeviceIcon = getIconForDeviceType(equipo.tipo);
     const displayName = equipo.nombreEquipo || equipo.nombre;
-    const imageUrl = equipo.evidencias?.[0]?.url;
+    const imageUrl = equipo.fotoUrl;
     const estado = equipo.estado || 'Indefinido';
     const { refreshProducts } = useInventory();
 

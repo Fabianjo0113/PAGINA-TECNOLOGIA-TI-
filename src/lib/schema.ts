@@ -107,11 +107,8 @@ export const InventarioEquipoSchema = z.object({
   anydesk: z.string().optional().default(''),
   tipo_garantia: z.string().optional().default(''),
   email: z.string().optional().default(''),
-  evidencias: z.array(z.object({
-    url: z.string().url(),
-    name: z.string(),
-    uploadedAt: z.any(),
-  })).optional(),
+  fotoUrl: z.string().url().optional(),
+  fechaEvidencia: z.union([z.date(), z.string()]).optional(),
 }).refine((data) => {
     if ((data.estado === 'ASIGNADO' || data.estado === 'Activo') && !data.usuarioAsignado) {
         return false;
