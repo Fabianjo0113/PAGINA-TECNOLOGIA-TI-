@@ -32,25 +32,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         try {
             const { roles, permissions: allPermissions } = await getRolesAndPermissions();
-            const userRoles = Array.isArray(profile.role) ? profile.role : (profile.role ? [profile.role] : []);
-
-            if (userRoles.includes('admin')) {
-                return new Set(allPermissions.map(p => p.id));
-            }
+            const userRoleIds = Array.isArray(profile.role) ? profile.role : (profile.role ? [profile.role] : []);
             
-            const rolePermissions = new Set<string>();
-            userRoles.forEach(roleId => {
+            const calculatedPermissions = new Set<string>();
+            let hasSuperAdminRole = false;
+
+            for (const roleId of userRoleIds) {
                 const roleData = roles.find(r => r.id === roleId);
                 if (roleData) {
-                    roleData.permissions.forEach(p => rolePermissions.add(p));
+                    if (roleData.permissions.includes('*')) {
+                        hasSuperAdminRole = true;
+                        break; // Stop processing roles if admin is found
+                    }
+                    roleData.permissions.forEach(p => calculatedPermissions.add(p));
                 }
-            });
+            }
 
-            const individualPermissions = new Set(profile.individualPermissions || []);
+            if (hasSuperAdminRole) {
+                // If user has an admin role, grant all permissions
+                return new Set(allPermissions.map(p => p.id));
+            }
+
+            // Add individual permissions
+            (profile.individualPermissions || []).forEach(p => calculatedPermissions.add(p));
             
-            const combinedPermissions = new Set([...rolePermissions, ...individualPermissions]);
-
-            return combinedPermissions;
+            return calculatedPermissions;
         } catch (error) {
             console.error("Error fetching role permissions:", error);
             return new Set<string>(); // Return empty set on error
