@@ -4,7 +4,6 @@
 import React, { Suspense } from 'react';
 import dynamic from 'next/dynamic';
 import { Skeleton } from '@/components/ui/skeleton';
-import { InventoryProvider } from '@/contexts/inventory-context';
 import { AppShell } from '@/components/app-shell';
 
 const SalvageStockComponent = dynamic(
@@ -28,11 +27,9 @@ function RecuperadosLoadingSkeleton() {
 export default function RecuperadosPage() {
     return (
         <AppShell>
-            <InventoryProvider>
-                <Suspense fallback={<RecuperadosLoadingSkeleton />}>
-                    <SalvageStockComponent />
-                </Suspense>
-            </InventoryProvider>
+            <Suspense fallback={<RecuperadosLoadingSkeleton />}>
+                <SalvageStockComponent />
+            </Suspense>
         </AppShell>
     );
 }

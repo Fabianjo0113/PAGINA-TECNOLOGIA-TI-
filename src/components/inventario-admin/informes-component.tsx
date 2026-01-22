@@ -14,6 +14,8 @@ import { es } from "date-fns/locale";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/page-header";
 import Link from "next/link";
+import { useElabInventory } from "@/hooks/use-elab-inventory";
+
 
 const LOW_STOCK_THRESHOLD = 5;
 
@@ -33,6 +35,7 @@ const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, per
 
 export default function InventoryReportsComponent() {
   const { products, movements, loading } = useInventory();
+  const { orders, loading: elabLoading } = useElabInventory();
 
   const stats = useMemo(() => {
     const totalProducts = products.length;
@@ -78,7 +81,7 @@ export default function InventoryReportsComponent() {
       return products.filter(p => p.estado === 'En Falla' || p.estado === 'Baja');
   }, [products]);
 
-  if (loading) {
+  if (loading || elabLoading) {
     return (
       <div className="flex items-center justify-center h-full">
         <Loader2 className="h-16 w-16 animate-spin text-primary" />
