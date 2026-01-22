@@ -1,3 +1,5 @@
+
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -75,6 +77,7 @@ import 'jspdf-autotable';
 import type { UserOptions } from 'jspdf-autotable';
 import { useLanguage } from '@/context/language-context';
 import { useInventory } from '@/contexts/inventory-context';
+import * as XLSX from 'xlsx';
 import {
     regions,
     bolivarNorteMunicipios,
@@ -544,46 +547,34 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   };
   
   const handleExportExcel = () => {
-    toast({ title: "Generando reporte...", description: "Por favor espera." });
-
-    const datosFiltrados = table.getFilteredRowModel().rows.map(row => row.original);
-
-    if (datosFiltrados.length === 0) {
-        toast({ title: "La búsqueda actual no tiene resultados", variant: "destructive" });
-        return;
+    const datos = table.getFilteredRowModel().rows.map(row => row.original);
+    if (datos.length === 0) {
+      toast({ title: "No hay datos para exportar.", variant: "default" });
+      return;
     }
     
-    const reporte = datosFiltrados.map(pc => ({
-        "PLACA / ID": pc.placa || pc.activoFijo || pc.id,
-        "SERIAL": pc.serial,
-        "TIPO": pc.tipo,
-        "MARCA": pc.marca,
-        "MODELO": pc.modelo,
-        "RESPONSABLE": pc.usuarioAsignado,
-        "ESTADO ACTUAL": pc.estado,
-        "SEDE": pc.ubicacion,
-        "RAM": pc.memoria || 'N/A',
-        "DISCO": pc.discoDuro || 'N/A',
-        "Nº PERIFÉRICOS": pc.dispositivosAdicionales ? pc.dispositivosAdicionales.length : 0,
-        "FECHA REGISTRO": pc.createdAt ? format(new Date(pc.createdAt as string), 'yyyy-MM-dd') : ''
+    toast({ title: "Generando Excel...", description: "Por favor espera." });
+    
+    const datosExcel = datos.map(item => ({
+      'Placa/ID': item.placa || item.activoFijo || item.id,
+      'Nombre Equipo': item.nombreEquipo || item.nombre || "Sin Nombre",
+      'Serial': item.serial || "S/N",
+      'Estado': item.estado || "Desconocido",
+      'Responsable': item.usuarioAsignado || "Sin asignar",
+      'Tiene Foto': item.fotoUrl ? "SÍ" : "NO"
     }));
 
-    const hoja = XLSX.utils.json_to_sheet(reporte);
+    const hoja = XLSX.utils.json_to_sheet(datosExcel);
     const libro = XLSX.utils.book_new();
-    
-    const wscols = [
-        {wch: 15}, {wch: 20}, {wch: 15}, {wch: 15}, {wch: 20}, 
-        {wch: 30}, {wch: 15}, {wch: 15}, {wch: 10}, {wch: 10},
-        {wch: 15}, {wch: 15}
-    ];
-    hoja['!cols'] = wscols;
-
     XLSX.utils.book_append_sheet(libro, hoja, "Inventario");
-
-    const fechaHoy = new Date().toISOString().split('T')[0];
-    XLSX.writeFile(libro, `Inventario_TI_${fechaHoy}.xlsx`);
-
-    toast({ title: "✅ Reporte descargado exitosamente" });
+    
+    try {
+      XLSX.writeFile(libro, "Inventario_Completo.xlsx");
+      toast({ title: "Exportación Completa", description: "El inventario ha sido exportado a Excel." });
+    } catch(e) {
+        console.error(e);
+        toast({ title: "Error de Exportación", description: "No se pudo generar el archivo Excel.", variant: "destructive" });
+    }
   };
 
 
@@ -707,7 +698,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   };
 
   return (
-    <>
+    <div>
       <Sheet open={!!selectedItem} onOpenChange={(open) => { if (!open) setSelectedItem(null); }}>
           <SheetContent className="w-full max-w-3xl p-0 sm:max-w-3xl">
               {selectedItem && (
@@ -997,8 +988,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             </div>
         </DialogContent>
     </Dialog>
-    </>
+    </div>
   );
 }
 
-    
