@@ -31,26 +31,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!profile) return new Set<string>();
 
         try {
-            const { roles, permissions: allPermissions } = await getRolesAndPermissions();
+            const { roles } = await getRolesAndPermissions();
             const userRoleIds = Array.isArray(profile.role) ? profile.role : (profile.role ? [profile.role] : []);
             
-            const calculatedPermissions = new Set<string>();
             let hasSuperAdminRole = false;
-
+            
+            // Check if any of the user's roles is a super admin role
+            for (const roleId of userRoleIds) {
+                const roleData = roles.find(r => r.id === roleId);
+                if (roleData?.permissions.includes('*')) {
+                    hasSuperAdminRole = true;
+                    break;
+                }
+            }
+            
+            if (hasSuperAdminRole) {
+                // For admins, grant the wildcard permission.
+                // The SideNav will know how to interpret this.
+                return new Set(['*']);
+            }
+            
+            // If not super admin, calculate permissions normally
+            const calculatedPermissions = new Set<string>();
             for (const roleId of userRoleIds) {
                 const roleData = roles.find(r => r.id === roleId);
                 if (roleData) {
-                    if (roleData.permissions.includes('*')) {
-                        hasSuperAdminRole = true;
-                        break; // Stop processing roles if admin is found
-                    }
                     roleData.permissions.forEach(p => calculatedPermissions.add(p));
                 }
-            }
-
-            if (hasSuperAdminRole) {
-                // If user has an admin role, grant all permissions
-                return new Set(allPermissions.map(p => p.id));
             }
 
             // Add individual permissions

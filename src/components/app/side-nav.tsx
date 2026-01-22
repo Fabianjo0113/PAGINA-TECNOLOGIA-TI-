@@ -39,9 +39,8 @@ export function SideNav() {
     const { t } = useLanguage();
     
     const hasPermission = useCallback((permissionId?: string) => {
-        if (!permissionId) return true;
-        // The 'admin' role is now handled within useAuth, which populates userPermissions with everything.
-        // So a simple check here is enough and more reliable.
+        if (!permissionId) return true; // Items without a permission property are public
+        if (userPermissions.has('*')) return true; // Wildcard check for admins
         return userPermissions.has(permissionId);
     }, [userPermissions]);
 
@@ -65,7 +64,7 @@ export function SideNav() {
     const itemsToRender = useMemo(() => {
         if (!userProfile) return [];
         return filterNavItems(navConfig);
-    }, [userProfile, filterNavItems]);
+    }, [userProfile, userPermissions, filterNavItems]);
 
     const defaultActiveGroup = useMemo(() => {
         const findActiveGroup = (items: NavItem[]): string | undefined => {
