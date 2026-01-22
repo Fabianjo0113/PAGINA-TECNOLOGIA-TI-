@@ -40,15 +40,10 @@ export function SideNav() {
     
     const hasPermission = useCallback((permissionId?: string) => {
         if (!permissionId) return true;
-        
-        // Check if user has admin role, handling both string and array cases
-        const userRoles = userProfile?.role ? (Array.isArray(userProfile.role) ? userProfile.role : [userProfile.role]) : [];
-        if (userRoles.includes('admin')) {
-            return true;
-        }
-        
+        // The 'admin' role is now handled within useAuth, which populates userPermissions with everything.
+        // So a simple check here is enough and more reliable.
         return userPermissions.has(permissionId);
-    }, [userPermissions, userProfile]);
+    }, [userPermissions]);
 
     const filterNavItems = useCallback((items: NavItem[]): NavItem[] => {
         return items.reduce((acc: NavItem[], item: NavItem) => {

@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
@@ -27,17 +28,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const router = useRouter();
 
     const fetchUserPermissions = useCallback(async (profile: UserProfileData | null) => {
-        if (!profile || !profile.role) {
-            return new Set<string>();
-        }
+        if (!profile) return new Set<string>();
 
         try {
-            const { roles } = await getRolesAndPermissions();
-            const userRoles = Array.isArray(profile.role) ? profile.role : [profile.role];
+            const { roles, permissions: allPermissions } = await getRolesAndPermissions();
+            const userRoles = Array.isArray(profile.role) ? profile.role : (profile.role ? [profile.role] : []);
 
             if (userRoles.includes('admin')) {
-                const allPermissions = (await getRolesAndPermissions()).permissions.map(p => p.id);
-                return new Set(allPermissions);
+                return new Set(allPermissions.map(p => p.id));
             }
             
             const rolePermissions = new Set<string>();
