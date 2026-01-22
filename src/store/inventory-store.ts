@@ -3,7 +3,7 @@
 
 import { create } from 'zustand';
 import { db } from '@/lib/firebase';
-import { collection, query, orderBy, onSnapshot, Timestamp } from 'firebase/firestore';
+import { collection, query, getDocs, Timestamp } from 'firebase/firestore';
 import { fetchMovementsFromDB, saveMovementToDB, updateProductStockInDB } from '@/lib/services/inventory-service';
 import type { InventarioEquipoData, StockMovementData } from '@/lib/schema';
 
@@ -23,10 +23,10 @@ interface InventoryState {
   products: (InventarioEquipoData & { id: string })[];
   movements: StockMovementData[];
   loading: boolean;
-  fetchProducts: () => () => void; // Returns an unsubscribe function
+  fetchProducts: () => Promise<void>;
   fetchMovements: () => Promise<void>;
   addStockMovement: (movement: Omit<StockMovementData, 'id' | 'date'> & { date?: string }) => Promise<{ success: boolean, error?: string }>;
-  refreshProducts: () => void;
+  refreshProducts: () => Promise<void>;
   refreshMovements: () => Promise<void>;
 }
 
@@ -35,13 +35,13 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
   movements: [],
   loading: true,
 
-  fetchProducts: () => {
+  fetchProducts: async () => {
     set({ loading: true });
-    
     const collectionRef = collection(db, 'activos');
-    const q = query(collectionRef); // Removed orderBy
+    const q = query(collectionRef);
 
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+    try {
+        const querySnapshot = await getDocs(q);
         const fetchedProducts = querySnapshot.docs.map(doc => {
             const data = doc.data();
             return {
@@ -57,17 +57,13 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
             } as InventarioEquipoData & { id: string };
         });
 
-        // Sort products on the client side
         fetchedProducts.sort((a, b) => (a.nombreEquipo || a.nombre || '').localeCompare(b.nombreEquipo || b.nombre || ''));
 
         set({ products: fetchedProducts, loading: false });
-
-    }, (error) => {
-        console.error("Store fetchProducts onSnapshot error:", error);
-        set({ loading: false });
-    });
-
-    return unsubscribe;
+    } catch (error) {
+        console.error("Store fetchProducts error:", error);
+        set({ products: [], loading: false });
+    }
   },
 
   fetchMovements: async () => {
@@ -105,20 +101,16 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
       return { success: false, error: movementResult.error };
     }
 
-    // Don't need to manually update state, onSnapshot will do it.
-    // But we still need to refresh movements if they are kept separate.
+    await get().fetchProducts();
     await get().fetchMovements();
     return { success: true };
   },
   
-  refreshProducts: () => {
-    // This is now a no-op because data is real-time.
-    // The listener handles updates automatically.
+  refreshProducts: async () => {
+    await get().fetchProducts();
   },
   
   refreshMovements: async () => {
     await get().fetchMovements();
   }
 }));
-
-  

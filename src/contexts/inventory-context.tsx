@@ -11,7 +11,7 @@ interface InventoryContextType {
     products: (InventarioEquipoData & { id: string })[];
     movements: StockMovementData[];
     loading: boolean;
-    refreshProducts: () => void;
+    refreshProducts: () => Promise<void>;
     refreshMovements: () => Promise<void>;
     addStockMovement: (movement: Omit<StockMovementData, 'id' | 'date'> & { date?: string }) => Promise<{ success: boolean, error?: string }>;
 }
@@ -24,17 +24,10 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     const { fetchProducts, fetchMovements } = store;
 
     useEffect(() => {
-        let unsubscribe = () => {};
-        // Only fetch data if the user is authenticated and auth is not loading
         if (user && !authLoading) {
-            unsubscribe = fetchProducts();
+            fetchProducts();
             fetchMovements();
         }
-        
-        // Cleanup subscription on unmount
-        return () => {
-          unsubscribe();
-        };
     }, [user, authLoading, fetchProducts, fetchMovements]);
 
     // The value provided to the context is now the state and actions from the Zustand store.
