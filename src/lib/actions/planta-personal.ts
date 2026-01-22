@@ -211,5 +211,3 @@ export async function deletePlantaPersonal(id: string): Promise<{ success: boole
         return { success: false, error: error.message };
     }
 }
-
-    
