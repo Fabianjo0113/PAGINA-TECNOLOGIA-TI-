@@ -93,8 +93,6 @@ import Papa from 'papaparse';
 import { useAuth } from '@/hooks/use-auth';
 import { EmptyState } from '@/components/empty-state';
 
-declare const XLSX: any;
-
 interface jsPDFWithAutoTable extends jsPDF {
   autoTable: (options: UserOptions) => jsPDF;
 }
@@ -542,6 +540,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     const fecha = new Date().toISOString().slice(0, 10);
     link.setAttribute("download", `Inventario_Maestro_${fecha}.csv`);
     document.body.appendChild(link);
+    link.click();
     document.body.removeChild(link);
   };
   
@@ -1002,5 +1001,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </>
   );
 }
-
-    
