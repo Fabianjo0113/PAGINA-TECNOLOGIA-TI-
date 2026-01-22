@@ -60,12 +60,7 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
             } as InventarioEquipoData & { id: string };
         });
 
-        const mainEquipment = fetchedProducts.filter(item => {
-            const mainTypes = ["COMPUTADOR", "LAPTOP", "TODO EN UNO", "SERVIDOR", "ESCRITORIO"];
-            return item.tipo && mainTypes.includes(item.tipo.toUpperCase());
-        });
-
-        set({ products: mainEquipment, loading: false });
+        set({ products: fetchedProducts, loading: false });
 
     }, (error) => {
         console.error("Store fetchProducts onSnapshot error:", error);
