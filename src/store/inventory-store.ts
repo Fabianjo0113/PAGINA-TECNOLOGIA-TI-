@@ -39,9 +39,7 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
     set({ loading: true });
     
     const collectionRef = collection(db, 'activos');
-    // Removing server-side ordering to prevent potential indexing errors.
-    // Sorting will be handled on the client after data is fetched.
-    const q = query(collectionRef);
+    const q = query(collectionRef); // Removed orderBy
 
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
         const fetchedProducts = querySnapshot.docs.map(doc => {
@@ -122,3 +120,5 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
     await get().fetchMovements();
   }
 }));
+
+  

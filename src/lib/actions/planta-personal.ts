@@ -10,9 +10,9 @@ import type { ZodIssue } from 'zod';
 export async function getPlantaPersonal(): Promise<(PlantaPersonalData & { id: string })[]> {
     try {
         const collectionRef = collection(db, 'planta-personal');
-        const q = query(collectionRef, orderBy('nombres', 'asc'));
+        const q = query(collectionRef);
         const querySnapshot = await getDocs(q);
-        return querySnapshot.docs.map(doc => {
+        const personalList = querySnapshot.docs.map(doc => {
             const data = doc.data();
             return {
                 id: doc.id,
@@ -20,6 +20,8 @@ export async function getPlantaPersonal(): Promise<(PlantaPersonalData & { id: s
                 createdAt: (data.createdAt as Timestamp)?.toDate(),
             } as PlantaPersonalData & { id: string };
         });
+        personalList.sort((a, b) => (a.nombres || '').localeCompare(b.nombres || ''));
+        return personalList;
     } catch (error) {
         console.error("Error fetching personal list: ", error);
         return [];
@@ -211,3 +213,5 @@ export async function deletePlantaPersonal(id: string): Promise<{ success: boole
         return { success: false, error: error.message };
     }
 }
+
+  

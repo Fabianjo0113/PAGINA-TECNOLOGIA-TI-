@@ -27,7 +27,9 @@ export function ElabInventoryProvider({ children }: { children: ReactNode }) {
         getProducts(),
         getOrders()
       ]);
-      setProducts(productsData);
+      // Filter out products that are not part of the main inventory
+      const filteredProducts = productsData.filter(p => p.origen === 'Compra' || p.origen === 'Laboratorio');
+      setProducts(filteredProducts);
       setOrders(ordersData);
     } catch (error) {
       console.error("Failed to fetch e-lab inventory data:", error);
@@ -61,3 +63,5 @@ export function useElabInventory() {
   }
   return context;
 }
+
+  
