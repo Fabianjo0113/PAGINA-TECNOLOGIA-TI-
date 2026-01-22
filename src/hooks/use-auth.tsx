@@ -30,28 +30,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [loading, setLoading] = useState(true);
     const router = useRouter();
 
-    const fetchUserPermissions = useCallback(async (profile: UserProfileData | null, authUser: User | null) => {
-        // Super Admin Check: Prioritize email check as the ultimate source of truth for the super admin.
-        if (authUser?.email?.toLowerCase() === ADMIN_EMAIL) {
-            // Grant a wildcard permission. The SideNav will interpret this as full access.
+    const fetchUserPermissions = useCallback(async (profile: UserProfileData | null) => {
+        if (!profile) return new Set<string>();
+
+        const userRole = profile.role;
+        const rolesToCheck = Array.isArray(userRole) ? userRole : (userRole ? [userRole] : []);
+
+        // Explicitly check for the 'admin' role, which grants all permissions.
+        if (rolesToCheck.includes('admin')) {
             return new Set(['*']);
         }
 
-        if (!profile) return new Set<string>();
-
         try {
             const { roles } = await getRolesAndPermissions();
-            const userRoleIds = Array.isArray(profile.role) ? profile.role : (profile.role ? [profile.role] : []);
-            
             const calculatedPermissions = new Set<string>();
-            userRoleIds.forEach(roleId => {
+            
+            rolesToCheck.forEach(roleId => {
                 const roleData = roles.find(r => r.id === roleId);
                 if (roleData) {
-                    // Check for wildcard within roles as a fallback
-                    if (roleData.permissions.includes('*')) {
-                        // This case should be rare now, but good to have
-                        return new Set(['*']); 
-                    }
                     roleData.permissions.forEach(permission => calculatedPermissions.add(permission));
                 }
             });
@@ -76,7 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             if (currentUser) {
                 const profile = await getUserProfile(currentUser.uid);
                 setUserProfile(profile);
-                const permissions = await fetchUserPermissions(profile, currentUser);
+                const permissions = await fetchUserPermissions(profile);
                 setUserPermissions(permissions);
             } else {
                 setUserProfile(null);
