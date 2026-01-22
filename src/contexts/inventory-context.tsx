@@ -1,8 +1,10 @@
+
 "use client";
 
 import React, { createContext, useContext, ReactNode, useEffect } from 'react';
 import { useInventoryStore } from '@/store/inventory-store';
 import type { InventarioEquipoData, StockMovementData } from '@/lib/schema';
+import { useAuth } from '@/hooks/use-auth';
 
 // The context type now mirrors the Zustand store state
 interface InventoryContextType {
@@ -18,18 +20,22 @@ const InventoryContext = createContext<InventoryContextType | undefined>(undefin
 
 export function InventoryProvider({ children }: { children: ReactNode }) {
     const store = useInventoryStore();
-    const fetchProducts = useInventoryStore((state) => state.fetchProducts);
-    const fetchMovements = useInventoryStore((state) => state.fetchMovements);
+    const { user, loading: authLoading } = useAuth();
+    const { fetchProducts, fetchMovements } = store;
 
     useEffect(() => {
-        const unsubscribe = fetchProducts();
-        fetchMovements();
+        let unsubscribe = () => {};
+        // Only fetch data if the user is authenticated and auth is not loading
+        if (user && !authLoading) {
+            unsubscribe = fetchProducts();
+            fetchMovements();
+        }
         
         // Cleanup subscription on unmount
         return () => {
           unsubscribe();
         };
-    }, [fetchProducts, fetchMovements]);
+    }, [user, authLoading, fetchProducts, fetchMovements]);
 
     // The value provided to the context is now the state and actions from the Zustand store.
     return (

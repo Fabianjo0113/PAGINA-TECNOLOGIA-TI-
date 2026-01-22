@@ -31,8 +31,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const router = useRouter();
 
     const fetchUserPermissions = useCallback(async (profile: UserProfileData | null, loggedInUser: User | null) => {
-        // Super-admin check by email as a primary failsafe
-        if (loggedInUser?.email === ADMIN_EMAIL) {
+        // Super-admin checks for maximum robustness
+        const isAdminByRole = profile?.role && (Array.isArray(profile.role) ? profile.role.includes('admin') : profile.role === 'admin');
+        if (loggedInUser?.email === ADMIN_EMAIL || isAdminByRole) {
             return new Set(['*']);
         }
         
@@ -40,11 +41,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         const userRole = profile.role;
         const rolesToCheck = Array.isArray(userRole) ? userRole : (userRole ? [userRole] : []);
-
-        // Explicitly check for the 'admin' role, which grants all permissions.
-        if (rolesToCheck.includes('admin')) {
-            return new Set(['*']);
-        }
 
         try {
             const { roles } = await getRolesAndPermissions();
