@@ -35,7 +35,7 @@ interface NavItem {
 
 export function SideNav() {
     const pathname = usePathname();
-    const { userProfile, userPermissions } = useAuth();
+    const { user, userPermissions } = useAuth();
     const { t } = useLanguage();
     
     const hasPermission = useCallback((permissionId?: string) => {
@@ -62,9 +62,9 @@ export function SideNav() {
     }, [hasPermission]);
 
     const itemsToRender = useMemo(() => {
-        if (!userProfile) return [];
+        if (!user) return [];
         return filterNavItems(navConfig);
-    }, [userProfile, userPermissions, filterNavItems]);
+    }, [user, userPermissions, filterNavItems]);
 
     const defaultActiveGroup = useMemo(() => {
         const findActiveGroup = (items: NavItem[]): string | undefined => {

@@ -30,9 +30,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [loading, setLoading] = useState(true);
     const router = useRouter();
 
-    const fetchUserPermissions = useCallback(async (profile: UserProfileData | null) => {
-        // Super-admin check by email as a failsafe
-        if (profile?.email === ADMIN_EMAIL) {
+    const fetchUserPermissions = useCallback(async (profile: UserProfileData | null, loggedInUser: User | null) => {
+        // Super-admin check by email as a primary failsafe
+        if (loggedInUser?.email === ADMIN_EMAIL) {
             return new Set(['*']);
         }
         
@@ -77,7 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             if (currentUser) {
                 const profile = await getUserProfile(currentUser.uid);
                 setUserProfile(profile);
-                const permissions = await fetchUserPermissions(profile);
+                const permissions = await fetchUserPermissions(profile, currentUser);
                 setUserPermissions(permissions);
             } else {
                 setUserProfile(null);
