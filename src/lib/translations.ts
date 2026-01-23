@@ -39,6 +39,9 @@ export const translations = {
         'previous': 'Anterior',
         'next': 'Siguiente',
         'showing_x_of_y': (filtered: number, total: number) => `Mostrando ${filtered} de ${total}`,
+        'save': 'Guardar',
+        'change_photo': 'Cambiar Foto',
+        'take_upload_photo': 'Tomar/Subir Foto',
 
         // AI Chat
         'ai_assistant_greeting': '¡Hola! Soy tu asistente de base de conocimiento. ¿En qué puedo ayudarte hoy?',
@@ -277,6 +280,9 @@ export const translations = {
         'previous': 'Previous',
         'next': 'Next',
         'showing_x_of_y': (filtered: number, total: number) => `Showing ${filtered} of ${total}`,
+        'save': 'Save',
+        'change_photo': 'Change Photo',
+        'take_upload_photo': 'Take/Upload Photo',
 
         // AI Chat
         'ai_assistant_greeting': 'Hello! I am your knowledge base assistant. How can I help you today?',

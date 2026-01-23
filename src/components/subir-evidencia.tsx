@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useRef, useEffect } from "react";
@@ -11,6 +10,7 @@ import { Loader2, Upload, Camera, X } from "lucide-react";
 import Image from "next/image";
 import { useAuth } from "@/hooks/use-auth";
 import { updateInventarioEquipo } from "@/lib/actions/inventory";
+import { useLanguage } from "@/context/language-context";
 
 
 interface SubirEvidenciaProps {
@@ -26,6 +26,7 @@ export function SubirEvidencia({ activoId, initialFotoUrl, onUploadSuccess }: Su
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const { user } = useAuth();
+  const { t } = useLanguage();
 
   useEffect(() => {
     setPreviewUrl(initialFotoUrl || null);
@@ -156,7 +157,7 @@ export function SubirEvidencia({ activoId, initialFotoUrl, onUploadSuccess }: Su
             className="w-full"
         >
            <Camera className="mr-2 h-4 w-4" /> 
-           {initialFotoUrl ? 'Cambiar Foto' : 'Tomar/Subir Foto'}
+           {initialFotoUrl ? t('change_photo') : t('take_upload_photo')}
         </Button>
         
         {hasUnsavedChange && (
@@ -167,7 +168,7 @@ export function SubirEvidencia({ activoId, initialFotoUrl, onUploadSuccess }: Su
             className="bg-green-600 hover:bg-green-700"
           >
             {cargando ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Upload className="h-4 w-4" />}
-            Guardar
+            {t('save')}
           </Button>
         )}
       </div>

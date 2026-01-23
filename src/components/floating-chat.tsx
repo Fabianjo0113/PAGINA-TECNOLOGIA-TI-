@@ -27,9 +27,7 @@ interface FloatingChatProps {
 
 export function FloatingChat({ isOpen, onClose }: FloatingChatProps) {
     const { t } = useLanguage();
-    const [messages, setMessages] = useState<{ role: 'user' | 'model'; content: string }[]>([
-        { role: 'model', content: t('ai_assistant_greeting') }
-    ]);
+    const [messages, setMessages] = useState<{ role: 'user' | 'model'; content: string }[]>([]);
     const [input, setInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [documentContent, setDocumentContent] = useState<string | null>(null);
@@ -39,19 +37,16 @@ export function FloatingChat({ isOpen, onClose }: FloatingChatProps) {
     const { toast } = useToast();
 
     useEffect(() => {
+        // This effect ensures the greeting message is set with the correct language
+        // after the language context has been initialized.
+        setMessages([{ role: 'model', content: t('ai_assistant_greeting') }]);
+    }, [t]);
+
+    useEffect(() => {
         if (scrollAreaRef.current) {
             scrollAreaRef.current.scrollTo({ top: scrollAreaRef.current.scrollHeight, behavior: 'smooth' });
         }
     }, [messages]);
-
-    useEffect(() => {
-        setMessages(prevMessages => {
-            if (prevMessages.length === 1 && prevMessages[0].role === 'model') {
-                return [{ role: 'model', content: t('ai_assistant_greeting') }];
-            }
-            return prevMessages;
-        });
-    }, [t]);
 
     const handleSendMessage = async () => {
         if (!input.trim() || isLoading) return;
