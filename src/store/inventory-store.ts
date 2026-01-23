@@ -37,7 +37,7 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
 
   fetchProducts: async () => {
     set({ loading: true });
-    const collectionRef = collection(db, 'activos');
+    const collectionRef = collection(db, 'inventario');
     const q = query(collectionRef);
 
     try {
