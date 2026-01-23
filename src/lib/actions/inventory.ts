@@ -112,8 +112,6 @@ export async function saveInventarioEquipo(data: Omit<InventarioEquipoData, 'id'
         );
     }
     
-    revalidatePath('/inventario');
-    revalidatePath('/inventario-admin/salidas');
     return { success: true, id: docRef.id };
 
   } catch (error: any) {
@@ -193,7 +191,6 @@ export async function updateInventarioEquipo(
         
         await batch.commit();
 
-        revalidatePath('/inventario');
         return { success: true };
     } catch (error: any) {
         console.error("Error updating inventory item:", error);
@@ -206,7 +203,6 @@ export async function deleteInventarioEquipo(id: string): Promise<{ success: boo
     try {
         const docRef = doc(db, 'inventario', id);
         await deleteDoc(docRef);
-        revalidatePath('/inventario');
         return { success: true };
     } catch (error: any) {
         console.error("Error deleting inventory item:", error);
@@ -227,7 +223,6 @@ export async function deleteMultipleInventarioEquipos(ids: string[]): Promise<{ 
 
     try {
         await batch.commit();
-        revalidatePath('/inventario');
         return { success: true, deletedCount: ids.length };
     } catch (error: any) {
         console.error("Error deleting multiple inventory items:", error);
@@ -278,7 +273,6 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
             await batch.commit();
         }
 
-        revalidatePath('/inventario');
         return { success: true, updatedCount: processedCount, skippedCount };
 
     } catch (error: any) {
@@ -433,8 +427,6 @@ export async function importStockMovements(movements: Omit<StockMovementData, 'i
 
     try {
         await batch.commit();
-        revalidatePath('/inventario-admin/recuperados');
-        revalidatePath('/inventario-admin/informes');
         return { success: true, count: movements.length };
     } catch (error: any) {
         console.error("Error importing stock movements:", error);
@@ -462,4 +454,5 @@ export async function getInventarioHistory(equipoId: string): Promise<any[]> {
     }
 }
 
-  
+
+    
