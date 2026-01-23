@@ -1,6 +1,3 @@
-
-"use server";
-
 import { db } from '@/lib/firebase';
 import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, updateDoc, writeBatch, getDoc, where } from 'firebase/firestore';
 import type { InventarioEquipoData, StockMovementData } from '@/lib/schema';

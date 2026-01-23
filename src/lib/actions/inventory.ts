@@ -1,10 +1,6 @@
-
-'use server';
-
 import { db } from '@/lib/firebase';
 import { InventarioEquipoSchema, type InventarioEquipoData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, setDoc, updateDoc, where, limit, deleteDoc, writeBatch, getDoc } from 'firebase/firestore';
-import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { scheduleNextMaintenance } from './maintenance-schedule';
 import { getUserProfile } from './users';
@@ -376,7 +372,7 @@ export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { 
       } as InventarioEquipoData & { id: string };
     });
     
-    // Sort on the client-side
+    // Sort on the client-side (well, server-side in this action)
     products.sort((a, b) => {
         const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
         const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
@@ -460,6 +456,3 @@ export async function getInventarioHistory(equipoId: string): Promise<any[]> {
         return [];
     }
 }
-
-
-    
