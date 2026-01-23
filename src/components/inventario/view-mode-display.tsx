@@ -29,8 +29,8 @@ import { Input } from '@/components/ui/input';
 import { useRouter } from 'next/navigation';
 import { updateInventarioEquipo, getInventarioHistory } from '@/lib/actions/inventory';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { DatePicker } from '@/components/ui/date-picker';
-import { Combobox } from '@/components/ui/combobox';
+import { DatePicker } from './ui/date-picker';
+import { Combobox } from './ui/combobox';
 import { regionalData, nomenclatureData, dependenciaOptions } from '@/lib/nomenclatura-data';
 import { ActaForm } from '@/components/acta-form';
 import { useLanguage } from '@/context/language-context';
@@ -78,7 +78,7 @@ const SpecItem = ({ label, value }: { label: string, value: React.ReactNode }) =
 const PeripheralItem = ({ device, onPrintClick }: { device: DispositivoAdicionalData, onPrintClick: () => void }) => {
     const DeviceIcon = getIconForDeviceType(device.tipo);
     return (
-        <div className="item-periferico group relative">
+        <Card className="item-periferico group relative flex-row items-center gap-3 p-3">
              <Button
                 size="icon"
                 variant="outline"
@@ -93,11 +93,10 @@ const PeripheralItem = ({ device, onPrintClick }: { device: DispositivoAdicional
             </div>
             <div className="flex-1">
                 <p className="font-bold text-sm">{device.tipo}</p>
-                <p className="text-xs text-muted-foreground">{device.modelo || ''}</p>
-                <p className="text-xs text-muted-foreground">S/N: {device.serial || 'N/A'}</p>
+                <p className="text-xs text-muted-foreground">{device.modelo || ''} | S/N: {device.serial || 'N/A'}</p>
                 <p className="text-[10px] text-gray-400">Placa: {device.placa || 'N/A'}</p>
             </div>
-        </div>
+        </Card>
     );
 };
 
@@ -508,8 +507,8 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                         </TabsList>
                         
                         <TabsContent value="details" className="m-0 pt-6">
-                           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                                <div className="lg:col-span-2 space-y-6">
+                           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                <div className="space-y-6">
                                     <Card>
                                         <CardHeader><CardTitle className="flex items-center gap-2"><User /> Asignación y Ubicación</CardTitle></CardHeader>
                                         <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
@@ -521,7 +520,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                         </CardContent>
                                     </Card>
                                     <Card>
-                                        <CardHeader><CardTitle className="flex items-center gap-2"><Cpu /> Especificaciones y Red</CardTitle></CardHeader>
+                                        <CardHeader><CardTitle className="flex items-center gap-2"><Cpu /> Especificaciones Técnicas</CardTitle></CardHeader>
                                         <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4">
                                             <SpecItem label="Sistema Operativo" value={dato(item.sistemaOperativo)} />
                                             <SpecItem label="Procesador" value={dato(item.processorType)} />
@@ -529,32 +528,25 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                             <SpecItem label="Disco Duro" value={dato(item.discoDuro)} />
                                             <SpecItem label="Dirección MAC" value={dato(item.macAddress)} />
                                             <SpecItem label="Activo Fijo" value={dato(item.activoFijo)} />
+                                        </CardContent>
+                                    </Card>
+                                     <Card>
+                                        <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck /> Red y Acceso Remoto</CardTitle></CardHeader>
+                                        <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4">
                                             <SpecItem label="Dirección IP" value={dato(item.ip)} />
                                             <SpecItem label="AnyDesk ID" value={dato(item.anydesk)} />
                                             <SpecItem label="Dominio" value={dato(item.dominio)} />
                                         </CardContent>
                                     </Card>
-                                    <Card>
-                                        <CardHeader><CardTitle className="flex items-center gap-2"><Calendar /> Fechas y Notas</CardTitle></CardHeader>
-                                        <CardContent className="space-y-4">
-                                             <div className="grid grid-cols-1 md:grid-cols-2 text-sm gap-x-6 gap-y-2">
-                                                 <div className="flex justify-between items-center"><span className="text-muted-foreground">Compra:</span><span className="font-medium">{formatDate(item.fechaCompra)}</span></div>
-                                                <div className="flex justify-between items-center"><span className="text-muted-foreground">Venc. Garantía:</span><span className="font-medium">{formatDate(item.fechaGarantia)}</span></div>
-                                                <div className="flex justify-between items-center"><span className="text-muted-foreground">Instalación:</span><span className="font-medium">{formatDate(item.fechaInstalacion)}</span></div>
-                                                 <div className="flex justify-between items-center"><span className="text-muted-foreground">Última Evidencia:</span><span className="font-medium">{formatDate(item.fechaEvidencia)}</span></div>
-                                                 <div className="flex justify-between items-center"><span className="text-muted-foreground">Último Login:</span><span className="font-medium">{formatDate(item.ultimoLogin)}</span></div>
-                                                 <div className="flex justify-between items-center"><span className="text-muted-foreground">Último Arranque:</span><span className="font-medium">{formatDate(item.ultimoArranque)}</span></div>
-                                                 <div className="flex justify-between items-center md:col-span-2"><span className="text-muted-foreground">Último Escaneo:</span><span className="font-medium">{formatDate(item.ultimoEscaneo)}</span></div>
-                                             </div>
-                                             <div className="pt-4 border-t">
-                                                <h4 className="font-semibold text-sm">Observaciones</h4>
-                                                <p className="text-sm text-muted-foreground mt-1">{dato(item.observaciones)}</p>
-                                            </div>
+                                     <Card>
+                                        <CardHeader><CardTitle className="flex items-center gap-2"><Info /> Observaciones</CardTitle></CardHeader>
+                                        <CardContent>
+                                             <p className="text-sm text-muted-foreground mt-1">{dato(item.observaciones)}</p>
                                         </CardContent>
                                     </Card>
                                 </div>
-                                <div className="lg:col-span-1 space-y-6">
-                                    <Card>
+                                <div className="space-y-6">
+                                     <Card>
                                         <CardHeader><CardTitle className="flex items-center gap-2"><Camera/>Evidencia Fotográfica</CardTitle></CardHeader>
                                         <CardContent>
                                             <SubirEvidencia activoId={item.id!} initialFotoUrl={item.fotoUrl} onUploadSuccess={onSuccess}/>
@@ -570,6 +562,18 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                             ) : (
                                                 <p className="text-muted-foreground text-sm py-4 text-center">No hay dispositivos adicionales.</p>
                                             )}
+                                        </CardContent>
+                                    </Card>
+                                     <Card>
+                                        <CardHeader><CardTitle className="flex items-center gap-2"><Calendar /> Fechas Clave</CardTitle></CardHeader>
+                                        <CardContent className="space-y-2">
+                                            <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Compra:</span><span className="font-medium">{formatDate(item.fechaCompra)}</span></div>
+                                            <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Venc. Garantía:</span><span className="font-medium">{formatDate(item.fechaGarantia)}</span></div>
+                                            <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Instalación:</span><span className="font-medium">{formatDate(item.fechaInstalacion)}</span></div>
+                                            <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Última Evidencia:</span><span className="font-medium">{formatDate(item.fechaEvidencia)}</span></div>
+                                            <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Último Login:</span><span className="font-medium">{formatDate(item.ultimoLogin)}</span></div>
+                                            <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Último Arranque:</span><span className="font-medium">{formatDate(item.ultimoArranque)}</span></div>
+                                            <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Último Escaneo:</span><span className="font-medium">{formatDate(item.ultimoEscaneo)}</span></div>
                                         </CardContent>
                                     </Card>
                                 </div>
@@ -722,3 +726,5 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </div>
     );
 }
+
+    
