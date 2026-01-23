@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -78,7 +77,11 @@ export function EquipoCard({ equipo, onSelect }: EquipoCardProps) {
                     <span className="truncate">{equipo.usuarioAsignado || 'Sin asignar'}</span>
                 </div>
                 <div className="w-full mt-2" onClick={(e) => e.stopPropagation()}>
-                    <SubirEvidencia activoId={equipo.id!} onUploadSuccess={refreshProducts} />
+                    <SubirEvidencia 
+                        activoId={equipo.id!} 
+                        initialFotoUrl={equipo.fotoUrl}
+                        onUploadSuccess={refreshProducts} 
+                    />
                 </div>
             </CardFooter>
         </Card>

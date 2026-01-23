@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
@@ -47,6 +46,7 @@ import Image from 'next/image';
 import { storage, db } from '@/lib/firebase';
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { doc, updateDoc, Timestamp } from "firebase/firestore";
+import { SubirEvidencia } from '../subir-evidencia';
 
 
 interface ViewModeDisplayProps {
@@ -148,8 +148,6 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const [isActaFormOpen, setIsActaFormOpen] = useState(false);
     const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
     const [isSavingActa, setIsSavingActa] = useState(false);
-    const [isUploading, setIsUploading] = useState(false);
-    const evidenceInputRef = useRef<HTMLInputElement>(null);
     
     const [view, setView] = useState<'details' | 'history'>('details');
     const [history, setHistory] = useState<any[]>([]);
@@ -163,38 +161,8 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     });
     const [isConfirmingGestion, setIsConfirmingGestion] = useState(false);
     
-    const handleUploadSuccess = (newUrl: string) => {
+    const handleUploadSuccess = () => {
         onSuccess();
-    };
-
-    const handleEvidenceUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        if (!file || !item.id) return;
-    
-        setIsUploading(true);
-        toast({ title: "Subiendo evidencia..." });
-    
-        try {
-            const fileName = `${Date.now()}_${file.name}`;
-            const fileRef = ref(storage, `evidencias/${item.id}/${fileName}`);
-            
-            await uploadBytes(fileRef, file);
-            const url = await getDownloadURL(fileRef);
-            
-            const itemRef = doc(db, "inventario", item.id);
-            await updateDoc(itemRef, {
-                fotoUrl: url,
-                fechaEvidencia: Timestamp.now()
-            });
-    
-            toast({ title: "¡Éxito!", description: "Evidencia guardada correctamente." });
-            onSuccess();
-        } catch (error: any) {
-            console.error("Error uploading evidence:", error);
-            toast({ title: "Error", description: "No se pudo subir el archivo.", variant: "destructive" });
-        } finally {
-            setIsUploading(false);
-        }
     };
 
     const formatDate = (dateValue: any) => {
@@ -230,7 +198,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     
     const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
         setIsSavingActa(true);
-        const result = await saveActa({...data, status});
+        const result = await saveActa(data);
         setIsSavingActa(false);
         if(result.id) {
             toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
@@ -564,8 +532,16 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                 <strong className="text-xs font-bold text-amber-800">{t('observations')}</strong>
                                 <p className="text-sm mt-1 text-amber-900">{dato(item.observaciones) }</p>
                             </div>
+                             <div className="mt-6 border-t pt-4">
+                                <h4 className="font-semibold text-primary mb-3">📸 Evidencia Fotográfica</h4>
+                                <SubirEvidencia 
+                                    activoId={item.id!}
+                                    initialFotoUrl={item.fotoUrl}
+                                    onUploadSuccess={onSuccess}
+                                />
+                            </div>
                             <div>
-                                <h4 className="font-semibold text-primary border-b pb-2 mb-4">Gestión de Periféricos</h4>
+                                <h4 className="font-semibold text-primary border-b pb-2 mb-4 mt-6">Gestión de Periféricos</h4>
                                 <div className="accesorios-grid">
                                   {['Monitor', 'Impresora', 'Escaner', 'Teléfono IP', 'Teclado', 'Mouse'].map(tipo => {
                                       const dispositivo = item.dispositivosAdicionales?.find(p => p.tipo?.toUpperCase() === tipo.toUpperCase());
@@ -581,44 +557,6 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                         />
                                       );
                                   })}
-                                </div>
-                            </div>
-                             <div className="mt-6 border-t pt-4">
-                                <h4 className="font-semibold text-primary mb-3">📸 Evidencia Fotográfica</h4>
-                                <div className="flex items-center gap-4">
-                                    <div className="w-24 h-24 bg-muted rounded-lg overflow-hidden border flex items-center justify-center">
-                                        {item.fotoUrl ? (
-                                            <a href={item.fotoUrl} target="_blank" rel="noopener noreferrer" title="Ver imagen completa">
-                                                <Image src={item.fotoUrl} alt="Evidencia del equipo" width={96} height={96} className="object-cover" />
-                                            </a>
-                                        ) : (
-                                            <ImageIcon className="w-10 h-10 text-muted-foreground" />
-                                        )}
-                                    </div>
-                                    <div>
-                                        <input
-                                            type="file"
-                                            accept="image/*"
-                                            capture="environment"
-                                            onChange={handleEvidenceUpload}
-                                            ref={evidenceInputRef}
-                                            className="hidden"
-                                        />
-                                        <Button
-                                            onClick={() => evidenceInputRef.current?.click()}
-                                            disabled={isUploading}
-                                        >
-                                            {isUploading 
-                                                ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> 
-                                                : <Camera className="mr-2 h-4 w-4"/>
-                                            }
-                                            {isUploading 
-                                                ? "Subiendo..." 
-                                                : item.fotoUrl ? "Actualizar Foto" : "Tomar Foto"
-                                            }
-                                        </Button>
-                                        <p className="text-xs text-muted-foreground mt-2">Sube una foto del estado actual del equipo.</p>
-                                    </div>
                                 </div>
                             </div>
                         </TabsContent>
@@ -769,4 +707,3 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </div>
     );
 }
-

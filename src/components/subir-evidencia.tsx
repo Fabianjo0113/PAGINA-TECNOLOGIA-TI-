@@ -1,8 +1,7 @@
 
-
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { storage, db } from "@/lib/firebase";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { doc, updateDoc, Timestamp } from "firebase/firestore";
@@ -14,15 +13,20 @@ import Image from "next/image";
 
 interface SubirEvidenciaProps {
   activoId: string;
+  initialFotoUrl?: string | null;
   onUploadSuccess: (url: string) => void;
 }
 
-export function SubirEvidencia({ activoId, onUploadSuccess }: SubirEvidenciaProps) {
+export function SubirEvidencia({ activoId, initialFotoUrl, onUploadSuccess }: SubirEvidenciaProps) {
   const [archivo, setArchivo] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(initialFotoUrl || null);
   const [cargando, setCargando] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+
+  useEffect(() => {
+    setPreviewUrl(initialFotoUrl || null);
+  }, [initialFotoUrl]);
 
   const manejarSeleccion = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -36,7 +40,7 @@ export function SubirEvidencia({ activoId, onUploadSuccess }: SubirEvidenciaProp
     if (!archivo) return;
     
     setCargando(true);
-    toast({ title: "Subiendo evidencia..." });
+    toast({ title: "Paso 1: Subiendo imagen...", description: "Por favor espera mientras el archivo se envía." });
 
     try {
       const nombreArchivo = `${Date.now()}_${archivo.name}`;
@@ -45,58 +49,85 @@ export function SubirEvidencia({ activoId, onUploadSuccess }: SubirEvidenciaProp
       await uploadBytes(archivoRef, archivo);
       const url = await getDownloadURL(archivoRef);
       
+      toast({ title: "Paso 2: Actualizando registro...", description: "La imagen se subió, guardando la referencia.", variant: 'info' });
+
       const activoRef = doc(db, "inventario", activoId);
       await updateDoc(activoRef, {
         fotoUrl: url,
         fechaEvidencia: Timestamp.now()
       });
 
-      toast({ title: "¡Éxito!", description: "Evidencia guardada correctamente." });
-      if (onUploadSuccess) onUploadSuccess(url);
+      toast({ title: "¡Éxito!", description: "Evidencia guardada y registrada correctamente.", variant: 'success' });
+      onUploadSuccess(url);
       
       setArchivo(null);
-      setPreviewUrl(null);
+      setPreviewUrl(url);
       if (fileInputRef.current) fileInputRef.current.value = "";
 
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error subiendo evidencia:", error);
-      toast({ title: "Error", description: "No se pudo subir el archivo.", variant: "destructive" });
+      let errorMessage = "No se pudo subir el archivo. ";
+      if (error.code) {
+        switch (error.code) {
+          case 'storage/unauthorized':
+            errorMessage += 'No tienes permiso para subir archivos aquí.';
+            break;
+          case 'storage/canceled':
+            errorMessage += 'La subida fue cancelada.';
+            break;
+          case 'storage/unknown':
+            errorMessage += 'Ocurrió un error desconocido en el servidor de almacenamiento.';
+            break;
+          default:
+            errorMessage += error.message;
+        }
+      } else {
+        errorMessage += error.message;
+      }
+      toast({ title: "Error", description: errorMessage, variant: "destructive" });
     } finally {
       setCargando(false);
     }
   };
-
+  
   const activarInput = () => {
     fileInputRef.current?.click();
   };
   
   const clearSelection = () => {
     setArchivo(null);
-    setPreviewUrl(null);
+    setPreviewUrl(initialFotoUrl || null);
     if(fileInputRef.current) fileInputRef.current.value = "";
   }
+  
+  const hasUnsavedChange = archivo && previewUrl !== initialFotoUrl;
 
   return (
-    <div className="flex flex-col gap-3 mt-4 p-4 border rounded-lg bg-gray-50 dark:bg-muted/50">
-      <h4 className="text-sm font-bold text-foreground">📸 Adjuntar Evidencia</h4>
+    <div className="w-full">
       <input 
         type="file" 
-        accept="image/*,.pdf"
+        accept="image/*"
         capture="environment"
         onChange={manejarSeleccion}
         ref={fileInputRef}
         className="hidden"
       />
 
-      {previewUrl && (
-        <div className="relative w-28 h-28 mx-auto">
-             <Image src={previewUrl} alt="Vista previa" fill className="object-cover rounded-md border-2 border-primary" />
+      {previewUrl && !hasUnsavedChange && (
+        <div className="relative w-full aspect-video mb-2">
+            <Image src={previewUrl} alt="Vista previa" fill className="object-cover rounded-md border" />
+        </div>
+      )}
+      
+      {hasUnsavedChange && previewUrl && (
+        <div className="relative w-full aspect-video mb-2">
+             <Image src={previewUrl} alt="Vista previa de nueva imagen" fill className="object-cover rounded-md border-2 border-primary" />
              <Button 
                 type="button"
                 variant="destructive"
                 size="icon"
                 onClick={clearSelection}
-                className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
+                className="absolute top-1 right-1 h-6 w-6 rounded-full"
              >
                 <X className="h-4 w-4"/>
              </Button>
@@ -104,27 +135,26 @@ export function SubirEvidencia({ activoId, onUploadSuccess }: SubirEvidenciaProp
       )}
 
       <div className="flex gap-2">
-        {!archivo && (
-             <Button
-                type="button" 
-                onClick={activarInput}
-                disabled={cargando}
-                variant="outline"
-                className="w-full flex items-center justify-center gap-2"
-              >
-               <Camera className="h-4 w-4" /> Tomar/Subir Foto
-             </Button>
-        )}
+        <Button
+            type="button" 
+            onClick={activarInput}
+            disabled={cargando}
+            variant="outline"
+            className="w-full"
+        >
+           <Camera className="mr-2 h-4 w-4" /> 
+           {initialFotoUrl ? 'Cambiar Foto' : 'Tomar/Subir Foto'}
+        </Button>
         
-        {archivo && (
+        {hasUnsavedChange && (
           <Button 
             type="button"
             onClick={manejarSubida} 
             disabled={cargando}
-            className="w-full flex items-center justify-center gap-2"
+            className="bg-green-600 hover:bg-green-700"
           >
-            {cargando ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Upload className="mr-2 h-4 w-4" />}
-            {cargando ? "Subiendo..." : "Guardar Evidencia"}
+            {cargando ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Upload className="h-4 w-4" />}
+            Guardar
           </Button>
         )}
       </div>
