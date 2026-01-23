@@ -506,9 +506,10 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                             </TabsTrigger>
                         </TabsList>
                         
-                         <TabsContent value="details" className="m-0 pt-6">
-                            <div className="grid grid-cols-1 lg:grid-cols-8 gap-6">
-                                <div className="space-y-6 lg:col-span-3">
+                        <TabsContent value="details" className="m-0 pt-6">
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                {/* Left Column */}
+                                <div className="space-y-6">
                                     <Card>
                                         <CardHeader><CardTitle className="flex items-center gap-2"><User /> {t('assignment_location')}</CardTitle></CardHeader>
                                         <CardContent className="specs-grid-pro">
@@ -517,6 +518,35 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                             <SpecItem label={t('area_dependency')} value={dato(item.area)} />
                                             <SpecItem label={t('regional')} value={dato(item.regional)} />
                                             <SpecItem label={t('site_municipality')} value={dato(item.ubicacion)} />
+                                        </CardContent>
+                                    </Card>
+                                    <Card>
+                                        <CardHeader><CardTitle className="flex items-center gap-2"><Cpu /> {t('technical_specs')}</CardTitle></CardHeader>
+                                        <CardContent className="specs-grid-pro">
+                                            <SpecItem label={t('operating_system')} value={dato(item.sistemaOperativo)} />
+                                            <SpecItem label={t('processor')} value={dato(item.processorType)} />
+                                            <SpecItem label={t('ram_memory')} value={dato(item.memoria)} />
+                                            <SpecItem label={t('discoDuro')} value={dato(item.discoDuro)} />
+                                            <SpecItem label={t('macAddress')} value={dato(item.macAddress)} />
+                                            <SpecItem label={t('activoFijo')} value={dato(item.activoFijo)} />
+                                        </CardContent>
+                                    </Card>
+                                    <Card>
+                                        <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck /> {t('network_remote_access')}</CardTitle></CardHeader>
+                                        <CardContent className="specs-grid-pro">
+                                            <SpecItem label={t('ip_address')} value={dato(item.ip)} />
+                                            <SpecItem label={t('anydesk')} value={dato(item.anydesk)} />
+                                            <SpecItem label={t('dominio')} value={dato(item.dominio)} />
+                                        </CardContent>
+                                    </Card>
+                                </div>
+                                
+                                {/* Right Column */}
+                                <div className="space-y-6">
+                                    <Card>
+                                        <CardHeader><CardTitle className="flex items-center gap-2"><Camera/>{t('photographic_evidence')}</CardTitle></CardHeader>
+                                        <CardContent>
+                                            <SubirEvidencia activoId={item.id!} initialFotoUrl={item.fotoUrl} onUploadSuccess={onSuccess}/>
                                         </CardContent>
                                     </Card>
                                     <Card>
@@ -531,43 +561,6 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                             <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Último Escaneo:</span><span className="font-medium">{formatDate(item.ultimoEscaneo)}</span></div>
                                         </CardContent>
                                     </Card>
-                                </div>
-                                
-                                <div className="space-y-6 lg:col-span-3">
-                                    <Card>
-                                        <CardHeader><CardTitle className="flex items-center gap-2"><Cpu /> {t('technical_specs')}</CardTitle></CardHeader>
-                                        <CardContent className="specs-grid-pro">
-                                            <SpecItem label={t('operating_system')} value={dato(item.sistemaOperativo)} />
-                                            <SpecItem label={t('processor')} value={dato(item.processorType)} />
-                                            <SpecItem label={t('ram_memory')} value={dato(item.memoria)} />
-                                            <SpecItem label={t('discoDuro')} value={dato(item.discoDuro)} />
-                                            <SpecItem label={t('macAddress')} value={dato(item.macAddress)} />
-                                            <SpecItem label={t('activoFijo')} value={dato(item.activoFijo)} />
-                                        </CardContent>
-                                    </Card>
-                                     <Card>
-                                        <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck /> {t('network_remote_access')}</CardTitle></CardHeader>
-                                        <CardContent className="specs-grid-pro">
-                                            <SpecItem label={t('ip_address')} value={dato(item.ip)} />
-                                            <SpecItem label={t('anydesk')} value={dato(item.anydesk)} />
-                                            <SpecItem label={t('dominio')} value={dato(item.dominio)} />
-                                        </CardContent>
-                                    </Card>
-                                     <Card>
-                                        <CardHeader><CardTitle className="flex items-center gap-2"><Info /> {t('observations')}</CardTitle></CardHeader>
-                                        <CardContent>
-                                             <p className="text-sm text-muted-foreground mt-1">{dato(item.observaciones)}</p>
-                                        </CardContent>
-                                    </Card>
-                                </div>
-                                
-                                <div className="space-y-6 lg:col-span-2">
-                                    <Card>
-                                        <CardHeader><CardTitle className="flex items-center gap-2"><Camera/>{t('photographic_evidence')}</CardTitle></CardHeader>
-                                        <CardContent>
-                                            <SubirEvidencia activoId={item.id!} initialFotoUrl={item.fotoUrl} onUploadSuccess={onSuccess}/>
-                                        </CardContent>
-                                    </Card>
                                     <Card>
                                         <CardHeader><CardTitle className="flex items-center gap-2"><Package />{t('additional_devices')}</CardTitle></CardHeader>
                                         <CardContent className="space-y-3">
@@ -578,6 +571,12 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                             ) : (
                                                 <p className="text-muted-foreground text-sm py-4 text-center">No hay dispositivos adicionales.</p>
                                             )}
+                                        </CardContent>
+                                    </Card>
+                                     <Card>
+                                        <CardHeader><CardTitle className="flex items-center gap-2"><Info /> {t('observations')}</CardTitle></CardHeader>
+                                        <CardContent>
+                                             <p className="text-sm text-muted-foreground mt-1">{dato(item.observaciones)}</p>
                                         </CardContent>
                                     </Card>
                                 </div>
