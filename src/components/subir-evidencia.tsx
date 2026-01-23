@@ -2,14 +2,16 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { storage, db } from "@/lib/firebase";
+import { storage } from "@/lib/firebase";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { doc, updateDoc, Timestamp } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Loader2, Upload, Camera, X } from "lucide-react";
 import Image from "next/image";
+import { useAuth } from "@/hooks/use-auth";
+import { updateInventarioEquipo } from "@/lib/actions/inventory";
+
 
 interface SubirEvidenciaProps {
   activoId: string;
@@ -23,6 +25,7 @@ export function SubirEvidencia({ activoId, initialFotoUrl, onUploadSuccess }: Su
   const [cargando, setCargando] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+  const { user } = useAuth();
 
   useEffect(() => {
     setPreviewUrl(initialFotoUrl || null);
@@ -38,6 +41,10 @@ export function SubirEvidencia({ activoId, initialFotoUrl, onUploadSuccess }: Su
 
   const manejarSubida = async () => {
     if (!archivo) return;
+     if (!user) {
+        toast({ title: "Error", description: "Debes iniciar sesión para subir archivos.", variant: "destructive"});
+        return;
+    }
     
     setCargando(true);
     toast({ title: "Paso 1: Subiendo imagen...", description: "Por favor espera mientras el archivo se envía." });
@@ -51,11 +58,17 @@ export function SubirEvidencia({ activoId, initialFotoUrl, onUploadSuccess }: Su
       
       toast({ title: "Paso 2: Actualizando registro...", description: "La imagen se subió, guardando la referencia.", variant: 'info' });
 
-      const activoRef = doc(db, "inventario", activoId);
-      await updateDoc(activoRef, {
-        fotoUrl: url,
-        fechaEvidencia: Timestamp.now()
-      });
+      const result = await updateInventarioEquipo(
+        activoId,
+        { fotoUrl: url, fechaEvidencia: new Date().toISOString() },
+        user.uid,
+        `Se actualizó la foto de evidencia del activo.`,
+        { tipo_evento: 'ACTUALIZACIÓN EVIDENCIA' }
+      );
+
+      if (!result.success) {
+        throw new Error(result.error || 'No se pudo actualizar el registro del inventario.');
+      }
 
       toast({ title: "¡Éxito!", description: "Evidencia guardada y registrada correctamente.", variant: 'success' });
       onUploadSuccess(url);
