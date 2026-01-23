@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useRef, useEffect } from 'react';
@@ -37,10 +38,12 @@ export function FloatingChat({ isOpen, onClose }: FloatingChatProps) {
     const { toast } = useToast();
 
     useEffect(() => {
-        // This effect ensures the greeting message is set with the correct language
-        // after the language context has been initialized.
-        setMessages([{ role: 'model', content: t('ai_assistant_greeting') }]);
-    }, [t]);
+        // Only set the initial message if the chat is opened and there are no messages yet.
+        if (isOpen && messages.length === 0) {
+            setMessages([{ role: 'model', content: t('ai_assistant_greeting') }]);
+        }
+    }, [isOpen, t]);
+
 
     useEffect(() => {
         if (scrollAreaRef.current) {
@@ -216,3 +219,5 @@ export function FloatingChat({ isOpen, onClose }: FloatingChatProps) {
         </Card>
     );
 }
+
+    

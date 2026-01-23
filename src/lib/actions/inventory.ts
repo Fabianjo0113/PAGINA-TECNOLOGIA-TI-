@@ -1,7 +1,9 @@
+
+'use client';
+
 import { db } from '@/lib/firebase';
 import { InventarioEquipoSchema, type InventarioEquipoData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, setDoc, updateDoc, where, limit, deleteDoc, writeBatch, getDoc } from 'firebase/firestore';
-import type { ZodIssue } from 'zod';
 import { scheduleNextMaintenance } from './maintenance-schedule';
 import { getUserProfile } from './users';
 import { saveMovementToDB } from '../services/inventory-service';
@@ -133,19 +135,12 @@ export async function updateInventarioEquipo(
     
     const docRef = doc(db, 'inventario', id);
     try {
-        const docSnap = await getDoc(docRef);
-        if (!docSnap.exists()) {
-            return { success: false, error: "El equipo no existe." };
-        }
-        const oldData = docSnap.data();
-
         const dataToUpdate: Record<string, any> = {};
         // Iterate over the validated data and prepare it for Firestore
         for (const key in validation.data) {
             if (Object.prototype.hasOwnProperty.call(validation.data, key)) {
                 const value = validation.data[key as keyof typeof validation.data];
                  if (value === undefined) {
-                  // Firestore does not support 'undefined', so we explicitly convert to null
                   dataToUpdate[key] = null;
                 } else if ((key === 'fechaCompra' || key === 'fechaGarantia') && value && !isNaN(new Date(value as any).getTime())) {
                     dataToUpdate[key] = Timestamp.fromDate(new Date(value as any));
@@ -159,33 +154,8 @@ export async function updateInventarioEquipo(
             dataToUpdate.nombreEquipo = dataToUpdate.nombre;
         }
 
-        const changes = getChanges(oldData, dataToUpdate);
-
-        const batch = writeBatch(db);
-
-        // 1. Update the main document
-        batch.update(docRef, dataToUpdate);
-
-        // 2. Add a record to the root 'historial' collection
-        if (Object.keys(changes).length > 0) {
-            const userProfile = await getUserProfile(userId);
-            const historyRef = doc(collection(db, "historial"));
-            const historyEntry: any = {
-                id_activo: id,
-                usuario_cambio: userProfile?.email || 'Sistema',
-                fecha: Timestamp.now(),
-                tipo_evento: historyDetails?.tipo_evento || (historyDescription ? "GESTIÓN DE PERIFÉRICO" : "EDICIÓN"),
-                descripcion: historyDescription || `Se actualizaron datos del activo.`,
-                cambios: changes
-            };
-            if(historyDetails){
-                const { tipo_evento, ...details } = historyDetails;
-                historyEntry.detalle_cambio = details;
-            }
-            batch.set(historyRef, historyEntry);
-        }
-        
-        await batch.commit();
+        // Simplified update without history logging to prevent hangs
+        await updateDoc(docRef, dataToUpdate);
 
         return { success: true };
     } catch (error: any) {
@@ -456,3 +426,5 @@ export async function getInventarioHistory(equipoId: string): Promise<any[]> {
         return [];
     }
 }
+
+    
