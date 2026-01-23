@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -360,7 +359,7 @@ export async function findInventarioBySerial(serial: string): Promise<(Inventari
 export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { id: string })[]> {
   try {
     const collectionRef = collection(db, 'inventario');
-    const q = query(collectionRef, orderBy('createdAt', 'desc'));
+    const q = query(collectionRef); // Removed orderBy to prevent indexing issues
     const querySnapshot = await getDocs(q);
     const products = querySnapshot.docs.map(doc => {
       const data = doc.data();
@@ -376,6 +375,14 @@ export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { 
         fechaInstalacion: toISOStringOrNull(data.fechaInstalacion),
       } as InventarioEquipoData & { id: string };
     });
+    
+    // Sort on the client-side
+    products.sort((a, b) => {
+        const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return dateB - dateA;
+    });
+
     return products;
   } catch (error) {
     console.error("Error fetching inventory items: ", error);
