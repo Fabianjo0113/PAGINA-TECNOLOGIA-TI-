@@ -256,7 +256,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           setIsActaFormOpen(false);
           onSuccess(); // Refresh parent
       } else {
-          toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: "destructive" });
+          toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
       }
   };
 
@@ -627,7 +627,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 agregarSiExiste("MONITOR", fila["Monitor Modelo"], fila["Monitor Serial"], fila["Monitor Placa"]),
                 agregarSiExiste("IMPRESORA", fila["Impresora Modelo"], fila["Impresora Serial"], fila["Impresora Placa"]),
                 agregarSiExiste("ESCANER", fila["Escaner Modelo"], fila["Escáner serial"], fila["Escáner placa"]),
-                agregarSiExiste("TELEFONO IP", fila["Teléfono IP Modelo"], fila["Teléfono IP Placa"], fila["Teléfono IP Serial"]),
+                agregarSiExiste("TELEFONO IP", fila["Teléfono IP Modelo"], fila["Teléfono IP Serial"], fila["Teléfono IP Placa"]),
             ].filter((d): d is DispositivoAdicionalData => d !== null);
 
             return {
@@ -754,18 +754,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 </Button>
             </div>
           </PageHeader>
-          
-           {userProfile?.role === 'admin' && (
-            <Card className="bg-yellow-50 border-yellow-200">
-                <CardHeader>
-                    <CardTitle>Estado del Sistema de Inventario (Debug)</CardTitle>
-                </CardHeader>
-                <CardContent className="text-xs text-yellow-800 space-y-1">
-                    <p><strong>Estado de carga:</strong> {inventoryLoading ? 'Cargando...' : 'Finalizado'}</p>
-                    <p><strong>Número de activos cargados:</strong> {inventario.length}</p>
-                </CardContent>
-            </Card>
-          )}
 
           <div className="kpi-grid">
               <KpiCard title="Total Activos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.total} icon={"🖥️"} colorClass="kpi-total" description={kpiTotalDescription} />
@@ -784,7 +772,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
               </div>
               
               <TabsContent value="grid">
-                <div className="flex flex-col md:flex-row gap-4 mb-4">
+                <div className="toolbar-container flex flex-col md:flex-row gap-4 mb-4">
                     <div className="relative flex-grow">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                         <Input
@@ -1015,3 +1003,4 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </div>
   );
 }
+
