@@ -256,7 +256,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           setIsActaFormOpen(false);
           onSuccess(); // Refresh parent
       } else {
-          toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
+          toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: "destructive" });
       }
   };
 
@@ -784,39 +784,41 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
               </div>
               
               <TabsContent value="grid">
-                <div className="toolbar-container">
-                    <div className="search-box">
-                        <Search className="search-icon h-5 w-5" />
+                <div className="flex flex-col md:flex-row gap-4 mb-4">
+                    <div className="relative flex-grow">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                         <Input
                             id="txtBuscador"
-                            className="search-input"
+                            className="pl-10 h-12 w-full"
                             placeholder="Buscar por Serial, Placa, Responsable o Modelo..."
                             value={globalFilter}
                             onChange={(e) => setGlobalFilter(e.target.value)}
                         />
                     </div>
-                    <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'Todos' ? undefined : value)}>
-                        <SelectTrigger className="filter-select" id="filtroEstado">
-                            <SelectValue placeholder="📋 Todos los Estados" />
-                        </SelectTrigger>
-                        <SelectContent>
-                             {uniqueEstados.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? '📋 Todos los Estados' : (t((s?.toLowerCase() || '') as any) || s)}</SelectItem>)}
-                        </SelectContent>
-                    </Select>
-                     <Select onValueChange={(value) => table.getColumn('tipo')?.setFilterValue(value === 'Todos' ? undefined : value)}>
-                        <SelectTrigger className="filter-select" id="filtroTipo">
-                            <SelectValue placeholder="💻 Todos los Tipos" />
-                        </SelectTrigger>
-                         <SelectContent>
-                            <SelectItem value="Todos">💻 Todos los Tipos</SelectItem>
-                            <SelectItem value="Torre">Torre / PC</SelectItem>
-                            <SelectItem value="Portatil">Portátil</SelectItem>
-                            <SelectItem value="Todo en Uno">Todo en Uno</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    <Button onClick={handleClearFilters} variant="secondary" className="h-12">
-                        Limpiar Filtros
-                    </Button>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                        <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'Todos' ? undefined : value)}>
+                            <SelectTrigger className="h-12 flex-1">
+                                <SelectValue placeholder="📋 Todos los Estados" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {uniqueEstados.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? '📋 Todos los Estados' : (t((s?.toLowerCase() || '') as any) || s)}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                        <Select onValueChange={(value) => table.getColumn('tipo')?.setFilterValue(value === 'Todos' ? undefined : value)}>
+                            <SelectTrigger className="h-12 flex-1">
+                                <SelectValue placeholder="💻 Todos los Tipos" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="Todos">💻 Todos los Tipos</SelectItem>
+                                <SelectItem value="Torre">Torre / PC</SelectItem>
+                                <SelectItem value="Portatil">Portátil</SelectItem>
+                                <SelectItem value="Todo en Uno">Todo en Uno</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <Button onClick={handleClearFilters} variant="secondary" className="h-12">
+                            Limpiar Filtros
+                        </Button>
+                    </div>
                 </div>
                 {inventoryLoading ? <div className="loader-container"><div className="spinner"></div></div> : (
                   <>
@@ -832,8 +834,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     <CardFooter className="flex items-center justify-between py-2 border-t mt-4">
                       <div className="text-xs text-muted-foreground">{t('selected_rows', table.getFilteredSelectedRowModel().rows.length, table.getFilteredRowModel().rows.length)}</div>
                       <div className="flex items-center space-x-2">
-                          <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px] text-xs"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100, 500, 1000].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}
-                          </SelectContent></Select>
+                          <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px] text-xs"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100, 500, 1000].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent></Select>
                           <p className="text-xs">{t('page_x_of_y', table.getState().pagination.pageIndex + 1, table.getPageCount())}</p>
                           <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>{t('previous')}</Button>
                           <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>{t('next')}</Button>
