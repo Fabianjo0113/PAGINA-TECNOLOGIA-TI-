@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse, Settings, Trash2, Wrench, PlusCircle, ArrowLeftRight, ClipboardList, File, Download, Camera, Upload, ImageIcon, HardDrive } from 'lucide-react';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse, Settings, Trash2, Wrench, PlusCircle, ArrowLeftRight, ClipboardList, File, Download, Camera, Upload, HardDrive } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
@@ -65,20 +65,15 @@ const getIconForDeviceType = (type?: string) => {
     if (lowerType.includes('escaner')) return Scan;
     if (lowerType.includes('servidor')) return Server;
     if (lowerType.includes('cpu')) return Cpu;
-    if (lowerType.includes('teclado')) return Keyboard;
-    if (lowerType.includes('mouse')) return Mouse;
     return Package;
 };
 
-const SpecItem = ({ label, value }: { label: string, value: React.ReactNode }) => {
-    const { t } = useLanguage();
-    return (
-        <div className="spec-item">
-            <strong>{t(label as any)}</strong>
-            <span>{value || 'N/A'}</span>
-        </div>
-    );
-};
+const SpecItem = ({ label, value }: { label: string, value: React.ReactNode }) => (
+    <div className="spec-item">
+        <strong>{label}</strong>
+        <span>{value || 'N/A'}</span>
+    </div>
+);
 
 const PeripheralItem = ({ device, onPrintClick }: { device: DispositivoAdicionalData, onPrintClick: () => void }) => {
     const DeviceIcon = getIconForDeviceType(device.tipo);
@@ -98,7 +93,8 @@ const PeripheralItem = ({ device, onPrintClick }: { device: DispositivoAdicional
             </div>
             <div className="flex-1">
                 <p className="font-bold text-sm">{device.tipo}</p>
-                <p className="text-xs text-muted-foreground">S/N: {device.serial || 'N/A'} | Placa: {device.placa || 'N/A'}</p>
+                <p className="text-xs text-muted-foreground">{device.modelo || ''} | S/N: {device.serial || 'N/A'}</p>
+                <p className="text-[10px] text-gray-400">Placa: {device.placa || 'N/A'}</p>
             </div>
         </div>
     );
@@ -171,7 +167,10 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         if (dateValue.seconds) { // Handle Firestore Timestamp
             return format(new Date(dateValue.seconds * 1000), 'dd MMM yyyy', { locale: es });
         }
-        return format(new Date(dateValue), 'dd MMM yyyy', { locale: es });
+        if (isValid(new Date(dateValue))) {
+            return format(new Date(dateValue), 'dd MMM yyyy', { locale: es });
+        }
+        return 'Fecha inválida';
     };
     
     useEffect(() => {
@@ -443,7 +442,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         if (e === 'ASIGNADO' || e === 'ACTIVO') return 'badge-success'; // Verde
         if (e.includes('BODEGA')) return 'badge-secondary'; // Gris
         if (e.includes('MANTENIMIENTO') || e.includes('REPARACION') || e.includes('EN REPARACIÓN')) return 'badge-warning'; // Amarillo
-        if (e.includes('BAJA')) return 'badge-danger'; // Rojo
+        if (e.includes('BAJA') || e.includes('EN FALLA')) return 'badge-danger'; // Rojo
         return 'badge-info'; // Azul
     };
 
@@ -511,37 +510,52 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                                 <div className="lg:col-span-2 space-y-6">
                                     <Card>
-                                        <CardHeader><CardTitle className="flex items-center gap-2"><User /> {t('assignment_location')}</CardTitle></CardHeader>
+                                        <CardHeader><CardTitle className="flex items-center gap-2"><User /> Asignación y Ubicación</CardTitle></CardHeader>
                                         <CardContent className="specs-grid-pro">
-                                            <SpecItem label={t('assigned_user')} value={dato(item.usuarioAsignado)} />
-                                            <SpecItem label={t('id_document')} value={dato(item.cedula)} />
-                                            <SpecItem label={t('area_dependency')} value={dato(item.area)} />
-                                            <SpecItem label={t('regional')} value={dato(item.regional)} />
-                                            <SpecItem label={t('site_municipality')} value={dato(item.ubicacion)} />
+                                            <SpecItem label="Usuario Asignado" value={dato(item.usuarioAsignado)} />
+                                            <SpecItem label="Cédula" value={dato(item.cedula)} />
+                                            <SpecItem label="Área/Dependencia" value={dato(item.area)} />
+                                            <SpecItem label="Regional" value={dato(item.regional)} />
+                                            <SpecItem label="Sede/Municipio" value={dato(item.ubicacion)} />
                                         </CardContent>
                                     </Card>
                                     <Card>
-                                        <CardHeader><CardTitle className="flex items-center gap-2"><HardDrive/> {t('specs_dates')}</CardTitle></CardHeader>
+                                        <CardHeader><CardTitle className="flex items-center gap-2"><Cpu /> Especificaciones Técnicas</CardTitle></CardHeader>
                                         <CardContent className="specs-grid-pro">
-                                            <SpecItem label={t('operating_system')} value={dato(item.sistemaOperativo)} />
-                                            <SpecItem label={t('processor')} value={dato(item.processorType)} />
-                                            <SpecItem label={t('ram_memory')} value={dato(item.memoria)} />
+                                            <SpecItem label="Sistema Operativo" value={dato(item.sistemaOperativo)} />
+                                            <SpecItem label="Procesador" value={dato(item.processorType)} />
+                                            <SpecItem label="Memoria RAM" value={dato(item.memoria)} />
                                             <SpecItem label="Disco Duro" value={dato(item.discoDuro)} />
-                                            <SpecItem label={t('ip_address')} value={dato(item.ip)} />
-                                            <SpecItem label="AnyDesk" value={dato(item.anydesk)} />
-                                            <SpecItem label={t('purchase_date')} value={formatDate(item.fechaCompra)} />
-                                            <SpecItem label={t('warranty_expiration')} value={formatDate(item.fechaGarantia)} />
-                                            <SpecItem label="Última Evidencia" value={formatDate(item.fechaEvidencia)} />
+                                            <SpecItem label="Dirección MAC" value={dato(item.macAddress)} />
+                                            <SpecItem label="Activo Fijo" value={dato(item.activoFijo)} />
                                         </CardContent>
                                     </Card>
-                                     <Card>
-                                        <CardHeader><CardTitle className="flex items-center gap-2"><Info /> {t('observations')}</CardTitle></CardHeader>
-                                        <CardContent>
-                                            <p className="text-sm text-muted-foreground">{dato(item.observaciones)}</p>
+                                    <Card>
+                                        <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck /> Red y Acceso Remoto</CardTitle></CardHeader>
+                                        <CardContent className="specs-grid-pro">
+                                            <SpecItem label="Dirección IP" value={dato(item.ip)} />
+                                            <SpecItem label="AnyDesk ID" value={dato(item.anydesk)} />
+                                            <SpecItem label="Dominio" value={dato(item.dominio)} />
                                         </CardContent>
+                                    </Card>
+                                    <Card>
+                                        <CardHeader><CardTitle className="flex items-center gap-2"><Info /> Observaciones</CardTitle></CardHeader>
+                                        <CardContent><p className="text-sm text-muted-foreground">{dato(item.observaciones)}</p></CardContent>
                                     </Card>
                                 </div>
                                 <div className="lg:col-span-1 space-y-6">
+                                    <Card>
+                                        <CardHeader><CardTitle className="flex items-center gap-2"><Calendar /> Fechas Clave</CardTitle></CardHeader>
+                                        <CardContent className="space-y-3 text-sm">
+                                            <div className="flex justify-between items-center"><span>Compra:</span><span className="font-medium">{formatDate(item.fechaCompra)}</span></div>
+                                            <div className="flex justify-between items-center"><span>Venc. Garantía:</span><span className="font-medium">{formatDate(item.fechaGarantia)}</span></div>
+                                            <div className="flex justify-between items-center"><span>Instalación:</span><span className="font-medium">{formatDate(item.fechaInstalacion)}</span></div>
+                                            <div className="flex justify-between items-center"><span>Última Evidencia:</span><span className="font-medium">{formatDate(item.fechaEvidencia)}</span></div>
+                                            <div className="flex justify-between items-center"><span>Último Login:</span><span className="font-medium">{formatDate(item.ultimoLogin)}</span></div>
+                                            <div className="flex justify-between items-center"><span>Último Arranque:</span><span className="font-medium">{formatDate(item.ultimoArranque)}</span></div>
+                                            <div className="flex justify-between items-center"><span>Último Escaneo:</span><span className="font-medium">{formatDate(item.ultimoEscaneo)}</span></div>
+                                        </CardContent>
+                                    </Card>
                                     <Card>
                                         <CardHeader><CardTitle className="flex items-center gap-2"><Camera/> Evidencia Fotográfica</CardTitle></CardHeader>
                                         <CardContent>
@@ -549,7 +563,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                         </CardContent>
                                     </Card>
                                     <Card>
-                                        <CardHeader><CardTitle className="flex items-center gap-2"><Package /> {t('additional_devices')}</CardTitle></CardHeader>
+                                        <CardHeader><CardTitle className="flex items-center gap-2"><Package /> Dispositivos Adicionales</CardTitle></CardHeader>
                                         <CardContent className="accesorios-grid">
                                             {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 ? (
                                                 item.dispositivosAdicionales.map((device, index) => (
@@ -710,3 +724,5 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </div>
     );
 }
+
+    
