@@ -17,7 +17,7 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: 'https',
-        hostname: 'soportemutualser.firebaseapp.com',
+        hostname: 'signease-nn7we.firebaseapp.com',
       },
       {
         protocol: 'https',

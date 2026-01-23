@@ -2,10 +2,10 @@
 // It is used by other Firebase-related modules to initialize the app.
 
 export const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: "portal-gestion-integral.firebaseapp.com",
-  projectId: "portal-gestion-integral",
-  storageBucket: "portal-gestion-integral.appspot.com",
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  projectId: "signease-nn7we",
+  appId: "1:319814316152:web:a440d0a625289ed5afbd8d",
+  apiKey: "AIzaSyAKa6IvgZPPSsQ1og94Cerj3EL15qfNIEA",
+  authDomain: "signease-nn7we.firebaseapp.com",
+  messagingSenderId: "319814316152",
+  storageBucket: "signease-nn7we.appspot.com",
 };
