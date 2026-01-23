@@ -44,6 +44,15 @@ export function FloatingChat({ isOpen, onClose }: FloatingChatProps) {
         }
     }, [messages]);
 
+    useEffect(() => {
+        setMessages(prevMessages => {
+            if (prevMessages.length === 1 && prevMessages[0].role === 'model') {
+                return [{ role: 'model', content: t('ai_assistant_greeting') }];
+            }
+            return prevMessages;
+        });
+    }, [t]);
+
     const handleSendMessage = async () => {
         if (!input.trim() || isLoading) return;
 
