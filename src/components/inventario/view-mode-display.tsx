@@ -507,20 +507,20 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                         </TabsList>
                         
                          <TabsContent value="details" className="m-0 pt-6">
-                           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                                <div className="space-y-6">
+                            <div className="grid grid-cols-1 lg:grid-cols-8 gap-6">
+                                <div className="space-y-6 lg:col-span-3">
                                     <Card>
-                                        <CardHeader><CardTitle className="flex items-center gap-2"><User /> Asignación y Ubicación</CardTitle></CardHeader>
+                                        <CardHeader><CardTitle className="flex items-center gap-2"><User /> {t('assignment_location')}</CardTitle></CardHeader>
                                         <CardContent className="specs-grid-pro">
-                                            <SpecItem label="Usuario Asignado" value={dato(item.usuarioAsignado)} />
-                                            <SpecItem label="Cédula" value={dato(item.cedula)} />
-                                            <SpecItem label="Área/Dependencia" value={dato(item.area)} />
-                                            <SpecItem label="Regional" value={dato(item.regional)} />
-                                            <SpecItem label="Sede/Municipio" value={dato(item.ubicacion)} />
+                                            <SpecItem label={t('assigned_user')} value={dato(item.usuarioAsignado)} />
+                                            <SpecItem label={t('id_document')} value={dato(item.cedula)} />
+                                            <SpecItem label={t('area_dependency')} value={dato(item.area)} />
+                                            <SpecItem label={t('regional')} value={dato(item.regional)} />
+                                            <SpecItem label={t('site_municipality')} value={dato(item.ubicacion)} />
                                         </CardContent>
                                     </Card>
-                                     <Card>
-                                        <CardHeader><CardTitle className="flex items-center gap-2"><Calendar /> Fechas Clave</CardTitle></CardHeader>
+                                    <Card>
+                                        <CardHeader><CardTitle className="flex items-center gap-2"><Calendar /> {t('key_dates')}</CardTitle></CardHeader>
                                         <CardContent className="space-y-2">
                                             <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Compra:</span><span className="font-medium">{formatDate(item.fechaCompra)}</span></div>
                                             <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Venc. Garantía:</span><span className="font-medium">{formatDate(item.fechaGarantia)}</span></div>
@@ -533,43 +533,43 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                     </Card>
                                 </div>
                                 
-                                <div className="space-y-6">
+                                <div className="space-y-6 lg:col-span-3">
                                     <Card>
-                                        <CardHeader><CardTitle className="flex items-center gap-2"><Cpu /> Especificaciones Técnicas</CardTitle></CardHeader>
+                                        <CardHeader><CardTitle className="flex items-center gap-2"><Cpu /> {t('technical_specs')}</CardTitle></CardHeader>
                                         <CardContent className="specs-grid-pro">
-                                            <SpecItem label="Sistema Operativo" value={dato(item.sistemaOperativo)} />
-                                            <SpecItem label="Procesador" value={dato(item.processorType)} />
-                                            <SpecItem label="Memoria RAM" value={dato(item.memoria)} />
-                                            <SpecItem label="Disco Duro" value={dato(item.discoDuro)} />
-                                            <SpecItem label="Dirección MAC" value={dato(item.macAddress)} />
-                                            <SpecItem label="Activo Fijo" value={dato(item.activoFijo)} />
+                                            <SpecItem label={t('operating_system')} value={dato(item.sistemaOperativo)} />
+                                            <SpecItem label={t('processor')} value={dato(item.processorType)} />
+                                            <SpecItem label={t('ram_memory')} value={dato(item.memoria)} />
+                                            <SpecItem label={t('discoDuro')} value={dato(item.discoDuro)} />
+                                            <SpecItem label={t('macAddress')} value={dato(item.macAddress)} />
+                                            <SpecItem label={t('activoFijo')} value={dato(item.activoFijo)} />
                                         </CardContent>
                                     </Card>
                                      <Card>
-                                        <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck /> Red y Acceso Remoto</CardTitle></CardHeader>
+                                        <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck /> {t('network_remote_access')}</CardTitle></CardHeader>
                                         <CardContent className="specs-grid-pro">
-                                            <SpecItem label="Dirección IP" value={dato(item.ip)} />
-                                            <SpecItem label="AnyDesk ID" value={dato(item.anydesk)} />
-                                            <SpecItem label="Dominio" value={dato(item.dominio)} />
+                                            <SpecItem label={t('ip_address')} value={dato(item.ip)} />
+                                            <SpecItem label={t('anydesk')} value={dato(item.anydesk)} />
+                                            <SpecItem label={t('dominio')} value={dato(item.dominio)} />
                                         </CardContent>
                                     </Card>
                                      <Card>
-                                        <CardHeader><CardTitle className="flex items-center gap-2"><Info /> Observaciones</CardTitle></CardHeader>
+                                        <CardHeader><CardTitle className="flex items-center gap-2"><Info /> {t('observations')}</CardTitle></CardHeader>
                                         <CardContent>
                                              <p className="text-sm text-muted-foreground mt-1">{dato(item.observaciones)}</p>
                                         </CardContent>
                                     </Card>
                                 </div>
                                 
-                                <div className="space-y-6">
+                                <div className="space-y-6 lg:col-span-2">
                                     <Card>
-                                        <CardHeader><CardTitle className="flex items-center gap-2"><Camera/>Evidencia Fotográfica</CardTitle></CardHeader>
+                                        <CardHeader><CardTitle className="flex items-center gap-2"><Camera/>{t('photographic_evidence')}</CardTitle></CardHeader>
                                         <CardContent>
                                             <SubirEvidencia activoId={item.id!} initialFotoUrl={item.fotoUrl} onUploadSuccess={onSuccess}/>
                                         </CardContent>
                                     </Card>
                                     <Card>
-                                        <CardHeader><CardTitle className="flex items-center gap-2"><Package />Dispositivos Adicionales</CardTitle></CardHeader>
+                                        <CardHeader><CardTitle className="flex items-center gap-2"><Package />{t('additional_devices')}</CardTitle></CardHeader>
                                         <CardContent className="space-y-3">
                                             {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 ? (
                                                 item.dispositivosAdicionales.map((device, index) => (
