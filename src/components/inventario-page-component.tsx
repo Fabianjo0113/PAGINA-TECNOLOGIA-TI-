@@ -808,15 +808,31 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     </Button>
                 </div>
                 {inventoryLoading ? <div className="loader-container"><div className="spinner"></div></div> : (
-                  <div className="grid-resultados">
-                      {table.getRowModel().rows.length > 0 ? (
-                          table.getRowModel().rows.map(row => (
-                              <EquipoCard key={row.id} equipo={row.original} onSelect={() => handleOpenModal(row.original)} />
-                          ))
-                      ) : (
-                        <EmptyState onClearFilters={handleClearFilters} />
-                      )}
-                  </div>
+                  <>
+                    <div className="grid-resultados">
+                        {table.getRowModel().rows.length > 0 ? (
+                            table.getRowModel().rows.map(row => (
+                                <EquipoCard key={row.id} equipo={row.original} onSelect={() => handleOpenModal(row.original)} />
+                            ))
+                        ) : (
+                          <EmptyState onClearFilters={handleClearFilters} />
+                        )}
+                    </div>
+                    <CardFooter className="flex items-center justify-between py-4 border-t mt-4">
+                      <div className="text-xs text-muted-foreground">{t('selected_rows', table.getFilteredSelectedRowModel().rows.length, table.getFilteredRowModel().rows.length)}</div>
+                      <div className="flex items-center space-x-2">
+                          <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}>
+                              <SelectTrigger className="h-8 w-[70px] text-xs"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger>
+                              <SelectContent side="top">
+                                  {[10, 25, 50, 100, 500, 1000].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}
+                              </SelectContent>
+                          </Select>
+                          <p className="text-xs">{t('page_x_of_y', table.getState().pagination.pageIndex + 1, table.getPageCount())}</p>
+                          <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>{t('previous')}</Button>
+                          <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>{t('next')}</Button>
+                      </div>
+                    </CardFooter>
+                  </>
                 )}
               </TabsContent>
               <TabsContent value="table">
@@ -991,4 +1007,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </div>
   );
 }
-
