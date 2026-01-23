@@ -1,10 +1,10 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, ReactNode, useMemo } from 'react';
-import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
-import { getAuth, type Auth } from 'firebase/auth';
-import { getFirestore, type Firestore } from 'firebase/firestore';
-import { firebaseConfig } from './config';
+import React, { createContext, useContext, ReactNode } from 'react';
+import { app, auth, firestore } from '@/lib/firebase';
+import type { FirebaseApp } from 'firebase/app';
+import type { Auth } from 'firebase/auth';
+import type { Firestore } from 'firebase/firestore';
 
 interface FirebaseContextType {
     app: FirebaseApp | null;
@@ -15,22 +15,9 @@ interface FirebaseContextType {
 const FirebaseContext = createContext<FirebaseContextType | undefined>(undefined);
 
 export function FirebaseProvider({ children }: { children: React.ReactNode }) {
-    const firebaseInstances = useMemo(() => {
-        let app: FirebaseApp;
-        if (!getApps().length) {
-            app = initializeApp(firebaseConfig);
-        } else {
-            app = getApps()[0];
-        }
-
-        const auth = getAuth(app);
-        const firestore = getFirestore(app);
-
-        return { app, auth, firestore };
-    }, []);
-
+    // Provide the singleton instances imported from @/lib/firebase
     return (
-        <FirebaseContext.Provider value={firebaseInstances}>
+        <FirebaseContext.Provider value={{ app, auth, firestore }}>
             {children}
         </FirebaseContext.Provider>
     );
