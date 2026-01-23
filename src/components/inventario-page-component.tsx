@@ -89,7 +89,6 @@ import {
     magdalenaMunicipios,
     centralMunicipios
 } from '@/lib/regional-data';
-import { Sheet, SheetContent } from '@/components/ui/sheet';
 import Papa from 'papaparse';
 import { useAuth } from '@/hooks/use-auth';
 import { EmptyState } from '@/components/empty-state';
@@ -698,8 +697,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   return (
     <div>
-      <Sheet open={!!selectedItem} onOpenChange={(open) => { if (!open) setSelectedItem(null); }}>
-          <SheetContent className="w-full max-w-4xl p-0 sm:max-w-4xl">
+      <Dialog open={!!selectedItem} onOpenChange={(open) => { if (!open) setSelectedItem(null); }}>
+          <DialogContent className="max-w-6xl p-0">
               {selectedItem && (
                   <ViewModeDisplay
                       item={selectedItem}
@@ -710,8 +709,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                       onClose={() => setSelectedItem(null)}
                   />
               )}
-          </SheetContent>
-      </Sheet>
+          </DialogContent>
+      </Dialog>
 
       <div className={cn("w-full space-y-6", panicMode && 'panic-mode')}>
           <PageHeader
@@ -1003,4 +1002,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </div>
   );
 }
-
