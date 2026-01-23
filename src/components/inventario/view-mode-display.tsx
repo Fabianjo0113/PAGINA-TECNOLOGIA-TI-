@@ -47,6 +47,7 @@ import { storage, db } from '@/lib/firebase';
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { doc, updateDoc, Timestamp } from "firebase/firestore";
 import { SubirEvidencia } from '../subir-evidencia';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 
 
 interface ViewModeDisplayProps {
@@ -709,3 +710,5 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </div>
     );
 }
+
+    
