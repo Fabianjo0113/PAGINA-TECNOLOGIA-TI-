@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -237,7 +236,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const router = useRouter();
   const searchParams = useSearchParams();
   const { t } = useLanguage();
-  const { user } = useAuth();
+  const { user, userProfile } = useAuth();
 
   const [isActaFormOpen, setIsActaFormOpen] = useState(false);
   const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
@@ -756,6 +755,18 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             </div>
           </PageHeader>
           
+           {userProfile?.role === 'admin' && (
+            <Card className="bg-yellow-50 border-yellow-200">
+                <CardHeader>
+                    <CardTitle>Estado del Sistema de Inventario (Debug)</CardTitle>
+                </CardHeader>
+                <CardContent className="text-xs text-yellow-800 space-y-1">
+                    <p><strong>Estado de carga:</strong> {inventoryLoading ? 'Cargando...' : 'Finalizado'}</p>
+                    <p><strong>Número de activos cargados:</strong> {inventario.length}</p>
+                </CardContent>
+            </Card>
+          )}
+
           <div className="kpi-grid">
               <KpiCard title="Total Activos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.total} icon={"🖥️"} colorClass="kpi-total" description={kpiTotalDescription} />
               <KpiCard title="Operativos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.asignados} icon={"✅"} colorClass="kpi-asignados" />
@@ -818,7 +829,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                           <EmptyState onClearFilters={handleClearFilters} />
                         )}
                     </div>
-                    <CardFooter className="flex items-center justify-between py-4 border-t mt-4">
+                    <CardFooter className="flex items-center justify-between py-2 border-t mt-4">
                       <div className="text-xs text-muted-foreground">{t('selected_rows', table.getFilteredSelectedRowModel().rows.length, table.getFilteredRowModel().rows.length)}</div>
                       <div className="flex items-center space-x-2">
                           <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}>

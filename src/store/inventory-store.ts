@@ -5,6 +5,7 @@ import { create } from 'zustand';
 import { db } from '@/lib/firebase';
 import { collection, query, getDocs, Timestamp } from 'firebase/firestore';
 import { fetchMovementsFromDB, saveMovementToDB, updateProductStockInDB } from '@/lib/services/inventory-service';
+import { getInventarioEquipos } from '@/lib/actions/inventory'; // Import the action
 import type { InventarioEquipoData, StockMovementData } from '@/lib/schema';
 
 // Helper function to serialize dates
@@ -37,28 +38,8 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
 
   fetchProducts: async () => {
     set({ loading: true });
-    const collectionRef = collection(db, 'inventario');
-    const q = query(collectionRef);
-
     try {
-        const querySnapshot = await getDocs(q);
-        const fetchedProducts = querySnapshot.docs.map(doc => {
-            const data = doc.data();
-            return {
-                id: doc.id,
-                ...data,
-                createdAt: toISOStringOrNull(data.createdAt),
-                fechaCompra: toISOStringOrNull(data.fechaCompra),
-                fechaGarantia: toISOStringOrNull(data.fechaGarantia),
-                ultimoLogin: toISOStringOrNull(data.ultimoLogin),
-                ultimoArranque: toISOStringOrNull(data.ultimoArranque),
-                ultimoEscaneo: toISOStringOrNull(data.ultimoEscaneo),
-                fechaInstalacion: toISOStringOrNull(data.fechaInstalacion),
-            } as InventarioEquipoData & { id: string };
-        });
-
-        fetchedProducts.sort((a, b) => (a.nombreEquipo || a.nombre || '').localeCompare(b.nombreEquipo || b.nombre || ''));
-
+        const fetchedProducts = await getInventarioEquipos();
         set({ products: fetchedProducts, loading: false });
     } catch (error) {
         console.error("Store fetchProducts error:", error);
