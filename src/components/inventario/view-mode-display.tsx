@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse, Settings, Trash2, Wrench, PlusCircle, ArrowLeftRight, ClipboardList, File, Download, Camera, Upload, ImageIcon } from 'lucide-react';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse, Settings, Trash2, Wrench, PlusCircle, ArrowLeftRight, ClipboardList, File, Download, Camera, Upload, ImageIcon, HardDrive } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
@@ -59,7 +59,7 @@ const getIconForDeviceType = (type?: string) => {
     if (!type) return Package;
     const lowerType = type.toLowerCase();
     if (lowerType.includes('laptop') || lowerType.includes('portatil')) return Laptop;
-    if (lowerType.includes('escritorio') || lowerType.includes('todo en uno') || lowerType.includes('monitor')) return Monitor;
+    if (lowerType.includes('escritorio') || lowerType.includes('todo en uno')) return Monitor;
     if (lowerType.includes('impresora')) return Printer;
     if (lowerType.includes('escaner')) return Scan;
     if (lowerType.includes('servidor')) return Server;
@@ -507,56 +507,58 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                         </TabsList>
                         
                         <TabsContent value="details" className="m-0 pt-6">
-                            <div className="user-card-pro mb-5">
-                                 <div className="avatar-circle">
-                                     <User className="h-6 w-6"/>
-                                 </div>
-                                 <div>
-                                     <h4 className="font-bold text-base text-foreground">{dato(item.usuarioAsignado)}</h4>
-                                     <p className="text-xs text-muted-foreground">{`${dato(item.ubicacion)} - ${dato(item.area)}`}</p>
-                                 </div>
-                            </div>
-                            <h4 className="font-semibold text-primary border-b pb-2 mb-3">Ficha Técnica Completa</h4>
-                            <div className="specs-grid-pro mb-5">
-                                <SpecItem label="marca" value={dato(item.marca)} />
-                                <SpecItem label="modelo" value={dato(item.modelo)} />
-                                <SpecItem label="serial" value={dato(item.serial)} />
-                                <SpecItem label="placa" value={dato(placa)} />
-                                <SpecItem label="tipo" value={dato(item.tipo)} />
-                                <SpecItem label="processor" value={dato(item.processorType)} />
-                                <SpecItem label="ram_memory" value={dato(item.memoria)} />
-                                <SpecItem label="discoDuro" value={dato(item.discoDuro)} />
-                                <SpecItem label="operating_system" value={dato(item.sistemaOperativo)} />
-                            </div>
-                            <div className="bg-amber-50 p-3 rounded-lg border border-amber-200 mb-5">
-                                <strong className="text-xs font-bold text-amber-800">{t('observations')}</strong>
-                                <p className="text-sm mt-1 text-amber-900">{dato(item.observaciones) }</p>
-                            </div>
-                             <div className="mt-6 border-t pt-4">
-                                <h4 className="font-semibold text-primary mb-3">📸 Evidencia Fotográfica</h4>
-                                <SubirEvidencia 
-                                    activoId={item.id!}
-                                    initialFotoUrl={item.fotoUrl}
-                                    onUploadSuccess={onSuccess}
-                                />
-                            </div>
-                            <div>
-                                <h4 className="font-semibold text-primary border-b pb-2 mb-4 mt-6">Gestión de Periféricos</h4>
-                                <div className="accesorios-grid">
-                                  {['Monitor', 'Impresora', 'Escaner', 'Teléfono IP', 'Teclado', 'Mouse'].map(tipo => {
-                                      const dispositivo = item.dispositivosAdicionales?.find(p => p.tipo?.toUpperCase() === tipo.toUpperCase());
-                                      return (
-                                        <PeripheralItem 
-                                            key={tipo} 
-                                            device={dispositivo || { tipo }}
-                                            onPrintClick={() => {
-                                                if (dispositivo) {
-                                                    imprimirStickerPeriferico(dispositivo.tipo || tipo, dispositivo.marca || '', dispositivo.serial || 'S/N', item.id || 'N/A');
-                                                }
-                                            }}
-                                        />
-                                      );
-                                  })}
+                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                                <div className="lg:col-span-2 space-y-6">
+                                    <Card>
+                                        <CardHeader><CardTitle className="flex items-center gap-2"><User /> {t('assignment_location')}</CardTitle></CardHeader>
+                                        <CardContent className="specs-grid-pro">
+                                            <SpecItem label={t('assigned_user')} value={dato(item.usuarioAsignado)} />
+                                            <SpecItem label={t('id_document')} value={dato(item.cedula)} />
+                                            <SpecItem label={t('area_dependency')} value={dato(item.area)} />
+                                            <SpecItem label={t('regional')} value={dato(item.regional)} />
+                                            <SpecItem label={t('site_municipality')} value={dato(item.ubicacion)} />
+                                        </CardContent>
+                                    </Card>
+                                    <Card>
+                                        <CardHeader><CardTitle className="flex items-center gap-2"><HardDrive/> {t('specs_dates')}</CardTitle></CardHeader>
+                                        <CardContent className="specs-grid-pro">
+                                            <SpecItem label={t('operating_system')} value={dato(item.sistemaOperativo)} />
+                                            <SpecItem label={t('processor')} value={dato(item.processorType)} />
+                                            <SpecItem label={t('ram_memory')} value={dato(item.memoria)} />
+                                            <SpecItem label="Disco Duro" value={dato(item.discoDuro)} />
+                                            <SpecItem label={t('ip_address')} value={dato(item.ip)} />
+                                            <SpecItem label="AnyDesk" value={dato(item.anydesk)} />
+                                            <SpecItem label={t('purchase_date')} value={formatDate(item.fechaCompra)} />
+                                            <SpecItem label={t('warranty_expiration')} value={formatDate(item.fechaGarantia)} />
+                                            <SpecItem label="Última Evidencia" value={formatDate(item.fechaEvidencia)} />
+                                        </CardContent>
+                                    </Card>
+                                     <Card>
+                                        <CardHeader><CardTitle className="flex items-center gap-2"><Info /> {t('observations')}</CardTitle></CardHeader>
+                                        <CardContent>
+                                            <p className="text-sm text-muted-foreground">{dato(item.observaciones)}</p>
+                                        </CardContent>
+                                    </Card>
+                                </div>
+                                <div className="lg:col-span-1 space-y-6">
+                                    <Card>
+                                        <CardHeader><CardTitle className="flex items-center gap-2"><Camera/> Evidencia Fotográfica</CardTitle></CardHeader>
+                                        <CardContent>
+                                            <SubirEvidencia activoId={item.id!} initialFotoUrl={item.fotoUrl} onUploadSuccess={onSuccess}/>
+                                        </CardContent>
+                                    </Card>
+                                    <Card>
+                                        <CardHeader><CardTitle className="flex items-center gap-2"><Package /> {t('additional_devices')}</CardTitle></CardHeader>
+                                        <CardContent className="accesorios-grid">
+                                            {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 ? (
+                                                item.dispositivosAdicionales.map((device, index) => (
+                                                    <PeripheralItem key={index} device={device} onPrintClick={() => imprimirStickerPeriferico(device.tipo || '', device.marca || '', device.serial || '', item.id || '')} />
+                                                ))
+                                            ) : (
+                                                <p className="text-muted-foreground text-sm py-4 text-center">No hay dispositivos adicionales.</p>
+                                            )}
+                                        </CardContent>
+                                    </Card>
                                 </div>
                             </div>
                         </TabsContent>

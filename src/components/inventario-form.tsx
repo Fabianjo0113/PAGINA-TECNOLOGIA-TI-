@@ -594,4 +594,3 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
         </div>
     );
 }
-
