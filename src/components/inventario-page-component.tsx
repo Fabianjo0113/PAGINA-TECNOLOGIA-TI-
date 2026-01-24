@@ -255,7 +255,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           setIsActaFormOpen(false);
           onSuccess(); // Refresh parent
       } else {
-          toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
+          toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: "destructive" });
       }
   };
 
@@ -698,7 +698,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   return (
     <div>
       <Dialog open={!!selectedItem} onOpenChange={(open) => { if (!open) setSelectedItem(null); }}>
-          <DialogContent className="max-w-6xl p-0">
+          <DialogContent className="max-w-7xl p-0">
               {selectedItem && (
                   <ViewModeDisplay
                       item={selectedItem}

@@ -1,5 +1,4 @@
 
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -157,6 +156,7 @@
     }
 
     @keyframes popIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes floatUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
     .area-trabajo-horizontal {
         display: flex;
@@ -262,7 +262,7 @@
     }
     
     @keyframes typing { from { width: 0 } to { width: 100% } }
-    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0 } }
 
     .viaticos-form-container, .main-wrapper {
         @apply w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6 bg-white rounded-2xl shadow-lg;
@@ -358,17 +358,11 @@
         @apply h-12 w-12 rounded-full bg-primary/20 text-primary flex items-center justify-center font-bold text-lg;
     }
     .specs-grid-pro {
-        @apply grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-4;
+        @apply grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4;
     }
-    .spec-item {
-        @apply flex flex-col;
-    }
-    .spec-item strong {
-        @apply text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-0.5;
-    }
-    .spec-item span {
-        @apply text-sm font-medium text-foreground truncate;
-    }
+    .spec-item { @apply flex flex-col; }
+    .spec-item strong { @apply text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-0.5; }
+    .spec-item span { @apply text-sm font-medium text-foreground; }
     .accesorios-grid {
         @apply grid grid-cols-1 md:grid-cols-2 gap-3;
     }
@@ -535,3 +529,5 @@
         left: 0;
         top: 0;
         background: white !important; /* Quitar fondo negro al imprimir */
+    }
+}
