@@ -576,111 +576,97 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   };
 
 
-  const handleImportClick = () => {
-    fileInputRef.current?.click();
-  };
+    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
+        setImportFileName(file.name);
+        setIsImporting(true);
+        setImportProgress(10);
+        setImportStatusText("Leyendo archivo Excel...");
 
-    setImportFileName(file.name);
-    setIsImporting(true);
-    setImportProgress(10);
-    setImportStatusText("Leyendo archivo...");
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+            const bstr = e.target?.result;
+            try {
+                const workbook = XLSX.read(bstr, { type: 'binary', cellDates: true });
+                const wsname = workbook.SheetNames[0];
+                const ws = workbook.Sheets[wsname];
+                const datosJSON = XLSX.utils.sheet_to_json(ws);
 
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-        const csvText = e.target?.result as string;
-        await ejecutarImportacion(csvText);
-    };
-    reader.readAsText(file, 'ISO-8859-1');
-
-    if (event.target) event.target.value = '';
-  };
-  
-  const ejecutarImportacion = async (contenidoCSV: string) => {
-    setImportStatusText("⚙️ Procesando registros...");
-    setImportProgress(30);
-    try {
-        const parseResult = Papa.parse<any>(contenidoCSV, { header: true, skipEmptyLines: true, delimiter: ";" });
-        if (parseResult.errors.length) {
-            throw new Error(`Error en CSV en la fila ${parseResult.errors[0].row}: ${parseResult.errors[0].message}`);
-        }
-        
-        setImportStatusText(`Mapeando ${parseResult.data.length} filas...`);
-        setImportProgress(50);
-        
-        const dataToImport: InventarioEquipoData[] = parseResult.data.map((fila: any) => {
-            const tieneUsuario = fila['Usuario'] && fila['Usuario'].trim() !== '';
-            const estado = fila['Estado'] || (tieneUsuario ? 'Activo' : 'En bodega');
-            
-            const agregarSiExiste = (tipo: string, modelo: any, serial: any, placa: any) => {
-                if (modelo || serial || placa) {
-                    return { tipo, modelo: modelo || "", serial: serial || "", placa: placa || "" };
+                if (datosJSON.length === 0) {
+                    throw new Error("El archivo Excel está vacío o tiene un formato incorrecto.");
                 }
-                return null;
-            };
 
-            const dispositivosAdicionales: DispositivoAdicionalData[] = [
-                agregarSiExiste("MONITOR", fila["Monitor Modelo"], fila["Monitor Serial"], fila["Monitor Placa"]),
-                agregarSiExiste("IMPRESORA", fila["Impresora Modelo"], fila["Impresora Serial"], fila["Impresora Placa"]),
-                agregarSiExiste("ESCANER", fila["Escaner Modelo"], fila["Escáner serial"], fila["Escáner placa"]),
-                agregarSiExiste("TELEFONO IP", fila["Teléfono IP Modelo"], fila["Teléfono IP Serial"], fila["Teléfono IP Placa"]),
-            ].filter((d): d is DispositivoAdicionalData => d !== null);
+                setImportProgress(30);
+                setImportStatusText(`Mapeando ${datosJSON.length} registros...`);
 
-            return {
-                placa: (fila["Placa de Inventario"] || fila["Placa"])?.toString().trim(),
-                activoFijo: (fila["Placa de Inventario"] || fila["Placa"])?.toString().trim(),
-                serial: (fila["No Serial"] || "").toString(),
-                nombreEquipo: fila["Nombre Equipo"] || "",
-                nombre: fila["Nombre Equipo"] || "",
-                tipo: fila["Tipo de Activo"] || "Equipo",
-                marca: fila["Fabricante"] || "",
-                modelo: fila["Modelo"] || "",
-                estado: estado,
-                usuarioAsignado: fila["Usuario"] || "Sin Asignar",
-                cedula: (fila["Cedula"] || "").toString(),
-                regional: fila["Regional"] || "",
-                ubicacion: fila["Sede"] || "",
-                area: fila["Area"] || "",
-                fechaCompra: fila["Fecha Compra"] || undefined,
-                fechaGarantia: fila["tiempo de Garantia"] || undefined,
-                discoDuro: (fila["Tamaño de Disco"] || "").toString(),
-                processorType: fila["Processor Type"] || "",
-                memoria: (fila["Memoria"] || "").toString(),
-                sistemaOperativo: fila["Sistema operativo"] || "",
-                ip: fila["IP"] || "",
-                macAddress: fila["Mac Address"] || "",
-                observaciones: fila["Observaciones"] || "",
-                ultimoLogin: fila["Ultimo login"] || "",
-                ultimoArranque: fila["Last Boot Time"] || "",
-                ultimoEscaneo: fila["Last Scan Time"] || "",
-                fechaInstalacion: fila["Install Date"] || "",
-                dispositivosAdicionales,
-            };
-        }).filter((item): item is InventarioEquipoData => !!(item.placa || item.activoFijo));
+                const getVal = (item: any, keys: string[]): string => {
+                    for (const k of keys) {
+                        const keyFound = Object.keys(item).find(x => x.toLowerCase() === k.toLowerCase());
+                        if (keyFound && item[keyFound] !== undefined && item[keyFound] !== null) return String(item[keyFound]);
+                    }
+                    return "";
+                };
+                
+                const dataToImport: InventarioEquipoData[] = datosJSON.map((item: any) => {
+                    const tieneUsuario = getVal(item, ['Responsable', 'Usuario', 'Asignado a', 'User']) !== '';
+                    let estado = getVal(item, ['Estado']);
+                    if (!estado) {
+                       estado = tieneUsuario ? 'Activo' : 'En bodega';
+                    }
 
-        setImportProgress(70);
-        setImportStatusText(`Enviando ${dataToImport.length} registros a la base de datos...`);
-        
-        const result = await importInventarioEquipos(dataToImport);
-        if (result.success) {
-            let description = `Procesados: ${result.updatedCount || 0}. Omitidos: ${result.skippedCount || 0}.`;
-            toast({ title: "Importación Completa", description });
-            await refreshProducts();
-        } else {
-            throw new Error(result.error || "Error desconocido durante la importación.");
-        }
-    } catch (error: any) {
-        toast({ title: "Error de Importación", description: error.message, variant: "destructive" });
-    } finally {
-        setImportProgress(100);
-        setImportStatusText("¡Completado!");
-        setTimeout(() => setIsImporting(false), 2000);
-    }
-  };
+                    return {
+                        nombreEquipo: getVal(item, ['Nombre', 'Equipo', 'Name', 'Hostname']) || 'Sin Nombre',
+                        placa: getVal(item, ['Placa', 'ID', 'Activo Fijo', 'Inventario']) || '',
+                        serial: getVal(item, ['Serial', 'SN', 'Service Tag', 'S/N']) || '',
+                        usuarioAsignado: getVal(item, ['Responsable', 'Usuario', 'Asignado a', 'User']) || 'Bodega TI',
+                        cedula: getVal(item, ['Cedula', 'CC', 'ID Usuario']) || '',
+                        cargo: getVal(item, ['Cargo', 'Puesto']) || '',
+                        regional: getVal(item, ['Regional', 'Region']) || 'Nacional',
+                        ubicacion: getVal(item, ['Sede', 'Ubicación', 'Site']) || '',
+                        area: getVal(item, ['Area', 'Departamento']) || '',
+                        marca: getVal(item, ['Marca', 'Brand', 'Fabricante']) || '',
+                        modelo: getVal(item, ['Modelo', 'Model']) || '',
+                        tipo: getVal(item, ['Tipo', 'Type']) || 'Computador',
+                        processorType: getVal(item, ['Procesador', 'CPU', 'Processor']) || '',
+                        memoria: getVal(item, ['RAM', 'Memoria', 'Memory']) || '',
+                        discoDuro: getVal(item, ['Disco', 'HDD', 'SSD', 'Storage']) || '',
+                        sistemaOperativo: getVal(item, ['Sistema Operativo', 'OS', 'Windows']) || '',
+                        ip: getVal(item, ['IP', 'Direccion IP']) || '',
+                        macAddress: getVal(item, ['MAC', 'Mac Address']) || '',
+                        anydesk: getVal(item, ['AnyDesk', 'TeamViewer', 'Remoto']) || '',
+                        dominio: getVal(item, ['Dominio', 'Domain']) || '',
+                        fechaCompra: getVal(item, ['Fecha Compra', 'Compra']) || undefined,
+                        fechaGarantia: getVal(item, ['Garantia', 'Vence Garantia']) || undefined,
+                        estado: estado,
+                        fotoUrl: '',
+                    };
+                }).filter(item => item.placa || item.serial);
 
+                setImportProgress(70);
+                setImportStatusText(`Enviando ${dataToImport.length} registros a la base de datos...`);
+                
+                const result = await importInventarioEquipos(dataToImport);
+                 if (result.success) {
+                    let description = `Procesados: ${result.updatedCount || 0}. Omitidos: ${result.skippedCount || 0}.`;
+                    toast({ title: "Importación Completa", description });
+                    await refreshProducts();
+                } else {
+                    throw new Error(result.error || "Error desconocido durante la importación.");
+                }
+
+            } catch (error: any) {
+                toast({ title: "Error de Importación", description: error.message, variant: "destructive" });
+            } finally {
+                setImportProgress(100);
+                setImportStatusText("¡Completado!");
+                setTimeout(() => setIsImporting(false), 2000);
+                 if (event.target) event.target.value = '';
+            }
+        };
+        reader.readAsBinaryString(file);
+    };
 
   const selectedCount = Object.keys(rowSelection).length;
   
@@ -698,16 +684,18 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   return (
     <>
       {selectedItem && (
-          <div className="modal-overlay" onClick={() => setSelectedItem(null)}>
-              <ViewModeDisplay
-                  item={selectedItem}
-                  onSuccess={() => {
-                      refreshProducts();
-                      setSelectedItem(null);
-                  }}
-                  onClose={() => setSelectedItem(null)}
-              />
-          </div>
+        <Dialog open={true} onOpenChange={() => setSelectedItem(null)}>
+            <DialogContent className="max-w-5xl p-0 h-[90vh] flex flex-col">
+                <ViewModeDisplay
+                    item={selectedItem}
+                    onSuccess={() => {
+                        refreshProducts();
+                        setSelectedItem(null);
+                    }}
+                    onClose={() => setSelectedItem(null)}
+                />
+            </DialogContent>
+        </Dialog>
       )}
     
       <div className={cn("w-full space-y-6", panicMode && 'panic-mode')}>
@@ -717,7 +705,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           >
              <div className="flex items-center gap-2">
                 <Button onClick={handleImportClick} variant="outline" size="sm"><FileUp className="mr-2 h-4 w-4"/> {t('import')}</Button>
-                <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
+                <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".xlsx, .xls" />
                 <Button onClick={handleExportCsv} variant="outline" size="sm"><FileDown className="mr-2 h-4 w-4"/>{t('export_csv')}</Button>
                 <Button onClick={handleExportExcel} size="sm" style={{ background: '#217346', color: 'white' }}>
                     <span style={{ fontSize: '18px', marginRight: '8px' }}>📊</span> Excel
