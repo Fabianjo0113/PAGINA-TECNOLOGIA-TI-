@@ -69,7 +69,9 @@
     "qrcode.react": "^3.1.0",
     "react-barcode": "^1.5.3",
     "zustand": "^4.5.4",
-    "xlsx": "latest"
+    "xlsx": "latest",
+    "firebase-admin": "latest",
+    "csv-parser": "latest"
   },
   "devDependencies": {
     "typescript": "5.5.4",
