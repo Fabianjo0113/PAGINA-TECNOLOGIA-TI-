@@ -71,8 +71,8 @@ const getIconForDeviceType = (type?: string) => {
 
 const SpecItem = ({ label, value, colSpan = 1 }: { label: string, value: React.ReactNode, colSpan?: number }) => (
     <div className={cn(colSpan === 2 && 'full-width')}>
-        <strong>{label}</strong>
-        <p className="text-sm text-muted-foreground truncate" title={String(value)}>{value || 'N/A'}</p>
+        <span className="text-xs text-gray-400 uppercase tracking-wider">{label}</span>
+        <p className="text-sm font-medium text-gray-800 truncate" title={String(value)}>{value || 'N/A'}</p>
     </div>
 );
 
@@ -467,8 +467,8 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
 
 
     if (isEditing) {
-        return (
-            <div className="h-full flex flex-col bg-background">
+      return (
+        <div className="h-full flex flex-col bg-background">
               <div className="p-6 border-b bg-muted/30">
                   <h2 className="text-xl font-bold">Modo Edición</h2>
                   <p className="text-sm text-muted-foreground">{item.nombreEquipo || item.nombre}</p>
@@ -482,11 +482,14 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     
     return (
         <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-                <h2 id="mdlTitulo">{item.nombreEquipo || 'Sin Nombre'}</h2>
-                <button onClick={onClose} className="btn-close-white">&times;</button>
+             <div className="modal-header-fixed">
+                <div>
+                    <h2 className="text-xl font-bold text-gray-900">{item.nombreEquipo || 'Sin Nombre'}</h2>
+                    <p className="text-sm text-gray-500">{item.tipo} | {item.modelo}</p>
+                </div>
+                <button onClick={onClose} className="text-gray-500 hover:text-gray-800">&times;</button>
             </div>
-             <ScrollArea className="modal-body-scroll">
+             <div className="modal-body-scroll">
                 <Tabs defaultValue="details" value={view} onValueChange={(v) => {
                     if (v === 'history') { handleViewHistory(); } else { setView(v as 'details'); }
                 }}>
@@ -497,47 +500,52 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     
                     <TabsContent value="details" className="m-0 pt-6">
                         <div className="flex flex-col gap-6">
-                            <div className="info-card">
-                                <h3><User /> Asignación y Ubicación</h3>
+                           <div className="info-card" style={{display:'flex', gap:'20px', alignItems:'center'}}>
+                                <div style={{width:'100px', height:'100px', background:'#eee', borderRadius:'8px', overflow:'hidden', flexShrink:0}}>
+                                    {item.fotoUrl ? <Image src={item.fotoUrl} alt="Foto del equipo" width={100} height={100} style={{width:'100%', height:'100%', objectFit:'cover'}} /> : <div style={{display:'flex',justifyContent:'center',alignItems:'center',height:'100%',fontSize:'40px'}}>📷</div>}
+                                </div>
+                                <div style={{flex:1}}>
+                                    <div style={{fontWeight:'bold', color:'#333', marginBottom:'5px'}}>Evidencia Fotográfica</div>
+                                    <div style={{fontSize:'12px', color:'#666', marginBottom:'10px'}}>Última actualización: {formatDate(item.fechaEvidencia)}</div>
+                                    <SubirEvidencia activoId={item.id!} initialFotoUrl={item.fotoUrl} onUploadSuccess={onSuccess}/>
+                                </div>
+                           </div>
+
+                           <div className="info-card">
+                                <h3>👤 Asignación y Ubicación</h3>
                                 <div className="data-grid">
-                                    <SpecItem label="Usuario Asignado" value={dato(item.usuarioAsignado)} />
+                                    <SpecItem label="Usuario Asignado" value={dato(item.usuarioAsignado)} colSpan={2} />
                                     <SpecItem label="Cédula" value={dato(item.cedula)} />
-                                    <SpecItem label="Área/Dependencia" value={dato(item.area)} colSpan={2}/>
+                                    <SpecItem label="Área/Dependencia" value={dato(item.area)} />
                                     <SpecItem label="Regional" value={dato(item.regional)} />
                                     <SpecItem label="Sede/Municipio" value={dato(item.ubicacion)} />
                                 </div>
                             </div>
-                             <div className="info-card">
-                                <h3><Cpu/> Especificaciones Técnicas</h3>
+
+                            <div className="info-card">
+                                <h3>⚙️ Ficha Técnica</h3>
                                 <div className="data-grid">
+                                    <SpecItem label="Placa" value={<b>{dato(item.placa)}</b>} />
+                                    <SpecItem label="Serial" value={<b>{dato(item.serial)}</b>} />
                                     <SpecItem label="Sistema Operativo" value={dato(item.sistemaOperativo)} />
                                     <SpecItem label="Procesador" value={dato(item.processorType)} />
                                     <SpecItem label="Memoria RAM" value={dato(item.memoria)} />
                                     <SpecItem label="Disco Duro" value={dato(item.discoDuro)} />
-                                    <SpecItem label="Dirección MAC" value={dato(item.macAddress)} />
                                     <SpecItem label="Activo Fijo" value={dato(item.activoFijo)} />
                                 </div>
                             </div>
+                            
                             <div className="info-card">
-                                <h3><ShieldCheck /> Red y Acceso Remoto</h3>
+                                <h3>📅 Fechas de Control</h3>
                                 <div className="data-grid">
-                                    <SpecItem label="Dirección IP" value={dato(item.ip)} />
-                                    <SpecItem label="AnyDesk ID" value={dato(item.anydesk)} />
-                                    <SpecItem label="Dominio" value={dato(item.dominio)} colSpan={2}/>
+                                    <SpecItem label="Compra" value={formatDate(item.fechaCompra)} />
+                                    <SpecItem label="Venc. Garantía" value={formatDate(item.fechaGarantia)} />
                                 </div>
                             </div>
+
                             <div className="info-card">
-                                <h3><Calendar /> Fechas Clave</h3>
-                                <div className="space-y-2 text-sm">
-                                    <div className="flex justify-between items-center"><span className="text-muted-foreground">Compra:</span><span className="font-medium">{formatDate(item.fechaCompra)}</span></div>
-                                    <div className="flex justify-between items-center"><span className="text-muted-foreground">Venc. Garantía:</span><span className="font-medium">{formatDate(item.fechaGarantia)}</span></div>
-                                    <div className="flex justify-between items-center"><span className="text-muted-foreground">Instalación:</span><span className="font-medium">{formatDate(item.fechaInstalacion)}</span></div>
-                                    <div className="flex justify-between items-center"><span className="text-muted-foreground">Última Evidencia:</span><span className="font-medium">{formatDate(item.fechaEvidencia)}</span></div>
-                                </div>
-                            </div>
-                            <div className="info-card">
-                                <h3><Package /> Dispositivos Adicionales</h3>
-                                 <div className="accesorios-grid">
+                                <h3>🔗 Dispositivos Adicionales</h3>
+                                <div className="accesorios-grid">
                                     {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 ? (
                                         item.dispositivosAdicionales.map((device, index) => (
                                             <PeripheralItem key={index} device={device} onPrintClick={() => imprimirStickerPeriferico(device.tipo || '', device.marca || '', device.serial || '', item.id || '')} />
@@ -547,13 +555,10 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                     )}
                                 </div>
                             </div>
-                             <div className="info-card">
+
+                            <div className="info-card">
                                 <h3><Info /> Observaciones</h3>
                                 <p className="text-sm text-muted-foreground mt-1">{dato(item.observaciones)}</p>
-                            </div>
-                            <div className="info-card">
-                                <h3><Camera/> Evidencia Fotográfica</h3>
-                                <SubirEvidencia activoId={item.id!} initialFotoUrl={item.fotoUrl} onUploadSuccess={onSuccess}/>
                             </div>
                         </div>
                     </TabsContent>
@@ -575,19 +580,12 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                         </div>
                     </TabsContent>
                 </Tabs>
-            </ScrollArea>
-             <div className="modal-footer">
-                <Button variant="ghost" onClick={onClose}>Cerrar</Button>
+            </div>
+             <div className="modal-footer-fixed">
+                <Button variant="secondary" onClick={onClose}>Cerrar</Button>
                 <div className="flex items-center gap-2">
-                    <Button 
-                        onClick={() => setIsPrintModalOpen(true)}
-                        style={{background:'#2c3e50', color:'white'}}
-                        className="shadow-md font-bold"
-                    >
-                        <Printer className="mr-2 h-4 w-4"/> Imprimir Etiquetas
-                    </Button>
-                    <Button variant="outline" onClick={handleCreateActaClick}><FileText className="mr-2 h-4 w-4"/> Acta</Button>
-                    <Button onClick={activarModoEdicion} className="btn-principal"><Pencil className="mr-2 h-4 w-4"/> Editar</Button>
+                    <Button variant="secondary" onClick={handleCreateActaClick}><FileText className="mr-2 h-4 w-4"/> Acta</Button>
+                    <Button onClick={activarModoEdicion} className="btn-primary"><Pencil className="mr-2 h-4 w-4"/> Editar</Button>
                 </div>
             </div>
              <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
@@ -604,104 +602,6 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     />
                 </DialogContent>
               </Dialog>
-              <Dialog open={gestionState.isOpen} onOpenChange={(open) => setGestionState(s => ({...s, isOpen: open}))}>
-              <DialogContent className="sm:max-w-md p-0">
-                <div style={{ background: 'rgba(255, 255, 255, 0.95)', width: '100%', padding: '30px', borderRadius: '16px', position: 'relative', fontFamily: "'Segoe UI', sans-serif" }}>
-                    <Button variant="ghost" size="icon" className="absolute top-3 right-3 h-7 w-7" onClick={() => setGestionState(s => ({ ...s, isOpen: false }))}>
-                        <X className="h-4 w-4"/>
-                    </Button>
-                    <h3 style={{ margin: '0 0 5px 0', color: '#111', fontSize: '16px' }}>Gestión de Activo</h3>
-                    <p style={{ fontSize: '12px', color: '#888', marginBottom: '20px' }}>Torre / CPU Principal</p>
-                    <div style={{ marginBottom: '15px' }}>
-                        <Label style={{ fontSize: '11px', fontWeight: 700, color: '#555', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Acción</Label>
-                        <Select value={gestionState.action} onValueChange={(val) => setGestionState(s => ({...s, action: val, detail: ''}))}>
-                            <SelectTrigger className="w-full mt-1"><SelectValue /></SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="1">Reasignar a Persona</SelectItem>
-                                <SelectItem value="2">Enviar a Bodega</SelectItem>
-                                <SelectItem value="3">Enviar a Mantenimiento</SelectItem>
-                                <SelectItem value="4" className="text-destructive focus:text-destructive">Dar de Baja Definitiva</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-                    <div style={{ marginBottom: '20px' }}>
-                        <Label id="lblDetalleCiclo" style={{ fontSize: '11px', fontWeight: 700, color: '#555', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Detalle</Label>
-                        <Textarea id="txtDetalleCiclo" rows={2} style={{ width: '100%', padding: '10px', marginTop: '5px', border: '1px solid #eee', borderRadius: '8px', background: '#fafafa', fontSize: '13px', fontFamily: 'sans-serif', outline: 'none', resize: 'none' }} placeholder={handleUpdatePlaceholder()} value={gestionState.detail} onChange={(e) => setGestionState(s => ({...s, detail: e.target.value}))}/>
-                    </div>
-                    <Button onClick={() => setIsConfirmingGestion(true)} style={{ width: '100%', padding: '12px', background: '#111', color: 'white', border: 'none', borderRadius: '10px', fontSize: '13px', fontWeight: 600, cursor: 'pointer', transition: 'background 0.2s' }}>
-                        Confirmar Cambio
-                    </Button>
-                </div>
-            </DialogContent>
-            </Dialog>
-
-            <AlertDialog open={isConfirmingGestion} onOpenChange={setIsConfirmingGestion}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>¿Confirmar acción?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            Estás a punto de cambiar el estado del equipo. Esta acción se registrará en el historial.
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <ShadcnAlertDialogFooter>
-                        <AlertDialogCancel>No, volver</AlertDialogCancel>
-                        <AlertDialogAction onClick={executeGestionCicloVida}>Sí, confirmar</AlertDialogAction>
-                    </ShadcnAlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
-            <Dialog open={isPrintModalOpen} onOpenChange={setIsPrintModalOpen}>
-                <DialogContent className="sm:max-w-md" id="modalCentroImpresion">
-                    <DialogHeader>
-                        <DialogTitle className="flex items-center gap-2">
-                            <Printer /> Centro de Etiquetas
-                        </DialogTitle>
-                        <DialogDescription id="lblPrintTitulo">
-                            Activo: {item.placa || item.id}
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div className="py-4 space-y-4 max-h-[60vh] overflow-y-auto" id="listaStickers">
-                        {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 && (
-                            <div className="bg-green-50 border border-green-200 p-4 rounded-lg text-center">
-                                <div className="font-bold text-green-800 mb-1">🚀 MODO RÁPIDO</div>
-                                <p className="text-xs text-green-700 mb-2">Imprime la etiqueta de la Torre y todos sus accesorios en una sola tira.</p>
-                                <Button onClick={() => imprimirTodoLote(item)} className="bg-green-600 hover:bg-green-700 text-white w-full">
-                                    🖨️ IMPRIMIR KIT COMPLETO ({item.dispositivosAdicionales.length + 1} Etiquetas)
-                                </Button>
-                            </div>
-                        )}
-                        <div className="space-y-2">
-                            <h4 className="text-xs font-bold text-muted-foreground uppercase">Impresión Individual</h4>
-                            <div className="flex items-center justify-between bg-blue-50 border border-blue-200 p-3 rounded-lg">
-                                <div className="flex items-center gap-3">
-                                    <Monitor className="h-6 w-6 text-blue-600"/>
-                                    <div>
-                                        <div className="font-bold text-blue-800">Etiqueta Principal</div>
-                                        <div className="text-xs text-blue-700">Incluye accesorios en QR</div>
-                                    </div>
-                                </div>
-                                <Button variant="outline" size="sm" onClick={() => imprimirSticker(item)}>Imprimir</Button>
-                            </div>
-                            {(item.dispositivosAdicionales || []).map((p, index) => {
-                                const Icon = getIconForDeviceType(p.tipo);
-                                return (
-                                    <div key={index} className="flex items-center justify-between bg-white border p-2 rounded-lg">
-                                        <div className="flex items-center gap-3">
-                                            <Icon className="h-5 w-5 text-muted-foreground"/>
-                                            <div>
-                                                <div className="font-semibold text-sm">{p.tipo}</div>
-                                                <div className="text-xs text-muted-foreground">{p.marca} | S/N: {p.serial}</div>
-                                            </div>
-                                        </div>
-                                        <Button variant="outline" size="sm" onClick={() => imprimirStickerPeriferico(p.tipo || '', p.marca || '', p.serial || '', item.id || '')}>Imprimir</Button>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </div>
-                </DialogContent>
-            </Dialog>
         </div>
     );
 }
-
-```
