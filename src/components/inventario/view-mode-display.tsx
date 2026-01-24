@@ -481,29 +481,21 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     
     return (
         <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-           <div className="modal-header-pro">
-                <Badge className={cn(obtenerClaseEstado(estadoReal), "badge-estado-lg")}>{estadoReal || 'SIN ESTADO'}</Badge>
-                 <Button
-                    onClick={() => setGestionState({ isOpen: true, action: '1', detail: '' })}
-                    className="absolute top-5 right-5 bg-slate-800 hover:bg-slate-700 text-white font-bold py-2 px-4 rounded-lg shadow-md flex items-center gap-2 h-auto z-10">
-                    <Settings className="h-4 w-4" /> GESTIONAR ESTADO
-                </Button>
-                <h2 id="mdlTitulo" className="modal-title-main">{item.nombreEquipo || 'Sin Nombre'}</h2>
-                <p className="modal-subtitle">{item.tipo} | {dato(item.marca)} {dato(item.modelo)}</p>
+            <div className="modal-header">
+                <div>
+                    <h2 id="mdlTitulo">{item.nombreEquipo || 'Sin Nombre'}</h2>
+                    <small>{item.tipo} | {dato(item.marca)} {dato(item.modelo)}</small>
+                </div>
+                <button onClick={onClose} className="btn-close-white">&times;</button>
             </div>
-
             <ScrollArea className="flex-grow">
                 <div className="modal-body">
-                    <Tabs defaultValue="details" value={view} onValueChange={(v) => {
+                     <Tabs defaultValue="details" value={view} onValueChange={(v) => {
                         if (v === 'history') { handleViewHistory(); } else { setView(v as 'details'); }
                     }}>
-                         <TabsList className="w-full flex justify-start rounded-none bg-transparent p-0 border-b">
-                            <TabsTrigger value="details" className="flex-none px-4 py-3 h-auto rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:shadow-none data-[state=active]:font-bold bg-transparent text-muted-foreground">
-                                <ClipboardList className="mr-2 h-4 w-4"/> {t('details')}
-                            </TabsTrigger>
-                            <TabsTrigger value="history" className="flex-none px-4 py-3 h-auto rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:shadow-none data-[state=active]:font-bold bg-transparent text-muted-foreground">
-                                <History className="mr-2 h-4 w-4"/> {t('maintenance_history')}
-                            </TabsTrigger>
+                         <TabsList className="w-full grid grid-cols-2">
+                            <TabsTrigger value="details"><ClipboardList className="mr-2 h-4 w-4"/> {t('details')}</TabsTrigger>
+                            <TabsTrigger value="history"><History className="mr-2 h-4 w-4"/> {t('maintenance_history')}</TabsTrigger>
                         </TabsList>
                         
                         <TabsContent value="details" className="m-0 pt-6">
@@ -531,7 +523,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                             <SpecItem label="Activo Fijo" value={dato(item.activoFijo)} />
                                         </CardContent>
                                     </Card>
-                                    <Card>
+                                     <Card>
                                         <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck /> Red y Acceso Remoto</CardTitle></CardHeader>
                                         <CardContent className="specs-grid-pro">
                                             <SpecItem label="Dirección IP" value={dato(item.ip)} />

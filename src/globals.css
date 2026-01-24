@@ -1,5 +1,3 @@
-
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -141,30 +139,52 @@
         position: fixed;
         top: 0;
         left: 0;
-        width: 100%;
-        height: 100%;
-        background: rgba(0, 0, 0, 0.5);
-        backdrop-filter: blur(3px);
-        z-index: 1000;
+        width: 100vw;
+        height: 100vh;
+        background-color: rgba(0, 0, 0, 0.6); /* Oscuro semitransparente */
+        backdrop-filter: blur(4px); /* Efecto borroso moderno */
+        z-index: 9999;
         display: flex;
-        justify-content: flex-end;
-        align-items: flex-start;
-        opacity: 0;
-        animation: fadeIn 0.3s forwards;
+        justify-content: flex-end; /* Alinea el panel a la DERECHA */
     }
 
     .modal-content {
-        background: hsl(var(--card));
-        color: hsl(var(--card-foreground));
-        width: 850px;
+        background-color: #ffffff; /* BLANCO PURO IMPRESCINDIBLE */
+        width: 500px; /* Ancho fijo elegante */
         max-width: 90vw;
-        height: 100vh;
-        position: relative;
-        box-shadow: -5px 0 25px rgba(0,0,0,0.15);
-        transform: translateX(100%);
-        animation: slideInRight 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        height: 100vh; /* Ocupa toda la altura */
+        padding: 0; /* Sin padding general para manejar cabecera/pie */
+        box-shadow: -10px 0 25px rgba(0,0,0,0.2); /* Sombra hacia la izquierda */
+        overflow-y: auto; /* Scroll interno */
+        animation: slideIn 0.3s ease-out; /* Animación de entrada */
         display: flex;
         flex-direction: column;
+    }
+    
+    .modal-header {
+        position: sticky;
+        top: 0;
+        background: white;
+        z-index: 10;
+        padding: 20px;
+        border-bottom: 1px solid #eee;
+    }
+
+    .modal-body {
+        padding: 20px;
+        flex: 1; /* Ocupa el espacio restante */
+    }
+
+    .modal-footer {
+        position: sticky;
+        bottom: 0;
+        background: white;
+        z-index: 10;
+        padding: 15px;
+        border-top: 1px solid #eee;
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
     }
 
     .dropdown-menu, .select-dropdown {
@@ -378,7 +398,7 @@
     }
     .spec-item { @apply flex flex-col; }
     .spec-item strong { @apply text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-0.5; }
-    .spec-item span { @apply text-sm font-medium text-foreground; }
+    .spec-item span { @apply text-sm font-medium; }
     .accesorios-grid {
         @apply grid grid-cols-1 md:grid-cols-2 gap-3;
     }
@@ -526,10 +546,15 @@
     .slide-out {
         animation: slideOutRight 0.3s forwards;
     }
-    
-    @keyframes slideOutRight {
-        to { transform: translateX(100%); }
-    }
+}
+
+@keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes slideOutRight {
+    to { transform: translateX(100%); }
 }
 
 @keyframes entrarDerecha {
