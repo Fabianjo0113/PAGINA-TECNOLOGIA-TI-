@@ -1,5 +1,4 @@
 
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -138,22 +137,104 @@
 
 @layer components {
     .modal-overlay {
-        @apply fixed inset-0 bg-black/10 z-[1000] flex justify-center items-center;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background-color: rgba(0, 0, 0, 0.6);
+        backdrop-filter: blur(4px);
+        z-index: 9999;
+        display: flex;
+        justify-content: flex-end;
+    }
+    
+    .modal-content {
+        background-color: #ffffff;
+        width: 500px;
+        max-width: 90vw;
+        height: 100vh;
+        padding: 0;
+        box-shadow: -10px 0 25px rgba(0,0,0,0.2);
+        overflow-y: auto;
+        animation: slideIn 0.3s ease-out;
+        display: flex;
+        flex-direction: column;
     }
 
-    .modal-card {
-        @apply w-full max-w-3xl bg-card rounded-2xl shadow-2xl flex flex-col max-h-[90vh] border;
+    .modal-header {
+        position: sticky;
+        top: 0;
+        background: white;
+        z-index: 10;
+        padding: 20px;
+        border-bottom: 1px solid #eee;
     }
+    
     .modal-body {
-        @apply flex-1 overflow-y-auto p-6;
+        padding: 20px;
+        flex: 1;
     }
 
-    .modal-footer {
-        @apply bg-muted/50 border-t p-4 flex justify-between items-center gap-2;
+    .modal-body-scroll {
+        flex: 1;
+        padding: 25px;
+        overflow-y: auto;
+        background: #f8f9fa;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .info-card {
+        background: white;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        padding: 20px;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+
+    .info-card h3 {
+        font-size: 15px;
+        font-weight: 700;
+        color: #1f2937;
+        margin-bottom: 15px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #f3f4f6;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .data-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 15px;
+    }
+
+    .full-width {
+        grid-column: span 2;
     }
 
     .dropdown-menu, .select-dropdown {
         z-index: 9999 !important; /* Para que el menú de RAM se vea */
+    }
+
+    @keyframes fadeIn {
+        to { opacity: 1; }
+    }
+
+    @keyframes slideIn {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+    }
+
+    @keyframes slideOutRight {
+        to { transform: translateX(100%); }
+    }
+
+    .slide-out {
+        animation: slideOutRight 0.3s forwards;
     }
 
     @keyframes popIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
@@ -359,17 +440,11 @@
         @apply h-12 w-12 rounded-full bg-primary/20 text-primary flex items-center justify-center font-bold text-lg;
     }
     .specs-grid-pro {
-        @apply grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-4;
+        @apply grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4;
     }
-    .spec-item {
-        @apply flex flex-col;
-    }
-    .spec-item strong {
-        @apply text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-0.5;
-    }
-    .spec-item span {
-        @apply text-sm font-medium text-foreground truncate;
-    }
+    .spec-item { @apply flex flex-col; }
+    .spec-item strong { @apply text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-0.5; }
+    .spec-item span { @apply text-sm font-medium; }
     .accesorios-grid {
         @apply grid grid-cols-1 md:grid-cols-2 gap-3;
     }
@@ -443,7 +518,6 @@
 
     .kpi-card:hover {
         transform: translateY(-3px);
-        box-shadow: 0 10px 25px rgba(0, 75, 141, 0.1);
     }
 
     .kpi-info h4 {
@@ -514,6 +588,23 @@
         margin-bottom: 15px;
         opacity: 0.5;
     }
+
+    .slide-out {
+        animation: slideOutRight 0.3s forwards;
+    }
+}
+
+@keyframes slideInRight {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+}
+
+@keyframes slideOutRight {
+    to { transform: translateX(100%); }
+}
+
+@keyframes fadeIn {
+    to { opacity: 1; }
 }
 
 @keyframes entrarDerecha {
@@ -537,7 +628,5 @@
         left: 0;
         top: 0;
         background: white !important; /* Quitar fondo negro al imprimir */
-        width: 100%;
-        height: auto;
     }
 }

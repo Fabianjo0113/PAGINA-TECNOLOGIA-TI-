@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
@@ -68,10 +69,10 @@ const getIconForDeviceType = (type?: string) => {
     return Package;
 };
 
-const SpecItem = ({ label, value }: { label: string, value: React.ReactNode }) => (
-    <div className="spec-item">
+const SpecItem = ({ label, value, colSpan = 1 }: { label: string, value: React.ReactNode, colSpan?: number }) => (
+    <div className={cn(colSpan === 2 && 'full-width')}>
         <strong>{label}</strong>
-        <span className="truncate">{value || 'N/A'}</span>
+        <p className="text-sm text-muted-foreground truncate" title={String(value)}>{value || 'N/A'}</p>
     </div>
 );
 
@@ -482,137 +483,98 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     return (
         <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-                <div>
-                    <h2 id="mdlTitulo">{item.nombreEquipo || 'Sin Nombre'}</h2>
-                    <small>{item.tipo} | {dato(item.marca)} {dato(item.modelo)}</small>
-                </div>
+                <h2 id="mdlTitulo">{item.nombreEquipo || 'Sin Nombre'}</h2>
                 <button onClick={onClose} className="btn-close-white">&times;</button>
             </div>
-            <ScrollArea className="flex-grow">
-                <div className="modal-body">
-                     <Tabs defaultValue="details" value={view} onValueChange={(v) => {
-                        if (v === 'history') { handleViewHistory(); } else { setView(v as 'details'); }
-                    }}>
-                         <TabsList className="w-full grid grid-cols-2">
-                            <TabsTrigger value="details"><ClipboardList className="mr-2 h-4 w-4"/> {t('details')}</TabsTrigger>
-                            <TabsTrigger value="history"><History className="mr-2 h-4 w-4"/> {t('maintenance_history')}</TabsTrigger>
-                        </TabsList>
-                        
-                        <TabsContent value="details" className="m-0 pt-6">
-                            <div className="flex flex-col md:flex-row gap-8">
-                                {/* Sidebar Navigation */}
-                                <aside className="w-full md:w-1/4">
-                                    <nav className="sticky top-6 flex flex-col space-y-2">
-                                        <a href="#asignacion" className="text-sm font-medium text-muted-foreground hover:text-primary">Asignación y Ubicación</a>
-                                        <a href="#especificaciones" className="text-sm font-medium text-muted-foreground hover:text-primary">Especificaciones Técnicas</a>
-                                        <a href="#red" className="text-sm font-medium text-muted-foreground hover:text-primary">Red y Acceso Remoto</a>
-                                        <a href="#fechas" className="text-sm font-medium text-muted-foreground hover:text-primary">Fechas Clave</a>
-                                        <a href="#perifericos" className="text-sm font-medium text-muted-foreground hover:text-primary">Dispositivos Adicionales</a>
-                                        <a href="#observaciones" className="text-sm font-medium text-muted-foreground hover:text-primary">Observaciones y Evidencia</a>
-                                    </nav>
-                                </aside>
-                        
-                                {/* Main Content */}
-                                <main className="flex-1 space-y-8">
-                                    <section id="asignacion" className="scroll-mt-20">
-                                        <Card>
-                                            <CardHeader><CardTitle className="flex items-center gap-2"><User /> Asignación y Ubicación</CardTitle></CardHeader>
-                                            <CardContent className="specs-grid-pro">
-                                                <SpecItem label="Usuario Asignado" value={dato(item.usuarioAsignado)} />
-                                                <SpecItem label="Cédula" value={dato(item.cedula)} />
-                                                <SpecItem label="Área/Dependencia" value={dato(item.area)} />
-                                                <SpecItem label="Regional" value={dato(item.regional)} />
-                                                <SpecItem label="Sede/Municipio" value={dato(item.ubicacion)} />
-                                            </CardContent>
-                                        </Card>
-                                    </section>
-                                    <section id="especificaciones" className="scroll-mt-20">
-                                        <Card>
-                                             <CardHeader><CardTitle className="flex items-center gap-2"><Cpu/> Especificaciones Técnicas</CardTitle></CardHeader>
-                                             <CardContent className="specs-grid-pro">
-                                                <SpecItem label="Sistema Operativo" value={dato(item.sistemaOperativo)} />
-                                                <SpecItem label="Procesador" value={dato(item.processorType)} />
-                                                <SpecItem label="Memoria RAM" value={dato(item.memoria)} />
-                                                <SpecItem label="Disco Duro" value={dato(item.discoDuro)} />
-                                                <SpecItem label="Dirección MAC" value={dato(item.macAddress)} />
-                                                <SpecItem label="Activo Fijo" value={dato(item.activoFijo)} />
-                                            </CardContent>
-                                        </Card>
-                                    </section>
-                                    <section id="red" className="scroll-mt-20">
-                                        <Card>
-                                            <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck /> Red y Acceso Remoto</CardTitle></CardHeader>
-                                            <CardContent className="specs-grid-pro">
-                                                <SpecItem label="Dirección IP" value={dato(item.ip)} />
-                                                <SpecItem label="AnyDesk ID" value={dato(item.anydesk)} />
-                                                <SpecItem label="Dominio" value={dato(item.dominio)} />
-                                            </CardContent>
-                                        </Card>
-                                    </section>
-                                     <section id="fechas" className="scroll-mt-20">
-                                        <Card>
-                                            <CardHeader><CardTitle className="flex items-center gap-2"><Calendar /> Fechas Clave</CardTitle></CardHeader>
-                                            <CardContent className="space-y-2">
-                                                <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Compra:</span><span className="font-medium">{formatDate(item.fechaCompra)}</span></div>
-                                                <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Venc. Garantía:</span><span className="font-medium">{formatDate(item.fechaGarantia)}</span></div>
-                                                <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Instalación:</span><span className="font-medium">{formatDate(item.fechaInstalacion)}</span></div>
-                                                <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Última Evidencia:</span><span className="font-medium">{formatDate(item.fechaEvidencia)}</span></div>
-                                                <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Último Login:</span><span className="font-medium">{formatDate(item.ultimoLogin)}</span></div>
-                                                <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Último Arranque:</span><span className="font-medium">{formatDate(item.ultimoArranque)}</span></div>
-                                                <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Último Escaneo:</span><span className="font-medium">{formatDate(item.ultimoEscaneo)}</span></div>
-                                            </CardContent>
-                                        </Card>
-                                    </section>
-                                     <section id="perifericos" className="scroll-mt-20">
-                                        <Card>
-                                            <CardHeader><CardTitle className="flex items-center gap-2"><Package />Dispositivos Adicionales</CardTitle></CardHeader>
-                                            <CardContent className="space-y-3">
-                                                {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 ? (
-                                                    item.dispositivosAdicionales.map((device, index) => (
-                                                        <PeripheralItem key={index} device={device} onPrintClick={() => imprimirStickerPeriferico(device.tipo || '', device.marca || '', device.serial || '', item.id || '')} />
-                                                    ))
-                                                ) : (
-                                                    <p className="text-muted-foreground text-sm py-4 text-center">No hay dispositivos adicionales.</p>
-                                                )}
-                                            </CardContent>
-                                        </Card>
-                                    </section>
-                                     <section id="observaciones" className="scroll-mt-20">
-                                         <Card>
-                                            <CardHeader><CardTitle className="flex items-center gap-2"><Info /> Observaciones</CardTitle></CardHeader>
-                                            <CardContent>
-                                               <p className="text-sm text-muted-foreground mt-1">{dato(item.observaciones)}</p>
-                                            </CardContent>
-                                         </Card>
-                                        <Card className="mt-4">
-                                            <CardHeader><CardTitle className="flex items-center gap-2"><Camera/>Evidencia Fotográfica</CardTitle></CardHeader>
-                                            <CardContent>
-                                                <SubirEvidencia activoId={item.id!} initialFotoUrl={item.fotoUrl} onUploadSuccess={onSuccess}/>
-                                            </CardContent>
-                                        </Card>
-                                    </section>
-                                </main>
+             <ScrollArea className="modal-body-scroll">
+                <Tabs defaultValue="details" value={view} onValueChange={(v) => {
+                    if (v === 'history') { handleViewHistory(); } else { setView(v as 'details'); }
+                }}>
+                     <TabsList className="w-full grid grid-cols-2 sticky top-0 z-10 bg-background/80 backdrop-blur-sm">
+                        <TabsTrigger value="details"><ClipboardList className="mr-2 h-4 w-4"/> {t('details')}</TabsTrigger>
+                        <TabsTrigger value="history"><History className="mr-2 h-4 w-4"/> {t('maintenance_history')}</TabsTrigger>
+                    </TabsList>
+                    
+                    <TabsContent value="details" className="m-0 pt-6">
+                        <div className="flex flex-col gap-6">
+                            <div className="info-card">
+                                <h3><User /> Asignación y Ubicación</h3>
+                                <div className="data-grid">
+                                    <SpecItem label="Usuario Asignado" value={dato(item.usuarioAsignado)} />
+                                    <SpecItem label="Cédula" value={dato(item.cedula)} />
+                                    <SpecItem label="Área/Dependencia" value={dato(item.area)} colSpan={2}/>
+                                    <SpecItem label="Regional" value={dato(item.regional)} />
+                                    <SpecItem label="Sede/Municipio" value={dato(item.ubicacion)} />
+                                </div>
                             </div>
-                        </TabsContent>
-                        <TabsContent value="history" className="m-0 pt-2">
-                             <div className="divide-y">
-                                {loadingHistory ? (
-                                    <div className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin"/></div>
-                                ) : history.length > 0 ? (
-                                    history.map((evento, index) => (
-                                        <TimelineEvent key={evento.id || index} evento={evento} />
-                                    ))
-                                ) : (
-                                    <div className="text-center text-muted-foreground p-8">
-                                        <div className="font-sans text-4xl mb-2">📭</div>
-                                        <p>No hay movimientos registrados aún para este activo.</p>
-                                        <small>Usa el botón "Gestionar Estado" para crear el primer registro.</small>
-                                    </div>
-                                )}
+                             <div className="info-card">
+                                <h3><Cpu/> Especificaciones Técnicas</h3>
+                                <div className="data-grid">
+                                    <SpecItem label="Sistema Operativo" value={dato(item.sistemaOperativo)} />
+                                    <SpecItem label="Procesador" value={dato(item.processorType)} />
+                                    <SpecItem label="Memoria RAM" value={dato(item.memoria)} />
+                                    <SpecItem label="Disco Duro" value={dato(item.discoDuro)} />
+                                    <SpecItem label="Dirección MAC" value={dato(item.macAddress)} />
+                                    <SpecItem label="Activo Fijo" value={dato(item.activoFijo)} />
+                                </div>
                             </div>
-                        </TabsContent>
-                    </Tabs>
-                </div>
+                            <div className="info-card">
+                                <h3><ShieldCheck /> Red y Acceso Remoto</h3>
+                                <div className="data-grid">
+                                    <SpecItem label="Dirección IP" value={dato(item.ip)} />
+                                    <SpecItem label="AnyDesk ID" value={dato(item.anydesk)} />
+                                    <SpecItem label="Dominio" value={dato(item.dominio)} colSpan={2}/>
+                                </div>
+                            </div>
+                            <div className="info-card">
+                                <h3><Calendar /> Fechas Clave</h3>
+                                <div className="space-y-2 text-sm">
+                                    <div className="flex justify-between items-center"><span className="text-muted-foreground">Compra:</span><span className="font-medium">{formatDate(item.fechaCompra)}</span></div>
+                                    <div className="flex justify-between items-center"><span className="text-muted-foreground">Venc. Garantía:</span><span className="font-medium">{formatDate(item.fechaGarantia)}</span></div>
+                                    <div className="flex justify-between items-center"><span className="text-muted-foreground">Instalación:</span><span className="font-medium">{formatDate(item.fechaInstalacion)}</span></div>
+                                    <div className="flex justify-between items-center"><span className="text-muted-foreground">Última Evidencia:</span><span className="font-medium">{formatDate(item.fechaEvidencia)}</span></div>
+                                </div>
+                            </div>
+                            <div className="info-card">
+                                <h3><Package /> Dispositivos Adicionales</h3>
+                                 <div className="accesorios-grid">
+                                    {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 ? (
+                                        item.dispositivosAdicionales.map((device, index) => (
+                                            <PeripheralItem key={index} device={device} onPrintClick={() => imprimirStickerPeriferico(device.tipo || '', device.marca || '', device.serial || '', item.id || '')} />
+                                        ))
+                                    ) : (
+                                        <p className="text-muted-foreground text-sm py-4 text-center col-span-2">No hay dispositivos adicionales.</p>
+                                    )}
+                                </div>
+                            </div>
+                             <div className="info-card">
+                                <h3><Info /> Observaciones</h3>
+                                <p className="text-sm text-muted-foreground mt-1">{dato(item.observaciones)}</p>
+                            </div>
+                            <div className="info-card">
+                                <h3><Camera/> Evidencia Fotográfica</h3>
+                                <SubirEvidencia activoId={item.id!} initialFotoUrl={item.fotoUrl} onUploadSuccess={onSuccess}/>
+                            </div>
+                        </div>
+                    </TabsContent>
+                    <TabsContent value="history" className="m-0 pt-2">
+                        <div className="divide-y">
+                            {loadingHistory ? (
+                                <div className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin"/></div>
+                            ) : history.length > 0 ? (
+                                history.map((evento, index) => (
+                                    <TimelineEvent key={evento.id || index} evento={evento} />
+                                ))
+                            ) : (
+                                <div className="text-center text-muted-foreground p-8">
+                                    <div className="font-sans text-4xl mb-2">📭</div>
+                                    <p>No hay movimientos registrados aún para este activo.</p>
+                                    <small>Usa el botón "Gestionar Estado" para crear el primer registro.</small>
+                                </div>
+                            )}
+                        </div>
+                    </TabsContent>
+                </Tabs>
             </ScrollArea>
              <div className="modal-footer">
                 <Button variant="ghost" onClick={onClose}>Cerrar</Button>
@@ -741,3 +703,5 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </div>
     );
 }
+
+```
