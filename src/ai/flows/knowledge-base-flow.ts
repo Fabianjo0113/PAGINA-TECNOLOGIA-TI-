@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview A knowledge base AI agent that answers questions based on specific webpages or provided document content.
@@ -54,7 +55,7 @@ const knowledgeBaseFlow = ai.defineFlow(
       }
 
       const {text} = await ai.generate({
-        system: 'Responde siempre y únicamente en idioma español. No uses inglés bajo ninguna circunstancia.',
+        system: 'Eres un asistente de IA para una empresa colombiana. Debes responder siempre y únicamente en español. No utilices inglés bajo ninguna circunstancia.',
         prompt: `Eres un asistente experto.
           Se te proporcionará el contenido de un documento.
           Tu tarea es responder a la pregunta del usuario basándote *únicamente* en la información contenida en ese documento.

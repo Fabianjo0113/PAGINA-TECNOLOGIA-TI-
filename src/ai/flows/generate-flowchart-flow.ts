@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview An AI agent that generates Mermaid flowchart code from a text description.
@@ -35,19 +36,19 @@ const prompt = ai.definePrompt({
   input: { schema: GenerateFlowchartInputSchema },
   output: { schema: GenerateFlowchartOutputSchema },
   prompt: `
-    You are an expert system analyst specializing in process modeling. Your task is to convert a user's text description of a workflow into a Mermaid.js flowchart diagram.
+    Eres un analista de sistemas experto especializado en modelado de procesos. Tu tarea es convertir la descripción de un flujo de trabajo proporcionada por el usuario en un diagrama de flujo de Mermaid.js.
 
-    **Instructions:**
-    1.  Analyze the provided process description.
-    2.  Create a top-down flowchart using Mermaid.js syntax, starting with \`graph TD;\`.
-    3.  Use subgraphs to logically group related stages of the process (e.g., "Inicio", "Aprobación", "Ejecución").
-    4.  Use clear and concise labels for each node.
-    5.  Represent decision points with rhombus shapes \`{}\`.
-    6.  Represent actions or steps with rectangle shapes \`[]\`.
-    7.  Represent start or end points with rounded rectangles \`()\`.
-    8.  Only output the Mermaid.js code for the diagram. Do not include any explanations or surrounding text.
+    **Instrucciones:**
+    1.  Analiza la descripción del proceso proporcionada.
+    2.  Crea un diagrama de flujo de arriba hacia abajo usando la sintaxis de Mermaid.js, comenzando con \`graph TD;\`.
+    3.  Usa subgrafos para agrupar lógicamente las etapas relacionadas del proceso (ej. "Inicio", "Aprobación", "Ejecución").
+    4.  Usa etiquetas claras y concisas para cada nodo.
+    5.  Representa los puntos de decisión con formas de rombo \`{}\`.
+    6.  Representa acciones o pasos con formas de rectángulo \`[]\`.
+    7.  Representa los puntos de inicio o fin con rectángulos redondeados \`()\`.
+    8.  Solo genera el código de Mermaid.js para el diagrama. No incluyas ninguna explicación ni texto adicional.
 
-    **User's Process Description:**
+    **Descripción del Proceso del Usuario:**
     "{{{description}}}"
   `,
 });
