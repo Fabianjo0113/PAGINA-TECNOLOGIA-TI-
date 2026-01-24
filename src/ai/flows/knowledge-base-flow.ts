@@ -55,18 +55,18 @@ const knowledgeBaseFlow = ai.defineFlow(
       }
 
       const {text} = await ai.generate({
-        system: 'Eres un asistente de IA para una empresa colombiana. Debes responder siempre y únicamente en español. No utilices inglés bajo ninguna circunstancia.',
-        prompt: `Eres un asistente experto.
-          Se te proporcionará el contenido de un documento.
-          Tu tarea es responder a la pregunta del usuario basándote *únicamente* en la información contenida en ese documento.
-          Si la respuesta no se encuentra en el documento, indica claramente que no puedes encontrar la información en el contexto proporcionado.
+        prompt: `**Instrucción Crítica: Responde siempre y únicamente en español.**
+          Eres un asistente experto para una empresa colombiana. Tu tarea es responder a la pregunta del usuario basándote *únicamente* en la información contenida en el documento proporcionado.
           
-          CONTENIDO DEL DOCUMENTO:
+          - Si la respuesta no se encuentra en el documento, responde claramente: "No he podido encontrar esa información en el documento proporcionado."
+          - No inventes información.
+          - No utilices inglés bajo ninguna circunstancia.
+
           ---
+          DOCUMENTO:
           ${contextContent}
           ---
-          
-          PREGUNTA DEL USUARIO:
+          PREGUNTA:
           ${query}`,
       });
 

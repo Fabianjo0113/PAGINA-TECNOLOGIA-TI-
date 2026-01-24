@@ -26,6 +26,7 @@ const analyzeEquipmentFlow = ai.defineFlow(
   async (input) => {
     const { text } = await ai.generate({
       prompt: `
+        **Instrucción: Responde siempre en español.**
         Analiza este activo de TI de Mutualser:
         Equipo: ${input.nombre || 'No especificado'}
         Serial: ${input.serial || 'No especificado'}
