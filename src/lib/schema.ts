@@ -55,6 +55,7 @@ export type DispositivoAdicionalData = z.infer<typeof DispositivoAdicionalSchema
 
 export const InventarioEquipoSchema = z.object({
   id: z.string().optional(),
+  padreId: z.string().optional().default(''),
   tipo: z.string().optional().default(''),
   marca: z.string().optional().default(''),
   modelo: z.string().trim().optional().default(''),

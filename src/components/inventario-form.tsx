@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from "@/hooks/use-toast";
 import { saveInventarioEquipo, updateInventarioEquipo, getInventarioEquipos as fetchInventarioEquipos } from '@/lib/actions/inventory';
-import { Loader2, Save, PlusCircle, Trash2, Settings, Pencil, Laptop, Monitor, Printer, Scan, Cpu, HardDrive, MemoryStick, MapPin, Building, User, Calendar, ShieldCheck, Info, Package, X } from 'lucide-react';
+import { Loader2, Save, PlusCircle, Trash2, Settings, Pencil, Laptop, Monitor, Printer, Scan, Cpu, HardDrive, MemoryStick, MapPin, Building, User, Calendar, ShieldCheck, Info, Package, X, Link as LinkIcon } from 'lucide-react';
 import { regions } from '@/lib/regional-data';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from './ui/card';
@@ -373,7 +373,6 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
     }, []);
 
     const { control, watch, setValue } = form;
-    const { fields, append, remove } = useFieldArray({ control, name: "dispositivosAdicionales" });
 
     const municipioOptions = useMemo(() => [...new Set(regionalData.map(item => item.municipio.trim()))].sort().map(m => ({ label: m, value: m })), []);
     const regionOptions = useMemo(() => {
@@ -441,7 +440,7 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
                     <TabsList className="grid w-full grid-cols-4">
                         <TabsTrigger value="asignacion"><User className="mr-2 h-4 w-4" /> Asignación</TabsTrigger>
                         <TabsTrigger value="hardware"><HardDrive className="mr-2 h-4 w-4"/>Hardware</TabsTrigger>
-                        <TabsTrigger value="perifericos"><Package className="mr-2 h-4 w-4"/>Periféricos</TabsTrigger>
+                        <TabsTrigger value="vinculacion"><LinkIcon className="mr-2 h-4 w-4"/>Vinculación</TabsTrigger>
                         <TabsTrigger value="red_estado"><ShieldCheck className="mr-2 h-4 w-4"/>Red y Estado</TabsTrigger>
                     </TabsList>
                     <TabsContent value="asignacion" className="mt-4">
@@ -493,37 +492,26 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
                              </CardContent>
                          </Card>
                     </TabsContent>
-                    <TabsContent value="perifericos" className="mt-4">
-                       <Card>
-                          <CardHeader>
-                            <CardTitle className="flex items-center gap-2"><Package/> Dispositivos Adicionales</CardTitle>
-                             <CardDescription>Añade monitores, impresoras, y otros periféricos asociados a este equipo.</CardDescription>
-                          </CardHeader>
-                          <CardContent className="space-y-4">
-                            {fields.map((field, index) => {
-                                const dispositivoTipo = watch(`dispositivosAdicionales.${index}.tipo`)?.toUpperCase() || '';
-                                const dispositivoMarca = watch(`dispositivosAdicionales.${index}.marca`)?.toUpperCase() || '';
-                                const availableDeviceBrands = dispositivoTipo ? Object.keys(modelsByBrand[dispositivoTipo] || {}) : [];
-                                const availableDeviceModels = dispositivoTipo && dispositivoMarca ? modelsByBrand[dispositivoTipo]?.[dispositivoMarca] || [] : [];
-                                const devBrandsOptions = availableDeviceBrands.map(o => ({label:o, value: o}));
-                                const devModelsOptions = availableDeviceModels.map(m => ({label: m, value: m}));
-
-                                return (
-                                <div key={field.id} className="border p-4 rounded-lg bg-muted/50 relative space-y-2">
-                                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-2 items-end">
-                                        <FormField control={control} name={`dispositivosAdicionales.${index}.tipo`} render={({ field: tipoField }) => (<FormItem><FormLabel className="text-xs">Tipo</FormLabel><Combobox options={tiposOptions} value={tipoField.value || ''} onChange={(value) => { tipoField.onChange(value); setValue(`dispositivosAdicionales.${index}.marca`, ''); setValue(`dispositivosAdicionales.${index}.modelo`, ''); }}/></FormItem>)} />
-                                        <FormField control={control} name={`dispositivosAdicionales.${index}.marca`} render={({ field: marcaField }) => (<FormItem><FormLabel className="text-xs">Marca</FormLabel><Combobox options={devBrandsOptions} value={marcaField.value || ''} onChange={(value) => { marcaField.onChange(value); setValue(`dispositivosAdicionales.${index}.modelo`, ''); }} disabled={!dispositivoTipo}/></FormItem>)} />
-                                        <FormField control={control} name={`dispositivosAdicionales.${index}.modelo`} render={({ field: modeloField }) => (<FormItem><FormLabel className="text-xs">Modelo</FormLabel><Combobox options={devModelsOptions} value={modeloField.value || ''} onChange={modeloField.onChange} disabled={!dispositivoMarca}/></FormItem>)} />
-                                        <FormField control={control} name={`dispositivosAdicionales.${index}.serial`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)}/>
-                                        <FormField control={control} name={`dispositivosAdicionales.${index}.placa`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)}/>
-                                    </div>
-                                    <Button type="button" variant="ghost" size="icon" className="absolute top-1 right-1 h-6 w-6" onClick={() => remove(index)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                                </div>
-                                )
-                            })}
-                            <Button type="button" variant="outline" size="sm" onClick={() => append({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })}><PlusCircle className="mr-2 h-4 w-4"/>Añadir dispositivo</Button>
-                          </CardContent>
-                       </Card>
+                    <TabsContent value="vinculacion" className="mt-4">
+                        <Card>
+                            <CardHeader><CardTitle className="flex items-center gap-2"><LinkIcon /> Vinculación de Activo</CardTitle></CardHeader>
+                            <CardContent>
+                                <FormField
+                                    control={control}
+                                    name="padreId"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>ID del Equipo Principal (Padre)</FormLabel>
+                                            <FormControl><Input {...field} placeholder="Ingresa la placa del equipo al que está conectado" /></FormControl>
+                                            <FormMessage />
+                                            <p className="text-xs text-muted-foreground pt-2">
+                                                Usa este campo para vincular periféricos (monitores, impresoras) a un equipo principal (CPU o Laptop).
+                                            </p>
+                                        </FormItem>
+                                    )}
+                                />
+                            </CardContent>
+                        </Card>
                     </TabsContent>
                     <TabsContent value="red_estado" className="mt-4">
                         <Card>
@@ -580,6 +568,7 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
                          <FormField control={form.control} name="marca" render={({ field }) => (<FormItem className="col-span-1"><FormLabel className="text-xs">MARCA</FormLabel><FormControl><Input placeholder="Ej: Dell" {...field} className="input-glass" /></FormControl><FormMessage /></FormItem>)} />
                          <FormField control={form.control} name="modelo" render={({ field }) => (<FormItem className="col-span-2"><FormLabel className="text-xs">MODELO</FormLabel><FormControl><Input placeholder="Ej: Optiplex 3020" {...field} className="input-glass" /></FormControl><FormMessage /></FormItem>)} />
                          <FormField control={form.control} name="usuarioAsignado" render={({ field }) => (<FormItem className="col-span-2"><FormLabel className="text-xs">RESPONSABLE INICIAL</FormLabel><FormControl><Input placeholder="Nombre completo (O dejar vacío si va a Bodega)" {...field} className="input-glass" /></FormControl><FormMessage /></FormItem>)} />
+                          <FormField control={form.control} name="padreId" render={({ field }) => (<FormItem className="col-span-2"><FormLabel className="text-xs">ASIGNADO A EQUIPO (ID PADRE)</FormLabel><FormControl><Input placeholder="Opcional. Placa del PC principal" {...field} className="input-glass" /></FormControl><FormMessage /></FormItem>)} />
                          <FormField control={form.control} name="estado" render={({ field }) => (<FormItem className="col-span-1"><FormLabel className="text-xs">ESTADO</FormLabel><Select onValueChange={field.onChange} defaultValue="EN BODEGA"><FormControl><SelectTrigger className="input-glass"><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="ASIGNADO">✅ Asignado</SelectItem><SelectItem value="EN BODEGA">📦 En Bodega</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
                          <FormField control={form.control} name="ubicacion" render={({ field }) => (<FormItem className="col-span-1"><FormLabel className="text-xs">SEDE</FormLabel><FormControl><Input placeholder="Ej: Administrativa" {...field} className="input-glass" /></FormControl><FormMessage /></FormItem>)} />
                     </CardContent>

@@ -2,13 +2,13 @@
 
 "use client";
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import type { InventarioEquipoData, ActaData, DispositivoAdicionalData, MantenimientoProgramadoData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse, Settings, Trash2, Wrench, PlusCircle, ArrowLeftRight, ClipboardList, File, Download, Camera, Upload, HardDrive, Shield, Globe } from 'lucide-react';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse, Settings, Trash2, Wrench, PlusCircle, ArrowLeftRight, ClipboardList, File, Download, Camera, Upload, HardDrive, Shield, Globe, Link as LinkIcon } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
@@ -49,6 +49,7 @@ import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { doc, updateDoc, Timestamp } from "firebase/firestore";
 import { SubirEvidencia } from '../subir-evidencia';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { useInventory } from '@/contexts/inventory-context';
 
 
 interface ViewModeDisplayProps {
@@ -61,7 +62,7 @@ const getIconForDeviceType = (type?: string) => {
     if (!type) return Package;
     const lowerType = type.toLowerCase();
     if (lowerType.includes('laptop') || lowerType.includes('portatil')) return Laptop;
-    if (lowerType.includes('escritorio') || lowerType.includes('todo en uno')) return Monitor;
+    if (lowerType.includes('escritorio') || lowerType.includes('todo en uno') || lowerType.includes('monitor')) return Monitor;
     if (lowerType.includes('impresora')) return Printer;
     if (lowerType.includes('escaner')) return Scan;
     if (lowerType.includes('servidor')) return Server;
@@ -76,7 +77,7 @@ const SpecItem = ({ label, value, colSpan = 1 }: { label: string, value: React.R
     </div>
 );
 
-const PeripheralItem = ({ device, onPrintClick }: { device: DispositivoAdicionalData, onPrintClick: () => void }) => {
+const PeripheralItem = ({ device, onPrintClick }: { device: InventarioEquipoData, onPrintClick: () => void }) => {
     const DeviceIcon = getIconForDeviceType(device.tipo);
     return (
         <Card className="item-periferico group relative flex-row items-center gap-3 p-3">
@@ -159,6 +160,13 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     });
     const [isConfirmingGestion, setIsConfirmingGestion] = useState(false);
     
+    const { products: allInventory } = useInventory();
+
+    const childDevices = useMemo(() => {
+        if (!item?.id) return [];
+        return allInventory.filter(p => p.padreId === item.id);
+    }, [allInventory, item?.id]);
+    
     const handleUploadSuccess = () => {
         onSuccess();
     };
@@ -192,7 +200,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 modelo: item.modelo || '',
                 serial: item.serial || '',
                 placa: item.placa || '',
-            }, ...(item.dispositivosAdicionales || [])],
+            }, ...(childDevices || [])],
         });
         setIsActaFormOpen(true);
     };
@@ -210,128 +218,6 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         }
     };
     
-    const actualizarPeriferico = useCallback(async (idEquipo: string, tipoDestino: string, nuevoObjeto: DispositivoAdicionalData | null, mensajeHistorial: string, tipoEvento: string) => {
-        if (!item.id || !user?.uid) return;
-        
-        let perifericos = [...(item.dispositivosAdicionales || [])];
-        const index = perifericos.findIndex(p => p.tipo?.toUpperCase() === tipoDestino.toUpperCase());
-
-        if (index > -1) {
-            perifericos.splice(index, 1);
-        }
-
-        if (nuevoObjeto) {
-            perifericos.push(nuevoObjeto);
-        }
-
-        const accion = nuevoObjeto ? "CAMBIO/INSTALACION" : "RETIRO";
-        
-        const result = await updateInventarioEquipo(
-            idEquipo,
-            { dispositivosAdicionales: perifericos },
-            user.uid,
-            mensajeHistorial,
-            {
-                tipo_periferico: tipoDestino,
-                accion: accion,
-                tipo_evento: tipoEvento
-            }
-        );
-
-        if (result.success) {
-            toast({ title: "Cambio realizado", description: "El periférico ha sido gestionado y se ha guardado la traza en el historial."});
-            onSuccess();
-        } else {
-            toast({ title: "Error", description: result.error || "Error al gestionar el periférico.", variant: "destructive" });
-        }
-    }, [item.id, item.dispositivosAdicionales, onSuccess, toast, user]);
-
-    const gestionarPeriferico = useCallback(async (idEquipo: string, tipo: string, serialViejo: string, placaVieja: string, marcaVieja: string, modeloViejo: string, tieneEquipo: boolean) => {
-        if (!tieneEquipo) {
-            const serialNuevo = prompt(`INSTALACIÓN NUEVA\n\nIngresa el SERIAL del nuevo ${tipo}:`);
-            if (!serialNuevo) return;
-            const placaNueva = prompt(`Ingresa la PLACA/ID (Opcional):`) || "S/P";
-            const modeloNuevo = prompt(`Ingresa el MODELO:`) || "";
-            await actualizarPeriferico(idEquipo, tipo, 
-                { tipo, serial: serialNuevo, placa: placaNueva, modelo: modeloNuevo, estado: 'ASIGNADO' }, 
-                `ALTA DE ACTIVO: Se instaló un nuevo ${tipo} (S/N: ${serialNuevo}).`,
-                'ALTA DE ACTIVO'
-            );
-            return;
-        }
-    
-        const menu = "GESTION DE CICLO DE VIDA: " + tipo.toUpperCase() + "\n" +
-                 "Serial: " + serialViejo + " | Placa: " + placaVieja + "\n\n" +
-                 "Escribe el número de la ruta a seguir:\n\n" +
-                 "1. REUBICACION (Cambio de Usuario/Sede)\n" +
-                 "   -> Se mueve a otro lugar sin pasar por bodega.\n\n" +
-                 "2. MANTENIMIENTO / GARANTIA\n" +
-                 "   -> Sale a reparación externa o interna.\n\n" +
-                 "3. LABORATORIO DE APROVECHAMIENTO\n" +
-                 "   -> Se retira para usar sus partes como repuestos.\n\n" +
-                 "4. RETORNO A BODEGA (Stock)\n" +
-                 "   -> Está funcional y se guarda para luego.\n\n" +
-                 "5. BAJA DEFINITIVA (RAEE)\n" +
-                 "   -> Obsoleto, dañado sin arreglo o robado.";
-
-        const ruta = prompt(menu);
-        if (!ruta) return;
-
-        let nuevoItem: DispositivoAdicionalData | null = null;
-        let traza = "";
-        let tipoEventoTraza = "GESTIÓN DE PERIFÉRICO";
-        let motivo = "";
-
-        switch (ruta) {
-            case "1":
-                const nuevoDestino = prompt("¿A qué Área, Sede o Persona se traslada?") || "Sin especificar";
-                traza = `REUBICACIÓN: El activo salió de este equipo. Nuevo destino: ${nuevoDestino}.`;
-                motivo = `Reubicado a: ${nuevoDestino}`;
-                tipoEventoTraza = 'REUBICACIÓN';
-                break;
-            case "2":
-                const ticket = prompt("Número de Ticket o Proveedor:") || "Interno";
-                const falla = prompt("Describe la falla:") || "Revisión general";
-                traza = `ENVIADO A MANTENIMIENTO: Proveedor/Ticket: ${ticket}. Falla: ${falla}.`;
-                motivo = `Mantenimiento. Falla: ${falla}`;
-                tipoEventoTraza = 'ENVIADO A MANTENIMIENTO';
-                break;
-            case "3":
-                const uso = prompt("¿Qué componentes se van a aprovechar? (Ej: Disco, Fuente)") || "General";
-                traza = `LABORATORIO DE APROVECHAMIENTO: El equipo se retira para canibalización/repuestos. Partes útiles: ${uso}.`;
-                motivo = `Laboratorio. Partes: ${uso}`;
-                tipoEventoTraza = 'LABORATORIO DE APROVECHAMIENTO';
-                break;
-            case "4":
-                const estadoFisico = prompt("¿En qué estado ingresa a bodega? (Bueno, Regular, Malo)") || "Bueno";
-                traza = `RETORNO A BODEGA: Activo disponible en stock. Estado: ${estadoFisico}.`;
-                motivo = `Retorno a bodega. Estado: ${estadoFisico}`;
-                tipoEventoTraza = 'RETORNO A BODEGA';
-                break;
-            case "5":
-                const causa = prompt("Causa de la baja (Obsoleto, Daño Irreparable, Robo):") || "Obsolescencia";
-                const actaBaja = prompt("¿Número de Acta de Baja? (Opcional):") || "Pendiente";
-                traza = `BAJA DEFINITIVA: Activo dado de baja del inventario. Causa: ${causa}. Acta: ${actaBaja}.`;
-                motivo = `Baja. Causa: ${causa}`;
-                tipoEventoTraza = 'BAJA DEFINITIVA';
-                break;
-            default:
-                toast({ title: "Opción no válida", variant: "destructive" });
-                return;
-        }
-
-        const reemplazo = confirm(`✅ Proceso registrado.\n\n¿Deseas ASIGNAR UN REEMPLAZO (Instalar otro ${tipo}) ahora mismo?`);
-        if (reemplazo) {
-            const serialNew = prompt("Ingresa el SERIAL del reemplazo:") || "N/A";
-            const placaNew = prompt("Ingresa la PLACA del reemplazo:") || "S/P";
-            nuevoItem = { tipo, serial: serialNew, placa: placaNew, estado: 'ASIGNADO' };
-            traza += ` || SE INSTALÓ REEMPLAZO: Serial ${serialNew}.`;
-        }
-        
-        await actualizarPeriferico(idEquipo, tipo, nuevoItem, traza, tipoEventoTraza);
-
-    }, [actualizarPeriferico, toast, item.usuarioAsignado]);
-
     const fetchHistory = async () => {
         if (!item?.id) return;
         setLoadingHistory(true);
@@ -366,87 +252,6 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         }
     };
     
-    const handleImprimirLote = () => {
-        if (item.id) {
-            imprimirTodoLote(item);
-        }
-    };
-
-    const executeGestionCicloVida = async () => {
-        if (!gestionState.detail.trim()) {
-            mostrarNotificacion("Por favor escribe el detalle o motivo.", "error");
-            return;
-        }
-    
-        setIsConfirmingGestion(false);
-        mostrarNotificacion("Guardando cambios...", "info");
-        
-        const idActivo = item.id;
-        const responsableActual = item.usuarioAsignado;
-        if (!idActivo || !user?.uid) {
-            mostrarNotificacion("ID del activo o de usuario no encontrado.", "error");
-            return;
-        };
-    
-        let nuevosDatos: Partial<InventarioEquipoData> = {};
-        let traza = "";
-    
-        switch (gestionState.action) {
-            case "1":
-                nuevosDatos = { usuarioAsignado: gestionState.detail, estado: "ASIGNADO" };
-                traza = `👤 TRASLADO: El equipo fue reasignado de ${responsableActual} a ${gestionState.detail}.`;
-                break;
-            case "2":
-                nuevosDatos = { usuarioAsignado: "BODEGA TI", area: "Almacén", estado: "EN BODEGA" };
-                traza = `📦 ENVÍO A BODEGA (TORRE): ${gestionState.detail}`;
-                break;
-            case "3":
-                nuevosDatos = { estado: "EN MANTENIMIENTO" };
-                traza = `🛠️ ENVÍO A MANTENIMIENTO (TORRE): ${gestionState.detail}`;
-                break;
-            case "4":
-                nuevosDatos = { 
-                    estado: "DE BAJA", 
-                    usuarioAsignado: "DISPOSICIÓN FINAL" 
-                };
-                traza = `⛔ BAJA DE ACTIVO (TORRE): ${gestionState.detail}.`;
-                break;
-        }
-    
-        try {
-            const result = await updateInventarioEquipo(idActivo, nuevosDatos, user.uid, traza, { tipo_evento: 'GESTIÓN DE TORRE', estado_nuevo: nuevosDatos.estado });
-            if (!result.success) throw new Error(result.error);
-            
-            mostrarNotificacion("¡Cambio guardado correctamente!", "success");
-            
-            setTimeout(() => {
-                onSuccess();
-                setGestionState(s => ({ ...s, isOpen: false }));
-            }, 1500);
-    
-        } catch (error: any) {
-            mostrarNotificacion("Error: " + error.message, "error");
-        }
-    };
-
-    
-    const placa = item.placa || item.activoFijo || '';
-    
-    let estadoReal = item.estado;
-    if (!estadoReal || estadoReal === 'NO DEFINIDO') {
-        estadoReal = item.usuarioAsignado && item.usuarioAsignado !== 'sin_asignar' ? 'ASIGNADO' : 'EN BODEGA';
-    }
-
-    const obtenerClaseEstado = (estado?: string): string => {
-        if (!estado) return 'badge-secondary'; // Gris por defecto
-        const e = estado.toUpperCase();
-        if (e === 'ASIGNADO' || e === 'ACTIVO') return 'badge-success'; // Verde
-        if (e.includes('BODEGA')) return 'badge-secondary'; // Gris
-        if (e.includes('MANTENIMIENTO') || e.includes('REPARACION') || e.includes('EN REPARACIÓN')) return 'badge-warning'; // Amarillo
-        if (e.includes('BAJA') || e.includes('EN FALLA')) return 'badge-danger'; // Rojo
-        return 'badge-info'; // Azul
-    };
-
     const activarModoEdicion = () => {
         setIsEditing(true);
     };
@@ -455,16 +260,6 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         setIsEditing(false); 
         onSuccess(); 
     };
-
-    const handleUpdatePlaceholder = () => {
-        const val = gestionState.action;
-        let placeholder = '...';
-        if (val === "1") placeholder = 'Nuevo Responsable';
-        else if (val === "4") placeholder = '¿Por qué das de baja la Torre?';
-        else placeholder = 'Motivo / Detalle';
-        return placeholder;
-    };
-
 
     if (isEditing) {
       return (
@@ -519,6 +314,9 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                     <SpecItem label="Área/Dependencia" value={dato(item.area)} />
                                     <SpecItem label="Regional" value={dato(item.regional)} />
                                     <SpecItem label="Sede/Municipio" value={dato(item.ubicacion)} />
+                                    {item.padreId && (
+                                        <SpecItem label="Vinculado a Equipo" value={item.padreId} colSpan={2} />
+                                    )}
                                 </div>
                             </div>
 
@@ -544,14 +342,14 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                             </div>
 
                             <div className="info-card">
-                                <h3>🔗 Dispositivos Adicionales</h3>
+                                <h3>🔗 Dispositivos Vinculados</h3>
                                 <div className="accesorios-grid">
-                                    {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 ? (
-                                        item.dispositivosAdicionales.map((device, index) => (
+                                    {childDevices && childDevices.length > 0 ? (
+                                        childDevices.map((device, index) => (
                                             <PeripheralItem key={index} device={device} onPrintClick={() => imprimirStickerPeriferico(device.tipo || '', device.marca || '', device.serial || '', item.id || '')} />
                                         ))
                                     ) : (
-                                        <p className="text-muted-foreground text-sm py-4 text-center col-span-2">No hay dispositivos adicionales.</p>
+                                        <p className="text-muted-foreground text-sm py-4 text-center col-span-2">No hay dispositivos vinculados a este equipo.</p>
                                     )}
                                 </div>
                             </div>
