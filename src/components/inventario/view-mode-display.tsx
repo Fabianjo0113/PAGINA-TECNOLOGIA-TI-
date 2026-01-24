@@ -71,7 +71,7 @@ const getIconForDeviceType = (type?: string) => {
 const SpecItem = ({ label, value }: { label: string, value: React.ReactNode }) => (
     <div className="spec-item">
         <strong>{label}</strong>
-        <span>{value || 'N/A'}</span>
+        <span className="truncate">{value || 'N/A'}</span>
     </div>
 );
 
@@ -499,80 +499,100 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                         </TabsList>
                         
                         <TabsContent value="details" className="m-0 pt-6">
-                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                                {/* Left Column */}
-                                <div className="space-y-6">
-                                    <Card>
-                                        <CardHeader><CardTitle className="flex items-center gap-2"><User /> Asignación y Ubicación</CardTitle></CardHeader>
-                                        <CardContent className="specs-grid-pro">
-                                            <SpecItem label="Usuario Asignado" value={dato(item.usuarioAsignado)} />
-                                            <SpecItem label="Cédula" value={dato(item.cedula)} />
-                                            <SpecItem label="Área/Dependencia" value={dato(item.area)} />
-                                            <SpecItem label="Regional" value={dato(item.regional)} />
-                                            <SpecItem label="Sede/Municipio" value={dato(item.ubicacion)} />
-                                        </CardContent>
-                                    </Card>
-                                    <Card>
-                                        <CardHeader><CardTitle className="flex items-center gap-2"><Cpu/> Especificaciones Técnicas</CardTitle></CardHeader>
-                                        <CardContent className="specs-grid-pro">
-                                            <SpecItem label="Sistema Operativo" value={dato(item.sistemaOperativo)} />
-                                            <SpecItem label="Procesador" value={dato(item.processorType)} />
-                                            <SpecItem label="Memoria RAM" value={dato(item.memoria)} />
-                                            <SpecItem label="Disco Duro" value={dato(item.discoDuro)} />
-                                            <SpecItem label="Dirección MAC" value={dato(item.macAddress)} />
-                                            <SpecItem label="Activo Fijo" value={dato(item.activoFijo)} />
-                                        </CardContent>
-                                    </Card>
-                                     <Card>
-                                        <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck /> Red y Acceso Remoto</CardTitle></CardHeader>
-                                        <CardContent className="specs-grid-pro">
-                                            <SpecItem label="Dirección IP" value={dato(item.ip)} />
-                                            <SpecItem label="AnyDesk ID" value={dato(item.anydesk)} />
-                                            <SpecItem label="Dominio" value={dato(item.dominio)} />
-                                        </CardContent>
-                                    </Card>
-                                </div>
-                                
-                                {/* Right Column */}
-                                <div className="space-y-6">
-                                    <Card>
-                                        <CardHeader><CardTitle className="flex items-center gap-2"><Camera/>Evidencia Fotográfica</CardTitle></CardHeader>
-                                        <CardContent>
-                                            <SubirEvidencia activoId={item.id!} initialFotoUrl={item.fotoUrl} onUploadSuccess={onSuccess}/>
-                                        </CardContent>
-                                    </Card>
-                                    <Card>
-                                        <CardHeader><CardTitle className="flex items-center gap-2"><Calendar /> Fechas Clave</CardTitle></CardHeader>
-                                        <CardContent className="space-y-2">
-                                            <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Compra:</span><span className="font-medium">{formatDate(item.fechaCompra)}</span></div>
-                                            <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Venc. Garantía:</span><span className="font-medium">{formatDate(item.fechaGarantia)}</span></div>
-                                            <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Instalación:</span><span className="font-medium">{formatDate(item.fechaInstalacion)}</span></div>
-                                            <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Última Evidencia:</span><span className="font-medium">{formatDate(item.fechaEvidencia)}</span></div>
-                                            <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Último Login:</span><span className="font-medium">{formatDate(item.ultimoLogin)}</span></div>
-                                            <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Último Arranque:</span><span className="font-medium">{formatDate(item.ultimoArranque)}</span></div>
-                                            <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Último Escaneo:</span><span className="font-medium">{formatDate(item.ultimoEscaneo)}</span></div>
-                                        </CardContent>
-                                    </Card>
-                                     <Card>
-                                        <CardHeader><CardTitle className="flex items-center gap-2"><Package />Dispositivos Adicionales</CardTitle></CardHeader>
-                                        <CardContent className="space-y-3">
-                                            {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 ? (
-                                                item.dispositivosAdicionales.map((device, index) => (
-                                                    <PeripheralItem key={index} device={device} onPrintClick={() => imprimirStickerPeriferico(device.tipo || '', device.marca || '', device.serial || '', item.id || '')} />
-                                                ))
-                                            ) : (
-                                                <p className="text-muted-foreground text-sm py-4 text-center">No hay dispositivos adicionales.</p>
-                                            )}
-                                        </CardContent>
-                                    </Card>
-                                    <Card>
-                                      <CardHeader><CardTitle className="flex items-center gap-2"><Info /> Observaciones</CardTitle></CardHeader>
-                                      <CardContent>
-                                         <p className="text-sm text-muted-foreground mt-1">{dato(item.observaciones)}</p>
-                                      </CardContent>
-                                    </Card>
-                                </div>
-                              </div>
+                            <div className="flex flex-col md:flex-row gap-8">
+                                {/* Sidebar Navigation */}
+                                <aside className="w-full md:w-1/4">
+                                    <nav className="sticky top-6 flex flex-col space-y-2">
+                                        <a href="#asignacion" className="text-sm font-medium text-muted-foreground hover:text-primary">Asignación y Ubicación</a>
+                                        <a href="#especificaciones" className="text-sm font-medium text-muted-foreground hover:text-primary">Especificaciones Técnicas</a>
+                                        <a href="#red" className="text-sm font-medium text-muted-foreground hover:text-primary">Red y Acceso Remoto</a>
+                                        <a href="#fechas" className="text-sm font-medium text-muted-foreground hover:text-primary">Fechas Clave</a>
+                                        <a href="#perifericos" className="text-sm font-medium text-muted-foreground hover:text-primary">Dispositivos Adicionales</a>
+                                        <a href="#observaciones" className="text-sm font-medium text-muted-foreground hover:text-primary">Observaciones y Evidencia</a>
+                                    </nav>
+                                </aside>
+                        
+                                {/* Main Content */}
+                                <main className="flex-1 space-y-8">
+                                    <section id="asignacion" className="scroll-mt-20">
+                                        <Card>
+                                            <CardHeader><CardTitle className="flex items-center gap-2"><User /> Asignación y Ubicación</CardTitle></CardHeader>
+                                            <CardContent className="specs-grid-pro">
+                                                <SpecItem label="Usuario Asignado" value={dato(item.usuarioAsignado)} />
+                                                <SpecItem label="Cédula" value={dato(item.cedula)} />
+                                                <SpecItem label="Área/Dependencia" value={dato(item.area)} />
+                                                <SpecItem label="Regional" value={dato(item.regional)} />
+                                                <SpecItem label="Sede/Municipio" value={dato(item.ubicacion)} />
+                                            </CardContent>
+                                        </Card>
+                                    </section>
+                                    <section id="especificaciones" className="scroll-mt-20">
+                                        <Card>
+                                             <CardHeader><CardTitle className="flex items-center gap-2"><Cpu/> Especificaciones Técnicas</CardTitle></CardHeader>
+                                             <CardContent className="specs-grid-pro">
+                                                <SpecItem label="Sistema Operativo" value={dato(item.sistemaOperativo)} />
+                                                <SpecItem label="Procesador" value={dato(item.processorType)} />
+                                                <SpecItem label="Memoria RAM" value={dato(item.memoria)} />
+                                                <SpecItem label="Disco Duro" value={dato(item.discoDuro)} />
+                                                <SpecItem label="Dirección MAC" value={dato(item.macAddress)} />
+                                                <SpecItem label="Activo Fijo" value={dato(item.activoFijo)} />
+                                            </CardContent>
+                                        </Card>
+                                    </section>
+                                    <section id="red" className="scroll-mt-20">
+                                        <Card>
+                                            <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck /> Red y Acceso Remoto</CardTitle></CardHeader>
+                                            <CardContent className="specs-grid-pro">
+                                                <SpecItem label="Dirección IP" value={dato(item.ip)} />
+                                                <SpecItem label="AnyDesk ID" value={dato(item.anydesk)} />
+                                                <SpecItem label="Dominio" value={dato(item.dominio)} />
+                                            </CardContent>
+                                        </Card>
+                                    </section>
+                                     <section id="fechas" className="scroll-mt-20">
+                                        <Card>
+                                            <CardHeader><CardTitle className="flex items-center gap-2"><Calendar /> Fechas Clave</CardTitle></CardHeader>
+                                            <CardContent className="space-y-2">
+                                                <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Compra:</span><span className="font-medium">{formatDate(item.fechaCompra)}</span></div>
+                                                <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Venc. Garantía:</span><span className="font-medium">{formatDate(item.fechaGarantia)}</span></div>
+                                                <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Instalación:</span><span className="font-medium">{formatDate(item.fechaInstalacion)}</span></div>
+                                                <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Última Evidencia:</span><span className="font-medium">{formatDate(item.fechaEvidencia)}</span></div>
+                                                <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Último Login:</span><span className="font-medium">{formatDate(item.ultimoLogin)}</span></div>
+                                                <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Último Arranque:</span><span className="font-medium">{formatDate(item.ultimoArranque)}</span></div>
+                                                <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Último Escaneo:</span><span className="font-medium">{formatDate(item.ultimoEscaneo)}</span></div>
+                                            </CardContent>
+                                        </Card>
+                                    </section>
+                                     <section id="perifericos" className="scroll-mt-20">
+                                        <Card>
+                                            <CardHeader><CardTitle className="flex items-center gap-2"><Package />Dispositivos Adicionales</CardTitle></CardHeader>
+                                            <CardContent className="space-y-3">
+                                                {item.dispositivosAdicionales && item.dispositivosAdicionales.length > 0 ? (
+                                                    item.dispositivosAdicionales.map((device, index) => (
+                                                        <PeripheralItem key={index} device={device} onPrintClick={() => imprimirStickerPeriferico(device.tipo || '', device.marca || '', device.serial || '', item.id || '')} />
+                                                    ))
+                                                ) : (
+                                                    <p className="text-muted-foreground text-sm py-4 text-center">No hay dispositivos adicionales.</p>
+                                                )}
+                                            </CardContent>
+                                        </Card>
+                                    </section>
+                                     <section id="observaciones" className="scroll-mt-20">
+                                         <Card>
+                                            <CardHeader><CardTitle className="flex items-center gap-2"><Info /> Observaciones</CardTitle></CardHeader>
+                                            <CardContent>
+                                               <p className="text-sm text-muted-foreground mt-1">{dato(item.observaciones)}</p>
+                                            </CardContent>
+                                         </Card>
+                                        <Card className="mt-4">
+                                            <CardHeader><CardTitle className="flex items-center gap-2"><Camera/>Evidencia Fotográfica</CardTitle></CardHeader>
+                                            <CardContent>
+                                                <SubirEvidencia activoId={item.id!} initialFotoUrl={item.fotoUrl} onUploadSuccess={onSuccess}/>
+                                            </CardContent>
+                                        </Card>
+                                    </section>
+                                </main>
+                            </div>
                         </TabsContent>
                         <TabsContent value="history" className="m-0 pt-2">
                              <div className="divide-y">
