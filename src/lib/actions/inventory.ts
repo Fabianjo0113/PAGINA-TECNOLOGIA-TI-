@@ -199,7 +199,7 @@ export async function deleteMultipleInventarioEquipos(ids: string[]): Promise<{ 
 export async function importInventarioEquipos(data: InventarioEquipoData[]): Promise<{ success: boolean; error?: string; updatedCount?: number; skippedCount?: number; }> {
     let processedCount = 0;
     let skippedCount = 0;
-    const BATCH_SIZE = 400;
+    const BATCH_SIZE = 400; // Firebase allows up to 500 operations per batch
 
     try {
         const inventarioCollection = collection(db, 'inventario');
@@ -217,10 +217,19 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
                 }
 
                 const payload = { ...validation.data };
+
+                const serial = payload.serial?.trim();
+                const placa = payload.placa?.trim();
                 
-                const docId = (payload.placa || payload.activoFijo)?.toString().trim();
+                let docId = '';
+                if (serial) {
+                    docId = serial.replace(/[^a-zA-Z0-9-_]/g, '').trim();
+                } else if (placa) {
+                    docId = placa.replace(/[^a-zA-Z0-9-_]/g, '').trim();
+                }
+                
                 if (!docId) {
-                    console.warn("Skipping record without 'placa' or 'activoFijo' for ID:", payload);
+                    console.warn("Skipping record without 'serial' or 'placa' for ID:", payload);
                     skippedCount++;
                     continue;
                 }
@@ -426,5 +435,3 @@ export async function getInventarioHistory(equipoId: string): Promise<any[]> {
         return [];
     }
 }
-
-    

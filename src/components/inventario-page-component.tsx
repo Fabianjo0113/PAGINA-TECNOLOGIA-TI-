@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -206,6 +207,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const [selectedItem, setSelectedItem] = useState<(InventarioEquipoData & { id: string; dispositivosAdicionales: any[] }) | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const jsonFileInputRef = useRef<HTMLInputElement>(null);
+  const csvFileInputRef = useRef<HTMLInputElement>(null);
   
   const [isImporting, setIsImporting] = useState(false);
   const [importProgress, setImportProgress] = useState(0);
@@ -481,10 +483,135 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const handleImportClick = () => {
     fileInputRef.current?.click();
   };
-
+  
   const handleJsonImportClick = () => {
     jsonFileInputRef.current?.click();
   };
+
+  const handleCsvImportClick = () => {
+    csvFileInputRef.current?.click();
+  };
+
+  const handleCsvFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setImportFileName(file.name);
+    setIsImporting(true);
+    setImportProgress(0);
+    setImportStatusText('Leyendo archivo CSV...');
+
+    Papa.parse(file, {
+        header: true,
+        skipEmptyLines: true,
+        separator: ';', // As per the script's use of csv-parser
+        complete: async (results) => {
+            try {
+                setImportStatusText(`Procesando ${results.data.length} filas...`);
+                
+                const limpiar = (val: any) => {
+                    if (!val || typeof val !== 'string' || val.trim() === '' || ['nan', 'ninguna', 'no tiene', 'n/a'].includes(val.trim().toLowerCase())) {
+                        return null;
+                    }
+                    return val.trim();
+                };
+
+                const allItemsToUpload: InventarioEquipoData[] = [];
+
+                for (const [index, row] of (results.data as any[]).entries()) {
+                    const typedRow = row as Record<string, string>;
+
+                    // A. Process Parent
+                    const serialPadre = limpiar(typedRow['No Serial']);
+                    if (!serialPadre) {
+                        console.warn(`Fila ${index + 2} omitida: El 'No Serial' del equipo principal es obligatorio.`);
+                        continue;
+                    }
+                    
+                    const placaPadre = limpiar(typedRow['Placa de Inventario']);
+                    const docIdPadre = (placaPadre || serialPadre).replace(/[^a-zA-Z0-9-_]/g, '').trim();
+                    
+                    const dataPadre: InventarioEquipoData = {
+                        serial: serialPadre,
+                        placa: placaPadre,
+                        nombreEquipo: limpiar(typedRow['Nombre']) || `${limpiar(typedRow['Tipo de Activo'])} ${limpiar(typedRow['Fabricante'])}`,
+                        tipo: limpiar(typedRow['Tipo de Activo']) || 'Equipo Principal',
+                        marca: limpiar(typedRow['Fabricante']),
+                        modelo: limpiar(typedRow['Modelo']),
+                        regional: limpiar(typedRow['Regional']),
+                        ubicacion: limpiar(typedRow['Sede']),
+                        area: limpiar(typedRow['Area']),
+                        usuarioAsignado: limpiar(typedRow['Usuario']),
+                        cedula: limpiar(typedRow['Cedula']),
+                        discoDuro: limpiar(typedRow['Tamaño de Disco']),
+                        processorType: limpiar(typedRow['Processor Type']),
+                        memoria: limpiar(typedRow['Memoria']),
+                        sistemaOperativo: limpiar(typedRow['Sistema operativo']),
+                        estado: 'ASIGNADO',
+                        padreId: undefined, // Explicitly undefined
+                    };
+                    allItemsToUpload.push(dataPadre);
+
+                    // B. Process Children
+                    const perifericosConfig = [
+                        { tipo: 'Monitor', marca: 'Monitor Marca', modelo: 'Monitor Modelo', serial: 'Monitor Serial', placa: 'Monitor Placa' },
+                        { tipo: 'Impresora', marca: 'Impresora Marca', modelo: 'Impresora Modelo', serial: 'Impresora Serial', placa: 'Impresora Placa' },
+                        { tipo: 'Escaner', marca: 'Escaner Marca', modelo: 'Escaner Modelo', serial: 'Escáner serial', placa: 'Escáner placa' },
+                        { tipo: 'Telefono IP', marca: 'Teléfono IP Marca', modelo: 'Teléfono IP', serial: 'Teléfono IP Serial', placa: 'Teléfono IP Placa' }
+                    ];
+
+                    for (const p of perifericosConfig) {
+                        const serialHijo = limpiar(typedRow[p.serial]);
+                        const modeloHijo = limpiar(typedRow[p.modelo]);
+
+                        if (serialHijo || modeloHijo) {
+                            const dataHijo: InventarioEquipoData = {
+                                serial: serialHijo || `SN-${docIdPadre}-${p.tipo}`,
+                                placa: limpiar(typedRow[p.placa]),
+                                tipo: p.tipo,
+                                marca: limpiar(typedRow[p.marca]),
+                                modelo: modeloHijo,
+                                regional: dataPadre.regional,
+                                ubicacion: dataPadre.ubicacion,
+                                area: dataPadre.area,
+                                usuarioAsignado: dataPadre.usuarioAsignado,
+                                cedula: dataPadre.cedula,
+                                estado: 'ASIGNADO',
+                                padreId: docIdPadre, // THE LINK
+                            };
+                            allItemsToUpload.push(dataHijo);
+                        }
+                    }
+                }
+                
+                setImportProgress(50);
+                setImportStatusText(`Enviando ${allItemsToUpload.length} registros a la base de datos...`);
+                
+                const result = await importInventarioEquipos(allItemsToUpload);
+
+                if (result.success) {
+                    setImportProgress(100);
+                    setImportStatusText('¡Completado!');
+                    toast({ title: "Importación CSV Exitosa", description: `${result.updatedCount || 0} activos y periféricos fueron procesados. Omitidos: ${result.skippedCount || 0}.` });
+                    await refreshProducts();
+                } else {
+                    throw new Error(result.error);
+                }
+
+            } catch (error: any) {
+                console.error("Error processing CSV data:", error);
+                toast({ title: "Error de Procesamiento", description: error.message, variant: "destructive" });
+            } finally {
+                setTimeout(() => setIsImporting(false), 2000);
+                if (event.target) event.target.value = '';
+            }
+        },
+        error: (error: Error) => {
+            toast({ title: "Error al leer archivo CSV", description: error.message, variant: "destructive" });
+            setIsImporting(false);
+        }
+    });
+};
   
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -658,8 +785,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                   description={t(pageDescription || 'general_inventory_description' as any)}
               >
                  <div className="flex items-center gap-2">
-                    <Button onClick={handleImportClick} variant="outline" size="sm"><FileUp className="mr-2 h-4 w-4"/> {t('import')}</Button>
-                    <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".xlsx, .xls" />
+                    <Button onClick={handleCsvImportClick} variant="outline" size="sm"><FileUp className="mr-2 h-4 w-4"/> Importar CSV</Button>
+                    <input type="file" ref={csvFileInputRef} onChange={handleCsvFileChange} className="hidden" accept=".csv" />
                     <Button onClick={handleJsonImportClick} variant="outline" size="sm"><FileUp className="mr-2 h-4 w-4"/> Importar JSON</Button>
                     <input type="file" ref={jsonFileInputRef} onChange={handleJsonFileChange} className="hidden" accept=".json" />
                     <Button onClick={handleExportCsv} variant="outline" size="sm"><FileDown className="mr-2 h-4 w-4"/>{t('export_csv')}</Button>
