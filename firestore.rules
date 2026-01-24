@@ -11,8 +11,27 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      if (!exists(/databases/$(database)/documents/users/$(request.auth.uid))) {
+        return false;
+      }
+      let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid));
+      let roles = userDoc.data.role;
+      // Handle both string and array for roles
+      return (roles is string && roles == 'admin') || (roles is list && 'admin' in roles);
+    }
+    
+    // INVENTARIO: Read by authenticated users, but only Admins can write.
+    // This is important for the batch import functionality.
+    match /inventario/{itemId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+    
+    // Stock movements should be immutable, only created by admins/managers
+    match /stockMovements/{movementId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated(); // Should be refined later
+      allow update, delete: if false;
     }
 
     // Default rule: Allow reads for all authenticated users, but only authenticated writes.
@@ -22,7 +41,6 @@ service cloud.firestore {
     }
 
     // Specific rule for user profiles to secure write operations.
-    // The general read rule above applies, making profiles world-readable.
     match /users/{userId} {
       allow create, update, delete: if isOwner(userId) || isAdmin();
     }
