@@ -374,6 +374,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   const { globalFilter: currentGlobalFilter, columnFilters: currentColFilters } = table.getState();
   const isFiltered = currentGlobalFilter || currentColFilters.length > 0;
+  const selectedCount = table.getFilteredSelectedRowModel().rows.length;
 
   const kpiStats = useMemo(() => {
     const dataToCalculate = table.getFilteredRowModel().rows.map(row => row.original);
@@ -507,6 +508,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 const getVal = (keys: string[]) => {
                     for (let k of keys) {
                         if (item[k]) return item[k];
+                        // Busca también en mayúsculas/minúsculas por si acaso
                         const keyFound = Object.keys(item).find(x => x.toLowerCase() === k.toLowerCase());
                         if (keyFound) return item[keyFound];
                     }
@@ -576,17 +578,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     toast({ title: "Código Escaneado", description: `Buscando activo con serial/placa: ${code}`});
   }
 
+  const handleOpenSidePanel = (item: any) => {
+    setSelectedItem(item);
+  };
+
     return (
-        <>
-        {selectedItem && (
-            <div className="modal-overlay" onClick={() => setSelectedItem(null)}>
-                <ViewModeDisplay
-                    item={selectedItem}
-                    onSuccess={onSuccess}
-                    onClose={() => setSelectedItem(null)}
-                />
-            </div>
-        )}
+    <>
       <div className={cn("w-full space-y-6", panicMode && 'panic-mode')}>
             <PageHeader
                 title={t(pageTitle || 'general_inventory_title' as any)}
@@ -594,7 +591,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             >
                <div className="flex items-center gap-2">
                   <Button onClick={handleImportClick} variant="outline" size="sm"><FileUp className="mr-2 h-4 w-4"/> {t('import')}</Button>
-                  <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
+                  <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel" />
                   <Button onClick={handleExportCsv} variant="outline" size="sm"><FileDown className="mr-2 h-4 w-4"/>{t('export_csv')}</Button>
                   <Button onClick={handleExportExcel} size="sm" style={{ background: '#217346', color: 'white' }}>
                       <span style={{ fontSize: '18px', marginRight: '8px' }}>📊</span> Excel
@@ -814,3 +811,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </>
   );
 }
+
+const InfoItem = ({ label, value, colSpan = 1 }: { label: string; value: React.ReactNode; colSpan?: number }) => (
+    <div className={`col-span-${colSpan}`}>
+        <span className="text-xs text-gray-400 uppercase tracking-wider">{label}</span>
+        <p className="text-sm font-medium text-gray-800 truncate" title={String(value)}>{value || 'N/A'}</p>
+    </div>
+);
+
+    
