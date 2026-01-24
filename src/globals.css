@@ -135,58 +135,6 @@
 }
 
 @layer components {
-    .modal-overlay {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100vw;
-        height: 100vh;
-        background-color: rgba(0, 0, 0, 0.6); /* Oscuro semitransparente */
-        backdrop-filter: blur(4px); /* Efecto borroso moderno */
-        z-index: 9999;
-        display: flex;
-        justify-content: flex-end; /* Alinea el panel a la DERECHA */
-    }
-
-    .modal-content {
-        background-color: #ffffff; /* BLANCO PURO IMPRESCINDIBLE */
-        width: 500px; /* Ancho fijo elegante */
-        max-width: 90vw;
-        height: 100vh; /* Ocupa toda la altura */
-        padding: 0; /* Sin padding general para manejar cabecera/pie */
-        box-shadow: -10px 0 25px rgba(0,0,0,0.2); /* Sombra hacia la izquierda */
-        overflow-y: auto; /* Scroll interno */
-        animation: slideIn 0.3s ease-out; /* Animación de entrada */
-        display: flex;
-        flex-direction: column;
-    }
-    
-    .modal-header {
-        position: sticky;
-        top: 0;
-        background: white;
-        z-index: 10;
-        padding: 20px;
-        border-bottom: 1px solid #eee;
-    }
-
-    .modal-body {
-        padding: 20px;
-        flex: 1; /* Ocupa el espacio restante */
-    }
-
-    .modal-footer {
-        position: sticky;
-        bottom: 0;
-        background: white;
-        z-index: 10;
-        padding: 15px;
-        border-top: 1px solid #eee;
-        display: flex;
-        justify-content: flex-end;
-        gap: 10px;
-    }
-
     .dropdown-menu, .select-dropdown {
         z-index: 9999 !important; /* Para que el menú de RAM se vea */
     }
@@ -548,13 +496,17 @@
     }
 }
 
-@keyframes slideIn {
-    from { transform: translateX(100%); opacity: 0; }
-    to { transform: translateX(0); opacity: 1; }
+@keyframes slideInRight {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
 }
 
 @keyframes slideOutRight {
     to { transform: translateX(100%); }
+}
+
+@keyframes fadeIn {
+    to { opacity: 1; }
 }
 
 @keyframes entrarDerecha {
