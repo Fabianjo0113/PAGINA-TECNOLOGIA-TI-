@@ -135,10 +135,71 @@ const TimelineEvent = ({ evento }: { evento: any }) => {
     );
 };
 
+const GestionEstado = ({ item, onSuccess }: { item: Partial<InventarioEquipoData & { id: string }>, onSuccess: () => void }) => {
+    const { user } = useAuth();
+    const { toast } = useToast();
+    const [isLoading, setIsLoading] = useState(false);
+    const [isAlertOpen, setIsAlertOpen] = useState(false);
+    const [action, setAction] = useState<{ status: string, description: string } | null>(null);
+
+    const handleUpdateStatus = async () => {
+        if (!item.id || !action || !user?.uid) return;
+        
+        setIsLoading(true);
+        const result = await updateInventarioEquipo(item.id, { estado: action.status }, user.uid, action.description, { tipo_evento: 'CAMBIO DE ESTADO' });
+        setIsLoading(false);
+        setIsAlertOpen(false);
+
+        if (result.success) {
+            toast({ title: "Estado Actualizado", description: `El equipo ahora está: ${action.status}.` });
+            onSuccess();
+        } else {
+            toast({ title: "Error", description: result.error, variant: "destructive" });
+        }
+    };
+    
+    const openConfirmation = (status: string, description: string) => {
+        setAction({ status, description });
+        setIsAlertOpen(true);
+    };
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>Gestión de Estado</CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-2 gap-2">
+                <Button variant="outline" size="sm" onClick={() => openConfirmation('En Bodega', 'El equipo fue devuelto a bodega.')}>📦 En Bodega</Button>
+                <Button variant="outline" size="sm" onClick={() => openConfirmation('En Reparación', 'El equipo fue enviado a reparación.')}>🛠️ En Reparación</Button>
+                <Button variant="outline" size="sm" onClick={() => openConfirmation('Asignado', 'El equipo fue asignado a un usuario.')}>👤 Asignado</Button>
+                <Button variant="destructive" size="sm" onClick={() => openConfirmation('De Baja', 'El equipo fue dado de baja de forma permanente.')}>🗑️ De Baja</Button>
+            </CardContent>
+            <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>¿Confirmar cambio de estado?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Esto cambiará el estado del equipo a <strong>{action?.status}</strong> y registrará la acción en el historial.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <ShadcnAlertDialogFooter>
+                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleUpdateStatus} disabled={isLoading}>
+                            {isLoading && <Loader2 className="animate-spin mr-2 h-4 w-4"/>}
+                            Confirmar
+                        </AlertDialogAction>
+                    </ShadcnAlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+        </Card>
+    );
+};
+
+
 const dato = (valor: any) => valor || 'N/A';
 
 export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayProps) {
-    const { userProfile, user } = useAuth();
+    const { user, userProfile } = useAuth();
     const { t } = useLanguage();
     const router = useRouter();
     const [isEditing, setIsEditing] = useState(false);
@@ -330,6 +391,8 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     </div>
                 </div>
 
+                 <GestionEstado item={item} onSuccess={onSuccess} />
+                
                 <div className="info-card">
                     <h3>🔗 Dispositivos Vinculados</h3>
                     <div className="accesorios-grid">
@@ -361,7 +424,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                             <div className="text-center text-muted-foreground p-8">
                                 <div className="font-sans text-4xl mb-2">📭</div>
                                 <p>No hay movimientos registrados aún para este activo.</p>
-                                <small>Usa el botón "Gestionar Estado" para crear el primer registro.</small>
+                                <Button variant="link" onClick={handleViewHistory}>Cargar historial</Button>
                             </div>
                         )}
                     </div>

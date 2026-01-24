@@ -4,6 +4,8 @@
 import { db } from '@/lib/firebase';
 import { InventarioEquipoSchema, type InventarioEquipoData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, setDoc, updateDoc, where, limit, deleteDoc, writeBatch, getDoc } from 'firebase/firestore';
+import { revalidatePath } from 'next/cache';
+import type { ZodIssue } from 'zod';
 import { scheduleNextMaintenance } from './maintenance-schedule';
 import { getUserProfile } from './users';
 import { saveMovementToDB } from '../services/inventory-service';
@@ -135,8 +137,13 @@ export async function updateInventarioEquipo(
     
     const docRef = doc(db, 'inventario', id);
     try {
+        const docSnap = await getDoc(docRef);
+        if (!docSnap.exists()) {
+            return { success: false, error: 'El equipo no existe.' };
+        }
+        const oldData = docSnap.data() as InventarioEquipoData;
+
         const dataToUpdate: Record<string, any> = {};
-        // Iterate over the validated data and prepare it for Firestore
         for (const key in validation.data) {
             if (Object.prototype.hasOwnProperty.call(validation.data, key)) {
                 const value = validation.data[key as keyof typeof validation.data];
@@ -154,8 +161,33 @@ export async function updateInventarioEquipo(
             dataToUpdate.nombreEquipo = dataToUpdate.nombre;
         }
 
-        // Simplified update without history logging to prevent hangs
-        await updateDoc(docRef, dataToUpdate);
+        const batch = writeBatch(db);
+        batch.update(docRef, dataToUpdate);
+        
+        let actor = "Sistema";
+        if (userId) {
+            const userProfile = await getUserProfile(userId);
+            actor = userProfile?.email || userId;
+        }
+
+        const changes = getChanges(oldData, dataToUpdate);
+        let defaultDescription = `✏️ El activo fue actualizado.`;
+        if (changes.estado) {
+            defaultDescription = `🔄️ El estado cambió de "${changes.estado.from || 'N/A'}" a "${changes.estado.to || 'N/A'}".`;
+        }
+
+        const historyRef = doc(collection(db, "historial"));
+        const historyEntry = {
+            id_activo: id,
+            fecha: Timestamp.now(),
+            tipo_evento: historyDetails?.tipo_evento || 'EDICIÓN',
+            descripcion: historyDescription || defaultDescription,
+            usuario_cambio: actor,
+            cambios: changes
+        };
+        batch.set(historyRef, historyEntry);
+
+        await batch.commit();
 
         return { success: true };
     } catch (error: any) {
@@ -222,10 +254,10 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
                 const placa = payload.placa?.trim();
                 
                 let docId = '';
-                if (serial) {
-                    docId = serial.replace(/[^a-zA-Z0-9-_]/g, '').trim();
-                } else if (placa) {
+                if (placa) { // Prioritize placa for the document ID
                     docId = placa.replace(/[^a-zA-Z0-9-_]/g, '').trim();
+                } else if (serial) {
+                    docId = serial.replace(/[^a-zA-Z0-9-_]/g, '').trim();
                 }
                 
                 if (!docId) {
