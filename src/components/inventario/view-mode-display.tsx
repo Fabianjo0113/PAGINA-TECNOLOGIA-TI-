@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -285,99 +284,88 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 <button onClick={onClose} className="text-gray-500 hover:text-gray-800">&times;</button>
             </div>
              <div className="modal-body-scroll">
-                <Tabs defaultValue="details" value={view} onValueChange={(v) => {
-                    if (v === 'history') { handleViewHistory(); } else { setView(v as 'details'); }
-                }}>
-                     <TabsList className="w-full grid grid-cols-2 sticky top-0 z-10 bg-background/80 backdrop-blur-sm">
-                        <TabsTrigger value="details"><ClipboardList className="mr-2 h-4 w-4"/> {t('details')}</TabsTrigger>
-                        <TabsTrigger value="history"><History className="mr-2 h-4 w-4"/> {t('maintenance_history')}</TabsTrigger>
-                    </TabsList>
-                    
-                    <TabsContent value="details" className="m-0 pt-6">
-                        <div className="flex flex-col gap-6">
-                           <div className="info-card" style={{display:'flex', gap:'20px', alignItems:'center'}}>
-                                <div style={{width:'100px', height:'100px', background:'#eee', borderRadius:'8px', overflow:'hidden', flexShrink:0}}>
-                                    {item.fotoUrl ? <Image src={item.fotoUrl} alt="Foto del equipo" width={100} height={100} style={{width:'100%', height:'100%', objectFit:'cover'}} /> : <div style={{display:'flex',justifyContent:'center',alignItems:'center',height:'100%',fontSize:'40px'}}>📷</div>}
-                                </div>
-                                <div style={{flex:1}}>
-                                    <div style={{fontWeight:'bold', color:'#333', marginBottom:'5px'}}>Evidencia Fotográfica</div>
-                                    <div style={{fontSize:'12px', color:'#666', marginBottom:'10px'}}>Última actualización: {formatDate(item.fechaEvidencia)}</div>
-                                    <SubirEvidencia activoId={item.id!} initialFotoUrl={item.fotoUrl} onUploadSuccess={onSuccess}/>
-                                </div>
-                           </div>
+                 <div className="info-card" style={{display:'flex', gap:'20px', alignItems:'center'}}>
+                    <div style={{width:'100px', height:'100px', background:'#eee', borderRadius:'8px', overflow:'hidden', flexShrink:0}}>
+                        {item.fotoUrl ? <Image src={item.fotoUrl} alt="Foto del equipo" width={100} height={100} style={{width:'100%', height:'100%', objectFit:'cover'}} /> : <div style={{display:'flex',justifyContent:'center',alignItems:'center',height:'100%',fontSize:'40px'}}>📷</div>}
+                    </div>
+                    <div style={{flex:1}}>
+                        <div style={{fontWeight:'bold', color:'#333', marginBottom:'5px'}}>Evidencia Fotográfica</div>
+                        <div style={{fontSize:'12px', color:'#666', marginBottom:'10px'}}>Última actualización: {formatDate(item.fechaEvidencia)}</div>
+                        <SubirEvidencia activoId={item.id!} initialFotoUrl={item.fotoUrl} onUploadSuccess={onSuccess}/>
+                    </div>
+               </div>
 
-                           <div className="info-card">
-                                <h3>👤 Asignación y Ubicación</h3>
-                                <div className="data-grid">
-                                    <SpecItem label="Usuario Asignado" value={dato(item.usuarioAsignado)} colSpan={2} />
-                                    <SpecItem label="Cédula" value={dato(item.cedula)} />
-                                    <SpecItem label="Área/Dependencia" value={dato(item.area)} />
-                                    <SpecItem label="Regional" value={dato(item.regional)} />
-                                    <SpecItem label="Sede/Municipio" value={dato(item.ubicacion)} />
-                                    {item.padreId && (
-                                        <SpecItem label="Vinculado a Equipo" value={item.padreId} colSpan={2} />
-                                    )}
-                                </div>
-                            </div>
+               <div className="info-card">
+                    <h3>👤 Asignación y Ubicación</h3>
+                    <div className="data-grid">
+                        <SpecItem label="Usuario Asignado" value={dato(item.usuarioAsignado)} colSpan={2} />
+                        <SpecItem label="Cédula" value={dato(item.cedula)} />
+                        <SpecItem label="Área/Dependencia" value={dato(item.area)} />
+                        <SpecItem label="Regional" value={dato(item.regional)} />
+                        <SpecItem label="Sede/Municipio" value={dato(item.ubicacion)} />
+                        {item.padreId && (
+                            <SpecItem label="Vinculado a Equipo" value={item.padreId} colSpan={2} />
+                        )}
+                    </div>
+                </div>
 
-                            <div className="info-card">
-                                <h3>⚙️ Ficha Técnica</h3>
-                                <div className="data-grid">
-                                    <SpecItem label="Placa" value={<b>{dato(item.placa)}</b>} />
-                                    <SpecItem label="Serial" value={<b>{dato(item.serial)}</b>} />
-                                    <SpecItem label="Sistema Operativo" value={dato(item.sistemaOperativo)} />
-                                    <SpecItem label="Procesador" value={dato(item.processorType)} />
-                                    <SpecItem label="Memoria RAM" value={dato(item.memoria)} />
-                                    <SpecItem label="Disco Duro" value={dato(item.discoDuro)} />
-                                    <SpecItem label="Activo Fijo" value={dato(item.activoFijo)} />
-                                </div>
-                            </div>
-                            
-                            <div className="info-card">
-                                <h3>📅 Fechas de Control</h3>
-                                <div className="data-grid">
-                                    <SpecItem label="Compra" value={formatDate(item.fechaCompra)} />
-                                    <SpecItem label="Venc. Garantía" value={formatDate(item.fechaGarantia)} />
-                                </div>
-                            </div>
+                <div className="info-card">
+                    <h3>⚙️ Ficha Técnica</h3>
+                    <div className="data-grid">
+                        <SpecItem label="Placa" value={<b>{dato(item.placa)}</b>} />
+                        <SpecItem label="Serial" value={<b>{dato(item.serial)}</b>} />
+                        <SpecItem label="Sistema Operativo" value={dato(item.sistemaOperativo)} />
+                        <SpecItem label="Procesador" value={dato(item.processorType)} />
+                        <SpecItem label="Memoria RAM" value={dato(item.memoria)} />
+                        <SpecItem label="Disco Duro" value={dato(item.discoDuro)} />
+                        <SpecItem label="Activo Fijo" value={dato(item.activoFijo)} />
+                    </div>
+                </div>
+                
+                <div className="info-card">
+                    <h3>📅 Fechas de Control</h3>
+                    <div className="data-grid">
+                        <SpecItem label="Compra" value={formatDate(item.fechaCompra)} />
+                        <SpecItem label="Venc. Garantía" value={formatDate(item.fechaGarantia)} />
+                    </div>
+                </div>
 
-                            <div className="info-card">
-                                <h3>🔗 Dispositivos Vinculados</h3>
-                                <div className="accesorios-grid">
-                                    {childDevices && childDevices.length > 0 ? (
-                                        childDevices.map((device, index) => (
-                                            <PeripheralItem key={index} device={device} onPrintClick={() => imprimirStickerPeriferico(device.tipo || '', device.marca || '', device.serial || '', item.id || '')} />
-                                        ))
-                                    ) : (
-                                        <p className="text-muted-foreground text-sm py-4 text-center col-span-2">No hay dispositivos vinculados a este equipo.</p>
-                                    )}
-                                </div>
-                            </div>
+                <div className="info-card">
+                    <h3>🔗 Dispositivos Vinculados</h3>
+                    <div className="accesorios-grid">
+                        {childDevices && childDevices.length > 0 ? (
+                            childDevices.map((device, index) => (
+                                <PeripheralItem key={index} device={device} onPrintClick={() => imprimirStickerPeriferico(device.tipo || '', device.marca || '', device.serial || '', item.id || '')} />
+                            ))
+                        ) : (
+                            <p className="text-muted-foreground text-sm py-4 text-center col-span-2">No hay dispositivos vinculados a este equipo.</p>
+                        )}
+                    </div>
+                </div>
 
-                            <div className="info-card">
-                                <h3><Info /> Observaciones</h3>
-                                <p className="text-sm text-muted-foreground mt-1">{dato(item.observaciones)}</p>
+                <div className="info-card">
+                    <h3><Info /> Observaciones</h3>
+                    <p className="text-sm text-muted-foreground mt-1">{dato(item.observaciones)}</p>
+                </div>
+                
+                <div className="info-card">
+                    <h3><History /> Historial de Mantenimientos</h3>
+                    <div className="divide-y">
+                        {loadingHistory ? (
+                            <div className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin"/></div>
+                        ) : history.length > 0 ? (
+                            history.map((evento, index) => (
+                                <TimelineEvent key={evento.id || index} evento={evento} />
+                            ))
+                        ) : (
+                            <div className="text-center text-muted-foreground p-8">
+                                <div className="font-sans text-4xl mb-2">📭</div>
+                                <p>No hay movimientos registrados aún para este activo.</p>
+                                <small>Usa el botón "Gestionar Estado" para crear el primer registro.</small>
                             </div>
-                        </div>
-                    </TabsContent>
-                    <TabsContent value="history" className="m-0 pt-2">
-                        <div className="divide-y">
-                            {loadingHistory ? (
-                                <div className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin"/></div>
-                            ) : history.length > 0 ? (
-                                history.map((evento, index) => (
-                                    <TimelineEvent key={evento.id || index} evento={evento} />
-                                ))
-                            ) : (
-                                <div className="text-center text-muted-foreground p-8">
-                                    <div className="font-sans text-4xl mb-2">📭</div>
-                                    <p>No hay movimientos registrados aún para este activo.</p>
-                                    <small>Usa el botón "Gestionar Estado" para crear el primer registro.</small>
-                                </div>
-                            )}
-                        </div>
-                    </TabsContent>
-                </Tabs>
+                        )}
+                    </div>
+                </div>
             </div>
              <div className="modal-footer-fixed">
                 <Button variant="secondary" onClick={onClose}>Cerrar</Button>
