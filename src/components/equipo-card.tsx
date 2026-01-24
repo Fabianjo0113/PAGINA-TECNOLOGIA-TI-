@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -34,9 +35,10 @@ const obtenerClaseEstado = (estado?: string): string => {
     const e = estado.toUpperCase();
     if (e === 'ASIGNADO' || e === 'ACTIVO') return 'bg-green-500';
     if (e.includes('BODEGA')) return 'bg-gray-500';
-    if (e.includes('MANTENIMIENTO') || e.includes('REPARACION') || e.includes('EN REPARACIÓN')) return 'bg-yellow-500';
-    if (e.includes('BAJA') || e.includes('EN FALLA')) return 'bg-red-500';
-    return 'bg-blue-500'; // Default for other states
+    if (e.includes('DIAGNÓSTICO') || e.includes('REPARACIÓN')) return 'bg-yellow-500';
+    if (e.includes('TRÁNSITO')) return 'bg-blue-500';
+    if (e.includes('BAJA') || e.includes('HURTADO')) return 'bg-red-500';
+    return 'bg-slate-500'; // Default for other states
 };
 
 

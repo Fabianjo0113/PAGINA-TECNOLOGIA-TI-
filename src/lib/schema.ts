@@ -39,7 +39,7 @@ export type StockMovementData = z.infer<typeof StockMovementSchema>;
 
 export const equipoTipos = ["LAPTOP", "ESCRITORIO", "TODO EN UNO", "IMPRESORA", "ESCANER", "TELEFONO IP", "MONITOR", "OTRO"] as const;
 export const equipoMarcas = ["HP", "Lenovo", "Dell", "Asus", "Acer", "Apple", "Microsoft", "Epson", "Kyocera", "3nstar", "Otro"] as const;
-export const equipoEstados = ["Activo", "En bodega", "En reparación", "Baja"] as const;
+export const equipoEstados = ["Activo", "Asignado", "En Bodega", "En Tránsito", "En Diagnóstico", "En Reparación", "De Baja", "Hurtado"] as const;
 export const sistemaOperativoOptions = ["Windows 10 Pro", "Windows 11 Pro", "macOS", "Linux", "No aplica", "Otro"] as const;
 export const processorOptions = ["Intel Core i3", "Intel Core i5", "Intel Core i7", "Intel Core i9", "AMD Ryzen 3", "AMD Ryzen 5", "AMD Ryzen 7", "AMD Ryzen 9", "Otro"] as const;
 export const memoryOptions = ["4GB", "8GB", "16GB", "32GB", "64GB", "Otro"] as const;
