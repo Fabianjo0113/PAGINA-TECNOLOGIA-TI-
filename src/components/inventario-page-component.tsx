@@ -575,98 +575,102 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     }
   };
 
+  const handleImportClick = () => {
+    fileInputRef.current?.click();
+  };
 
-    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        if (!file) return;
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0];
+      if (!file) return;
 
-        setImportFileName(file.name);
-        setIsImporting(true);
-        setImportProgress(10);
-        setImportStatusText("Leyendo archivo Excel...");
+      setImportFileName(file.name);
+      setIsImporting(true);
+      setImportProgress(10);
+      setImportStatusText("Leyendo archivo Excel...");
 
-        const reader = new FileReader();
-        reader.onload = async (e) => {
-            const bstr = e.target?.result;
-            try {
-                const workbook = XLSX.read(bstr, { type: 'binary', cellDates: true });
-                const wsname = workbook.SheetNames[0];
-                const ws = workbook.Sheets[wsname];
-                const datosJSON = XLSX.utils.sheet_to_json(ws);
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+          const bstr = e.target?.result;
+          try {
+              const workbook = XLSX.read(bstr, { type: 'binary', cellDates: true });
+              const wsname = workbook.SheetNames[0];
+              const ws = workbook.Sheets[wsname];
+              
+              const datosJSON = XLSX.utils.sheet_to_json(ws);
 
-                if (datosJSON.length === 0) {
-                    throw new Error("El archivo Excel está vacío o tiene un formato incorrecto.");
-                }
+              if (datosJSON.length === 0) {
+                  throw new Error("El archivo Excel está vacío o tiene un formato incorrecto.");
+              }
 
-                setImportProgress(30);
-                setImportStatusText(`Mapeando ${datosJSON.length} registros...`);
+              setImportProgress(30);
+              setImportStatusText(`Mapeando ${datosJSON.length} registros...`);
 
-                const getVal = (item: any, keys: string[]): string => {
-                    for (const k of keys) {
-                        const keyFound = Object.keys(item).find(x => x.toLowerCase() === k.toLowerCase());
-                        if (keyFound && item[keyFound] !== undefined && item[keyFound] !== null) return String(item[keyFound]);
-                    }
-                    return "";
-                };
-                
-                const dataToImport: InventarioEquipoData[] = datosJSON.map((item: any) => {
-                    const tieneUsuario = getVal(item, ['Responsable', 'Usuario', 'Asignado a', 'User']) !== '';
-                    let estado = getVal(item, ['Estado']);
-                    if (!estado) {
-                       estado = tieneUsuario ? 'Activo' : 'En bodega';
-                    }
+              const getVal = (item: any, keys: string[]): string => {
+                  for (const k of keys) {
+                      const keyFound = Object.keys(item).find(x => x.toLowerCase() === k.toLowerCase());
+                      if (keyFound && item[keyFound] !== undefined && item[keyFound] !== null) return String(item[keyFound]);
+                  }
+                  return "";
+              };
+              
+              const dataToImport: InventarioEquipoData[] = datosJSON.map((item: any) => {
+                  const tieneUsuario = getVal(item, ['Responsable', 'Usuario', 'Asignado a', 'User']) !== '';
+                  let estado = getVal(item, ['Estado']);
+                  if (!estado) {
+                     estado = tieneUsuario ? 'Activo' : 'En bodega';
+                  }
 
-                    return {
-                        nombreEquipo: getVal(item, ['Nombre', 'Equipo', 'Name', 'Hostname']) || 'Sin Nombre',
-                        placa: getVal(item, ['Placa', 'ID', 'Activo Fijo', 'Inventario']) || '',
-                        serial: getVal(item, ['Serial', 'SN', 'Service Tag', 'S/N']) || '',
-                        usuarioAsignado: getVal(item, ['Responsable', 'Usuario', 'Asignado a', 'User']) || 'Bodega TI',
-                        cedula: getVal(item, ['Cedula', 'CC', 'ID Usuario']) || '',
-                        cargo: getVal(item, ['Cargo', 'Puesto']) || '',
-                        regional: getVal(item, ['Regional', 'Region']) || 'Nacional',
-                        ubicacion: getVal(item, ['Sede', 'Ubicación', 'Site']) || '',
-                        area: getVal(item, ['Area', 'Departamento']) || '',
-                        marca: getVal(item, ['Marca', 'Brand', 'Fabricante']) || '',
-                        modelo: getVal(item, ['Modelo', 'Model']) || '',
-                        tipo: getVal(item, ['Tipo', 'Type']) || 'Computador',
-                        processorType: getVal(item, ['Procesador', 'CPU', 'Processor']) || '',
-                        memoria: getVal(item, ['RAM', 'Memoria', 'Memory']) || '',
-                        discoDuro: getVal(item, ['Disco', 'HDD', 'SSD', 'Storage']) || '',
-                        sistemaOperativo: getVal(item, ['Sistema Operativo', 'OS', 'Windows']) || '',
-                        ip: getVal(item, ['IP', 'Direccion IP']) || '',
-                        macAddress: getVal(item, ['MAC', 'Mac Address']) || '',
-                        anydesk: getVal(item, ['AnyDesk', 'TeamViewer', 'Remoto']) || '',
-                        dominio: getVal(item, ['Dominio', 'Domain']) || '',
-                        fechaCompra: getVal(item, ['Fecha Compra', 'Compra']) || undefined,
-                        fechaGarantia: getVal(item, ['Garantia', 'Vence Garantia']) || undefined,
-                        estado: estado,
-                        fotoUrl: '',
-                    };
-                }).filter(item => item.placa || item.serial);
+                  return {
+                      nombreEquipo: getVal(item, ['Nombre', 'Equipo', 'Name', 'Hostname']) || 'Sin Nombre',
+                      placa: getVal(item, ['Placa', 'ID', 'Activo Fijo', 'Inventario']) || '',
+                      serial: getVal(item, ['Serial', 'SN', 'Service Tag', 'S/N']) || '',
+                      usuarioAsignado: getVal(item, ['Responsable', 'Usuario', 'Asignado a', 'User']) || 'Bodega TI',
+                      cedula: getVal(item, ['Cedula', 'CC', 'ID Usuario']) || '',
+                      cargo: getVal(item, ['Cargo', 'Puesto']) || '',
+                      regional: getVal(item, ['Regional', 'Region']) || 'Nacional',
+                      ubicacion: getVal(item, ['Sede', 'Ubicación', 'Site']) || '',
+                      area: getVal(item, ['Area', 'Departamento']) || '',
+                      marca: getVal(item, ['Marca', 'Brand', 'Fabricante']) || '',
+                      modelo: getVal(item, ['Modelo', 'Model']) || '',
+                      tipo: getVal(item, ['Tipo', 'Type']) || 'Computador',
+                      processorType: getVal(item, ['Procesador', 'CPU', 'Processor']) || '',
+                      memoria: getVal(item, ['RAM', 'Memoria', 'Memory']) || '',
+                      discoDuro: getVal(item, ['Disco', 'HDD', 'SSD', 'Storage']) || '',
+                      sistemaOperativo: getVal(item, ['Sistema Operativo', 'OS', 'Windows']) || '',
+                      ip: getVal(item, ['IP', 'Direccion IP']) || '',
+                      macAddress: getVal(item, ['MAC', 'Mac Address']) || '',
+                      anydesk: getVal(item, ['AnyDesk', 'TeamViewer', 'Remoto']) || '',
+                      dominio: getVal(item, ['Dominio', 'Domain']) || '',
+                      fechaCompra: getVal(item, ['Fecha Compra', 'Compra']) || undefined,
+                      fechaGarantia: getVal(item, ['Garantia', 'Vence Garantia']) || undefined,
+                      estado: estado,
+                      fotoUrl: '',
+                  };
+              }).filter(item => item.placa || item.serial);
 
-                setImportProgress(70);
-                setImportStatusText(`Enviando ${dataToImport.length} registros a la base de datos...`);
-                
-                const result = await importInventarioEquipos(dataToImport);
-                 if (result.success) {
-                    let description = `Procesados: ${result.updatedCount || 0}. Omitidos: ${result.skippedCount || 0}.`;
-                    toast({ title: "Importación Completa", description });
-                    await refreshProducts();
-                } else {
-                    throw new Error(result.error || "Error desconocido durante la importación.");
-                }
+              setImportProgress(70);
+              setImportStatusText(`Enviando ${dataToImport.length} registros a la base de datos...`);
+              
+              const result = await importInventarioEquipos(dataToImport);
+               if (result.success) {
+                  let description = `Procesados: ${result.updatedCount || 0}. Omitidos: ${result.skippedCount || 0}.`;
+                  toast({ title: "Importación Completa", description });
+                  await refreshProducts();
+              } else {
+                  throw new Error(result.error || "Error desconocido durante la importación.");
+              }
 
-            } catch (error: any) {
-                toast({ title: "Error de Importación", description: error.message, variant: "destructive" });
-            } finally {
-                setImportProgress(100);
-                setImportStatusText("¡Completado!");
-                setTimeout(() => setIsImporting(false), 2000);
-                 if (event.target) event.target.value = '';
-            }
-        };
-        reader.readAsBinaryString(file);
-    };
+          } catch (error: any) {
+              toast({ title: "Error de Importación", description: error.message, variant: "destructive" });
+          } finally {
+              setImportProgress(100);
+              setImportStatusText("¡Completado!");
+              setTimeout(() => setIsImporting(false), 2000);
+               if (event.target) event.target.value = '';
+          }
+      };
+      reader.readAsBinaryString(file);
+  };
 
   const selectedCount = Object.keys(rowSelection).length;
   
@@ -683,9 +687,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   return (
     <>
-      {selectedItem && (
-        <Dialog open={true} onOpenChange={() => setSelectedItem(null)}>
-            <DialogContent className="max-w-5xl p-0 h-[90vh] flex flex-col">
+      <Dialog open={!!selectedItem} onOpenChange={() => setSelectedItem(null)}>
+        <DialogContent className="max-w-5xl p-0 h-[90vh] flex flex-col">
+            {selectedItem && (
                 <ViewModeDisplay
                     item={selectedItem}
                     onSuccess={() => {
@@ -694,10 +698,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     }}
                     onClose={() => setSelectedItem(null)}
                 />
-            </DialogContent>
-        </Dialog>
-      )}
-    
+            )}
+        </DialogContent>
+      </Dialog>
+      
       <div className={cn("w-full space-y-6", panicMode && 'panic-mode')}>
           <PageHeader
               title={t(pageTitle || 'general_inventory_title' as any)}
