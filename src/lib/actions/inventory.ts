@@ -1,5 +1,5 @@
 
-'use client';
+'use server';
 
 import { db } from '@/lib/firebase';
 import { InventarioEquipoSchema, type InventarioEquipoData } from '@/lib/schema';
@@ -432,6 +432,27 @@ export async function getInventarioHistory(equipoId: string): Promise<any[]> {
         });
     } catch (error) {
         console.error(`Error fetching history for item ${equipoId}:`, error);
+        return [];
+    }
+}
+
+export async function findChildrenByParentId(parentId: string): Promise<(InventarioEquipoData & { id: string })[]> {
+    if (!parentId) return [];
+    try {
+        const q = query(collection(db, 'inventario'), where('padreId', '==', parentId));
+        const querySnapshot = await getDocs(q);
+        return querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                createdAt: toISOStringOrNull(data.createdAt),
+                fechaCompra: toISOStringOrNull(data.fechaCompra),
+                fechaGarantia: toISOStringOrNull(data.fechaGarantia),
+            } as InventarioEquipoData & { id: string };
+        });
+    } catch (error) {
+        console.error("Error fetching children by parent ID:", error);
         return [];
     }
 }
