@@ -94,6 +94,8 @@ import { useAuth } from '@/hooks/use-auth';
 import { EmptyState } from '@/components/empty-state';
 import { SubirEvidencia } from '../subir-evidencia';
 import { Cpu, HardDrive } from 'lucide-react';
+import { writeBatch, doc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 
 interface jsPDFWithAutoTable extends jsPDF {
   autoTable: (options: UserOptions) => jsPDF;
@@ -204,12 +206,16 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   
   const [selectedItem, setSelectedItem] = useState<(InventarioEquipoData & { id: string; dispositivosAdicionales: any[] }) | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const jsonFileInputRef = useRef<HTMLInputElement>(null);
   
   const [isImporting, setIsImporting] = useState(false);
   const [importProgress, setImportProgress] = useState(0);
   const [importFileName, setImportFileName] = useState("");
   const [importStatusText, setImportStatusText] = useState('Esperando...');
 
+  const [isJsonImporting, setIsJsonImporting] = useState(false);
+  const [jsonImportProgress, setJsonImportProgress] = useState(0);
+  const [jsonImportFileName, setJsonImportFileName] = useState("");
   
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
@@ -374,7 +380,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   const { globalFilter: currentGlobalFilter, columnFilters: currentColFilters } = table.getState();
   const isFiltered = currentGlobalFilter || currentColFilters.length > 0;
-  const selectedCount = table.getFilteredSelectedRowModel().rows.length;
 
   const kpiStats = useMemo(() => {
     const dataToCalculate = table.getFilteredRowModel().rows.map(row => row.original);
@@ -493,6 +498,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             const workbook = XLSX.read(bstr, { type: 'binary' });
             const wsname = workbook.SheetNames[0];
             const ws = workbook.Sheets[wsname];
+            
             const datosJSON = XLSX.utils.sheet_to_json(ws);
 
             if (datosJSON.length === 0) {
@@ -508,7 +514,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 const getVal = (keys: string[]) => {
                     for (let k of keys) {
                         if (item[k]) return item[k];
-                        // Busca también en mayúsculas/minúsculas por si acaso
                         const keyFound = Object.keys(item).find(x => x.toLowerCase() === k.toLowerCase());
                         if (keyFound) return item[keyFound];
                     }
@@ -523,7 +528,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     cedula: getVal(['Cedula', 'CC', 'ID Usuario']),
                     cargo: getVal(['Cargo', 'Puesto']),
                     regional: getVal(['Regional', 'Region']),
-                    sede: getVal(['Sede', 'Ubicación', 'Site']),
+                    ubicacion: getVal(['Sede', 'Ubicación', 'Site']),
                     area: getVal(['Area', 'Departamento']),
                     marca: getVal(['Marca', 'Brand', 'Fabricante']),
                     modelo: getVal(['Modelo', 'Model']),
@@ -569,7 +574,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   const handleSedeClick = (sede: string) => {
     setSedeGestion(sede);
-    setSelectedItem(null); // Close item details when opening sede management
+    setSelectedItem(null);
   };
   
   const handleScan = (code: string) => {
@@ -581,201 +586,214 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const handleOpenSidePanel = (item: any) => {
     setSelectedItem(item);
   };
-
+  
     return (
     <>
-      <div className={cn("w-full space-y-6", panicMode && 'panic-mode')}>
-            <PageHeader
-                title={t(pageTitle || 'general_inventory_title' as any)}
-                description={t(pageDescription || 'general_inventory_description' as any)}
-            >
-               <div className="flex items-center gap-2">
-                  <Button onClick={handleImportClick} variant="outline" size="sm"><FileUp className="mr-2 h-4 w-4"/> {t('import')}</Button>
-                  <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel" />
-                  <Button onClick={handleExportCsv} variant="outline" size="sm"><FileDown className="mr-2 h-4 w-4"/>{t('export_csv')}</Button>
-                  <Button onClick={handleExportExcel} size="sm" style={{ background: '#217346', color: 'white' }}>
-                      <span style={{ fontSize: '18px', marginRight: '8px' }}>📊</span> Excel
-                  </Button>
-                  
-                  {selectedCount > 0 && (
-                      <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                              <Button variant="destructive" size="sm">
-                                  <Trash2 className="mr-2 h-4 w-4"/> {t('delete')} ({selectedCount})
-                              </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                              <AlertDialogHeader>
-                                  <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
-                                  <AlertDialogDescription>Esta acción eliminará permanentemente {selectedCount} registro(s).</AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                  <AlertDialogAction onClick={confirmDeleteMultiple} className="bg-destructive hover:bg-destructive/90" disabled={isDeleting}>
-                                       {isDeleting && <Loader2 className="animate-spin mr-2"/>}
-                                      Eliminar
-                                  </AlertDialogAction>
-                              </AlertDialogFooter>
-                          </AlertDialogContent>
-                      </AlertDialog>
-                  )}
-                  
-                  <Button onClick={openNewModal} style={{ background: '#111', color: 'white', border: 'none', padding: '12px 20px', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', boxShadow: '0 4px 10px rgba(0,0,0,0.2)'}}>
-                      <span style={{ fontSize: '18px' }}>+</span> {t('new_equipment')}
-                  </Button>
-              </div>
-            </PageHeader>
-  
-            <div className="kpi-grid">
-                <KpiCard title="Total Activos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.total} icon={"🖥️"} colorClass="kpi-total" description={kpiTotalDescription} />
-                <KpiCard title="Operativos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.asignados} icon={"✅"} colorClass="kpi-asignados" />
-                <KpiCard title="En Stock" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.bodega} icon={"📦"} colorClass="kpi-bodega" />
-                <KpiCard title="En Taller" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.enMantenimiento} icon={"🛠️"} colorClass="kpi-mto" />
-            </div>
-            
-            <Tabs defaultValue={viewMode} onValueChange={(value) => setViewMode(value as any)}>
-                <div className="flex justify-between items-center mb-4">
-                    <TabsList>
-                        <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4" /></TabsTrigger>
-                        <TabsTrigger value="table"><List className="h-4 w-4" /></TabsTrigger>
-                        <TabsTrigger value="schedule"><Calendar className="h-4 w-4" /></TabsTrigger>
-                    </TabsList>
+      <div className={cn("flex h-[calc(100vh-140px)] overflow-hidden bg-gray-50 -m-8", panicMode && 'panic-mode')}>
+          <div className={`transition-all duration-300 ease-in-out p-6 overflow-y-auto ${selectedItem ? 'w-full lg:w-2/3' : 'w-full'}`}>
+              <PageHeader
+                  title={t(pageTitle || 'general_inventory_title' as any)}
+                  description={t(pageDescription || 'general_inventory_description' as any)}
+              >
+                 <div className="flex items-center gap-2">
+                    <Button onClick={handleImportClick} variant="outline" size="sm"><FileUp className="mr-2 h-4 w-4"/> {t('import')}</Button>
+                    <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".xlsx, .xls" />
+                    <Button onClick={handleJsonImportClick} variant="outline" size="sm"><FileUp className="mr-2 h-4 w-4"/> Importar JSON</Button>
+                    <input type="file" ref={jsonFileInputRef} onChange={handleJsonFileChange} className="hidden" accept=".json" />
+                    <Button onClick={handleExportCsv} variant="outline" size="sm"><FileDown className="mr-2 h-4 w-4"/>{t('export_csv')}</Button>
+                    <Button onClick={handleExportExcel} size="sm" style={{ background: '#217346', color: 'white' }}>
+                        <span style={{ fontSize: '18px', marginRight: '8px' }}>📊</span> Excel
+                    </Button>
+                    
+                    {selectedCount > 0 && (
+                        <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                                <Button variant="destructive" size="sm">
+                                    <Trash2 className="mr-2 h-4 w-4"/> {t('delete')} ({selectedCount})
+                                </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                                <AlertDialogHeader>
+                                    <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+                                    <AlertDialogDescription>Esta acción eliminará permanentemente {selectedCount} registro(s).</AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <ShadcnAlertDialogFooter>
+                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                    <AlertDialogAction onClick={confirmDeleteMultiple} className="bg-destructive hover:bg-destructive/90" disabled={isDeleting}>
+                                         {isDeleting && <Loader2 className="animate-spin mr-2"/>}
+                                        Eliminar
+                                    </AlertDialogAction>
+                                </ShadcnAlertDialogFooter>
+                            </AlertDialogContent>
+                        </AlertDialog>
+                    )}
+                    
+                    <Button onClick={openNewModal} style={{ background: '#111', color: 'white', border: 'none', padding: '12px 20px', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', boxShadow: '0 4px 10px rgba(0,0,0,0.2)'}}>
+                        <span style={{ fontSize: '18px' }}>+</span> {t('new_equipment')}
+                    </Button>
                 </div>
-                
-                <TabsContent value="grid">
-                  <div className="toolbar-container flex flex-col md:flex-row gap-4 mb-4">
-                      <div className="relative flex-grow">
-                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                          <Input
-                              id="txtBuscador"
-                              className="pl-10 h-12 w-full"
-                              placeholder="Buscar por Serial, Placa, Responsable o Modelo..."
-                              value={globalFilter}
-                              onChange={(e) => setGlobalFilter(e.target.value)}
-                          />
-                      </div>
-                      <div className="flex flex-col sm:flex-row gap-2">
-                          <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'Todos' ? undefined : value)}>
-                              <SelectTrigger className="h-12 flex-1">
-                                  <SelectValue placeholder="📋 Todos los Estados" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                  {uniqueEstados.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? '📋 Todos los Estados' : (t((s?.toLowerCase() || '') as any) || s)}</SelectItem>)}
-                              </SelectContent>
-                          </Select>
-                          <Select onValueChange={(value) => table.getColumn('tipo')?.setFilterValue(value === 'Todos' ? undefined : value)}>
-                              <SelectTrigger className="h-12 flex-1">
-                                  <SelectValue placeholder="💻 Todos los Tipos" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                  <SelectItem value="Todos">💻 Todos los Tipos</SelectItem>
-                                  <SelectItem value="Torre">Torre / PC</SelectItem>
-                                  <SelectItem value="Portatil">Portátil</SelectItem>
-                                  <SelectItem value="Todo en Uno">Todo en Uno</SelectItem>
-                              </SelectContent>
-                          </Select>
-                          <Button onClick={handleClearFilters} variant="secondary" className="h-12">
-                              Limpiar Filtros
-                          </Button>
-                      </div>
+              </PageHeader>
+    
+              <div className="kpi-grid">
+                  <KpiCard title="Total Activos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.total} icon={"🖥️"} colorClass="kpi-total" description={kpiTotalDescription} />
+                  <KpiCard title="Operativos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.asignados} icon={"✅"} colorClass="kpi-asignados" />
+                  <KpiCard title="En Stock" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.bodega} icon={"📦"} colorClass="kpi-bodega" />
+                  <KpiCard title="En Taller" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.enMantenimiento} icon={"🛠️"} colorClass="kpi-mto" />
+              </div>
+              
+              <Tabs defaultValue={viewMode} onValueChange={(value) => setViewMode(value as any)}>
+                  <div className="flex justify-between items-center mb-4">
+                      <TabsList>
+                          <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4" /></TabsTrigger>
+                          <TabsTrigger value="table"><List className="h-4 w-4" /></TabsTrigger>
+                          <TabsTrigger value="schedule"><Calendar className="h-4 w-4" /></TabsTrigger>
+                      </TabsList>
                   </div>
-                  {inventoryLoading ? <div className="loader-container"><div className="spinner"></div></div> : (
-                    <>
-                      <div className="grid-resultados">
-                          {table.getRowModel().rows.length > 0 ? (
-                              table.getRowModel().rows.map(row => (
-                                  <EquipoCard key={row.id} equipo={row.original} onSelect={() => handleOpenModal(row.original)} />
-                              ))
-                          ) : (
-                            <EmptyState onClearFilters={handleClearFilters} />
-                          )}
-                      </div>
-                      <CardFooter className="flex items-center justify-between py-2 border-t mt-4">
-                        <div className="text-xs text-muted-foreground">{t('selected_rows', table.getFilteredSelectedRowModel().rows.length, table.getFilteredRowModel().rows.length)}</div>
-                        <div className="flex items-center space-x-2">
-                            <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px] text-xs"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100, 500, 1000].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent></Select>
-                            <p className="text-xs">{t('page_x_of_y', table.getState().pagination.pageIndex + 1, table.getPageCount())}</p>
-                            <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>{t('previous')}</Button>
-                            <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>{t('next')}</Button>
+                  
+                  <TabsContent value="grid">
+                    <div className="toolbar-container flex flex-col md:flex-row gap-4 mb-4">
+                        <div className="relative flex-grow">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                            <Input
+                                id="txtBuscador"
+                                className="pl-10 h-12 w-full"
+                                placeholder="Buscar por Serial, Placa, Responsable o Modelo..."
+                                value={globalFilter}
+                                onChange={(e) => setGlobalFilter(e.target.value)}
+                            />
                         </div>
-                      </CardFooter>
-                    </>
-                  )}
-                </TabsContent>
-                <TabsContent value="table">
-                    <Card>
-                         <div className="p-4 border-b">
-                              <div className="flex flex-col sm:flex-row gap-2">
-                                  <div className="relative flex-grow">
-                                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/>
-                                      <Input placeholder={t('inventory_search_placeholder')} value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} className="pl-9 h-10 w-full" />
-                                  </div>
-                                  <div className="grid grid-cols-2 sm:grid-cols-2 md:flex gap-2">
-                                      <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger className="h-10 text-xs"><SelectValue placeholder={t('status')}/></SelectTrigger><SelectContent>{uniqueEstados.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? 'Todos los Estados' : (t((s?.toLowerCase() || '') as any) || s)}</SelectItem>)}</SelectContent></Select>
-                                      <Select onValueChange={(value) => table.getColumn('ubicacion')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger className="h-10 text-xs"><SelectValue placeholder={t('site')}/></SelectTrigger><SelectContent>{uniqueSedes.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? 'Todas las Sedes' : s}</SelectItem>)}</SelectContent></Select>
-                                      <Button variant="ghost" onClick={handleClearFilters} className="h-10 px-2"><X className="h-4 w-4" /></Button>
-                                  </div>
-                                  <div className="ml-auto flex items-center">
-                                      <DataTableViewOptions table={table} />
-                                  </div>
-                              </div>
-                           </div>
-                        <CardContent className="p-0">
-                          <div className="table-responsive">
-                              <Table className="text-xs">
-                                  <TableHeader className="sticky top-0 bg-background z-10">
-                                      {table.getHeaderGroups().map(headerGroup => (
-                                          <TableRow key={headerGroup.id}>
-                                              {headerGroup.headers.map(header => (
-                                                  <TableHead key={header.id} className="text-xs px-2 py-2 h-10">
-                                                      {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                                                  </TableHead>
-                                              ))}
-                                          </TableRow>
-                                      ))}
-                                  </TableHeader>
-                                  <TableBody>
-                                      {inventoryLoading ? (
-                                          <TableRow>
-                                            <TableCell colSpan={columns.length} className="h-24 text-center">
-                                              <div className="loader-container"><div className="spinner"></div></div>
-                                            </TableCell>
-                                          </TableRow>
-                                      ) : table.getRowModel().rows.length > 0 ? (
-                                          table.getRowModel().rows.map(row => (
-                                              <TableRow key={row.id} data-state={row.getIsSelected() && "selected"} onClick={() => handleOpenModal(row.original)} className="cursor-pointer h-12">
-                                                  {row.getVisibleCells().map(cell => (
-                                                      <TableCell key={cell.id} className="px-2 py-1">{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
-                                                  ))}
-                                              </TableRow>
-                                          ))
-                                      ) : (
-                                          <TableRow>
-                                              <TableCell colSpan={columns.length} className="h-64">
-                                                  <EmptyState onClearFilters={handleClearFilters} />
-                                              </TableCell>
-                                          </TableRow>
-                                      )}
-                                  </TableBody>
-                              </Table>
-                            </div>
-                        </CardContent>
-                        <CardFooter className="flex items-center justify-between py-2 border-t">
-                              <div className="text-xs text-muted-foreground">{t('selected_rows', table.getFilteredSelectedRowModel().rows.length, table.getFilteredRowModel().rows.length)}</div>
-                              <div className="flex items-center space-x-2">
-                                  <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px] text-xs"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100, 500, 1000].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent></Select>
-                                  <p className="text-xs">{t('page_x_of_y', table.getState().pagination.pageIndex + 1, table.getPageCount())}</p>
-                                  <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>{t('previous')}</Button>
-                                  <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>{t('next')}</Button>
-                              </div>
+                        <div className="flex flex-col sm:flex-row gap-2">
+                            <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'Todos' ? undefined : value)}>
+                                <SelectTrigger className="h-12 flex-1">
+                                    <SelectValue placeholder="📋 Todos los Estados" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {uniqueEstados.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? '📋 Todos los Estados' : (t((s?.toLowerCase() || '') as any) || s)}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                            <Select onValueChange={(value) => table.getColumn('tipo')?.setFilterValue(value === 'Todos' ? undefined : value)}>
+                                <SelectTrigger className="h-12 flex-1">
+                                    <SelectValue placeholder="💻 Todos los Tipos" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="Todos">💻 Todos los Tipos</SelectItem>
+                                    <SelectItem value="Torre">Torre / PC</SelectItem>
+                                    <SelectItem value="Portatil">Portátil</SelectItem>
+                                    <SelectItem value="Todo en Uno">Todo en Uno</SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <Button onClick={handleClearFilters} variant="secondary" className="h-12">
+                                Limpiar Filtros
+                            </Button>
+                        </div>
+                    </div>
+                    {inventoryLoading ? <div className="loader-container"><div className="spinner"></div></div> : (
+                      <>
+                        <div className="grid-resultados">
+                            {table.getRowModel().rows.length > 0 ? (
+                                table.getRowModel().rows.map(row => (
+                                    <EquipoCard key={row.id} equipo={row.original} onSelect={() => handleOpenModal(row.original)} />
+                                ))
+                            ) : (
+                              <EmptyState onClearFilters={handleClearFilters} />
+                            )}
+                        </div>
+                        <CardFooter className="flex items-center justify-between py-2 border-t mt-4">
+                          <div className="text-xs text-muted-foreground">{t('selected_rows', table.getFilteredSelectedRowModel().rows.length, table.getFilteredRowModel().rows.length)}</div>
+                          <div className="flex items-center space-x-2">
+                              <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px] text-xs"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100, 500, 1000].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent></Select>
+                              <p className="text-xs">{t('page_x_of_y', table.getState().pagination.pageIndex + 1, table.getPageCount())}</p>
+                              <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>{t('previous')}</Button>
+                              <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>{t('next')}</Button>
+                          </div>
                         </CardFooter>
-                    </Card>
-                </TabsContent>
-                <TabsContent value="schedule" className="mt-4">
-                    <MaintenanceSchedule equipos={inventario} onSedeClick={handleSedeClick} panicMode={panicMode} overdueItems={overdueMaintenance.map(item => item.id)} />
-                </TabsContent>
-            </Tabs>
-        </div>
+                      </>
+                    )}
+                  </TabsContent>
+                  <TabsContent value="table">
+                      <Card>
+                           <div className="p-4 border-b">
+                                <div className="flex flex-col sm:flex-row gap-2">
+                                    <div className="relative flex-grow">
+                                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/>
+                                        <Input placeholder={t('inventory_search_placeholder')} value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} className="pl-9 h-10 w-full" />
+                                    </div>
+                                    <div className="grid grid-cols-2 sm:grid-cols-2 md:flex gap-2">
+                                        <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger className="h-10 text-xs"><SelectValue placeholder={t('status')}/></SelectTrigger><SelectContent>{uniqueEstados.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? 'Todos los Estados' : (t((s?.toLowerCase() || '') as any) || s)}</SelectItem>)}</SelectContent></Select>
+                                        <Select onValueChange={(value) => table.getColumn('ubicacion')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger className="h-10 text-xs"><SelectValue placeholder={t('site')}/></SelectTrigger><SelectContent>{uniqueSedes.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? 'Todas las Sedes' : s}</SelectItem>)}</SelectContent></Select>
+                                        <Button variant="ghost" onClick={handleClearFilters} className="h-10 px-2"><X className="h-4 w-4" /></Button>
+                                    </div>
+                                    <div className="ml-auto flex items-center">
+                                        <DataTableViewOptions table={table} />
+                                    </div>
+                                </div>
+                             </div>
+                          <CardContent className="p-0">
+                            <div className="table-responsive">
+                                <Table className="text-xs">
+                                    <TableHeader className="sticky top-0 bg-background z-10">
+                                        {table.getHeaderGroups().map(headerGroup => (
+                                            <TableRow key={headerGroup.id}>
+                                                {headerGroup.headers.map(header => (
+                                                    <TableHead key={header.id} className="text-xs px-2 py-2 h-10">
+                                                        {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                                                    </TableHead>
+                                                ))}
+                                            </TableRow>
+                                        ))}
+                                    </TableHeader>
+                                    <TableBody>
+                                        {inventoryLoading ? (
+                                            <TableRow>
+                                              <TableCell colSpan={columns.length} className="h-24 text-center">
+                                                <div className="loader-container"><div className="spinner"></div></div>
+                                              </TableCell>
+                                            </TableRow>
+                                        ) : table.getRowModel().rows.length > 0 ? (
+                                            table.getRowModel().rows.map(row => (
+                                                <TableRow key={row.id} data-state={row.getIsSelected() && "selected"} onClick={() => handleOpenModal(row.original)} className="cursor-pointer h-12">
+                                                    {row.getVisibleCells().map(cell => (
+                                                        <TableCell key={cell.id} className="px-2 py-1">{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
+                                                    ))}
+                                                </TableRow>
+                                            ))
+                                        ) : (
+                                            <TableRow>
+                                                <TableCell colSpan={columns.length} className="h-64">
+                                                    <EmptyState onClearFilters={handleClearFilters} />
+                                                </TableCell>
+                                            </TableRow>
+                                        )}
+                                    </TableBody>
+                                </Table>
+                              </div>
+                          </CardContent>
+                          <CardFooter className="flex items-center justify-between py-2 border-t">
+                                <div className="text-xs text-muted-foreground">{t('selected_rows', table.getFilteredSelectedRowModel().rows.length, table.getFilteredRowModel().rows.length)}</div>
+                                <div className="flex items-center space-x-2">
+                                    <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px] text-xs"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100, 500, 1000].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent></Select>
+                                    <p className="text-xs">{t('page_x_of_y', table.getState().pagination.pageIndex + 1, table.getPageCount())}</p>
+                                    <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>{t('previous')}</Button>
+                                    <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>{t('next')}</Button>
+                                </div>
+                          </CardFooter>
+                      </Card>
+                  </TabsContent>
+                  <TabsContent value="schedule" className="mt-4">
+                      <MaintenanceSchedule equipos={inventario} onSedeClick={handleSedeClick} panicMode={panicMode} overdueItems={overdueMaintenance.map(item => item.id)} />
+                  </TabsContent>
+              </Tabs>
+          </div>
+          <div className={cn("fixed inset-y-0 right-0 z-50 w-full lg:w-1/3 bg-white shadow-2xl transform transition-transform duration-300 ease-in-out border-l border-gray-200 overflow-y-auto", selectedItem ? 'translate-x-0' : 'translate-x-full')}>
+              {selectedItem && (
+                   <ViewModeDisplay
+                      item={selectedItem}
+                      onSuccess={onSuccess}
+                      onClose={() => setSelectedItem(null)}
+                  />
+              )}
+          </div>
+      </div>
       <Dialog open={isFormModalOpen} onOpenChange={(open) => {
         if (!open) {
             setEditingItem(null);
@@ -799,24 +817,69 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
               Esta acción eliminará permanentemente el equipo.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
+          <ShadcnAlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90" disabled={isDeleting}>
                 {isDeleting && <Loader2 className="animate-spin mr-2"/>}
                 Eliminar
             </AlertDialogAction>
-          </AlertDialogFooter>
+          </ShadcnAlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+        <Dialog open={isImporting}>
+          <DialogContent onInteractOutside={(e) => e.preventDefault()} hideCloseButton>
+            <DialogHeader>
+              <DialogTitle>Importando Archivo</DialogTitle>
+              <DialogDescription>
+                Procesando <span className="font-semibold text-primary">{importFileName}</span>... por favor espere.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-2 py-4">
+              <Progress value={importProgress} className="w-full" />
+              <p className="text-sm text-muted-foreground text-center">{importStatusText}</p>
+            </div>
+          </DialogContent>
+        </Dialog>
+        <Dialog open={isJsonImporting}>
+          <DialogContent onInteractOutside={(e) => e.preventDefault()} hideCloseButton>
+            <DialogHeader>
+              <DialogTitle>Importando desde JSON</DialogTitle>
+              <DialogDescription>
+                Procesando <span className="font-semibold text-primary">{jsonImportFileName}</span>...
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-2 py-4">
+              <Progress value={jsonImportProgress} className="w-full" />
+              <p className="text-sm text-muted-foreground text-center">{importStatusText}</p>
+            </div>
+          </DialogContent>
+        </Dialog>
+         <Dialog open={!!sedeGestion} onOpenChange={(open) => !open && setSedeGestion(null)}>
+            <DialogContent className="max-w-2xl">
+                <DialogHeader>
+                    <DialogTitle>Equipos Pendientes en: {sedeGestion}</DialogTitle>
+                    <DialogDescription>Listado de equipos que requieren atención en esta sede.</DialogDescription>
+                </DialogHeader>
+                 <ScrollArea className="max-h-[60vh] my-4">
+                    <div className="space-y-3 pr-4">
+                        {(inventario.filter(eq => eq.ubicacion === sedeGestion && overdueMaintenance.some(o => o.id === eq.id))).length > 0 ? (
+                           (inventario.filter(eq => eq.ubicacion === sedeGestion && overdueMaintenance.some(o => o.id === eq.id))).map(equipo => (
+                                <Card key={equipo.id} className="p-3">
+                                    <p className="font-semibold text-sm">{equipo.nombreEquipo}</p>
+                                    <p className="text-xs text-muted-foreground">S/N: {equipo.serial || 'N/A'} | Usuario: {equipo.usuarioAsignado || 'N/A'}</p>
+                                    <div className="flex gap-2 mt-2">
+                                        <Button size="xs" variant="outline" onClick={() => setSelectedItem(equipo as any)}>Ver Detalles</Button>
+                                        <Button size="xs" onClick={() => { setActaInitialData({ nombreUsuario: equipo.usuarioAsignado, cedula: equipo.cedula, equipos: [equipo as any] }); setIsActaFormOpen(true); }}>Crear Acta</Button>
+                                    </div>
+                                </Card>
+                            ))
+                        ) : (
+                            <p className="text-muted-foreground text-center py-6">No hay equipos pendientes en esta sede.</p>
+                        )}
+                    </div>
+                </ScrollArea>
+            </DialogContent>
+        </Dialog>
     </>
   );
 }
-
-const InfoItem = ({ label, value, colSpan = 1 }: { label: string; value: React.ReactNode; colSpan?: number }) => (
-    <div className={`col-span-${colSpan}`}>
-        <span className="text-xs text-gray-400 uppercase tracking-wider">{label}</span>
-        <p className="text-sm font-medium text-gray-800 truncate" title={String(value)}>{value || 'N/A'}</p>
-    </div>
-);
-
-    
