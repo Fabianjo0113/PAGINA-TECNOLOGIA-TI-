@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -33,7 +32,7 @@ import {
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
+  AlertDialogFooter as ShadcnAlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
@@ -380,6 +379,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   const { globalFilter: currentGlobalFilter, columnFilters: currentColFilters } = table.getState();
   const isFiltered = currentGlobalFilter || currentColFilters.length > 0;
+  const selectedCount = Object.keys(rowSelection).length;
 
   const kpiStats = useMemo(() => {
     const dataToCalculate = table.getFilteredRowModel().rows.map(row => row.original);
@@ -481,6 +481,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const handleImportClick = () => {
     fileInputRef.current?.click();
   };
+
+  const handleJsonImportClick = () => {
+    jsonFileInputRef.current?.click();
+  };
   
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -570,6 +574,64 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         }
     };
     reader.readAsBinaryString(file);
+  };
+
+  const handleJsonFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setJsonImportFileName(file.name);
+    setIsJsonImporting(true);
+    setJsonImportProgress(0);
+    setImportStatusText('Leyendo archivo JSON...');
+
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+        try {
+            const fileContent = evt.target!.result as string;
+            const items = JSON.parse(fileContent);
+            
+            if (!Array.isArray(items)) {
+                throw new Error("El archivo JSON debe contener un array de objetos.");
+            }
+
+            setJsonImportProgress(25);
+            setImportStatusText(`Enviando ${items.length} documentos...`);
+            
+            const batchSize = 400;
+            let total = 0;
+
+            for (let i = 0; i < items.length; i += batchSize) {
+                const chunk = items.slice(i, i + batchSize);
+                const batch = writeBatch(db);
+
+                chunk.forEach((item: any) => {
+                    if (item.collection && item.docId && item.data) {
+                        const docRef = doc(db, item.collection, item.docId);
+                        batch.set(docRef, item.data);
+                    }
+                });
+
+                await batch.commit();
+                total += chunk.length;
+                setJsonImportProgress(25 + (total / items.length) * 75);
+                setImportStatusText(`Subidos ${total} de ${items.length} documentos...`);
+            }
+            
+            setJsonImportProgress(100);
+            setImportStatusText('¡Completado!');
+            toast({ title: "Importación JSON Exitosa", description: `${total} documentos fueron procesados.` });
+            await refreshProducts();
+
+        } catch (error: any) {
+            console.error("Error importing JSON:", error);
+            toast({ title: "Error de Importación JSON", description: error.message, variant: "destructive" });
+        } finally {
+            setTimeout(() => setIsJsonImporting(false), 2000);
+            if (event.target) event.target.value = '';
+        }
+    };
+    reader.readAsText(file);
   };
 
   const handleSedeClick = (sede: string) => {
