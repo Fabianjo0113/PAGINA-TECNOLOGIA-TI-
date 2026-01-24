@@ -71,7 +71,7 @@ const getIconForDeviceType = (type?: string) => {
 const SpecItem = ({ label, value }: { label: string, value: React.ReactNode }) => (
     <div className="spec-item">
         <strong>{label}</strong>
-        <span>{value || 'N/A'}</span>
+        <span className="truncate">{value || 'N/A'}</span>
     </div>
 );
 
@@ -480,7 +480,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     }
     
     return (
-        <div className="modal-card">
+        <div className="modal-content" onClick={(e) => e.stopPropagation()}>
            <div className="modal-header-pro">
                 <Badge className={cn(obtenerClaseEstado(estadoReal), "badge-estado-lg")}>{estadoReal || 'SIN ESTADO'}</Badge>
                  <Button
@@ -492,7 +492,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 <p className="modal-subtitle">{item.tipo} | {dato(item.marca)} {dato(item.modelo)}</p>
             </div>
 
-            <ScrollArea className="max-h-[80vh]">
+            <ScrollArea className="flex-grow">
                 <div className="modal-body">
                     <Tabs defaultValue="details" value={view} onValueChange={(v) => {
                         if (v === 'history') { handleViewHistory(); } else { setView(v as 'details'); }
@@ -507,12 +507,12 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                         </TabsList>
                         
                         <TabsContent value="details" className="m-0 pt-6">
-                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                                 {/* Left Column */}
-                                <div className="space-y-6">
+                                <div className="space-y-6 lg:col-span-1">
                                     <Card>
                                         <CardHeader><CardTitle className="flex items-center gap-2"><User /> {t('assignment_location')}</CardTitle></CardHeader>
-                                        <CardContent className="specs-grid-pro">
+                                        <CardContent className="specs-grid-pro !grid-cols-1">
                                             <SpecItem label={t('assigned_user')} value={dato(item.usuarioAsignado)} />
                                             <SpecItem label={t('id_document')} value={dato(item.cedula)} />
                                             <SpecItem label={t('area_dependency')} value={dato(item.area)} />
@@ -520,9 +520,25 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                             <SpecItem label={t('site_municipality')} value={dato(item.ubicacion)} />
                                         </CardContent>
                                     </Card>
+                                     <Card>
+                                        <CardHeader><CardTitle className="flex items-center gap-2"><Calendar /> {t('key_dates')}</CardTitle></CardHeader>
+                                        <CardContent className="space-y-2">
+                                            <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Compra:</span><span className="font-medium">{formatDate(item.fechaCompra)}</span></div>
+                                            <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Venc. Garantía:</span><span className="font-medium">{formatDate(item.fechaGarantia)}</span></div>
+                                            <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Instalación:</span><span className="font-medium">{formatDate(item.fechaInstalacion)}</span></div>
+                                            <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Última Evidencia:</span><span className="font-medium">{formatDate(item.fechaEvidencia)}</span></div>
+                                            <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Último Login:</span><span className="font-medium">{formatDate(item.ultimoLogin)}</span></div>
+                                            <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Último Arranque:</span><span className="font-medium">{formatDate(item.ultimoArranque)}</span></div>
+                                            <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Último Escaneo:</span><span className="font-medium">{formatDate(item.ultimoEscaneo)}</span></div>
+                                        </CardContent>
+                                    </Card>
+                                </div>
+                                
+                                {/* Center Column */}
+                                <div className="space-y-6 lg:col-span-1">
                                     <Card>
                                         <CardHeader><CardTitle className="flex items-center gap-2"><Cpu /> {t('technical_specs')}</CardTitle></CardHeader>
-                                        <CardContent className="specs-grid-pro">
+                                        <CardContent className="specs-grid-pro !grid-cols-1">
                                             <SpecItem label={t('operating_system')} value={dato(item.sistemaOperativo)} />
                                             <SpecItem label={t('processor')} value={dato(item.processorType)} />
                                             <SpecItem label={t('ram_memory')} value={dato(item.memoria)} />
@@ -533,32 +549,26 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                     </Card>
                                     <Card>
                                         <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck /> {t('network_remote_access')}</CardTitle></CardHeader>
-                                        <CardContent className="specs-grid-pro">
+                                        <CardContent className="specs-grid-pro !grid-cols-1">
                                             <SpecItem label={t('ip_address')} value={dato(item.ip)} />
                                             <SpecItem label={t('anydesk')} value={dato(item.anydesk)} />
                                             <SpecItem label={t('dominio')} value={dato(item.dominio)} />
                                         </CardContent>
                                     </Card>
+                                    <Card>
+                                        <CardHeader><CardTitle className="flex items-center gap-2"><Info /> {t('observations')}</CardTitle></CardHeader>
+                                        <CardContent>
+                                             <p className="text-sm text-muted-foreground mt-1">{dato(item.observaciones)}</p>
+                                        </CardContent>
+                                    </Card>
                                 </div>
-                                
+
                                 {/* Right Column */}
-                                <div className="space-y-6">
+                                <div className="space-y-6 lg:col-span-1">
                                     <Card>
                                         <CardHeader><CardTitle className="flex items-center gap-2"><Camera/>{t('photographic_evidence')}</CardTitle></CardHeader>
                                         <CardContent>
                                             <SubirEvidencia activoId={item.id!} initialFotoUrl={item.fotoUrl} onUploadSuccess={onSuccess}/>
-                                        </CardContent>
-                                    </Card>
-                                    <Card>
-                                        <CardHeader><CardTitle className="flex items-center gap-2"><Calendar /> {t('key_dates')}</CardTitle></CardHeader>
-                                        <CardContent className="space-y-2">
-                                            <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Compra:</span><span className="font-medium">{formatDate(item.fechaCompra)}</span></div>
-                                            <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Venc. Garantía:</span><span className="font-medium">{formatDate(item.fechaGarantia)}</span></div>
-                                            <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Instalación:</span><span className="font-medium">{formatDate(item.fechaInstalacion)}</span></div>
-                                            <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Última Evidencia:</span><span className="font-medium">{formatDate(item.fechaEvidencia)}</span></div>
-                                            <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Último Login:</span><span className="font-medium">{formatDate(item.ultimoLogin)}</span></div>
-                                            <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Último Arranque:</span><span className="font-medium">{formatDate(item.ultimoArranque)}</span></div>
-                                            <div className="flex justify-between items-center text-sm"><span className="text-muted-foreground">Último Escaneo:</span><span className="font-medium">{formatDate(item.ultimoEscaneo)}</span></div>
                                         </CardContent>
                                     </Card>
                                     <Card>
@@ -571,12 +581,6 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                             ) : (
                                                 <p className="text-muted-foreground text-sm py-4 text-center">No hay dispositivos adicionales.</p>
                                             )}
-                                        </CardContent>
-                                    </Card>
-                                     <Card>
-                                        <CardHeader><CardTitle className="flex items-center gap-2"><Info /> {t('observations')}</CardTitle></CardHeader>
-                                        <CardContent>
-                                             <p className="text-sm text-muted-foreground mt-1">{dato(item.observaciones)}</p>
                                         </CardContent>
                                     </Card>
                                 </div>

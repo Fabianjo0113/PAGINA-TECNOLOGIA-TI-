@@ -696,22 +696,20 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   };
 
   return (
-    <div>
-      <Dialog open={!!selectedItem} onOpenChange={(open) => { if (!open) setSelectedItem(null); }}>
-          <DialogContent className="max-w-7xl p-0">
-              {selectedItem && (
-                  <ViewModeDisplay
-                      item={selectedItem}
-                      onSuccess={() => {
-                          refreshProducts();
-                          setSelectedItem(null);
-                      }}
-                      onClose={() => setSelectedItem(null)}
-                  />
-              )}
-          </DialogContent>
-      </Dialog>
-
+    <>
+      {selectedItem && (
+          <div className="modal-overlay" onClick={() => setSelectedItem(null)}>
+              <ViewModeDisplay
+                  item={selectedItem}
+                  onSuccess={() => {
+                      refreshProducts();
+                      setSelectedItem(null);
+                  }}
+                  onClose={() => setSelectedItem(null)}
+              />
+          </div>
+      )}
+    
       <div className={cn("w-full space-y-6", panicMode && 'panic-mode')}>
           <PageHeader
               title={t(pageTitle || 'general_inventory_title' as any)}
@@ -904,7 +902,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
               </TabsContent>
           </Tabs>
       </div>
-
+  
       <Dialog open={isFormModalOpen} onOpenChange={(open) => {
           if (!open) {
               setEditingItem(null);
@@ -999,6 +997,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             </div>
         </DialogContent>
     </Dialog>
-    </div>
+    </>
   );
 }
