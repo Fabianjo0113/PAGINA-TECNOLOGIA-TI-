@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -80,7 +81,7 @@ const SpecItem = ({ label, value, colSpan = 1 }: { label: string, value: React.R
 const PeripheralItem = ({ device, onManage }: { device: Partial<InventarioEquipoData>, onManage: () => void }) => {
     const DeviceIcon = getIconForDeviceType(device.tipo);
     return (
-        <Card className="item-periferico group relative flex-row items-center gap-3 p-3">
+        <Card className="item-periferico group relative flex-row items-center gap-3 p-3 hover:shadow-md transition-shadow">
             <div className="icono-tipo">
                 <DeviceIcon />
             </div>
@@ -172,7 +173,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
 
     const isRealInventoryItem = (p: any): p is { id: string } => p && p.id && !String(p.id).includes('-embedded-');
 
-    const handleEditPeripheral = () => {
+     const handleEditPeripheral = () => {
         if (!managingPeripheral) return;
 
         if (isRealInventoryItem(managingPeripheral)) {
@@ -575,26 +576,64 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                         <AlertDialogTitle>Gestionar Periférico: {managingPeripheral?.nombreEquipo}</AlertDialogTitle>
                         <AlertDialogDescription>Selecciona una acción para este accesorio.</AlertDialogDescription>
                     </AlertDialogHeader>
-                    <div className="py-4 space-y-4">
-                         <Button
-                            variant="outline"
-                            className="w-full justify-start"
-                            onClick={handleEditPeripheral}
-                        >
-                           <Pencil className="mr-2 h-4 w-4"/> Editar Información del Periférico
-                       </Button>
-                        <div className="space-y-2">
-                            <Label htmlFor="management-reason">Observaciones / Motivo</Label>
-                            <Textarea id="management-reason" value={managementReason} onChange={(e) => setManagementReason(e.target.value)} placeholder="Ej: Retirado por no uso, se cambia por modelo nuevo..."/>
-                        </div>
+            
+                    <Card className="bg-muted/50 border-dashed">
+                        <CardContent className="p-4">
+                            <Button
+                                variant="outline"
+                                className="w-full justify-start text-left h-auto"
+                                onClick={handleEditPeripheral}
+                            >
+                               <Pencil className="mr-3 h-5 w-5 shrink-0 text-primary" />
+                               <div>
+                                  <p className="font-semibold">Editar Información</p>
+                                  <p className="text-xs text-muted-foreground">Actualiza los detalles de este periférico (serial, placa, etc.).</p>
+                               </div>
+                           </Button>
+                        </CardContent>
+                    </Card>
+                    
+                    <div className="space-y-2 pt-2">
+                        <Label htmlFor="management-reason" className="font-semibold">Observaciones / Motivo</Label>
+                        <Textarea 
+                            id="management-reason" 
+                            value={managementReason} 
+                            onChange={(e) => setManagementReason(e.target.value)} 
+                            placeholder="Ej: Retirado por no uso, se cambia por modelo nuevo..."
+                        />
+                        <p className="text-xs text-muted-foreground">Este motivo es requerido para desvincular o dar de baja el equipo.</p>
                     </div>
-                    <ShadcnAlertDialogFooter>
+            
+                    <ShadcnAlertDialogFooter className="pt-4">
                         <AlertDialogCancel onClick={() => setIsPeripheralModalOpen(false)}>Cancelar</AlertDialogCancel>
-                         <Button variant="destructive" onClick={() => { setManagementAction('decommission'); handleConfirmManagementAction(); }} disabled={isSaving}>
-                           <Trash2 className="mr-2 h-4 w-4"/> Dar de Baja
-                        </Button>
-                        <Button onClick={() => { setManagementAction('unlink'); handleConfirmManagementAction(); }} disabled={isSaving}>
-                           <LinkIcon className="mr-2 h-4 w-4"/> Desvincular y Enviar a Bodega
+                        
+                        <AlertDialog>
+                             <AlertDialogTrigger asChild>
+                                 <Button variant="destructive" disabled={isSaving || !managementReason.trim()}>
+                                   <Trash2 className="mr-2 h-4 w-4"/> Dar de Baja
+                                </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                                <AlertDialogHeader>
+                                    <AlertDialogTitle>¿Confirmar Baja Definitiva?</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                        Esta acción marcará el equipo como "DE BAJA" y no se podrá revertir fácilmente.
+                                        <br/><br/>
+                                        <strong>Motivo:</strong> "{managementReason}"
+                                    </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <ShadcnAlertDialogFooter>
+                                    <AlertDialogCancel>No, cancelar</AlertDialogCancel>
+                                    <AlertDialogAction onClick={() => { setManagementAction('decommission'); handleConfirmManagementAction(); }}>
+                                        Sí, dar de baja
+                                    </AlertDialogAction>
+                                </ShadcnAlertDialogFooter>
+                            </AlertDialogContent>
+                        </AlertDialog>
+            
+                        <Button onClick={() => { setManagementAction('unlink'); handleConfirmManagementAction(); }} disabled={isSaving || !managementReason.trim()}>
+                           {isSaving && managementAction === 'unlink' ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <LinkIcon className="mr-2 h-4 w-4"/>}
+                           Desvincular y Enviar a Bodega
                         </Button>
                     </ShadcnAlertDialogFooter>
                 </AlertDialogContent>
