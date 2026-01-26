@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview Un agente de IA que genera guiones para atención al cliente.
@@ -26,6 +27,7 @@ const prompt = ai.definePrompt({
   input: { schema: GenerateSupportResponseInputSchema },
   output: { schema: GenerateSupportResponseOutputSchema },
   prompt: `
+    **Instrucción Crítica: Tu respuesta debe ser exclusivamente en español. No uses inglés bajo ninguna circunstancia.**
     Eres un experto en atención al cliente de TI para Mutualser EPS. Tu tarea es generar un guion de comunicación profesional y amable para un técnico de soporte, basándote en el protocolo de la empresa y el tipo de seguimiento.
 
     **Protocolo Clave:**
