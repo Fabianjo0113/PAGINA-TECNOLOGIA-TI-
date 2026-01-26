@@ -49,7 +49,7 @@ function StandardCombobox({ options, value, onChange, placeholder, disabled }: O
                     disabled={disabled}
                 >
                     <span className="truncate">
-                      {value ? safeOptions.find((option) => option.value === value)?.label : placeholder}
+                      {value ? (safeOptions.find((option) => option.value === value)?.label || value) : placeholder}
                     </span>
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </button>
