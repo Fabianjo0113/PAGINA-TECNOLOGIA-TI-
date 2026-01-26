@@ -31,8 +31,7 @@ import { updateInventarioEquipo, getInventarioHistory } from '@/lib/actions/inve
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '../ui/date-picker';
 import { Combobox } from '../ui/combobox';
-import { regionalData, nomenclatureData } from '@/lib/nomenclatura-data';
-import { dependenciaOptions } from '@/lib/options';
+import { regionalData, nomenclatureData, dependenciaOptions } from '@/lib/nomenclatura-data';
 import { ActaForm } from '@/components/acta-form';
 import { useLanguage } from '@/context/language-context';
 import { saveMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
@@ -78,19 +77,10 @@ const SpecItem = ({ label, value, colSpan = 1 }: { label: string, value: React.R
     </div>
 );
 
-const PeripheralItem = ({ device, onPrintClick }: { device: Partial<InventarioEquipoData>, onPrintClick: () => void }) => {
+const PeripheralItem = ({ device, onManage }: { device: Partial<InventarioEquipoData>, onManage: () => void }) => {
     const DeviceIcon = getIconForDeviceType(device.tipo);
     return (
         <Card className="item-periferico group relative flex-row items-center gap-3 p-3">
-             <Button
-                size="icon"
-                variant="outline"
-                className="absolute top-1.5 right-1.5 h-7 w-7 rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity z-10 bg-background"
-                onClick={(e) => { e.stopPropagation(); onPrintClick(); }}
-                title="Imprimir sticker para este periférico"
-            >
-                <Printer className="h-4 w-4" />
-            </Button>
             <div className="icono-tipo">
                 <DeviceIcon />
             </div>
@@ -99,6 +89,14 @@ const PeripheralItem = ({ device, onPrintClick }: { device: Partial<InventarioEq
                 <p className="text-xs text-muted-foreground">{device.modelo || ''} | S/N: {device.serial || 'N/A'}</p>
                 <p className="text-[10px] text-gray-400">Placa: {device.placa || 'N/A'}</p>
             </div>
+             <Button
+                size="sm"
+                variant="outline"
+                className="opacity-0 group-hover:opacity-100 transition-opacity h-8"
+                onClick={(e) => { e.stopPropagation(); onManage(); }}
+            >
+                <Settings className="h-4 w-4" />
+            </Button>
         </Card>
     );
 };
@@ -111,7 +109,7 @@ const getEventStyle = (eventType?: string, description?: string) => {
     if (desc.includes("BODEGA")) return { icon: <Package />, color: 'text-gray-600' };
     if (desc.includes("MANTENIMIENTO")) return { icon: <Wrench />, color: 'text-orange-600' };
     if (desc.includes("REASIGNACIÓN") || desc.includes("CAMBIO DE DUEÑO")) return { icon: <User />, color: 'text-green-600' };
-    if (desc.includes("NUEVO") || desc.includes("ALTA") || type.includes("CREACIÓN") || type.includes("GESTIÓN DE PERIFÉRICO")) return { icon: <PlusCircle />, color: 'text-blue-600' };
+    if (desc.includes("NUEVO") || desc.includes("ALTA") || type.includes("CREACIÓN") || type.includes("GESTIÓN DE PERIFÉRICO") || type.includes("DESVINCULACIÓN")) return { icon: <PlusCircle />, color: 'text-blue-600' };
 
     return { icon: <Pencil />, color: 'text-blue-600' };
 };
@@ -152,6 +150,12 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const [editingSection, setEditingSection] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     
+    const [managingPeripheral, setManagingPeripheral] = useState<(InventarioEquipoData & { id: string }) | null>(null);
+    const [isPeripheralModalOpen, setIsPeripheralModalOpen] = useState(false);
+    const [managementReason, setManagementReason] = useState('');
+    const [managementAction, setManagementAction] = useState<'unlink' | 'decommission' | null>(null);
+
+
     const form = useForm<InventarioEquipoData>({
         resolver: zodResolver(PartialInventarioEquipoSchema),
     });
@@ -177,15 +181,12 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
 
     const allLinkedDevices = useMemo(() => {
         if (!item?.id) return [];
-        // Method 1: Get from padreId relationship (new method)
         const childrenFromPadreId = allInventory.filter(p => p.padreId === item.id);
-        // Method 2: Get from embedded array (old method)
         const childrenFromEmbeddedArray = (item.dispositivosAdicionales || []).map((d, index) => ({
             ...d,
-            id: `${item.id}-embedded-${index}`, // create a stable unique key
+            id: `${item.id}-embedded-${index}`, 
             nombreEquipo: `${d.tipo} ${d.marca || ''}`.trim(),
         }));
-        // Combine and deduplicate based on serial number if available
         const combined = [...childrenFromPadreId, ...childrenFromEmbeddedArray];
         const uniqueDevicesMap = new Map();
         combined.forEach(device => {
@@ -217,6 +218,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             toast({ title: "Guardado!", description: `La sección ${sectionName} ha sido actualizada.` });
             setEditingSection(null);
             onSuccess();
+            loadHistory();
         } else {
             toast({ title: "Error", description: result.error, variant: "destructive" });
         }
@@ -229,6 +231,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         if(result.success) {
             toast({ title: "Estado Actualizado", description: `El equipo ahora está ${nuevoEstado}.`});
             onSuccess();
+            loadHistory();
         } else {
             toast({ title: "Error", description: result.error, variant: "destructive" });
         }
@@ -250,19 +253,19 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const [history, setHistory] = useState<any[]>([]);
     const [historyLoading, setHistoryLoading] = useState(false);
 
-    const loadHistory = async () => {
+    const loadHistory = useCallback(async () => {
         if (!item.id) return;
         setHistoryLoading(true);
         const historyData = await getInventarioHistory(item.id);
         setHistory(historyData);
         setHistoryLoading(false);
-    }
+    }, [item.id]);
 
     useEffect(() => {
         if(item.id){
             loadHistory();
         }
-    }, [item.id]);
+    }, [item, loadHistory]);
 
     const handleCreateActaClick = () => {
         setActaInitialData({
@@ -279,6 +282,43 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             }, ...(item.dispositivosAdicionales || [])],
         });
         setIsActaFormOpen(true);
+    };
+    
+    const handleManagePeripheral = (peripheral: any) => {
+        setManagingPeripheral(peripheral);
+        setIsPeripheralModalOpen(true);
+        setManagementReason('');
+    };
+
+    const handleConfirmManagementAction = async () => {
+        if (!managingPeripheral || !user || !managementAction) return;
+
+        setIsSaving(true);
+        let updateData: Partial<InventarioEquipoData>;
+        let historyDesc: string;
+        let successMessage: string;
+
+        if (managementAction === 'unlink') {
+            updateData = { padreId: null, estado: 'EN BODEGA' };
+            historyDesc = `Desvinculado del equipo ${item.id}. Razón: ${managementReason || 'N/A'}`;
+            successMessage = `El periférico "${managingPeripheral.nombreEquipo}" ha sido desvinculado.`;
+        } else { // decommission
+            updateData = { estado: 'DE BAJA' };
+            historyDesc = `Equipo dado de baja. Razón: ${managementReason || 'N/A'}`;
+            successMessage = `El periférico "${managingPeripheral.nombreEquipo}" ha sido dado de baja.`;
+        }
+        
+        const result = await updateInventarioEquipo(managingPeripheral.id, updateData, user.uid, historyDesc);
+
+        if (result.success) {
+            toast({ title: 'Éxito', description: successMessage });
+            onSuccess();
+            loadHistory();
+            setIsPeripheralModalOpen(false);
+        } else {
+            toast({ title: 'Error', description: result.error, variant: 'destructive' });
+        }
+        setIsSaving(false);
     };
 
     const accordionItems = [
@@ -450,10 +490,10 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                 <div className="flex items-center gap-2"><LinkIcon className="h-4 w-4 text-primary"/>Accesorios Conectados (Combo)</div>
                             </AccordionTrigger>
                             <AccordionContent className="p-4 pt-0">
-                                <div id="listaPerifericos" className="lista-accesorios mt-2">
+                                <div id="listaPerifericos" className="lista-accesorios mt-2 grid grid-cols-1 gap-2">
                                 {allLinkedDevices && allLinkedDevices.length > 0 ? (
                                     allLinkedDevices.map((device, index) => (
-                                        <PeripheralItem key={index} device={device as InventarioEquipoData} onPrintClick={() => {}}/>
+                                        <PeripheralItem key={index} device={device as InventarioEquipoData} onManage={() => handleManagePeripheral(device as any)} />
                                     ))
                                 ) : (
                                     <p className="text-muted-foreground text-sm">No hay dispositivos adicionales registrados.</p>
@@ -505,6 +545,34 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     />
                 </DialogContent>
               </Dialog>
+            <AlertDialog open={isPeripheralModalOpen} onOpenChange={setIsPeripheralModalOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Gestionar Periférico: {managingPeripheral?.nombreEquipo}</AlertDialogTitle>
+                        <AlertDialogDescription>Selecciona una acción para este accesorio.</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <div className="py-4 space-y-4">
+                        <Button variant="outline" className="w-full justify-start" asChild>
+                            <Link href={`/inventario/${managingPeripheral?.id}/edit`}>
+                                <Pencil className="mr-2 h-4 w-4"/> Editar Información del Periférico
+                            </Link>
+                        </Button>
+                        <div className="space-y-2">
+                            <Label htmlFor="management-reason">Observaciones / Motivo</Label>
+                            <Textarea id="management-reason" value={managementReason} onChange={(e) => setManagementReason(e.target.value)} placeholder="Ej: Retirado por no uso, se cambia por modelo nuevo..."/>
+                        </div>
+                    </div>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel onClick={() => setIsPeripheralModalOpen(false)}>Cancelar</AlertDialogCancel>
+                         <Button variant="destructive" onClick={() => { setManagementAction('decommission'); handleConfirmManagementAction(); }} disabled={isSaving}>
+                           <Trash2 className="mr-2 h-4 w-4"/> Dar de Baja
+                        </Button>
+                        <Button onClick={() => { setManagementAction('unlink'); handleConfirmManagementAction(); }} disabled={isSaving}>
+                           <LinkIcon className="mr-2 h-4 w-4"/> Desvincular y Enviar a Bodega
+                        </Button>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </FormProvider>
     );
 }
