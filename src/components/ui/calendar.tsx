@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -39,7 +38,7 @@ function Calendar({
       <DayPicker
         locale={es}
         showOutsideDays={showOutsideDays}
-        className={cn("p-3", className)}
+        className={cn("p-2", className)}
         classNames={{
           months: "flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0",
           month: "space-y-2",
