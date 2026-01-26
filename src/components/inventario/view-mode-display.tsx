@@ -2,17 +2,16 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { MantenimientoProgramadoObjectSchema, InventarioEquipoSchema, PartialInventarioEquipoSchema, equipoMarcas, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions } from '@/lib/schema';
-import type { InventarioEquipoData, ActaData, DispositivoAdicionalData, MantenimientoProgramadoData } from '@/lib/schema';
+import { MantenimientoProgramadoObjectSchema, InventarioEquipoSchema, type InventarioEquipoData, type ActaData, type DispositivoAdicionalData, type MantenimientoProgramadoData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse, Settings, Trash2, Wrench, PlusCircle, ArrowLeftRight, ClipboardList, File, Download, Camera, Upload, HardDrive, Shield, Globe, Link as LinkIcon, Save } from 'lucide-react';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, PlusCircle, Keyboard, Mouse, Settings, Trash2, Wrench, ArrowLeftRight, Link as LinkIcon, Save } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
-import { redactarSolicitudSoporte } from '@/ai/flows/redactar-solicitud-flow';
+import { redactarSolicitudSoporte } from '@/ai/flows/redactar-solicitud-soporte';
 import Link from 'next/link';
 import { es } from 'date-fns/locale';
 import QRCode from 'qrcode.react';
@@ -51,6 +50,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { useInventory } from '@/contexts/inventory-context';
 import { regions } from '@/lib/regional-data';
 import { Separator } from '../ui/separator';
+import { equipoMarcas, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions, PartialInventarioEquipoSchema } from '@/lib/schema';
 
 
 interface ViewModeDisplayProps {
@@ -116,6 +116,7 @@ const getEventStyle = (eventType?: string, description?: string) => {
     return { icon: <Pencil />, color: 'text-blue-600' };
 };
 
+
 const TimelineEvent = ({ evento, isLast }: { evento: any, isLast: boolean }) => {
     const { t } = useLanguage();
     const style = getEventStyle(evento.tipo_evento, evento.descripcion);
@@ -161,7 +162,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
 
 
     const form = useForm<InventarioEquipoData>({
-        resolver: zodResolver(InventarioEquipoSchema),
+        resolver: zodResolver(PartialInventarioEquipoSchema),
     });
 
     const { control, getValues, setValue, trigger, reset, watch } = form;

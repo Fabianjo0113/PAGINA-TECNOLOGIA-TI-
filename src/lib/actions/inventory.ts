@@ -488,5 +488,3 @@ export async function findChildrenByParentId(parentId: string): Promise<(Inventa
         return [];
     }
 }
-
-    
