@@ -1,4 +1,6 @@
 
+
+      
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -370,7 +372,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     }} />
                     <FormField name="ubicacion" control={control} render={({ field }) => {
                         const value = municipioOptions.find(o => o.value.toLowerCase() === (field.value || '').toLowerCase())?.value;
-                        return <FormItem><FormLabel className="text-xs">Sede/Municipio</FormLabel><Combobox options={municipioOptions} value={value} onChange={field.onChange} useInternalSearch/></FormItem>
+                        return <FormItem><FormLabel className="text-xs">Sede/Municipio</FormLabel><Combobox options={municipioOptions} value={value} onChange={field.onChange} placeholder="Seleccionar..." useInternalSearch/></FormItem>
                     }} />
                  </div>
             )
@@ -394,7 +396,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     <FormField name="serial" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
                     <FormField name="sistemaOperativo" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Sistema Operativo</FormLabel><Combobox options={osOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem>)} />
                     <FormField name="processorType" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Procesador</FormLabel><Combobox options={procOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem>)} />
-                    <FormField name="memoria" control={control} render={({ field }) => {
+                    <FormField control={control} name="memoria" render={({ field }) => {
                         const value = memoryOptions.find(o => o.toLowerCase() === (field.value || '').toLowerCase());
                         return <FormItem><FormLabel className="text-xs">Memoria RAM</FormLabel>
                             <Select onValueChange={field.onChange} value={value}>
@@ -412,8 +414,8 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             fields: ['fechaCompra', 'fechaGarantia'] as (keyof InventarioEquipoData)[],
             renderView: () => (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <SpecItem label="Fecha de Compra" value={item.fechaCompra ? format(new Date(item.fechaCompra), 'dd MMMM, yyyy', { locale: es }) : 'N/A'} />
-                    <SpecItem label="Vencimiento Garantía" value={item.fechaGarantia ? format(new Date(item.fechaGarantia), 'dd MMMM, yyyy', { locale: es }) : 'N/A'} />
+                    <SpecItem label="Fecha de Compra" value={item.fechaCompra ? format(new Date(item.fechaCompra as string), 'dd MMMM, yyyy', { locale: es }) : 'N/A'} />
+                    <SpecItem label="Vencimiento Garantía" value={item.fechaGarantia ? format(new Date(item.fechaGarantia as string), 'dd MMMM, yyyy', { locale: es }) : 'N/A'} />
                 </div>
             ),
             renderEdit: () => (
@@ -430,7 +432,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             renderEdit: () => (
                 <FormField name="observaciones" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Observaciones</FormLabel><FormControl><Textarea {...field} rows={4} /></FormControl></FormItem>)} />
             )
-        },
+        }
     ];
 
     return (
@@ -579,13 +581,15 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                         <AlertDialogDescription>Selecciona una acción para este accesorio.</AlertDialogDescription>
                     </AlertDialogHeader>
                     
-                     <div role="button" tabIndex={0} onClick={handleEditPeripheral} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && handleEditPeripheral()} className="cursor-pointer hover:bg-muted p-4 border rounded-lg flex items-center gap-4">
+                    <Card role="button" tabIndex={0} onClick={handleEditPeripheral} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && handleEditPeripheral()} className="cursor-pointer hover:bg-muted p-4">
+                        <div className="flex items-center gap-4">
                         <Pencil className="h-5 w-5 shrink-0 text-primary" />
                         <div className="flex-1">
-                            <p className="font-semibold">Editar Información del Periférico</p>
+                            <p className="font-semibold">Editar Información</p>
                             <p className="text-xs text-muted-foreground">Actualiza los detalles de este periférico (serial, placa, etc.).</p>
                         </div>
-                    </div>
+                        </div>
+                    </Card>
 
                     <div className="space-y-2 pt-2">
                         <Label htmlFor="management-reason" className="font-semibold">Observaciones / Motivo</Label>
@@ -621,7 +625,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                     <AlertDialogAction onClick={() => { setManagementAction('decommission'); handleConfirmManagementAction(); }}>
                                         Sí, dar de baja
                                     </AlertDialogAction>
-                                </AlertDialogHeader>
+                                </ShadcnAlertDialogFooter>
                             </AlertDialogContent>
                         </AlertDialog>
             
@@ -635,5 +639,3 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </FormProvider>
     );
 }
-
-    
