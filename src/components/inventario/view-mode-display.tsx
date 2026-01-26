@@ -32,13 +32,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DatePicker } from '../ui/date-picker';
 import { Combobox } from '../ui/combobox';
 import { regionalData, nomenclatureData, dependenciaOptions } from '@/lib/nomenclatura-data';
+import { regions } from '@/lib/regional-data';
 import { ActaForm } from '@/components/acta-form';
 import { useLanguage } from '@/context/language-context';
 import { saveMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { MantenimientoProgramadoObjectSchema, InventarioEquipoSchema, equipoEstados } from '@/lib/schema';
+import { MantenimientoProgramadoObjectSchema, InventarioEquipoSchema, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions } from '@/lib/schema';
 import { imprimirSticker, mostrarNotificacion, imprimirStickerPeriferico, imprimirTodoLote } from '@/lib/app-global';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/use-auth';
@@ -220,8 +221,8 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     <FormField name="usuarioAsignado" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Usuario Asignado</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
                     <FormField name="cedula" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Cédula</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
                     <FormField name="area" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Área/Dependencia</FormLabel><Combobox options={dependenciaOptions} value={field.value || ''} onChange={field.onChange} /></FormItem>)} />
-                    <FormField name="regional" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Regional</FormLabel><Combobox options={useMemo(() => regions.map(r => ({label: r.name, value: r.name})), [])} value={field.value || ''} onChange={field.onChange} /></FormItem>)} />
-                    <FormField name="ubicacion" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Sede/Municipio</FormLabel><Combobox options={useMemo(() => regionalData.map(r => ({label: r.municipio, value: r.municipio})), [])} value={field.value || ''} onChange={field.onChange} useInternalSearch /></FormItem>)} />
+                    <FormField name="regional" control={control} render={({ field }) => ( <FormItem><FormLabel className="text-xs">Regional</FormLabel><Combobox options={useMemo(() => regions.map(r => ({label: r.name, value: r.name})), [])} value={field.value || ''} onChange={field.onChange} /></FormItem>)} />
+                    <FormField name="ubicacion" control={control} render={({ field }) => ( <FormItem><FormLabel className="text-xs">Sede/Municipio</FormLabel><Combobox options={useMemo(() => regionalData.map(r => ({label: r.municipio, value: r.municipio})), [])} value={field.value || ''} onChange={field.onChange} useInternalSearch /></FormItem>)} />
                  </div>
             )
         },
@@ -312,3 +313,4 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     );
 }
 
+    
