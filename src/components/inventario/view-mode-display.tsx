@@ -160,6 +160,11 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
 
     const { products: allInventory } = useInventory();
     
+    const regionOptions = useMemo(() => regions.flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ label: sub.name, value: sub.name })) : (region.slug !== 'general' ? [{ label: region.name, value: region.name }] : [])).sort((a,b) => a.label.localeCompare(b.label)), []);
+    const municipioOptions = useMemo(() => [...new Set(regionalData.map(item => item.municipio.trim()))].sort().map(m => ({ label: m, value: m })), []);
+    const osOptions = useMemo(() => sistemaOperativoOptions.map(o => ({label: o, value: o})), []);
+    const procOptions = useMemo(() => processorOptions.map(o => ({label: o, value: o})), []);
+
     const handleEditClick = (sectionValue: string) => {
         const dataToSet: Partial<InventarioEquipoData> = {
             ...item,
@@ -276,11 +281,6 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         setIsActaFormOpen(true);
     };
 
-    const regionOptions = useMemo(() => regions.map(r => ({ label: r.name, value: r.name })), []);
-    const municipioOptions = useMemo(() => [...new Set(regionalData.map(item => item.municipio.trim()))].sort().map(m => ({ label: m, value: m })), []);
-    const osOptions = useMemo(() => sistemaOperativoOptions.map(o => ({ label: o, value: o })), []);
-    const procOptions = useMemo(() => processorOptions.map(o => ({ label: o, value: o })), []);
-
     const accordionItems = [
         { 
             value: "asignacion", title: "Asignación y Ubicación", icon: User, 
@@ -336,7 +336,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                         const value = memoryOptions.find(o => o.toLowerCase() === (field.value || '').toLowerCase());
                         return <FormItem><FormLabel className="text-xs">Memoria RAM</FormLabel><Select onValueChange={field.onChange} value={value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{memoryOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem>
                     }} />
-                    <FormField name="discoDuro" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Disco Duro</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
+                    <FormField name="discoDuro" control={control} render={({ field }) => ( <FormItem><FormLabel className="text-xs">Disco Duro</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )}/>
                  </div>
             )
         },
