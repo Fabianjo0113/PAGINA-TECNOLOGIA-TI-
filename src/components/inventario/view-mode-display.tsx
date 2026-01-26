@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -54,7 +53,7 @@ import { regions } from '@/lib/regional-data';
 
 
 interface ViewModeDisplayProps {
-    item: Partial<InventarioEquipoData & { id: string }>;
+    item: Partial<InventarioEquipoData &amp; { id: string }>;
     onSuccess: () => void;
     onClose?: () => void;
 }
@@ -72,7 +71,7 @@ const getIconForDeviceType = (type?: string) => {
 };
 
 const SpecItem = ({ label, value, colSpan = 1 }: { label: string, value: React.ReactNode, colSpan?: number }) => (
-    <div className={cn('flex flex-col', colSpan === 2 && 'md:col-span-2')}>
+    <div className={cn('flex flex-col', colSpan === 2 &amp;&amp; 'md:col-span-2')}>
         <span className="text-xs text-gray-400 uppercase tracking-wider">{label}</span>
         <p className="text-sm font-medium text-gray-800 truncate" title={String(value)}>{value || 'N/A'}</p>
     </div>
@@ -124,7 +123,7 @@ const TimelineEvent = ({ evento, isLast }: { evento: any, isLast: boolean }) => 
 
     return (
         <div className="relative pl-8">
-            {!isLast && <div className="absolute left-[7px] top-4 -bottom-4 w-0.5 bg-border"></div>}
+            {!isLast &amp;&amp; <div className="absolute left-[7px] top-4 -bottom-4 w-0.5 bg-border"></div>}
             <div className="absolute left-0 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-background">
                  <div className={cn("flex h-4 w-4 items-center justify-center rounded-full", style.color.replace('text-', 'bg-') + '/20')}>
                     {React.cloneElement(style.icon, { className: cn("h-4 w-4 p-0.5", style.color) })}
@@ -149,16 +148,16 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const { t } = useLanguage();
     const { toast } = useToast();
     const router = useRouter();
-    const [editingSection, setEditingSection] = useState<string | null>(null);
+    const [editingSection, setEditingSection] = useState&lt;string | null&gt;(null);
     const [isSaving, setIsSaving] = useState(false);
     
-    const [managingPeripheral, setManagingPeripheral] = useState<(InventarioEquipoData & { id: string }) | null>(null);
+    const [managingPeripheral, setManagingPeripheral] = useState&lt;(InventarioEquipoData &amp; { id: string }) | null&gt;(null);
     const [isPeripheralModalOpen, setIsPeripheralModalOpen] = useState(false);
     const [managementReason, setManagementReason] = useState('');
-    const [managementAction, setManagementAction] = useState<'unlink' | 'decommission' | null>(null);
+    const [managementAction, setManagementAction] = useState&lt;'unlink' | 'decommission' | null&gt;(null);
 
 
-    const form = useForm<InventarioEquipoData>({
+    const form = useForm&lt;InventarioEquipoData&gt;({
         resolver: zodResolver(PartialInventarioEquipoSchema),
     });
 
@@ -171,7 +170,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const osOptions = useMemo(() => sistemaOperativoOptions.map(o => ({label: o, value: o})), []);
     const procOptions = useMemo(() => processorOptions.map(o => ({label: o, value: o})), []);
 
-    const isRealInventoryItem = (p: any): p is { id: string } => p && p.id && !String(p.id).includes('-embedded-');
+    const isRealInventoryItem = (p: any): p is { id: string } => p &amp;&amp; p.id &amp;&amp; !String(p.id).includes('-embedded-');
 
      const handleEditPeripheral = () => {
         if (!managingPeripheral) return;
@@ -190,10 +189,10 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
 
 
     const handleEditClick = (sectionValue: string) => {
-        const dataToSet: Partial<InventarioEquipoData> = {
+        const dataToSet: Partial&lt;InventarioEquipoData&gt; = {
             ...item,
-            fechaCompra: item.fechaCompra && isValid(new Date(item.fechaCompra as string)) ? new Date(item.fechaCompra as string) : undefined,
-            fechaGarantia: item.fechaGarantia && isValid(new Date(item.fechaGarantia as string)) ? new Date(item.fechaGarantia as string) : undefined,
+            fechaCompra: item.fechaCompra &amp;&amp; isValid(new Date(item.fechaCompra as string)) ? new Date(item.fechaCompra as string) : undefined,
+            fechaGarantia: item.fechaGarantia &amp;&amp; isValid(new Date(item.fechaGarantia as string)) ? new Date(item.fechaGarantia as string) : undefined,
         };
         reset(dataToSet as any);
         setEditingSection(sectionValue);
@@ -210,7 +209,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         const combined = [...childrenFromPadreId, ...childrenFromEmbeddedArray];
         const uniqueDevicesMap = new Map();
         combined.forEach(device => {
-            const key = (device.serial && !device.serial.startsWith('SN-')) ? device.serial : device.id;
+            const key = (device.serial &amp;&amp; !device.serial.startsWith('SN-')) ? device.serial : device.id;
             if (!uniqueDevicesMap.has(key)) {
                 uniqueDevicesMap.set(key, device);
             }
@@ -230,7 +229,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         const dataToUpdate = fieldNames.reduce((acc, key) => {
             acc[key as keyof typeof acc] = getValues(key);
             return acc;
-        }, {} as Partial<InventarioEquipoData>);
+        }, {} as Partial&lt;InventarioEquipoData&gt;);
         
         const result = await updateInventarioEquipo(item.id!, dataToUpdate, user!.uid, `Actualización de: ${sectionName}`);
         
@@ -268,9 +267,9 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     };
     
     const [isActaFormOpen, setIsActaFormOpen] = useState(false);
-    const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
+    const [actaInitialData, setActaInitialData] = useState&lt;Partial&lt;ActaData&gt; | null&gt;(null);
     const [isSavingActa, setIsSavingActa] = useState(false);
-    const [history, setHistory] = useState<any[]>([]);
+    const [history, setHistory] = useState&lt;any[]&gt;([]);
     const [historyLoading, setHistoryLoading] = useState(false);
 
     const loadHistory = useCallback(async () => {
@@ -314,7 +313,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         if (!managingPeripheral || !user || !managementAction) return;
 
         setIsSaving(true);
-        let updateData: Partial<InventarioEquipoData>;
+        let updateData: Partial&lt;InventarioEquipoData&gt;;
         let historyDesc: string;
         let successMessage: string;
 
@@ -356,19 +355,19 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             ),
              renderEdit: () => (
                  <div className="space-y-4">
-                    <FormField name="usuarioAsignado" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Usuario Asignado</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
-                    <FormField name="cedula" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Cédula</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
+                    <FormField name="usuarioAsignado" control={control} render={({ field }) => (&lt;FormItem&gt;&lt;FormLabel className="text-xs"&gt;Usuario Asignado&lt;/FormLabel&gt;&lt;FormControl&gt;&lt;Input {...field} /&gt;&lt;/FormControl&gt;&lt;/FormItem&gt;)} />
+                    <FormField name="cedula" control={control} render={({ field }) => (&lt;FormItem&gt;&lt;FormLabel className="text-xs"&gt;Cédula&lt;/FormLabel&gt;&lt;FormControl&gt;&lt;Input {...field} /&gt;&lt;/FormControl&gt;&lt;/FormItem&gt;)} />
                     <FormField name="area" control={control} render={({ field }) => {
                         const value = dependenciaOptions.find(o => o.value.toLowerCase() === (field.value || '').toLowerCase())?.value
-                        return <FormItem><FormLabel className="text-xs">Área/Dependencia</FormLabel><Combobox options={dependenciaOptions} value={value} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem>
+                        return &lt;FormItem&gt;&lt;FormLabel className="text-xs"&gt;Área/Dependencia&lt;/FormLabel&gt;&lt;Combobox options={dependenciaOptions} value={value} onChange={field.onChange} placeholder="Seleccionar..." /&gt;&lt;/FormItem&gt;
                     }} />
                     <FormField name="regional" control={control} render={({ field }) => {
                         const value = regionOptions.find(o => o.value.toLowerCase() === (field.value || '').toLowerCase())?.value;
-                        return <FormItem><FormLabel className="text-xs">Regional</FormLabel><Combobox options={regionOptions} value={value} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem>
+                        return &lt;FormItem&gt;&lt;FormLabel className="text-xs"&gt;Regional&lt;/FormLabel&gt;&lt;Combobox options={regionOptions} value={value} onChange={field.onChange} placeholder="Seleccionar..." /&gt;&lt;/FormItem&gt;
                     }} />
                     <FormField name="ubicacion" control={control} render={({ field }) => {
                         const value = municipioOptions.find(o => o.value.toLowerCase() === (field.value || '').toLowerCase())?.value;
-                        return <FormItem><FormLabel className="text-xs">Sede/Municipio</FormLabel><Combobox options={municipioOptions} value={value} onChange={field.onChange} useInternalSearch/></FormItem>
+                        return &lt;FormItem&gt;&lt;FormLabel className="text-xs"&gt;Sede/Municipio&lt;/FormLabel&gt;&lt;Combobox options={municipioOptions} value={value} onChange={field.onChange} useInternalSearch/&gt;&lt;/FormItem&gt;
                     }} />
                  </div>
             )
@@ -378,8 +377,8 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             fields: ['placa', 'serial', 'sistemaOperativo', 'processorType', 'memoria', 'discoDuro'] as (keyof InventarioEquipoData)[],
             renderView: () => (
                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <SpecItem label="Placa" value={<b>{dato(item.placa)}</b>} />
-                    <SpecItem label="Serial" value={<b>{dato(item.serial)}</b>} />
+                    <SpecItem label="Placa" value={&lt;b&gt;{dato(item.placa)}&lt;/b&gt;} />
+                    <SpecItem label="Serial" value={&lt;b&gt;{dato(item.serial)}&lt;/b&gt;} />
                     <SpecItem label="Sistema Operativo" value={dato(item.sistemaOperativo)} />
                     <SpecItem label="Procesador" value={dato(item.processorType)} />
                     <SpecItem label="Memoria RAM" value={dato(item.memoria)} />
@@ -388,20 +387,20 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             ),
              renderEdit: () => (
                  <div className="space-y-4">
-                    <FormField name="placa" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
-                    <FormField name="serial" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
-                    <FormField name="sistemaOperativo" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Sistema Operativo</FormLabel><Combobox options={osOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem>)} />
-                    <FormField name="processorType" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Procesador</FormLabel><Combobox options={procOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem>)} />
-                    <FormField name="memoria" control={control} render={({ field }) => {
+                    &lt;FormField name="placa" control={control} render={({ field }) => (&lt;FormItem&gt;&lt;FormLabel className="text-xs"&gt;Placa&lt;/FormLabel&gt;&lt;FormControl&gt;&lt;Input {...field} /&gt;&lt;/FormControl&gt;&lt;/FormItem&gt;)} /&gt;
+                    &lt;FormField name="serial" control={control} render={({ field }) => (&lt;FormItem&gt;&lt;FormLabel className="text-xs"&gt;Serial&lt;/FormLabel&gt;&lt;FormControl&gt;&lt;Input {...field} /&gt;&lt;/FormControl&gt;&lt;/FormItem&gt;)} /&gt;
+                    &lt;FormField name="sistemaOperativo" control={control} render={({ field }) => (&lt;FormItem&gt;&lt;FormLabel className="text-xs"&gt;Sistema Operativo&lt;/FormLabel&gt;&lt;Combobox options={osOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar..." /&gt;&lt;/FormItem&gt;)} /&gt;
+                    &lt;FormField name="processorType" control={control} render={({ field }) => (&lt;FormItem&gt;&lt;FormLabel className="text-xs"&gt;Procesador&lt;/FormLabel&gt;&lt;Combobox options={procOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar..." /&gt;&lt;/FormItem&gt;)} /&gt;
+                    &lt;FormField name="memoria" control={control} render={({ field }) => {
                         const value = memoryOptions.find(o => o.toLowerCase() === (field.value || '').toLowerCase());
-                        return <FormItem><FormLabel className="text-xs">Memoria RAM</FormLabel>
-                            <Select onValueChange={field.onChange} value={value}>
-                                <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
-                                <SelectContent>{memoryOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
-                            </Select>
-                        </FormItem>
-                    }} />
-                    <FormField name="discoDuro" control={control} render={({ field }) => ( <FormItem><FormLabel className="text-xs">Disco Duro</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )}/>
+                        return &lt;FormItem&gt;&lt;FormLabel className="text-xs"&gt;Memoria RAM&lt;/FormLabel&gt;
+                            &lt;Select onValueChange={field.onChange} value={value}&gt;
+                                &lt;FormControl&gt;&lt;SelectTrigger&gt;&lt;SelectValue placeholder="Seleccionar..." /&gt;&lt;/SelectTrigger&gt;&lt;/FormControl&gt;
+                                &lt;SelectContent&gt;{memoryOptions.map(o => &lt;SelectItem key={o} value={o}&gt;{o}&lt;/SelectItem&gt;)}&lt;/SelectContent&gt;
+                            &lt;/Select&gt;
+                        &lt;/FormItem&gt;
+                    }} /&gt;
+                    &lt;FormField name="discoDuro" control={control} render={({ field }) => ( &lt;FormItem&gt;&lt;FormLabel className="text-xs"&gt;Disco Duro&lt;/FormLabel&gt;&lt;FormControl&gt;&lt;Input {...field} /&gt;&lt;/FormControl&gt;&lt;/FormItem&gt; )}/&gt;
                  </div>
             )
         },
@@ -416,230 +415,226 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             ),
             renderEdit: () => (
                 <div className="space-y-4">
-                    <FormField name="fechaCompra" control={control} render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel className="text-xs">Fecha de Compra</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} /></FormItem> )} />
-                    <FormField name="fechaGarantia" control={control} render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel className="text-xs">Vencimiento Garantía</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} /></FormItem> )} />
+                    &lt;FormField name="fechaCompra" control={control} render={({ field }) => ( &lt;FormItem className="flex flex-col"&gt;&lt;FormLabel className="text-xs"&gt;Fecha de Compra&lt;/FormLabel&gt;&lt;DatePicker date={field.value || undefined} setDate={field.onChange} /&gt;&lt;/FormItem&gt; )} /&gt;
+                    &lt;FormField name="fechaGarantia" control={control} render={({ field }) => ( &lt;FormItem className="flex flex-col"&gt;&lt;FormLabel className="text-xs"&gt;Vencimiento Garantía&lt;/FormLabel&gt;&lt;DatePicker date={field.value || undefined} setDate={field.onChange} /&gt;&lt;/FormItem&gt; )} /&gt;
                 </div>
             )
         },
         { 
             value: "observaciones", title: "Observaciones", icon: Info, 
             fields: ['observaciones'] as (keyof InventarioEquipoData)[],
-            renderView: () => <p className="text-sm text-muted-foreground mt-1">{dato(item.observaciones)}</p>,
+            renderView: () => &lt;p className="text-sm text-muted-foreground mt-1"&gt;{dato(item.observaciones)}&lt;/p&gt;,
             renderEdit: () => (
-                <FormField name="observaciones" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Observaciones</FormLabel><FormControl><Textarea {...field} rows={4} /></FormControl></FormItem>)} />
+                &lt;FormField name="observaciones" control={control} render={({ field }) => (&lt;FormItem&gt;&lt;FormLabel className="text-xs"&gt;Observaciones&lt;/FormLabel&gt;&lt;FormControl&gt;&lt;Textarea {...field} rows={4} /&gt;&lt;/FormControl&gt;&lt;/FormItem&gt;)} /&gt;
             )
         },
     ];
 
     return (
-        <FormProvider {...form}>
-            <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-                 <div className="modal-header-fixed">
-                    <div>
-                        <h2 className="text-xl font-bold text-gray-900">{item.nombreEquipo || 'Sin Nombre'}</h2>
-                        <p className="text-sm text-gray-500">{item.tipo} | {item.modelo}</p>
-                    </div>
-                    <Button variant="ghost" size="icon" onClick={onClose} className="h-8 w-8"><X className="h-5 w-5"/></Button>
-                </div>
-                 <div className="modal-body-scroll">
-                    <Card>
-                        <CardContent className="p-4 grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <div className="md:col-span-1">
-                                 <SubirEvidencia activoId={item.id!} initialFotoUrl={item.fotoUrl} onUploadSuccess={onSuccess}/>
-                            </div>
-                             <div className="md:col-span-2 space-y-4">
-                                <Card>
-                                    <CardContent className="p-4 space-y-3">
-                                        <SpecItem label="Placa / Activo Fijo" value={<b className="text-primary">{dato(item.placa || item.activoFijo)}</b>} />
-                                        <SpecItem label="Serial" value={<b>{dato(item.serial)}</b>} />
-                                         <SpecItem label="Estado Actual" value={<Badge variant={item.estado === 'Activo' ? 'default' : 'destructive'} className={cn(item.estado === 'Activo' ? 'bg-green-100 text-green-700': 'bg-red-100 text-red-700' )}>{item.estado}</Badge>} />
-                                    </CardContent>
-                                </Card>
-                                 <Card>
-                                    <CardContent className="p-4 space-y-3">
-                                        <SpecItem label="Usuario Asignado" value={dato(item.usuarioAsignado)} />
-                                        <SpecItem label="Ubicación" value={dato(item.ubicacion)} />
-                                    </CardContent>
-                                </Card>
-                             </div>
-                        </CardContent>
-                    </Card>
-                     <Accordion type="multiple" defaultValue={["asignacion", "ficha", "control", "vinculacion", "estado", "historial"]}>
+        &lt;FormProvider {...form}&gt;
+            &lt;div className="modal-content" onClick={(e) => e.stopPropagation()}&gt;
+                 &lt;div className="modal-header-fixed"&gt;
+                    &lt;div&gt;
+                        &lt;h2 className="text-xl font-bold text-gray-900"&gt;{item.nombreEquipo || 'Sin Nombre'}&lt;/h2&gt;
+                        &lt;p className="text-sm text-gray-500"&gt;{item.tipo} | {item.modelo}&lt;/p&gt;
+                    &lt;/div&gt;
+                    &lt;Button variant="ghost" size="icon" onClick={onClose} className="h-8 w-8"&gt;&lt;X className="h-5 w-5"/&gt;&lt;/Button&gt;
+                &lt;/div&gt;
+                 &lt;div className="modal-body-scroll"&gt;
+                    &lt;Card&gt;
+                        &lt;CardContent className="p-4 grid grid-cols-1 md:grid-cols-3 gap-6"&gt;
+                            &lt;div className="md:col-span-1"&gt;
+                                 &lt;SubirEvidencia activoId={item.id!} initialFotoUrl={item.fotoUrl} onUploadSuccess={onSuccess}/&gt;
+                            &lt;/div&gt;
+                             &lt;div className="md:col-span-2 space-y-4"&gt;
+                                &lt;Card&gt;
+                                    &lt;CardContent className="p-4 space-y-3"&gt;
+                                        &lt;SpecItem label="Placa / Activo Fijo" value={&lt;b className="text-primary"&gt;{dato(item.placa || item.activoFijo)}&lt;/b&gt;} /&gt;
+                                        &lt;SpecItem label="Serial" value={&lt;b&gt;{dato(item.serial)}&lt;/b&gt;} /&gt;
+                                         &lt;SpecItem label="Estado Actual" value={&lt;Badge variant={item.estado === 'Activo' ? 'default' : 'destructive'} className={cn(item.estado === 'Activo' ? 'bg-green-100 text-green-700': 'bg-red-100 text-red-700' )}&gt;{item.estado}&lt;/Badge&gt;} /&gt;
+                                    &lt;/CardContent&gt;
+                                &lt;/Card&gt;
+                                 &lt;Card&gt;
+                                    &lt;CardContent className="p-4 space-y-3"&gt;
+                                        &lt;SpecItem label="Usuario Asignado" value={dato(item.usuarioAsignado)} /&gt;
+                                        &lt;SpecItem label="Ubicación" value={dato(item.ubicacion)} /&gt;
+                                    &lt;/CardContent&gt;
+                                &lt;/Card&gt;
+                             &lt;/div&gt;
+                        &lt;/CardContent&gt;
+                    &lt;/Card&gt;
+                     &lt;Accordion type="multiple" defaultValue={["asignacion", "ficha", "control", "vinculacion", "estado", "historial"]}&gt;
                         {accordionItems.map(accItem => (
-                            <AccordionItem value={accItem.value} key={accItem.value} className="bg-card border rounded-lg mb-4">
-                                <AccordionTrigger className="p-4 text-sm font-semibold hover:no-underline">
-                                    <div className="flex items-center gap-2">
-                                        <accItem.icon className="h-4 w-4 text-primary" />
+                            &lt;AccordionItem value={accItem.value} key={accItem.value} className="bg-card border rounded-lg mb-4"&gt;
+                                &lt;AccordionTrigger className="p-4 text-sm font-semibold hover:no-underline"&gt;
+                                    &lt;div className="flex items-center gap-2"&gt;
+                                        &lt;accItem.icon className="h-4 w-4 text-primary" /&gt;
                                         {accItem.title}
-                                    </div>
-                                     {editingSection !== accItem.value && (
-                                        <Button size="icon" variant="ghost" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); handleEditClick(accItem.value); }}>
-                                            <Pencil className="h-4 w-4" />
-                                        </Button>
+                                    &lt;/div&gt;
+                                     {editingSection !== accItem.value &amp;&amp; (
+                                        &lt;Button size="icon" variant="ghost" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); handleEditClick(accItem.value); }}&gt;
+                                            &lt;Pencil className="h-4 w-4" /&gt;
+                                        &lt;/Button&gt;
                                     )}
-                                </AccordionTrigger>
-                                <AccordionContent className="p-4 pt-0">
+                                &lt;/AccordionTrigger&gt;
+                                &lt;AccordionContent className="p-4 pt-0"&gt;
                                     {editingSection === accItem.value ? (
-                                        <div className="space-y-4">
+                                        &lt;div className="space-y-4"&gt;
                                             {accItem.renderEdit()}
-                                            <div className="flex justify-end gap-2 pt-2">
-                                                <Button type="button" variant="ghost" onClick={handleCancelEdit}>Cancelar</Button>
-                                                <Button type="button" onClick={() => handleSaveSection(accItem.title, accItem.fields)} disabled={isSaving}>
-                                                    {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Save className="mr-2 h-4 w-4"/>}
+                                            &lt;div className="flex justify-end gap-2 pt-2"&gt;
+                                                &lt;Button type="button" variant="ghost" onClick={handleCancelEdit}&gt;Cancelar&lt;/Button&gt;
+                                                &lt;Button type="button" onClick={() => handleSaveSection(accItem.title, accItem.fields)} disabled={isSaving}&gt;
+                                                    {isSaving ? &lt;Loader2 className="mr-2 h-4 w-4 animate-spin"/&gt; : &lt;Save className="mr-2 h-4 w-4"/&gt;}
                                                     Guardar
-                                                </Button>
-                                            </div>
-                                        </div>
+                                                &lt;/Button&gt;
+                                            &lt;/div&gt;
+                                        &lt;/div&gt;
                                     ) : accItem.renderView()}
-                                </AccordionContent>
-                            </AccordionItem>
+                                &lt;/AccordionContent&gt;
+                            &lt;/AccordionItem&gt;
                         ))}
 
-                         <AccordionItem value="estado" className="bg-card border rounded-lg mb-4">
-                            <AccordionTrigger className="p-4 text-sm font-semibold hover:no-underline">
-                                <div className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-primary"/>Gestión de Estado</div>
-                            </AccordionTrigger>
-                            <AccordionContent className="p-4 pt-0">
-                                <div className="grid grid-cols-2 gap-2 mt-2">
+                         &lt;AccordionItem value="estado" className="bg-card border rounded-lg mb-4"&gt;
+                            &lt;AccordionTrigger className="p-4 text-sm font-semibold hover:no-underline"&gt;
+                                &lt;div className="flex items-center gap-2"&gt;&lt;ShieldCheck className="h-4 w-4 text-primary"/&gt;Gestión de Estado&lt;/div&gt;
+                            &lt;/AccordionTrigger&gt;
+                            &lt;AccordionContent className="p-4 pt-0"&gt;
+                                &lt;div className="grid grid-cols-2 gap-2 mt-2"&gt;
                                     {['EN BODEGA', 'EN REPARACIÓN', 'ASIGNADO', 'DE BAJA'].map(estado => (
-                                        <Button key={estado} variant={item.estado === estado ? 'default' : 'outline'} size="sm" onClick={() => handleStatusChange(estado)} disabled={isSaving}>
+                                        &lt;Button key={estado} variant={item.estado === estado ? 'default' : 'outline'} size="sm" onClick={() => handleStatusChange(estado)} disabled={isSaving}&gt;
                                             {estado}
-                                        </Button>
+                                        &lt;/Button&gt;
                                     ))}
-                                </div>
-                            </AccordionContent>
-                        </AccordionItem>
+                                &lt;/div&gt;
+                            &lt;/AccordionContent&gt;
+                        &lt;/AccordionItem&gt;
 
-                        <AccordionItem value="vinculacion" className="bg-card border rounded-lg mb-4">
-                            <AccordionTrigger className="p-4 text-sm font-semibold hover:no-underline">
-                                <div className="flex items-center gap-2"><LinkIcon className="h-4 w-4 text-primary"/>Accesorios Conectados (Combo)</div>
-                            </AccordionTrigger>
-                            <AccordionContent className="p-4 pt-0">
-                                <div id="listaPerifericos" className="lista-accesorios mt-2 grid grid-cols-1 gap-2">
-                                {allLinkedDevices && allLinkedDevices.length > 0 ? (
+                        &lt;AccordionItem value="vinculacion" className="bg-card border rounded-lg mb-4"&gt;
+                            &lt;AccordionTrigger className="p-4 text-sm font-semibold hover:no-underline"&gt;
+                                &lt;div className="flex items-center gap-2"&gt;&lt;LinkIcon className="h-4 w-4 text-primary"/&gt;Accesorios Conectados (Combo)&lt;/div&gt;
+                            &lt;/AccordionTrigger&gt;
+                            &lt;AccordionContent className="p-4 pt-0"&gt;
+                                &lt;div id="listaPerifericos" className="lista-accesorios mt-2 grid grid-cols-1 gap-2"&gt;
+                                {allLinkedDevices &amp;&amp; allLinkedDevices.length &gt; 0 ? (
                                     allLinkedDevices.map((device, index) => (
-                                        <PeripheralItem key={index} device={device as InventarioEquipoData} onManage={() => handleManagePeripheral(device as any)} />
+                                        &lt;PeripheralItem key={index} device={device as InventarioEquipoData} onManage={() => handleManagePeripheral(device as any)} /&gt;
                                     ))
                                 ) : (
-                                    <p className="text-muted-foreground text-sm">No hay dispositivos adicionales registrados.</p>
+                                    &lt;p className="text-muted-foreground text-sm"&gt;No hay dispositivos adicionales registrados.&lt;/p&gt;
                                 )}
-                                </div>
-                            </AccordionContent>
-                        </AccordionItem>
+                                &lt;/div&gt;
+                            &lt;/AccordionContent&gt;
+                        &lt;/AccordionItem&gt;
 
-                         <AccordionItem value="historial" className="bg-card border rounded-lg mb-4">
-                            <AccordionTrigger className="p-4 text-sm font-semibold hover:no-underline">
-                                <div className="flex items-center gap-2"><History className="h-4 w-4 text-primary"/>Historial de Cambios</div>
-                            </AccordionTrigger>
-                             <AccordionContent className="p-4 pt-0">
-                                <div className="relative mt-2">
+                         &lt;AccordionItem value="historial" className="bg-card border rounded-lg mb-4"&gt;
+                            &lt;AccordionTrigger className="p-4 text-sm font-semibold hover:no-underline"&gt;
+                                &lt;div className="flex items-center gap-2"&gt;&lt;History className="h-4 w-4 text-primary"/&gt;Historial de Cambios&lt;/div&gt;
+                            &lt;/AccordionTrigger&gt;
+                             &lt;AccordionContent className="p-4 pt-0"&gt;
+                                &lt;div className="relative mt-2"&gt;
                                     {historyLoading ? (
-                                        <div className="absolute inset-0 flex items-center justify-center bg-white/50"><Loader2 className="h-6 w-6 animate-spin"/></div>
+                                        &lt;div className="absolute inset-0 flex items-center justify-center bg-white/50"&gt;&lt;Loader2 className="h-6 w-6 animate-spin"/&gt;&lt;/div&gt;
                                     ) : (
-                                        <div className="space-y-6 pt-2">
-                                            {history.length > 0 ? (
-                                                history.map((evento, index) => <TimelineEvent key={evento.id} evento={evento} isLast={index === history.length - 1} />)
+                                        &lt;div className="space-y-6 pt-2"&gt;
+                                            {history.length &gt; 0 ? (
+                                                history.map((evento, index) => &lt;TimelineEvent key={evento.id} evento={evento} isLast={index === history.length - 1} /&gt;)
                                             ) : (
-                                                <div className="text-center py-6 text-sm text-muted-foreground">📭 No hay movimientos registrados aún.</div>
+                                                &lt;div className="text-center py-6 text-sm text-muted-foreground"&gt;📭 No hay movimientos registrados aún.&lt;/div&gt;
                                             )}
-                                        </div>
+                                        &lt;/div&gt;
                                     )}
-                                    <Button variant="link" size="sm" onClick={loadHistory} className="mt-2">Refrescar historial</Button>
-                                </div>
-                            </AccordionContent>
-                        </AccordionItem>
-                    </Accordion>
-                </div>
-                 <div className="modal-footer-fixed">
-                    <Button variant="secondary" onClick={() => imprimirSticker(item)}>Generar Etiqueta</Button>
-                    <Button variant="outline" onClick={onClose}>Cerrar</Button>
-                    <Button onClick={handleCreateActaClick}><FileText className="mr-2 h-4 w-4"/> Crear Acta</Button>
-                </div>
-            </div>
-            <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
-                <DialogContent className="max-w-5xl">
-                    <DialogHeader>
-                        <DialogTitle>Nueva Acta de Mantenimiento</DialogTitle>
-                        <DialogDescription>Diligencia la información para el equipo seleccionado.</DialogDescription>
-                    </DialogHeader>
-                    <ActaForm
+                                    &lt;Button variant="link" size="sm" onClick={loadHistory} className="mt-2"&gt;Refrescar historial&lt;/Button&gt;
+                                &lt;/div&gt;
+                            &lt;/AccordionContent&gt;
+                        &lt;/AccordionItem&gt;
+                    &lt;/Accordion&gt;
+                &lt;/div&gt;
+                 &lt;div className="modal-footer-fixed"&gt;
+                    &lt;Button variant="secondary" onClick={() => imprimirSticker(item)}&gt;Generar Etiqueta&lt;/Button&gt;
+                    &lt;Button variant="outline" onClick={onClose}&gt;Cerrar&lt;/Button&gt;
+                    &lt;Button onClick={handleCreateActaClick}&gt;&lt;FileText className="mr-2 h-4 w-4"/&gt; Crear Acta&lt;/Button&gt;
+                &lt;/div&gt;
+            &lt;/div&gt;
+            &lt;Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}&gt;
+                &lt;DialogContent className="max-w-5xl"&gt;
+                    &lt;DialogHeader&gt;
+                        &lt;DialogTitle&gt;Nueva Acta de Mantenimiento&lt;/DialogTitle&gt;
+                        &lt;DialogDescription&gt;Diligencia la información para el equipo seleccionado.&lt;/DialogDescription&gt;
+                    &lt;/DialogHeader&gt;
+                    &lt;ActaForm
                         initialData={actaInitialData || {}}
                         onSaveDraft={handleSaveActa}
                         onFinalize={handleSaveActa}
                         isLoading={isSavingActa}
-                    />
-                </DialogContent>
-              </Dialog>
-            <AlertDialog open={isPeripheralModalOpen} onOpenChange={setIsPeripheralModalOpen}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>Gestionar Periférico: {managingPeripheral?.nombreEquipo}</AlertDialogTitle>
-                        <AlertDialogDescription>Selecciona una acción para este accesorio.</AlertDialogDescription>
-                    </AlertDialogHeader>
+                    /&gt;
+                &lt;/DialogContent&gt;
+              &lt;/Dialog&gt;
+            &lt;AlertDialog open={isPeripheralModalOpen} onOpenChange={setIsPeripheralModalOpen}&gt;
+                &lt;AlertDialogContent&gt;
+                    &lt;AlertDialogHeader&gt;
+                        &lt;AlertDialogTitle&gt;Gestionar Periférico: {managingPeripheral?.nombreEquipo}&lt;/AlertDialogTitle&gt;
+                        &lt;AlertDialogDescription&gt;Selecciona una acción para este accesorio.&lt;/AlertDialogDescription&gt;
+                    &lt;/AlertDialogHeader&gt;
             
-                    <Card className="bg-muted/50 border-dashed">
-                        <CardContent className="p-4">
-                            <Button
-                                variant="outline"
-                                className="w-full justify-start text-left h-auto"
-                                onClick={handleEditPeripheral}
-                            >
-                               <Pencil className="mr-3 h-5 w-5 shrink-0 text-primary" />
-                               <div>
-                                  <p className="font-semibold">Editar Información</p>
-                                  <p className="text-xs text-muted-foreground">Actualiza los detalles de este periférico (serial, placa, etc.).</p>
-                               </div>
-                           </Button>
-                        </CardContent>
-                    </Card>
+                    &lt;div 
+                        className="bg-muted/50 border-dashed border p-4 rounded-lg flex items-center gap-4 hover:bg-muted transition-colors cursor-pointer"
+                        onClick={handleEditPeripheral}
+                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleEditPeripheral() }}
+                        tabIndex={0}
+                        role="button"
+                    &gt;
+                        &lt;Pencil className="h-5 w-5 shrink-0 text-primary" /&gt;
+                        &lt;div&gt;
+                            &lt;p className="font-semibold"&gt;Editar Información&lt;/p&gt;
+                            &lt;p className="text-xs text-muted-foreground"&gt;Actualiza los detalles de este periférico (serial, placa, etc.).&lt;/p&gt;
+                        &lt;/div&gt;
+                    &lt;/div&gt;
                     
-                    <div className="space-y-2 pt-2">
-                        <Label htmlFor="management-reason" className="font-semibold">Observaciones / Motivo</Label>
-                        <Textarea 
+                    &lt;div className="space-y-2 pt-2"&gt;
+                        &lt;Label htmlFor="management-reason" className="font-semibold"&gt;Observaciones / Motivo&lt;/Label&gt;
+                        &lt;Textarea 
                             id="management-reason" 
                             value={managementReason} 
                             onChange={(e) => setManagementReason(e.target.value)} 
                             placeholder="Ej: Retirado por no uso, se cambia por modelo nuevo..."
-                        />
-                        <p className="text-xs text-muted-foreground">Este motivo es requerido para desvincular o dar de baja el equipo.</p>
-                    </div>
+                        /&gt;
+                        &lt;p className="text-xs text-muted-foreground"&gt;Este motivo es requerido para desvincular o dar de baja el equipo.&lt;/p&gt;
+                    &lt;/div&gt;
             
-                    <ShadcnAlertDialogFooter className="pt-4">
-                        <AlertDialogCancel onClick={() => setIsPeripheralModalOpen(false)}>Cancelar</AlertDialogCancel>
+                    &lt;ShadcnAlertDialogFooter className="pt-4"&gt;
+                        &lt;AlertDialogCancel onClick={() => setIsPeripheralModalOpen(false)}&gt;Cancelar&lt;/AlertDialogCancel&gt;
                         
-                        <AlertDialog>
-                             <AlertDialogTrigger asChild>
-                                 <Button variant="destructive" disabled={isSaving || !managementReason.trim()}>
-                                   <Trash2 className="mr-2 h-4 w-4"/> Dar de Baja
-                                </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                                <AlertDialogHeader>
-                                    <AlertDialogTitle>¿Confirmar Baja Definitiva?</AlertDialogTitle>
-                                    <AlertDialogDescription>
+                        &lt;AlertDialog&gt;
+                             &lt;AlertDialogTrigger asChild&gt;
+                                 &lt;Button variant="destructive" disabled={isSaving || !managementReason.trim()}&gt;
+                                   &lt;Trash2 className="mr-2 h-4 w-4"/&gt; Dar de Baja
+                                &lt;/Button&gt;
+                            &lt;/AlertDialogTrigger&gt;
+                            &lt;AlertDialogContent&gt;
+                                &lt;AlertDialogHeader&gt;
+                                    &lt;AlertDialogTitle&gt;¿Confirmar Baja Definitiva?&lt;/AlertDialogTitle&gt;
+                                    &lt;AlertDialogDescription&gt;
                                         Esta acción marcará el equipo como "DE BAJA" y no se podrá revertir fácilmente.
-                                        <br/><br/>
-                                        <strong>Motivo:</strong> "{managementReason}"
-                                    </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <ShadcnAlertDialogFooter>
-                                    <AlertDialogCancel>No, cancelar</AlertDialogCancel>
-                                    <AlertDialogAction onClick={() => { setManagementAction('decommission'); handleConfirmManagementAction(); }}>
+                                        &lt;br/&gt;&lt;br/&gt;
+                                        &lt;strong&gt;Motivo:&lt;/strong&gt; "{managementReason}"
+                                    &lt;/AlertDialogDescription&gt;
+                                &lt;/AlertDialogHeader&gt;
+                                &lt;ShadcnAlertDialogFooter&gt;
+                                    &lt;AlertDialogCancel&gt;No, cancelar&lt;/AlertDialogCancel&gt;
+                                    &lt;AlertDialogAction onClick={() => { setManagementAction('decommission'); handleConfirmManagementAction(); }}&gt;
                                         Sí, dar de baja
-                                    </AlertDialogAction>
-                                </ShadcnAlertDialogFooter>
-                            </AlertDialogContent>
-                        </AlertDialog>
+                                    &lt;/AlertDialogAction&gt;
+                                &lt;/ShadcnAlertDialogFooter&gt;
+                            &lt;/AlertDialogContent&gt;
+                        &lt;/AlertDialog&gt;
             
-                        <Button onClick={() => { setManagementAction('unlink'); handleConfirmManagementAction(); }} disabled={isSaving || !managementReason.trim()}>
-                           {isSaving && managementAction === 'unlink' ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <LinkIcon className="mr-2 h-4 w-4"/>}
+                        &lt;Button onClick={() => { setManagementAction('unlink'); handleConfirmManagementAction(); }} disabled={isSaving || !managementReason.trim()}&gt;
+                           {isSaving &amp;&amp; managementAction === 'unlink' ? &lt;Loader2 className="mr-2 h-4 w-4 animate-spin"/&gt; : &lt;LinkIcon className="mr-2 h-4 w-4"/&gt;}
                            Desvincular y Enviar a Bodega
-                        </Button>
-                    </ShadcnAlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
-        </FormProvider>
+                        &lt;/Button&gt;
+                    &lt;/ShadcnAlertDialogFooter&gt;
+                &lt;/AlertDialogContent&gt;
+            &lt;/AlertDialog&gt;
+        &lt;/FormProvider&gt;
     );
 }
-
-    
