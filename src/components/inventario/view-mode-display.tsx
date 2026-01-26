@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -157,6 +158,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const [isPeripheralModalOpen, setIsPeripheralModalOpen] = useState(false);
     const [managementReason, setManagementReason] = useState('');
     const [managementAction, setManagementAction] = useState<'unlink' | 'decommission' | null>(null);
+    const [isConfirmManagementOpen, setIsConfirmManagementOpen] = useState(false);
 
 
     const form = useForm<InventarioEquipoData>({
@@ -312,35 +314,70 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             });
         }
     };
-
+    
+    const handleOpenConfirmation = (action: 'unlink' | 'decommission') => {
+        if (!managementReason.trim()) {
+            toast({ title: "Motivo Requerido", description: "Por favor, especifica el motivo de la acción.", variant: "destructive" });
+            return;
+        }
+        setManagementAction(action);
+        setIsConfirmManagementOpen(true);
+        setIsPeripheralModalOpen(false); // Close the first dialog
+    };
+    
     const handleConfirmManagementAction = async () => {
         if (!managingPeripheral || !user || !managementAction) return;
 
+        setIsConfirmManagementOpen(false);
         setIsSaving(true);
-        let updateData: Partial<InventarioEquipoData>;
-        let historyDesc: string;
-        let successMessage: string;
+        let successMessage: string = '';
+        let historyDesc: string = '';
+        let result;
 
-        if (managementAction === 'unlink') {
-            updateData = { padreId: null, estado: 'EN BODEGA' };
-            historyDesc = `Desvinculado del equipo ${item.id}. Razón: ${managementReason || 'N/A'}`;
+        if (isRealInventoryItem(managingPeripheral)) {
+            let updateData: Partial<InventarioEquipoData>;
+            if (managementAction === 'unlink') {
+                updateData = { padreId: null, estado: 'EN BODEGA' };
+                historyDesc = `Desvinculado del equipo ${item.id}. Razón: ${managementReason}`;
+                successMessage = `El periférico "${managingPeripheral.nombreEquipo}" ha sido desvinculado.`;
+            } else { // decommission
+                updateData = { estado: 'DE BAJA' };
+                historyDesc = `Equipo dado de baja. Razón: ${managementReason}`;
+                successMessage = `El periférico "${managingPeripheral.nombreEquipo}" ha sido dado de baja.`;
+            }
+            result = await updateInventarioEquipo(managingPeripheral.id, updateData, user.uid, historyDesc);
+        } else {
+            // Embedded item logic
+            const parentId = item.id;
+            if (!parentId) {
+                toast({ title: 'Error', description: 'No se puede encontrar el equipo principal.', variant: 'destructive' });
+                setIsSaving(false);
+                return;
+            }
+            const currentPeripherals = item.dispositivosAdicionales || [];
+            const parts = managingPeripheral.id.split('-embedded-');
+            const indexToRemove = parseInt(parts[parts.length - 1], 10);
+
+            if (isNaN(indexToRemove) || indexToRemove < 0 || indexToRemove >= currentPeripherals.length) {
+                toast({ title: 'Error', description: 'No se pudo identificar el periférico para desvincular.', variant: 'destructive' });
+                setIsSaving(false);
+                return;
+            }
+            const newPeripherals = currentPeripherals.filter((_, index) => index !== indexToRemove);
+            
+            historyDesc = `Periférico empotrado "${managingPeripheral.nombreEquipo}" fue desvinculado. Razón: ${managementReason}`;
             successMessage = `El periférico "${managingPeripheral.nombreEquipo}" ha sido desvinculado.`;
-        } else { // decommission
-            updateData = { estado: 'DE BAJA' };
-            historyDesc = `Equipo dado de baja. Razón: ${managementReason || 'N/A'}`;
-            successMessage = `El periférico "${managingPeripheral.nombreEquipo}" ha sido dado de baja.`;
+
+            result = await updateInventarioEquipo(parentId, { dispositivosAdicionales: newPeripherals }, user.uid, historyDesc);
         }
-        
-        const result = await updateInventarioEquipo(managingPeripheral.id, updateData, user.uid, historyDesc);
 
         if (result.success) {
             toast({ title: 'Éxito', description: successMessage });
             onSuccess();
-            loadHistory();
-            setIsPeripheralModalOpen(false);
         } else {
             toast({ title: 'Error', description: result.error, variant: 'destructive' });
         }
+
         setIsSaving(false);
     };
 
@@ -574,73 +611,51 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     <AlertDialogHeader>
                         <AlertDialogTitle>Gestionar: {managingPeripheral?.nombreEquipo}</AlertDialogTitle>
                     </AlertDialogHeader>
-                    
-                     <Card role="button" tabIndex={0} onClick={handleEditPeripheral} className="cursor-pointer hover:bg-muted p-3">
-                        <div className="flex items-center gap-3">
-                            <div className="p-2 bg-primary/10 rounded-lg">
-                                <Pencil className="h-5 w-5 text-primary"/>
-                            </div>
-                            <div>
-                                <h4 className="font-semibold text-sm">Editar Información</h4>
-                                <p className="text-xs text-muted-foreground">Actualiza los detalles de este periférico (serial, placa, etc.).</p>
-                            </div>
+                    <div
+                        role="button"
+                        tabIndex={0}
+                        onClick={handleEditPeripheral}
+                        className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted cursor-pointer"
+                    >
+                        <div className="p-2 bg-primary/10 rounded-lg"><Pencil className="h-5 w-5 text-primary"/></div>
+                        <div>
+                            <h4 className="font-semibold text-sm">Editar Información</h4>
+                            <p className="text-xs text-muted-foreground">Actualiza los detalles de este periférico.</p>
                         </div>
-                    </Card>
-
-                    <Separator />
-                    
-                    <div className="space-y-2 pt-2">
-                        <Label htmlFor="management-reason" className="font-semibold">
-                            Motivo para Desvincular o dar de Baja
-                        </Label>
-                        <Textarea 
-                            id="management-reason" 
-                            value={managementReason} 
-                            onChange={(e) => setManagementReason(e.target.value)} 
-                            placeholder="Ej: Se reemplazó por un modelo superior, el dispositivo presenta fallas irreparables..."
-                        />
-                        <p className="text-xs text-muted-foreground">
-                            Este campo es obligatorio para continuar.
-                        </p>
                     </div>
-
+                    <Separator />
+                    <div className="space-y-2 pt-2">
+                        <Label htmlFor="management-reason" className="font-semibold">Motivo para la acción</Label>
+                        <Textarea id="management-reason" value={managementReason} onChange={(e) => setManagementReason(e.target.value)} placeholder="Ej: Se reemplazó por un modelo superior..."/>
+                        <p className="text-xs text-muted-foreground">Este campo es obligatorio para continuar.</p>
+                    </div>
                     <ShadcnAlertDialogFooter className="flex-col sm:flex-col sm:space-x-0 gap-2 pt-2">
-                        <Button 
-                            onClick={() => { setManagementAction('unlink'); handleConfirmManagementAction(); }} 
-                            disabled={isSaving || !managementReason.trim()}
-                            className="w-full"
-                        >
-                        {isSaving && managementAction === 'unlink' ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <LinkIcon className="mr-2 h-4 w-4"/>}
-                        Desvincular y Enviar a Bodega
+                         <Button onClick={() => handleOpenConfirmation('unlink')} disabled={isSaving || !managementReason.trim() || !managingPeripheral} className="w-full">
+                            <LinkIcon className="mr-2 h-4 w-4"/> Desvincular
                         </Button>
-                        
-                        <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                                <Button variant="destructive" className="w-full" disabled={isSaving || !managementReason.trim()}>
-                                <Trash2 className="mr-2 h-4 w-4"/> Dar de Baja Definitiva
-                                </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                                <AlertDialogHeader>
-                                    <AlertDialogTitle>¿Confirmar Baja Definitiva?</AlertDialogTitle>
-                                    <AlertDialogDescription>
-                                        Esta acción marcará el equipo como "DE BAJA" y no se podrá revertir fácilmente.
-                                        <br/><br/>
-                                        <strong>Motivo:</strong> "{managementReason}"
-                                    </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <ShadcnAlertDialogFooter>
-                                    <AlertDialogCancel>No, cancelar</AlertDialogCancel>
-                                    <AlertDialogAction 
-                                        onClick={() => { setManagementAction('decommission'); handleConfirmManagementAction(); }}
-                                        className="bg-destructive hover:bg-destructive/90"
-                                    >
-                                        Sí, dar de baja
-                                    </AlertDialogAction>
-                                </ShadcnAlertDialogFooter>
-                            </AlertDialogContent>
-                        </AlertDialog>
+                        <Button variant="destructive" className="w-full" onClick={() => handleOpenConfirmation('decommission')} disabled={isSaving || !managementReason.trim() || !managingPeripheral || !isRealInventoryItem(managingPeripheral)}>
+                            <Trash2 className="mr-2 h-4 w-4"/> Dar de Baja
+                        </Button>
                         <AlertDialogCancel onClick={() => setIsPeripheralModalOpen(false)} className="w-full mt-2">Cancelar</AlertDialogCancel>
+                    </ShadcnAlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+            <AlertDialog open={isConfirmManagementOpen} onOpenChange={setIsConfirmManagementOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>¿Confirmar acción?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            {`Estás a punto de ${managementAction === 'unlink' ? 'desvincular' : 'dar de baja'} el equipo "${managingPeripheral?.nombreEquipo}".`}
+                            <br/><br/>
+                            <strong>Motivo:</strong> "{managementReason}"
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <ShadcnAlertDialogFooter>
+                        <AlertDialogCancel>No, cancelar</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleConfirmManagementAction} disabled={isSaving} className={managementAction === 'decommission' ? 'bg-destructive hover:bg-destructive/90' : ''}>
+                            {isSaving && <Loader2 className="animate-spin mr-2"/>}
+                            Sí, confirmar
+                        </AlertDialogAction>
                     </ShadcnAlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
@@ -648,3 +663,6 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     );
 }
 
+```
+- src/components/ui/alert-dialog.tsx
+- src/components/inventario-page-component.tsx
