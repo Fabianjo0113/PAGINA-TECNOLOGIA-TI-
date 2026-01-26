@@ -40,7 +40,7 @@ import { saveMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { MantenimientoProgramadoObjectSchema, InventarioEquipoSchema, equipoMarcas, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions } from '@/lib/schema';
+import { MantenimientoProgramadoObjectSchema, InventarioEquipoSchema, PartialInventarioEquipoSchema, equipoMarcas, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions } from '@/lib/schema';
 import { imprimirSticker, mostrarNotificacion, imprimirStickerPeriferico, imprimirTodoLote } from '@/lib/app-global';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/use-auth';
@@ -83,23 +83,24 @@ const SpecItem = ({ label, value, colSpan = 1 }: { label: string, value: React.R
 const PeripheralItem = ({ device, onManage }: { device: Partial<InventarioEquipoData>, onManage: () => void }) => {
     const DeviceIcon = getIconForDeviceType(device.tipo);
     return (
-        <Card className="item-periferico group relative flex-row items-center gap-3 p-3 hover:shadow-md transition-shadow">
-            <div className="icono-tipo">
-                <DeviceIcon />
+        <Card role="button" tabIndex={0} className="cursor-pointer hover:bg-muted p-3">
+            <div className="flex items-center gap-3">
+                <div className="p-2 bg-primary/10 rounded-lg">
+                    <DeviceIcon className="h-5 w-5 text-primary"/>
+                </div>
+                <div>
+                    <h4 className="font-semibold text-sm">{device.tipo}</h4>
+                    <p className="text-xs text-muted-foreground">{device.modelo || ''} | S/N: {device.serial || 'N/A'}</p>
+                </div>
+                 <Button
+                    size="sm"
+                    variant="ghost"
+                    className="ml-auto h-8 w-8 p-0"
+                    onClick={(e) => { e.stopPropagation(); onManage(); }}
+                >
+                    <Settings className="h-4 w-4" />
+                </Button>
             </div>
-            <div className="flex-1">
-                <p className="font-bold text-sm">{device.tipo}</p>
-                <p className="text-xs text-muted-foreground">{device.modelo || ''} | S/N: {device.serial || 'N/A'}</p>
-                <p className="text-[10px] text-gray-400">Placa: {device.placa || 'N/A'}</p>
-            </div>
-             <Button
-                size="sm"
-                variant="outline"
-                className="opacity-0 group-hover:opacity-100 transition-opacity h-8"
-                onClick={(e) => { e.stopPropagation(); onManage(); }}
-            >
-                <Settings className="h-4 w-4" />
-            </Button>
         </Card>
     );
 };
@@ -571,24 +572,24 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 </DialogContent>
               </Dialog>
               <AlertDialog open={isPeripheralModalOpen} onOpenChange={setIsPeripheralModalOpen}>
-                <AlertDialogContent className="sm:max-w-md">
+                <AlertDialogContent className="max-w-md">
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Gestionar Periférico: {managingPeripheral?.nombreEquipo}</AlertDialogTitle>
+                        <AlertDialogTitle>Gestionar: {managingPeripheral?.nombreEquipo}</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Puedes editar sus detalles, o desvincularlo del equipo principal para enviarlo a bodega o darlo de baja.
+                            Puedes editar los detalles o desvincularlo para enviarlo a bodega o darlo de baja.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     
                     <Card role="button" tabIndex={0} onClick={handleEditPeripheral} className="cursor-pointer hover:bg-muted p-3">
-                      <div className="flex items-center gap-3">
-                          <div className="p-2 bg-primary/10 rounded-lg">
-                              <Pencil className="h-5 w-5 text-primary"/>
-                          </div>
-                          <div>
-                              <h4 className="font-semibold text-sm">Editar Información</h4>
-                              <p className="text-xs text-muted-foreground">Actualiza los detalles de este periférico (serial, placa, etc.).</p>
-                          </div>
-                      </div>
+                        <div className="flex items-center gap-3">
+                            <div className="p-2 bg-primary/10 rounded-lg">
+                                <Pencil className="h-5 w-5 text-primary"/>
+                            </div>
+                            <div>
+                                <h4 className="font-semibold text-sm">Editar Información</h4>
+                                <p className="text-xs text-muted-foreground">Actualiza serial, placa, etc.</p>
+                            </div>
+                        </div>
                     </Card>
 
                     <Separator />
@@ -651,4 +652,3 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </FormProvider>
     );
 }
-
