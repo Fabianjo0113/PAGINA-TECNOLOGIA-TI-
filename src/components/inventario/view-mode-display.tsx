@@ -1,4 +1,5 @@
 
+
       
 "use client";
 
@@ -367,7 +368,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     }} />
                     <FormField name="regional" control={control} render={({ field }) => {
                         const value = regionOptions.find(o => o.value.toLowerCase() === (field.value || '').toLowerCase())?.value;
-                        return <FormItem><FormLabel className="text-xs">Regional</FormLabel><Combobox options={regionOptions} value={value || ''} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem>
+                        return <FormItem><FormLabel className="text-xs">Regional</FormLabel><Combobox options={regionOptions} value={value} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem>
                     }} />
                     <FormField name="ubicacion" control={control} render={({ field }) => {
                         const value = municipioOptions.find(o => o.value.toLowerCase() === (field.value || '').toLowerCase())?.value;
@@ -398,11 +399,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     <FormField control={control} name="memoria" render={({ field }) => {
                         const value = memoryOptions.find(o => o.toLowerCase() === (field.value || '').toLowerCase());
                         return <FormItem><FormLabel className="text-xs">Memoria RAM</FormLabel>
-                            <Select onValueChange={field.onChange} value={value}>
-                                <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
-                                <SelectContent>{memoryOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
-                            </Select>
-                        </FormItem>
+                            <Select onValueChange={field.onChange} value={value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{memoryOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem>
                     }} />
                     <FormField name="discoDuro" control={control} render={({ field }) => ( <FormItem><FormLabel className="text-xs">Disco Duro</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )}/>
                  </div>
@@ -580,13 +577,13 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                         <AlertDialogDescription>Selecciona una acción para este accesorio.</AlertDialogDescription>
                     </AlertDialogHeader>
                     
-                    <Card role="button" tabIndex={0} onClick={handleEditPeripheral} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && handleEditPeripheral()} className="cursor-pointer hover:bg-muted p-4">
-                        <div className="flex items-center gap-4">
-                        <Pencil className="h-5 w-5 shrink-0 text-primary" />
-                        <div className="flex-1">
-                            <p className="font-semibold">Editar Información</p>
-                            <p className="text-xs text-muted-foreground">Actualiza los detalles de este periférico (serial, placa, etc.).</p>
-                        </div>
+                     <Card role="button" tabIndex={0} onClick={handleEditPeripheral} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && handleEditPeripheral()} className="cursor-pointer hover:bg-muted p-3">
+                        <div className="flex items-center gap-3">
+                            <Pencil className="h-4 w-4 shrink-0 text-primary" />
+                            <div className="flex-1">
+                                <p className="font-medium text-sm">Editar Información</p>
+                                <p className="text-xs text-muted-foreground">Actualiza los detalles de este periférico.</p>
+                            </div>
                         </div>
                     </Card>
 
@@ -638,5 +635,3 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </FormProvider>
     );
 }
-
-    
