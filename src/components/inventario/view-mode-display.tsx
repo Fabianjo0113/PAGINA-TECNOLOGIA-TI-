@@ -1,5 +1,4 @@
 
-
       
 "use client";
 
@@ -40,7 +39,7 @@ import { saveMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { MantenimientoProgramadoObjectSchema, InventarioEquipoSchema, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions, PartialInventarioEquipoSchema } from '@/lib/schema';
+import { MantenimientoProgramadoObjectSchema, InventarioEquipoSchema, equipoTipos, equipoMarcas, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions, PartialInventarioEquipoSchema } from '@/lib/schema';
 import { imprimirSticker, mostrarNotificacion, imprimirStickerPeriferico, imprimirTodoLote } from '@/lib/app-global';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/use-auth';
@@ -639,3 +638,5 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </FormProvider>
     );
 }
+
+    
