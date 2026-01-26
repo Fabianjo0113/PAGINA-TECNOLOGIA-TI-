@@ -174,30 +174,30 @@ export const nomenclatureData = [
 ];
 
 export const regionalData = [
-  { departamento: 'ATLANTICO', municipio: 'ATLANTICO', nom: 'ATL' },
-  { departamento: 'ATLANTICO', municipio: 'BARANOA', nom: 'BAA' },
-  { departamento: 'ATLANTICO', municipio: 'BARRANQUILLA', nom: 'BAQ' },
-  { departamento: 'ATLANTICO', municipio: 'CAMPO DE LA CRUZ', nom: 'CLC' },
-  { departamento: 'ATLANTICO', municipio: 'CANDELARIA', nom: 'CDL' },
-  { departamento: 'ATLANTICO', municipio: 'GALAPA', nom: 'GAL' },
-  { departamento: 'ATLANTICO', municipio: 'JUAN DE ACOSTA', nom: 'JUA' },
-  { departamento: 'ATLANTICO', municipio: 'LURUACO', nom: 'LRC' },
-  { departamento: 'ATLANTICO', municipio: 'MALAMBO', nom: 'MMB' },
-  { departamento: 'ATLANTICO', municipio: 'MANATI', nom: 'MTI' },
-  { departamento: 'ATLANTICO', municipio: 'PALMAR DE VARELA', nom: 'PDV' },
-  { departamento: 'ATLANTICO', municipio: 'PIOJO', nom: 'PIO' },
-  { departamento: 'ATLANTICO', municipio: 'POLO NUEVO', nom: 'PNV' },
-  { departamento: 'ATLANTICO', municipio: 'PONEDERA', nom: 'PON' },
-  { departamento: 'ATLANTICO', municipio: 'PUERTO COLOMBIA', nom: 'PCO' },
-  { departamento: 'ATLANTICO', municipio: 'REPELON', nom: 'REP' },
-  { departamento: 'ATLANTICO', municipio: 'SABANAGRANDE', nom: 'SGR' },
-  { departamento: 'ATLANTICO', municipio: 'SABANALARGA', nom: 'SBG' },
-  { departamento: 'ATLANTICO', municipio: 'SANTA LUCIA', nom: 'STL' },
-  { departamento: 'ATLANTICO', municipio: 'SANTO TOMAS', nom: 'STO' },
-  { departamento: 'ATLANTICO', municipio: 'SOLEDAD', nom: 'SOL' },
-  { departamento: 'ATLANTICO', municipio: 'SUAN', nom: 'SUN' },
-  { departamento: 'ATLANTICO', municipio: 'TUBARA', nom: 'TUB' },
-  { departamento: 'ATLANTICO', municipio: 'USIACURI', nom: 'USI' },
+  { departamento: 'ATLÁNTICO', municipio: 'ATLANTICO', nom: 'ATL' },
+  { departamento: 'ATLÁNTICO', municipio: 'BARANOA', nom: 'BAA' },
+  { departamento: 'ATLÁNTICO', municipio: 'BARRANQUILLA', nom: 'BAQ' },
+  { departamento: 'ATLÁNTICO', municipio: 'CAMPO DE LA CRUZ', nom: 'CLC' },
+  { departamento: 'ATLÁNTICO', municipio: 'CANDELARIA', nom: 'CDL' },
+  { departamento: 'ATLÁNTICO', municipio: 'GALAPA', nom: 'GAL' },
+  { departamento: 'ATLÁNTICO', municipio: 'JUAN DE ACOSTA', nom: 'JUA' },
+  { departamento: 'ATLÁNTICO', municipio: 'LURUACO', nom: 'LRC' },
+  { departamento: 'ATLÁNTICO', municipio: 'MALAMBO', nom: 'MMB' },
+  { departamento: 'ATLÁNTICO', municipio: 'MANATI', nom: 'MTI' },
+  { departamento: 'ATLÁNTICO', municipio: 'PALMAR DE VARELA', nom: 'PDV' },
+  { departamento: 'ATLÁNTICO', municipio: 'PIOJO', nom: 'PIO' },
+  { departamento: 'ATLÁNTICO', municipio: 'POLO NUEVO', nom: 'PNV' },
+  { departamento: 'ATLÁNTICO', municipio: 'PONEDERA', nom: 'PON' },
+  { departamento: 'ATLÁNTICO', municipio: 'PUERTO COLOMBIA', nom: 'PCO' },
+  { departamento: 'ATLÁNTICO', municipio: 'REPELON', nom: 'REP' },
+  { departamento: 'ATLÁNTICO', municipio: 'SABANAGRANDE', nom: 'SGR' },
+  { departamento: 'ATLÁNTICO', municipio: 'SABANALARGA', nom: 'SBG' },
+  { departamento: 'ATLÁNTICO', municipio: 'SANTA LUCIA', nom: 'STL' },
+  { departamento: 'ATLÁNTICO', municipio: 'SANTO TOMAS', nom: 'STO' },
+  { departamento: 'ATLÁNTICO', municipio: 'SOLEDAD', nom: 'SOL' },
+  { departamento: 'ATLÁNTICO', municipio: 'SUAN', nom: 'SUN' },
+  { departamento: 'ATLÁNTICO', municipio: 'TUBARA', nom: 'TUB' },
+  { departamento: 'ATLÁNTICO', municipio: 'USIACURI', nom: 'USI' },
   { departamento: 'BOLIVAR', municipio: 'ACHI', nom: 'AHI' },
   { departamento: 'BOLIVAR', municipio: 'ALTOS DEL ROSARIO', nom: 'ALR' },
   { departamento: 'BOLIVAR', municipio: 'ARENAL', nom: 'ARE' },
@@ -382,27 +382,27 @@ export const viaticosData = [
   { municipio: "MARGARITA", section: "BOLIVAR SUR", diasMaximos: 3, magangue: [100000, 30000, 130000] },
   
   // ATLANTICO
-  { municipio: "BARRANQUILLA", section: "ATLANTICO", diasMaximos: 5, cartagena: [200000, 110000, 140000], barranquilla: [], santaMarta: [150000, 110000, 50000], monteria: [150000, 110000, 150000], sincelejo: [150000, 110000, 110000], elCarmen: [150000, 110000, 120000], magangue: [150000, 110000, 160000] },
-  { municipio: "CAMPO DE LA CRUZ", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 60000] },
-  { municipio: "CANDELARIA", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 60000] },
-  { municipio: "GALAPA", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 30000] },
-  { municipio: "JUAN DE ACOSTA", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 38000] },
-  { municipio: "MALAMBO", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 25000] },
-  { municipio: "MANATI", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 80000] },
-  { municipio: "SABANAGRANDE", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 30000] },
-  { municipio: "SOLEDAD", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 25000] },
-  { municipio: "SABANALARGA", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 45000] },
-  { municipio: "BARANOA", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 45000] },
-  { municipio: "SUAN", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 80000] },
-  { municipio: "SANTO TOMAS", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 45000] },
-  { municipio: "REPELON", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 100000] },
-  { municipio: "PIOJO", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 100000] },
-  { municipio: "POLONUEVO", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 100000] },
-  { municipio: "PONEDERA", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 100000] },
-  { municipio: "PUERTO COLOMBIA", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 30000] },
-  { municipio: "SANTA LUCIA", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 100000] },
-  { municipio: "TUBARA", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 100000] },
-  { municipio: "USIACURI", section: "ATLANTICO", diasMaximos: 3, barranquilla: [100000, 30000, 100000] },
+  { municipio: "BARRANQUILLA", section: "ATLÁNTICO", diasMaximos: 5, cartagena: [200000, 110000, 140000], barranquilla: [], santaMarta: [150000, 110000, 50000], monteria: [150000, 110000, 150000], sincelejo: [150000, 110000, 110000], elCarmen: [150000, 110000, 120000], magangue: [150000, 110000, 160000] },
+  { municipio: "CAMPO DE LA CRUZ", section: "ATLÁNTICO", diasMaximos: 3, barranquilla: [100000, 30000, 60000] },
+  { municipio: "CANDELARIA", section: "ATLÁNTICO", diasMaximos: 3, barranquilla: [100000, 30000, 60000] },
+  { municipio: "GALAPA", section: "ATLÁNTICO", diasMaximos: 3, barranquilla: [100000, 30000, 30000] },
+  { municipio: "JUAN DE ACOSTA", section: "ATLÁNTICO", diasMaximos: 3, barranquilla: [100000, 30000, 38000] },
+  { municipio: "MALAMBO", section: "ATLÁNTICO", diasMaximos: 3, barranquilla: [100000, 30000, 25000] },
+  { municipio: "MANATI", section: "ATLÁNTICO", diasMaximos: 3, barranquilla: [100000, 30000, 80000] },
+  { municipio: "SABANAGRANDE", section: "ATLÁNTICO", diasMaximos: 3, barranquilla: [100000, 30000, 30000] },
+  { municipio: "SOLEDAD", section: "ATLÁNTICO", diasMaximos: 3, barranquilla: [100000, 30000, 25000] },
+  { municipio: "SABANALARGA", section: "ATLÁNTICO", diasMaximos: 3, barranquilla: [100000, 30000, 45000] },
+  { municipio: "BARANOA", section: "ATLÁNTICO", diasMaximos: 3, barranquilla: [100000, 30000, 45000] },
+  { municipio: "SUAN", section: "ATLÁNTICO", diasMaximos: 3, barranquilla: [100000, 30000, 80000] },
+  { municipio: "SANTO TOMAS", section: "ATLÁNTICO", diasMaximos: 3, barranquilla: [100000, 30000, 45000] },
+  { municipio: "REPELON", section: "ATLÁNTICO", diasMaximos: 3, barranquilla: [100000, 30000, 100000] },
+  { municipio: "PIOJO", section: "ATLÁNTICO", diasMaximos: 3, barranquilla: [100000, 30000, 100000] },
+  { municipio: "POLONUEVO", section: "ATLÁNTICO", diasMaximos: 3, barranquilla: [100000, 30000, 100000] },
+  { municipio: "PONEDERA", section: "ATLÁNTICO", diasMaximos: 3, barranquilla: [100000, 30000, 100000] },
+  { municipio: "PUERTO COLOMBIA", section: "ATLÁNTICO", diasMaximos: 3, barranquilla: [100000, 30000, 30000] },
+  { municipio: "SANTA LUCIA", section: "ATLÁNTICO", diasMaximos: 3, barranquilla: [100000, 30000, 100000] },
+  { municipio: "TUBARA", section: "ATLÁNTICO", diasMaximos: 3, barranquilla: [100000, 30000, 100000] },
+  { municipio: "USIACURI", section: "ATLÁNTICO", diasMaximos: 3, barranquilla: [100000, 30000, 100000] },
 
   // MAGDALENA
   { municipio: "SANTA MARTA", section: "MAGDALENA", diasMaximos: 5, cartagena: [200000, 110000, 160000], barranquilla: [150000, 110000, 50000], santaMarta: [], monteria: [150000, 110000, 200000], sincelejo: [150000, 110000, 150000], elCarmen: [150000, 110000, 150000], magangue: [150000, 110000, 180000] },
@@ -492,93 +492,4 @@ export const alimentacionData = [
   { ciudad: 'MUNICIPIOS', valorDiario: 30000 },
 ];
 
-export type CityKey = 'cartagena' | 'barranquilla' | 'santaMarta' | 'monteria' | 'sincelejo' | 'elCarmen' | 'magangue';
-export type RateTuple = { pernoctado?: number, sinPernotar?: number, transporte?: number, diasMaximos?: number };
-
-const cityMap: { [key: string]: CityKey } = {
-    CARTAGENA: 'cartagena',
-    BARRANQUILLA: 'barranquilla',
-    'SANTA MARTA': 'santaMarta',
-    MONTERIA: 'monteria',
-    SINCELEJO: 'sincelejo',
-    'EL CARMEN': 'elCarmen',
-    'EL CARMEN DE BOLIVAR': 'elCarmen',
-    MAGANGUE: 'magangue',
-};
-
-const HUB_MUNICIPIO = 'MAGANGUE'; // Define a primary hub for indirect routes
-
-export function getViaticoRates(municipioA: string, municipioB: string, dynamicData: any[]): RateTuple | null {
-    const aUpper = municipioA?.trim().toUpperCase();
-    const bUpper = municipioB?.trim().toUpperCase();
-
-    if (!aUpper || !bUpper) return null;
     
-    const combinedViaticosData = [...dynamicData];
-    const dynamicMunicipios = new Set(dynamicData.map(d => d.municipio.toUpperCase()));
-    viaticosData.forEach(staticItem => {
-        if (!dynamicMunicipios.has(staticItem.municipio.toUpperCase())) {
-            combinedViaticosData.push(staticItem);
-        }
-    });
-
-    const getRatesFromEntry = (entry: any, hubKey: CityKey): RateTuple | null => {
-        const rates = entry[hubKey as keyof typeof entry] as unknown as [number, number, number] | undefined;
-        if (Array.isArray(rates) && rates.length > 0) {
-            return { pernoctado: rates[0], sinPernotar: rates[1], transporte: rates[2], diasMaximos: entry.diasMaximos };
-        }
-        return { diasMaximos: entry.diasMaximos };
-    };
-    
-    // --- 1. Direct Route Check (A is a Hub) ---
-    const hubKeyA = cityMap[aUpper];
-    if (hubKeyA) {
-        const entryB = combinedViaticosData.find(item => item.municipio.toUpperCase() === bUpper);
-        if (entryB) {
-            const rates = getRatesFromEntry(entryB, hubKeyA);
-            if (rates && rates.transporte !== undefined) return rates;
-        }
-    }
-
-    // --- 2. Direct Route Check (B is a Hub) ---
-    const hubKeyB = cityMap[bUpper];
-    if (hubKeyB) {
-        const entryA = combinedViaticosData.find(item => item.municipio.toUpperCase() === aUpper);
-        if (entryA) {
-            const rates = getRatesFromEntry(entryA, hubKeyB);
-            if (rates && rates.transporte !== undefined) return rates;
-        }
-    }
-    
-    // --- 3. Indirect Route through a Primary Hub (e.g., Magangué) ---
-    const hubKeyMagangue = cityMap[HUB_MUNICIPIO];
-    const entryA_fromHub = combinedViaticosData.find(item => item.municipio.toUpperCase() === aUpper);
-    const entryB_fromHub = combinedViaticosData.find(item => item.municipio.toUpperCase() === bUpper);
-
-    if (entryA_fromHub && entryB_fromHub) {
-        const ratesB = getRatesFromEntry(entryB_fromHub, hubKeyMagangue);
-        if (ratesB && ratesB.transporte !== undefined) {
-             return { ...ratesB, diasMaximos: entryB_fromHub.diasMaximos };
-        }
-        const ratesA = getRatesFromEntry(entryA_fromHub, hubKeyMagangue);
-        if (ratesA && ratesA.transporte !== undefined) {
-             return { ...ratesA, diasMaximos: entryA_fromHub.diasMaximos };
-        }
-    }
-    
-    // Fallback for any other case
-    const fallbackEntry = combinedViaticosData.find(item => item.municipio.toUpperCase() === bUpper);
-    return fallbackEntry ? { diasMaximos: fallbackEntry.diasMaximos } : { diasMaximos: 3 };
-}
-
-export const auxiliaresPorRegional: { [key: string]: string } = {
-    'ATLANTICO': 'Rafael Ricardo Buelvas Canoles',
-    'MAGDALENA': 'Elkin Damian Gomez Fuentes',
-    'BOLIVAR NORTE': 'Luis Angel Chiquillo Ruiz',
-    'BOLIVAR CENTRO': 'Kevin Andres Julio Ramos',
-    'BOLIVAR SUR': 'Fabian Jose Carbal Gonzalez',
-    'CORDOBA BAJO SINU': 'Jairo David Ayala Parra',
-    'CORDOBA ALTO SINU': 'Jose David Velasquez Anaya',
-    'CENTRAL': 'Ibrahim David Bello Espinosa / David Alberto Thomas Muñoz',
-    'SUCRE': 'Jose Gregorio Dominguez Madera',
-};

@@ -8,6 +8,7 @@ export const dependenciaOptions = [
     { value: "Gerencia Mercadeo", label: "Gerencia Mercadeo" },
     { value: "Gerencia Gestion del Riesgo", label: "Gerencia Gestion del Riesgo" },
     { value: "Gerencia Redes Integrales", label: "Gerencia Redes Integrales" },
+    { value: "GERENCIA DE OPERACIONES", label: "Gerencia de Operaciones" },
     { value: "Interoperabilidad", label: "Interoperabilidad" },
     { value: "Direccion de acceso a los servicios", label: "Direccion de acceso a los servicios" },
     { value: "GERENCIA DE TI", label: "Gerencia TI" },
@@ -51,3 +52,5 @@ export const lideresDeProceso: LiderProceso[] = [
     { id: 23, nombre: 'CLAUDIA PATRICIA CONTRERAS SUAREZ', cargo: 'GERENTE REGIONAL', area: 'GERENCIA REGIONAL' },
     { id: 24, nombre: 'JORGE ARMANDO PANTOJA Coral', cargo: 'GERENTE REGIONAL', area: 'GERENCIA REGIONAL' }
 ];
+
+    

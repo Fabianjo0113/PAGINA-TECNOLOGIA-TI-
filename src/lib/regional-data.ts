@@ -3,7 +3,7 @@
 
 export const regions = [
   { slug: 'general', name: 'General', color: 'sky' },
-  { slug: 'atlantico', name: 'ATLANTICO', color: 'emerald', auxiliar: 'Rafael Ricardo Buelvas Canoles', initials: 'RB' },
+  { slug: 'atlantico', name: 'ATLÁNTICO', color: 'emerald', auxiliar: 'Rafael Ricardo Buelvas Canoles', initials: 'RB' },
   { slug: 'magdalena', name: 'MAGDALENA', color: 'amber', auxiliar: 'Elkin Damian Gomez Fuentes', initials: 'EG' },
   {
     slug: 'bolivar',
@@ -74,3 +74,5 @@ export const getRegionalInfoByMunicipio = (municipio?: string): { color: string;
 
     return { color: 'bg-gray-400', initials: '??', name: 'Indefinido' };
 };
+
+    
