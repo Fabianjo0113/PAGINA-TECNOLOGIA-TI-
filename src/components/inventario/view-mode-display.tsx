@@ -157,7 +157,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const [isPeripheralModalOpen, setIsPeripheralModalOpen] = useState(false);
     const [managementReason, setManagementReason] = useState('');
     const [managementAction, setManagementAction] = useState<'unlink' | 'decommission' | null>(null);
-    const [isConfirmManagementOpen, setIsConfirmManagementOpen] = useState(false);
+    const [managementView, setManagementView] = useState<'actions' | 'confirm'>('actions');
 
 
     const form = useForm<InventarioEquipoData>({
@@ -297,6 +297,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         setManagingPeripheral(peripheral);
         setIsPeripheralModalOpen(true);
         setManagementReason('');
+        setManagementView('actions');
     };
     
     const handleEditPeripheral = () => {
@@ -320,14 +321,12 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             return;
         }
         setManagementAction(action);
-        setIsConfirmManagementOpen(true);
-        setIsPeripheralModalOpen(false); // Close the first dialog
+        setManagementView('confirm');
     };
     
     const handleConfirmManagementAction = async () => {
         if (!managingPeripheral || !user || !managementAction) return;
 
-        setIsConfirmManagementOpen(false);
         setIsSaving(true);
         let successMessage: string = '';
         let historyDesc: string = '';
@@ -346,7 +345,6 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             }
             result = await updateInventarioEquipo(managingPeripheral.id, updateData, user.uid, historyDesc);
         } else {
-            // Embedded item logic
             const parentId = item.id;
             if (!parentId) {
                 toast({ title: 'Error', description: 'No se puede encontrar el equipo principal.', variant: 'destructive' });
@@ -378,6 +376,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         }
 
         setIsSaving(false);
+        setIsPeripheralModalOpen(false);
     };
 
     const accordionItems = [
@@ -606,53 +605,55 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 </DialogContent>
               </Dialog>
               <AlertDialog open={isPeripheralModalOpen} onOpenChange={setIsPeripheralModalOpen}>
-                <AlertDialogContent className="max-w-md">
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>Gestionar: {managingPeripheral?.nombreEquipo}</AlertDialogTitle>
-                    </AlertDialogHeader>
-                    <div className="space-y-3 py-4">
-                        <Button variant="outline" className="w-full justify-start h-auto p-3" onClick={handleEditPeripheral}>
-                            <Pencil className="mr-3 h-5 w-5"/>
-                            <div>
-                                <p className="font-semibold text-left">Editar Información</p>
-                                <p className="text-xs text-muted-foreground text-left">Actualiza los detalles de este periférico.</p>
+                <AlertDialogContent className="max-w-md p-0">
+                   <FormProvider {...form}>
+                    {managementView === 'actions' ? (
+                        <>
+                            <AlertDialogHeader className="p-4 pb-0">
+                                <AlertDialogTitle>Gestionar: {managingPeripheral?.nombreEquipo}</AlertDialogTitle>
+                                <AlertDialogDescription>Selecciona una acción para este periférico.</AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <div className="p-4 space-y-4">
+                                 <Button variant="outline" className="w-full justify-start h-auto p-3" onClick={handleEditPeripheral}>
+                                    <Pencil className="mr-3 h-5 w-5"/>
+                                    <div>
+                                        <p className="font-semibold text-left">Editar Información</p>
+                                        <p className="text-xs text-muted-foreground text-left">Actualiza los detalles de este periférico.</p>
+                                    </div>
+                                </Button>
+                                <Separator />
+                                <div className="space-y-2 pt-2">
+                                    <Label htmlFor="management-reason" className="font-semibold">Motivo para la acción</Label>
+                                    <Textarea id="management-reason" value={managementReason} onChange={(e) => setManagementReason(e.target.value)} placeholder="Ej: Se reemplazó por un modelo superior..."/>
+                                    <p className="text-xs text-muted-foreground">Este campo es obligatorio para continuar.</p>
+                                </div>
                             </div>
-                        </Button>
-                        <Separator />
-                        <div className="space-y-2 pt-2">
-                            <Label htmlFor="management-reason" className="font-semibold">Motivo para la acción</Label>
-                            <Textarea id="management-reason" value={managementReason} onChange={(e) => setManagementReason(e.target.value)} placeholder="Ej: Se reemplazó por un modelo superior..."/>
-                            <p className="text-xs text-muted-foreground">Este campo es obligatorio para continuar.</p>
-                        </div>
-                    </div>
-                    <ShadcnAlertDialogFooter className="flex-col sm:flex-col sm:space-x-0 gap-2 pt-2">
-                         <Button onClick={() => handleOpenConfirmation('unlink')} disabled={isSaving || !managementReason.trim() || !managingPeripheral} className="w-full">
-                            <LinkIcon className="mr-2 h-4 w-4"/> Desvincular y Enviar a Bodega
-                        </Button>
-                        <Button variant="destructive" className="w-full" onClick={() => handleOpenConfirmation('decommission')} disabled={isSaving || !managementReason.trim() || !managingPeripheral || !isRealInventoryItem(managingPeripheral)}>
-                            <Trash2 className="mr-2 h-4 w-4"/> Dar de Baja Definitiva
-                        </Button>
-                        <AlertDialogCancel onClick={() => setIsPeripheralModalOpen(false)} className="w-full mt-2">Cancelar</AlertDialogCancel>
-                    </ShadcnAlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
-            <AlertDialog open={isConfirmManagementOpen} onOpenChange={setIsConfirmManagementOpen}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>¿Confirmar acción?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            {`Estás a punto de ${managementAction === 'unlink' ? 'desvincular' : 'dar de baja'} el equipo "${managingPeripheral?.nombreEquipo}".`}
-                            <br/><br/>
-                            <strong>Motivo:</strong> "{managementReason}"
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <ShadcnAlertDialogFooter>
-                        <AlertDialogCancel>No, cancelar</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleConfirmManagementAction} disabled={isSaving} className={managementAction === 'decommission' ? 'bg-destructive hover:bg-destructive/90' : ''}>
-                            {isSaving && <Loader2 className="animate-spin mr-2"/>}
-                            Sí, confirmar
-                        </AlertDialogAction>
-                    </ShadcnAlertDialogFooter>
+                            <ShadcnAlertDialogFooter className="bg-muted p-4 rounded-b-lg flex-col sm:flex-row gap-2">
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <Button onClick={() => handleOpenConfirmation('unlink')} disabled={!managementReason.trim()}>Desvincular y Enviar a Bodega</Button>
+                                <Button variant="destructive" onClick={() => handleOpenConfirmation('decommission')} disabled={!managementReason.trim() || !isRealInventoryItem(managingPeripheral)}>Dar de Baja Definitiva</Button>
+                            </ShadcnAlertDialogFooter>
+                        </>
+                    ) : (
+                        <>
+                            <AlertDialogHeader className="p-4">
+                                <AlertDialogTitle>¿Confirmar acción?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    {`Estás a punto de ${managementAction === 'unlink' ? 'desvincular' : 'dar de baja'} el equipo "${managingPeripheral?.nombreEquipo}".`}
+                                    <br/><br/>
+                                    <strong>Motivo:</strong> "{managementReason}"
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <ShadcnAlertDialogFooter className="p-4 pt-0">
+                                <AlertDialogCancel onClick={() => setManagementView('actions')}>Volver</AlertDialogCancel>
+                                <AlertDialogAction onClick={handleConfirmManagementAction} disabled={isSaving} className={managementAction === 'decommission' ? 'bg-destructive hover:bg-destructive/90' : ''}>
+                                    {isSaving && <Loader2 className="animate-spin mr-2"/>}
+                                    Sí, confirmar
+                                </AlertDialogAction>
+                            </ShadcnAlertDialogFooter>
+                        </>
+                    )}
+                   </FormProvider>
                 </AlertDialogContent>
             </AlertDialog>
         </FormProvider>
