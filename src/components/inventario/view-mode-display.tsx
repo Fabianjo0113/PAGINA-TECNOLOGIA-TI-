@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -77,7 +76,7 @@ const SpecItem = ({ label, value, colSpan = 1 }: { label: string, value: React.R
     </div>
 );
 
-const PeripheralItem = ({ device, onPrintClick }: { device: InventarioEquipoData, onPrintClick: () => void }) => {
+const PeripheralItem = ({ device, onPrintClick }: { device: Partial<InventarioEquipoData>, onPrintClick: () => void }) => {
     const DeviceIcon = getIconForDeviceType(device.tipo);
     return (
         <Card className="item-periferico group relative flex-row items-center gap-3 p-3">
@@ -150,11 +149,6 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     });
 
     const { control, getValues, setValue, trigger, reset, watch } = form;
-    
-    const regionOptions = useMemo(() => regions.map(r => ({label: r.name, value: r.name})), []);
-    const municipioOptions = useMemo(() => [...new Set(regionalData.map(item => item.municipio.trim()))].sort().map(m => ({ label: m, value: m })), []);
-    const osOptions = useMemo(()=>sistemaOperativoOptions.map(o=>({label:o,value:o})),[]);
-    const procOptions = useMemo(()=>processorOptions.map(o=>({label:o,value:o})),[]);
 
     const handleEditClick = (sectionValue: string) => {
         const dataToSet: Partial<InventarioEquipoData> = {
@@ -167,11 +161,29 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     };
 
     const { products: allInventory } = useInventory();
-    const childDevices = useMemo(() => {
-        if (!item?.id) return [];
-        return allInventory.filter(p => p.padreId === item.id);
-    }, [allInventory, item?.id]);
 
+    const allLinkedDevices = useMemo(() => {
+        if (!item?.id) return [];
+        // Method 1: Get from padreId relationship (new method)
+        const childrenFromPadreId = allInventory.filter(p => p.padreId === item.id);
+        // Method 2: Get from embedded array (old method)
+        const childrenFromEmbeddedArray = (item.dispositivosAdicionales || []).map((d, index) => ({
+            ...d,
+            id: `${item.id}-embedded-${index}`, // create a stable unique key
+            nombreEquipo: `${d.tipo} ${d.marca || ''}`.trim(),
+        }));
+        // Combine and deduplicate based on serial number if available
+        const combined = [...childrenFromPadreId, ...childrenFromEmbeddedArray];
+        const uniqueDevicesMap = new Map();
+        combined.forEach(device => {
+            const key = (device.serial && !device.serial.startsWith('SN-')) ? device.serial : device.id;
+            if (!uniqueDevicesMap.has(key)) {
+                uniqueDevicesMap.set(key, device);
+            }
+        });
+        return Array.from(uniqueDevicesMap.values());
+    }, [allInventory, item.id, item.dispositivosAdicionales]);
+    
     const handleSaveSection = async (sectionName: string, fieldNames: (keyof InventarioEquipoData)[]) => {
         setIsSaving(true);
         const isValid = await trigger(fieldNames, { shouldFocus: true });
@@ -255,11 +267,16 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         });
         setIsActaFormOpen(true);
     };
+
+    const regionOptions = useMemo(() => regions.map(r => ({ label: r.name, value: r.name })), []);
+    const municipioOptions = useMemo(() => [...new Set(regionalData.map(item => item.municipio.trim()))].sort().map(m => ({ label: m, value: m })), []);
+    const osOptions = useMemo(() => sistemaOperativoOptions.map(o => ({ label: o, value: o })), []);
+    const procOptions = useMemo(() => processorOptions.map(o => ({ label: o, value: o })), []);
     
     const accordionItems = [
         { 
             value: "asignacion", title: "Asignación y Ubicación", icon: User, 
-            fields: ['usuarioAsignado', 'cedula', 'area', 'regional', 'ubicacion'],
+            fields: ['usuarioAsignado', 'cedula', 'area', 'regional', 'ubicacion'] as (keyof InventarioEquipoData)[],
             renderView: () => (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <SpecItem label="Usuario Asignado" value={dato(item.usuarioAsignado)} />
@@ -281,7 +298,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         },
         { 
             value: "ficha", title: "Ficha Técnica", icon: Cpu, 
-            fields: ['placa', 'serial', 'sistemaOperativo', 'processorType', 'memoria', 'discoDuro'],
+            fields: ['placa', 'serial', 'sistemaOperativo', 'processorType', 'memoria', 'discoDuro'] as (keyof InventarioEquipoData)[],
             renderView: () => (
                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <SpecItem label="Placa" value={<b>{dato(item.placa)}</b>} />
@@ -305,7 +322,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         },
         { 
             value: "control", title: "Fechas de Control", icon: Calendar,
-            fields: ['fechaCompra', 'fechaGarantia'],
+            fields: ['fechaCompra', 'fechaGarantia'] as (keyof InventarioEquipoData)[],
             renderView: () => (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <SpecItem label="Fecha de Compra" value={item.fechaCompra ? format(new Date(item.fechaCompra), 'dd MMMM, yyyy', { locale: es }) : 'N/A'} />
@@ -321,7 +338,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         },
         { 
             value: "observaciones", title: "Observaciones", icon: Info, 
-            fields: ['observaciones'],
+            fields: ['observaciones'] as (keyof InventarioEquipoData)[],
             renderView: () => <p className="text-sm text-muted-foreground mt-1">{dato(item.observaciones)}</p>,
             renderEdit: () => (
                 <FormField name="observaciones" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Observaciones</FormLabel><FormControl><Textarea {...field} rows={4} /></FormControl></FormItem>)} />
@@ -389,16 +406,16 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
 
                         <AccordionItem value="vinculacion" className="bg-card border rounded-lg mb-4">
                             <AccordionTrigger className="p-4 text-sm font-semibold hover:no-underline">
-                                <div className="flex items-center gap-2"><LinkIcon className="h-4 w-4 text-primary"/>Dispositivos Vinculados</div>
+                                <div className="flex items-center gap-2"><LinkIcon className="h-4 w-4 text-primary"/>Accesorios Conectados (Combo)</div>
                             </AccordionTrigger>
                             <AccordionContent className="p-4 pt-0">
                                 <div id="listaPerifericos" className="lista-accesorios mt-2">
-                                {childDevices && childDevices.length > 0 ? (
-                                    childDevices.map((device, index) => (
-                                        <PeripheralItem key={index} device={device} onPrintClick={() => {}}/>
+                                {allLinkedDevices && allLinkedDevices.length > 0 ? (
+                                    allLinkedDevices.map((device, index) => (
+                                        <PeripheralItem key={index} device={device as InventarioEquipoData} onPrintClick={() => {}}/>
                                     ))
                                 ) : (
-                                    <p className="text-muted-foreground text-sm">No hay dispositivos vinculados a este equipo.</p>
+                                    <p className="text-muted-foreground text-sm">No hay dispositivos adicionales registrados.</p>
                                 )}
                                 </div>
                             </AccordionContent>
@@ -446,5 +463,3 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </FormProvider>
     );
 }
-
-    
