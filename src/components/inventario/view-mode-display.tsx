@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { MantenimientoProgramadoObjectSchema, InventarioEquipoSchema, PartialInventarioEquipoSchema, equipoMarcas, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions } from '@/lib/schema';
+import { MantenimientoProgramadoObjectSchema, InventarioEquipoSchema, PartialInventarioEquipoSchema, equipoTipos, equipoMarcas, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions } from '@/lib/schema';
 import type { InventarioEquipoData, ActaData, DispositivoAdicionalData, MantenimientoProgramadoData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -573,12 +573,9 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 <AlertDialogContent className="max-w-md">
                     <AlertDialogHeader>
                         <AlertDialogTitle>Gestionar: {managingPeripheral?.nombreEquipo}</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            Puedes editar los detalles o desvincularlo para enviarlo a bodega o darlo de baja.
-                        </AlertDialogDescription>
                     </AlertDialogHeader>
                     
-                    <Card role="button" tabIndex={0} onClick={handleEditPeripheral} className="cursor-pointer hover:bg-muted p-4">
+                     <Card role="button" tabIndex={0} onClick={handleEditPeripheral} className="cursor-pointer hover:bg-muted p-3">
                         <div className="flex items-center gap-3">
                             <div className="p-2 bg-primary/10 rounded-lg">
                                 <Pencil className="h-5 w-5 text-primary"/>
@@ -650,3 +647,4 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </FormProvider>
     );
 }
+
