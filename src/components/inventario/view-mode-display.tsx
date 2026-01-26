@@ -393,7 +393,12 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     <FormField name="processorType" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Procesador</FormLabel><Combobox options={procOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem>)} />
                     <FormField name="memoria" control={control} render={({ field }) => {
                         const value = memoryOptions.find(o => o.toLowerCase() === (field.value || '').toLowerCase());
-                        return <FormItem><FormLabel className="text-xs">Memoria RAM</FormLabel><Select onValueChange={field.onChange} value={value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{memoryOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></FormItem>
+                        return <FormItem><FormLabel className="text-xs">Memoria RAM</FormLabel>
+                            <Select onValueChange={field.onChange} value={value}>
+                                <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
+                                <SelectContent>{memoryOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
+                            </Select>
+                        </FormItem>
                     }} />
                     <FormField name="discoDuro" control={control} render={({ field }) => ( <FormItem><FormLabel className="text-xs">Disco Duro</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )}/>
                  </div>
@@ -571,9 +576,13 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                         <AlertDialogDescription>Selecciona una acción para este accesorio.</AlertDialogDescription>
                     </AlertDialogHeader>
                     <div className="py-4 space-y-4">
-                        <Button variant="outline" className="w-full justify-start" onClick={handleEditPeripheral}>
-                            <Pencil className="mr-2 h-4 w-4"/> Editar Información del Periférico
-                        </Button>
+                         <Button
+                            variant="outline"
+                            className="w-full justify-start"
+                            onClick={handleEditPeripheral}
+                        >
+                           <Pencil className="mr-2 h-4 w-4"/> Editar Información del Periférico
+                       </Button>
                         <div className="space-y-2">
                             <Label htmlFor="management-reason">Observaciones / Motivo</Label>
                             <Textarea id="management-reason" value={managementReason} onChange={(e) => setManagementReason(e.target.value)} placeholder="Ej: Retirado por no uso, se cambia por modelo nuevo..."/>
