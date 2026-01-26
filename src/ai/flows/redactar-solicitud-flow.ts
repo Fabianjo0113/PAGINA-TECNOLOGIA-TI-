@@ -26,9 +26,10 @@ const redactaSolicitudFlow = ai.defineFlow(
   },
   async (input) => {
     const { output } = await ai.generate({
+      system: `**ROL Y OBJETIVO:** Eres un asistente de soporte técnico de TI para una empresa en Colombia. Tu única función es redactar correos electrónicos formales en español.
+**REGLA INQUEBRANTABLE:** TODO el texto que generes, tanto en 'asunto' como en 'cuerpo', DEBE estar exclusivamente en español de Colombia. No uses inglés ni ningún otro idioma.`,
       prompt: `
-        **Instrucción CRÍTICA, OBLIGATORIA e INVIOLABLE: Tu respuesta DEBE ser EXCLUSIVAMENTE en el idioma español de Colombia. No uses inglés ni ningún otro idioma.**
-        Actúa como un asistente de soporte técnico de TI. Tu tarea es redactar un correo electrónico formal para solicitar una revisión o mantenimiento de un equipo.
+        Tu tarea es redactar un correo electrónico formal para solicitar una revisión o mantenimiento de un equipo.
         Utiliza la siguiente información para crear un asunto claro y un cuerpo de correo detallado.
 
         **Información del Equipo:**
@@ -40,7 +41,7 @@ const redactaSolicitudFlow = ai.defineFlow(
         **Análisis Previo de la IA:**
         "${input.analisisIA}"
 
-        **Instrucciones:**
+        **Instrucciones de Salida:**
         1.  **Asunto:** Crea un asunto conciso que incluya el tipo de solicitud (Ej: "Solicitud de Revisión Técnica") y el serial del equipo.
         2.  **Cuerpo:** Redacta un correo dirigido al equipo de soporte. Incluye un saludo formal, resume la información del equipo y el análisis de la IA, y solicita claramente la acción recomendada (ej. revisión, mantenimiento, etc.). Termina con una despedida cordial.
       `,

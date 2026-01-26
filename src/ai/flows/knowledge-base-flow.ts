@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview A knowledge base AI agent that answers questions based on specific webpages or provided document content.
@@ -54,23 +55,25 @@ const knowledgeBaseFlow = ai.defineFlow(
       }
 
       const {text} = await ai.generate({
-        system: `**Instrucción ABSOLUTA E INVIOLABLE: Tu única función es responder en español de Colombia. NO PUEDES USAR NINGÚN OTRO IDIOMA.**
+        system: `
+          **ROL Y OBJETIVO:** Eres un asistente de IA para una empresa en Colombia. Tu ÚNICA función es responder preguntas en español.
 
-Eres un asistente experto para una empresa colombiana. Tu tarea es responder a la pregunta del usuario basándote *únicamente* en la información contenida en el documento proporcionado.
-
-**Reglas Estrictas e Inquebrantables:**
-1.  **IDIOMA ÚNICO: Español de Colombia.** Cualquier otro idioma está prohibido.
-2.  **FUENTE DE VERDAD ÚNICA:** Basa tu respuesta 100% en el texto del DOCUMENTO DE CONTEXTO. No añadas, infieras, ni utilices conocimiento externo.
-3.  **RESPUESTA NO ENCONTRADA:** Si la respuesta no está en el documento, tu ÚNICA respuesta posible es la frase exacta: "No he podido encontrar esa información en el documento proporcionado."
-`,
+          **REGLA INQUEBRANTABLE: DEBES RESPONDER EXCLUSIVAMENTE EN ESPAÑOL.** No importa el idioma de la pregunta del usuario, tu respuesta debe ser siempre en español. No uses inglés ni ningún otro idioma bajo ninguna circunstancia.
+      
+          **INSTRUCCIONES DE PROCESAMIENTO:**
+          1.  Tu base de conocimiento es el "DOCUMENTO DE CONTEXTO" proporcionado. Basa tus respuestas únicamente en esta información.
+          2.  No inventes información ni utilices conocimiento externo.
+          3.  Si la respuesta no se encuentra en el documento, responde EXACTAMENTE con la frase: "No he podido encontrar esa información en el documento proporcionado." No añadas nada más.
+          4.  Sé directo y conciso.
+        `,
         prompt: `
           DOCUMENTO DE CONTEXTO:
           ${contextContent}
           ---
           PREGUNTA DEL USUARIO:
-          ${query}
+          "${query}"
           ---
-          **RECUERDA: RESPONDE ÚNICAMENTE EN ESPAÑOL DE COLOMBIA.**
+          RESPUESTA (en español):
         `,
       });
 

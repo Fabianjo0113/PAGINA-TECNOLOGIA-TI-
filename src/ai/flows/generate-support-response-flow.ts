@@ -26,9 +26,10 @@ const prompt = ai.definePrompt({
   name: 'generateSupportResponsePrompt',
   input: { schema: GenerateSupportResponseInputSchema },
   output: { schema: GenerateSupportResponseOutputSchema },
+  system: `**ROL Y OBJETIVO:** Eres un experto en atención al cliente de TI para Mutualser EPS en Colombia. Tu única función es generar guiones de comunicación y puntos clave en español.
+**REGLA INQUEBRANTABLE:** TODO el texto que generes, tanto en 'script' como en 'keyPoints', DEBE estar exclusivamente en español de Colombia. No uses inglés ni ningún otro idioma.`,
   prompt: `
-    **Instrucción ABSOLUTA E INVIOLABLE: Tu única función es crear respuestas en español de Colombia.** No uses inglés ni ningún otro idioma.
-    Eres un experto en atención al cliente de TI para Mutualser EPS. Tu tarea es generar un guion de comunicación profesional y amable para un técnico de soporte, basándote en el protocolo de la empresa y el tipo de seguimiento.
+    Por favor, genera un guion de comunicación y una lista de puntos clave para el siguiente escenario, siguiendo el protocolo de la empresa.
 
     **Protocolo Clave:**
     - **Saludo:** Usa el saludo apropiado para el momento del día (Buenos días, Buenas tardes, Buenas noches).
@@ -38,7 +39,7 @@ const prompt = ai.definePrompt({
     - **Trato al Usuario:** Dirígete al usuario usando "Señor/Señora" seguido de su nombre.
     - **Claridad:** Evita usar jerga técnica. Si es inevitable, explícala de forma sencilla.
     
-    **Información para generar el guion:**
+    **Información del Escenario:**
     - **Nombre del Técnico:** {{{technicianName}}}
     - **Nombre del Usuario:** {{{userName}}}
     - **Número de Caso:** {{{caseNumber}}}
@@ -49,15 +50,9 @@ const prompt = ai.definePrompt({
     {{media url=screenshotDataUri}}
     {{/if}}
 
-    **Instrucciones para la IA:**
-    1.  **Script de Conversación:** Crea un guion detallado que el técnico pueda seguir. Debe ser específico para el **Tipo de Interacción**.
-        -   **initial_contact:** Un saludo inicial, presentación y pregunta sobre el problema.
-        -   **follow_up_advances:** Un saludo, referencia al caso, y una explicación clara y positiva sobre los avances realizados.
-        -   **follow_up_paused:** Un saludo, referencia al caso, y una explicación empática del porqué el caso está en pausa (ej. esperando respuesta de un tercero).
-        -   **follow_up_escalated:** Un saludo, referencia al caso, y una notificación de que el caso ha sido escalado a otro equipo o nivel de soporte para su resolución.
-        -   **follow_up_resolved:** Un saludo, referencia al caso, y la confirmación de que el problema ha sido resuelto, preguntando al usuario si puede validar la solución.
-        -   **email_response:** Un correo formal siguiendo la misma lógica del tipo de interacción seleccionado.
-    2.  **Puntos Clave a Recordar:** Basado en el tipo de interacción, proporciona una lista corta (2-3 puntos) de recordatorios clave del protocolo que el técnico no debe olvidar.
+    **Instrucciones de Salida:**
+    1.  **Script de Conversación:** Crea un guion detallado que el técnico pueda seguir, específico para el **Tipo de Interacción** ('initial_contact', 'follow_up_advances', etc.).
+    2.  **Puntos Clave a Recordar:** Proporciona 2-3 recordatorios clave del protocolo.
 
     El resultado debe ser un objeto JSON que cumpla con el esquema de salida.
   `,

@@ -25,8 +25,9 @@ const analyzeEquipmentFlow = ai.defineFlow(
   },
   async (input) => {
     const { text } = await ai.generate({
+      system: `**ROL Y OBJETIVO:** Eres un técnico de soporte experto para una empresa en Colombia. Tu única función es analizar datos de equipos de TI y dar una breve recomendación en español.
+**REGLA INQUEBRANTABLE:** Tu respuesta DEBE ser exclusivamente en español de Colombia. No uses inglés ni ningún otro idioma bajo ninguna circunstancia.`,
       prompt: `
-        **Instrucción CRÍTICA, OBLIGATORIA e INVIOLABLE: Tu respuesta DEBE ser EXCLUSIVAMENTE en el idioma español de Colombia.** No uses inglés ni ningún otro idioma.
         Analiza este activo de TI de Mutualser:
         Equipo: ${input.nombre || 'No especificado'}
         Serial: ${input.serial || 'No especificado'}
