@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { MantenimientoProgramadoObjectSchema, InventarioEquipoSchema, PartialInventarioEquipoSchema, equipoMarcas, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions, equipoTipos } from '@/lib/schema';
+import { MantenimientoProgramadoObjectSchema, InventarioEquipoSchema, PartialInventarioEquipoSchema, equipoMarcas, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions } from '@/lib/schema';
 import type { InventarioEquipoData, ActaData, DispositivoAdicionalData, MantenimientoProgramadoData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -161,7 +161,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
 
 
     const form = useForm<InventarioEquipoData>({
-        resolver: zodResolver(PartialInventarioEquipoSchema),
+        resolver: zodResolver(InventarioEquipoSchema),
     });
 
     const { control, getValues, setValue, trigger, reset, watch } = form;
@@ -628,10 +628,10 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                     <p className="text-xs text-muted-foreground">Este campo es obligatorio para continuar.</p>
                                 </div>
                             </div>
-                            <ShadcnAlertDialogFooter className="bg-muted p-4 rounded-b-lg flex-col sm:flex-row gap-2">
-                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                <Button onClick={() => handleOpenConfirmation('unlink')} disabled={!managementReason.trim()}>Desvincular y Enviar a Bodega</Button>
-                                <Button variant="destructive" onClick={() => handleOpenConfirmation('decommission')} disabled={!managementReason.trim() || !isRealInventoryItem(managingPeripheral)}>Dar de Baja Definitiva</Button>
+                             <ShadcnAlertDialogFooter className="bg-muted p-4 rounded-b-lg flex flex-col gap-2">
+                                <Button onClick={() => handleOpenConfirmation('unlink')} disabled={!managementReason.trim()} className="w-full">Desvincular y Enviar a Bodega</Button>
+                                <Button variant="destructive" onClick={() => handleOpenConfirmation('decommission')} disabled={!managementReason.trim() || !isRealInventoryItem(managingPeripheral)} className="w-full">Dar de Baja Definitiva</Button>
+                                <AlertDialogCancel className="w-full mt-2">Cancelar</AlertDialogCancel>
                             </ShadcnAlertDialogFooter>
                         </>
                     ) : (
