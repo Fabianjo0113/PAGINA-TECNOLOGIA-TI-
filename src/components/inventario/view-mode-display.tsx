@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { MantenimientoProgramadoObjectSchema, InventarioEquipoSchema, type InventarioEquipoData, type ActaData, type DispositivoAdicionalData, type MantenimientoProgramadoData } from '@/lib/schema';
+import { MantenimientoProgramadoObjectSchema, InventarioEquipoSchema, type InventarioEquipoData, type ActaData, type DispositivoAdicionalData, type MantenimientoProgramadoData, PartialInventarioEquipoSchema, equipoTipos, equipoMarcas, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -11,7 +11,7 @@ import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Bui
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
-import { redactarSolicitudSoporte } from '@/ai/flows/redactar-solicitud-soporte';
+import { redactarSolicitudSoporte } from '@/ai/flows/redactar-solicitud-flow';
 import Link from 'next/link';
 import { es } from 'date-fns/locale';
 import QRCode from 'qrcode.react';
@@ -50,7 +50,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { useInventory } from '@/contexts/inventory-context';
 import { regions } from '@/lib/regional-data';
 import { Separator } from '../ui/separator';
-import { equipoMarcas, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions, PartialInventarioEquipoSchema } from '@/lib/schema';
 
 
 interface ViewModeDisplayProps {
@@ -629,7 +628,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                     <p className="text-xs text-muted-foreground">Este campo es obligatorio para continuar.</p>
                                 </div>
                             </div>
-                             <ShadcnAlertDialogFooter className="bg-muted p-4 rounded-b-lg flex flex-col gap-2">
+                             <ShadcnAlertDialogFooter className="flex-col sm:flex-col sm:space-x-0 gap-2 p-4 pt-0">
                                 <Button onClick={() => handleOpenConfirmation('unlink')} disabled={!managementReason.trim()} className="w-full">Desvincular y Enviar a Bodega</Button>
                                 <Button variant="destructive" onClick={() => handleOpenConfirmation('decommission')} disabled={!managementReason.trim() || !isRealInventoryItem(managingPeripheral)} className="w-full">Dar de Baja Definitiva</Button>
                                 <AlertDialogCancel className="w-full mt-2">Cancelar</AlertDialogCancel>
