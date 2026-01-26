@@ -17,7 +17,7 @@ import { es } from 'date-fns/locale';
 import QRCode from 'qrcode.react';
 import Barcode from 'react-barcode';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog"
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter as ShadcnAlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { InventarioForm } from '@/components/inventario-form';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -147,6 +147,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const { user } = useAuth();
     const { t } = useLanguage();
     const { toast } = useToast();
+    const router = useRouter();
     const [editingSection, setEditingSection] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     
@@ -168,6 +169,24 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const municipioOptions = useMemo(() => [...new Set(regionalData.map(item => item.municipio.trim()))].sort().map(m => ({ label: m, value: m })), []);
     const osOptions = useMemo(() => sistemaOperativoOptions.map(o => ({label: o, value: o})), []);
     const procOptions = useMemo(() => processorOptions.map(o => ({label: o, value: o})), []);
+
+    const isRealInventoryItem = (p: any): p is { id: string } => p && p.id && !String(p.id).includes('-embedded-');
+
+    const handleEditPeripheral = () => {
+        if (!managingPeripheral) return;
+
+        if (isRealInventoryItem(managingPeripheral)) {
+            router.push(`/inventario/${managingPeripheral.id}/edit`);
+            if (onClose) onClose();
+        } else {
+            toast({
+                title: "Editar desde Equipo Principal",
+                description: "Para editar este accesorio, edita el equipo principal al que está conectado.",
+                duration: 6000,
+            });
+        }
+    };
+
 
     const handleEditClick = (sectionValue: string) => {
         const dataToSet: Partial<InventarioEquipoData> = {
@@ -374,7 +393,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     <FormField name="processorType" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Procesador</FormLabel><Combobox options={procOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem>)} />
                     <FormField name="memoria" control={control} render={({ field }) => {
                         const value = memoryOptions.find(o => o.toLowerCase() === (field.value || '').toLowerCase());
-                        return <FormItem><FormLabel className="text-xs">Memoria RAM</FormLabel><Select onValueChange={field.onChange} value={value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{memoryOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem>
+                        return <FormItem><FormLabel className="text-xs">Memoria RAM</FormLabel><Select onValueChange={field.onChange} value={value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{memoryOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></FormItem>
                     }} />
                     <FormField name="discoDuro" control={control} render={({ field }) => ( <FormItem><FormLabel className="text-xs">Disco Duro</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )}/>
                  </div>
@@ -552,17 +571,15 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                         <AlertDialogDescription>Selecciona una acción para este accesorio.</AlertDialogDescription>
                     </AlertDialogHeader>
                     <div className="py-4 space-y-4">
-                        <Button variant="outline" className="w-full justify-start" asChild>
-                            <Link href={`/inventario/${managingPeripheral?.id}/edit`}>
-                                <Pencil className="mr-2 h-4 w-4"/> Editar Información del Periférico
-                            </Link>
+                        <Button variant="outline" className="w-full justify-start" onClick={handleEditPeripheral}>
+                            <Pencil className="mr-2 h-4 w-4"/> Editar Información del Periférico
                         </Button>
                         <div className="space-y-2">
                             <Label htmlFor="management-reason">Observaciones / Motivo</Label>
                             <Textarea id="management-reason" value={managementReason} onChange={(e) => setManagementReason(e.target.value)} placeholder="Ej: Retirado por no uso, se cambia por modelo nuevo..."/>
                         </div>
                     </div>
-                    <AlertDialogFooter>
+                    <ShadcnAlertDialogFooter>
                         <AlertDialogCancel onClick={() => setIsPeripheralModalOpen(false)}>Cancelar</AlertDialogCancel>
                          <Button variant="destructive" onClick={() => { setManagementAction('decommission'); handleConfirmManagementAction(); }} disabled={isSaving}>
                            <Trash2 className="mr-2 h-4 w-4"/> Dar de Baja
@@ -570,7 +587,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                         <Button onClick={() => { setManagementAction('unlink'); handleConfirmManagementAction(); }} disabled={isSaving}>
                            <LinkIcon className="mr-2 h-4 w-4"/> Desvincular y Enviar a Bodega
                         </Button>
-                    </AlertDialogFooter>
+                    </ShadcnAlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
         </FormProvider>
