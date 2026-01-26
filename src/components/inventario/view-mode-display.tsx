@@ -40,7 +40,7 @@ import { saveMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { MantenimientoProgramadoObjectSchema, InventarioEquipoSchema, equipoMarcas, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions, PartialInventarioEquipoSchema, equipoTipos } from '@/lib/schema';
+import { MantenimientoProgramadoObjectSchema, InventarioEquipoSchema, equipoMarcas, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions } from '@/lib/schema';
 import { imprimirSticker, mostrarNotificacion, imprimirStickerPeriferico, imprimirTodoLote } from '@/lib/app-global';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/use-auth';
@@ -178,22 +178,6 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
 
     const isRealInventoryItem = (p: any): p is { id: string } => p && p.id && !String(p.id).includes('-embedded-');
 
-     const handleEditPeripheral = () => {
-        if (!managingPeripheral) return;
-
-        if (isRealInventoryItem(managingPeripheral)) {
-            router.push(`/inventario/${managingPeripheral.id}/edit`);
-            if (onClose) onClose();
-        } else {
-            toast({
-                title: "Editar desde Equipo Principal",
-                description: "Para editar este accesorio, edita el equipo principal al que está conectado.",
-                duration: 6000,
-            });
-        }
-    };
-
-
     const handleEditClick = (sectionValue: string) => {
         const dataToSet: Partial<InventarioEquipoData> = {
             ...item,
@@ -313,6 +297,21 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         setManagingPeripheral(peripheral);
         setIsPeripheralModalOpen(true);
         setManagementReason('');
+    };
+    
+    const handleEditPeripheral = () => {
+        if (!managingPeripheral) return;
+
+        if (isRealInventoryItem(managingPeripheral)) {
+            router.push(`/inventario/${managingPeripheral.id}/edit`);
+            if (onClose) onClose();
+        } else {
+            toast({
+                title: "Editar desde Equipo Principal",
+                description: "Para editar este accesorio, edita el equipo principal al que está conectado.",
+                duration: 6000,
+            });
+        }
     };
 
     const handleConfirmManagementAction = async () => {
@@ -572,23 +571,29 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 </DialogContent>
               </Dialog>
               <AlertDialog open={isPeripheralModalOpen} onOpenChange={setIsPeripheralModalOpen}>
-                <AlertDialogContent className="sm:max-w-lg">
+                <AlertDialogContent className="sm:max-w-md">
                     <AlertDialogHeader>
                         <AlertDialogTitle>Gestionar Periférico: {managingPeripheral?.nombreEquipo}</AlertDialogTitle>
                         <AlertDialogDescription>
                             Puedes editar sus detalles, o desvincularlo del equipo principal para enviarlo a bodega o darlo de baja.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
-
-                    <div className="flex justify-center my-4">
-                        <Button variant="outline" onClick={handleEditPeripheral}>
-                            <Pencil className="mr-2 h-4 w-4" /> Editar Información del Periférico
-                        </Button>
-                    </div>
+                    
+                    <Card role="button" tabIndex={0} onClick={handleEditPeripheral} className="cursor-pointer hover:bg-muted p-3">
+                      <div className="flex items-center gap-3">
+                          <div className="p-2 bg-primary/10 rounded-lg">
+                              <Pencil className="h-5 w-5 text-primary"/>
+                          </div>
+                          <div>
+                              <h4 className="font-semibold text-sm">Editar Información</h4>
+                              <p className="text-xs text-muted-foreground">Actualiza los detalles de este periférico (serial, placa, etc.).</p>
+                          </div>
+                      </div>
+                    </Card>
 
                     <Separator />
-
-                    <div className="space-y-2 pt-4">
+                    
+                    <div className="space-y-2 pt-2">
                         <Label htmlFor="management-reason" className="font-semibold">
                             Motivo para Desvincular o dar de Baja
                         </Label>
@@ -603,7 +608,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                         </p>
                     </div>
 
-                    <ShadcnAlertDialogFooter className="pt-4 flex-col sm:flex-col sm:space-x-0 gap-2">
+                    <ShadcnAlertDialogFooter className="flex-col sm:flex-col sm:space-x-0 gap-2 pt-2">
                         <Button 
                             onClick={() => { setManagementAction('unlink'); handleConfirmManagementAction(); }} 
                             disabled={isSaving || !managementReason.trim()}
@@ -646,3 +651,4 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </FormProvider>
     );
 }
+
