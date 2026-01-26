@@ -1,8 +1,9 @@
 
+
 'use server';
 
 import { db } from '@/lib/firebase';
-import { InventarioEquipoSchema, type InventarioEquipoData } from '@/lib/schema';
+import { InventarioEquipoSchema, PartialInventarioEquipoSchema, type InventarioEquipoData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, setDoc, updateDoc, where, limit, deleteDoc, writeBatch, getDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
@@ -130,7 +131,7 @@ export async function updateInventarioEquipo(
     if (!userId) {
         return { success: false, error: "User ID is required for logging history." };
     }
-    const validation = InventarioEquipoSchema.partial().safeParse(data);
+    const validation = PartialInventarioEquipoSchema.safeParse(data);
     if (!validation.success) {
         return { success: false, error: "Validation failed" };
     }

@@ -53,7 +53,7 @@ export const DispositivoAdicionalSchema = z.object({
 });
 export type DispositivoAdicionalData = z.infer<typeof DispositivoAdicionalSchema>;
 
-export const InventarioEquipoSchema = z.object({
+const InventarioEquipoObjectSchema = z.object({
   id: z.string().optional(),
   padreId: z.string().optional().default(''),
   tipo: z.string().optional().default(''),
@@ -110,7 +110,9 @@ export const InventarioEquipoSchema = z.object({
   email: z.string().optional().default(''),
   fotoUrl: z.string().url().optional(),
   fechaEvidencia: z.union([z.date(), z.string()]).optional(),
-}).refine((data) => {
+});
+
+export const InventarioEquipoSchema = InventarioEquipoObjectSchema.refine((data) => {
     if ((data.estado === 'ASIGNADO' || data.estado === 'Activo') && !data.usuarioAsignado) {
         return false;
     }
@@ -119,6 +121,9 @@ export const InventarioEquipoSchema = z.object({
     message: "Si el estado es 'Asignado' o 'Activo', se debe especificar un responsable.",
     path: ["usuarioAsignado"],
 });
+
+export const PartialInventarioEquipoSchema = InventarioEquipoObjectSchema.partial();
+
 export type InventarioEquipoData = z.infer<typeof InventarioEquipoSchema>;
 
 
