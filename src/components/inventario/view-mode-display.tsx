@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -70,7 +69,7 @@ const getIconForDeviceType = (type?: string) => {
 };
 
 const SpecItem = ({ label, value, colSpan = 1 }: { label: string, value: React.ReactNode, colSpan?: number }) => (
-    <div className={cn(colSpan === 2 && 'full-width')}>
+    <div className={cn('flex flex-col', colSpan === 2 && 'md:col-span-2')}>
         <span className="text-xs text-gray-400 uppercase tracking-wider">{label}</span>
         <p className="text-sm font-medium text-gray-800 truncate" title={String(value)}>{value || 'N/A'}</p>
     </div>
@@ -164,16 +163,14 @@ const GestionEstado = ({ item, onSuccess }: { item: Partial<InventarioEquipoData
     };
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Gestión de Estado</CardTitle>
-            </CardHeader>
-            <CardContent className="grid grid-cols-2 gap-2">
+        <div className="space-y-2">
+             <h4 className="font-semibold text-sm">Cambiar Estado</h4>
+            <div className="grid grid-cols-2 gap-2">
                 <Button variant="outline" size="sm" onClick={() => openConfirmation('En Bodega', 'El equipo fue devuelto a bodega.')}>📦 En Bodega</Button>
                 <Button variant="outline" size="sm" onClick={() => openConfirmation('En Reparación', 'El equipo fue enviado a reparación.')}>🛠️ En Reparación</Button>
                 <Button variant="outline" size="sm" onClick={() => openConfirmation('Asignado', 'El equipo fue asignado a un usuario.')}>👤 Asignado</Button>
                 <Button variant="destructive" size="sm" onClick={() => openConfirmation('De Baja', 'El equipo fue dado de baja de forma permanente.')}>🗑️ De Baja</Button>
-            </CardContent>
+            </div>
             <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
@@ -191,7 +188,7 @@ const GestionEstado = ({ item, onSuccess }: { item: Partial<InventarioEquipoData
                     </ShadcnAlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-        </Card>
+        </div>
     );
 };
 
@@ -335,6 +332,63 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         );
     }
     
+     const accordionItems = [
+        { value: "asignacion", title: "Asignación y Ubicación", icon: User, content: (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <SpecItem label="Usuario Asignado" value={dato(item.usuarioAsignado)} />
+                <SpecItem label="Cédula" value={dato(item.cedula)} />
+                <SpecItem label="Área/Dependencia" value={dato(item.area)} />
+                <SpecItem label="Regional" value={dato(item.regional)} />
+                <SpecItem label="Sede/Municipio" value={dato(item.ubicacion)} colSpan={2}/>
+            </div>
+        )},
+        { value: "ficha", title: "Ficha Técnica", icon: Cpu, content: (
+             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <SpecItem label="Placa" value={<b>{dato(item.placa)}</b>} />
+                <SpecItem label="Serial" value={<b>{dato(item.serial)}</b>} />
+                <SpecItem label="Sistema Operativo" value={dato(item.sistemaOperativo)} />
+                <SpecItem label="Procesador" value={dato(item.processorType)} />
+                <SpecItem label="Memoria RAM" value={dato(item.memoria)} />
+                <SpecItem label="Disco Duro" value={dato(item.discoDuro)} />
+            </div>
+        )},
+        { value: "control", title: "Fechas de Control", icon: Calendar, content: (
+             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <SpecItem label="Compra" value={formatDate(item.fechaCompra)} />
+                <SpecItem label="Venc. Garantía" value={formatDate(item.fechaGarantia)} />
+            </div>
+        )},
+        { value: "vinculacion", title: "Dispositivos Vinculados", icon: LinkIcon, content: (
+             <div className="space-y-2">
+                {childDevices && childDevices.length > 0 ? (
+                    childDevices.map((device, index) => (
+                        <PeripheralItem key={index} device={device} onPrintClick={() => imprimirStickerPeriferico(device.tipo || '', device.marca || '', device.serial || '', item.id || '')} />
+                    ))
+                ) : (
+                    <p className="text-muted-foreground text-sm py-4 text-center">No hay dispositivos vinculados.</p>
+                )}
+            </div>
+        )},
+        { value: "observaciones", title: "Observaciones", icon: Info, content: <p className="text-sm text-muted-foreground mt-1">{dato(item.observaciones)}</p> },
+        { value: "historial", title: "Historial de Cambios", icon: History, content: (
+             <div className="divide-y max-h-96 overflow-y-auto">
+                {loadingHistory ? (
+                    <div className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin"/></div>
+                ) : history.length > 0 ? (
+                    history.map((evento, index) => (
+                        <TimelineEvent key={evento.id || index} evento={evento} />
+                    ))
+                ) : (
+                    <div className="text-center text-muted-foreground p-8">
+                        <div className="font-sans text-4xl mb-2">📭</div>
+                        <p>No hay movimientos registrados aún.</p>
+                        <Button variant="link" onClick={handleViewHistory}>Cargar historial</Button>
+                    </div>
+                )}
+            </div>
+        )}
+    ];
+
     return (
         <div className="modal-content" onClick={(e) => e.stopPropagation()}>
              <div className="modal-header-fixed">
@@ -345,96 +399,32 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 <button onClick={onClose} className="text-gray-500 hover:text-gray-800">&times;</button>
             </div>
              <div className="modal-body-scroll">
-                 <div className="info-card" style={{display:'flex', gap:'20px', alignItems:'center'}}>
-                    <div style={{width:'100px', height:'100px', background:'#eee', borderRadius:'8px', overflow:'hidden', flexShrink:0}}>
-                        {item.fotoUrl ? <Image src={item.fotoUrl} alt="Foto del equipo" width={100} height={100} style={{width:'100%', height:'100%', objectFit:'cover'}} /> : <div style={{display:'flex',justifyContent:'center',alignItems:'center',height:'100%',fontSize:'40px'}}>📷</div>}
-                    </div>
-                    <div style={{flex:1}}>
-                        <div style={{fontWeight:'bold', color:'#333', marginBottom:'5px'}}>Evidencia Fotográfica</div>
-                        <div style={{fontSize:'12px', color:'#666', marginBottom:'10px'}}>Última actualización: {formatDate(item.fechaEvidencia)}</div>
-                        <SubirEvidencia activoId={item.id!} initialFotoUrl={item.fotoUrl} onUploadSuccess={onSuccess}/>
-                    </div>
-               </div>
-
-               <div className="info-card">
-                    <h3>👤 Asignación y Ubicación</h3>
-                    <div className="data-grid">
-                        <SpecItem label="Usuario Asignado" value={dato(item.usuarioAsignado)} colSpan={2} />
-                        <SpecItem label="Cédula" value={dato(item.cedula)} />
-                        <SpecItem label="Área/Dependencia" value={dato(item.area)} />
-                        <SpecItem label="Regional" value={dato(item.regional)} />
-                        <SpecItem label="Sede/Municipio" value={dato(item.ubicacion)} />
-                        {item.padreId && (
-                            <SpecItem label="Vinculado a Equipo" value={item.padreId} colSpan={2} />
-                        )}
-                    </div>
-                </div>
-
-                <div className="info-card">
-                    <h3>⚙️ Ficha Técnica</h3>
-                    <div className="data-grid">
-                        <SpecItem label="Placa" value={<b>{dato(item.placa)}</b>} />
-                        <SpecItem label="Serial" value={<b>{dato(item.serial)}</b>} />
-                        <SpecItem label="Sistema Operativo" value={dato(item.sistemaOperativo)} />
-                        <SpecItem label="Procesador" value={dato(item.processorType)} />
-                        <SpecItem label="Memoria RAM" value={dato(item.memoria)} />
-                        <SpecItem label="Disco Duro" value={dato(item.discoDuro)} />
-                        <SpecItem label="Activo Fijo" value={dato(item.activoFijo)} />
-                    </div>
-                </div>
                 
-                <div className="info-card">
-                    <h3>📅 Fechas de Control</h3>
-                    <div className="data-grid">
-                        <SpecItem label="Compra" value={formatDate(item.fechaCompra)} />
-                        <SpecItem label="Venc. Garantía" value={formatDate(item.fechaGarantia)} />
-                    </div>
-                </div>
+                <SubirEvidencia activoId={item.id!} initialFotoUrl={item.fotoUrl} onUploadSuccess={onSuccess}/>
+
+                 <Accordion type="multiple" defaultValue={["asignacion", "ficha", "control", "vinculacion"]}>
+                    {accordionItems.map(accItem => (
+                        <AccordionItem value={accItem.value} key={accItem.value} className="bg-card border rounded-lg mb-4">
+                            <AccordionTrigger className="p-4 text-sm font-semibold hover:no-underline">
+                                <div className="flex items-center gap-2">
+                                    <accItem.icon className="h-4 w-4 text-primary" />
+                                    {accItem.title}
+                                </div>
+                            </AccordionTrigger>
+                            <AccordionContent className="p-4 pt-0">
+                                {accItem.content}
+                            </AccordionContent>
+                        </AccordionItem>
+                    ))}
+                 </Accordion>
 
                  <GestionEstado item={item} onSuccess={onSuccess} />
-                
-                <div className="info-card">
-                    <h3>🔗 Dispositivos Vinculados</h3>
-                    <div className="accesorios-grid">
-                        {childDevices && childDevices.length > 0 ? (
-                            childDevices.map((device, index) => (
-                                <PeripheralItem key={index} device={device} onPrintClick={() => imprimirStickerPeriferico(device.tipo || '', device.marca || '', device.serial || '', item.id || '')} />
-                            ))
-                        ) : (
-                            <p className="text-muted-foreground text-sm py-4 text-center col-span-2">No hay dispositivos vinculados a este equipo.</p>
-                        )}
-                    </div>
-                </div>
-
-                <div className="info-card">
-                    <h3><Info /> Observaciones</h3>
-                    <p className="text-sm text-muted-foreground mt-1">{dato(item.observaciones)}</p>
-                </div>
-                
-                <div className="info-card">
-                    <h3><History /> Historial de Mantenimientos</h3>
-                    <div className="divide-y">
-                        {loadingHistory ? (
-                            <div className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin"/></div>
-                        ) : history.length > 0 ? (
-                            history.map((evento, index) => (
-                                <TimelineEvent key={evento.id || index} evento={evento} />
-                            ))
-                        ) : (
-                            <div className="text-center text-muted-foreground p-8">
-                                <div className="font-sans text-4xl mb-2">📭</div>
-                                <p>No hay movimientos registrados aún para este activo.</p>
-                                <Button variant="link" onClick={handleViewHistory}>Cargar historial</Button>
-                            </div>
-                        )}
-                    </div>
-                </div>
             </div>
              <div className="modal-footer-fixed">
                 <Button variant="secondary" onClick={onClose}>Cerrar</Button>
                 <div className="flex items-center gap-2">
                     <Button variant="secondary" onClick={handleCreateActaClick}><FileText className="mr-2 h-4 w-4"/> Acta</Button>
-                    <Button onClick={activarModoEdicion} className="btn-primary"><Pencil className="mr-2 h-4 w-4"/> Editar</Button>
+                    <Button onClick={activarModoEdicion} className="btn-principal"><Pencil className="mr-2 h-4 w-4"/> Editar</Button>
                 </div>
             </div>
              <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
