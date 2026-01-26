@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -521,32 +522,43 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
                     // A. Process Parent
                     let serialPadre = limpiar(typedRow['No Serial']);
-                    if (!serialPadre) {
-                        console.warn(`Fila ${index + 2} omitida: El 'No Serial' del equipo principal es obligatorio.`);
+                    let placaPadre = limpiar(typedRow['Placa de Inventario']);
+
+                    if (!serialPadre && !placaPadre) {
+                        console.warn(`Fila ${index + 2} omitida: Se requiere 'No Serial' o 'Placa de Inventario'.`);
                         continue;
                     }
                     
-                    const placaPadre = limpiar(typedRow['Placa de Inventario']);
                     const docIdPadre = (placaPadre || serialPadre).replace(/[^a-zA-Z0-9-_]/g, '').trim();
-                    
+                    if (!docIdPadre) {
+                        console.warn(`⚠️ Fila ${index + 2} omitida: No se pudo generar un ID válido para el documento.`);
+                        continue;
+                    }
+
                     const dataPadre: InventarioEquipoData = {
                         serial: serialPadre,
                         placa: placaPadre,
-                        nombreEquipo: limpiar(typedRow['Nombre']) || `${limpiar(typedRow['Tipo de Activo'])} ${limpiar(typedRow['Fabricante'])}`,
                         tipo: limpiar(typedRow['Tipo de Activo']) || 'Equipo Principal',
+                        nombreEquipo: limpiar(typedRow['Nombre']) || `${limpiar(typedRow['Tipo de Activo'])} ${limpiar(typedRow['Fabricante'])}`,
                         marca: limpiar(typedRow['Fabricante']),
                         modelo: limpiar(typedRow['Modelo']),
+                        
+                        usuarioAsignado: limpiar(typedRow['Usuario']),
+                        cedula: limpiar(typedRow['Cedula']),
+                        email: limpiar(typedRow['Correo Electronico Responsable']),
+                        
                         regional: limpiar(typedRow['Regional']),
                         ubicacion: limpiar(typedRow['Sede']),
                         area: limpiar(typedRow['Area']),
-                        usuarioAsignado: limpiar(typedRow['Usuario']),
-                        cedula: limpiar(typedRow['Cedula']),
+                        
                         discoDuro: limpiar(typedRow['Tamaño de Disco']),
                         processorType: limpiar(typedRow['Processor Type']),
                         memoria: limpiar(typedRow['Memoria']),
                         sistemaOperativo: limpiar(typedRow['Sistema operativo']),
+                        
                         estado: 'ASIGNADO',
-                        padreId: undefined, // Explicitly undefined
+                        padreId: null,
+                        createdAt: new Date(),
                     };
                     allItemsToUpload.push(dataPadre);
 
@@ -560,7 +572,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
                     for (const p of perifericosConfig) {
                         let serialHijo = limpiar(typedRow[p.serial]);
-                        const modeloHijo = limpiar(typedRow[p.modelo]);
+                        let modeloHijo = limpiar(typedRow[p.modelo]);
 
                         if (serialHijo || modeloHijo) {
                             if (!serialHijo) serialHijo = `SN-${docIdPadre}-${p.tipo}`;
@@ -785,8 +797,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   
     return (
     <>
-      <div className={cn("flex h-[calc(100vh-140px)] overflow-hidden bg-gray-50 -m-8", panicMode && 'panic-mode')}>
-          <div className={`transition-all duration-300 ease-in-out p-6 overflow-y-auto ${selectedItem ? 'w-full lg:w-2/3' : 'w-full'}`}>
+      <div className={cn("flex h-full overflow-hidden transition-all duration-300 ease-in-out", selectedItem ? "pr-[33.33%]" : "pr-0")}>
+          <div className="flex-grow p-6 overflow-y-auto">
               <PageHeader
                   title={t(pageTitle || 'general_inventory_title' as any)}
                   description={t(pageDescription || 'general_inventory_description' as any)}

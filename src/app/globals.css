@@ -136,113 +136,8 @@
 }
 
 @layer components {
-    .modal-overlay {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100vw;
-        height: 100vh;
-        background-color: rgba(0, 0, 0, 0.6); /* Oscuro semitransparente */
-        backdrop-filter: blur(4px); /* Efecto borroso moderno */
-        z-index: 9999;
-        display: flex;
-        justify-content: flex-end; /* Alinea el panel a la DERECHA */
-    }
-
-    .modal-content {
-        background-color: #ffffff; /* BLANCO PURO IMPRESCINDIBLE */
-        width: 600px;
-        max-width: 90vw;
-        height: 100vh; /* Ocupa toda la altura */
-        padding: 0; /* Sin padding general para manejar cabecera/pie */
-        box-shadow: -10px 0 25px rgba(0,0,0,0.2); /* Sombra hacia la izquierda */
-        animation: slideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        display: flex;
-        flex-direction: column;
-    }
-
-    .modal-header-fixed {
-        position: sticky;
-        top: 0;
-        background: white;
-        z-index: 10;
-        padding: 20px;
-        border-bottom: 1px solid #eee;
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-    }
-
-    .modal-body-scroll {
-        flex: 1; /* Ocupa todo el espacio disponible entre cabecera y pie */
-        padding: 25px; /* Espacio interno cómodo */
-        overflow-y: auto; /* Scroll vertical activado */
-        background: #f8f9fa; /* Fondo gris muy suave */
-        display: flex;
-        flex-direction: column;
-        gap: 20px; /* Espacio entre cada tarjeta */
-    }
-
-    .modal-footer-fixed {
-        position: sticky;
-        bottom: 0;
-        background: white;
-        border-top: 1px solid #eee;
-        padding: 15px;
-        display: flex;
-        justify-content: flex-end;
-        gap: 10px;
-    }
-
-    .info-card {
-        background: white;
-        border: 1px solid #e5e7eb;
-        border-radius: 10px;
-        padding: 20px;
-        box-shadow: 0 1px 2px rgba(0,0,0,0.03);
-    }
-
-    .info-card h3 {
-        font-size: 15px;
-        font-weight: 700;
-        color: #1f2937;
-        margin-bottom: 15px;
-        padding-bottom: 10px;
-        border-bottom: 1px solid #f3f4f6;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-    }
-
-    .data-grid {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr); /* 2 columnas por defecto */
-        gap: 15px;
-    }
-
-    .full-width {
-        grid-column: span 2;
-    }
-
     .dropdown-menu, .select-dropdown {
         z-index: 9999 !important; /* Para que el menú de RAM se vea */
-    }
-
-    @keyframes fadeIn {
-        to { opacity: 1; }
-    }
-
-    @keyframes slideIn {
-        from { transform: translateX(100%); opacity: 0; }
-        to { transform: translateX(0); opacity: 1; }
-    }
-
-    @keyframes slideOutRight {
-        to { transform: translateX(100%); }
-    }
-
-    .slide-out {
-        animation: slideOutRight 0.3s forwards;
     }
 
     @keyframes popIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
@@ -416,8 +311,8 @@
     
     .grid-resultados, #tu_contenedor_grid_o_tabla {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); 
-      gap: 20px;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); 
+      gap: 1rem;
       padding-bottom: 50px; /* Espacio para hacer scroll hasta el final */
     }
 
@@ -430,6 +325,72 @@
         border: 1px solid #eee;
     }
     
+    /* STYLES FOR THE SIDE PANEL (MODAL) */
+    .modal-content {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--card-bg);
+    }
+    
+    .modal-header-fixed {
+      flex-shrink: 0;
+      padding: 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .modal-body-scroll {
+      flex-grow: 1;
+      padding: 1.5rem;
+      overflow-y: auto;
+      background: var(--bg-workspace);
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+    
+    .modal-footer-fixed {
+      flex-shrink: 0;
+      padding: 1.5rem;
+      border-top: 1px solid var(--border);
+      background-color: var(--card-bg);
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.5rem;
+    }
+    
+    .info-card {
+        background-color: var(--card-bg);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        overflow: hidden;
+    }
+
+    .info-card h3 {
+        font-size: 1rem;
+        font-weight: 600;
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        background-color: var(--muted) / 0.5;
+    }
+    
+    .data-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.5rem;
+        padding: 1.5rem;
+    }
+    .full-width {
+        grid-column: span 2;
+    }
+
     .btn-principal {
         @apply bg-primary text-primary-foreground hover:bg-primary/90;
     }
@@ -571,6 +532,7 @@
 }
 
 @keyframes slideInRight {
+    from { transform: translateX(100%); }
     to { transform: translateX(0); }
 }
 
@@ -605,3 +567,4 @@
         background: white !important; /* Quitar fondo negro al imprimir */
     }
 }
+

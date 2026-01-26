@@ -52,7 +52,7 @@ export function EquipoCard({ equipo, onSelect }: EquipoCardProps) {
     return (
         <Card onClick={onSelect} className="overflow-hidden flex flex-col h-full cursor-pointer group hover:border-primary transition-colors">
             <CardHeader className="p-0">
-                <div className="aspect-video bg-muted flex items-center justify-center relative">
+                <div className="aspect-square bg-muted flex items-center justify-center relative">
                     {imageUrl ? (
                         <NextImage 
                             src={imageUrl} 
@@ -61,24 +61,24 @@ export function EquipoCard({ equipo, onSelect }: EquipoCardProps) {
                             className="object-cover group-hover:scale-105 transition-transform"
                         />
                     ) : (
-                        <DeviceIcon className="w-16 h-16 text-muted-foreground/50" />
+                        <DeviceIcon className="w-12 h-12 text-muted-foreground/50" />
                     )}
-                    <Badge className={cn("absolute top-2 right-2 border-none text-white", obtenerClaseEstado(estado))}>
+                    <Badge className={cn("absolute top-2 right-2 border-none text-white text-[10px] px-1.5 py-0.5 h-auto", obtenerClaseEstado(estado))}>
                         {estado}
                     </Badge>
                 </div>
             </CardHeader>
-            <CardContent className="p-4 flex-grow">
-                <h3 className="font-bold text-base text-foreground truncate group-hover:text-primary">{displayName || "Sin Nombre"}</h3>
-                <p className="text-sm text-gray-500">Serial: {equipo.serial || 'N/A'}</p>
-                <p className="text-xs text-gray-400 mt-1">ID: {equipo.placa || equipo.activoFijo || 'N/A'}</p>
+            <CardContent className="p-3 flex-grow">
+                <h3 className="font-bold text-sm text-foreground truncate group-hover:text-primary">{displayName || "Sin Nombre"}</h3>
+                <p className="text-xs text-gray-500">Serial: {equipo.serial || 'N/A'}</p>
+                <p className="text-[10px] text-gray-400 mt-0.5">ID: {equipo.placa || equipo.activoFijo || 'N/A'}</p>
             </CardContent>
-             <CardFooter className="p-4 pt-0 flex-col items-start gap-2">
-                <div className="flex items-center gap-2 text-xs text-muted-foreground w-full">
+             <CardFooter className="p-3 pt-0 flex-col items-start gap-2">
+                <div className="flex items-center gap-2 text-[11px] text-muted-foreground w-full">
                     <User className="h-3 w-3" />
                     <span className="truncate">{equipo.usuarioAsignado || 'Sin asignar'}</span>
                 </div>
-                <div className="w-full mt-2" onClick={(e) => e.stopPropagation()}>
+                <div className="w-full mt-1" onClick={(e) => e.stopPropagation()}>
                     <SubirEvidencia 
                         activoId={equipo.id!} 
                         initialFotoUrl={equipo.fotoUrl}
