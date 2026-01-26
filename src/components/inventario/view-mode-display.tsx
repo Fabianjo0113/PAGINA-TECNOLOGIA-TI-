@@ -169,6 +169,9 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const municipioOptions = useMemo(() => [...new Set(regionalData.map(item => item.municipio.trim()))].sort().map(m => ({ label: m, value: m })), []);
     const osOptions = useMemo(() => sistemaOperativoOptions.map(o => ({label: o, value: o})), []);
     const procOptions = useMemo(() => processorOptions.map(o => ({label: o, value: o})), []);
+    const tiposOptions = useMemo(() => equipoTipos.map(o => ({label:o, value: o})), []);
+    const brandsOptions = useMemo(() => equipoMarcas.map(o => ({label:o, value: o})), []);
+    const modelsOptions = useMemo(() => [] as { label: string; value: string }[], []); // This would be dynamic
 
     const isRealInventoryItem = (p: any): p is { id: string } => p && p.id && !String(p.id).includes('-embedded-');
 
@@ -359,11 +362,11 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     <FormField name="cedula" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Cédula</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
                     <FormField name="area" control={control} render={({ field }) => {
                         const value = dependenciaOptions.find(o => o.value.toLowerCase() === (field.value || '').toLowerCase())?.value
-                        return <FormItem><FormLabel className="text-xs">Área/Dependencia</FormLabel><Combobox options={dependenciaOptions} value={value} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem>
+                        return <FormItem><FormLabel className="text-xs">Área/Dependencia</FormLabel><Combobox options={dependenciaOptions} value={value || ''} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem>
                     }} />
                     <FormField name="regional" control={control} render={({ field }) => {
                         const value = regionOptions.find(o => o.value.toLowerCase() === (field.value || '').toLowerCase())?.value;
-                        return <FormItem><FormLabel className="text-xs">Regional</FormLabel><Combobox options={regionOptions} value={value} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem>
+                        return <FormItem><FormLabel className="text-xs">Regional</FormLabel><Combobox options={regionOptions} value={value || ''} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem>
                     }} />
                     <FormField name="ubicacion" control={control} render={({ field }) => {
                         const value = municipioOptions.find(o => o.value.toLowerCase() === (field.value || '').toLowerCase())?.value;
@@ -569,22 +572,20 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     />
                 </DialogContent>
               </Dialog>
-            <AlertDialog open={isPeripheralModalOpen} onOpenChange={setIsPeripheralModalOpen}>
+             <AlertDialog open={isPeripheralModalOpen} onOpenChange={setIsPeripheralModalOpen}>
                 <AlertDialogContent className="sm:max-w-md">
                     <AlertDialogHeader>
                         <AlertDialogTitle>Gestionar Periférico: {managingPeripheral?.nombreEquipo}</AlertDialogTitle>
                         <AlertDialogDescription>Selecciona una acción para este accesorio.</AlertDialogDescription>
                     </AlertDialogHeader>
                     
-                    <Card role="button" tabIndex={0} onClick={handleEditPeripheral} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && handleEditPeripheral()} className="cursor-pointer hover:bg-muted">
-                        <CardContent className="p-4 flex items-center gap-4">
-                            <Pencil className="h-5 w-5 shrink-0 text-primary" />
-                            <div>
-                                <p className="font-semibold">Editar Información del Periférico</p>
-                                <p className="text-xs text-muted-foreground">Actualiza los detalles de este periférico (serial, placa, etc.).</p>
-                            </div>
-                        </CardContent>
-                    </Card>
+                     <div role="button" tabIndex={0} onClick={handleEditPeripheral} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && handleEditPeripheral()} className="cursor-pointer hover:bg-muted p-4 border rounded-lg flex items-center gap-4">
+                        <Pencil className="h-5 w-5 shrink-0 text-primary" />
+                        <div className="flex-1">
+                            <p className="font-semibold">Editar Información del Periférico</p>
+                            <p className="text-xs text-muted-foreground">Actualiza los detalles de este periférico (serial, placa, etc.).</p>
+                        </div>
+                    </div>
 
                     <div className="space-y-2 pt-2">
                         <Label htmlFor="management-reason" className="font-semibold">Observaciones / Motivo</Label>
@@ -620,7 +621,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                     <AlertDialogAction onClick={() => { setManagementAction('decommission'); handleConfirmManagementAction(); }}>
                                         Sí, dar de baja
                                     </AlertDialogAction>
-                                </ShadcnAlertDialogFooter>
+                                </AlertDialogHeader>
                             </AlertDialogContent>
                         </AlertDialog>
             
@@ -635,4 +636,4 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     );
 }
 
-```
+    
