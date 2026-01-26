@@ -520,7 +520,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     const typedRow = row as Record<string, string>;
 
                     // A. Process Parent
-                    const serialPadre = limpiar(typedRow['No Serial']);
+                    let serialPadre = limpiar(typedRow['No Serial']);
                     if (!serialPadre) {
                         console.warn(`Fila ${index + 2} omitida: El 'No Serial' del equipo principal es obligatorio.`);
                         continue;
@@ -980,7 +980,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                   </TabsContent>
               </Tabs>
           </div>
-          <div className={cn("fixed inset-y-0 right-0 z-50 w-full lg:w-1/2 bg-white shadow-2xl transform transition-transform duration-300 ease-in-out border-l border-gray-200 overflow-y-auto", selectedItem ? 'translate-x-0' : 'translate-x-full')}>
+          <div className={cn("fixed inset-y-0 right-0 z-50 w-full lg:w-1/3 bg-white shadow-2xl transform transition-transform duration-300 ease-in-out border-l border-gray-200 overflow-y-auto", selectedItem ? 'translate-x-0' : 'translate-x-full')}>
               {selectedItem && (
                    <ViewModeDisplay
                       item={selectedItem}
