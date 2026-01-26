@@ -37,7 +37,6 @@ import {
   AlertDialogFooter as ShadcnAlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Input } from '@/components/ui/input';
 import { Progress } from "@/components/ui/progress";
@@ -520,7 +519,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 for (const [index, row] of (results.data as any[]).entries()) {
                     const typedRow = row as Record<string, string>;
 
-                    // A. Process Parent
+                    // --- A. PROCESAR EQUIPO PADRE ---
                     let serialPadre = limpiar(typedRow['No Serial']);
                     let placaPadre = limpiar(typedRow['Placa de Inventario']);
 
@@ -534,7 +533,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         console.warn(`⚠️ Fila ${index + 2} omitida: No se pudo generar un ID válido para el documento.`);
                         continue;
                     }
-
+                    
                     const dataPadre: InventarioEquipoData = {
                         serial: serialPadre,
                         placa: placaPadre,
@@ -572,7 +571,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
                     for (const p of perifericosConfig) {
                         let serialHijo = limpiar(typedRow[p.serial]);
-                        let modeloHijo = limpiar(typedRow[p.modelo]);
+                        const modeloHijo = limpiar(typedRow[p.modelo]);
 
                         if (serialHijo || modeloHijo) {
                             if (!serialHijo) serialHijo = `SN-${docIdPadre}-${p.tipo}`;
@@ -587,7 +586,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                 marca: limpiar(row[p.marca]),
                                 modelo: modeloHijo,
                                 nombreEquipo: `${p.tipo} ${limpiar(row[p.marca]) || ''}`.trim(),
-                                padreId: docIdPadre, // THE LINK
+                                padreId: docIdPadre, // Vinculación clave
                                 estado: 'ASIGNADO',
                                 // Hereda datos del padre
                                 usuarioAsignado: dataPadre.usuarioAsignado,

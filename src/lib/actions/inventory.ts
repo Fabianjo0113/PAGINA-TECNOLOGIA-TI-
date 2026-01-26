@@ -60,7 +60,7 @@ export async function saveInventarioEquipo(data: Omit<InventarioEquipoData, 'id'
     const docSnap = await getDoc(docRef);
 
     if (docSnap.exists()) {
-        return { success: false, error: `¡Error! La placa ${placa} ya existe en el inventario.` };
+        return { success: false, error: `Error! La placa ${placa} ya existe en el inventario.` };
     }
     
     // User logic: if state is 'EN BODEGA' and no user assigned, assign to 'BODEGA TI'
@@ -481,4 +481,12 @@ export async function findChildrenByParentId(parentId: string): Promise<(Inventa
                 createdAt: toISOStringOrNull(data.createdAt),
                 fechaCompra: toISOStringOrNull(data.fechaCompra),
                 fechaGarantia: toISOStringOrNull(data.fechaGarantia),
-            } as InventarioEquipoData & { id: string
+            } as InventarioEquipoData & { id: string };
+        });
+    } catch (error) {
+        console.error("Error fetching children by parent ID:", error);
+        return [];
+    }
+}
+
+    
