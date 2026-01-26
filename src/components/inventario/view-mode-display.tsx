@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -105,16 +106,16 @@ const getEventStyle = (eventType?: string, description?: string) => {
     const type = eventType?.toUpperCase() || "";
     const desc = description?.toUpperCase() || "";
 
-    if (desc.includes("BAJA")) return { icon: <Trash2 className="h-4 w-4"/>, color: 'text-red-600' };
-    if (desc.includes("BODEGA")) return { icon: <Package className="h-4 w-4"/>, color: 'text-gray-600' };
-    if (desc.includes("MANTENIMIENTO")) return { icon: <Wrench className="h-4 w-4"/>, color: 'text-orange-600' };
-    if (desc.includes("REASIGNACIÓN") || desc.includes("CAMBIO DE DUEÑO")) return { icon: <User className="h-4 w-4"/>, color: 'text-green-600' };
-    if (desc.includes("NUEVO") || desc.includes("ALTA") || type.includes("CREACIÓN") || type.includes("GESTIÓN DE PERIFÉRICO")) return { icon: <PlusCircle className="h-4 w-4"/>, color: 'text-blue-600' };
+    if (desc.includes("BAJA")) return { icon: <Trash2 />, color: 'text-red-600' };
+    if (desc.includes("BODEGA")) return { icon: <Package />, color: 'text-gray-600' };
+    if (desc.includes("MANTENIMIENTO")) return { icon: <Wrench />, color: 'text-orange-600' };
+    if (desc.includes("REASIGNACIÓN") || desc.includes("CAMBIO DE DUEÑO")) return { icon: <User />, color: 'text-green-600' };
+    if (desc.includes("NUEVO") || desc.includes("ALTA") || type.includes("CREACIÓN") || type.includes("GESTIÓN DE PERIFÉRICO")) return { icon: <PlusCircle />, color: 'text-blue-600' };
 
-    return { icon: <Pencil className="h-4 w-4"/>, color: 'text-blue-600' };
+    return { icon: <Pencil />, color: 'text-blue-600' };
 };
 
-const TimelineEvent = ({ evento }: { evento: any }) => {
+const TimelineEvent = ({ evento, isLast }: { evento: any, isLast: boolean }) => {
     const { t } = useLanguage();
     const style = getEventStyle(evento.tipo_evento, evento.descripcion);
     const usuario = evento.usuario_cambio || evento.usuario_admin || 'Sistema';
@@ -122,14 +123,20 @@ const TimelineEvent = ({ evento }: { evento: any }) => {
     const tipoEventoTraducido = t(tipoEventoKey as any, evento.tipo_evento);
 
     return (
-        <div className="flex gap-4 items-start py-4">
-            <div className={cn("flex-shrink-0 mt-1", style.color)}>
-                {React.cloneElement(style.icon, { className: "h-5 w-5" })}
+        <div className="relative pl-8">
+            {!isLast && <div className="absolute left-[7px] top-4 -bottom-4 w-0.5 bg-border"></div>}
+            <div className="absolute left-0 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-background">
+                 <div className={cn("flex h-4 w-4 items-center justify-center rounded-full", style.color.replace('text-', 'bg-') + '/20')}>
+                    {React.cloneElement(style.icon, { className: cn("h-4 w-4 p-0.5", style.color) })}
+                 </div>
             </div>
-            <div className="flex-grow">
-                <p className="text-xs text-muted-foreground font-semibold">{evento.fecha ? format(new Date(evento.fecha), 'dd MMM yyyy, HH:mm', { locale: es }) : 'Fecha no disponible'} | Por: {usuario}</p>
-                <h4 className={cn("text-sm font-bold mt-0.5", style.color)}>{tipoEventoTraducido}</h4>
-                <p className="text-sm text-foreground mt-1">{evento.descripcion}</p>
+            <div className="pl-4">
+                <div className="flex justify-between items-center">
+                    <h4 className="text-sm font-bold text-foreground">{tipoEventoTraducido}</h4>
+                    <p className="text-xs text-muted-foreground">{evento.fecha ? format(new Date(evento.fecha), 'dd MMM yyyy, HH:mm', { locale: es }) : 'Fecha no disponible'}</p>
+                </div>
+                 <p className="text-xs text-muted-foreground mt-1">Por: {usuario}</p>
+                <p className="text-sm text-foreground mt-2">{evento.descripcion}</p>
             </div>
         </div>
     );
@@ -357,7 +364,28 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     <Button variant="ghost" size="icon" onClick={onClose} className="h-8 w-8"><X className="h-5 w-5"/></Button>
                 </div>
                  <div className="modal-body-scroll">
-                     <SubirEvidencia activoId={item.id!} initialFotoUrl={item.fotoUrl} onUploadSuccess={onSuccess}/>
+                    <Card>
+                        <CardContent className="p-4 grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div className="md:col-span-1">
+                                 <SubirEvidencia activoId={item.id!} initialFotoUrl={item.fotoUrl} onUploadSuccess={onSuccess}/>
+                            </div>
+                             <div className="md:col-span-2 space-y-4">
+                                <Card>
+                                    <CardContent className="p-4 space-y-3">
+                                        <SpecItem label="Placa / Activo Fijo" value={<b className="text-primary">{dato(item.placa || item.activoFijo)}</b>} />
+                                        <SpecItem label="Serial" value={<b>{dato(item.serial)}</b>} />
+                                         <SpecItem label="Estado Actual" value={<Badge variant={item.estado === 'Activo' ? 'default' : 'destructive'} className={cn(item.estado === 'Activo' ? 'bg-green-100 text-green-700': 'bg-red-100 text-red-700' )}>{item.estado}</Badge>} />
+                                    </CardContent>
+                                </Card>
+                                 <Card>
+                                    <CardContent className="p-4 space-y-3">
+                                        <SpecItem label="Usuario Asignado" value={dato(item.usuarioAsignado)} />
+                                        <SpecItem label="Ubicación" value={dato(item.ubicacion)} />
+                                    </CardContent>
+                                </Card>
+                             </div>
+                        </CardContent>
+                    </Card>
                      <Accordion type="multiple" defaultValue={["asignacion", "ficha", "control", "vinculacion", "estado", "historial"]}>
                         {accordionItems.map(accItem => (
                             <AccordionItem value={accItem.value} key={accItem.value} className="bg-card border rounded-lg mb-4">
@@ -425,16 +453,19 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                             <AccordionTrigger className="p-4 text-sm font-semibold hover:no-underline">
                                 <div className="flex items-center gap-2"><History className="h-4 w-4 text-primary"/>Historial de Cambios</div>
                             </AccordionTrigger>
-                            <AccordionContent className="p-4 pt-0">
+                             <AccordionContent className="p-4 pt-0">
                                 <div className="relative mt-2">
-                                    {historyLoading && <div className="absolute inset-0 flex items-center justify-center bg-white/50"><Loader2 className="h-6 w-6 animate-spin"/></div>}
-                                    <div className="space-y-2 divide-y">
-                                        {history.length > 0 ? (
-                                            history.map(evento => <TimelineEvent key={evento.id} evento={evento}/>)
-                                        ) : (
-                                            <div className="text-center py-6 text-sm text-muted-foreground">📭 No hay movimientos registrados aún.</div>
-                                        )}
-                                    </div>
+                                    {historyLoading ? (
+                                        <div className="absolute inset-0 flex items-center justify-center bg-white/50"><Loader2 className="h-6 w-6 animate-spin"/></div>
+                                    ) : (
+                                        <div className="space-y-6 pt-2">
+                                            {history.length > 0 ? (
+                                                history.map((evento, index) => <TimelineEvent key={evento.id} evento={evento} isLast={index === history.length - 1} />)
+                                            ) : (
+                                                <div className="text-center py-6 text-sm text-muted-foreground">📭 No hay movimientos registrados aún.</div>
+                                            )}
+                                        </div>
+                                    )}
                                     <Button variant="link" size="sm" onClick={loadHistory} className="mt-2">Refrescar historial</Button>
                                 </div>
                             </AccordionContent>
@@ -442,8 +473,9 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     </Accordion>
                 </div>
                  <div className="modal-footer-fixed">
-                    <Button variant="secondary" onClick={onClose}>Cerrar</Button>
-                     <Button onClick={handleCreateActaClick}><FileText className="mr-2 h-4 w-4"/> Crear Acta</Button>
+                    <Button variant="secondary" onClick={() => imprimirSticker(item)}>Generar Etiqueta</Button>
+                    <Button variant="outline" onClick={onClose}>Cerrar</Button>
+                    <Button onClick={handleCreateActaClick}><FileText className="mr-2 h-4 w-4"/> Crear Acta</Button>
                 </div>
             </div>
             <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
@@ -463,3 +495,5 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </FormProvider>
     );
 }
+
+    
