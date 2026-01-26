@@ -31,6 +31,7 @@ interface ComboboxProps {
 
 function StandardCombobox({ options, value, onChange, placeholder, disabled }: Omit<ComboboxProps, 'useInternalSearch'>) {
     const [open, setOpen] = React.useState(false);
+    const safeOptions = Array.isArray(options) ? options : [];
 
     const handleSelect = (currentValue: string) => {
       onChange(currentValue === value ? "" : currentValue);
@@ -48,7 +49,7 @@ function StandardCombobox({ options, value, onChange, placeholder, disabled }: O
                     disabled={disabled}
                 >
                     <span className="truncate">
-                      {value ? options.find((option) => option.value === value)?.label : placeholder}
+                      {value ? safeOptions.find((option) => option.value === value)?.label : placeholder}
                     </span>
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </button>
@@ -62,7 +63,7 @@ function StandardCombobox({ options, value, onChange, placeholder, disabled }: O
                         <ScrollArea className="h-72">
                             <CommandEmpty>No se encontró la opción.</CommandEmpty>
                             <CommandGroup>
-                                {options.map((option) => (
+                                {safeOptions.map((option) => (
                                     <CommandItem
                                         key={option.value}
                                         value={option.label}
@@ -91,17 +92,18 @@ function StandardCombobox({ options, value, onChange, placeholder, disabled }: O
 function SearchableCombobox({ options, value, onChange, placeholder, disabled }: Omit<ComboboxProps, 'useInternalSearch'>) {
     const [open, setOpen] = React.useState(false);
     const [searchTerm, setSearchTerm] = React.useState('');
+    const safeOptions = Array.isArray(options) ? options : [];
 
     const selectedLabel = React.useMemo(() => {
-        return options.find(option => option.value === value)?.label || value;
-    }, [value, options]);
+        return safeOptions.find(option => option.value === value)?.label || value;
+    }, [value, safeOptions]);
 
     const filteredOptions = React.useMemo(() => {
-        if (!searchTerm) return options;
-        return options.filter(option => 
+        if (!searchTerm) return safeOptions;
+        return safeOptions.filter(option => 
             option.label.toLowerCase().includes(searchTerm.toLowerCase())
         );
-    }, [options, searchTerm]);
+    }, [safeOptions, searchTerm]);
     
     const handleSelect = (optionValue: string) => {
         onChange(optionValue);
