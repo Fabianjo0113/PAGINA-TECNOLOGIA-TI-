@@ -406,8 +406,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   }, [table.getFilteredRowModel().rows]);
   
   const kpiTotalDescription = isFiltered
-    ? `de ${inventario.length} activos en total`
-    : `${inventario.length} activos en total`;
+    ? `de ${inventario?.length || 0} activos en total`
+    : `${inventario?.length || 0} activos en total`;
 
   const handleDelete = async () => {
     if (!itemToDelete) return;
@@ -987,7 +987,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                       </Card>
                   </TabsContent>
                   <TabsContent value="schedule" className="mt-4">
-                      <MaintenanceSchedule equipos={inventario} onSedeClick={handleSedeClick} panicMode={panicMode} overdueItems={overdueMaintenance.map(item => item.id)} />
+                      <MaintenanceSchedule equipos={inventario || []} onSedeClick={handleSedeClick} panicMode={panicMode} overdueItems={overdueMaintenance.map(item => item.id)} />
                   </TabsContent>
               </Tabs>
           </div>
@@ -1069,8 +1069,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 </DialogHeader>
                  <ScrollArea className="max-h-[60vh] my-4">
                     <div className="space-y-3 pr-4">
-                        {(inventario.filter(eq => eq.ubicacion === sedeGestion && overdueMaintenance.some(o => o.id === eq.id))).length > 0 ? (
-                           (inventario.filter(eq => eq.ubicacion === sedeGestion && overdueMaintenance.some(o => o.id === eq.id))).map(equipo => (
+                        {(inventario || []).filter(eq => eq.ubicacion === sedeGestion && overdueMaintenance.some(o => o.id === eq.id)).length > 0 ? (
+                           (inventario || []).filter(eq => eq.ubicacion === sedeGestion && overdueMaintenance.some(o => o.id === eq.id)).map(equipo => (
                                 <Card key={equipo.id} className="p-3">
                                     <p className="font-semibold text-sm">{equipo.nombreEquipo}</p>
                                     <p className="text-xs text-muted-foreground">S/N: {equipo.serial || 'N/A'} | Usuario: {equipo.usuarioAsignado || 'N/A'}</p>
