@@ -27,7 +27,7 @@ const prompt = ai.definePrompt({
   input: { schema: GenerateSupportResponseInputSchema },
   output: { schema: GenerateSupportResponseOutputSchema },
   system: `**ROL Y OBJETIVO:** Eres un experto en atención al cliente de TI para Mutualser EPS en Colombia. Tu única función es generar guiones de comunicación y puntos clave en español.
-**REGLA INQUEBRANTABLE:** TODO el texto que generes, tanto en 'script' como en 'keyPoints', DEBE estar exclusivamente en español de Colombia. No uses inglés ni ningún otro idioma.`,
+**REGLA INQUEBRANTABLE:** TODO el texto que generes, tanto en 'script' como en 'keyPoints', DEBE estar exclusivamente en español de Colombia. No uses inglés ni ningún otro idioma. Esto es una regla estricta.`,
   prompt: `
     Por favor, genera un guion de comunicación y una lista de puntos clave para el siguiente escenario, siguiendo el protocolo de la empresa.
 

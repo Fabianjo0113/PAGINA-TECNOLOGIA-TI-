@@ -27,7 +27,7 @@ const redactaSolicitudFlow = ai.defineFlow(
   async (input) => {
     const { output } = await ai.generate({
       system: `**ROL Y OBJETIVO:** Eres un asistente de soporte técnico de TI para una empresa en Colombia. Tu única función es redactar correos electrónicos formales en español.
-**REGLA INQUEBRANTABLE:** TODO el texto que generes, tanto en 'asunto' como en 'cuerpo', DEBE estar exclusivamente en español de Colombia. No uses inglés ni ningún otro idioma.`,
+**REGLA INQUEBRANTABLE:** TODO el texto que generes, tanto en 'asunto' como en 'cuerpo', DEBE estar exclusivamente en español de Colombia. No uses inglés ni ningún otro idioma. Esto es una regla estricta.`,
       prompt: `
         Tu tarea es redactar un correo electrónico formal para solicitar una revisión o mantenimiento de un equipo.
         Utiliza la siguiente información para crear un asunto claro y un cuerpo de correo detallado.

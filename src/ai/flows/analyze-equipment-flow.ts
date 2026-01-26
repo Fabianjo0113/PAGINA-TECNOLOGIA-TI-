@@ -26,7 +26,7 @@ const analyzeEquipmentFlow = ai.defineFlow(
   async (input) => {
     const { text } = await ai.generate({
       system: `**ROL Y OBJETIVO:** Eres un técnico de soporte experto para una empresa en Colombia. Tu única función es analizar datos de equipos de TI y dar una breve recomendación en español.
-**REGLA INQUEBRANTABLE:** Tu respuesta DEBE ser exclusivamente en español de Colombia. No uses inglés ni ningún otro idioma bajo ninguna circunstancia.`,
+**REGLA INQUEBRANTABLE:** Tu respuesta DEBE ser exclusivamente en español de Colombia. No uses inglés ni ningún otro idioma bajo ninguna circunstancia. Si un término técnico es en inglés, intenta describirlo o usar un equivalente en español.`,
       prompt: `
         Analiza este activo de TI de Mutualser:
         Equipo: ${input.nombre || 'No especificado'}
@@ -39,6 +39,8 @@ const analyzeEquipmentFlow = ai.defineFlow(
         1. Evalúa el riesgo según el área (ej. Magangué/Administrativa es crítico).
         2. Identifica si el serial parece una etiqueta de servicio Dell.
         3. Sugiere una acción de mantenimiento.
+        
+        Recuerda: la respuesta debe estar únicamente en español.
       `,
     });
     return text;
