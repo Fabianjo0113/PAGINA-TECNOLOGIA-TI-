@@ -157,6 +157,8 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
 
     const { control, getValues, setValue, trigger, reset, watch } = form;
 
+    const { products: allInventory } = useInventory();
+    
     const handleEditClick = (sectionValue: string) => {
         const dataToSet: Partial<InventarioEquipoData> = {
             ...item,
@@ -166,8 +168,6 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         reset(dataToSet as any);
         setEditingSection(sectionValue);
     };
-
-    const { products: allInventory } = useInventory();
 
     const allLinkedDevices = useMemo(() => {
         if (!item?.id) return [];
@@ -279,7 +279,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const municipioOptions = useMemo(() => [...new Set(regionalData.map(item => item.municipio.trim()))].sort().map(m => ({ label: m, value: m })), []);
     const osOptions = useMemo(() => sistemaOperativoOptions.map(o => ({ label: o, value: o })), []);
     const procOptions = useMemo(() => processorOptions.map(o => ({ label: o, value: o })), []);
-    
+
     const accordionItems = [
         { 
             value: "asignacion", title: "Asignación y Ubicación", icon: User, 
@@ -297,9 +297,18 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                  <div className="space-y-4">
                     <FormField name="usuarioAsignado" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Usuario Asignado</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
                     <FormField name="cedula" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Cédula</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
-                    <FormField name="area" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Área/Dependencia</FormLabel><Combobox options={dependenciaOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem>)} />
-                    <FormField name="regional" control={control} render={({ field }) => ( <FormItem><FormLabel className="text-xs">Regional</FormLabel><Combobox options={regionOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem>)} />
-                    <FormField name="ubicacion" control={control} render={({ field }) => ( <FormItem><FormLabel className="text-xs">Sede/Municipio</FormLabel><Combobox options={municipioOptions} value={field.value || ''} onChange={field.onChange} useInternalSearch/></FormItem>)} />
+                    <FormField name="area" control={control} render={({ field }) => {
+                        const value = dependenciaOptions.find(o => o.value.toLowerCase() === (field.value || '').toLowerCase())?.value
+                        return <FormItem><FormLabel className="text-xs">Área/Dependencia</FormLabel><Combobox options={dependenciaOptions} value={value} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem>
+                    }} />
+                    <FormField name="regional" control={control} render={({ field }) => {
+                        const value = regionOptions.find(o => o.value.toLowerCase() === (field.value || '').toLowerCase())?.value;
+                        return <FormItem><FormLabel className="text-xs">Regional</FormLabel><Combobox options={regionOptions} value={value} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem>
+                    }} />
+                    <FormField name="ubicacion" control={control} render={({ field }) => {
+                        const value = municipioOptions.find(o => o.value.toLowerCase() === (field.value || '').toLowerCase())?.value;
+                        return <FormItem><FormLabel className="text-xs">Sede/Municipio</FormLabel><Combobox options={municipioOptions} value={value} onChange={field.onChange} useInternalSearch/></FormItem>
+                    }} />
                  </div>
             )
         },
@@ -320,9 +329,18 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                  <div className="space-y-4">
                     <FormField name="placa" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
                     <FormField name="serial" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
-                    <FormField name="sistemaOperativo" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Sistema Operativo</FormLabel><Combobox options={osOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem>)} />
-                    <FormField name="processorType" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Procesador</FormLabel><Combobox options={procOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem>)} />
-                    <FormField name="memoria" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Memoria RAM</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{memoryOptions.map(o=><SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+                    <FormField name="sistemaOperativo" control={control} render={({ field }) => {
+                        const value = osOptions.find(o => o.value.toLowerCase() === (field.value || '').toLowerCase())?.value;
+                        return <FormItem><FormLabel className="text-xs">Sistema Operativo</FormLabel><Combobox options={osOptions} value={value} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem>
+                    }} />
+                    <FormField name="processorType" control={control} render={({ field }) => {
+                        const value = procOptions.find(o => o.value.toLowerCase() === (field.value || '').toLowerCase())?.value;
+                        return <FormItem><FormLabel className="text-xs">Procesador</FormLabel><Combobox options={procOptions} value={value} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem>
+                    }} />
+                    <FormField name="memoria" control={control} render={({ field }) => {
+                        const value = memoryOptions.find(o => o.toLowerCase() === (field.value || '').toLowerCase());
+                        return <FormItem><FormLabel className="text-xs">Memoria RAM</FormLabel><Select onValueChange={field.onChange} value={value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{memoryOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem>
+                    }} />
                     <FormField name="discoDuro" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Disco Duro</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
                  </div>
             )
@@ -338,8 +356,8 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             ),
             renderEdit: () => (
                 <div className="space-y-4">
-                    <FormField name="fechaCompra" control={control} render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel className="text-xs">Fecha de Compra</FormLabel><DatePicker date={field.value ? new Date(field.value) : undefined} setDate={field.onChange} /></FormItem> )} />
-                    <FormField name="fechaGarantia" control={control} render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel className="text-xs">Vencimiento Garantía</FormLabel><DatePicker date={field.value ? new Date(field.value) : undefined} setDate={field.onChange} /></FormItem> )} />
+                    <FormField name="fechaCompra" control={control} render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel className="text-xs">Fecha de Compra</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} /></FormItem> )} />
+                    <FormField name="fechaGarantia" control={control} render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel className="text-xs">Vencimiento Garantía</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} /></FormItem> )} />
                 </div>
             )
         },
@@ -495,5 +513,3 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </FormProvider>
     );
 }
-
-    
