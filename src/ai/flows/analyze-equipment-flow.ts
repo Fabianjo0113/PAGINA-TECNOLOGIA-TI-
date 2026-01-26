@@ -26,7 +26,7 @@ const analyzeEquipmentFlow = ai.defineFlow(
   async (input) => {
     const { text } = await ai.generate({
       prompt: `
-        **Instrucción Crítica: Tu respuesta debe ser exclusivamente en español. No uses inglés bajo ninguna circunstancia.**
+        **Instrucción CRÍTICA, OBLIGATORIA e INVIOLABLE: Tu respuesta DEBE ser EXCLUSIVAMENTE en el idioma español de Colombia.** No uses inglés ni ningún otro idioma.
         Analiza este activo de TI de Mutualser:
         Equipo: ${input.nombre || 'No especificado'}
         Serial: ${input.serial || 'No especificado'}
