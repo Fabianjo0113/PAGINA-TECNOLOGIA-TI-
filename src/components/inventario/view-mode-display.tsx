@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -6,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid } from 'date-fns';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse, Settings, Trash2, Wrench, PlusCircle, ArrowLeftRight, ClipboardList, File, Download, Camera, Upload, HardDrive, Shield, Globe, Link as LinkIcon } from 'lucide-react';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, Plus, Keyboard, Mouse, Settings, Trash2, Wrench, PlusCircle, ArrowLeftRight, ClipboardList, File, Download, Camera, Upload, HardDrive, Shield, Globe, Link as LinkIcon, Save } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
@@ -35,9 +36,9 @@ import { ActaForm } from '@/components/acta-form';
 import { useLanguage } from '@/context/language-context';
 import { saveMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { useForm } from 'react-hook-form';
+import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { MantenimientoProgramadoObjectSchema } from '@/lib/schema';
+import { MantenimientoProgramadoObjectSchema, InventarioEquipoSchema, equipoEstados } from '@/lib/schema';
 import { imprimirSticker, mostrarNotificacion, imprimirStickerPeriferico, imprimirTodoLote } from '@/lib/app-global';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/use-auth';
@@ -134,313 +135,180 @@ const TimelineEvent = ({ evento }: { evento: any }) => {
     );
 };
 
-const GestionEstado = ({ item, onSuccess }: { item: Partial<InventarioEquipoData & { id: string }>, onSuccess: () => void }) => {
-    const { user } = useAuth();
-    const { toast } = useToast();
-    const [isLoading, setIsLoading] = useState(false);
-    const [isAlertOpen, setIsAlertOpen] = useState(false);
-    const [action, setAction] = useState<{ status: string, description: string } | null>(null);
-
-    const handleUpdateStatus = async () => {
-        if (!item.id || !action || !user?.uid) return;
-        
-        setIsLoading(true);
-        const result = await updateInventarioEquipo(item.id, { estado: action.status }, user.uid, action.description, { tipo_evento: 'CAMBIO DE ESTADO' });
-        setIsLoading(false);
-        setIsAlertOpen(false);
-
-        if (result.success) {
-            toast({ title: "Estado Actualizado", description: `El equipo ahora está: ${action.status}.` });
-            onSuccess();
-        } else {
-            toast({ title: "Error", description: result.error, variant: "destructive" });
-        }
-    };
-    
-    const openConfirmation = (status: string, description: string) => {
-        setAction({ status, description });
-        setIsAlertOpen(true);
-    };
-
-    return (
-        <div className="space-y-2">
-             <h4 className="font-semibold text-sm">Cambiar Estado</h4>
-            <div className="grid grid-cols-2 gap-2">
-                <Button variant="outline" size="sm" onClick={() => openConfirmation('En Bodega', 'El equipo fue devuelto a bodega.')}>📦 En Bodega</Button>
-                <Button variant="outline" size="sm" onClick={() => openConfirmation('En Reparación', 'El equipo fue enviado a reparación.')}>🛠️ En Reparación</Button>
-                <Button variant="outline" size="sm" onClick={() => openConfirmation('Asignado', 'El equipo fue asignado a un usuario.')}>👤 Asignado</Button>
-                <Button variant="destructive" size="sm" onClick={() => openConfirmation('De Baja', 'El equipo fue dado de baja de forma permanente.')}>🗑️ De Baja</Button>
-            </div>
-            <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>¿Confirmar cambio de estado?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            Esto cambiará el estado del equipo a <strong>{action?.status}</strong> y registrará la acción en el historial.
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <ShadcnAlertDialogFooter>
-                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleUpdateStatus} disabled={isLoading}>
-                            {isLoading && <Loader2 className="animate-spin mr-2 h-4 w-4"/>}
-                            Confirmar
-                        </AlertDialogAction>
-                    </ShadcnAlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
-        </div>
-    );
-};
-
-
 const dato = (valor: any) => valor || 'N/A';
 
 export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayProps) {
-    const { user, userProfile } = useAuth();
+    const { user } = useAuth();
     const { t } = useLanguage();
-    const router = useRouter();
-    const [isEditing, setIsEditing] = useState(false);
     const { toast } = useToast();
-    const [isActaFormOpen, setIsActaFormOpen] = useState(false);
-    const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
-    const [isSavingActa, setIsSavingActa] = useState(false);
+    const [editingSection, setEditingSection] = useState<string | null>(null);
+    const [isSaving, setIsSaving] = useState(false);
     
-    const [view, setView] = useState<'details' | 'history'>('details');
-    const [history, setHistory] = useState<any[]>([]);
-    const [loadingHistory, setLoadingHistory] = useState(false);
-    const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
-
-    const [gestionState, setGestionState] = useState({
-        isOpen: false,
-        action: '1',
-        detail: '',
+    const form = useForm<InventarioEquipoData>({
+        resolver: zodResolver(InventarioEquipoSchema),
     });
-    const [isConfirmingGestion, setIsConfirmingGestion] = useState(false);
-    
-    const { products: allInventory } = useInventory();
 
+    const { control, getValues, setValue, trigger, reset, watch } = form;
+
+    useEffect(() => {
+        const dataToSet: Partial<InventarioEquipoData> = {
+            ...item,
+            fechaCompra: item.fechaCompra && isValid(new Date(item.fechaCompra)) ? new Date(item.fechaCompra) : undefined,
+            fechaGarantia: item.fechaGarantia && isValid(new Date(item.fechaGarantia)) ? new Date(item.fechaGarantia) : undefined,
+        };
+        reset(dataToSet as any);
+    }, [item, reset]);
+
+    const { products: allInventory } = useInventory();
     const childDevices = useMemo(() => {
         if (!item?.id) return [];
         return allInventory.filter(p => p.padreId === item.id);
     }, [allInventory, item?.id]);
-    
-    const handleUploadSuccess = () => {
-        onSuccess();
-    };
 
-    const formatDate = (dateValue: any) => {
-        if (!dateValue) return 'Fecha no disponible';
-        if (dateValue.seconds) { // Handle Firestore Timestamp
-            return format(new Date(dateValue.seconds * 1000), 'dd MMM yyyy', { locale: es });
+    const handleSaveSection = async (sectionName: string, fieldNames: (keyof InventarioEquipoData)[]) => {
+        setIsSaving(true);
+        const isValid = await trigger(fieldNames, { shouldFocus: true });
+        if (!isValid) {
+            toast({ title: "Error de validación", description: "Revisa los campos marcados.", variant: "destructive" });
+            setIsSaving(false);
+            return;
         }
-        if (isValid(new Date(dateValue))) {
-            return format(new Date(dateValue), 'dd MMM yyyy', { locale: es });
-        }
-        return 'Fecha inválida';
-    };
-    
-    useEffect(() => {
-        if (item.id) {
-            setView('details');
-        }
-    }, [item.id]);
 
-    const handleCreateActaClick = () => {
-        setActaInitialData({
-            nombreUsuario: item.usuarioAsignado,
-            cedula: item.cedula,
-            cargo: item.cargo,
-            sede: item.ubicacion,
-            equipos: [{
-                tipo: item.tipo || '',
-                marca: item.marca || '',
-                modelo: item.modelo || '',
-                serial: item.serial || '',
-                placa: item.placa || '',
-            }, ...(childDevices || [])],
-        });
-        setIsActaFormOpen(true);
-    };
-    
-    const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
-        setIsSavingActa(true);
-        const result = await saveActa(data);
-        setIsSavingActa(false);
-        if(result.id) {
-            toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
-            setIsActaFormOpen(false);
-            onSuccess(); // Refresh parent
+        const dataToUpdate = fieldNames.reduce((acc, key) => {
+            acc[key] = getValues(key);
+            return acc;
+        }, {} as Partial<InventarioEquipoData>);
+        
+        const result = await updateInventarioEquipo(item.id!, dataToUpdate, user!.uid, `Actualización de: ${sectionName}`);
+        
+        if (result.success) {
+            toast({ title: "Guardado!", description: `La sección ${sectionName} ha sido actualizada.` });
+            setEditingSection(null);
+            onSuccess();
         } else {
-            toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: "destructive" });
+            toast({ title: "Error", description: result.error, variant: "destructive" });
         }
-    };
-    
-    const fetchHistory = async () => {
-        if (!item?.id) return;
-        setLoadingHistory(true);
-        try {
-            const [historyData, actasData] = await Promise.all([
-                getInventarioHistory(item.id),
-                findActas(item.serial || item.placa || item.id)
-            ]);
-    
-            const actasAsHistory = actasData.map(acta => ({
-                id: acta.id,
-                fecha: acta.fechaMantenimiento || acta.fechaCreacion,
-                tipo_evento: "MANTENIMIENTO",
-                descripcion: `Acta ${acta.consecutivo} generada.`,
-                usuario_admin: acta.firmaEntregaNombre
-            }));
-    
-            const combined = [...historyData, ...actasAsHistory].sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
-            setHistory(combined);
-        } catch(e) {
-            console.error(e);
-            toast({ title: "Error al cargar historial", description: "No se pudo obtener el historial completo.", variant: "destructive"});
-        } finally {
-            setLoadingHistory(false);
-        }
+        setIsSaving(false);
     };
 
-    const handleViewHistory = () => {
-        if (view !== 'history') {
-            fetchHistory();
-            setView('history');
-        }
-    };
-    
-    const activarModoEdicion = () => {
-        setIsEditing(true);
-    };
-    
-    const handleFormSuccess = () => {
-        setIsEditing(false); 
-        onSuccess(); 
-    };
-
-    if (isEditing) {
-      return (
-        <div className="h-full flex flex-col bg-background">
-              <div className="p-6 border-b bg-muted/30">
-                  <h2 className="text-xl font-bold">Modo Edición</h2>
-                  <p className="text-sm text-muted-foreground">{item.nombreEquipo || item.nombre}</p>
-              </div>
-              <ScrollArea className="flex-grow">
-                   <InventarioForm initialData={item} onSuccess={handleFormSuccess} onCancel={() => setIsEditing(false)} userId={user?.uid} />
-              </ScrollArea>
-          </div>
-        );
+    const handleCancelEdit = () => {
+        reset(item as any);
+        setEditingSection(null);
     }
     
-     const accordionItems = [
-        { value: "asignacion", title: "Asignación y Ubicación", icon: User, content: (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <SpecItem label="Usuario Asignado" value={dato(item.usuarioAsignado)} />
-                <SpecItem label="Cédula" value={dato(item.cedula)} />
-                <SpecItem label="Área/Dependencia" value={dato(item.area)} />
-                <SpecItem label="Regional" value={dato(item.regional)} />
-                <SpecItem label="Sede/Municipio" value={dato(item.ubicacion)} colSpan={2}/>
-            </div>
-        )},
-        { value: "ficha", title: "Ficha Técnica", icon: Cpu, content: (
-             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <SpecItem label="Placa" value={<b>{dato(item.placa)}</b>} />
-                <SpecItem label="Serial" value={<b>{dato(item.serial)}</b>} />
-                <SpecItem label="Sistema Operativo" value={dato(item.sistemaOperativo)} />
-                <SpecItem label="Procesador" value={dato(item.processorType)} />
-                <SpecItem label="Memoria RAM" value={dato(item.memoria)} />
-                <SpecItem label="Disco Duro" value={dato(item.discoDuro)} />
-            </div>
-        )},
-        { value: "control", title: "Fechas de Control", icon: Calendar, content: (
-             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <SpecItem label="Compra" value={formatDate(item.fechaCompra)} />
-                <SpecItem label="Venc. Garantía" value={formatDate(item.fechaGarantia)} />
-            </div>
-        )},
-        { value: "vinculacion", title: "Dispositivos Vinculados", icon: LinkIcon, content: (
-             <div className="space-y-2">
-                {childDevices && childDevices.length > 0 ? (
-                    childDevices.map((device, index) => (
-                        <PeripheralItem key={index} device={device} onPrintClick={() => imprimirStickerPeriferico(device.tipo || '', device.marca || '', device.serial || '', item.id || '')} />
-                    ))
-                ) : (
-                    <p className="text-muted-foreground text-sm py-4 text-center">No hay dispositivos vinculados.</p>
-                )}
-            </div>
-        )},
-        { value: "observaciones", title: "Observaciones", icon: Info, content: <p className="text-sm text-muted-foreground mt-1">{dato(item.observaciones)}</p> },
-        { value: "historial", title: "Historial de Cambios", icon: History, content: (
-             <div className="divide-y max-h-96 overflow-y-auto">
-                {loadingHistory ? (
-                    <div className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin"/></div>
-                ) : history.length > 0 ? (
-                    history.map((evento, index) => (
-                        <TimelineEvent key={evento.id || index} evento={evento} />
-                    ))
-                ) : (
-                    <div className="text-center text-muted-foreground p-8">
-                        <div className="font-sans text-4xl mb-2">📭</div>
-                        <p>No hay movimientos registrados aún.</p>
-                        <Button variant="link" onClick={handleViewHistory}>Cargar historial</Button>
-                    </div>
-                )}
-            </div>
-        )}
+    const handleCreateActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
+        // Your logic to save the acta
+    };
+    
+    const [isActaFormOpen, setIsActaFormOpen] = useState(false);
+
+    const accordionItems = [
+        { 
+            value: "asignacion", title: "Asignación y Ubicación", icon: User, 
+            fields: ['usuarioAsignado', 'cedula', 'area', 'regional', 'ubicacion'],
+            renderView: () => (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <SpecItem label="Usuario Asignado" value={dato(item.usuarioAsignado)} />
+                    <SpecItem label="Cédula" value={dato(item.cedula)} />
+                    <SpecItem label="Área/Dependencia" value={dato(item.area)} />
+                    <SpecItem label="Regional" value={dato(item.regional)} />
+                    <SpecItem label="Sede/Municipio" value={dato(item.ubicacion)} colSpan={2}/>
+                </div>
+            ),
+            renderEdit: () => (
+                 <div className="space-y-4">
+                    <FormField name="usuarioAsignado" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Usuario Asignado</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
+                    <FormField name="cedula" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Cédula</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
+                    <FormField name="area" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Área/Dependencia</FormLabel><Combobox options={dependenciaOptions} value={field.value || ''} onChange={field.onChange} /></FormItem>)} />
+                    <FormField name="regional" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Regional</FormLabel><Combobox options={useMemo(() => regions.map(r => ({label: r.name, value: r.name})), [])} value={field.value || ''} onChange={field.onChange} /></FormItem>)} />
+                    <FormField name="ubicacion" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Sede/Municipio</FormLabel><Combobox options={useMemo(() => regionalData.map(r => ({label: r.municipio, value: r.municipio})), [])} value={field.value || ''} onChange={field.onChange} useInternalSearch /></FormItem>)} />
+                 </div>
+            )
+        },
+        { 
+            value: "ficha", title: "Ficha Técnica", icon: Cpu, 
+            fields: ['placa', 'serial', 'sistemaOperativo', 'processorType', 'memoria', 'discoDuro', 'estado'],
+            renderView: () => (
+                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <SpecItem label="Placa" value={<b>{dato(item.placa)}</b>} />
+                    <SpecItem label="Serial" value={<b>{dato(item.serial)}</b>} />
+                    <SpecItem label="Sistema Operativo" value={dato(item.sistemaOperativo)} />
+                    <SpecItem label="Procesador" value={dato(item.processorType)} />
+                    <SpecItem label="Memoria RAM" value={dato(item.memoria)} />
+                    <SpecItem label="Disco Duro" value={dato(item.discoDuro)} />
+                </div>
+            ),
+             renderEdit: () => (
+                 <div className="space-y-4">
+                    <FormField name="placa" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
+                    <FormField name="serial" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
+                    <FormField name="sistemaOperativo" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Sistema Operativo</FormLabel><Combobox options={useMemo(()=>sistemaOperativoOptions.map(o=>({label:o,value:o})),[])} value={field.value || ''} onChange={field.onChange} /></FormItem>)} />
+                    <FormField name="processorType" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Procesador</FormLabel><Combobox options={useMemo(()=>processorOptions.map(o=>({label:o,value:o})),[])} value={field.value || ''} onChange={field.onChange} /></FormItem>)} />
+                    <FormField name="memoria" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Memoria RAM</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl><SelectContent>{memoryOptions.map(o=><SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+                    <FormField name="discoDuro" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Disco Duro</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
+                    <FormField name="estado" control={control} render={({ field }) => ( <FormItem><FormLabel>Estado</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{equipoEstados.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )} />
+                 </div>
+            )
+        },
+        { 
+            value: "observaciones", title: "Observaciones", icon: Info, 
+            fields: ['observaciones'],
+            renderView: () => <p className="text-sm text-muted-foreground mt-1">{dato(item.observaciones)}</p>,
+            renderEdit: () => (
+                <FormField name="observaciones" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Observaciones</FormLabel><FormControl><Textarea {...field} rows={4} /></FormControl></FormItem>)} />
+            )
+        },
     ];
 
     return (
-        <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-             <div className="modal-header-fixed">
-                <div>
-                    <h2 className="text-xl font-bold text-gray-900">{item.nombreEquipo || 'Sin Nombre'}</h2>
-                    <p className="text-sm text-gray-500">{item.tipo} | {item.modelo}</p>
+        <FormProvider {...form}>
+            <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+                 <div className="modal-header-fixed">
+                    <div>
+                        <h2 className="text-xl font-bold text-gray-900">{item.nombreEquipo || 'Sin Nombre'}</h2>
+                        <p className="text-sm text-gray-500">{item.tipo} | {item.modelo}</p>
+                    </div>
+                    <Button variant="ghost" size="icon" onClick={onClose} className="h-8 w-8"><X className="h-5 w-5"/></Button>
                 </div>
-                <button onClick={onClose} className="text-gray-500 hover:text-gray-800">&times;</button>
-            </div>
-             <div className="modal-body-scroll">
-                
-                <SubirEvidencia activoId={item.id!} initialFotoUrl={item.fotoUrl} onUploadSuccess={onSuccess}/>
-
-                 <Accordion type="multiple" defaultValue={["asignacion", "ficha", "control", "vinculacion"]}>
-                    {accordionItems.map(accItem => (
-                        <AccordionItem value={accItem.value} key={accItem.value} className="bg-card border rounded-lg mb-4">
-                            <AccordionTrigger className="p-4 text-sm font-semibold hover:no-underline">
-                                <div className="flex items-center gap-2">
-                                    <accItem.icon className="h-4 w-4 text-primary" />
-                                    {accItem.title}
-                                </div>
-                            </AccordionTrigger>
-                            <AccordionContent className="p-4 pt-0">
-                                {accItem.content}
-                            </AccordionContent>
-                        </AccordionItem>
-                    ))}
-                 </Accordion>
-
-                 <GestionEstado item={item} onSuccess={onSuccess} />
-            </div>
-             <div className="modal-footer-fixed">
-                <Button variant="secondary" onClick={onClose}>Cerrar</Button>
-                <div className="flex items-center gap-2">
-                    <Button variant="secondary" onClick={handleCreateActaClick}><FileText className="mr-2 h-4 w-4"/> Acta</Button>
-                    <Button onClick={activarModoEdicion} className="btn-principal"><Pencil className="mr-2 h-4 w-4"/> Editar</Button>
+                 <div className="modal-body-scroll">
+                     <SubirEvidencia activoId={item.id!} initialFotoUrl={item.fotoUrl} onUploadSuccess={onSuccess}/>
+                     <Accordion type="multiple" defaultValue={["asignacion", "ficha", "control", "vinculacion"]}>
+                        {accordionItems.map(accItem => (
+                            <AccordionItem value={accItem.value} key={accItem.value} className="bg-card border rounded-lg mb-4">
+                                <AccordionTrigger className="p-4 text-sm font-semibold hover:no-underline">
+                                    <div className="flex items-center gap-2">
+                                        <accItem.icon className="h-4 w-4 text-primary" />
+                                        {accItem.title}
+                                    </div>
+                                     {editingSection !== accItem.value && (
+                                        <Button size="icon" variant="ghost" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); setEditingSection(accItem.value); }}>
+                                            <Pencil className="h-4 w-4" />
+                                        </Button>
+                                    )}
+                                </AccordionTrigger>
+                                <AccordionContent className="p-4 pt-0">
+                                    {editingSection === accItem.value ? (
+                                        <div className="space-y-4">
+                                            {accItem.renderEdit()}
+                                            <div className="flex justify-end gap-2 pt-2">
+                                                <Button type="button" variant="ghost" onClick={handleCancelEdit}>Cancelar</Button>
+                                                <Button type="button" onClick={() => handleSaveSection(accItem.title, accItem.fields)} disabled={isSaving}>
+                                                    {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Save className="mr-2 h-4 w-4"/>}
+                                                    Guardar
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    ) : accItem.renderView()}
+                                </AccordionContent>
+                            </AccordionItem>
+                        ))}
+                    </Accordion>
+                </div>
+                 <div className="modal-footer-fixed">
+                    <Button variant="secondary" onClick={onClose}>Cerrar</Button>
                 </div>
             </div>
-             <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
-                <DialogContent className="max-w-5xl">
-                    <DialogHeader>
-                        <DialogTitle>Nueva Acta de Mantenimiento</DialogTitle>
-                        <DialogDescription>Diligencia la información para el equipo seleccionado.</DialogDescription>
-                    </DialogHeader>
-                    <ActaForm
-                        initialData={actaInitialData || {}}
-                        onSaveDraft={handleSaveActa}
-                        onFinalize={handleSaveActa}
-                        isLoading={isSavingActa}
-                    />
-                </DialogContent>
-              </Dialog>
-        </div>
+        </FormProvider>
     );
 }
+
