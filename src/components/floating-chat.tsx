@@ -42,7 +42,7 @@ export function FloatingChat({ isOpen, onClose }: FloatingChatProps) {
         if (isOpen && messages.length === 0) {
             setMessages([{ role: 'model', content: t('ai_assistant_greeting') }]);
         }
-    }, [isOpen, t]);
+    }, [isOpen, t, messages.length]);
 
 
     useEffect(() => {
@@ -144,7 +144,7 @@ export function FloatingChat({ isOpen, onClose }: FloatingChatProps) {
             <CardHeader className="flex flex-row items-center justify-between border-b p-4">
                 <div className="space-y-1">
                     <CardTitle className="text-lg flex items-center gap-2">
-                        <Image src="https://i.ibb.co/PZmsLqqZ/logo-chat.png" alt="Asistente de TI Icon" width={24} height={24} />
+                        <Image src="https://i.ibb.co/PZmsLqqZ/logo-chat.png" alt={t('ai_assistant')} width={24} height={24} />
                         {t('ai_assistant')}
                     </CardTitle>
                     <CardDescription className="text-xs">{t('ai_assistant_description')}</CardDescription>
@@ -219,5 +219,3 @@ export function FloatingChat({ isOpen, onClose }: FloatingChatProps) {
         </Card>
     );
 }
-
-    
