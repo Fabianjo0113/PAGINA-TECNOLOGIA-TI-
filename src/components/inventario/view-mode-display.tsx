@@ -1,9 +1,8 @@
 
-
-      
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { MantenimientoProgramadoObjectSchema, InventarioEquipoSchema, PartialInventarioEquipoSchema, equipoMarcas, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions } from '@/lib/schema';
 import type { InventarioEquipoData, ActaData, DispositivoAdicionalData, MantenimientoProgramadoData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -40,7 +39,6 @@ import { saveMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { MantenimientoProgramadoObjectSchema, InventarioEquipoSchema, PartialInventarioEquipoSchema, equipoMarcas, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions } from '@/lib/schema';
 import { imprimirSticker, mostrarNotificacion, imprimirStickerPeriferico, imprimirTodoLote } from '@/lib/app-global';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/use-auth';
@@ -580,14 +578,14 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     
-                    <Card role="button" tabIndex={0} onClick={handleEditPeripheral} className="cursor-pointer hover:bg-muted p-3">
+                    <Card role="button" tabIndex={0} onClick={handleEditPeripheral} className="cursor-pointer hover:bg-muted p-4">
                         <div className="flex items-center gap-3">
                             <div className="p-2 bg-primary/10 rounded-lg">
                                 <Pencil className="h-5 w-5 text-primary"/>
                             </div>
                             <div>
                                 <h4 className="font-semibold text-sm">Editar Información</h4>
-                                <p className="text-xs text-muted-foreground">Actualiza serial, placa, etc.</p>
+                                <p className="text-xs text-muted-foreground">Actualiza los detalles de este periférico (serial, placa, etc.).</p>
                             </div>
                         </div>
                     </Card>
