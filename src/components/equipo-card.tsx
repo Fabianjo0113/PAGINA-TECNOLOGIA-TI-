@@ -52,7 +52,7 @@ export function EquipoCard({ equipo, onSelect }: EquipoCardProps) {
     return (
         <Card onClick={onSelect} className="overflow-hidden flex flex-col h-full cursor-pointer group hover:border-primary transition-colors">
             <CardHeader className="p-0">
-                <div className="aspect-square bg-muted flex items-center justify-center relative">
+                <div className="aspect-[4/3] bg-muted flex items-center justify-center relative">
                     {imageUrl ? (
                         <NextImage 
                             src={imageUrl} 
@@ -61,24 +61,42 @@ export function EquipoCard({ equipo, onSelect }: EquipoCardProps) {
                             className="object-cover group-hover:scale-105 transition-transform"
                         />
                     ) : (
-                        <DeviceIcon className="w-12 h-12 text-muted-foreground/50" />
+                        <DeviceIcon className="w-16 h-16 text-muted-foreground/30" />
                     )}
-                    <Badge className={cn("absolute top-2 right-2 border-none text-white text-[10px] px-1.5 py-0.5 h-auto", obtenerClaseEstado(estado))}>
+                    <Badge className={cn("absolute top-2 right-2 border-none text-white", obtenerClaseEstado(estado))}>
                         {estado}
                     </Badge>
                 </div>
             </CardHeader>
-            <CardContent className="p-3 flex-grow">
-                <h3 className="font-bold text-sm text-foreground truncate group-hover:text-primary">{displayName || "Sin Nombre"}</h3>
-                <p className="text-xs text-gray-500">Serial: {equipo.serial || 'N/A'}</p>
-                <p className="text-[10px] text-gray-400 mt-0.5">ID: {equipo.placa || equipo.activoFijo || 'N/A'}</p>
-            </CardContent>
-             <CardFooter className="p-3 pt-0 flex-col items-start gap-2">
-                <div className="flex items-center gap-2 text-[11px] text-muted-foreground w-full">
-                    <User className="h-3 w-3" />
-                    <span className="truncate">{equipo.usuarioAsignado || 'Sin asignar'}</span>
+            <CardContent className="p-4 flex-grow flex flex-col">
+                <h3 className="font-bold text-base text-foreground truncate group-hover:text-primary mb-2">{displayName || "Sin Nombre"}</h3>
+                
+                <div className="space-y-1.5 text-xs text-muted-foreground">
+                    <div className="flex justify-between">
+                        <span className="font-medium text-gray-500">Serial:</span>
+                        <span className="font-mono">{equipo.serial || 'N/A'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                        <span className="font-medium text-gray-500">Placa:</span>
+                        <span className="font-mono">{equipo.placa || equipo.activoFijo || 'N/A'}</span>
+                    </div>
                 </div>
-                <div className="w-full mt-1" onClick={(e) => e.stopPropagation()}>
+                
+                <div className="flex-grow"></div>
+
+                <div className="mt-3 pt-3 border-t border-dashed space-y-1.5">
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground w-full">
+                        <User className="h-4 w-4 shrink-0" />
+                        <span className="truncate">{equipo.usuarioAsignado || 'Sin asignar'}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground w-full">
+                        <MapPin className="h-3 w-3 shrink-0" />
+                        <span className="truncate">{equipo.ubicacion || 'Sin ubicación'}</span>
+                    </div>
+                </div>
+            </CardContent>
+             <CardFooter className="p-3 pt-0">
+                <div className="w-full" onClick={(e) => e.stopPropagation()}>
                     <SubirEvidencia 
                         activoId={equipo.id!} 
                         initialFotoUrl={equipo.fotoUrl}
