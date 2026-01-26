@@ -570,11 +570,12 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 </DialogContent>
               </Dialog>
             <AlertDialog open={isPeripheralModalOpen} onOpenChange={setIsPeripheralModalOpen}>
-                <AlertDialogContent>
+                <AlertDialogContent className="sm:max-w-md">
                     <AlertDialogHeader>
                         <AlertDialogTitle>Gestionar Periférico: {managingPeripheral?.nombreEquipo}</AlertDialogTitle>
                         <AlertDialogDescription>Selecciona una acción para este accesorio.</AlertDialogDescription>
                     </AlertDialogHeader>
+                    
                     <Card role="button" tabIndex={0} onClick={handleEditPeripheral} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && handleEditPeripheral()} className="cursor-pointer hover:bg-muted">
                         <CardContent className="p-4 flex items-center gap-4">
                             <Pencil className="h-5 w-5 shrink-0 text-primary" />
@@ -584,6 +585,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                             </div>
                         </CardContent>
                     </Card>
+
                     <div className="space-y-2 pt-2">
                         <Label htmlFor="management-reason" className="font-semibold">Observaciones / Motivo</Label>
                         <Textarea 
@@ -633,4 +635,4 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     );
 }
 
-    
+```
