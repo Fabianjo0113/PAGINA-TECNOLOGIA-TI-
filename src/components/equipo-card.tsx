@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -71,14 +69,14 @@ export function EquipoCard({ equipo, onSelect }: EquipoCardProps) {
             <CardContent className="p-4 flex-grow flex flex-col">
                 <h3 className="font-bold text-base text-foreground truncate group-hover:text-primary mb-2">{displayName || "Sin Nombre"}</h3>
                 
-                <div className="space-y-1.5 text-xs text-muted-foreground">
-                    <div className="flex justify-between">
-                        <span className="font-medium text-gray-500">Serial:</span>
-                        <span className="font-mono">{equipo.serial || 'N/A'}</span>
+                <div className="flex justify-between text-xs text-muted-foreground">
+                    <div className="flex items-baseline gap-1">
+                        <span className="font-medium text-gray-500">S/N:</span>
+                        <span className="font-mono truncate">{equipo.serial || 'N/A'}</span>
                     </div>
-                    <div className="flex justify-between">
+                    <div className="flex items-baseline gap-1">
                         <span className="font-medium text-gray-500">Placa:</span>
-                        <span className="font-mono">{equipo.placa || equipo.activoFijo || 'N/A'}</span>
+                        <span className="font-mono truncate">{equipo.placa || equipo.activoFijo || 'N/A'}</span>
                     </div>
                 </div>
                 
