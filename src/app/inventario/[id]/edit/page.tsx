@@ -6,7 +6,7 @@ import { findInventarioById } from '@/lib/actions/inventory';
 import { InventarioForm } from '@/components/inventario-form';
 import type { InventarioEquipoData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
-import { useRouter, useParams, notFound } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { PageHeader } from '@/components/page-header';
 import { AppShell } from '@/components/app-shell';
@@ -27,14 +27,20 @@ function EditInventarioPageComponent() {
             if (!id) return;
             const equipment = await findInventarioById(id);
             if (!equipment) {
-                notFound();
+                toast({
+                    title: "Equipo no encontrado",
+                    description: "El equipo que intentas editar no existe o no se pudo encontrar.",
+                    variant: "destructive",
+                });
+                router.replace('/inventario');
+                return;
             } else {
                 setInitialData(equipment);
             }
             setLoadingData(false);
         }
         fetchEquipment();
-    }, [id]);
+    }, [id, router, toast]);
 
     const handleSuccess = () => {
         toast({
