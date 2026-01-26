@@ -1,5 +1,4 @@
 
-
 import { z } from 'zod';
 
 // Schema para Planta de Personal
@@ -55,7 +54,7 @@ export type DispositivoAdicionalData = z.infer<typeof DispositivoAdicionalSchema
 
 const InventarioEquipoObjectSchema = z.object({
   id: z.string().optional(),
-  padreId: z.string().optional().default(''),
+  padreId: z.string().optional().nullable().default(null),
   tipo: z.string().optional().default(''),
   marca: z.string().optional().default(''),
   modelo: z.string().trim().optional().default(''),
@@ -123,7 +122,6 @@ export const InventarioEquipoSchema = InventarioEquipoObjectSchema.refine((data)
 });
 
 export const PartialInventarioEquipoSchema = InventarioEquipoObjectSchema.partial();
-
 export type InventarioEquipoData = z.infer<typeof InventarioEquipoSchema>;
 
 

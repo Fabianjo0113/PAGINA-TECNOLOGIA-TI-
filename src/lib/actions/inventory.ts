@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -482,10 +481,4 @@ export async function findChildrenByParentId(parentId: string): Promise<(Inventa
                 createdAt: toISOStringOrNull(data.createdAt),
                 fechaCompra: toISOStringOrNull(data.fechaCompra),
                 fechaGarantia: toISOStringOrNull(data.fechaGarantia),
-            } as InventarioEquipoData & { id: string };
-        });
-    } catch (error) {
-        console.error("Error fetching children by parent ID:", error);
-        return [];
-    }
-}
+            } as InventarioEquipoData & { id: string
