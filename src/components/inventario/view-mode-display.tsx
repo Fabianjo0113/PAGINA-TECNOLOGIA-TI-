@@ -214,6 +214,8 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     };
     
     const [isActaFormOpen, setIsActaFormOpen] = useState(false);
+    const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
+    const [isSavingActa, setIsSavingActa] = useState(false);
     const [history, setHistory] = useState<any[]>([]);
     const [historyLoading, setHistoryLoading] = useState(false);
 
@@ -231,6 +233,23 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         }
     }, [item.id]);
 
+    const handleCreateActaClick = () => {
+        setActaInitialData({
+            nombreUsuario: item.usuarioAsignado,
+            cedula: item.cedula,
+            cargo: item.cargo,
+            sede: item.ubicacion,
+            equipos: [{
+                tipo: item.tipo || '',
+                marca: item.marca || '',
+                modelo: item.modelo || '',
+                serial: item.serial || '',
+                placa: item.placa || '',
+            }, ...(item.dispositivosAdicionales || [])],
+        });
+        setIsActaFormOpen(true);
+    };
+    
     const accordionItems = [
         { 
             value: "asignacion", title: "Asignación y Ubicación", icon: User, 
@@ -249,7 +268,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     <FormField name="usuarioAsignado" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Usuario Asignado</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
                     <FormField name="cedula" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Cédula</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
                     <FormField name="area" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Área/Dependencia</FormLabel><Combobox options={dependenciaOptions} value={field.value || ''} onChange={field.onChange} /></FormItem>)} />
-                    <FormField name="regional" control={control} render={({ field }) => ( <FormItem><FormLabel className="text-xs">Regional</FormLabel><Combobox options={useMemo(() => regions.map(r => ({label: r.name, value: r.name})), [])} value={field.value || ''} onChange={field.onChange} /></FormItem>)} />
+                    <FormField name="regional" control={control} render={({ field }) => ( <FormItem><FormLabel className="text-xs">Regional</FormLabel><Combobox options={useMemo(() => regions.map(r => ({label: r.name, value: r.name})), [])} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem>)} />
                     <FormField name="ubicacion" control={control} render={({ field }) => ( <FormItem><FormLabel className="text-xs">Sede/Municipio</FormLabel><Combobox options={useMemo(() => regionalData.map(r => ({label: r.municipio, value: r.municipio})), [])} value={field.value || ''} onChange={field.onChange} useInternalSearch/></FormItem>)} />
                  </div>
             )
@@ -271,8 +290,8 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                  <div className="space-y-4">
                     <FormField name="placa" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
                     <FormField name="serial" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
-                    <FormField name="sistemaOperativo" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Sistema Operativo</FormLabel><Combobox options={useMemo(()=>sistemaOperativoOptions.map(o=>({label:o,value:o})),[])} value={field.value || ''} onChange={field.onChange} /></FormItem>)} />
-                    <FormField name="processorType" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Procesador</FormLabel><Combobox options={useMemo(()=>processorOptions.map(o=>({label:o,value:o})),[])} value={field.value || ''} onChange={field.onChange} /></FormItem>)} />
+                    <FormField name="sistemaOperativo" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Sistema Operativo</FormLabel><Combobox options={useMemo(()=>sistemaOperativoOptions.map(o=>({label:o,value:o})),[])} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem>)} />
+                    <FormField name="processorType" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Procesador</FormLabel><Combobox options={useMemo(()=>processorOptions.map(o=>({label:o,value:o})),[])} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem>)} />
                     <FormField name="memoria" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Memoria RAM</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{memoryOptions.map(o=><SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem>)} />
                     <FormField name="discoDuro" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Disco Duro</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
                  </div>
@@ -390,7 +409,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                         {history.length > 0 ? (
                                             history.map(evento => <TimelineEvent key={evento.id} evento={evento}/>)
                                         ) : (
-                                            <div className="text-center py-6 text-sm text-muted-foreground">📭 No hay movimientos registrados.</div>
+                                            <div className="text-center py-6 text-sm text-muted-foreground">📭 No hay movimientos registrados aún.</div>
                                         )}
                                     </div>
                                     <Button variant="link" size="sm" onClick={loadHistory} className="mt-2">Refrescar historial</Button>
@@ -404,500 +423,20 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                      <Button onClick={handleCreateActaClick}><FileText className="mr-2 h-4 w-4"/> Crear Acta</Button>
                 </div>
             </div>
+            <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
+                <DialogContent className="max-w-5xl">
+                    <DialogHeader>
+                        <DialogTitle>Nueva Acta de Mantenimiento</DialogTitle>
+                        <DialogDescription>Diligencia la información para el equipo seleccionado.</DialogDescription>
+                    </DialogHeader>
+                    <ActaForm
+                        initialData={actaInitialData || {}}
+                        onSaveDraft={handleSaveActa}
+                        onFinalize={handleSaveActa}
+                        isLoading={isSavingActa}
+                    />
+                </DialogContent>
+              </Dialog>
         </FormProvider>
     );
-}
-
-```
-  <change>
-    <file>/src/lib/actions/inventory.ts</file>
-    <content><![CDATA[
-'use server';
-
-import { db } from '@/lib/firebase';
-import { InventarioEquipoSchema, PartialInventarioEquipoSchema, type InventarioEquipoData } from '@/lib/schema';
-import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, setDoc, updateDoc, where, limit, deleteDoc, writeBatch, getDoc } from 'firebase/firestore';
-import { revalidatePath } from 'next/cache';
-import type { ZodIssue } from 'zod';
-import { scheduleNextMaintenance } from './maintenance-schedule';
-import { getUserProfile } from './users';
-import { saveMovementToDB } from '../services/inventory-service';
-
-// Helper to convert Firestore Timestamp or other date formats to an ISO string, or null.
-const toISOStringOrNull = (date: any): string | null => {
-    if (!date) return null;
-    if (date instanceof Timestamp) return date.toDate().toISOString();
-    if (date instanceof Date) return date.toISOString();
-    if (typeof date === 'string' || typeof date === 'number') {
-        const d = new Date(date);
-        if (!isNaN(d.getTime())) return d.toISOString();
-    }
-    return null;
-};
-
-
-// Helper function to compare old and new data to find changes
-function getChanges(oldData: Partial<InventarioEquipoData>, newData: Partial<InventarioEquipoData>): Record<string, { from: any; to: any }> {
-    const changes: Record<string, { from: any; to: any }> = {};
-    const allKeys = new Set([...Object.keys(oldData), ...Object.keys(newData)]);
-
-    allKeys.forEach(key => {
-        const oldValue = oldData[key as keyof typeof oldData];
-        const newValue = newData[key as keyof typeof newData];
-        if (JSON.stringify(oldValue) !== JSON.stringify(newValue)) {
-            changes[key] = { 
-                from: oldValue === undefined ? null : oldValue, 
-                to: newValue === undefined ? null : newValue 
-            };
-        }
-    });
-
-    return changes;
-}
-
-export async function saveInventarioEquipo(data: Omit<InventarioEquipoData, 'id'>, userId?: string): Promise<{ success: boolean; id?: string; error?: string; issues?: ZodIssue[], message?: string }> {
-  const validation = InventarioEquipoSchema.safeParse(data);
-  if (!validation.success) {
-    return { success: false, error: "Validation failed", issues: validation.error.issues };
-  }
-  
-  try {
-    const payload = { ...validation.data };
-    
-    const placa = payload.placa?.trim();
-    if (!placa) {
-        return { success: false, error: "La Placa es obligatoria." };
-    }
-
-    const docRef = doc(db, 'inventario', placa);
-    const docSnap = await getDoc(docRef);
-
-    if (docSnap.exists()) {
-        return { success: false, error: `¡Error! La placa ${placa} ya existe en el inventario.` };
-    }
-    
-    // User logic: if state is 'EN BODEGA' and no user assigned, assign to 'BODEGA TI'
-    if (payload.estado === 'EN BODEGA' && !payload.usuarioAsignado) {
-        payload.usuarioAsignado = "BODEGA TI";
-    }
-
-    const dataToSave = {
-      ...payload,
-      nombreEquipo: payload.nombreEquipo || payload.nombre, // Fallback
-      fechaCompra: (payload.fechaCompra && !isNaN(new Date(payload.fechaCompra).getTime())) ? Timestamp.fromDate(new Date(payload.fechaCompra)) : null,
-      fechaGarantia: (payload.fechaGarantia && !isNaN(new Date(payload.fechaGarantia).getTime())) ? Timestamp.fromDate(new Date(payload.fechaGarantia)) : null,
-      origen: payload.origen || 'Compra',
-      precioCompra: payload.precioCompra || 0,
-      createdAt: Timestamp.now(),
-    };
-
-    const batch = writeBatch(db);
-    
-    // 1. Save new equipment using 'placa' as ID
-    batch.set(docRef, dataToSave);
-
-    // 2. Create initial history record
-    let actor = "Sistema";
-    if (userId) {
-        const userProfile = await getUserProfile(userId);
-        actor = userProfile?.email || userId;
-    }
-    const historyRef = doc(collection(db, "historial"));
-    const historyEntry = {
-        id_activo: placa,
-        fecha: Timestamp.now(),
-        tipo_evento: "ALTA DE INVENTARIO",
-        descripcion: `🟢 Ingreso inicial al sistema. Estado: ${payload.estado}.`,
-        usuario_cambio: actor,
-        cambios: {
-            ...Object.fromEntries(Object.entries(payload).map(([key, value]) => [key, { from: null, to: value }]))
-        }
-    };
-    batch.set(historyRef, historyEntry);
-
-    await batch.commit();
-
-    if (dataToSave.fechaCompra) {
-        await scheduleNextMaintenance(
-            dataToSave.cargo || 'N/A',
-            (dataToSave.fechaCompra as Timestamp).toDate(),
-            dataToSave.ubicacion || 'No especificado'
-        );
-    }
-    
-    return { success: true, id: docRef.id };
-
-  } catch (error: any) {
-    console.error("Error saving inventory item: ", error);
-    return { success: false, error: `Failed to save item. Details: ${error.message}` };
-  }
-}
-
-export async function updateInventarioEquipo(
-    id: string, 
-    data: Partial<InventarioEquipoData>, 
-    userId: string,
-    historyDescription?: string,
-    historyDetails?: Record<string, any>
-): Promise<{ success: boolean; error?: string }> {
-    if (!userId) {
-        return { success: false, error: "User ID is required for logging history." };
-    }
-    const validation = PartialInventarioEquipoSchema.safeParse(data);
-    if (!validation.success) {
-        return { success: false, error: "Validation failed" };
-    }
-    
-    const docRef = doc(db, 'inventario', id);
-    try {
-        const docSnap = await getDoc(docRef);
-        if (!docSnap.exists()) {
-            return { success: false, error: 'El equipo no existe.' };
-        }
-        const oldData = docSnap.data() as InventarioEquipoData;
-
-        const dataToUpdate: Record<string, any> = {};
-        for (const key in validation.data) {
-            if (Object.prototype.hasOwnProperty.call(validation.data, key)) {
-                const value = validation.data[key as keyof typeof validation.data];
-                 if (value === undefined) {
-                  dataToUpdate[key] = null;
-                } else if ((key === 'fechaCompra' || key === 'fechaGarantia') && value && !isNaN(new Date(value as any).getTime())) {
-                    dataToUpdate[key] = Timestamp.fromDate(new Date(value as any));
-                } else {
-                    dataToUpdate[key] = value;
-                }
-            }
-        }
-        
-        if (dataToUpdate.nombre) {
-            dataToUpdate.nombreEquipo = dataToUpdate.nombre;
-        }
-
-        const batch = writeBatch(db);
-        batch.update(docRef, dataToUpdate);
-        
-        let actor = "Sistema";
-        if (userId) {
-            const userProfile = await getUserProfile(userId);
-            actor = userProfile?.email || userId;
-        }
-
-        const changes = getChanges(oldData, dataToUpdate);
-        let defaultDescription = `✏️ El activo fue actualizado.`;
-        if (changes.estado) {
-            defaultDescription = `🔄️ El estado cambió de "${changes.estado.from || 'N/A'}" a "${changes.estado.to || 'N/A'}".`;
-        }
-
-        const historyRef = doc(collection(db, "historial"));
-        const historyEntry = {
-            id_activo: id,
-            fecha: Timestamp.now(),
-            tipo_evento: historyDetails?.tipo_evento || 'EDICIÓN',
-            descripcion: historyDescription || defaultDescription,
-            usuario_cambio: actor,
-            cambios: changes
-        };
-        batch.set(historyRef, historyEntry);
-
-        await batch.commit();
-
-        return { success: true };
-    } catch (error: any) {
-        console.error("Error updating inventory item:", error);
-        return { success: false, error: error.message };
-    }
-}
-
-
-export async function deleteInventarioEquipo(id: string): Promise<{ success: boolean; error?: string }> {
-    try {
-        const docRef = doc(db, 'inventario', id);
-        await deleteDoc(docRef);
-        return { success: true };
-    } catch (error: any) {
-        console.error("Error deleting inventory item:", error);
-        return { success: false, error: error.message };
-    }
-}
-
-export async function deleteMultipleInventarioEquipos(ids: string[]): Promise<{ success: boolean; error?: string; deletedCount?: number }> {
-    if (!ids || ids.length === 0) {
-        return { success: false, error: 'No IDs provided' };
-    }
-
-    const batch = writeBatch(db);
-    ids.forEach(id => {
-        const docRef = doc(db, 'inventario', id);
-        batch.delete(docRef);
-    });
-
-    try {
-        await batch.commit();
-        return { success: true, deletedCount: ids.length };
-    } catch (error: any) {
-        console.error("Error deleting multiple inventory items:", error);
-        return { success: false, error: error.message };
-    }
-}
-
-export async function importInventarioEquipos(data: InventarioEquipoData[]): Promise<{ success: boolean; error?: string; updatedCount?: number; skippedCount?: number; }> {
-    let processedCount = 0;
-    let skippedCount = 0;
-    const BATCH_SIZE = 400; // Firebase allows up to 500 operations per batch
-
-    try {
-        const inventarioCollection = collection(db, 'inventario');
-
-        for (let i = 0; i < data.length; i += BATCH_SIZE) {
-            const batch = writeBatch(db);
-            const chunk = data.slice(i, i + BATCH_SIZE);
-
-            for (const record of chunk) {
-                const validation = InventarioEquipoSchema.safeParse(record);
-                if (!validation.success) {
-                    console.warn("Skipping invalid record for import:", validation.error);
-                    skippedCount++;
-                    continue;
-                }
-
-                const payload = { ...validation.data };
-
-                const serial = payload.serial?.trim();
-                const placa = payload.placa?.trim();
-                
-                let docId = '';
-                if (placa) { // Prioritize placa for the document ID
-                    docId = placa.replace(/[^a-zA-Z0-9-_]/g, '').trim();
-                } else if (serial) {
-                    docId = serial.replace(/[^a-zA-Z0-9-_]/g, '').trim();
-                }
-                
-                if (!docId) {
-                    console.warn("Skipping record without 'serial' or 'placa' for ID:", payload);
-                    skippedCount++;
-                    continue;
-                }
-                
-                const dataToSave = {
-                    ...payload,
-                    fechaCompra: (payload.fechaCompra && !isNaN(new Date(payload.fechaCompra).getTime())) ? Timestamp.fromDate(new Date(payload.fechaCompra)) : null,
-                    fechaGarantia: (payload.fechaGarantia && !isNaN(new Date(payload.fechaGarantia).getTime())) ? Timestamp.fromDate(new Date(payload.fechaGarantia)) : null,
-                    updatedAt: Timestamp.now(),
-                };
-                
-                const docRef = doc(inventarioCollection, docId);
-                batch.set(docRef, dataToSave, { merge: true });
-                processedCount++;
-            }
-            await batch.commit();
-        }
-
-        return { success: true, updatedCount: processedCount, skippedCount };
-
-    } catch (error: any) {
-        console.error("Error importing inventory data:", error);
-        return { success: false, error: error.message };
-    }
-}
-
-export async function getProductsForInventoryAdmin(): Promise<(InventarioEquipoData & { id: string })[]> {
-  try {
-    const productsCollection = collection(db, 'products');
-    const q = query(productsCollection, orderBy('nombre', 'asc'));
-    const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => {
-      const data = doc.data();
-      return {
-        id: doc.id,
-        ...data,
-      } as InventarioEquipoData & { id: string };
-    });
-  } catch (error) {
-    console.error("Error fetching products for admin: ", error);
-    return [];
-  }
-}
-
-export async function findInventarioById(id: string): Promise<(InventarioEquipoData & { id: string }) | null> {
-    if (!id) return null;
-    try {
-        const docRef = doc(db, 'inventario', id);
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-            const data = docSnap.data();
-            return {
-                id: docSnap.id,
-                ...data,
-                 fechaCompra: toISOStringOrNull(data.fechaCompra),
-                fechaGarantia: toISOStringOrNull(data.fechaGarantia),
-                ultimoLogin: toISOStringOrNull(data.ultimoLogin),
-                ultimoArranque: toISOStringOrNull(data.ultimoArranque),
-                ultimoEscaneo: toISOStringOrNull(data.ultimoEscaneo),
-                fechaInstalacion: toISOStringOrNull(data.fechaInstalacion),
-            } as InventarioEquipoData & { id: string };
-        }
-        return null;
-    } catch (error) {
-        console.error("Error fetching inventory item by ID:", error);
-        return null;
-    }
-}
-
-export async function findInventarioBySerial(serial: string): Promise<(InventarioEquipoData & { id: string }) | null> {
-    if (!serial || serial.trim() === '') {
-        return null;
-    }
-    try {
-        const inventarioCollection = collection(db, 'inventario');
-        const q = query(inventarioCollection, where('serial', '==', serial.trim()));
-        const querySnapshot = await getDocs(q);
-
-        if (querySnapshot.empty) {
-            return null;
-        }
-
-        const docSnap = querySnapshot.docs[0];
-        const data = docSnap.data();
-        return {
-            id: docSnap.id,
-            ...data,
-            fechaCompra: toISOStringOrNull(data.fechaCompra),
-            fechaGarantia: toISOStringOrNull(data.fechaGarantia),
-            ultimoLogin: toISOStringOrNull(data.ultimoLogin),
-            ultimoArranque: toISOStringOrNull(data.ultimoArranque),
-            ultimoEscaneo: toISOStringOrNull(data.ultimoEscaneo),
-            fechaInstalacion: toISOStringOrNull(data.fechaInstalacion),
-        } as InventarioEquipoData & { id: string };
-
-    } catch (error) {
-        console.error("Error finding inventory by serial:", error);
-        return null;
-    }
-}
-
-export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { id: string })[]> {
-  try {
-    const collectionRef = collection(db, 'inventario');
-    const q = query(collectionRef); // Removed orderBy to prevent indexing issues
-    const querySnapshot = await getDocs(q);
-    const products = querySnapshot.docs.map(doc => {
-      const data = doc.data();
-      return {
-        id: doc.id,
-        ...data,
-        createdAt: toISOStringOrNull(data.createdAt),
-        fechaCompra: toISOStringOrNull(data.fechaCompra),
-        fechaGarantia: toISOStringOrNull(data.fechaGarantia),
-        ultimoLogin: toISOStringOrNull(data.ultimoLogin),
-        ultimoArranque: toISOStringOrNull(data.ultimoArranque),
-        ultimoEscaneo: toISOStringOrNull(data.ultimoEscaneo),
-        fechaInstalacion: toISOStringOrNull(data.fechaInstalacion),
-      } as InventarioEquipoData & { id: string };
-    });
-    
-    // Sort on the client-side (well, server-side in this action)
-    products.sort((a, b) => {
-        const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-        const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-        return dateB - dateA;
-    });
-
-    return products;
-  } catch (error) {
-    console.error("Error fetching inventory items: ", error);
-    return [];
-  }
-}
-
-export async function getInventarioEquiposByCedula(cedula: string): Promise<(InventarioEquipoData & { id: string })[]> {
-    if (!cedula) return [];
-    try {
-        const q = query(collection(db, 'inventario'), where('cedula', '==', cedula.trim()));
-        const querySnapshot = await getDocs(q);
-        return querySnapshot.docs.map(doc => {
-            const data = doc.data();
-            return {
-                id: doc.id,
-                ...data,
-            } as InventarioEquipoData & { id: string };
-        });
-    } catch (error) {
-        console.error("Error fetching inventory by cedula:", error);
-        return [];
-    }
-}
-
-export async function importStockMovements(movements: Omit<StockMovementData, 'id' | 'date'>[]): Promise<{ success: boolean; error?: string, count?: number }> {
-    const batch = writeBatch(db);
-    
-    for (const movement of movements) {
-        const productRef = doc(db, 'inventario', movement.productId);
-        const productSnap = await getDoc(productRef);
-
-        if (!productSnap.exists()) {
-            console.warn(`Product with ID ${movement.productId} not found. Skipping movement.`);
-            continue;
-        }
-
-        const currentStock = productSnap.data().stock || 0;
-        const newStock = movement.type === 'in' ? currentStock + movement.quantity : currentStock - movement.quantity;
-        
-        batch.update(productRef, { stock: newStock });
-
-        const movementRef = doc(collection(db, 'stockMovements'));
-        batch.set(movementRef, {
-            ...movement,
-            date: Timestamp.now(),
-        });
-    }
-
-    try {
-        await batch.commit();
-        return { success: true, count: movements.length };
-    } catch (error: any) {
-        console.error("Error importing stock movements:", error);
-        return { success: false, error: error.message };
-    }
-}
-
-export async function getInventarioHistory(equipoId: string): Promise<any[]> {
-    if (!equipoId) return [];
-    try {
-        const historyCollection = collection(db, 'historial');
-        const q = query(historyCollection, where('id_activo', '==', equipoId), orderBy('fecha', 'desc'));
-        const querySnapshot = await getDocs(q);
-        return querySnapshot.docs.map(doc => {
-            const data = doc.data();
-            return {
-                id: doc.id,
-                ...data,
-                fecha: toISOStringOrNull(data.fecha),
-            };
-        });
-    } catch (error) {
-        console.error(`Error fetching history for item ${equipoId}:`, error);
-        return [];
-    }
-}
-
-export async function findChildrenByParentId(parentId: string): Promise<(InventarioEquipoData & { id: string })[]> {
-    if (!parentId) return [];
-    try {
-        const q = query(collection(db, 'inventario'), where('padreId', '==', parentId));
-        const querySnapshot = await getDocs(q);
-        return querySnapshot.docs.map(doc => {
-            const data = doc.data();
-            return {
-                id: doc.id,
-                ...data,
-                createdAt: toISOStringOrNull(data.createdAt),
-                fechaCompra: toISOStringOrNull(data.fechaCompra),
-                fechaGarantia: toISOStringOrNull(data.fechaGarantia),
-            } as InventarioEquipoData & { id: string };
-        });
-    } catch (error) {
-        console.error("Error fetching children by parent ID:", error);
-        return [];
-    }
 }
