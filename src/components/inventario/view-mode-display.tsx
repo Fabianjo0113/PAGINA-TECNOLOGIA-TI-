@@ -1,9 +1,8 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { MantenimientoProgramadoObjectSchema, InventarioEquipoSchema, PartialInventarioEquipoSchema, equipoTipos, equipoMarcas, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions } from '@/lib/schema';
+import { MantenimientoProgramadoObjectSchema, InventarioEquipoSchema, PartialInventarioEquipoSchema, equipoMarcas, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions, equipoTipos } from '@/lib/schema';
 import type { InventarioEquipoData, ActaData, DispositivoAdicionalData, MantenimientoProgramadoData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -611,30 +610,27 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     <AlertDialogHeader>
                         <AlertDialogTitle>Gestionar: {managingPeripheral?.nombreEquipo}</AlertDialogTitle>
                     </AlertDialogHeader>
-                    <div
-                        role="button"
-                        tabIndex={0}
-                        onClick={handleEditPeripheral}
-                        className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted cursor-pointer"
-                    >
-                        <div className="p-2 bg-primary/10 rounded-lg"><Pencil className="h-5 w-5 text-primary"/></div>
-                        <div>
-                            <h4 className="font-semibold text-sm">Editar Información</h4>
-                            <p className="text-xs text-muted-foreground">Actualiza los detalles de este periférico.</p>
+                    <div className="space-y-3 py-4">
+                        <Button variant="outline" className="w-full justify-start h-auto p-3" onClick={handleEditPeripheral}>
+                            <Pencil className="mr-3 h-5 w-5"/>
+                            <div>
+                                <p className="font-semibold text-left">Editar Información</p>
+                                <p className="text-xs text-muted-foreground text-left">Actualiza los detalles de este periférico.</p>
+                            </div>
+                        </Button>
+                        <Separator />
+                        <div className="space-y-2 pt-2">
+                            <Label htmlFor="management-reason" className="font-semibold">Motivo para la acción</Label>
+                            <Textarea id="management-reason" value={managementReason} onChange={(e) => setManagementReason(e.target.value)} placeholder="Ej: Se reemplazó por un modelo superior..."/>
+                            <p className="text-xs text-muted-foreground">Este campo es obligatorio para continuar.</p>
                         </div>
-                    </div>
-                    <Separator />
-                    <div className="space-y-2 pt-2">
-                        <Label htmlFor="management-reason" className="font-semibold">Motivo para la acción</Label>
-                        <Textarea id="management-reason" value={managementReason} onChange={(e) => setManagementReason(e.target.value)} placeholder="Ej: Se reemplazó por un modelo superior..."/>
-                        <p className="text-xs text-muted-foreground">Este campo es obligatorio para continuar.</p>
                     </div>
                     <ShadcnAlertDialogFooter className="flex-col sm:flex-col sm:space-x-0 gap-2 pt-2">
                          <Button onClick={() => handleOpenConfirmation('unlink')} disabled={isSaving || !managementReason.trim() || !managingPeripheral} className="w-full">
-                            <LinkIcon className="mr-2 h-4 w-4"/> Desvincular
+                            <LinkIcon className="mr-2 h-4 w-4"/> Desvincular y Enviar a Bodega
                         </Button>
                         <Button variant="destructive" className="w-full" onClick={() => handleOpenConfirmation('decommission')} disabled={isSaving || !managementReason.trim() || !managingPeripheral || !isRealInventoryItem(managingPeripheral)}>
-                            <Trash2 className="mr-2 h-4 w-4"/> Dar de Baja
+                            <Trash2 className="mr-2 h-4 w-4"/> Dar de Baja Definitiva
                         </Button>
                         <AlertDialogCancel onClick={() => setIsPeripheralModalOpen(false)} className="w-full mt-2">Cancelar</AlertDialogCancel>
                     </ShadcnAlertDialogFooter>
@@ -662,7 +658,3 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         </FormProvider>
     );
 }
-
-```
-- src/components/ui/alert-dialog.tsx
-- src/components/inventario-page-component.tsx
