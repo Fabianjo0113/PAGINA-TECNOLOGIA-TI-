@@ -510,9 +510,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 setImportStatusText(`Procesando ${results.data.length} filas...`);
                 
                 const limpiar = (val: any) => {
-                    if (!val || typeof val !== 'string' || val.trim() === '' || ['nan', 'ninguna', 'no tiene', 'n/a'].includes(val.trim().toLowerCase())) {
-                        return null;
-                    }
+                    if (!val || typeof val !== 'string' || val.trim() === '' || ['nan', 'ninguna', 'no tiene', 'n/a', 'ninguno'].includes(val.trim().toLowerCase())) return null;
                     return val.trim();
                 };
 
@@ -561,23 +559,32 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     ];
 
                     for (const p of perifericosConfig) {
-                        const serialHijo = limpiar(typedRow[p.serial]);
+                        let serialHijo = limpiar(typedRow[p.serial]);
                         const modeloHijo = limpiar(typedRow[p.modelo]);
 
                         if (serialHijo || modeloHijo) {
+                            if (!serialHijo) serialHijo = `SN-${docIdPadre}-${p.tipo}`;
+                            
+                            const docIdHijo = serialHijo.replace(/[^a-zA-Z0-9-_]/g, '').trim();
+                            if (!docIdHijo) continue;
+
                             const dataHijo: InventarioEquipoData = {
-                                serial: serialHijo || `SN-${docIdPadre}-${p.tipo}`,
+                                serial: serialHijo,
                                 placa: limpiar(typedRow[p.placa]),
                                 tipo: p.tipo,
-                                marca: limpiar(typedRow[p.marca]),
+                                marca: limpiar(row[p.marca]),
                                 modelo: modeloHijo,
+                                nombreEquipo: `${p.tipo} ${limpiar(row[p.marca]) || ''}`.trim(),
+                                padreId: docIdPadre, // THE LINK
+                                estado: 'ASIGNADO',
+                                // Hereda datos del padre
+                                usuarioAsignado: dataPadre.usuarioAsignado,
+                                cedula: dataPadre.cedula,
+                                email: dataPadre.email,
                                 regional: dataPadre.regional,
                                 ubicacion: dataPadre.ubicacion,
                                 area: dataPadre.area,
-                                usuarioAsignado: dataPadre.usuarioAsignado,
-                                cedula: dataPadre.cedula,
-                                estado: 'ASIGNADO',
-                                padreId: docIdPadre, // THE LINK
+                                createdAt: new Date(),
                             };
                             allItemsToUpload.push(dataHijo);
                         }
@@ -973,7 +980,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                   </TabsContent>
               </Tabs>
           </div>
-          <div className={cn("fixed inset-y-0 right-0 z-50 w-full lg:w-1/3 bg-white shadow-2xl transform transition-transform duration-300 ease-in-out border-l border-gray-200 overflow-y-auto", selectedItem ? 'translate-x-0' : 'translate-x-full')}>
+          <div className={cn("fixed inset-y-0 right-0 z-50 w-full lg:w-1/2 bg-white shadow-2xl transform transition-transform duration-300 ease-in-out border-l border-gray-200 overflow-y-auto", selectedItem ? 'translate-x-0' : 'translate-x-full')}>
               {selectedItem && (
                    <ViewModeDisplay
                       item={selectedItem}
