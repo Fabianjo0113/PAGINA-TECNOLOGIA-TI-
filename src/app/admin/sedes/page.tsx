@@ -241,7 +241,7 @@ function GestionSedesPageComponent() {
                 <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onClick={() => handleOpenForm(row.original)}><Edit className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
-                  <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setSedeToDelete(row.original)}><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
+                  <DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10" onClick={() => setSedeToDelete(row.original)}><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
@@ -325,14 +325,14 @@ function GestionSedesPageComponent() {
                             ) : ( <div className="text-center py-16 text-gray-500"><p>No se encontraron sedes que coincidan con la búsqueda.</p></div> )}
                         </CardContent>
                         <CardFooter className="flex items-center justify-between py-4 border-t">
-                            <div className="text-sm text-muted-foreground">
-                                Mostrando {table.getRowModel().rows.length} de {table.getFilteredRowModel().rows.length} sede(s).
+                             <div className="text-sm text-muted-foreground">
+                                {table.getFilteredSelectedRowModel().rows.length} de {table.getFilteredRowModel().rows.length} sede(s) seleccionadas.
                             </div>
                             <div className="flex items-center space-x-2">
                                 <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}>
                                     <SelectTrigger className="h-8 w-[70px]"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger>
                                     <SelectContent side="top">
-                                        {[12, 24, 36, 48].map((pageSize) => ( <SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem> ))}
+                                        {[10, 30, 50, 100, 500, 1000].map((pageSize) => ( <SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem> ))}
                                     </SelectContent>
                                 </Select>
                                 <div className="text-sm text-muted-foreground">Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()}</div>
@@ -365,7 +365,7 @@ function GestionSedesPageComponent() {
                                 <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}>
                                     <SelectTrigger className="h-8 w-[70px]"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger>
                                     <SelectContent side="top">
-                                        {[10, 25, 50, 100].map((pageSize) => ( <SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem> ))}
+                                        {[10, 30, 50, 100, 500, 1000].map((pageSize) => ( <SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem> ))}
                                     </SelectContent>
                                 </Select>
                                 <div className="text-sm text-muted-foreground">Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()}</div>
