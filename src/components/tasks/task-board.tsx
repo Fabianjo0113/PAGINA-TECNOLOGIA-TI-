@@ -6,22 +6,24 @@ import { getUsers } from '@/lib/actions/users';
 import type { UserProfileData, TaskData } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, PlusCircle } from 'lucide-react';
-import { ScrollArea } from '../ui/scroll-area';
-import { Badge } from '../ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { TaskForm } from '@/components/tasks/task-form';
-import { Button } from '../ui/button';
-import { PageHeader } from '../page-header';
-import { AppShell } from '../app-shell';
+import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/page-header';
+import { AppShell } from '@/components/app-shell';
 import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core';
 import { TaskColumn } from '@/components/tasks/task-column';
 import { useToast } from '@/hooks/use-toast';
-import { Textarea } from '../ui/textarea';
-import { Label } from '../ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+
 
 type TaskStatus = 'PENDIENTE' | 'EN CURSO' | 'EN ESPERA' | 'COMPLETADO';
 
-const statusStyles: { [key in TaskStatus]: { border: string, bg: string, text: string } } = {
+const statusStyles: { [key in TaskStatus | string]: { border: string, bg: string, text: string } } = {
   "PENDIENTE": { border: "border-blue-500", bg: "bg-blue-50", text: "text-blue-800" },
   "EN CURSO": { border: "border-yellow-500", bg: "bg-yellow-50", text: "text-yellow-800" },
   "EN ESPERA": { border: "border-red-500", bg: "bg-red-50", text: "text-red-800" },
@@ -75,8 +77,13 @@ function TaskBoardComponent() {
     };
     tasks.forEach(task => {
       const statusKey = task.status as TaskStatus;
+      // Handle legacy or unexpected statuses
       if (statusColumns[statusKey]) {
         statusColumns[statusKey].push(task);
+      } else if (statusKey === ('BLOQUEADO' as any)) { // Legacy status mapping
+        statusColumns['EN ESPERA'].push(task);
+      } else if (statusKey === ('EN PROGRESO' as any)) { // Legacy status mapping
+        statusColumns['EN CURSO'].push(task);
       }
     });
     return Object.entries(statusColumns) as [TaskStatus, (TaskData & { id: string })[]][];
@@ -85,25 +92,25 @@ function TaskBoardComponent() {
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
 
-    if (over && active.id !== over.id) {
-        const taskId = active.id as string;
-        const newStatus = over.id as TaskStatus;
-        const oldStatus = active.data.current?.sortable.containerId as TaskStatus;
+    if (!over) return;
 
-        if (oldStatus === newStatus) return;
-        
-        const currentTask = tasks.find(t => t.id === taskId);
-        if (!currentTask) return;
+    const oldStatus = active.data.current?.sortable.containerId as TaskStatus;
+    const newStatus = (over.data.current?.sortable?.containerId || over.id) as TaskStatus;
+    const taskId = active.id as string;
+    
+    if (oldStatus === newStatus) {
+      return;
+    }
+    
+    const currentTask = tasks.find(t => t.id === taskId);
+    if (!currentTask) return;
 
-        if (newStatus === 'EN ESPERA' || newStatus === 'COMPLETADO') {
-            setTaskToUpdate({ taskId, newStatus, currentTask });
-            setUpdateReason(currentTask.resolutionDetails || '');
-        } else {
-            // Optimistic UI update
-            setTasks(prevTasks => prevTasks.map(t => t.id === taskId ? { ...t, status: newStatus } : t));
-            // Server update
-            updateTask(taskId, { status: newStatus });
-        }
+    if (newStatus === 'EN ESPERA' || newStatus === 'COMPLETADO') {
+        setTaskToUpdate({ taskId, newStatus, currentTask });
+        setUpdateReason(currentTask.resolutionDetails || '');
+    } else {
+        setTasks(prevTasks => prevTasks.map(t => t.id === taskId ? { ...t, status: newStatus } : t));
+        updateTask(taskId, { status: newStatus });
     }
   };
 
