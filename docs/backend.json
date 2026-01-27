@@ -163,7 +163,7 @@
         "description": { "type": "string", "description": "A detailed description of the task." },
         "status": {
           "type": "string",
-          "enum": ["PENDIENTE", "EN PROGRESO", "BLOQUEADO", "COMPLETADO"],
+          "enum": ["PENDIENTE", "EN CURSO", "EN ESPERA", "COMPLETADO"],
           "description": "The current status of the task."
         },
         "priority": {
