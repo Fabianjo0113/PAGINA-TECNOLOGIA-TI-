@@ -1,5 +1,5 @@
 
-"use server";
+'use server';
 
 import { db } from '@/lib/firebase';
 import { SedeDataSchema, type SedeData } from '@/lib/schema';
@@ -96,5 +96,69 @@ export async function seedSedesFromViaticosData(): Promise<{ success: boolean; m
     } catch (error: any) {
         console.error("Error seeding sedes:", error);
         return { success: false, message: "No se pudo inicializar la base de datos de sedes." };
+    }
+}
+
+
+export async function importSedes(data: SedeData[]): Promise<{ success: boolean; error?: string; createdCount?: number; updatedCount?: number; skippedCount?: number; }> {
+    let createdCount = 0;
+    let updatedCount = 0;
+    let skippedCount = 0;
+    const BATCH_SIZE = 499;
+
+    try {
+        const sedesCollection = collection(db, 'sedes');
+        const allDocsSnapshot = await getDocs(sedesCollection);
+        const existingSedes = new Map<string, string>(); // Key: "municipio-regional", Value: doc.id
+        allDocsSnapshot.forEach(doc => {
+            const docData = doc.data() as SedeData;
+            const key = `${docData.municipio?.trim().toLowerCase()}-${docData.regional?.trim().toLowerCase()}`;
+            existingSedes.set(key, doc.id);
+        });
+
+        for (let i = 0; i < data.length; i += BATCH_SIZE) {
+            const batch = writeBatch(db);
+            const chunk = data.slice(i, i + BATCH_SIZE);
+
+            for (const record of chunk) {
+                const validation = SedeDataSchema.omit({ id: true }).safeParse(record);
+                if (!validation.success) {
+                    console.warn("Skipping invalid record for import:", validation.error);
+                    skippedCount++;
+                    continue;
+                }
+
+                const payload = validation.data;
+                const municipio = payload.municipio?.trim().toLowerCase();
+                const regional = payload.regional?.trim().toLowerCase();
+                
+                if (!municipio || !regional) {
+                    console.warn("Skipping record without 'municipio' or 'regional':", payload);
+                    skippedCount++;
+                    continue;
+                }
+                
+                const key = `${municipio}-${regional}`;
+                const existingDocId = existingSedes.get(key);
+                
+                if (existingDocId) {
+                    const docRef = doc(sedesCollection, existingDocId);
+                    batch.update(docRef, payload);
+                    updatedCount++;
+                } else {
+                    const newDocRef = doc(sedesCollection);
+                    batch.set(newDocRef, payload);
+                    createdCount++;
+                }
+            }
+            await batch.commit();
+        }
+
+        revalidatePath('/admin/sedes');
+        return { success: true, createdCount, updatedCount, skippedCount };
+
+    } catch (error: any) {
+        console.error("Error importing sedes data:", error);
+        return { success: false, error: error.message };
     }
 }

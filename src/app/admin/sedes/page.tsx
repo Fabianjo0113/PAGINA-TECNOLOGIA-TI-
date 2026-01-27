@@ -1,14 +1,14 @@
 
 "use client";
 
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { MoreHorizontal, Edit, Trash2, PlusCircle, Search, Loader2, ArrowUp, ArrowDown, FileDown, Phone, MapPin, Building, Hash } from 'lucide-react';
+import { MoreHorizontal, Edit, Trash2, PlusCircle, Search, Loader2, FileDown, FileUp, Phone, MapPin, Building, Hash } from 'lucide-react';
 import { PageHeader } from '@/components/page-header';
-import { type SedeData, saveSede, getSedes, deleteSede, seedSedesFromViaticosData } from '@/lib/actions/sedes';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { type SedeData, saveSede, getSedes, deleteSede, seedSedesFromViaticosData, importSedes } from '@/lib/actions/sedes';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter as DialogModalFooter, DialogClose } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -20,6 +20,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { cn } from '@/lib/utils';
 import { AppShell } from '@/components/app-shell';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Progress } from '@/components/ui/progress';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 function GestionSedesPageComponent() {
     const [sedes, setSedes] = useState<(SedeData & { id: string })[]>([]);
@@ -30,6 +32,14 @@ function GestionSedesPageComponent() {
     const [editingSede, setEditingSede] = useState<(SedeData & { id: string }) | null>(null);
     const [sedeToDelete, setSedeToDelete] = useState<(SedeData & { id: string }) | null>(null);
     const { toast } = useToast();
+
+    // Import states
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const [isImporting, setIsImporting] = useState(false);
+    const [importProgress, setImportProgress] = useState(0);
+    const [importFileName, setImportFileName] = useState("");
+    const [previewData, setPreviewData] = useState<SedeData[]>([]);
+    const [isImportPreviewOpen, setIsImportPreviewOpen] = useState(false);
 
     const fetchSedes = useCallback(async () => {
         setLoading(true);
@@ -102,19 +112,87 @@ function GestionSedesPageComponent() {
 
     const handleExport = () => {
         const dataToExport = filteredSedes.map(s => ({
-            Municipio: s.municipio,
-            Regional: s.regional,
-            Direccion: s.direccion || '',
-            Telefono: s.telefono || '',
-            Celular: s.celular || '',
-            Codigo: s.codigo || ''
+            regional: s.regional,
+            municipio: s.municipio,
+            direccion: s.direccion || '',
+            telefono: s.telefono || '',
+            celular: s.celular || '',
+            codigo: s.codigo || ''
         }));
 
-        const csv = Papa.unparse(dataToExport);
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const csv = Papa.unparse(dataToExport, { header: true, delimiter: ';' });
+        const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
         saveAs(blob, "sedes.csv");
         toast({ title: "Exportación Completa", description: "La lista de sedes ha sido exportada a un archivo CSV." });
     };
+
+    const handleImportClick = () => {
+        fileInputRef.current?.click();
+    };
+
+    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        setImportFileName(file.name);
+
+        Papa.parse<any>(file, {
+            header: true,
+            skipEmptyLines: true,
+            delimiter: ';',
+            complete: (results) => {
+                if (results.errors.length) {
+                    const errorMessage = `Error en la fila ${results.errors[0].row}: ${results.errors[0].message}`;
+                    toast({ title: "Error de Lectura de CSV", description: errorMessage, variant: "destructive" });
+                    return;
+                }
+                const dataToImport: SedeData[] = results.data.map(row => ({
+                    regional: row['regional'] || '',
+                    municipio: row['municipio'] || '',
+                    direccion: row['direccion'] || '',
+                    telefono: row['telefono'] || '',
+                    celular: row['celular'] || '',
+                    codigo: row['codigo'] || ''
+                }));
+                setPreviewData(dataToImport);
+                setIsImportPreviewOpen(true);
+            },
+            error: (error: Error) => {
+                toast({ title: "Error al leer archivo", description: error.message, variant: "destructive" });
+            }
+        });
+
+        if (event.target) event.target.value = '';
+    };
+    
+     const handleConfirmImport = async () => {
+        if (previewData.length === 0) return;
+        
+        setIsImportPreviewOpen(false);
+        setIsImporting(true);
+        setImportProgress(0);
+
+        try {
+            const result = await importSedes(previewData);
+            setImportProgress(100);
+
+            if (result && result.success) {
+                toast({ title: "Importación Completa", description: `Se crearon ${result.createdCount} nuevas sedes y se actualizaron ${result.updatedCount}. Omitidas: ${result.skippedCount}.` });
+                fetchSedes();
+            } else {
+                toast({ title: "Error de Importación", description: result?.error || "No se pudo procesar el archivo.", variant: "destructive" });
+            }
+        } catch (error: any) {
+             toast({ title: "Error de Importación", description: error.message || "No se pudo procesar el archivo.", variant: "destructive" });
+        } finally {
+             setTimeout(() => {
+                setIsImporting(false);
+                setImportProgress(0);
+            }, 1500);
+            setPreviewData([]);
+        }
+    };
+
 
     return (
         <TooltipProvider>
@@ -133,11 +211,15 @@ function GestionSedesPageComponent() {
                                 onChange={(e) => setSearchTerm(e.target.value)}
                             />
                         </div>
+                        <Button variant="outline" onClick={handleImportClick} className="h-10">
+                            <FileUp className="mr-2 h-4 w-4"/> Importar
+                        </Button>
+                        <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
                         <Button variant="outline" onClick={handleExport} className="h-10">
                             <FileDown className="mr-2 h-4 w-4"/>
                             Exportar
                         </Button>
-                         <Button onClick={() => handleOpenForm()} className="bg-[#2a2a2a] text-white hover:bg-gray-700">
+                         <Button onClick={() => handleOpenForm()} className="bg-[#2a2a2a] text-white hover:bg-gray-700 h-10">
                              <PlusCircle className="mr-2 h-4 w-4" />Agregar Sede
                         </Button>
                     </div>
@@ -223,6 +305,58 @@ function GestionSedesPageComponent() {
                         </AlertDialogFooter>
                     </AlertDialogContent>
                 </AlertDialog>
+                 <Dialog open={isImporting}>
+                  <DialogContent onInteractOutside={(e) => e.preventDefault()} hideCloseButton>
+                    <DialogHeader>
+                      <DialogTitle>Importando Sedes</DialogTitle>
+                      <DialogDescription>
+                        Procesando <span className="font-semibold text-primary">{importFileName}</span>... por favor espere.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-2 py-4">
+                      <Progress value={importProgress} className="w-full" />
+                      <p className="text-sm text-muted-foreground text-center">{Math.round(importProgress)}%</p>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+
+                <Dialog open={isImportPreviewOpen} onOpenChange={setIsImportPreviewOpen}>
+                    <DialogContent className="max-w-4xl">
+                        <DialogHeader>
+                            <DialogTitle>Vista Previa de Importación</DialogTitle>
+                            <DialogDescription>
+                                Se encontraron {previewData.length} sedes en &quot;{importFileName}&quot;. Revisa los datos antes de confirmar.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <ScrollArea className="max-h-[60vh] my-4">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Regional</TableHead>
+                                        <TableHead>Municipio</TableHead>
+                                        <TableHead>Dirección</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {previewData.slice(0, 10).map((item, index) => (
+                                        <TableRow key={index}>
+                                            <TableCell>{item.regional}</TableCell>
+                                            <TableCell>{item.municipio}</TableCell>
+                                            <TableCell>{item.direccion}</TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                             {previewData.length > 10 && (
+                                <p className="text-sm text-muted-foreground text-center mt-2">... y {previewData.length - 10} más registros.</p>
+                            )}
+                        </ScrollArea>
+                        <DialogModalFooter>
+                             <Button variant="outline" onClick={() => setIsImportPreviewOpen(false)}>Cancelar</Button>
+                             <Button onClick={handleConfirmImport}>Confirmar Importación</Button>
+                        </DialogModalFooter>
+                    </DialogContent>
+                </Dialog>
             </div>
         </TooltipProvider>
     );
