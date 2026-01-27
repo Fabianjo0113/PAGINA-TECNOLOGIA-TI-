@@ -19,7 +19,7 @@ import { Loader2, Save, MapPin, User as UserIcon } from 'lucide-react';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Combobox } from '../ui/combobox';
 import { Badge } from '../ui/badge';
-import { Card } from '../ui/card';
+import { Card, CardContent } from '../ui/card';
 
 interface TaskFormProps {
     task?: (TaskData & { id: string }) | null;
