@@ -164,14 +164,27 @@ function GestionSedesPageComponent() {
                     toast({ title: "Error de Lectura de CSV", description: errorMessage, variant: "destructive" });
                     return;
                 }
-                const dataToImport: SedeData[] = results.data.map(row => ({
-                    regional: row['regional'] || '',
-                    municipio: row['municipio'] || '',
-                    direccion: row['direccion'] || '',
-                    telefono: row['telefono'] || '',
-                    celular: row['celular'] || '',
-                    codigo: row['codigo'] || ''
-                }));
+                
+                const findKey = (obj: any, key: string) => Object.keys(obj).find(k => k.trim().toLowerCase() === key.toLowerCase());
+
+                const dataToImport: SedeData[] = results.data.map(row => {
+                    const regionalKey = findKey(row, 'regional');
+                    const municipioKey = findKey(row, 'municipio');
+                    const direccionKey = findKey(row, 'direccion');
+                    const telefonoKey = findKey(row, 'telefono');
+                    const celularKey = findKey(row, 'celular');
+                    const codigoKey = findKey(row, 'codigo');
+
+                    return {
+                        regional: regionalKey ? row[regionalKey] || '' : '',
+                        municipio: municipioKey ? row[municipioKey] || '' : '',
+                        direccion: direccionKey ? row[direccionKey] || '' : '',
+                        telefono: telefonoKey ? row[telefonoKey] || '' : '',
+                        celular: celularKey ? row[celularKey] || '' : '',
+                        codigo: codigoKey ? row[codigoKey] || '' : ''
+                    };
+                });
+                
                 setPreviewData(dataToImport);
                 setIsImportPreviewOpen(true);
             },
