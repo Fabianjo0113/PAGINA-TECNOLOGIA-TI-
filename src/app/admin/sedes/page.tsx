@@ -3,11 +3,10 @@
 
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { MoreHorizontal, Edit, Trash2, PlusCircle, Search, Loader2, FileDown, FileUp, Phone, MapPin, Building, Hash } from 'lucide-react';
 import { PageHeader } from '@/components/page-header';
-import { type SedeData, saveSede, getSedes, deleteSede, seedSedesFromViaticosData, importSedes } from '@/lib/actions/sedes';
+import { type SedeData, saveSede, getSedes, deleteSede, importSedes } from '@/lib/actions/sedes';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter as DialogModalFooter, DialogClose } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -22,11 +21,19 @@ import { AppShell } from '@/components/app-shell';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Progress } from '@/components/ui/progress';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  ColumnDef,
+  getCoreRowModel,
+  getPaginationRowModel,
+  getFilteredRowModel,
+  useReactTable,
+} from '@tanstack/react-table';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 
 function GestionSedesPageComponent() {
     const [sedes, setSedes] = useState<(SedeData & { id: string })[]>([]);
     const [loading, setLoading] = useState(true);
-    const [searchTerm, setSearchTerm] = useState('');
+    const [globalFilter, setGlobalFilter] = useState('');
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [editingSede, setEditingSede] = useState<(SedeData & { id: string }) | null>(null);
@@ -45,7 +52,7 @@ function GestionSedesPageComponent() {
         setLoading(true);
         const data = await getSedes();
         if (data.length === 0) {
-            const seedResult = await seedSedesFromViaticosData();
+            const seedResult = await seedSedesFromRegionalData();
             if (seedResult?.success) {
                 toast({ title: "Base de Datos de Sedes Inicializada", description: seedResult.message });
                 const newData = await getSedes();
@@ -63,16 +70,25 @@ function GestionSedesPageComponent() {
         fetchSedes();
     }, [fetchSedes]);
 
-    const filteredSedes = useMemo(() => {
-        if (!searchTerm) return sedes;
-        const lowercasedTerm = searchTerm.toLowerCase();
-        return sedes.filter(s =>
-            s.regional.toLowerCase().includes(lowercasedTerm) ||
-            s.municipio.toLowerCase().includes(lowercasedTerm) ||
-            s.direccion?.toLowerCase().includes(lowercasedTerm) ||
-            s.codigo?.toLowerCase().includes(lowercasedTerm)
-        );
-    }, [sedes, searchTerm]);
+    const columns = useMemo<ColumnDef<SedeData & { id: string }>[]>(() => [
+        { accessorKey: 'municipio', id: 'municipio' },
+        { accessorKey: 'regional', id: 'regional' },
+        { accessorKey: 'direccion', id: 'direccion' },
+        { accessorKey: 'codigo', id: 'codigo' },
+    ], []);
+
+    const table = useReactTable({
+        data: sedes,
+        columns,
+        state: {
+            globalFilter,
+        },
+        onGlobalFilterChange: setGlobalFilter,
+        getCoreRowModel: getCoreRowModel(),
+        getFilteredRowModel: getFilteredRowModel(),
+        getPaginationRowModel: getPaginationRowModel(),
+    });
+
 
     const handleSave = async (data: SedeData) => {
         setIsSaving(true);
@@ -111,7 +127,14 @@ function GestionSedesPageComponent() {
     };
 
     const handleExport = () => {
-        const dataToExport = filteredSedes.map(s => ({
+        const dataToExport = table.getFilteredRowModel().rows.map(row => row.original);
+        
+        if (dataToExport.length === 0) {
+            toast({ title: "No hay datos", description: "No hay sedes en la vista actual para exportar.", variant: 'default' });
+            return;
+        }
+
+        const csvData = dataToExport.map(s => ({
             regional: s.regional,
             municipio: s.municipio,
             direccion: s.direccion || '',
@@ -119,13 +142,8 @@ function GestionSedesPageComponent() {
             celular: s.celular || '',
             codigo: s.codigo || ''
         }));
-        
-        if (dataToExport.length === 0) {
-            toast({ title: "No hay datos", description: "No hay sedes en la vista actual para exportar.", variant: 'default' });
-            return;
-        }
 
-        const csv = Papa.unparse(dataToExport, { header: true, delimiter: ';' });
+        const csv = Papa.unparse(csvData, { header: true, delimiter: ';' });
         const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
         saveAs(blob, "sedes_export.csv");
         toast({ title: "Exportación Completa", description: `${dataToExport.length} sedes han sido exportadas.` });
@@ -238,8 +256,8 @@ function GestionSedesPageComponent() {
                             <Input
                                 placeholder="Buscar por regional o municipio..."
                                 className="pl-10 h-10"
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
+                                value={globalFilter}
+                                onChange={(e) => setGlobalFilter(e.target.value)}
                             />
                         </div>
                         <Button variant="outline" onClick={handleImportClick} className="h-10">
@@ -264,53 +282,72 @@ function GestionSedesPageComponent() {
                     <Input
                         placeholder="Buscar..."
                         className="pl-10"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
+                        value={globalFilter}
+                        onChange={(e) => setGlobalFilter(e.target.value)}
                     />
                 </div>
                 
                  {loading ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {Array.from({ length: 6 }).map((_, i) => (
+                        {Array.from({ length: 12 }).map((_, i) => (
                              <Card key={i} className="animate-pulse h-48 card-standard">
                                 <CardHeader><Skeleton className="h-6 w-3/4" /></CardHeader>
                                 <CardContent><Skeleton className="h-16 w-full" /></CardContent>
                             </Card>
                         ))}
                     </div>
-                ) : filteredSedes.length > 0 ? (
+                ) : table.getRowModel().rows.length > 0 ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                       {filteredSedes.map(sede => (
-                           <div key={sede.id} className="card-standard flex flex-col">
-                               <div className="flex justify-between items-start p-4">
-                                 <div>
-                                     <h3 className="font-bold text-lg uppercase text-gray-800">{sede.municipio}</h3>
-                                     <p className="text-sm text-gray-500 uppercase">{sede.regional}</p>
-                                 </div>
-                                  <DropdownMenu>
-                                      <DropdownMenuTrigger asChild>
-                                          <Button variant="ghost" size="icon" className="h-8 w-8 -mt-2 -mr-2"><MoreHorizontal className="h-4 w-4" /></Button>
-                                      </DropdownMenuTrigger>
-                                      <DropdownMenuContent>
-                                          <DropdownMenuItem onClick={() => handleOpenForm(sede)}><Edit className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
-                                          <DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10" onClick={() => setSedeToDelete(sede)}><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
-                                      </DropdownMenuContent>
-                                  </DropdownMenu>
+                       {table.getRowModel().rows.map(row => {
+                           const sede = row.original;
+                           return (
+                               <div key={sede.id} className="card-standard flex flex-col">
+                                   <div className="flex justify-between items-start p-4">
+                                     <div>
+                                         <h3 className="font-bold text-lg uppercase text-gray-800">{sede.municipio}</h3>
+                                         <p className="text-sm text-gray-500 uppercase">{sede.regional}</p>
+                                     </div>
+                                      <DropdownMenu>
+                                          <DropdownMenuTrigger asChild>
+                                              <Button variant="ghost" size="icon" className="h-8 w-8 -mt-2 -mr-2"><MoreHorizontal className="h-4 w-4" /></Button>
+                                          </DropdownMenuTrigger>
+                                          <DropdownMenuContent>
+                                              <DropdownMenuItem onClick={() => handleOpenForm(sede)}><Edit className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
+                                              <DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10" onClick={() => setSedeToDelete(sede)}><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
+                                          </DropdownMenuContent>
+                                      </DropdownMenu>
+                                   </div>
+                                    <div className="p-4 pt-0 space-y-3 text-sm text-gray-600 flex-grow">
+                                      <div className="flex items-start gap-2"><MapPin className="h-4 w-4 mt-0.5 text-gray-400"/><p>{sede.direccion || 'N/A'}</p></div>
+                                      <div className="flex items-start gap-2"><Phone className="h-4 w-4 mt-0.5 text-gray-400"/><p>{sede.telefono || 'N/A'}</p></div>
+                                    </div>
+                                    {sede.codigo && <div className="mt-auto p-4 pt-2 border-t border-gray-100 flex items-center gap-2 text-xs font-mono text-gray-400"><Hash className="h-3 w-3"/>{sede.codigo}</div>}
                                </div>
-                                <div className="p-4 pt-0 space-y-3 text-sm text-gray-600 flex-grow">
-                                  <div className="flex items-start gap-2"><MapPin className="h-4 w-4 mt-0.5 text-gray-400"/><p>{sede.direccion || 'N/A'}</p></div>
-                                  <div className="flex items-start gap-2"><Phone className="h-4 w-4 mt-0.5 text-gray-400"/><p>{sede.telefono || 'N/A'}</p></div>
-                                </div>
-                                {sede.codigo && <div className="mt-auto p-4 pt-2 border-t border-gray-100 flex items-center gap-2 text-xs font-mono text-gray-400"><Hash className="h-3 w-3"/>{sede.codigo}</div>}
-                           </div>
-                       ))}
+                           )
+                       })}
                     </div>
                 ) : (
                     <div className="text-center py-16 text-gray-500">
                         <p>No se encontraron sedes que coincidan con la búsqueda.</p>
                     </div>
                 )}
-                <div className="mt-4 text-xs text-muted-foreground">Mostrando <strong>{filteredSedes.length}</strong> de <strong>{sedes.length}</strong> sedes.</div>
+                 <div className="mt-4 flex items-center justify-between">
+                    <div className="text-sm text-muted-foreground">
+                        Mostrando <strong>{table.getRowModel().rows.length}</strong> de <strong>{table.getFilteredRowModel().rows.length}</strong> sedes filtradas ({sedes.length} total).
+                    </div>
+                    <div className="flex items-center space-x-2">
+                        <Select
+                            value={`${table.getState().pagination.pageSize}`}
+                            onValueChange={(value) => { table.setPageSize(Number(value)) }}
+                        >
+                            <SelectTrigger className="h-8 w-[70px]"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger>
+                            <SelectContent side="top">{[12, 24, 48, 96].map((pageSize) => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent>
+                        </Select>
+                        <div className="text-sm text-muted-foreground">Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()}</div>
+                        <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>Anterior</Button>
+                        <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>Siguiente</Button>
+                    </div>
+                </div>
 
 
                 <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
