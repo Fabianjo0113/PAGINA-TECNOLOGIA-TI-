@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useDroppable } from '@dnd-kit/core';
@@ -12,7 +11,7 @@ import { cn } from "@/lib/utils";
 
 type TaskStatus = 'PENDIENTE' | 'EN CURSO' | 'EN ESPERA' | 'COMPLETADO';
 
-const statusStyles: { [key in TaskStatus]: { border: string, bg: string, text: string } } = {
+const statusStyles: { [key in TaskStatus | string]: { border: string, bg: string, text: string } } = {
   "PENDIENTE": { border: "border-blue-500", bg: "bg-blue-50", text: "text-blue-800" },
   "EN CURSO": { border: "border-yellow-500", bg: "bg-yellow-50", text: "text-yellow-800" },
   "EN ESPERA": { border: "border-red-500", bg: "bg-red-50", text: "text-red-800" },
@@ -31,7 +30,7 @@ export function TaskColumn({ status, tasks, users, onCardClick }: TaskColumnProp
     id: status,
   });
 
-  const styles = statusStyles[status];
+  const styles = statusStyles[status] || { border: "border-gray-500", bg: "bg-gray-50", text: "text-gray-800" };
 
   return (
     <div ref={setNodeRef} className="min-w-[300px] w-1/4 h-full flex flex-col">
