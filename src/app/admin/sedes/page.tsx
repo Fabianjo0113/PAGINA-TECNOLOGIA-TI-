@@ -323,8 +323,8 @@ function GestionSedesPageComponent() {
                                                     <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 -mt-2 -mr-2"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem onClick={() => handleOpenForm(sede)}><Edit className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem><DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10" onClick={() => setSedeToDelete(sede)}><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
                                                     </div>
                                                     <div className="p-4 pt-0 space-y-3 text-sm text-gray-600 flex-grow">
-                                                    <div className="flex items-start gap-2"><MapPin className="h-4 w-4 mt-0.5 text-gray-400"/><p>{sede.direccion || 'N/A'}</p></div>
-                                                    <div className="flex items-start gap-2"><Phone className="h-4 w-4 mt-0.5 text-gray-400"/><p>{sede.telefono || 'N/A'}</p></div>
+                                                        <div className="flex items-start gap-2"><MapPin className="h-4 w-4 mt-0.5 text-gray-400"/><p>{sede.direccion || 'N/A'}</p></div>
+                                                        <div className="flex items-start gap-2"><Phone className="h-4 w-4 mt-0.5 text-gray-400"/><p>{[sede.telefono, sede.celular].filter(Boolean).join(' / ') || 'N/A'}</p></div>
                                                     </div>
                                                     {sede.codigo && <div className="mt-auto p-4 pt-2 border-t border-gray-100 flex items-center gap-2 text-xs font-mono text-gray-400"><Hash className="h-3 w-3"/>{sede.codigo}</div>}
                                                 </div>
@@ -410,12 +410,8 @@ function GestionSedesPageComponent() {
                                     <p>{selectedSede.direccion || 'No registrada'}</p>
                                 </div>
                                 <div>
-                                    <Label className="text-xs font-semibold text-muted-foreground">TELÉFONO</Label>
-                                    <p>{selectedSede.telefono || 'No registrado'}</p>
-                                </div>
-                                <div>
-                                    <Label className="text-xs font-semibold text-muted-foreground">CELULAR</Label>
-                                    <p>{selectedSede.celular || 'No registrado'}</p>
+                                    <Label className="text-xs font-semibold text-muted-foreground">TELÉFONO / CELULAR</Label>
+                                    <p>{[selectedSede.telefono, selectedSede.celular].filter(Boolean).join(' / ') || 'No registrado'}</p>
                                 </div>
                                 <div>
                                     <Label className="text-xs font-semibold text-muted-foreground">CÓDIGO</Label>
@@ -441,7 +437,7 @@ function GestionSedesPageComponent() {
                         <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
                         <AlertDialogDescription>
                             {sedeToDelete?.id === 'multiple'
-                             ? `Esta acción eliminará permanentemente ${table.getFilteredSelectedRowModel().rows.length} sedes.`
+                             ? `Esta acción eliminará permanentemente ${table.getSelectedRowModel().rows.length} sedes.`
                              : `Esta acción eliminará permanentemente la sede "${sedeToDelete?.municipio}".`}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
@@ -481,4 +477,3 @@ export default function GestionSedesPage() {
         </AppShell>
     );
 }
-
