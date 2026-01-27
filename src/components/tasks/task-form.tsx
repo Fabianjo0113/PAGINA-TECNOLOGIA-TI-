@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -105,9 +105,36 @@ export function TaskForm({ task, onSuccess }: TaskFormProps) {
                         )} />
                     </div>
                      <div className="grid grid-cols-2 gap-4">
-                         <FormField control={form.control} name="assigneeId" render={({ field }) => (
-                            <FormItem><FormLabel>Asignado a</FormLabel><Select onValueChange={field.onChange} value={field.value || ''}><FormControl><SelectTrigger><SelectValue placeholder="Sin asignar"/></SelectTrigger></FormControl><SelectContent><SelectItem value="">Sin asignar</SelectItem>{users.map(u => <SelectItem key={u.id} value={u.id!}>{u.displayName}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>
-                        )} />
+                         <FormField
+                            control={form.control}
+                            name="assigneeId"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Asignado a</FormLabel>
+                                    <Select
+                                        onValueChange={(value) => {
+                                            field.onChange(value === "UNASSIGNED" ? null : value);
+                                        }}
+                                        value={field.value || ''}
+                                    >
+                                        <FormControl>
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Sin asignar"/>
+                                            </SelectTrigger>
+                                        </FormControl>
+                                        <SelectContent>
+                                            <SelectItem value="UNASSIGNED">Sin asignar</SelectItem>
+                                            {users.map(u => (
+                                                <SelectItem key={u.id} value={u.id!}>
+                                                    {u.displayName}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
                         <FormField control={form.control} name="dueDate" render={({ field }) => (
                            <FormItem><FormLabel>Fecha Límite</FormLabel><DatePicker date={field.value || undefined} setDate={(date) => field.onChange(date)} /></FormItem>
                         )} />
