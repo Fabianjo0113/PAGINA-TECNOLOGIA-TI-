@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
@@ -103,7 +104,12 @@ function GestionSedesPageComponent() {
     };
 
     const handleDeleteMultiple = async () => {
-      const idsToDelete = Object.keys(rowSelection);
+      const idsToDelete = table.getFilteredSelectedRowModel().rows.map(row => row.original.id);
+      if (idsToDelete.length === 0) {
+        toast({ title: 'No hay sedes seleccionadas', description: 'Por favor, selecciona al menos una sede para eliminar.', variant: 'destructive'});
+        setSedeToDelete(null);
+        return;
+      }
       const result = await deleteMultipleSedes(idsToDelete);
       if (result.success) {
         toast({ title: 'Sedes Eliminadas', description: `${result.deletedCount} sedes han sido eliminadas.` });
