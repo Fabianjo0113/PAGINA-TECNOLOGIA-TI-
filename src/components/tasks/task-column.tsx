@@ -7,7 +7,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { TaskCard } from './task-card';
 import type { TaskData, UserProfileData } from '@/lib/schema';
-import { cn } from '@/lib/utils';
+import { cn } from "@/lib/utils";
 
 type TaskStatus = 'PENDIENTE' | 'EN CURSO' | 'EN ESPERA' | 'COMPLETADO';
 
