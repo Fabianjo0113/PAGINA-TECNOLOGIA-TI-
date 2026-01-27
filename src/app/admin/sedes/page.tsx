@@ -21,6 +21,7 @@ import { AppShell } from '@/components/app-shell';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Progress } from '@/components/ui/progress';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   ColumnDef,
   getCoreRowModel,
@@ -51,20 +52,9 @@ function GestionSedesPageComponent() {
     const fetchSedes = useCallback(async () => {
         setLoading(true);
         const data = await getSedes();
-        if (data.length === 0) {
-            const seedResult = await seedSedesFromRegionalData();
-            if (seedResult?.success) {
-                toast({ title: "Base de Datos de Sedes Inicializada", description: seedResult.message });
-                const newData = await getSedes();
-                setSedes(newData);
-            } else if (seedResult) {
-                 toast({ title: "Error", description: seedResult.message, variant: 'destructive' });
-            }
-        } else {
-            setSedes(data);
-        }
+        setSedes(data);
         setLoading(false);
-    }, [toast]);
+    }, []);
 
     useEffect(() => {
         fetchSedes();
