@@ -863,6 +863,7 @@ export const TaskSchema = z.object({
   assigneeId: z.string().optional().nullable(),
   reporterId: z.string().optional().nullable(),
   assetId: z.string().optional().nullable(),
+  peripheralSerial: z.string().optional().nullable(),
   dueDate: z.union([z.date(), z.string()]).optional().nullable(),
   createdAt: z.union([z.date(), z.string()]).optional(),
   updatedAt: z.union([z.date(), z.string()]).optional(),

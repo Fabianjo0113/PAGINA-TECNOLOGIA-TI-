@@ -19,7 +19,8 @@ import { Loader2, Save, MapPin, User as UserIcon } from 'lucide-react';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Combobox } from '../ui/combobox';
 import { Badge } from '../ui/badge';
-import { Card, CardContent } from '../ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
+import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 
 interface TaskFormProps {
     task?: (TaskData & { id: string }) | null;
@@ -42,6 +43,7 @@ export function TaskForm({ task, onSuccess }: TaskFormProps) {
             priority: 'MEDIA',
             assigneeId: null,
             assetId: null,
+            peripheralSerial: null,
             dueDate: null,
         },
     });
@@ -65,6 +67,7 @@ export function TaskForm({ task, onSuccess }: TaskFormProps) {
             form.reset({
                 ...task,
                 dueDate: task.dueDate ? new Date(task.dueDate) : null,
+                peripheralSerial: task.peripheralSerial || null,
             });
             if(task.assetId) {
                 const asset = inventory.find(i => i.id === task.assetId);
@@ -78,6 +81,7 @@ export function TaskForm({ task, onSuccess }: TaskFormProps) {
                 priority: 'MEDIA',
                 assigneeId: null,
                 assetId: null,
+                peripheralSerial: null,
                 dueDate: null,
             });
             setSelectedAssetInfo(null);
@@ -87,6 +91,7 @@ export function TaskForm({ task, onSuccess }: TaskFormProps) {
     useEffect(() => {
         const fetchAssetInfo = async () => {
             if (assetId) {
+                form.setValue('peripheralSerial', null);
                 const asset = await findInventarioById(assetId);
                 setSelectedAssetInfo(asset);
                 if (asset) {
@@ -105,7 +110,7 @@ export function TaskForm({ task, onSuccess }: TaskFormProps) {
     const inventoryOptions = useMemo(() => {
         return inventory.map(item => ({
             value: item.id,
-            label: `${item.nombreEquipo} (S/N: ${item.serial || 'N/A'})`,
+            label: `${item.nombreEquipo || 'Equipo sin nombre'} (S/N: ${item.serial || 'N/A'}, Placa: ${item.placa || 'N/A'})`,
         }));
     }, [inventory]);
 
@@ -165,6 +170,48 @@ export function TaskForm({ task, onSuccess }: TaskFormProps) {
                                     <UserIcon className="h-4 w-4" /> <strong>Responsable:</strong>
                                     <span className="text-foreground">{selectedAssetInfo.usuarioAsignado || 'N/A'}</span>
                                 </div>
+                            </CardContent>
+                        </Card>
+                    )}
+                    
+                    {selectedAssetInfo && selectedAssetInfo.dispositivosAdicionales && selectedAssetInfo.dispositivosAdicionales.length > 0 && (
+                        <Card>
+                            <CardHeader className="pb-2">
+                                <CardTitle className="text-base">Periféricos Asociados</CardTitle>
+                                <CardDescription className="text-xs">Si la tarea es para un periférico, selecciónalo.</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <FormField
+                                    control={form.control}
+                                    name="peripheralSerial"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormControl>
+                                                <RadioGroup
+                                                    onValueChange={field.onChange}
+                                                    value={field.value || ""}
+                                                    className="grid grid-cols-1 md:grid-cols-2 gap-2"
+                                                >
+                                                {(selectedAssetInfo.dispositivosAdicionales || []).map((p, index) => (
+                                                    <FormItem key={p.serial || `periph-${index}`} className="flex items-center space-x-3 space-y-0 border rounded-lg p-3 hover:bg-muted has-[:checked]:bg-primary/10 has-[:checked]:border-primary">
+                                                        <FormControl>
+                                                            <RadioGroupItem value={p.serial || `no-serial-${index}`} />
+                                                        </FormControl>
+                                                        <FormLabel className="font-normal w-full cursor-pointer">
+                                                            <div className="flex justify-between items-center">
+                                                                <span className="text-sm">{p.tipo} {p.marca}</span>
+                                                                <Badge variant="outline">{p.modelo}</Badge>
+                                                            </div>
+                                                            <p className="text-xs text-muted-foreground">S/N: {p.serial || 'No especificado'}</p>
+                                                        </FormLabel>
+                                                    </FormItem>
+                                                ))}
+                                                </RadioGroup>
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
                             </CardContent>
                         </Card>
                     )}
