@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
@@ -37,6 +38,7 @@ import { DataTableViewOptions } from '@/components/ui/data-table-view-options';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 
 function GestionSedesPageComponent() {
@@ -434,7 +436,7 @@ function GestionSedesPageComponent() {
                         <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
                         <AlertDialogDescription>
                             {sedeToDelete?.id === 'multiple'
-                             ? `Esta acción eliminará permanentemente ${Object.keys(rowSelection).length} sedes.`
+                             ? `Esta acción eliminará permanentemente ${table.getFilteredSelectedRowModel().rows.length} sedes.`
                              : `Esta acción eliminará permanentemente la sede "${sedeToDelete?.municipio}".`}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
@@ -474,3 +476,5 @@ export default function GestionSedesPage() {
         </AppShell>
     );
 }
+
+    
