@@ -6,9 +6,6 @@ import type { TaskData } from "@/lib/schema";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { getInitials } from "@/lib/utils";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal, Edit, Trash2 } from 'lucide-react';
-import { Button } from "../ui/button";
 
 interface TaskCardProps {
   task: TaskData & { id: string };
@@ -25,26 +22,7 @@ export function TaskCard({ task }: TaskCardProps) {
   return (
     <Card className="mb-2 cursor-pointer hover:bg-card-foreground/5 transition-colors shadow-sm">
       <CardContent className="p-3">
-        <div className="flex justify-between items-start">
-            <p className="font-semibold text-sm leading-tight pr-4">{task.title}</p>
-            <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-6 w-6 -mr-2 -mt-1 flex-shrink-0">
-                        <MoreHorizontal className="h-4 w-4" />
-                    </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent>
-                    <DropdownMenuItem>
-                        <Edit className="mr-2 h-4 w-4" />
-                        Editar
-                    </DropdownMenuItem>
-                     <DropdownMenuItem className="text-destructive">
-                        <Trash2 className="mr-2 h-4 w-4" />
-                        Eliminar
-                    </DropdownMenuItem>
-                </DropdownMenuContent>
-            </DropdownMenu>
-        </div>
+        <p className="font-semibold text-sm leading-tight pr-4">{task.title}</p>
         <div className="flex items-center justify-between mt-3 text-xs">
           <Badge variant="outline" className={priorityStyles[task.priority]}>{task.priority}</Badge>
           

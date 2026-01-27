@@ -4,10 +4,16 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { getTasks } from '@/lib/actions/tasks';
 import type { TaskData } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2 } from 'lucide-react';
+import { Loader2, PlusCircle } from 'lucide-react';
 import { TaskCard } from './task-card';
 import { ScrollArea } from '../ui/scroll-area';
 import { Badge } from '../ui/badge';
+import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import { TaskForm } from './task-form';
+import { Button } from '../ui/button';
+import { PageHeader } from '../page-header';
+import { AppShell } from '../app-shell';
+
 
 const statusStyles: { [key: string]: { border: string, bg: string, text: string } } = {
   "PENDIENTE": { border: "border-blue-500", bg: "bg-blue-50", text: "text-blue-800" },
@@ -19,16 +25,29 @@ const statusStyles: { [key: string]: { border: string, bg: string, text: string 
 export default function TaskBoard() {
   const [tasks, setTasks] = useState<(TaskData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedTask, setSelectedTask] = useState<(TaskData & { id: string }) | null>(null);
+
+  const fetchTasks = async () => {
+    setLoading(true);
+    const fetchedTasks = await getTasks();
+    setTasks(fetchedTasks);
+    setLoading(false);
+  };
 
   useEffect(() => {
-    async function loadTasks() {
-      setLoading(true);
-      const fetchedTasks = await getTasks();
-      setTasks(fetchedTasks);
-      setLoading(false);
-    }
-    loadTasks();
+    fetchTasks();
   }, []);
+
+  const openTaskModal = (task: (TaskData & { id: string }) | null) => {
+    setSelectedTask(task);
+    setIsModalOpen(true);
+  };
+  
+  const handleFormSuccess = () => {
+    setIsModalOpen(false);
+    fetchTasks();
+  };
 
   const columns = useMemo(() => {
     const statusColumns: { [key: string]: (TaskData & { id: string })[] } = {
@@ -50,33 +69,52 @@ export default function TaskBoard() {
   }
 
   return (
-    <div className="flex gap-4 h-full overflow-x-auto pb-4">
-      {columns.map(([status, tasksInColumn]) => {
-        const styles = statusStyles[status];
-        return (
-            <div key={status} className={`min-w-[300px] w-1/4 h-full flex flex-col`}>
-                <div className="flex items-center justify-between p-2 sticky top-0 bg-background/80 backdrop-blur-sm z-10">
-                    <h3 className={`font-semibold text-sm ${styles.text}`}>{status}</h3>
-                    <Badge variant="secondary" className={styles.bg}>{tasksInColumn.length}</Badge>
-                </div>
-                <Card className={`flex-grow border-t-4 ${styles.border} ${styles.bg}`}>
-                    <ScrollArea className="h-[calc(100vh-22rem)]">
-                        <CardContent className="p-2 space-y-2">
-                        {tasksInColumn.length > 0 ? (
-                            tasksInColumn.map(task => (
-                                <TaskCard key={task.id} task={task} />
-                            ))
-                        ) : (
-                            <div className="flex items-center justify-center h-24 text-xs text-muted-foreground">
-                                No hay tareas aquí.
-                            </div>
-                        )}
-                        </CardContent>
-                    </ScrollArea>
-                </Card>
-            </div>
-        )
-      })}
-    </div>
+    <>
+      <PageHeader
+        title="Tablero de Tareas"
+        description="Visualiza y gestiona todas las tareas, incidentes y requerimientos."
+      >
+        <Button onClick={() => openTaskModal(null)}>
+            <PlusCircle className="mr-2 h-4 w-4"/> Nueva Tarea
+        </Button>
+      </PageHeader>
+      <div className="flex gap-4 h-full overflow-x-auto pb-4 mt-6">
+        {columns.map(([status, tasksInColumn]) => {
+          const styles = statusStyles[status];
+          return (
+              <div key={status} className={`min-w-[300px] w-1/4 h-full flex flex-col`}>
+                  <div className="flex items-center justify-between p-2 sticky top-0 bg-background/80 backdrop-blur-sm z-10">
+                      <h3 className={`font-semibold text-sm ${styles.text}`}>{status}</h3>
+                      <Badge variant="secondary" className={styles.bg}>{tasksInColumn.length}</Badge>
+                  </div>
+                  <Card className={`flex-grow border-t-4 ${styles.border} ${styles.bg}`}>
+                      <ScrollArea className="h-[calc(100vh-22rem)]">
+                          <CardContent className="p-2 space-y-2">
+                          {tasksInColumn.length > 0 ? (
+                              tasksInColumn.map(task => (
+                                  <DialogTrigger key={task.id} asChild>
+                                    <div onClick={() => openTaskModal(task)}>
+                                      <TaskCard task={task} />
+                                    </div>
+                                  </DialogTrigger>
+                              ))
+                          ) : (
+                              <div className="flex items-center justify-center h-24 text-xs text-muted-foreground">
+                                  No hay tareas aquí.
+                              </div>
+                          )}
+                          </CardContent>
+                      </ScrollArea>
+                  </Card>
+              </div>
+          )
+        })}
+      </div>
+      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+        <DialogContent className="sm:max-w-[625px]">
+            <TaskForm task={selectedTask} onSuccess={handleFormSuccess} />
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
