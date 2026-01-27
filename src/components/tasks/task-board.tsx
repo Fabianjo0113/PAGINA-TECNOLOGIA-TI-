@@ -9,7 +9,7 @@ import { Loader2, PlusCircle } from 'lucide-react';
 import { TaskCard } from './task-card';
 import { ScrollArea } from '../ui/scroll-area';
 import { Badge } from '../ui/badge';
-import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { TaskForm } from './task-form';
 import { Button } from '../ui/button';
 import { PageHeader } from '../page-header';
@@ -98,11 +98,9 @@ export default function TaskBoard() {
                           <CardContent className="p-2 space-y-2">
                           {tasksInColumn.length > 0 ? (
                               tasksInColumn.map(task => (
-                                  <DialogTrigger key={task.id} asChild>
-                                    <div onClick={() => openTaskModal(task)}>
-                                      <TaskCard task={task} users={users} />
-                                    </div>
-                                  </DialogTrigger>
+                                <div key={task.id} onClick={() => openTaskModal(task)}>
+                                  <TaskCard task={task} users={users} />
+                                </div>
                               ))
                           ) : (
                               <div className="flex items-center justify-center h-24 text-xs text-muted-foreground">
