@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -13,10 +14,12 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { useToast } from '@/hooks/use-toast';
 import { saveTask, updateTask } from '@/lib/actions/tasks';
 import { getUsers } from '@/lib/actions/users';
-import { getInventarioEquipos } from '@/lib/actions/inventory';
-import { Loader2, Save } from 'lucide-react';
+import { getInventarioEquipos, findInventarioById } from '@/lib/actions/inventory';
+import { Loader2, Save, MapPin, User as UserIcon } from 'lucide-react';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Combobox } from '../ui/combobox';
+import { Badge } from '../ui/badge';
+import { Card } from '../ui/card';
 
 interface TaskFormProps {
     task?: (TaskData & { id: string }) | null;
@@ -28,6 +31,7 @@ export function TaskForm({ task, onSuccess }: TaskFormProps) {
     const [isLoading, setIsLoading] = useState(false);
     const [users, setUsers] = useState<UserProfileData[]>([]);
     const [inventory, setInventory] = useState<(InventarioEquipoData & { id: string })[]>([]);
+    const [selectedAssetInfo, setSelectedAssetInfo] = useState<InventarioEquipoData | null>(null);
 
     const form = useForm<TaskData>({
         resolver: zodResolver(TaskSchema),
@@ -41,6 +45,8 @@ export function TaskForm({ task, onSuccess }: TaskFormProps) {
             dueDate: null,
         },
     });
+    
+    const assetId = form.watch('assetId');
 
     useEffect(() => {
         async function loadData() {
@@ -60,6 +66,10 @@ export function TaskForm({ task, onSuccess }: TaskFormProps) {
                 ...task,
                 dueDate: task.dueDate ? new Date(task.dueDate) : null,
             });
+            if(task.assetId) {
+                const asset = inventory.find(i => i.id === task.assetId);
+                setSelectedAssetInfo(asset || null);
+            }
         } else {
             form.reset({
                 title: '',
@@ -70,9 +80,28 @@ export function TaskForm({ task, onSuccess }: TaskFormProps) {
                 assetId: null,
                 dueDate: null,
             });
+            setSelectedAssetInfo(null);
         }
-    }, [task, form]);
+    }, [task, form, inventory]);
     
+    useEffect(() => {
+        const fetchAssetInfo = async () => {
+            if (assetId) {
+                const asset = await findInventarioById(assetId);
+                setSelectedAssetInfo(asset);
+                if (asset) {
+                    const currentDescription = form.getValues('description');
+                    if (!currentDescription || currentDescription.startsWith('Revisión para el equipo:')) {
+                       form.setValue('description', `Revisión para el equipo: ${asset.nombreEquipo} (S/N: ${asset.serial || 'N/A'}) ubicado en ${asset.ubicacion}.`);
+                    }
+                }
+            } else {
+                setSelectedAssetInfo(null);
+            }
+        };
+        fetchAssetInfo();
+    }, [assetId, form]);
+
     const inventoryOptions = useMemo(() => {
         return inventory.map(item => ({
             value: item.id,
@@ -108,6 +137,38 @@ export function TaskForm({ task, onSuccess }: TaskFormProps) {
                     <FormField control={form.control} name="title" render={({ field }) => (
                         <FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                     )} />
+                    
+                    <FormField
+                        control={form.control}
+                        name="assetId"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Activo del Inventario (Opcional)</FormLabel>
+                                <Combobox
+                                    options={inventoryOptions}
+                                    value={field.value || ''}
+                                    onChange={(value) => field.onChange(value || null)}
+                                    placeholder="Buscar equipo por nombre o serial..."
+                                />
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    {selectedAssetInfo && (
+                        <Card className="bg-muted/50">
+                            <CardContent className="p-3 text-xs grid grid-cols-2 gap-x-4 gap-y-1">
+                                <div className="flex items-center gap-2 text-muted-foreground">
+                                    <MapPin className="h-4 w-4" /> <strong>Ubicación:</strong>
+                                    <span className="text-foreground">{selectedAssetInfo.ubicacion || 'N/A'}</span>
+                                </div>
+                                <div className="flex items-center gap-2 text-muted-foreground">
+                                    <UserIcon className="h-4 w-4" /> <strong>Responsable:</strong>
+                                    <span className="text-foreground">{selectedAssetInfo.usuarioAsignado || 'N/A'}</span>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    )}
+                    
                     <FormField control={form.control} name="description" render={({ field }) => (
                         <FormItem><FormLabel>Descripción</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
                     )} />
@@ -151,26 +212,10 @@ export function TaskForm({ task, onSuccess }: TaskFormProps) {
                             )}
                         />
                         <FormField control={form.control} name="dueDate" render={({ field }) => (
-                           <FormItem><FormLabel>Fecha Límite</FormLabel><DatePicker date={field.value || undefined} setDate={(date) => field.onChange(date)} /></FormItem>
+                           <FormItem className="flex flex-col"><FormLabel>Fecha Límite</FormLabel><DatePicker date={field.value || undefined} setDate={(date) => field.onChange(date)} /></FormItem>
                         )} />
                     </div>
-                    <FormField
-                        control={form.control}
-                        name="assetId"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Activo del Inventario (Opcional)</FormLabel>
-                                <Combobox
-                                    options={inventoryOptions}
-                                    value={field.value || ''}
-                                    onChange={(value) => field.onChange(value || null)}
-                                    placeholder="Buscar equipo por nombre o serial..."
-                                    useInternalSearch
-                                />
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
+                    
                     <DialogFooter className="pt-4">
                         <Button type="submit" disabled={isLoading}>
                             {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Save className="mr-2 h-4 w-4"/>}
