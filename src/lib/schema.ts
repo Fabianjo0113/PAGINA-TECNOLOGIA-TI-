@@ -510,6 +510,8 @@ export const MantenimientoProgramadoObjectSchema = z.object({
   reprogramacionObservaciones: z.string().optional().default(''),
   createdAt: z.union([z.date(), z.string()]).optional(),
   viaticoId: z.string().optional(),
+  assigneeId: z.string().optional().nullable(),
+  priority: z.enum(["BAJA", "MEDIA", "ALTA", "URGENTE"]).optional().default("MEDIA"),
 });
 
 export const MantenimientoProgramadoSchema = MantenimientoProgramadoObjectSchema.refine(

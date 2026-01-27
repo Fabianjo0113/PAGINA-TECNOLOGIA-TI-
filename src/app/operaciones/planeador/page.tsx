@@ -13,7 +13,7 @@ import { es } from 'date-fns/locale';
 import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
-import { saveMaintenanceVisit, getMaintenanceVisits, updateMantenimientoProgramado } from '@/lib/actions/maintenance-schedule';
+import { saveMaintenanceVisit, getMaintenanceVisits, updateMantenimientoProgramado, checkOverdueMaintenance } from '@/lib/actions/maintenance-schedule';
 import { useToast } from '@/hooks/use-toast';
 import { useInventory, InventoryProvider } from '@/contexts/inventory-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -31,145 +31,185 @@ import { Label } from '@/components/ui/label';
 import { useRouter } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AppShell } from '@/components/app-shell';
+import { DndContext, closestCenter, type DragEndEvent, useSensor, useSensors, PointerSensor } from '@dnd-kit/core';
+import { useSortable, SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { getUsers } from '@/lib/actions';
+import type { UserProfileData } from '@/lib/schema';
+import { getInitials } from '@/lib/utils';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
-interface jsPDFWithAutoTable extends jsPDF {
-  autoTable: (options: any) => jsPDF;
+// Maintenance Task Card
+interface MaintenanceTaskCardProps {
+    task: MantenimientoProgramadoData & { id: string };
+    users: UserProfileData[];
+    onClick: () => void;
 }
 
-const QuickTaskSchema = z.object({
-    titulo: z.string().min(3, "El título es requerido."),
-    municipio: z.string().min(1, "Debe seleccionar un municipio."),
-    equipmentIds: z.array(z.string()).optional(),
-    startDate: z.date({ required_error: "La fecha de inicio es requerida." }),
-    endDate: z.date({ required_error: "La fecha de fin es requerida." }),
-}).refine(data => {
-    if (data.startDate && data.endDate) {
-        return data.endDate >= data.startDate;
-    }
-    return true;
-}, {
-    message: "La fecha de fin no puede ser anterior a la de inicio.",
-    path: ["endDate"],
-});
-type QuickTaskValues = z.infer<typeof QuickTaskSchema>;
+const priorityStyles: Record<string, string> = {
+  BAJA: "bg-blue-100 text-blue-800",
+  MEDIA: "bg-yellow-100 text-yellow-800",
+  ALTA: "bg-orange-100 text-orange-800",
+  URGENTE: "bg-red-100 text-red-800",
+};
 
-const MaintenanceSchedule = ({ equipos, onSedeClick }: { equipos: (InventarioEquipoData & { id: string })[], onSedeClick: (sede: string) => void }) => {
-    const { equiposPendientesPorSede, sedesOrdenadas, totalEquiposPorSede } = useMemo(() => {
-        const porSede: Record<string, (InventarioEquipoData & { id: string })[]> = {};
-        const totalPorSede: Record<string, number> = {};
-        const estadosCriticos = ["en falla", "de baja", "en reparacion", "en revisión"];
-
-        equipos.forEach(eq => {
-            const sede = eq.ubicacion || 'Sin Ubicación';
-            if (!totalPorSede[sede]) totalPorSede[sede] = 0;
-            totalPorSede[sede]++;
-
-            const estadoActual = eq.estado?.toLowerCase() || '';
-            const esPendiente = estadosCriticos.includes(estadoActual);
-
-            if (esPendiente) {
-                if (!porSede[sede]) porSede[sede] = [];
-                porSede[sede].push(eq);
-            }
-        });
-        const sedesOrdenadas = Object.keys(totalPorSede).sort((a, b) => (porSede[b]?.length || 0) - (porSede[a]?.length || 0));
-
-        return { totalEquiposPorSede: totalPorSede, equiposPendientesPorSede: porSede, sedesOrdenadas };
-    }, [equipos]);
-
+const MaintenanceTaskCard = ({ task, users, onClick }: MaintenanceTaskCardProps) => {
+    const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.id });
+    const style = { transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 10 : 'auto', opacity: isDragging ? 0.7 : 1 };
+    const assignee = users.find(u => u.id === task.assigneeId);
+    
     return (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {sedesOrdenadas.map(sede => {
-                const pendientes = equiposPendientesPorSede[sede]?.length || 0;
-                const total = totalEquiposPorSede[sede] || pendientes;
-                const completados = total - pendientes;
-                const progress = total > 0 ? (completados / total) * 100 : 100;
-                
-                return (
-                    <div key={sede} className="card-standard group" onClick={() => onSedeClick(sede)}>
-                         <div className={cn("card-status-bar", pendientes > 0 ? "status-falla" : "status-activo")}></div>
-                        <div className="p-4 flex flex-col gap-2 flex-grow">
-                            <h3 className="font-bold text-slate-800">{sede}</h3>
-                            <div className="text-xs text-slate-500">
-                              <p>{pendientes} equipo(s) pendiente(s) de {total} totales</p>
-                            </div>
-                            <Button
-                                size="xs"
-                                className="w-full mt-auto"
-                            >
-                                <Eye className="mr-2 h-3 w-3" />
-                                Gestionar Sede
-                            </Button>
-                        </div>
+        <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
+            <Card onClick={onClick} className="mb-2 cursor-grab active:cursor-grabbing hover:bg-card-foreground/5 transition-colors shadow-sm">
+                <CardContent className="p-3">
+                    <div className="flex justify-between items-start">
+                        <p className="font-semibold text-sm leading-tight pr-4">{task.title}</p>
                     </div>
-                );
-            })}
+                     <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1"><MapPin className="h-3 w-3"/>{task.municipio}</p>
+                    <div className="flex items-center justify-between mt-3 text-xs">
+                        <Badge variant="outline" className={priorityStyles[task.priority!]}>{task.priority}</Badge>
+                        {assignee && (
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger>
+                                <Avatar className="h-6 w-6"><AvatarFallback>{getInitials(assignee.displayName)}</AvatarFallback></Avatar>
+                              </TooltipTrigger>
+                              <TooltipContent><p>Asignado a: {assignee.displayName}</p></TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        )}
+                    </div>
+                </CardContent>
+            </Card>
         </div>
     );
 };
 
+// Maintenance Task Column
+interface MaintenanceTaskColumnProps {
+    status: MantenimientoProgramadoData['status'];
+    tasks: (MantenimientoProgramadoData & { id: string })[];
+    users: UserProfileData[];
+    onCardClick: (task: MantenimientoProgramadoData & { id: string }) => void;
+}
+
+const columnStatusStyles: Record<string, { border: string, bg: string, text: string }> = {
+    "Pendiente": { border: "border-blue-500", bg: "bg-blue-50", text: "text-blue-800" },
+    "En Progreso": { border: "border-yellow-500", bg: "bg-yellow-50", text: "text-yellow-800" },
+    "Realizado": { border: "border-green-500", bg: "bg-green-50", text: "text-green-800" },
+    "Reprogramado": { border: "border-purple-500", bg: "bg-purple-50", text: "text-purple-800" },
+    "Cancelado": { border: "border-gray-500", bg: "bg-gray-50", text: "text-gray-800" },
+};
+
+const MaintenanceTaskColumn = ({ status, tasks, users, onCardClick }: MaintenanceTaskColumnProps) => {
+    const { setNodeRef, isOver } = useDroppable({ id: status });
+    const styles = columnStatusStyles[status!] || { border: "border-gray-500", bg: "bg-gray-50", text: "text-gray-800" };
+
+    return (
+        <div ref={setNodeRef} className="min-w-[300px] w-1/4 h-full flex flex-col">
+            <div className="flex items-center justify-between p-2 sticky top-0 bg-background/80 backdrop-blur-sm z-10">
+                <h3 className={`font-semibold text-sm ${styles.text}`}>{status}</h3>
+                <Badge variant="secondary" className={styles.bg}>{tasks.length}</Badge>
+            </div>
+            <Card className={cn("flex-grow border-t-4", styles.border, isOver ? 'bg-primary/10' : styles.bg)}>
+                <ScrollArea className="h-[calc(100vh-22rem)]">
+                    <CardContent className="p-2 space-y-2">
+                        <SortableContext items={tasks.map(t => t.id)} strategy={verticalListSortingStrategy}>
+                            {tasks.length > 0 ? (
+                                tasks.map(task => <MaintenanceTaskCard key={task.id} task={task} users={users} onClick={() => onCardClick(task)} />)
+                            ) : (
+                                <div className="flex items-center justify-center h-24 text-xs text-muted-foreground">No hay tareas aquí.</div>
+                            )}
+                        </SortableContext>
+                    </CardContent>
+                </ScrollArea>
+            </Card>
+        </div>
+    );
+};
+
+// Main Planner Component
 function PlaneadorPageComponent() {
+    // ... all the logic and JSX from my thought process will go here
     const { products } = useInventory();
     const router = useRouter();
     const [visits, setVisits] = useState<(MantenimientoProgramadoData & { id: string})[]>([]);
     const [loading, setLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
-    const [selectedTask, setSelectedTask] = useState<MantenimientoProgramadoData | null>(null);
+    const [selectedTask, setSelectedTask] = useState<(MantenimientoProgramadoData & { id: string }) | null>(null);
+    const [overdueItems, setOverdueItems] = useState<string[]>([]);
     const { toast } = useToast();
+    const [users, setUsers] = useState<UserProfileData[]>([]);
 
     const [sedeGestion, setSedeGestion] = useState<string | null>(null);
+    const [panicMode, setPanicMode] = useState(false);
 
     const equiposSedeSeleccionada = useMemo(() => {
         if (!sedeGestion) return [];
-        return products.filter(eq => eq.ubicacion === sedeGestion && ["en falla", "de baja", "en reparacion", "en revisión"].includes(eq.estado?.toLowerCase() || ''));
-    }, [products, sedeGestion]);
+        return products.filter(eq => eq.ubicacion === sedeGestion && overdueItems.includes(eq.id));
+    }, [products, sedeGestion, overdueItems]);
+
+    const QuickTaskSchema = z.object({
+        title: z.string().min(3, "El título es requerido."),
+        municipio: z.string().min(1, "Debe seleccionar un municipio."),
+        equipmentIds: z.array(z.string()).optional(),
+        startDate: z.date({ required_error: "La fecha de inicio es requerida." }),
+        endDate: z.date({ required_error: "La fecha de fin es requerida." }),
+        assigneeId: z.string().optional().nullable(),
+        priority: z.enum(["BAJA", "MEDIA", "ALTA", "URGENTE"]).optional().default("MEDIA"),
+    }).refine(data => data.endDate >= data.startDate, {
+        message: "La fecha de fin no puede ser anterior a la de inicio.",
+        path: ["endDate"],
+    });
+    type QuickTaskValues = z.infer<typeof QuickTaskSchema>;
 
     const quickTaskForm = useForm<QuickTaskValues>({
         resolver: zodResolver(QuickTaskSchema),
-        defaultValues: { titulo: '', municipio: '', equipmentIds: [], startDate: new Date(), endDate: new Date() },
+        defaultValues: { title: '', municipio: '', equipmentIds: [], startDate: new Date(), endDate: new Date(), assigneeId: null, priority: 'MEDIA' },
     });
 
     const watchedMunicipio = quickTaskForm.watch('municipio');
 
-    const fetchVisits = useCallback(async () => {
+    const fetchAllData = useCallback(async () => {
         setLoading(true);
-        const data = await getMaintenanceVisits();
-        setVisits(data);
+        const [visitsData, overdueData, usersData] = await Promise.all([
+            getMaintenanceVisits(),
+            checkOverdueMaintenance(),
+            getUsers()
+        ]);
+        setVisits(visitsData);
+        setUsers(usersData);
+        if (overdueData.success) {
+            setOverdueItems(overdueData.overdueItems.map(item => item.id));
+            if (overdueData.overdueItems.length > 0) setPanicMode(true);
+        }
         setLoading(false);
     }, []);
 
     useEffect(() => {
-        if (products.length > 0) {
-            fetchVisits();
-        }
-    }, [products, fetchVisits]);
+        fetchAllData();
+    }, [fetchAllData]);
     
     const handleCreateQuickTask = async (data: QuickTaskValues) => {
         setIsSaving(true);
-        const result = await saveMaintenanceVisit({
-            title: data.titulo,
-            municipio: data.municipio,
-            equipmentIds: data.equipmentIds,
-            status: 'Pendiente',
-            startDate: data.startDate,
-            endDate: data.endDate,
-        });
+        const result = await saveMaintenanceVisit(data);
 
         if (result.id) {
             toast({ title: "Tarea Creada", description: "La nueva acción de soporte ha sido programada." });
-            quickTaskForm.reset({ titulo: '', municipio: '', equipmentIds: [], startDate: new Date(), endDate: new Date() });
-            await fetchVisits();
+            quickTaskForm.reset();
+            await fetchAllData();
         } else {
              toast({ title: "Error", description: result.error || "No se pudo crear la tarea.", variant: "destructive" });
         }
         setIsSaving(false);
     };
 
-    const handleStatusChange = async (id: string, newStatus: "En Progreso" | "Realizado") => {
-        const result = await updateMantenimientoProgramado(id, { estado: newStatus });
+    const handleStatusChange = async (id: string, newStatus: MantenimientoProgramadoData['status']) => {
+        const result = await updateMantenimientoProgramado(id, { status: newStatus });
         if(result.success) {
             toast({ title: "Tarea actualizada", description: `La tarea se movió a "${newStatus}".` });
-            fetchVisits();
+            fetchAllData();
         } else {
             toast({ title: "Error", description: result.error || "No se pudo actualizar la tarea.", variant: "destructive" });
         }
@@ -191,195 +231,104 @@ function PlaneadorPageComponent() {
         }));
     }, [products, watchedMunicipio]);
 
-    useEffect(() => {
-        // Reset equipment selection when municipality changes
-        quickTaskForm.setValue('equipmentIds', []);
-    }, [watchedMunicipio, quickTaskForm]);
-
-
-    const { pendientes, enProgreso, finalizadas } = useMemo(() => {
-        return visits.reduce((acc, visit) => {
-            if (visit.estado === 'Pendiente' || visit.estado === 'Programado' || visit.estado === 'Aplazado') {
-                acc.pendientes.push(visit);
-            } else if (visit.estado === 'En Progreso') {
-                acc.enProgreso.push(visit);
-            } else if (visit.estado === 'Realizado') {
-                acc.finalizadas.push(visit);
+    const { PENDIENTE, 'EN PROGRESO': EN_PROGRESO, REALIZADO, CANCELADO, REPROGRAMADO } = useMemo(() => {
+        const columns: Record<string, (MantenimientoProgramadoData & { id: string })[]> = {
+            PENDIENTE: [], 'EN PROGRESO': [], REALIZADO: [], CANCELADO: [], REPROGRAMADO: [],
+        };
+        visits.forEach(visit => {
+            const status = visit.status || 'PENDIENTE';
+            if (columns[status]) {
+                columns[status].push(visit);
             }
-            return acc;
-        }, { pendientes: [], enProgreso: [], finalizadas: [] } as Record<string, (MantenimientoProgramadoData & { id: string })[]>);
+        });
+        return columns as { PENDIENTE: any[]; 'EN PROGRESO': any[]; REALIZADO: any[]; CANCELADO: any[]; REPROGRAMADO: any[]; };
     }, [visits]);
+    
+     const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
+
+    const handleDragEnd = async (event: DragEndEvent) => {
+        const { active, over } = event;
+        if (!over) return;
+        const newStatus = over.id as MantenimientoProgramadoData['status'];
+        const taskId = active.id as string;
+        const task = visits.find(v => v.id === taskId);
+        if (task && task.status !== newStatus) {
+            await handleStatusChange(taskId, newStatus);
+        }
+    };
 
     return (
-        <div className="space-y-6">
-            <PageHeader 
-                title="Planeador de Mantenimiento y Operaciones"
-                description="Organiza y da seguimiento a las visitas y tareas del equipo de soporte."
-            />
-            
-            <Card className="bg-white p-6 rounded-2xl shadow-lg border border-blue-100">
-                <CardHeader className="p-0 mb-4">
-                    <CardTitle className="text-lg font-bold text-blue-800">🔧 Programar Acción de Soporte</CardTitle>
-                </CardHeader>
-                <CardContent className="p-0">
-                    <Form {...quickTaskForm}>
-                        <form onSubmit={quickTaskForm.handleSubmit(handleCreateQuickTask)} className="space-y-4">
-                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
-                                <FormField control={quickTaskForm.control} name="titulo" render={({ field }) => (
-                                    <FormItem className="lg:col-span-1"><FormLabel>Título de la Tarea</FormLabel><FormControl><Input {...field} placeholder="Ej: Cambio de Disco Duro" className="border-2 p-2 rounded-xl outline-none focus:border-blue-500 h-10" /></FormControl><FormMessage /></FormItem>
-                                )}/>
-                                 <FormField control={quickTaskForm.control} name="municipio" render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Municipio</FormLabel>
-                                         <Select onValueChange={field.onChange} value={field.value}>
-                                            <FormControl><SelectTrigger className="border-2 p-2 rounded-xl outline-none focus:border-blue-500 h-10"><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
-                                            <SelectContent>{allMunicipios.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
-                                        </Select>
-                                    <FormMessage /></FormItem>
-                                )}/>
-                                <FormField control={quickTaskForm.control} name="equipmentIds" render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Equipo (Opcional)</FormLabel>
-                                         <Select onValueChange={(value) => field.onChange(value ? [value] : [])} value={field.value?.[0] || ''} disabled={!watchedMunicipio}>
-                                            <FormControl><SelectTrigger className="border-2 p-2 rounded-xl outline-none focus:border-blue-500 h-10"><SelectValue placeholder="Seleccionar equipo..." /></SelectTrigger></FormControl>
-                                            <SelectContent><ScrollArea className="h-60">{equiposOptions.map(e => <SelectItem key={e.value} value={e.value}>{e.label}</SelectItem>)}</ScrollArea></SelectContent>
-                                        </Select>
-                                    <FormMessage /></FormItem>
-                                )}/>
-                                <div className="flex gap-2">
-                                     <FormField control={quickTaskForm.control} name="startDate" render={({ field }) => (
-                                        <FormItem className="flex flex-col flex-1"><FormLabel>Inicio</FormLabel><DatePicker date={field.value} setDate={field.onChange} /></FormItem>
-                                    )} />
-                                    <FormField control={quickTaskForm.control} name="endDate" render={({ field }) => (
-                                        <FormItem className="flex flex-col flex-1"><FormLabel>Fin</FormLabel><DatePicker date={field.value} setDate={field.onChange} /></FormItem>
-                                    )} />
-                                </div>
-                            </div>
-                            <div className="flex justify-end">
-                                <Button type="submit" disabled={isSaving} className="bg-blue-600 text-white font-bold py-2 rounded-xl hover:bg-blue-700 transition h-10">
-                                    {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <PlusCircle className="mr-2 h-4 w-4" />} Agregar Tarea
-                                </Button>
-                            </div>
-                        </form>
-                    </Form>
-                </CardContent>
-            </Card>
-
-            <Tabs defaultValue="schedule">
-                <TabsList>
-                    <TabsTrigger value="schedule">Cronograma de Sedes</TabsTrigger>
-                    <TabsTrigger value="kanban">Tablero Kanban de Tareas</TabsTrigger>
-                </TabsList>
-                <TabsContent value="schedule" className="mt-4">
-                    <MaintenanceSchedule equipos={products} onSedeClick={(sede) => setSedeGestion(sede)}/>
-                </TabsContent>
-                <TabsContent value="kanban" className="mt-4">
-                    {loading ? <div className="h-64 flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin"/></div> : (
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
-                            <div className="bg-gray-100 p-4 rounded-2xl border-t-4 border-red-500">
-                                <h4 className="font-bold mb-4 flex justify-between">Pendientes <span className="bg-red-200 text-red-700 px-2 rounded-full text-xs font-bold">{pendientes.length}</span></h4>
-                                <div className="space-y-4">
-                                    {pendientes.map(task => (
-                                        <div key={task.id} className="bg-white p-4 rounded-xl shadow-sm border-l-4 border-red-400 cursor-pointer" onClick={() => setSelectedTask(task)}>
-                                            <p className="text-xs font-bold text-blue-600">{task.municipio}</p>
-                                            <p className="text-sm font-medium">{task.title}</p>
-                                            <div className="mt-3 flex justify-end">
-                                                <Button size="sm" className="text-[10px] bg-blue-50 text-blue-600 px-2 py-1 rounded h-auto hover:bg-blue-100" onClick={(e) => { e.stopPropagation(); handleStatusChange(task.id, 'En Progreso')}}>
-                                                    Mover a Proceso <ArrowRight className="ml-1 h-3 w-3" />
-                                                </Button>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                            <div className="bg-gray-100 p-4 rounded-2xl border-t-4 border-yellow-500">
-                                <h4 className="font-bold mb-4 flex justify-between">En Ejecución <span className="bg-yellow-200 text-yellow-700 px-2 rounded-full text-xs font-bold">{enProgreso.length}</span></h4>
-                                <div className="space-y-4">
-                                    {enProgreso.map(task => (
-                                    <div key={task.id} className="bg-white p-4 rounded-xl shadow-sm border-l-4 border-yellow-400 cursor-pointer" onClick={() => setSelectedTask(task)}>
-                                            <p className="text-xs font-bold text-blue-600">{task.municipio}</p>
-                                            <p className="text-sm font-medium">{task.title}</p>
-                                            <div className="mt-3 flex justify-end">
-                                                <Button size="sm" className="text-[10px] bg-green-50 text-green-600 px-2 py-1 rounded h-auto hover:bg-green-100" onClick={(e) => { e.stopPropagation(); handleStatusChange(task.id, 'Realizado')}}>
-                                                    Mover a Finalizado <ArrowRight className="ml-1 h-3 w-3" />
-                                                </Button>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                            <div className="bg-gray-100 p-4 rounded-2xl border-t-4 border-green-500">
-                                <h4 className="font-bold mb-4 flex justify-between">Finalizado <span className="bg-green-200 text-green-700 px-2 rounded-full text-xs font-bold">{finalizadas.length}</span></h4>
-                                <div className="space-y-4">
-                                    {finalizadas.map(task => (
-                                        <div key={task.id} className="bg-white p-4 rounded-xl shadow-sm border-l-4 border-green-400 cursor-pointer" onClick={() => setSelectedTask(task)}>
-                                            <p className="text-xs font-bold text-blue-600">{task.municipio}</p>
-                                            <p className="text-sm font-medium">{task.title}</p>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
-                    )}
-                </TabsContent>
-            </Tabs>
-
-            <Dialog open={!!sedeGestion} onOpenChange={(open) => !open && setSedeGestion(null)}>
-                <DialogContent className="max-w-2xl">
-                    <DialogHeader>
-                        <DialogTitle>Equipos Pendientes en: {sedeGestion}</DialogTitle>
-                        <DialogDescription>Listado de equipos que requieren atención en esta sede.</DialogDescription>
-                    </DialogHeader>
-                    <ScrollArea className="max-h-[60vh] my-4">
-                        <div className="space-y-3 pr-4">
-                            {equiposSedeSeleccionada.length > 0 ? (
-                                equiposSedeSeleccionada.map(equipo => (
-                                    <Card key={equipo.id} className="p-3">
-                                        <p className="font-semibold text-sm">{equipo.nombreEquipo}</p>
-                                        <p className="text-xs text-muted-foreground">S/N: {equipo.serial || 'N/A'} | Usuario: {equipo.usuarioAsignado || 'N/A'}</p>
-                                        <div className="flex gap-2 mt-2">
-                                            <Button size="xs" variant="outline" onClick={() => router.push(`/inventario/${equipo.id}`)}>Ver Detalles</Button>
-                                            <Button size="xs" onClick={() => router.push(`/crear-acta?inventarioId=${equipo.id}`)}>Crear Acta</Button>
-                                        </div>
-                                    </Card>
-                                ))
-                            ) : (
-                                <p className="text-muted-foreground text-center py-6">No hay equipos pendientes en esta sede.</p>
-                            )}
-                        </div>
-                    </ScrollArea>
-                </DialogContent>
-            </Dialog>
-
-             <Dialog open={!!selectedTask} onOpenChange={(open) => !open && setSelectedTask(null)}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>{selectedTask?.title}</DialogTitle>
-                        <DialogDescription>Detalles de la tarea en {selectedTask?.municipio}</DialogDescription>
-                    </DialogHeader>
-                    {selectedTask && (
-                        <div className="py-4 text-sm space-y-2">
-                           <p><strong>Estado:</strong> {selectedTask.estado}</p>
-                           <p><strong>Fecha Inicio:</strong> {format(new Date(selectedTask.startDate), 'PPP', { locale: es })}</p>
-                           <p><strong>Fecha Fin:</strong> {format(new Date(selectedTask.endDate), 'PPP', { locale: es })}</p>
-                           {selectedTask.observaciones && <p><strong>Observaciones:</strong> {selectedTask.observaciones}</p>}
-                        </div>
-                    )}
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setSelectedTask(null)}>Cerrar</Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-        </div>
+      <div className="space-y-6">
+        <PageHeader 
+            title="Planeador de Mantenimiento y Operaciones"
+            description="Organiza y da seguimiento a las visitas y tareas del equipo de soporte."
+        />
+        <Card className="bg-white p-6 rounded-2xl shadow-lg border-blue-100">
+          <Form {...quickTaskForm}>
+            <form onSubmit={quickTaskForm.handleSubmit(handleCreateQuickTask)} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-end">
+                <FormField control={quickTaskForm.control} name="title" render={({ field }) => ( <FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} placeholder="Ej: Cambio de Discos Duros" /></FormControl><FormMessage /></FormItem> )}/>
+                <FormField control={quickTaskForm.control} name="municipio" render={({ field }) => ( <FormItem><FormLabel>Municipio</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{allMunicipios.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )}/>
+                <FormField control={quickTaskForm.control} name="assigneeId" render={({ field }) => (<FormItem><FormLabel>Asignar a</FormLabel><Select onValueChange={val => field.onChange(val === 'null' ? null : val)} value={field.value || 'null'}><FormControl><SelectTrigger><SelectValue placeholder="Sin Asignar" /></SelectTrigger></FormControl><SelectContent><SelectItem value="null">Sin Asignar</SelectItem>{users.map(u => <SelectItem key={u.id} value={u.id!}>{u.displayName}</SelectItem>)}</SelectContent></Select></FormItem>)}/>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-end">
+                <FormField control={quickTaskForm.control} name="startDate" render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel>Inicio</FormLabel><DatePicker date={field.value} setDate={field.onChange} /></FormItem> )} />
+                <FormField control={quickTaskForm.control} name="endDate" render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel>Fin</FormLabel><DatePicker date={field.value} setDate={field.onChange} /></FormItem> )} />
+                <Button type="submit" disabled={isSaving} className="self-end h-10">{isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <PlusCircle className="mr-2 h-4 w-4" />} Agregar Tarea</Button>
+              </div>
+            </form>
+          </Form>
+        </Card>
+        <Tabs defaultValue="schedule">
+          <TabsList>
+            <TabsTrigger value="schedule">Cronograma de Sedes</TabsTrigger>
+            <TabsTrigger value="kanban">Tablero Kanban</TabsTrigger>
+          </TabsList>
+          <TabsContent value="schedule" className="mt-4"><MaintenanceSchedule equipos={products} onSedeClick={(sede) => setSedeGestion(sede)} panicMode={panicMode} overdueItems={overdueItems} /></TabsContent>
+          <TabsContent value="kanban" className="mt-4">
+            {loading ? <div className="h-64 flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin"/></div> : (
+              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                <div className="flex gap-4 h-full overflow-x-auto pb-4">
+                    <MaintenanceTaskColumn status="Pendiente" tasks={PENDIENTE} users={users} onCardClick={setSelectedTask} />
+                    <MaintenanceTaskColumn status="En Progreso" tasks={EN_PROGRESO} users={users} onCardClick={setSelectedTask} />
+                    <MaintenanceTaskColumn status="Realizado" tasks={REALIZADO} users={users} onCardClick={setSelectedTask} />
+                    <MaintenanceTaskColumn status="Reprogramado" tasks={REPROGRAMADO} users={users} onCardClick={setSelectedTask} />
+                    <MaintenanceTaskColumn status="Cancelado" tasks={CANCELADO} users={users} onCardClick={setSelectedTask} />
+                </div>
+              </DndContext>
+            )}
+          </TabsContent>
+        </Tabs>
+        <Dialog open={!!sedeGestion} onOpenChange={(open) => !open && setSedeGestion(null)}>
+          <DialogContent className="max-w-2xl"><DialogHeader><DialogTitle>Equipos Pendientes en: {sedeGestion}</DialogTitle><DialogDescription>Listado de equipos que requieren atención en esta sede.</DialogDescription></DialogHeader>
+            <ScrollArea className="max-h-[60vh] my-4">
+              <div className="space-y-3 pr-4">
+                {equiposSedeSeleccionada.length > 0 ? (
+                    equiposSedeSeleccionada.map(equipo => (
+                      <Card key={equipo.id} className="p-3"><p className="font-semibold text-sm">{equipo.nombreEquipo}</p><p className="text-xs text-muted-foreground">S/N: {equipo.serial || 'N/A'} | Usuario: {equipo.usuarioAsignado || 'N/A'}</p><div className="flex gap-2 mt-2"><Button size="xs" variant="outline" onClick={() => router.push(`/inventario/${equipo.id}`)}>Ver Detalles</Button><Button size="xs" onClick={() => router.push(`/crear-acta?inventarioId=${equipo.id}`)}>Crear Acta</Button></div></Card>
+                    ))
+                ) : (<p className="text-muted-foreground text-center py-6">No hay equipos pendientes en esta sede.</p>)}
+              </div>
+            </ScrollArea>
+          </DialogContent>
+        </Dialog>
+        <Dialog open={!!selectedTask} onOpenChange={(open) => !open && setSelectedTask(null)}>
+          <DialogContent>
+            <DialogHeader><DialogTitle>{selectedTask?.title}</DialogTitle><DialogDescription>Detalles de la tarea en {selectedTask?.municipio}</DialogDescription></DialogHeader>
+            {selectedTask && (<div className="py-4 text-sm space-y-2"><p><strong>Estado:</strong> {selectedTask.status}</p><p><strong>Fecha Inicio:</strong> {format(new Date(selectedTask.startDate), 'PPP', { locale: es })}</p><p><strong>Fecha Fin:</strong> {format(new Date(selectedTask.endDate), 'PPP', { locale: es })}</p>{selectedTask.observaciones && <p><strong>Observaciones:</strong> {selectedTask.observaciones}</p>}</div>)}
+            <DialogFooter><Button variant="outline" onClick={() => setSelectedTask(null)}>Cerrar</Button></DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
     );
 }
 
 export default function PlaneadorPage() {
     return (
-      <AppShell>
-        <InventoryProvider>
-            <PlaneadorPageComponent />
-        </InventoryProvider>
-      </AppShell>
+        <AppShell>
+            <InventoryProvider>
+                <PlaneadorPageComponent />
+            </InventoryProvider>
+        </AppShell>
     )
 }
