@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -14,7 +13,7 @@ import { TaskForm } from '@/components/tasks/task-form';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/page-header';
 import { AppShell } from '@/components/app-shell';
-import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core';
+import { DndContext, closestCenter, type DragEndEvent, useSensor, useSensors, PointerSensor } from '@dnd-kit/core';
 import { TaskColumn } from '@/components/tasks/task-column';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '@/components/ui/textarea';
@@ -58,6 +57,14 @@ function TaskBoardComponent() {
   useEffect(() => {
     fetchTasksAndUsers();
   }, []);
+  
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8,
+      },
+    })
+  );
 
   const openTaskModal = (task: (TaskData & { id: string }) | null) => {
     setSelectedTask(task);
@@ -94,9 +101,12 @@ function TaskBoardComponent() {
     const { active, over } = event;
 
     if (!over) return;
+    
+    const overId = over.id;
+    const overIsColumn = columns.some(([status]) => status === overId);
 
     const oldStatus = active.data.current?.sortable.containerId as TaskStatus;
-    const newStatus = (over.data.current?.sortable?.containerId || over.id) as TaskStatus;
+    const newStatus = (overIsColumn ? overId : over.data.current?.sortable.containerId) as TaskStatus;
     const taskId = active.id as string;
     
     if (oldStatus === newStatus) {
@@ -106,12 +116,37 @@ function TaskBoardComponent() {
     const currentTask = tasks.find(t => t.id === taskId);
     if (!currentTask) return;
 
-    if (newStatus === 'EN ESPERA' || newStatus === 'COMPLETADO') {
+    if (['EN CURSO', 'EN ESPERA', 'COMPLETADO'].includes(newStatus)) {
         setTaskToUpdate({ taskId, newStatus, currentTask });
-        setUpdateReason(currentTask.resolutionDetails || '');
+        setUpdateReason(newStatus === 'COMPLETADO' ? (currentTask.resolutionDetails || '') : '');
     } else {
         setTasks(prevTasks => prevTasks.map(t => t.id === taskId ? { ...t, status: newStatus } : t));
         updateTask(taskId, { status: newStatus });
+    }
+  };
+  
+  const getDialogTexts = (status: TaskStatus | undefined) => {
+    switch (status) {
+        case 'EN CURSO':
+            return {
+                title: 'Iniciar Tarea',
+                description: 'Estás moviendo la tarea a "En Curso". Añade una observación inicial.',
+                label: 'Observación Inicial'
+            };
+        case 'EN ESPERA':
+            return {
+                title: 'Poner Tarea en Espera',
+                description: 'Por favor, describe por qué esta tarea queda en espera.',
+                label: 'Motivo de la espera'
+            };
+        case 'COMPLETADO':
+            return {
+                title: 'Completar Tarea',
+                description: 'Por favor, añade los detalles de la resolución o cierre de la tarea.',
+                label: 'Detalles de la resolución'
+            };
+        default:
+            return { title: 'Actualizar Tarea', description: 'Añade una nota sobre este cambio de estado.', label: 'Observación' };
     }
   };
 
@@ -120,10 +155,11 @@ function TaskBoardComponent() {
     
     const { taskId, newStatus } = taskToUpdate;
 
-    if ((newStatus === 'EN ESPERA' || newStatus === 'COMPLETADO') && !updateReason.trim()) {
+    if (!updateReason.trim()) {
+        const dialogTexts = getDialogTexts(newStatus);
         toast({
             title: "Se requiere un detalle",
-            description: `Por favor, ingresa ${newStatus === 'EN ESPERA' ? 'el motivo de la espera' : 'los detalles de la resolución'}.`,
+            description: `Por favor, ingresa ${dialogTexts.label.toLowerCase()}.`,
             variant: "destructive",
         });
         return;
@@ -149,13 +185,15 @@ function TaskBoardComponent() {
     setTaskToUpdate(null);
     setUpdateReason('');
   };
+  
+  const dialogTexts = getDialogTexts(taskToUpdate?.newStatus);
 
   if (loading) {
     return <div className="flex justify-center items-center h-64"><Loader2 className="h-8 w-8 animate-spin" /></div>;
   }
 
   return (
-    <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
       <PageHeader
         title="Tablero de Tareas"
         description="Visualiza y gestiona todas las tareas, incidentes y requerimientos."
@@ -183,16 +221,12 @@ function TaskBoardComponent() {
       <Dialog open={!!taskToUpdate} onOpenChange={() => setTaskToUpdate(null)}>
         <DialogContent>
             <DialogHeader>
-                <DialogTitle>Mover Tarea a "{taskToUpdate?.newStatus}"</DialogTitle>
-                <DialogDescription>
-                    {taskToUpdate?.newStatus === 'EN ESPERA' 
-                        ? 'Por favor, describe por qué esta tarea está en espera.' 
-                        : 'Por favor, añade los detalles de la resolución o cierre de la tarea.'}
-                </DialogDescription>
+                <DialogTitle>{dialogTexts.title}</DialogTitle>
+                <DialogDescription>{dialogTexts.description}</DialogDescription>
             </DialogHeader>
             <div className="py-4 space-y-2">
                 <Label htmlFor="update-reason">
-                    {taskToUpdate?.newStatus === 'EN ESPERA' ? 'Motivo de la espera' : 'Detalles de la resolución'}
+                    {dialogTexts.label}
                 </Label>
                 <Textarea 
                     id="update-reason"
