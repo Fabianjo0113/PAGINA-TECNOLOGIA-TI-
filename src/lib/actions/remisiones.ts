@@ -2,8 +2,8 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { RemisionDataSchema, type RemisionData } from '@/lib/schema';
-import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, updateDoc, deleteDoc, where } from 'firebase/firestore';
+import { RemisionDataSchema, type RemisionData, type InventarioEquipoData } from '@/lib/schema';
+import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, updateDoc, deleteDoc, where, writeBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 
@@ -47,6 +47,14 @@ export async function saveRemision(data: RemisionData): Promise<{ id?: string; c
         transaction.update(counterRef, { currentValue: nextConsecutivoValue });
       } else {
         transaction.set(counterRef, { currentValue: nextConsecutivoValue });
+      }
+
+      // Update inventory items state to "En Tránsito"
+      for (const item of validation.data.elementos) {
+          if (item.inventarioId) {
+              const inventarioDocRef = doc(db, 'inventario', item.inventarioId);
+              transaction.update(inventarioDocRef, { estado: 'En Tránsito' });
+          }
       }
 
       return newRemisionRef.id;
@@ -138,6 +146,52 @@ export async function updateRemision(id: string, data: Partial<RemisionData>): P
   }
   const docRef = doc(db, 'remisiones', id);
   try {
+      // If we are marking as "Recibido", update the inventory items
+      if (data.estado === 'Recibido') {
+          const remisionSnap = await getDoc(docRef);
+          if (!remisionSnap.exists()) {
+              return { success: false, error: "La remisión no existe." };
+          }
+          const remisionData = remisionSnap.data() as RemisionData;
+          
+          if (remisionData.elementos && remisionData.elementos.length > 0) {
+              const batch = writeBatch(db);
+              
+              for (const item of remisionData.elementos) {
+                  if (item.inventarioId) {
+                      const inventarioDocRef = doc(db, 'inventario', item.inventarioId);
+                      const inventarioSnap = await getDoc(inventarioDocRef);
+                      
+                      if (inventarioSnap.exists()) {
+                          const oldInventarioData = inventarioSnap.data() as InventarioEquipoData;
+                          const newUbicacion = remisionData.destino;
+                          const newEstado = 'En Bodega';
+
+                          batch.update(inventarioDocRef, { 
+                              ubicacion: newUbicacion,
+                              estado: newEstado,
+                          });
+                          
+                          const historyRef = doc(collection(db, "historial"));
+                          const historyEntry = {
+                              id_activo: item.inventarioId,
+                              fecha: Timestamp.now(),
+                              tipo_evento: "REUBICACIÓN",
+                              descripcion: `🚚 Activo recibido en ${newUbicacion} desde ${remisionData.origen} (Remisión: ${remisionData.consecutivo}).`,
+                              usuario_cambio: data.recibeNombre || "Sistema",
+                              cambios: {
+                                  ubicacion: { from: oldInventarioData.ubicacion, to: newUbicacion },
+                                  estado: { from: oldInventarioData.estado, to: newEstado }
+                              }
+                          };
+                          batch.set(historyRef, historyEntry);
+                      }
+                  }
+              }
+              await batch.commit();
+          }
+      }
+
       await updateDoc(docRef, data);
       revalidatePath(`/remisiones/historial`);
       revalidatePath(`/remisiones/gestion`);
@@ -164,3 +218,5 @@ export async function deleteRemision(id: string): Promise<{ success: boolean, er
         return { success: false, error: error.message };
     }
 }
+
+    

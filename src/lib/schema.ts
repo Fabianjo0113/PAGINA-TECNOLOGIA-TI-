@@ -306,9 +306,10 @@ export const EntregaRetiroActaDataSchema = z.object({
 export type EntregaRetiroActaData = z.infer<typeof EntregaRetiroActaDataSchema>;
 
 export const ItemRemisionSchema = z.object({
-  serial: z.string().optional().default(''),
+  inventarioId: z.string(),
+  serial: z.string().optional(),
   cantidad: z.coerce.number().min(1).default(1),
-  descripcion: z.string().optional().default(''),
+  descripcion: z.string().optional(),
 });
 export type ItemRemision = z.infer<typeof ItemRemisionSchema>;
 
@@ -324,7 +325,7 @@ export const RemisionDataSchema = z.object({
     facturas: z.boolean().optional().default(false),
     otros: z.boolean().optional().default(false),
   }).default({ equipos: false, facturas: false, otros: false }),
-  elementos: z.array(ItemRemisionSchema).min(1, { message: "Debe haber al menos un elemento en la remisión." }).default([{ serial: '', cantidad: 1, descripcion: '' }]),
+  elementos: z.array(ItemRemisionSchema).min(1, { message: "Debe haber al menos un elemento en la remisión." }).default([]),
   observaciones: z.string().trim().optional().default(''),
   estado: z.enum(['Pendiente', 'Recibido']).default('Pendiente'),
   entregaNombre: z.string().trim().optional().default(''),
@@ -853,3 +854,5 @@ export const GenerateSupportResponseOutputSchema = z.object({
   keyPoints: z.array(z.string()).describe("Una lista de 2-3 recordatorios o puntos clave del protocolo que el técnico no debe olvidar durante la interacción."),
 });
 export type GenerateSupportResponseOutput = z.infer<typeof GenerateSupportResponseOutputSchema>;
+
+    

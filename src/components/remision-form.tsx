@@ -1,16 +1,17 @@
+
 "use client";
 
-import React, { useRef, useState, useEffect, useCallback } from 'react';
+import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import { useForm, useFieldArray, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { RemisionDataSchema, type RemisionData } from '@/lib/schema';
+import { RemisionDataSchema, type RemisionData, type InventarioEquipoData } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { FileText, MapPin, CalendarIcon, Computer, Receipt, FilePenLine, ListChecks, MessageSquare, PlusCircle, Trash2, UserCheck, Save } from 'lucide-react';
+import { FileText, MapPin, CalendarIcon, Computer, Receipt, FilePenLine, ListChecks, MessageSquare, PlusCircle, Trash2, UserCheck, Save, Search, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
@@ -24,7 +25,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { regionalData } from '@/lib/nomenclatura-data';
 import { SignatureField } from './signature-field';
-
+import { useInventory } from '@/contexts/inventory-context';
 
 interface RemisionFormProps {
   initialData?: Partial<RemisionData>;
@@ -38,7 +39,7 @@ const defaultFormValues: Partial<RemisionData> = {
   origen: '',
   destino: '',
   tiposItems: { equipos: false, facturas: false, otros: false },
-  elementos: [{ serial: '', cantidad: 1, descripcion: '' }],
+  elementos: [],
   observaciones: '',
   estado: 'Pendiente',
   entregaNombre: '',
@@ -55,11 +56,37 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
     defaultValues: defaultFormValues,
     mode: 'onChange', // Validate on change to enable/disable button
   });
+  
+  const { products, loading: inventoryLoading } = useInventory();
+  const [searchTerm, setSearchTerm] = useState('');
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
     name: "elementos",
   });
+  
+  const filteredProducts = useMemo(() => {
+    if (!searchTerm) return [];
+    const lowercasedTerm = searchTerm.toLowerCase();
+    const currentItemIds = fields.map(field => (field as any).inventarioId);
+    return products.filter(p => 
+        !currentItemIds.includes(p.id) &&
+        (p.serial?.toLowerCase().includes(lowercasedTerm) ||
+         p.placa?.toLowerCase().includes(lowercasedTerm) ||
+         p.nombreEquipo?.toLowerCase().includes(lowercasedTerm))
+    ).slice(0, 5); // Limit results
+  }, [searchTerm, products, fields]);
+
+  const handleAddItem = (product: InventarioEquipoData & { id: string }) => {
+    append({
+        inventarioId: product.id,
+        serial: product.serial || product.placa,
+        descripcion: product.nombreEquipo || product.nombre,
+        cantidad: 1, // Always 1 for unique assets
+    });
+    setSearchTerm('');
+  };
+
 
   const allMunicipios = React.useMemo(() => {
     const unique = [...new Set(regionalData.map(item => item.municipio.trim()))];
@@ -162,31 +189,76 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                 <AccordionItem value="item-2">
                     <AccordionTrigger className="text-lg font-semibold">Listado de Elementos</AccordionTrigger>
                     <AccordionContent className="pt-4 space-y-4">
-                      {fields.map((field, index) => (
-                          <div key={field.id} className="border p-4 rounded-lg bg-muted/50 relative">
-                              {!readOnly && (
-                                  <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7 text-destructive" onClick={() => remove(index)}>
-                                      <Trash2 className="h-4 w-4" />
-                                  </Button>
-                              )}
-                              <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-                                  <FormField control={form.control} name={`elementos.${index}.serial`} render={({ field }) => (
-                                      <FormItem className="md:col-span-3"><FormLabel>Serial/ID</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                                  )}/>
-                                  <FormField control={form.control} name={`elementos.${index}.cantidad`} render={({ field }) => (
-                                      <FormItem className="md:col-span-2"><FormLabel>Cantidad</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value}</p> : <FormControl><Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 1)} min="1" /></FormControl>}<FormMessage /></FormItem>
-                                  )}/>
-                                   <FormField control={form.control} name={`elementos.${index}.descripcion`} render={({ field }) => (
-                                      <FormItem className="md:col-span-7"><FormLabel>Descripción</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
-                                  )}/>
-                              </div>
-                          </div>
-                      ))}
                       {!readOnly && (
-                          <Button type="button" variant="outline" size="sm" onClick={() => append({ serial: '', cantidad: 1, descripcion: '' })}>
-                              <PlusCircle className="mr-2 h-4 w-4" /> Agregar Elemento
-                          </Button>
+                        <Card>
+                          <CardHeader>
+                            <CardTitle className="text-base">Buscar y Agregar Activos del Inventario</CardTitle>
+                             <div className="relative pt-2">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                <Input 
+                                placeholder="Buscar por serial, placa o nombre..." 
+                                className="pl-9"
+                                value={searchTerm}
+                                onChange={e => setSearchTerm(e.target.value)}
+                                />
+                            </div>
+                          </CardHeader>
+                           {searchTerm && (
+                            <CardContent>
+                                {inventoryLoading ? <Loader2 className="animate-spin" /> :
+                                filteredProducts.length > 0 ? (
+                                    <ul className="space-y-2 max-h-48 overflow-y-auto">
+                                    {filteredProducts.map(p => (
+                                        <li key={p.id} className="flex justify-between items-center p-2 border rounded-md">
+                                        <div>
+                                            <p className="font-semibold">{p.nombreEquipo}</p>
+                                            <p className="text-xs text-muted-foreground">S/N: {p.serial} | Placa: {p.placa}</p>
+                                        </div>
+                                        <Button type="button" size="sm" onClick={() => handleAddItem(p)}>Agregar</Button>
+                                        </li>
+                                    ))}
+                                    </ul>
+                                ) : <p className="text-sm text-muted-foreground">No se encontraron activos.</p>
+                                }
+                            </CardContent>
+                            )}
+                        </Card>
                       )}
+                      
+                       <div className="space-y-2">
+                            <h4 className="font-semibold">Elementos en esta Remisión: {fields.length}</h4>
+                            <div className="table-responsive">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Descripción</TableHead>
+                                            <TableHead>Serial/ID</TableHead>
+                                            {!readOnly && <TableHead className="w-8"></TableHead>}
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {fields.map((field, index) => {
+                                            const item = field as any;
+                                            return (
+                                                <TableRow key={item.id}>
+                                                    <TableCell>{item.descripcion}</TableCell>
+                                                    <TableCell>{item.serial}</TableCell>
+                                                    {!readOnly && (
+                                                        <TableCell>
+                                                            <Button type="button" variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => remove(index)}>
+                                                                <Trash2 className="h-4 w-4" />
+                                                            </Button>
+                                                        </TableCell>
+                                                    )}
+                                                </TableRow>
+                                            )
+                                        })}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                            {fields.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No hay elementos agregados.</p>}
+                        </div>
+
                     </AccordionContent>
                 </AccordionItem>
                  <AccordionItem value="item-3">
@@ -202,20 +274,22 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                     <AccordionContent className="pt-4 grid grid-cols-1 md:grid-cols-2 gap-6">
                        <SignatureField
                             label="ENTREGA"
-                            nameField={form.register('entregaNombre')}
-                            ccField={form.register('entregaCC')}
+                            nameFieldName="entregaNombre"
+                            ccFieldName="entregaCC"
                             signatureFieldName="entregaFirma"
                             isReadOnly={readOnly || !!initialData?.entregaFirma}
                             initialSignature={initialData?.entregaFirma}
+                            control={form.control}
                             isRequired
                         />
                         <SignatureField
                             label="RECIBE"
-                            nameField={form.register('recibeNombre')}
-                            ccField={form.register('recibeCC')}
+                            nameFieldName="recibeNombre"
+                            ccFieldName="recibeCC"
                             signatureFieldName="recibeFirma"
                             isReadOnly={readOnly || !!initialData?.recibeFirma}
                              initialSignature={initialData?.recibeFirma}
+                             control={form.control}
                         />
                     </AccordionContent>
                 </AccordionItem>
@@ -238,3 +312,5 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
     </Form>
   );
 }
+
+    
