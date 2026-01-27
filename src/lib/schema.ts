@@ -1,4 +1,3 @@
-
 import { z } from 'zod';
 
 // Schema para Planta de Personal
@@ -855,4 +854,17 @@ export const GenerateSupportResponseOutputSchema = z.object({
 });
 export type GenerateSupportResponseOutput = z.infer<typeof GenerateSupportResponseOutputSchema>;
 
-    
+export const TaskSchema = z.object({
+  id: z.string().optional(),
+  title: z.string().min(1, "El título es requerido."),
+  description: z.string().optional().default(''),
+  status: z.enum(["PENDIENTE", "EN PROGRESO", "BLOQUEADO", "COMPLETADO"]).default("PENDIENTE"),
+  priority: z.enum(["BAJA", "MEDIA", "ALTA", "URGENTE"]).default("MEDIA"),
+  assigneeId: z.string().optional().nullable(),
+  reporterId: z.string().optional().nullable(),
+  assetId: z.string().optional().nullable(),
+  dueDate: z.union([z.date(), z.string()]).optional().nullable(),
+  createdAt: z.union([z.date(), z.string()]).optional(),
+  updatedAt: z.union([z.date(), z.string()]).optional(),
+});
+export type TaskData = z.infer<typeof TaskSchema>;

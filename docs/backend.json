@@ -153,6 +153,46 @@
             "magangue": {"type": "array", "items": {"type": "number"}}
         },
         "required": ["municipio", "section"]
+    },
+    "Task": {
+      "title": "Task",
+      "type": "object",
+      "description": "Represents a task or ticket in the system.",
+      "properties": {
+        "title": { "type": "string", "description": "The title of the task." },
+        "description": { "type": "string", "description": "A detailed description of the task." },
+        "status": {
+          "type": "string",
+          "enum": ["PENDIENTE", "EN PROGRESO", "BLOQUEADO", "COMPLETADO"],
+          "description": "The current status of the task."
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["BAJA", "MEDIA", "ALTA", "URGENTE"],
+          "description": "The priority of the task."
+        },
+        "assigneeId": { "type": "string", "description": "ID of the user assigned to the task." },
+        "reporterId": { "type": "string", "description": "ID of the user who reported the task." },
+        "assetId": { "type": "string", "description": "ID of the related asset/equipment from inventory." },
+        "dueDate": { "type": "string", "format": "date-time", "description": "When the task is due." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "status", "priority"]
+    },
+    "Sede": {
+      "title": "Sede",
+      "type": "object",
+      "description": "Represents a physical office or site of the organization.",
+      "properties": {
+        "regional": { "type": "string", "description": "The main region this site belongs to." },
+        "municipio": { "type": "string", "description": "The municipality where the site is located." },
+        "direccion": { "type": "string", "description": "The physical address of the site." },
+        "telefono": { "type": "string", "description": "Main contact phone number." },
+        "celular": { "type": "string", "description": "Mobile contact number." },
+        "codigo": { "type": "string", "description": "An internal code for the site, if any." }
+      },
+      "required": ["regional", "municipio"]
     }
   },
   "auth": {
@@ -190,6 +230,18 @@
         "$ref": "#/entities/ViaticoRate"
       },
       "description": "Stores travel expense rates between municipalities."
+    },
+    "/sedes/{sedeId}": {
+      "schema": {
+        "$ref": "#/entities/Sede"
+      },
+      "description": "Stores information about each physical office/site."
+    },
+    "/tasks/{taskId}": {
+      "schema": {
+        "$ref": "#/entities/Task"
+      },
+      "description": "Stores individual tasks or tickets."
     }
   }
 }

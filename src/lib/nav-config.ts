@@ -1,4 +1,3 @@
-
 import {
     Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Shield, Map, ArrowLeftRight, Recycle, Check, Network, PackagePlus, PackageMinus, Handshake, DollarSign, Workflow
 } from 'lucide-react';
@@ -11,11 +10,19 @@ export const navConfig = [
         permissions: 'view:dashboard',
     },
     {
-        label: 'Operaciones',
+        label: 'Gestión y Soporte',
         icon: Wrench,
         permissions: 'view:gestion',
         subItems: [
-             { href: '/operaciones/planeador', label: 'Planeador Operativo', icon: Map, permissions: 'view:operaciones:planeador' },
+             {
+                label: 'Mesa de Ayuda',
+                icon: LayoutDashboard,
+                permissions: 'view:helpdesk',
+                subItems: [
+                    { href: '/soporte/tareas', label: 'Tablero de Tareas', icon: ClipboardCheck, permissions: 'view:tasks' },
+                    { href: '/soporte/asistente', label: 'Asistente de Soporte', icon: MessageSquare, permissions: 'use:support_assistant' },
+                ]
+            },
             {
                 label: 'Actas y Reportes',
                 icon: FileText,
@@ -26,7 +33,6 @@ export const navConfig = [
                     { href: '/gestion-actas/informe-tecnico', label: 'Nuevo Informe Técnico', icon: FileDiff, permissions: 'create:informe_tecnico' },
                     { href: '/actas/historial', label: 'Historial de Actas', icon: List, permissions: 'view:actas:historial' },
                     { href: '/actas/consultar', label: 'Consultar Actas', icon: Search, permissions: 'view:actas:consultar' },
-                    { href: '/soporte/asistente', label: 'Asistente de Soporte', icon: MessageSquare, permissions: 'use:support_assistant' },
                 ]
             },
             {
