@@ -110,7 +110,7 @@ export function TaskForm({ task, onSuccess }: TaskFormProps) {
     const inventoryOptions = useMemo(() => {
         return inventory.map(item => ({
             value: item.id,
-            label: `${item.nombreEquipo || 'Equipo sin nombre'} (S/N: ${item.serial || 'N/A'}, Placa: ${item.placa || 'N/A'})`,
+            label: `${item.nombreEquipo || 'Equipo sin nombre'} (Asignado a: ${item.usuarioAsignado || 'N/A'}) - S/N: ${item.serial || 'N/A'}, Placa: ${item.placa || 'N/A'}`,
         }));
     }, [inventory]);
 
