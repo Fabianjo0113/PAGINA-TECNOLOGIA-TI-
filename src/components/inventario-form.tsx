@@ -25,6 +25,7 @@ import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, Dialog
 import { cn } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { Combobox } from './ui/combobox';
+import { useInventory } from '@/contexts/inventory-context';
 
 
 interface InventarioFormProps {
@@ -302,6 +303,7 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
     const [isCatalogManagerOpen, setIsCatalogManagerOpen] = useState(false);
     const [modelsByBrand, setModelsByBrand] = useState<ModelsByBrandByType>({});
     const [tiposDeEquipo, setTiposDeEquipo] = useState<string[]>([]);
+    const { sedes } = useInventory();
     const isEditing = !!initialData?.id;
 
     const form = useForm<InventarioEquipoData>({
@@ -374,7 +376,10 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
 
     const { control, watch, setValue } = form;
 
-    const municipioOptions = useMemo(() => [...new Set(regionalData.map(item => item.municipio.trim()))].sort().map(m => ({ label: m, value: m })), []);
+    const municipioOptions = useMemo(() => {
+        return sedes.map(sede => ({ label: sede.municipio, value: sede.municipio })).sort((a, b) => a.label.localeCompare(b.label));
+    }, [sedes]);
+
     const regionOptions = useMemo(() => {
       const uniqueRegions = new Set<string>();
       regions.forEach(region => {
@@ -459,7 +464,7 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
                                     return <FormItem><FormLabel>Regional</FormLabel><Combobox options={regionOptions} value={value} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem>
                                 }} />
                                 <FormField control={control} name="ubicacion" render={({ field }) => {
-                                    const value = municipioOptions.find(o => o.value.toLowerCase() === (field.value || '').toLowerCase())?.value
+                                    const value = municipioOptions.find(o => o.value.toLowerCase() === (field.value || '').toLowerCase())?.value;
                                     return <FormItem><FormLabel>Sede/Municipio</FormLabel><Combobox options={municipioOptions} value={value} onChange={field.onChange} placeholder="Seleccionar..." useInternalSearch/></FormItem>
                                 }} />
                                 <FormField control={control} name="area" render={({ field }) => {
@@ -600,7 +605,10 @@ export function InventarioForm({ initialData, onSuccess, onCancel, readOnly = fa
                          <FormField control={form.control} name="usuarioAsignado" render={({ field }) => (<FormItem className="col-span-2"><FormLabel className="text-xs">RESPONSABLE INICIAL</FormLabel><FormControl><Input placeholder="Nombre completo (O dejar vacío si va a Bodega)" {...field} className="input-glass" /></FormControl><FormMessage /></FormItem>)} />
                           <FormField control={form.control} name="padreId" render={({ field }) => (<FormItem className="col-span-2"><FormLabel className="text-xs">ASIGNADO A EQUIPO (ID PADRE)</FormLabel><FormControl><Input placeholder="Opcional. Placa del PC principal" {...field} className="input-glass" /></FormControl><FormMessage /></FormItem>)} />
                          <FormField control={form.control} name="estado" render={({ field }) => (<FormItem className="col-span-1"><FormLabel className="text-xs">ESTADO</FormLabel><Select onValueChange={field.onChange} defaultValue="EN BODEGA"><FormControl><SelectTrigger className="input-glass"><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="ASIGNADO">✅ Asignado</SelectItem><SelectItem value="EN BODEGA">📦 En Bodega</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
-                         <FormField control={form.control} name="ubicacion" render={({ field }) => (<FormItem className="col-span-1"><FormLabel className="text-xs">SEDE</FormLabel><FormControl><Input placeholder="Ej: Administrativa" {...field} className="input-glass" /></FormControl><FormMessage /></FormItem>)} />
+                         <FormField control={control} name="ubicacion" render={({ field }) => {
+                            const value = municipioOptions.find(o => o.value.toLowerCase() === (field.value || '').toLowerCase())?.value;
+                            return <FormItem className="col-span-1"><FormLabel className="text-xs">SEDE</FormLabel><Combobox options={municipioOptions} value={value} onChange={field.onChange} placeholder="Seleccionar..." useInternalSearch/></FormItem>
+                         }} />
                     </CardContent>
                     <CardFooter className="p-8 pt-2">
                          <Button type="submit" disabled={isLoading} className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-base font-bold">

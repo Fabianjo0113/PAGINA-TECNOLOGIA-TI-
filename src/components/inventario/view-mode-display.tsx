@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -31,7 +32,7 @@ import { updateInventarioEquipo, getInventarioHistory } from '@/lib/actions/inve
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '../ui/date-picker';
 import { Combobox } from '../ui/combobox';
-import { regionalData, nomenclatureData, dependenciaOptions } from '@/lib/nomenclatura-data';
+import { dependenciaOptions } from '@/lib/nomenclatura-data';
 import { ActaForm } from '@/components/acta-form';
 import { useLanguage } from '@/context/language-context';
 import { saveMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
@@ -166,10 +167,10 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
 
     const { control, getValues, setValue, trigger, reset, watch } = form;
 
-    const { products: allInventory } = useInventory();
+    const { products: allInventory, sedes } = useInventory();
     
     const regionOptions = useMemo(() => regions.flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ label: sub.name, value: sub.name })) : (region.slug !== 'general' ? [{ label: region.name, value: region.name }] : [])).sort((a,b) => a.label.localeCompare(b.label)), []);
-    const municipioOptions = useMemo(() => [...new Set(regionalData.map(item => item.municipio.trim()))].sort().map(m => ({ label: m, value: m })), []);
+    const municipioOptions = useMemo(() => sedes.map(s => ({ label: s.municipio, value: s.municipio })).sort((a,b) => a.label.localeCompare(b.label)), [sedes]);
     const osOptions = useMemo(() => sistemaOperativoOptions.map(o => ({label: o, value: o})), []);
     const procOptions = useMemo(() => processorOptions.map(o => ({label: o, value: o})), []);
     const tiposOptions = useMemo(() => equipoTipos.map(o => ({label:o, value: o})), []);
@@ -453,7 +454,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     <FormField name="fechaCompra" control={control} render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel className="text-xs">Fecha de Compra</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} /></FormItem> )} />
                     <FormField name="fechaGarantia" control={control} render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel className="text-xs">Vencimiento Garantía</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} /></FormItem> )} />
                 </div>
-            )
+            ),
         },
         { 
             value: "observaciones", title: "Observaciones", icon: Info, 
@@ -461,8 +462,8 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             renderView: () => <p className="text-sm text-muted-foreground mt-1">{dato(item.observaciones)}</p>,
             renderEdit: () => (
                 <FormField name="observaciones" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Observaciones</FormLabel><FormControl><Textarea {...field} rows={4} /></FormControl></FormItem>)} />
-            )
-        }
+            ),
+        },
     ];
 
     return (

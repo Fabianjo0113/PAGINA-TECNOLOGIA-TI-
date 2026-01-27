@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -199,7 +200,7 @@ const customGlobalFilterFn: FilterFn<InventarioEquipoData & { id: string }> = (r
 };
 
 export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription, customColumns }: InventarioPageComponentProps) {
-  const { products: inventario, refreshProducts, loading: inventoryLoading } = useInventory();
+  const { products: inventario, refreshProducts, loading: inventoryLoading, sedes } = useInventory();
   
   const [itemToDelete, setItemToDelete] = useState<(InventarioEquipoData & { id: string }) | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -296,7 +297,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   }, [searchParams, fetchOverdue]);
 
   const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.estado).filter(Boolean))).sort()], [inventario]);
-  const uniqueSedes = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.ubicacion).filter(Boolean))).sort()], [inventario]);
+  const uniqueSedesOptions = useMemo(() => [
+    { value: 'Todos', label: 'Todas las Sedes' }, 
+    ...sedes.map(s => ({ value: s.municipio, label: s.municipio })).sort((a,b) => a.label.localeCompare(b.label))
+  ], [sedes]);
   
   const handleClearFilters = () => {
     setGlobalFilter('');
@@ -581,7 +585,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
                             const dataHijo: InventarioEquipoData = {
                                 serial: serialHijo,
-                                placa: limpiar(typedRow[p.placa]),
+                                placa: limpiar(row[p.placa]),
                                 tipo: p.tipo,
                                 marca: limpiar(row[p.marca]),
                                 modelo: modeloHijo,
@@ -879,15 +883,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                     {uniqueEstados.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? '📋 Todos los Estados' : (t((s?.toLowerCase() || '') as any) || s)}</SelectItem>)}
                                 </SelectContent>
                             </Select>
-                            <Select onValueChange={(value) => table.getColumn('tipo')?.setFilterValue(value === 'Todos' ? undefined : value)}>
+                            <Select onValueChange={(value) => table.getColumn('ubicacion')?.setFilterValue(value === 'Todos' ? undefined : value)}>
                                 <SelectTrigger className="h-12 flex-1">
-                                    <SelectValue placeholder="💻 Todos los Tipos" />
+                                    <SelectValue placeholder="📍 Todas las Sedes" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="Todos">💻 Todos los Tipos</SelectItem>
-                                    <SelectItem value="Torre">Torre / PC</SelectItem>
-                                    <SelectItem value="Portatil">Portátil</SelectItem>
-                                    <SelectItem value="Todo en Uno">Todo en Uno</SelectItem>
+                                    {uniqueSedesOptions.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
                                 </SelectContent>
                             </Select>
                             <Button onClick={handleClearFilters} variant="secondary" className="h-12">
@@ -928,7 +929,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                     </div>
                                     <div className="grid grid-cols-2 sm:grid-cols-2 md:flex gap-2">
                                         <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger className="h-10 text-xs"><SelectValue placeholder={t('status')}/></SelectTrigger><SelectContent>{uniqueEstados.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? 'Todos los Estados' : (t((s?.toLowerCase() || '') as any) || s)}</SelectItem>)}</SelectContent></Select>
-                                        <Select onValueChange={(value) => table.getColumn('ubicacion')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger className="h-10 text-xs"><SelectValue placeholder={t('site')}/></SelectTrigger><SelectContent>{uniqueSedes.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? 'Todas las Sedes' : s}</SelectItem>)}</SelectContent></Select>
+                                        <Select onValueChange={(value) => table.getColumn('ubicacion')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger className="h-10 text-xs"><SelectValue placeholder={t('site')}/></SelectTrigger><SelectContent>{uniqueSedesOptions.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent></Select>
                                         <Button variant="ghost" onClick={handleClearFilters} className="h-10 px-2"><X className="h-4 w-4" /></Button>
                                     </div>
                                     <div className="ml-auto flex items-center">
@@ -1092,4 +1093,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   );
 }
 
-    

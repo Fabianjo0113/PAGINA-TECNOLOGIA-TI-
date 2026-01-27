@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { create } from 'zustand';
@@ -6,7 +7,8 @@ import { db } from '@/lib/firebase';
 import { collection, query, getDocs, Timestamp } from 'firebase/firestore';
 import { fetchMovementsFromDB, saveMovementToDB, updateProductStockInDB } from '@/lib/services/inventory-service';
 import { getInventarioEquipos } from '@/lib/actions/inventory'; // Import the action
-import type { InventarioEquipoData, StockMovementData } from '@/lib/schema';
+import { getSedes } from '@/lib/actions/sedes';
+import type { InventarioEquipoData, StockMovementData, SedeData } from '@/lib/schema';
 
 // Helper function to serialize dates
 const toISOStringOrNull = (date: any): string | null => {
@@ -23,27 +25,33 @@ const toISOStringOrNull = (date: any): string | null => {
 interface InventoryState {
   products: (InventarioEquipoData & { id: string })[];
   movements: StockMovementData[];
+  sedes: (SedeData & { id: string })[];
   loading: boolean;
   fetchProducts: () => Promise<void>;
   fetchMovements: () => Promise<void>;
+  fetchSedes: () => Promise<void>;
   addStockMovement: (movement: Omit<StockMovementData, 'id' | 'date'> & { date?: string }) => Promise<{ success: boolean, error?: string }>;
   refreshProducts: () => Promise<void>;
   refreshMovements: () => Promise<void>;
+  refreshSedes: () => Promise<void>;
 }
 
 export const useInventoryStore = create<InventoryState>((set, get) => ({
   products: [],
   movements: [],
+  sedes: [],
   loading: true,
 
   fetchProducts: async () => {
     set({ loading: true });
     try {
         const fetchedProducts = await getInventarioEquipos();
-        set({ products: fetchedProducts, loading: false });
+        set({ products: fetchedProducts });
     } catch (error) {
         console.error("Store fetchProducts error:", error);
-        set({ products: [], loading: false });
+        set({ products: [] });
+    } finally {
+        set({ loading: false });
     }
   },
 
@@ -53,6 +61,15 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
       set({ movements: fetchedMovements });
     } catch (error) {
       console.error("Store fetchMovements error:", error);
+    }
+  },
+  
+  fetchSedes: async () => {
+    try {
+      const fetchedSedes = await getSedes();
+      set({ sedes: fetchedSedes });
+    } catch (error) {
+        console.error("Store fetchSedes error:", error);
     }
   },
 
@@ -93,5 +110,9 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
   
   refreshMovements: async () => {
     await get().fetchMovements();
+  },
+  
+  refreshSedes: async () => {
+    await get().fetchSedes();
   }
 }));
