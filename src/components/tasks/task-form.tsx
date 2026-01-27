@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -13,7 +14,6 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { useToast } from '@/hooks/use-toast';
 import { saveTask, updateTask } from '@/lib/actions/tasks';
 import { getUsers } from '@/lib/actions/users';
-import { findInventarioById } from '@/lib/actions/inventory';
 import { Loader2, Save, MapPin, User as UserIcon, History } from 'lucide-react';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Combobox } from '../ui/combobox';
@@ -166,6 +166,7 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
                                     value={field.value || ''}
                                     onChange={(value) => field.onChange(value || null)}
                                     placeholder="Buscar equipo por nombre o serial..."
+                                    useInternalSearch={true}
                                 />
                                 <FormMessage />
                             </FormItem>
@@ -186,46 +187,35 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
                         </Card>
                     )}
                     
-                    {selectedAssetInfo && selectedAssetInfo.dispositivosAdicionales && selectedAssetInfo.dispositivosAdicionales.length > 0 && (
-                        <Card>
-                            <CardHeader className="pb-2">
-                                <CardTitle className="text-base">Periféricos Asociados</CardTitle>
-                                <CardDescription className="text-xs">Si la tarea es para un periférico, selecciónalo.</CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                <FormField
-                                    control={form.control}
-                                    name="peripheralSerial"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormControl>
-                                                <RadioGroup
-                                                    onValueChange={field.onChange}
-                                                    value={field.value || ""}
-                                                    className="grid grid-cols-1 md:grid-cols-2 gap-2"
-                                                >
-                                                {(selectedAssetInfo.dispositivosAdicionales || []).map((p, index) => (
-                                                    <FormItem key={p.serial || `periph-${index}`} className="flex items-center space-x-3 space-y-0 border rounded-lg p-3 hover:bg-muted has-[:checked]:bg-primary/10 has-[:checked]:border-primary">
-                                                        <FormControl>
-                                                            <RadioGroupItem value={p.serial || `no-serial-${index}`} />
-                                                        </FormControl>
-                                                        <FormLabel className="font-normal w-full cursor-pointer">
-                                                            <div className="flex justify-between items-center">
-                                                                <span className="text-sm">{p.tipo} {p.marca}</span>
-                                                                <Badge variant="outline">{p.modelo}</Badge>
-                                                            </div>
-                                                            <p className="text-xs text-muted-foreground">S/N: {p.serial || 'No especificado'}</p>
-                                                        </FormLabel>
-                                                    </FormItem>
-                                                ))}
-                                                </RadioGroup>
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                            </CardContent>
-                        </Card>
+                     {selectedAssetInfo && selectedAssetInfo.dispositivosAdicionales && selectedAssetInfo.dispositivosAdicionales.length > 0 && (
+                        <FormField
+                            control={form.control}
+                            name="peripheralSerial"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Periférico Específico (Opcional)</FormLabel>
+                                    <Select
+                                        onValueChange={(value) => field.onChange(value === "NONE" ? null : value)}
+                                        value={field.value || "NONE"}
+                                    >
+                                        <FormControl>
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Seleccionar un periférico..."/>
+                                            </SelectTrigger>
+                                        </FormControl>
+                                        <SelectContent>
+                                            <SelectItem value="NONE">Ninguno (Tarea para el equipo principal)</SelectItem>
+                                            {selectedAssetInfo.dispositivosAdicionales.map((p, index) => (
+                                                <SelectItem key={p.serial || `perif-${index}`} value={p.serial || `no-serial-${index}`}>
+                                                    {p.tipo} {p.marca} (S/N: {p.serial || 'No especificado'})
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
                     )}
                     
                     <FormField control={form.control} name="description" render={({ field }) => (
