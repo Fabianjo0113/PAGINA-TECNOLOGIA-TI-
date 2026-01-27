@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
-import { getTasks, getUsers, type UserProfileData } from '@/lib/actions';
-import type { TaskData } from '@/lib/schema';
+import { getTasks } from '@/lib/actions/tasks';
+import { getUsers } from '@/lib/actions/users';
+import type { UserProfileData, TaskData } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, PlusCircle } from 'lucide-react';
 import { TaskCard } from './task-card';
