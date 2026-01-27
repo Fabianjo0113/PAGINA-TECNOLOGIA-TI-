@@ -1,4 +1,3 @@
-
 import { z } from 'zod';
 
 // Schema para Planta de Personal
@@ -407,7 +406,7 @@ export const UserProfileSchema = z.object({
   dependencia: z.string().optional().default(''),
   nombreSuperior: z.string().optional().default(''),
   cargoSuperior: z.string().optional().default(''),
-  role: z.union([z.string(), z.array(z.string())]).optional(),
+  role: z.array(z.string()).optional(),
   individualPermissions: z.array(z.string()).optional(),
 });
 export type UserProfileData = z.infer<typeof UserProfileSchema>;
@@ -773,7 +772,7 @@ export type PresentationData = z.infer<typeof PresentationSchema>;
 export const RoleSchema = z.object({
   id: z.string().min(1, "ID is required"),
   name: z.string().min(1, "Name is required"),
-  description: z.string().min(1, "Description is required"),
+  description: z.string(),
   permissions: z.array(z.string()),
 });
 export type RoleData = z.infer<typeof RoleSchema>;

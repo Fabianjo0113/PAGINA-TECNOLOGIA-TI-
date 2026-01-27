@@ -16,7 +16,8 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '..
 import { useLanguage } from '@/context/language-context';
 
 const checkActive = (item: any, path: string): boolean => {
-    if (item.href && path === item.href) {
+    if (item.href && path.startsWith(item.href) && (path.length === item.href.length || path[item.href.length] === '/')) {
+        if (item.href === '/') return path === '/';
         return true;
     }
     if (item.subItems && Array.isArray(item.subItems)) {
@@ -63,19 +64,15 @@ export function SideNav() {
 
     const itemsToRender = useMemo(() => {
         if (!user) return [];
-        // Admin check short-circuit: If user has wildcard permission, show everything.
-        if (userPermissions.has('*')) {
-            return navConfig;
-        }
         return filterNavItems(navConfig);
-    }, [user, userPermissions, filterNavItems]);
+    }, [user, filterNavItems]);
 
     const defaultActiveGroup = useMemo(() => {
         const findActiveGroup = (items: NavItem[]): string | undefined => {
             for (const item of items) {
-                if (checkActive(item, pathname)) {
+                 if (item.subItems && checkActive(item, pathname)) {
                     return item.label;
-                }
+                 }
             }
         };
         return findActiveGroup(itemsToRender);
@@ -93,11 +90,15 @@ export function SideNav() {
                     {itemsToRender.map((item, index) => {
                         const Icon = item.icon || Home;
                         const hasSubItems = item.subItems && item.subItems.length > 0;
+                        const isActive = checkActive(item, pathname);
 
                         if (hasSubItems) {
                             return (
                                 <AccordionItem key={item.label} value={item.label} className="border-b-0">
-                                    <AccordionTrigger className="nav-item justify-between hover:bg-[var(--sidebar-accent)] rounded-md text-[var(--sidebar-foreground)]">
+                                    <AccordionTrigger className={cn(
+                                        'nav-item justify-between hover:bg-[var(--sidebar-accent)] rounded-md text-[var(--sidebar-foreground)]',
+                                        isActive && "bg-[var(--sidebar-accent)] text-[var(--sidebar-accent-foreground)]"
+                                    )}>
                                         <div className="flex items-center gap-3">
                                             <Icon className="h-5 w-5" />
                                             <span className="text-sm font-medium">{t(item.label as any)}</span>
@@ -105,7 +106,7 @@ export function SideNav() {
                                     </AccordionTrigger>
                                     <AccordionContent className="pl-6">
                                         <div className="flex flex-col gap-1 mt-2">
-                                            <Accordion type="single" collapsible className="w-full">
+                                            <Accordion type="single" collapsible defaultValue={defaultActiveGroup} className="w-full">
                                                 {item.subItems?.map(subItem => (
                                                     <SubMenu key={subItem.label} item={subItem} path={pathname} />
                                                 ))}
@@ -117,7 +118,7 @@ export function SideNav() {
                         }
                         
                         return (
-                             <Link key={item.href} href={item.href || '#'} className={cn('nav-item', checkActive(item, pathname) && 'active')}>
+                             <Link key={item.href} href={item.href || '#'} className={cn('nav-item', isActive && 'active')}>
                                 <Icon className="h-5 w-5" />
                                 <span className="text-sm font-medium">{t(item.label as any)}</span>
                             </Link>
@@ -132,12 +133,16 @@ export function SideNav() {
 const SubMenu = ({ item, path }: { item: NavItem, path: string }) => {
     const Icon = item.icon || Home;
     const hasSubItems = item.subItems && item.subItems.length > 0;
+    const isActive = checkActive(item, path);
     const { t } = useLanguage();
     
     if (hasSubItems) {
         return (
             <AccordionItem value={item.label} className="border-b-0">
-                <AccordionTrigger className="flex items-center justify-between p-2 rounded-md cursor-pointer hover:bg-[var(--sidebar-accent)] text-xs w-full">
+                <AccordionTrigger className={cn(
+                    "flex items-center justify-between p-2 rounded-md cursor-pointer hover:bg-[var(--sidebar-accent)] text-xs w-full",
+                    isActive && 'bg-[var(--sidebar-accent)] text-white'
+                )}>
                      <div className="flex items-center gap-2">
                         <Icon className="h-4 w-4" />
                         <span className="text-xs">{t(item.label as any)}</span>
@@ -156,7 +161,7 @@ const SubMenu = ({ item, path }: { item: NavItem, path: string }) => {
     }
 
     return (
-         <Link key={item.href} href={item.href || '#'} className={cn("flex items-center gap-2 p-2 rounded-md text-xs hover:bg-[var(--sidebar-accent)]", path === item.href && 'bg-[var(--sidebar-accent)] text-white')}>
+         <Link key={item.href} href={item.href || '#'} className={cn("flex items-center gap-2 p-2 rounded-md text-xs hover:bg-[var(--sidebar-accent)]", isActive && 'bg-[var(--sidebar-accent)] text-white')}>
             <Icon className="h-4 w-4" />
             <span>{t(item.label as any)}</span>
         </Link>

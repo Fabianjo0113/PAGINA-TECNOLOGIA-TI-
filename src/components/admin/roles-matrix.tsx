@@ -173,31 +173,33 @@ export function RolesMatrix() {
         setIsRoleFormOpen(true);
     };
 
-    const renderRows = (items: any[], level = 0) => {
+    const renderRows = (items: any[], level = 0, prefix = '') => {
         return items.flatMap(item => {
             const isGroup = item.subItems && item.subItems.length > 0;
-            const groupId = item.label + level;
+            const groupId = `${prefix}${item.label}`;
             const isExpanded = expandedGroups.has(groupId);
             
             const row = (
                 <TableRow key={groupId}>
                     <TableCell style={{ paddingLeft: `${1 + level * 1.5}rem` }} className="font-medium">
                         <div className="flex items-center gap-1">
-                            {isGroup && (
+                            {isGroup ? (
                                 <button onClick={() => toggleGroup(groupId)} className="p-1 -ml-1">
                                     {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                                 </button>
+                            ) : (
+                                <div className="w-6"></div> // Placeholder for alignment
                             )}
-                            <span className={cn(!isGroup && 'ml-6')}>{item.label}</span>
+                            <span className="text-sm">{item.label}</span>
                         </div>
                     </TableCell>
                     {roles.map(role => (
                         <TableCell key={role.id} className="text-center">
                             {item.permissions ? (
                                 <Checkbox
-                                    checked={role.permissions.includes(item.permissions)}
+                                    checked={role.permissions.includes('*') || role.permissions.includes(item.permissions)}
                                     onCheckedChange={(checked) => handlePermissionChange(role.id, item.permissions, !!checked)}
-                                    disabled={!isEditMode}
+                                    disabled={!isEditMode || role.permissions.includes('*')}
                                 />
                             ) : null}
                         </TableCell>
@@ -205,11 +207,12 @@ export function RolesMatrix() {
                 </TableRow>
             );
 
-            const childrenRows = isGroup && isExpanded ? renderRows(item.subItems, level + 1) : [];
+            const childrenRows = isGroup && isExpanded ? renderRows(item.subItems, level + 1, `${groupId}-`) : [];
 
             return [row, ...childrenRows];
         });
     };
+
 
     return (
         <Card>

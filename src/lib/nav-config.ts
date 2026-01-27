@@ -169,7 +169,7 @@ export const navConfig = [
                 subItems: [
                     { href: '/admin/users', label: 'Usuarios del Portal', icon: Users, permissions: 'manage:users' },
                     { href: '/admin/planta-personal', label: 'Planta de Personal', icon: Briefcase, permissions: 'manage:personnel' },
-                    { href: '/admin/roles', label: 'Permisos y Roles', icon: Shield, permissions: 'manage:permissions' },
+                    { href: '/admin/permisos', label: 'Permisos y Roles', icon: Shield, permissions: 'manage:permissions' },
                 ]
             },
              {

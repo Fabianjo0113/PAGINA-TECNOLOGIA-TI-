@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
@@ -31,22 +30,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const router = useRouter();
 
     const fetchUserPermissions = useCallback(async (profile: UserProfileData | null, loggedInUser: User | null) => {
-        // Super-admin checks for maximum robustness
-        const isAdminByRole = profile?.role && (Array.isArray(profile.role) ? profile.role.includes('admin') : profile.role === 'admin');
-        if (loggedInUser?.email === ADMIN_EMAIL || isAdminByRole) {
+        // Super-admin check
+        if (profile?.role?.includes('admin')) {
             return new Set(['*']);
         }
         
-        if (!profile) return new Set<string>();
+        if (!profile || !profile.role) return new Set<string>();
 
-        const userRole = profile.role;
-        const rolesToCheck = Array.isArray(userRole) ? userRole : (userRole ? [userRole] : []);
+        const userRoles = Array.isArray(profile.role) ? profile.role : [profile.role];
 
         try {
             const { roles } = await getRolesAndPermissions();
             const calculatedPermissions = new Set<string>();
             
-            rolesToCheck.forEach(roleId => {
+            userRoles.forEach(roleId => {
                 const roleData = roles.find(r => r.id === roleId);
                 if (roleData) {
                     roleData.permissions.forEach(permission => calculatedPermissions.add(permission));

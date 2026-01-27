@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -84,7 +83,7 @@ export function UsersTable({ users: initialUsers, onUserUpdate }: UsersTableProp
                                     <TableHead>Usuario</TableHead>
                                     <TableHead>Email</TableHead>
                                     <TableHead>Cargo</TableHead>
-                                    <TableHead>Rol</TableHead>
+                                    <TableHead>Rol(es)</TableHead>
                                     <TableHead className="text-right">Acciones</TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -104,8 +103,8 @@ export function UsersTable({ users: initialUsers, onUserUpdate }: UsersTableProp
                                         <TableCell>{user.cargo || 'No especificado'}</TableCell>
                                         <TableCell>
                                             <div className="flex flex-wrap gap-1">
-                                                {(Array.isArray(user.role) ? user.role : [user.role]).map(role => (
-                                                     <Badge key={role} variant="secondary" className="capitalize">{role?.replace(/_/g, ' ') || 'Sin rol'}</Badge>
+                                                {(Array.isArray(user.role) ? user.role : [user.role || '']).map(roleId => (
+                                                     <Badge key={roleId} variant="secondary" className="capitalize">{roleId?.replace(/_/g, ' ') || 'Sin rol'}</Badge>
                                                 ))}
                                             </div>
                                         </TableCell>
@@ -182,5 +181,3 @@ export function UsersTable({ users: initialUsers, onUserUpdate }: UsersTableProp
         </>
     );
 }
-
-    

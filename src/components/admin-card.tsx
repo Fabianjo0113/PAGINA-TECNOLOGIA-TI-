@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -32,7 +31,7 @@ export function AdminCard() {
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
                 <Link href="/admin/users" className="block p-2 rounded-md hover:bg-muted">Gestión de Usuarios</Link>
-                <Link href="/admin/roles" className="block p-2 rounded-md hover:bg-muted">Permisos y Roles</Link>
+                <Link href="/admin/permisos" className="block p-2 rounded-md hover:bg-muted">Permisos y Roles</Link>
                 <Link href="/admin/planta-personal" className="block p-2 rounded-md hover:bg-muted">Planta de Personal</Link>
                 <Link href="/admin/sedes" className="block p-2 rounded-md hover:bg-muted">Sedes</Link>
                 <Link href="/admin/database-info" className="block p-2 rounded-md hover:bg-muted">Información de la Base de Datos</Link>
@@ -40,4 +39,3 @@ export function AdminCard() {
         </Card>
     );
 }
-
