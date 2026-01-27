@@ -44,8 +44,8 @@ export default function TutorialPage() {
         control,
         name: "steps"
     });
-
-    useEffect(() => {
+    
+     useEffect(() => {
         const checkAdmin = async () => {
             if (user) {
                 const profile = await getUserProfile(user.uid);

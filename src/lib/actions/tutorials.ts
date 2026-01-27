@@ -107,5 +107,3 @@ export async function deleteTutorial(id: string): Promise<{ success: boolean; er
         return { success: false, error: error.message };
     }
 }
-
-    

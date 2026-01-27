@@ -1,4 +1,5 @@
 
+
 {
   "entities": {
     "UserProfile": {
@@ -154,6 +155,32 @@
         },
         "required": ["municipio", "section"]
     },
+    "Task": {
+      "title": "Task",
+      "type": "object",
+      "description": "Represents a task or ticket in the system.",
+      "properties": {
+        "title": { "type": "string", "description": "The title of the task." },
+        "description": { "type": "string", "description": "A detailed description of the task." },
+        "status": {
+          "type": "string",
+          "enum": ["PENDIENTE", "EN CURSO", "EN ESPERA", "COMPLETADO"],
+          "description": "The current status of the task."
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["BAJA", "MEDIA", "ALTA", "URGENTE"],
+          "description": "The priority of the task."
+        },
+        "assigneeId": { "type": "string", "description": "ID of the user assigned to the task." },
+        "reporterId": { "type": "string", "description": "ID of the user who reported the task." },
+        "assetId": { "type": "string", "description": "ID of the related asset/equipment from inventory." },
+        "dueDate": { "type": "string", "format": "date-time", "description": "When the task is due." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "status", "priority"]
+    },
     "Sede": {
       "title": "Sede",
       "type": "object",
@@ -167,6 +194,31 @@
         "codigo": { "type": "string", "description": "An internal code for the site, if any." }
       },
       "required": ["regional", "municipio"]
+    },
+    "Tutorial": {
+      "title": "Tutorial",
+      "type": "object",
+      "description": "Represents a step-by-step tutorial or guide.",
+      "properties": {
+        "title": { "type": "string" },
+        "slug": { "type": "string" },
+        "description": { "type": "string" },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": { "type": "string" },
+              "content": { "type": "string" },
+              "imageSrc": { "type": "string", "format": "uri" }
+            },
+            "required": ["title", "content"]
+          }
+        },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "slug", "description", "steps"]
     }
   },
   "auth": {
@@ -210,6 +262,18 @@
         "$ref": "#/entities/Sede"
       },
       "description": "Stores information about each physical office/site."
+    },
+    "/tasks/{taskId}": {
+      "schema": {
+        "$ref": "#/entities/Task"
+      },
+      "description": "Stores individual tasks or tickets."
+    },
+    "/tutorials/{tutorialId}": {
+      "schema": {
+        "$ref": "#/entities/Tutorial"
+      },
+      "description": "Stores step-by-step tutorial documents."
     }
   }
 }
