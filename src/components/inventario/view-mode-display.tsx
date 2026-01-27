@@ -424,7 +424,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     <SpecItem label="Disco Duro" value={dato(item.discoDuro)} />
                 </div>
             ),
-            renderEdit: () => (
+             renderEdit: () => (
                  <div className="space-y-4">
                     <FormField name="placa" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
                     <FormField name="serial" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
@@ -433,7 +433,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     <FormField control={control} name="memoria" render={({ field }) => {
                        const value = memoryOptions.find(o => o.toLowerCase() === (field.value || '').toLowerCase());
                        return <FormItem><FormLabel className="text-xs">Memoria RAM</FormLabel>
-                           <Select onValueChange={field.onChange} value={value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{memoryOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></FormItem>
+                           <Select onValueChange={field.onChange} value={value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{memoryOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem>
                    }} />
                    <FormField name="discoDuro" control={control} render={({ field }) => ( <FormItem><FormLabel className="text-xs">Disco Duro</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )}/>
                 </div>
@@ -562,8 +562,12 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                         {managementView === 'actions' ? (
                         <>
                             <DialogHeader>
-                                <DialogTitle>Gestionar: {managingPeripheral?.nombreEquipo}</DialogTitle>
-                                <DialogDescription>Selecciona una acción para este periférico.</DialogDescription>
+                                <DialogTitle>
+                                    Gestionar: {managingPeripheral?.nombreEquipo}
+                                </DialogTitle>
+                                <DialogDescription>
+                                    Selecciona una acción para este periférico.
+                                </DialogDescription>
                             </DialogHeader>
                             <div className="py-4 space-y-4">
                                 <Card role="button" onClick={handleEditPeripheral} className="cursor-pointer hover:bg-muted">
@@ -581,7 +585,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                     <p className="text-xs text-muted-foreground">Este campo es obligatorio para continuar.</p>
                                 </div>
                             </div>
-                            <ShadcnAlertDialogFooter className="flex-col sm:flex-col sm:space-x-0 gap-2 pt-2">
+                            <ShadcnAlertDialogFooter>
                                 <Button className="w-full" onClick={() => handleOpenConfirmation('unlink')} disabled={!isRealInventoryItem(managingPeripheral)}>Desvincular y Enviar a Bodega</Button>
                                 <Button variant="destructive" className="w-full" onClick={() => handleOpenConfirmation('decommission')} disabled={!isRealInventoryItem(managingPeripheral)}>Dar de Baja Definitiva</Button>
                                 <Button variant="ghost" className="w-full" onClick={() => setIsPeripheralModalOpen(false)}>Cancelar</Button>
