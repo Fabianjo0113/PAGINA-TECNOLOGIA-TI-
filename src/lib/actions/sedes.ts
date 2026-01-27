@@ -80,6 +80,27 @@ export async function deleteSede(id: string): Promise<{ success: boolean; error?
     }
 }
 
+export async function deleteMultipleSedes(ids: string[]): Promise<{ success: boolean; error?: string; deletedCount?: number }> {
+    if (!ids || ids.length === 0) {
+        return { success: false, error: 'No IDs provided' };
+    }
+
+    const batch = writeBatch(db);
+    ids.forEach(id => {
+        const docRef = doc(db, 'sedes', id);
+        batch.delete(docRef);
+    });
+
+    try {
+        await batch.commit();
+        revalidatePath('/admin/sedes');
+        return { success: true, deletedCount: ids.length };
+    } catch (error: any) {
+        console.error("Error deleting multiple sedes:", error);
+        return { success: false, error: error.message };
+    }
+}
+
 export async function seedSedesFromRegionalData(): Promise<{ success: boolean; message?: string }> {
     try {
         const uniqueSedes = new Map<string, SedeData>();
