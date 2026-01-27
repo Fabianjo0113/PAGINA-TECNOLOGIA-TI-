@@ -34,12 +34,21 @@ export async function saveSede(data: Omit<SedeData, 'id'>, id?: string): Promise
 export async function getSedes(): Promise<(SedeData & { id: string })[]> {
     try {
         const sedesCollection = collection(db, 'sedes');
-        const q = query(sedesCollection, orderBy('regional'), orderBy('municipio'));
+        const q = query(sedesCollection);
         const querySnapshot = await getDocs(q);
-        return querySnapshot.docs.map(doc => ({
+        const sedes = querySnapshot.docs.map(doc => ({
             id: doc.id,
             ...doc.data()
         } as SedeData & { id: string }));
+
+        // Sort manually to avoid composite index requirement
+        sedes.sort((a, b) => {
+            const regionalComp = (a.regional || '').localeCompare(b.regional || '');
+            if (regionalComp !== 0) return regionalComp;
+            return (a.municipio || '').localeCompare(b.municipio || '');
+        });
+
+        return sedes;
     } catch (error) {
         console.error("Error fetching sedes:", error);
         return [];
