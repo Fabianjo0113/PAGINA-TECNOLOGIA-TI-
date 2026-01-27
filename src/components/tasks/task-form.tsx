@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -39,6 +38,7 @@ export function TaskForm({ task, onSuccess }: TaskFormProps) {
         defaultValues: {
             title: '',
             description: '',
+            resolutionDetails: '',
             status: 'PENDIENTE',
             priority: 'MEDIA',
             assigneeId: null,
@@ -49,6 +49,7 @@ export function TaskForm({ task, onSuccess }: TaskFormProps) {
     });
     
     const assetId = form.watch('assetId');
+    const status = form.watch('status');
 
     useEffect(() => {
         async function loadData() {
@@ -77,6 +78,7 @@ export function TaskForm({ task, onSuccess }: TaskFormProps) {
             form.reset({
                 title: '',
                 description: '',
+                resolutionDetails: '',
                 status: 'PENDIENTE',
                 priority: 'MEDIA',
                 assigneeId: null,
@@ -219,6 +221,19 @@ export function TaskForm({ task, onSuccess }: TaskFormProps) {
                     <FormField control={form.control} name="description" render={({ field }) => (
                         <FormItem><FormLabel>Descripción</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
                     )} />
+
+                    {status === 'EN PROGRESO' && (
+                        <FormField control={form.control} name="resolutionDetails" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Observaciones de la Revisión</FormLabel>
+                                <FormControl>
+                                    <Textarea {...field} value={field.value ?? ''} placeholder="Añade aquí los detalles técnicos, diagnóstico y solución aplicada..." />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
+                    )}
+
                     <div className="grid grid-cols-2 gap-4">
                         <FormField control={form.control} name="status" render={({ field }) => (
                             <FormItem><FormLabel>Estado</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl><SelectContent><SelectItem value="PENDIENTE">Pendiente</SelectItem><SelectItem value="EN PROGRESO">En Progreso</SelectItem><SelectItem value="BLOQUEADO">Bloqueado</SelectItem><SelectItem value="COMPLETADO">Completado</SelectItem></SelectContent></Select><FormMessage /></FormItem>
