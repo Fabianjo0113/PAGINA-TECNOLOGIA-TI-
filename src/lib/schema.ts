@@ -859,7 +859,7 @@ export const TaskSchema = z.object({
   title: z.string().min(1, "El título es requerido."),
   description: z.string().optional().default(''),
   resolutionDetails: z.string().optional().default(''),
-  status: z.enum(["PENDIENTE", "EN PROGRESO", "BLOQUEADO", "COMPLETADO"]).default("PENDIENTE"),
+  status: z.enum(["PENDIENTE", "EN CURSO", "EN ESPERA", "COMPLETADO"]).default("PENDIENTE"),
   priority: z.enum(["BAJA", "MEDIA", "ALTA", "URGENTE"]).default("MEDIA"),
   assigneeId: z.string().optional().nullable(),
   reporterId: z.string().optional().nullable(),

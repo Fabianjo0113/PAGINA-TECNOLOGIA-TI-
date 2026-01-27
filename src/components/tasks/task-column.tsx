@@ -9,12 +9,12 @@ import { TaskCard } from './task-card';
 import type { TaskData, UserProfileData } from '@/lib/schema';
 import { cn } from '@/lib/utils';
 
-type TaskStatus = 'PENDIENTE' | 'EN PROGRESO' | 'BLOQUEADO' | 'COMPLETADO';
+type TaskStatus = 'PENDIENTE' | 'EN CURSO' | 'EN ESPERA' | 'COMPLETADO';
 
-const statusStyles: { [key: string]: { border: string, bg: string, text: string } } = {
+const statusStyles: { [key in TaskStatus]: { border: string, bg: string, text: string } } = {
   "PENDIENTE": { border: "border-blue-500", bg: "bg-blue-50", text: "text-blue-800" },
-  "EN PROGRESO": { border: "border-yellow-500", bg: "bg-yellow-50", text: "text-yellow-800" },
-  "BLOQUEADO": { border: "border-red-500", bg: "bg-red-50", text: "text-red-800" },
+  "EN CURSO": { border: "border-yellow-500", bg: "bg-yellow-50", text: "text-yellow-800" },
+  "EN ESPERA": { border: "border-red-500", bg: "bg-red-50", text: "text-red-800" },
   "COMPLETADO": { border: "border-green-500", bg: "bg-green-50", text: "text-green-800" },
 };
 

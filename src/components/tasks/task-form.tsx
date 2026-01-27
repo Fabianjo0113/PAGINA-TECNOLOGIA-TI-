@@ -222,7 +222,7 @@ export function TaskForm({ task, onSuccess }: TaskFormProps) {
                         <FormItem><FormLabel>Descripción</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
                     )} />
 
-                    {status === 'EN PROGRESO' && (
+                    {(status === 'EN CURSO' || status === 'COMPLETADO' || status === 'EN ESPERA') && (
                         <FormField control={form.control} name="resolutionDetails" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Observaciones de la Revisión</FormLabel>
@@ -236,7 +236,7 @@ export function TaskForm({ task, onSuccess }: TaskFormProps) {
 
                     <div className="grid grid-cols-2 gap-4">
                         <FormField control={form.control} name="status" render={({ field }) => (
-                            <FormItem><FormLabel>Estado</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl><SelectContent><SelectItem value="PENDIENTE">Pendiente</SelectItem><SelectItem value="EN PROGRESO">En Progreso</SelectItem><SelectItem value="BLOQUEADO">Bloqueado</SelectItem><SelectItem value="COMPLETADO">Completado</SelectItem></SelectContent></Select><FormMessage /></FormItem>
+                            <FormItem><FormLabel>Estado</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl><SelectContent><SelectItem value="PENDIENTE">Pendiente</SelectItem><SelectItem value="EN CURSO">En Curso</SelectItem><SelectItem value="EN ESPERA">En Espera</SelectItem><SelectItem value="COMPLETADO">Completado</SelectItem></SelectContent></Select><FormMessage /></FormItem>
                         )} />
                         <FormField control={form.control} name="priority" render={({ field }) => (
                             <FormItem><FormLabel>Prioridad</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl><SelectContent><SelectItem value="BAJA">Baja</SelectItem><SelectItem value="MEDIA">Media</SelectItem><SelectItem value="ALTA">Alta</SelectItem><SelectItem value="URGENTE">Urgente</SelectItem></SelectContent></Select><FormMessage /></FormItem>
