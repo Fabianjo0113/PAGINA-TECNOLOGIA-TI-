@@ -1,3 +1,4 @@
+
 import { z } from 'zod';
 
 // Schema para Planta de Personal
@@ -881,3 +882,5 @@ export const TaskSchema = z.object({
   updatedAt: z.union([z.date(), z.string()]).optional(),
 });
 export type TaskData = z.infer<typeof TaskSchema>;
+
+    
