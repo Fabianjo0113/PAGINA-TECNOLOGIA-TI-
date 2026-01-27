@@ -34,7 +34,7 @@ import { AppShell } from '@/components/app-shell';
 import { DndContext, closestCenter, type DragEndEvent, useSensor, useSensors, PointerSensor } from '@dnd-kit/core';
 import { useSortable, SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { getUsers } from '@/lib/actions';
+import { getUsers } from '@/lib/actions/users';
 import type { UserProfileData } from '@/lib/schema';
 import { getInitials } from '@/lib/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
