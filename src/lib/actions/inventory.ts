@@ -9,6 +9,8 @@ import type { ZodIssue } from 'zod';
 import { scheduleNextMaintenance } from './maintenance-schedule';
 import { getUserProfile } from './users';
 import { saveMovementToDB } from '../services/inventory-service';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 
 // Helper to convert Firestore Timestamp or other date formats to an ISO string, or null.
 const toISOStringOrNull = (date: any): string | null => {
@@ -31,7 +33,18 @@ function getChanges(oldData: Partial<InventarioEquipoData>, newData: Partial<Inv
     allKeys.forEach(key => {
         const oldValue = oldData[key as keyof typeof oldData];
         const newValue = newData[key as keyof typeof newData];
-        if (JSON.stringify(oldValue) !== JSON.stringify(newValue)) {
+
+        let changed = false;
+        // Special handling for Timestamps or Date objects
+        if (oldValue && typeof oldValue === 'object' && 'toDate' in oldValue && newValue && typeof newValue === 'object' && 'toDate' in newValue) {
+            if (oldValue.toMillis() !== newValue.toMillis()) {
+                changed = true;
+            }
+        } else if (JSON.stringify(oldValue) !== JSON.stringify(newValue)) {
+            changed = true;
+        }
+
+        if (changed) {
             changes[key] = { 
                 from: oldValue === undefined ? null : oldValue, 
                 to: newValue === undefined ? null : newValue 
@@ -171,9 +184,23 @@ export async function updateInventarioEquipo(
         }
 
         const changes = getChanges(oldData, dataToUpdate);
+
+        // Build a more descriptive history message
+        const changeDescriptions = Object.entries(changes).map(([key, value]) => {
+            const formatValue = (val: any) => {
+                if (val === null || val === undefined) return 'vacío';
+                if (val && typeof val === 'object' && 'toDate' in val) {
+                    return `'${format(val.toDate(), 'dd/MM/yyyy', { locale: es })}'`;
+                }
+                if (typeof val === 'object') return JSON.stringify(val);
+                return `'${String(val)}'`;
+            };
+            return `${key}: de ${formatValue(value.from)} a ${formatValue(value.to)}`;
+        });
+        
         let defaultDescription = `✏️ El activo fue actualizado.`;
-        if (changes.estado) {
-            defaultDescription = `🔄️ El estado cambió de "${changes.estado.from || 'N/A'}" a "${changes.estado.to || 'N/A'}".`;
+        if (changeDescriptions.length > 0) {
+            defaultDescription = `Cambios: ${changeDescriptions.join('; ')}.`;
         }
 
         const historyRef = doc(collection(db, "historial"));
@@ -236,7 +263,7 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
     try {
         const inventarioCollection = collection(db, 'inventario');
 
-        for (let i = 0; i < data.length; i += BATCH_SIZE) {
+        for (let i = 0;i < data.length; i += BATCH_SIZE) {
             const batch = writeBatch(db);
             const chunk = data.slice(i, i + BATCH_SIZE);
 
