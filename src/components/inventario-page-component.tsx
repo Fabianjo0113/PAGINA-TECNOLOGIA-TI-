@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -37,6 +36,7 @@ import {
   AlertDialogFooter as ShadcnAlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Input } from '@/components/ui/input';
 import { Progress } from "@/components/ui/progress";
@@ -571,7 +571,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
                     for (const p of perifericosConfig) {
                         let serialHijo = limpiar(typedRow[p.serial]);
-                        const modeloHijo = limpiar(typedRow[p.modelo]);
+                        let modeloHijo = limpiar(typedRow[p.modelo]);
 
                         if (serialHijo || modeloHijo) {
                             if (!serialHijo) serialHijo = `SN-${docIdPadre}-${p.tipo}`;
@@ -597,6 +597,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                 area: dataPadre.area,
                                 createdAt: new Date(),
                             };
+                            
                             allItemsToUpload.push(dataHijo);
                         }
                     }
@@ -991,7 +992,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                   </TabsContent>
               </Tabs>
           </div>
-          <div className={cn("fixed inset-y-0 right-0 z-50 w-full lg:w-1/3 bg-white shadow-2xl transform transition-transform duration-300 ease-in-out border-l border-gray-200 overflow-y-auto", selectedItem ? 'translate-x-0' : 'translate-x-full')}>
+          <div className={cn("fixed inset-y-0 right-0 z-50 w-full lg:w-1/3 bg-background shadow-2xl transform transition-transform duration-300 ease-in-out border-l border-gray-200 overflow-y-auto", selectedItem ? 'translate-x-0' : 'translate-x-full')}>
               {selectedItem && (
                    <ViewModeDisplay
                       item={selectedItem}
@@ -1090,3 +1091,5 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </>
   );
 }
+
+    
