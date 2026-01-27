@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useDroppable } from '@dnd-kit/core';
@@ -48,9 +49,12 @@ export function TaskColumn({ status, tasks, users, onCardClick }: TaskColumnProp
             <SortableContext items={tasks.map(t => t.id)} strategy={verticalListSortingStrategy}>
               {tasks.length > 0 ? (
                 tasks.map(task => (
-                  <div key={task.id} onClick={() => onCardClick(task)}>
-                    <TaskCard task={task} users={users} />
-                  </div>
+                  <TaskCard 
+                    key={task.id}
+                    task={task} 
+                    users={users}
+                    onClick={() => onCardClick(task)}
+                  />
                 ))
               ) : (
                 <div className="flex items-center justify-center h-24 text-xs text-muted-foreground">

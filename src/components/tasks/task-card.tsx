@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 interface TaskCardProps {
   task: TaskData & { id: string };
   users: UserProfileData[];
+  onClick: () => void;
 }
 
 const priorityStyles: { [key: string]: string } = {
@@ -26,7 +27,7 @@ const priorityStyles: { [key: string]: string } = {
   "URGENTE": "bg-red-100 text-red-800",
 };
 
-export function TaskCard({ task, users }: TaskCardProps) {
+export function TaskCard({ task, users, onClick }: TaskCardProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.id });
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -40,7 +41,7 @@ export function TaskCard({ task, users }: TaskCardProps) {
 
   return (
     <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
-      <Card className="mb-2 cursor-grab active:cursor-grabbing hover:bg-card-foreground/5 transition-colors shadow-sm">
+      <Card onClick={onClick} className="mb-2 cursor-grab active:cursor-grabbing hover:bg-card-foreground/5 transition-colors shadow-sm">
         <CardContent className="p-3">
           <div className="flex justify-between items-start">
               <p className="font-semibold text-sm leading-tight pr-4">{task.title}</p>
