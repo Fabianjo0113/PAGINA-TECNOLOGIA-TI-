@@ -39,7 +39,7 @@ import { DataTableColumnHeader } from '@/components/data-table-column-header';
 import { DataTableViewOptions } from '@/components/ui/data-table-view-options';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Label } from '../ui/label';
+import { Label } from '@/components/ui/label';
 
 
 function GestionSedesPageComponent() {
@@ -418,7 +418,7 @@ function GestionSedesPageComponent() {
                                     <p className="font-mono">{selectedSede.codigo || 'N/A'}</p>
                                 </div>
                             </div>
-                            <DialogFooter className="gap-2">
+                            <DialogModalFooter className="gap-2">
                                 <Button variant="outline" onClick={() => setSelectedSede(null)}>Cerrar</Button>
                                 <Button onClick={() => {
                                     handleOpenForm(selectedSede);
@@ -426,7 +426,7 @@ function GestionSedesPageComponent() {
                                 }}>
                                     <Pencil className="mr-2 h-4 w-4" /> Editar
                                 </Button>
-                            </DialogFooter>
+                            </DialogModalFooter>
                         </>
                     )}
                 </DialogContent>
@@ -479,4 +479,3 @@ export default function GestionSedesPage() {
 }
 
     
-
