@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { MantenimientoProgramadoObjectSchema, InventarioEquipoSchema, type InventarioEquipoData, type ActaData, type DispositivoAdicionalData, type MantenimientoProgramadoData, PartialInventarioEquipoSchema, equipoTipos, equipoMarcas, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions } from '@/lib/schema';
+import { MantenimientoProgramadoObjectSchema, InventarioEquipoSchema, type InventarioEquipoData, type ActaData, type DispositivoAdicionalData, type MantenimientoProgramadoData, PartialInventarioEquipoSchema, equipoMarcas, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions, equipoTipos } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -425,15 +425,15 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 </div>
             ),
             renderEdit: () => (
-                <div className="space-y-4">
-                   <FormField name="placa" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
-                   <FormField name="serial" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
-                   <FormField name="sistemaOperativo" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Sistema Operativo</FormLabel><Combobox options={osOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem>)} />
-                   <FormField name="processorType" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Procesador</FormLabel><Combobox options={procOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem>)} />
-                   <FormField control={control} name="memoria" render={({ field }) => {
+                 <div className="space-y-4">
+                    <FormField name="placa" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
+                    <FormField name="serial" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
+                    <FormField name="sistemaOperativo" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Sistema Operativo</FormLabel><Combobox options={osOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem>)} />
+                    <FormField name="processorType" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Procesador</FormLabel><Combobox options={procOptions} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar..." /></FormItem>)} />
+                    <FormField control={control} name="memoria" render={({ field }) => {
                        const value = memoryOptions.find(o => o.toLowerCase() === (field.value || '').toLowerCase());
                        return <FormItem><FormLabel className="text-xs">Memoria RAM</FormLabel>
-                           <Select onValueChange={field.onChange} value={value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{memoryOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem>
+                           <Select onValueChange={field.onChange} value={value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{memoryOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></FormItem>
                    }} />
                    <FormField name="discoDuro" control={control} render={({ field }) => ( <FormItem><FormLabel className="text-xs">Disco Duro</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )}/>
                 </div>
@@ -581,11 +581,11 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                     <p className="text-xs text-muted-foreground">Este campo es obligatorio para continuar.</p>
                                 </div>
                             </div>
-                            <AlertDialogFooter className="flex-col sm:flex-col sm:space-x-0 gap-2 pt-2">
+                            <ShadcnAlertDialogFooter className="flex-col sm:flex-col sm:space-x-0 gap-2 pt-2">
                                 <Button className="w-full" onClick={() => handleOpenConfirmation('unlink')} disabled={!isRealInventoryItem(managingPeripheral)}>Desvincular y Enviar a Bodega</Button>
                                 <Button variant="destructive" className="w-full" onClick={() => handleOpenConfirmation('decommission')} disabled={!isRealInventoryItem(managingPeripheral)}>Dar de Baja Definitiva</Button>
                                 <Button variant="ghost" className="w-full" onClick={() => setIsPeripheralModalOpen(false)}>Cancelar</Button>
-                            </AlertDialogFooter>
+                            </ShadcnAlertDialogFooter>
                         </>
                         ) : (
                         <>
