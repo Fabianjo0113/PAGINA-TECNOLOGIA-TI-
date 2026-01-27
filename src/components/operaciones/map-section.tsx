@@ -1,4 +1,3 @@
-
 "use client";
 
 import React from 'react';
@@ -17,7 +16,7 @@ export default function MapSection() {
         <Card>
             <CardHeader>
                 <CardTitle>🗺️ Mapa de Operaciones</CardTitle>
-                <CardDescription>Visualización geográfica de las rutas y asignaciones de los técnicos.</CardDescription>
+                <CardDescription>Visualización geográfica de los técnicos en tiempo real.</CardDescription>
             </CardHeader>
             <CardContent>
                 <div id="map-container" className="h-[480px] rounded-lg border">
@@ -27,4 +26,3 @@ export default function MapSection() {
         </Card>
     );
 }
-

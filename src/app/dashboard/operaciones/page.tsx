@@ -14,6 +14,8 @@ import { FileText, Handshake, CheckCircle, FileWarning } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AppShell } from '@/components/app-shell';
+import MapSection from '@/components/operaciones/map-section';
+import { GeolocationTracker } from '@/components/operaciones/geolocation-tracker';
 
 const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042"];
 
@@ -87,6 +89,7 @@ function OperacionesDashboardPageComponent() {
                     <Skeleton className="h-28" />
                     <Skeleton className="h-28" />
                 </div>
+                <Skeleton className="h-96 w-full" />
                 <div className="grid gap-4 lg:grid-cols-2">
                     <Skeleton className="h-80" />
                     <Skeleton className="h-80" />
@@ -106,6 +109,10 @@ function OperacionesDashboardPageComponent() {
                 <StatCard title="Préstamos Activos" value={stats.prestamosActivos} icon={Handshake} description="Equipos actualmente en préstamo." />
                 <StatCard title="Préstamos Devueltos" value={stats.prestamosDevueltos} icon={CheckCircle} description="Equipos devueltos y disponibles." />
             </div>
+
+            <GeolocationTracker />
+
+            <MapSection />
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <Card>
