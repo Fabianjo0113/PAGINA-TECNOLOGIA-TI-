@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -10,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { format, getMonth, getYear, differenceInDays, isValid, addDays, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye } from 'lucide-react';
+import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye, CheckCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { saveMaintenanceVisit, getMaintenanceVisits, updateMantenimientoProgramado, checkOverdueMaintenance } from '@/lib/actions/maintenance-schedule';
@@ -31,7 +32,7 @@ import { Label } from '@/components/ui/label';
 import { useRouter } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AppShell } from '@/components/app-shell';
-import { DndContext, closestCenter, type DragEndEvent, useSensor, useSensors, PointerSensor } from '@dnd-kit/core';
+import { DndContext, closestCenter, type DragEndEvent, useSensor, useSensors, PointerSensor, useDroppable } from '@dnd-kit/core';
 import { useSortable, SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { getUsers } from '@/lib/actions/users';
@@ -128,6 +129,66 @@ const MaintenanceTaskColumn = ({ status, tasks, users, onCardClick }: Maintenanc
         </div>
     );
 };
+
+const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: { equipos: (InventarioEquipoData & { id: string })[], onSedeClick: (sede: string) => void, panicMode: boolean, overdueItems: string[] }) => {
+    const { equiposPendientesPorSede, sedesOrdenadas, totalEquiposPorSede } = useMemo(() => {
+        const porSede: Record<string, (InventarioEquipoData & { id: string })[]> = {};
+        const totalPorSede: Record<string, number> = {};
+        
+        equipos.forEach(eq => {
+            const sede = eq.ubicacion || 'Sin Ubicación';
+            if (!totalPorSede[sede]) totalPorSede[sede] = 0;
+            totalPorSede[sede]++;
+            
+            const isOverdue = overdueItems.includes(eq.id);
+            if (isOverdue) {
+                if (!porSede[sede]) porSede[sede] = [];
+                porSede[sede].push(eq);
+            }
+        });
+
+        const sedesOrdenadas = Object.keys(totalPorSede).sort((a, b) => (porSede[b]?.length || 0) - (porSede[a]?.length || 0));
+
+        return { totalEquiposPorSede: totalPorSede, equiposPendientesPorSede: porSede, sedesOrdenadas };
+    }, [equipos, overdueItems]);
+
+    if (sedesOrdenadas.length === 0) {
+        return (
+            <div className="flex flex-col items-center justify-center h-64 text-center border-2 border-dashed rounded-lg">
+                <CheckCircle className="w-12 h-12 text-green-500 mb-4" />
+                <h3 className="text-xl font-semibold">¡Todo al día!</h3>
+                <p className="text-muted-foreground">No hay equipos con estado crítico en el inventario.</p>
+            </div>
+        );
+    }
+    
+    return (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {sedesOrdenadas.map(sede => {
+                const pendientes = equiposPendientesPorSede[sede]?.length || 0;
+                const total = totalEquiposPorSede[sede] || pendientes;
+                
+                return (
+                    <div key={sede} className="card-standard group" onClick={() => onSedeClick(sede)}>
+                         <div className={cn("card-status-bar", pendientes > 0 ? "status-falla" : "status-activo")}></div>
+                        <div className="p-4 flex flex-col gap-2 flex-grow">
+                             <h3 className="font-bold text-slate-800 uppercase tracking-wide">{sede}</h3>
+                             <p className="text-[11px] text-slate-500 mb-4">{pendientes} equipo(s) pendiente(s) de ${total} totales</p>
+                             <Button
+                                size="xs"
+                                className="w-full mt-auto"
+                            >
+                                <Eye className="mr-2 h-3 w-3" />
+                                Gestionar Sede
+                            </Button>
+                        </div>
+                    </div>
+                );
+            })}
+        </div>
+    );
+};
+
 
 // Main Planner Component
 function PlaneadorPageComponent() {
