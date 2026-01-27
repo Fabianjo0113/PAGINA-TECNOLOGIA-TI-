@@ -468,11 +468,11 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     return (
         <FormProvider {...form}>
             <div className="flex flex-col h-full bg-background">
-                <DialogHeader className="modal-header-pro">
+                <div className="modal-header-pro p-6 border-b">
                     <div className="flex flex-col sm:flex-row justify-between sm:items-start">
                         <div>
-                            <DialogTitle className="modal-title-main">{item.nombreEquipo}</DialogTitle>
-                            <DialogDescription className="modal-subtitle">ID: {item.id}</DialogDescription>
+                            <h2 className="modal-title-main text-2xl font-bold text-foreground">{item.nombreEquipo}</h2>
+                            <p className="modal-subtitle text-sm text-muted-foreground">ID: {item.id}</p>
                         </div>
                         <Badge className={cn("badge-estado-lg", `bg-green-100 text-green-700`)}>{item.estado}</Badge>
                     </div>
@@ -483,7 +483,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                         </Button>
                          <SubirEvidencia activoId={item.id!} initialFotoUrl={item.fotoUrl} onUploadSuccess={onSuccess}/>
                     </div>
-                </DialogHeader>
+                </div>
 
                 <div className="modal-body-scroll">
                     <Accordion type="multiple" defaultValue={['asignacion', 'ficha', 'control', 'observaciones', 'perifericos', 'historial']} className="w-full space-y-4">
@@ -543,9 +543,9 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     </Accordion>
                 </div>
                 
-                <DialogFooter className="modal-footer-fixed">
+                <div className="modal-footer-fixed flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2 p-6 border-t">
                   <Button variant="outline" onClick={onClose}>Cerrar</Button>
-                </DialogFooter>
+                </div>
 
                  <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
                     <DialogContent className="max-w-5xl">
@@ -586,9 +586,11 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                 </div>
                             </div>
                             <ShadcnAlertDialogFooter>
-                                <Button className="w-full" onClick={() => handleOpenConfirmation('unlink')} disabled={!isRealInventoryItem(managingPeripheral)}>Desvincular y Enviar a Bodega</Button>
-                                <Button variant="destructive" className="w-full" onClick={() => handleOpenConfirmation('decommission')} disabled={!isRealInventoryItem(managingPeripheral)}>Dar de Baja Definitiva</Button>
-                                <Button variant="ghost" className="w-full" onClick={() => setIsPeripheralModalOpen(false)}>Cancelar</Button>
+                                <div className="w-full flex flex-col gap-2">
+                                    <Button className="w-full" onClick={() => handleOpenConfirmation('unlink')} disabled={!isRealInventoryItem(managingPeripheral)}>Desvincular y Enviar a Bodega</Button>
+                                    <Button variant="destructive" className="w-full" onClick={() => handleOpenConfirmation('decommission')} disabled={!isRealInventoryItem(managingPeripheral)}>Dar de Baja Definitiva</Button>
+                                    <Button variant="ghost" className="w-full" onClick={() => setIsPeripheralModalOpen(false)}>Cancelar</Button>
+                                </div>
                             </ShadcnAlertDialogFooter>
                         </>
                         ) : (
