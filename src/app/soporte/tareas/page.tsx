@@ -19,6 +19,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { useAuth } from '@/hooks/use-auth';
 
 
 type TaskStatus = 'PENDIENTE' | 'EN CURSO' | 'EN ESPERA' | 'COMPLETADO';
@@ -37,6 +38,7 @@ function TaskBoardComponent() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<(TaskData & { id: string }) | null>(null);
   const { toast } = useToast();
+  const { user } = useAuth();
   
   const [taskToUpdate, setTaskToUpdate] = useState<{ taskId: string; newStatus: TaskStatus; currentTask: TaskData & { id: string } } | null>(null);
   const [updateReason, setUpdateReason] = useState('');
@@ -85,13 +87,8 @@ function TaskBoardComponent() {
     };
     tasks.forEach(task => {
       const statusKey = task.status as TaskStatus;
-      // Handle legacy or unexpected statuses
       if (statusColumns[statusKey]) {
         statusColumns[statusKey].push(task);
-      } else if (statusKey === ('BLOQUEADO' as any)) { // Legacy status mapping
-        statusColumns['EN ESPERA'].push(task);
-      } else if (statusKey === ('EN PROGRESO' as any)) { // Legacy status mapping
-        statusColumns['EN CURSO'].push(task);
       }
     });
     return Object.entries(statusColumns) as [TaskStatus, (TaskData & { id: string })[]][];
@@ -99,7 +96,6 @@ function TaskBoardComponent() {
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
-
     if (!over) return;
     
     const overId = over.id;
@@ -120,8 +116,12 @@ function TaskBoardComponent() {
         setTaskToUpdate({ taskId, newStatus, currentTask });
         setUpdateReason(newStatus === 'COMPLETADO' ? (currentTask.resolutionDetails || '') : '');
     } else {
+        if (!user) {
+            toast({ title: 'No autenticado', description: 'Debes iniciar sesión para mover tareas.', variant: 'destructive'});
+            return;
+        }
         setTasks(prevTasks => prevTasks.map(t => t.id === taskId ? { ...t, status: newStatus } : t));
-        updateTask(taskId, { status: newStatus });
+        updateTask(taskId, { status: newStatus }, user.uid);
     }
   };
   
@@ -130,8 +130,8 @@ function TaskBoardComponent() {
         case 'EN CURSO':
             return {
                 title: 'Iniciar Tarea',
-                description: 'Estás moviendo la tarea a "En Curso". Añade una observación inicial.',
-                label: 'Observación Inicial'
+                description: 'Estás moviendo la tarea a "En Curso". Añade una observación inicial si es necesario.',
+                label: 'Observación Inicial (Opcional)'
             };
         case 'EN ESPERA':
             return {
@@ -151,11 +151,14 @@ function TaskBoardComponent() {
   };
 
   const handleConfirmStatusChange = async () => {
-    if (!taskToUpdate) return;
+    if (!taskToUpdate || !user) {
+        if (!user) toast({ title: "No autenticado", description: "Debes iniciar sesión.", variant: "destructive" });
+        return;
+    }
     
     const { taskId, newStatus } = taskToUpdate;
 
-    if (!updateReason.trim()) {
+    if ((newStatus === 'EN ESPERA' || newStatus === 'COMPLETADO') && !updateReason.trim()) {
         const dialogTexts = getDialogTexts(newStatus);
         toast({
             title: "Se requiere un detalle",
@@ -166,15 +169,10 @@ function TaskBoardComponent() {
     }
     
     setIsUpdating(true);
-
-    const updateData: Partial<TaskData> = {
-        status: newStatus,
-        resolutionDetails: updateReason
-    };
     
-    setTasks(prevTasks => prevTasks.map(t => t.id === taskId ? { ...t, ...updateData } : t));
+    setTasks(prevTasks => prevTasks.map(t => t.id === taskId ? { ...t, status: newStatus } : t));
     
-    await updateTask(taskId, updateData);
+    await updateTask(taskId, { status: newStatus }, user.uid, updateReason);
 
     toast({
         title: "Tarea actualizada",
@@ -215,7 +213,7 @@ function TaskBoardComponent() {
       </div>
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
         <DialogContent className="sm:max-w-[625px]">
-            <TaskForm task={selectedTask} onSuccess={handleFormSuccess} />
+            <TaskForm task={selectedTask} onSuccess={handleFormSuccess} userId={user?.uid}/>
         </DialogContent>
       </Dialog>
       <Dialog open={!!taskToUpdate} onOpenChange={() => setTaskToUpdate(null)}>

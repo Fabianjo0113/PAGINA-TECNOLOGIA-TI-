@@ -854,11 +854,22 @@ export const GenerateSupportResponseOutputSchema = z.object({
 });
 export type GenerateSupportResponseOutput = z.infer<typeof GenerateSupportResponseOutputSchema>;
 
+
+export const TaskHistoryEntrySchema = z.object({
+  timestamp: z.union([z.date(), z.string()]),
+  userId: z.string(),
+  userName: z.string(),
+  action: z.string(),
+  details: z.string().optional(),
+});
+export type TaskHistoryEntry = z.infer<typeof TaskHistoryEntrySchema>;
+
 export const TaskSchema = z.object({
   id: z.string().optional(),
   title: z.string().min(1, "El título es requerido."),
   description: z.string().optional().default(''),
   resolutionDetails: z.string().optional().default(''),
+  history: z.array(TaskHistoryEntrySchema).optional().default([]),
   status: z.enum(["PENDIENTE", "EN CURSO", "EN ESPERA", "COMPLETADO"]).default("PENDIENTE"),
   priority: z.enum(["BAJA", "MEDIA", "ALTA", "URGENTE"]).default("MEDIA"),
   assigneeId: z.string().optional().nullable(),

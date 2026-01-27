@@ -14,19 +14,23 @@ import { useToast } from '@/hooks/use-toast';
 import { saveTask, updateTask } from '@/lib/actions/tasks';
 import { getUsers } from '@/lib/actions/users';
 import { getInventarioEquipos, findInventarioById } from '@/lib/actions/inventory';
-import { Loader2, Save, MapPin, User as UserIcon } from 'lucide-react';
+import { Loader2, Save, MapPin, User as UserIcon, History } from 'lucide-react';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Combobox } from '../ui/combobox';
 import { Badge } from '../ui/badge';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 
 interface TaskFormProps {
     task?: (TaskData & { id: string }) | null;
     onSuccess: () => void;
+    userId?: string;
 }
 
-export function TaskForm({ task, onSuccess }: TaskFormProps) {
+export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
     const { toast } = useToast();
     const [isLoading, setIsLoading] = useState(false);
     const [users, setUsers] = useState<UserProfileData[]>([]);
@@ -117,10 +121,14 @@ export function TaskForm({ task, onSuccess }: TaskFormProps) {
     }, [inventory]);
 
     const onSubmit = async (data: TaskData) => {
+        if (!userId) {
+            toast({ title: 'Error', description: 'No se ha podido identificar al usuario.', variant: 'destructive'});
+            return;
+        }
         setIsLoading(true);
         const result = task 
-            ? await updateTask(task.id, data) 
-            : await saveTask(data);
+            ? await updateTask(task.id, data, userId, data.resolutionDetails)
+            : await saveTask(data, userId);
 
         setIsLoading(false);
         if (result.success) {
@@ -130,6 +138,11 @@ export function TaskForm({ task, onSuccess }: TaskFormProps) {
             toast({ title: 'Error', description: result.error, variant: 'destructive' });
         }
     };
+    
+    const sortedHistory = useMemo(() => {
+        if (!task?.history) return [];
+        return [...task.history].sort((a, b) => new Date(b.timestamp as string).getTime() - new Date(a.timestamp as string).getTime());
+    }, [task?.history]);
 
     return (
         <>
@@ -277,6 +290,38 @@ export function TaskForm({ task, onSuccess }: TaskFormProps) {
                            <FormItem className="flex flex-col"><FormLabel>Fecha Límite</FormLabel><DatePicker date={field.value || undefined} setDate={(date) => field.onChange(date)} /></FormItem>
                         )} />
                     </div>
+                    
+                    {task && (
+                        <Accordion type="single" collapsible className="w-full">
+                            <AccordionItem value="history">
+                                <AccordionTrigger>Historial de Actividad</AccordionTrigger>
+                                <AccordionContent>
+                                    {sortedHistory.length > 0 ? (
+                                        <div className="space-y-4 max-h-60 overflow-y-auto p-1">
+                                            {sortedHistory.map((entry, index) => (
+                                                <div key={index} className="flex gap-3">
+                                                    <div className="flex flex-col items-center">
+                                                        <Avatar className="h-6 w-6 text-xs"><AvatarFallback>{getInitials(entry.userName)}</AvatarFallback></Avatar>
+                                                        {index < sortedHistory.length - 1 && <div className="w-px flex-grow bg-border"></div>}
+                                                    </div>
+                                                    <div className="pb-4">
+                                                        <p className="text-sm">
+                                                            <span className="font-semibold">{entry.userName}</span>
+                                                            <span className="text-muted-foreground"> {entry.action.toLowerCase()}:</span>
+                                                        </p>
+                                                        {entry.details && <p className="text-xs text-muted-foreground italic mt-1 pl-2 border-l-2 ml-2">"{entry.details}"</p>}
+                                                        <p className="text-xs text-muted-foreground mt-1">{format(new Date(entry.timestamp as string), 'Pp', { locale: es })}</p>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <p className="text-sm text-muted-foreground text-center py-4">No hay historial para esta tarea.</p>
+                                    )}
+                                </AccordionContent>
+                            </AccordionItem>
+                        </Accordion>
+                    )}
                     
                     <DialogFooter className="pt-4">
                         <Button type="submit" disabled={isLoading}>
