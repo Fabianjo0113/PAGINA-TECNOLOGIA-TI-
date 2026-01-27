@@ -119,11 +119,29 @@ function GestionSedesPageComponent() {
             celular: s.celular || '',
             codigo: s.codigo || ''
         }));
+        
+        if (dataToExport.length === 0) {
+            toast({ title: "No hay datos", description: "No hay sedes en la vista actual para exportar.", variant: 'default' });
+            return;
+        }
 
         const csv = Papa.unparse(dataToExport, { header: true, delimiter: ';' });
         const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
-        saveAs(blob, "sedes.csv");
-        toast({ title: "Exportación Completa", description: "La lista de sedes ha sido exportada a un archivo CSV." });
+        saveAs(blob, "sedes_export.csv");
+        toast({ title: "Exportación Completa", description: `${dataToExport.length} sedes han sido exportadas.` });
+    };
+
+    const handleExportTemplate = () => {
+        const templateHeaders = [
+            'regional', 'municipio', 'direccion', 'telefono', 'celular', 'codigo'
+        ];
+        const csv = Papa.unparse({
+            fields: templateHeaders,
+            data: [],
+        });
+        const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+        saveAs(blob, "plantilla_importacion_sedes.csv");
+        toast({ title: "Plantilla Descargada", description: "Completa el archivo CSV y úsalo para importar masivamente." });
     };
 
     const handleImportClick = () => {
@@ -215,9 +233,13 @@ function GestionSedesPageComponent() {
                             <FileUp className="mr-2 h-4 w-4"/> Importar
                         </Button>
                         <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
+                        <Button variant="outline" onClick={handleExportTemplate} className="h-10">
+                            <FileDown className="mr-2 h-4 w-4"/>
+                            Plantilla
+                        </Button>
                         <Button variant="outline" onClick={handleExport} className="h-10">
                             <FileDown className="mr-2 h-4 w-4"/>
-                            Exportar
+                            Exportar Vista
                         </Button>
                          <Button onClick={() => handleOpenForm()} className="bg-[#2a2a2a] text-white hover:bg-gray-700 h-10">
                              <PlusCircle className="mr-2 h-4 w-4" />Agregar Sede
