@@ -296,33 +296,37 @@ function GestionSedesPageComponent() {
                 <TabsContent value="grid">
                     <Card>
                         <CardContent className="pt-6">
-                            {loading ? (
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                    {Array.from({ length: 12 }).map((_, i) => ( <Card key={i} className="animate-pulse h-48"><CardHeader><Skeleton className="h-6 w-3/4" /></CardHeader><CardContent><Skeleton className="h-16 w-full" /></CardContent></Card> ))}
-                                </div>
-                            ) : table.getRowModel().rows.length > 0 ? (
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                {table.getRowModel().rows.map(row => {
-                                    const sede = row.original;
-                                    return (
-                                        <div key={sede.id} className="card-standard flex flex-col">
-                                            <div className="flex justify-between items-start p-4">
-                                            <div>
-                                                <h3 className="font-bold text-lg uppercase text-gray-800">{sede.municipio}</h3>
-                                                <p className="text-sm text-gray-500 uppercase">{sede.regional}</p>
-                                            </div>
-                                            <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 -mt-2 -mr-2"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem onClick={() => handleOpenForm(sede)}><Edit className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem><DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10" onClick={() => setSedeToDelete(sede)}><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
-                                            </div>
-                                            <div className="p-4 pt-0 space-y-3 text-sm text-gray-600 flex-grow">
-                                            <div className="flex items-start gap-2"><MapPin className="h-4 w-4 mt-0.5 text-gray-400"/><p>{sede.direccion || 'N/A'}</p></div>
-                                            <div className="flex items-start gap-2"><Phone className="h-4 w-4 mt-0.5 text-gray-400"/><p>{sede.telefono || 'N/A'}</p></div>
-                                            </div>
-                                            {sede.codigo && <div className="mt-auto p-4 pt-2 border-t border-gray-100 flex items-center gap-2 text-xs font-mono text-gray-400"><Hash className="h-3 w-3"/>{sede.codigo}</div>}
+                            <ScrollArea className="h-[65vh]">
+                                <div className="pr-4">
+                                    {loading ? (
+                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                            {Array.from({ length: 12 }).map((_, i) => ( <Card key={i} className="animate-pulse h-48"><CardHeader><Skeleton className="h-6 w-3/4" /></CardHeader><CardContent><Skeleton className="h-16 w-full" /></CardContent></Card> ))}
                                         </div>
-                                    )
-                                })}
+                                    ) : table.getRowModel().rows.length > 0 ? (
+                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                        {table.getRowModel().rows.map(row => {
+                                            const sede = row.original;
+                                            return (
+                                                <div key={sede.id} className="card-standard flex flex-col">
+                                                    <div className="flex justify-between items-start p-4">
+                                                    <div>
+                                                        <h3 className="font-bold text-lg uppercase text-gray-800">{sede.municipio}</h3>
+                                                        <p className="text-sm text-gray-500 uppercase">{sede.regional}</p>
+                                                    </div>
+                                                    <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 -mt-2 -mr-2"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem onClick={() => handleOpenForm(sede)}><Edit className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem><DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10" onClick={() => setSedeToDelete(sede)}><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+                                                    </div>
+                                                    <div className="p-4 pt-0 space-y-3 text-sm text-gray-600 flex-grow">
+                                                    <div className="flex items-start gap-2"><MapPin className="h-4 w-4 mt-0.5 text-gray-400"/><p>{sede.direccion || 'N/A'}</p></div>
+                                                    <div className="flex items-start gap-2"><Phone className="h-4 w-4 mt-0.5 text-gray-400"/><p>{sede.telefono || 'N/A'}</p></div>
+                                                    </div>
+                                                    {sede.codigo && <div className="mt-auto p-4 pt-2 border-t border-gray-100 flex items-center gap-2 text-xs font-mono text-gray-400"><Hash className="h-3 w-3"/>{sede.codigo}</div>}
+                                                </div>
+                                            )
+                                        })}
+                                        </div>
+                                    ) : ( <div className="text-center py-16 text-gray-500"><p>No se encontraron sedes que coincidan con la búsqueda.</p></div> )}
                                 </div>
-                            ) : ( <div className="text-center py-16 text-gray-500"><p>No se encontraron sedes que coincidan con la búsqueda.</p></div> )}
+                            </ScrollArea>
                         </CardContent>
                         <CardFooter className="flex items-center justify-between py-4 border-t">
                              <div className="text-sm text-muted-foreground">
@@ -332,7 +336,7 @@ function GestionSedesPageComponent() {
                                 <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}>
                                     <SelectTrigger className="h-8 w-[70px]"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger>
                                     <SelectContent side="top">
-                                        {[10, 30, 50, 100, 500, 1000].map((pageSize) => ( <SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem> ))}
+                                        {[12, 24, 48, 96, 500, 1000].map((pageSize) => ( <SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem> ))}
                                     </SelectContent>
                                 </Select>
                                 <div className="text-sm text-muted-foreground">Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()}</div>
@@ -350,12 +354,14 @@ function GestionSedesPageComponent() {
                             )}
                         </CardHeader>
                         <CardContent className="p-0">
-                           <div className="table-responsive">
-                               <Table>
-                                 <TableHeader>{table.getHeaderGroups().map(headerGroup => (<TableRow key={headerGroup.id}>{headerGroup.headers.map(header => (<TableHead key={header.id}>{header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}</TableHead>))}</TableRow>))}</TableHeader>
-                                 <TableBody>{table.getRowModel().rows.length > 0 ? (table.getRowModel().rows.map(row => (<TableRow key={row.id}>{row.getVisibleCells().map(cell => (<TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>))}</TableRow>))) : (<TableRow><TableCell colSpan={columns.length} className="h-24 text-center">No hay sedes que coincidan.</TableCell></TableRow>)}</TableBody>
-                               </Table>
-                           </div>
+                           <ScrollArea className="h-[65vh]">
+                               <div className="table-responsive">
+                                   <Table>
+                                     <TableHeader>{table.getHeaderGroups().map(headerGroup => (<TableRow key={headerGroup.id}>{headerGroup.headers.map(header => (<TableHead key={header.id}>{header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}</TableHead>))}</TableRow>))}</TableHeader>
+                                     <TableBody>{table.getRowModel().rows.length > 0 ? (table.getRowModel().rows.map(row => (<TableRow key={row.id}>{row.getVisibleCells().map(cell => (<TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>))}</TableRow>))) : (<TableRow><TableCell colSpan={columns.length} className="h-24 text-center">No hay sedes que coincidan.</TableCell></TableRow>)}</TableBody>
+                                   </Table>
+                               </div>
+                           </ScrollArea>
                         </CardContent>
                          <CardFooter className="flex items-center justify-between py-4">
                             <div className="text-sm text-muted-foreground">
@@ -424,3 +430,5 @@ export default function GestionSedesPage() {
         </AppShell>
     );
 }
+
+    
