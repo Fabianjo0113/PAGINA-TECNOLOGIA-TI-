@@ -40,17 +40,6 @@ export async function getSedes(): Promise<(SedeData & { id: string })[]> {
             id: doc.id,
             ...doc.data()
         } as SedeData & { id: string }));
-
-        if (sedes.length === 0) {
-            const seedResult = await seedSedesFromRegionalData();
-            if (seedResult.success) {
-                const newDataSnapshot = await getDocs(q);
-                sedes = newDataSnapshot.docs.map(doc => ({
-                    id: doc.id,
-                    ...doc.data()
-                } as SedeData & { id: string }));
-            }
-        }
         
         sedes.sort((a, b) => {
             const regionalComp = (a.regional || '').localeCompare(b.regional || '');
