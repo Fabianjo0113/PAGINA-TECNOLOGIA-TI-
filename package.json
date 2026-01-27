@@ -71,7 +71,9 @@
     "zustand": "^4.5.4",
     "xlsx": "latest",
     "firebase-admin": "latest",
-    "csv-parser": "latest"
+    "csv-parser": "latest",
+    "@dnd-kit/core": "^6.1.0",
+    "@dnd-kit/sortable": "^8.0.0"
   },
   "devDependencies": {
     "typescript": "5.5.4",
