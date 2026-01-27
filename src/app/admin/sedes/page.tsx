@@ -18,7 +18,7 @@ import {
 } from '@tanstack/react-table';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { MoreHorizontal, Edit, Trash2, PlusCircle, Search, Loader2, FileDown, FileUp, Phone, MapPin, Building, Hash, LayoutGrid, List } from 'lucide-react';
+import { MoreHorizontal, Edit, Trash2, PlusCircle, Search, Loader2, FileDown, FileUp, Phone, MapPin, Building, Hash, LayoutGrid, List, Pencil } from 'lucide-react';
 import { PageHeader } from '@/components/page-header';
 import { type SedeData, saveSede, getSedes, deleteSede, importSedes, deleteMultipleSedes } from '@/lib/actions/sedes';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter as DialogModalFooter, DialogClose } from '@/components/ui/dialog';
@@ -39,6 +39,7 @@ import { DataTableColumnHeader } from '@/components/data-table-column-header';
 import { DataTableViewOptions } from '@/components/ui/data-table-view-options';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Label } from '../ui/label';
 
 
 function GestionSedesPageComponent() {
@@ -49,6 +50,7 @@ function GestionSedesPageComponent() {
     const [editingSede, setEditingSede] = useState<(SedeData & { id: string }) | null>(null);
     const [sedeToDelete, setSedeToDelete] = useState<(SedeData & { id: string | 'multiple' }) | null>(null);
     const { toast } = useToast();
+    const [selectedSede, setSelectedSede] = useState<(SedeData & { id: string }) | null>(null);
 
     // Table states
     const [sorting, setSorting] = useState<SortingState>([]);
@@ -313,7 +315,7 @@ function GestionSedesPageComponent() {
                                         {table.getRowModel().rows.map(row => {
                                             const sede = row.original;
                                             return (
-                                                <div key={sede.id} className="card-standard flex flex-col">
+                                                <div key={sede.id} className="card-standard flex flex-col" onClick={() => setSelectedSede(row.original)}>
                                                     <div className="flex justify-between items-start p-4">
                                                     <div>
                                                         <h3 className="font-bold text-lg uppercase text-gray-800">{sede.municipio}</h3>
@@ -390,6 +392,45 @@ function GestionSedesPageComponent() {
             </Tabs>
             
             <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}><DialogContent><SedeForm sede={editingSede} onSave={handleSave} onCancel={handleCloseForm} isSaving={isSaving} /></DialogContent></Dialog>
+            <Dialog open={!!selectedSede} onOpenChange={(open) => !open && setSelectedSede(null)}>
+                <DialogContent className="max-w-md">
+                    {selectedSede && (
+                        <>
+                            <DialogHeader>
+                                <DialogTitle>{selectedSede.municipio}</DialogTitle>
+                                <DialogDescription>{selectedSede.regional}</DialogDescription>
+                            </DialogHeader>
+                            <div className="py-4 space-y-4 text-sm">
+                                <div>
+                                    <Label className="text-xs font-semibold text-muted-foreground">DIRECCIÓN</Label>
+                                    <p>{selectedSede.direccion || 'No registrada'}</p>
+                                </div>
+                                <div>
+                                    <Label className="text-xs font-semibold text-muted-foreground">TELÉFONO</Label>
+                                    <p>{selectedSede.telefono || 'No registrado'}</p>
+                                </div>
+                                <div>
+                                    <Label className="text-xs font-semibold text-muted-foreground">CELULAR</Label>
+                                    <p>{selectedSede.celular || 'No registrado'}</p>
+                                </div>
+                                <div>
+                                    <Label className="text-xs font-semibold text-muted-foreground">CÓDIGO</Label>
+                                    <p className="font-mono">{selectedSede.codigo || 'N/A'}</p>
+                                </div>
+                            </div>
+                            <DialogFooter className="gap-2">
+                                <Button variant="outline" onClick={() => setSelectedSede(null)}>Cerrar</Button>
+                                <Button onClick={() => {
+                                    handleOpenForm(selectedSede);
+                                    setSelectedSede(null);
+                                }}>
+                                    <Pencil className="mr-2 h-4 w-4" /> Editar
+                                </Button>
+                            </DialogFooter>
+                        </>
+                    )}
+                </DialogContent>
+            </Dialog>
             <AlertDialog open={!!sedeToDelete} onOpenChange={(open) => !open && setSedeToDelete(null)}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
@@ -438,3 +479,4 @@ export default function GestionSedesPage() {
 }
 
     
+
