@@ -90,7 +90,7 @@ export async function saveMantenimientosBatch(tasks: Omit<MantenimientoProgramad
  * @param {Omit<MaintenanceVisitData, 'id' | 'createdAt'>} task - The task object to be saved.
  * @returns {Promise<{ success: boolean; error?: string; id?: string }>} An object indicating success and the new document ID, or an error.
  */
-export async function saveMaintenanceVisit(task: Omit<MaintenanceVisitData, 'id' | 'createdAt'>): Promise<{ success: boolean; error?: string; id?: string }> {
+export async function saveMaintenanceVisit(task: Omit<MantenimientoProgramadoData, 'id' | 'createdAt'>): Promise<{ success: boolean; error?: string; id?: string }> {
     const validation = MantenimientoProgramadoObjectSchema.omit({ id: true, createdAt: true }).safeParse(task);
     if (!validation.success) {
         return { success: false, error: "Validation failed" };

@@ -5,7 +5,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { type MaintenanceVisitData, type InventarioEquipoData } from '@/lib/schema';
+import { type MantenimientoProgramadoData, type InventarioEquipoData } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { format, getMonth, getYear, differenceInDays, isValid, addDays, isSameDay } from 'date-fns';
@@ -111,10 +111,10 @@ const MaintenanceSchedule = ({ equipos, onSedeClick }: { equipos: (InventarioEqu
 function PlaneadorPageComponent() {
     const { products } = useInventory();
     const router = useRouter();
-    const [visits, setVisits] = useState<(MaintenanceVisitData & { id: string})[]>([]);
+    const [visits, setVisits] = useState<(MantenimientoProgramadoData & { id: string})[]>([]);
     const [loading, setLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
-    const [selectedTask, setSelectedTask] = useState<MaintenanceVisitData | null>(null);
+    const [selectedTask, setSelectedTask] = useState<MantenimientoProgramadoData | null>(null);
     const { toast } = useToast();
 
     const [sedeGestion, setSedeGestion] = useState<string | null>(null);
@@ -207,7 +207,7 @@ function PlaneadorPageComponent() {
                 acc.finalizadas.push(visit);
             }
             return acc;
-        }, { pendientes: [], enProgreso: [], finalizadas: [] } as Record<string, (MaintenanceVisitData & { id: string })[]>);
+        }, { pendientes: [], enProgreso: [], finalizadas: [] } as Record<string, (MantenimientoProgramadoData & { id: string })[]>);
     }, [visits]);
 
     return (
