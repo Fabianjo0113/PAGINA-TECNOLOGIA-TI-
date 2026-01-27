@@ -862,7 +862,7 @@ export const TaskSchema = z.object({
   priority: z.enum(["BAJA", "MEDIA", "ALTA", "URGENTE"]).default("MEDIA"),
   assigneeId: z.string().optional().nullable(),
   reporterId: z.string().optional().nullable(),
-  assetId: z.string().optional().nullable(), // Link to inventory item
+  assetId: z.string().optional().nullable(),
   dueDate: z.union([z.date(), z.string()]).optional().nullable(),
   createdAt: z.union([z.date(), z.string()]).optional(),
   updatedAt: z.union([z.date(), z.string()]).optional(),

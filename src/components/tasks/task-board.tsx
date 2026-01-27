@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
-import { getTasks } from '@/lib/actions/tasks';
+import { getTasks, getUsers, type UserProfileData } from '@/lib/actions';
 import type { TaskData } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, PlusCircle } from 'lucide-react';
@@ -24,19 +24,24 @@ const statusStyles: { [key: string]: { border: string, bg: string, text: string 
 
 export default function TaskBoard() {
   const [tasks, setTasks] = useState<(TaskData & { id: string })[]>([]);
+  const [users, setUsers] = useState<UserProfileData[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<(TaskData & { id: string }) | null>(null);
 
-  const fetchTasks = async () => {
+  const fetchTasksAndUsers = async () => {
     setLoading(true);
-    const fetchedTasks = await getTasks();
+    const [fetchedTasks, fetchedUsers] = await Promise.all([
+        getTasks(),
+        getUsers()
+    ]);
     setTasks(fetchedTasks);
+    setUsers(fetchedUsers);
     setLoading(false);
   };
 
   useEffect(() => {
-    fetchTasks();
+    fetchTasksAndUsers();
   }, []);
 
   const openTaskModal = (task: (TaskData & { id: string }) | null) => {
@@ -46,7 +51,7 @@ export default function TaskBoard() {
   
   const handleFormSuccess = () => {
     setIsModalOpen(false);
-    fetchTasks();
+    fetchTasksAndUsers();
   };
 
   const columns = useMemo(() => {
@@ -94,7 +99,7 @@ export default function TaskBoard() {
                               tasksInColumn.map(task => (
                                   <DialogTrigger key={task.id} asChild>
                                     <div onClick={() => openTaskModal(task)}>
-                                      <TaskCard task={task} />
+                                      <TaskCard task={task} users={users} />
                                     </div>
                                   </DialogTrigger>
                               ))
