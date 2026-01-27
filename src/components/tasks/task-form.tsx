@@ -13,7 +13,7 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { useToast } from '@/hooks/use-toast';
 import { saveTask, updateTask } from '@/lib/actions/tasks';
 import { getUsers } from '@/lib/actions/users';
-import { getInventarioEquipos, findInventarioById } from '@/lib/actions/inventory';
+import { findInventarioById } from '@/lib/actions/inventory';
 import { Loader2, Save, MapPin, User as UserIcon, History } from 'lucide-react';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Combobox } from '../ui/combobox';
@@ -23,6 +23,7 @@ import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { useInventory } from '@/contexts/inventory-context';
 
 interface TaskFormProps {
     task?: (TaskData & { id: string }) | null;
@@ -34,7 +35,7 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
     const { toast } = useToast();
     const [isLoading, setIsLoading] = useState(false);
     const [users, setUsers] = useState<UserProfileData[]>([]);
-    const [inventory, setInventory] = useState<(InventarioEquipoData & { id: string })[]>([]);
+    const { products: inventory, loading: inventoryLoading } = useInventory();
     const [selectedAssetInfo, setSelectedAssetInfo] = useState<InventarioEquipoData | null>(null);
 
     const form = useForm<TaskData>({
@@ -56,15 +57,11 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
     const status = form.watch('status');
 
     useEffect(() => {
-        async function loadData() {
-            const [userList, inventoryList] = await Promise.all([
-                getUsers(),
-                getInventarioEquipos()
-            ]);
+        async function loadUsers() {
+            const userList = await getUsers();
             setUsers(userList);
-            setInventory(inventoryList);
         }
-        loadData();
+        loadUsers();
     }, []);
 
     useEffect(() => {
@@ -98,8 +95,8 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
         const fetchAssetInfo = async () => {
             if (assetId) {
                 form.setValue('peripheralSerial', null);
-                const asset = await findInventarioById(assetId);
-                setSelectedAssetInfo(asset);
+                const asset = inventory.find(i => i.id === assetId);
+                setSelectedAssetInfo(asset || null);
                 if (asset) {
                     const currentDescription = form.getValues('description');
                     if (!currentDescription || currentDescription.startsWith('Revisión para el equipo:')) {
@@ -111,7 +108,7 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
             }
         };
         fetchAssetInfo();
-    }, [assetId, form]);
+    }, [assetId, form, inventory]);
 
     const inventoryOptions = useMemo(() => {
         return inventory.map(item => ({

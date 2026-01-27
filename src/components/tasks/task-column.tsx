@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useDroppable } from '@dnd-kit/core';
@@ -7,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { TaskCard } from './task-card';
-import type { TaskData, UserProfileData } from '@/lib/schema';
+import type { TaskData, UserProfileData, InventarioEquipoData } from '@/lib/schema';
 import { cn } from "@/lib/utils";
 
 type TaskStatus = 'PENDIENTE' | 'EN CURSO' | 'EN ESPERA' | 'COMPLETADO';
@@ -23,10 +22,11 @@ interface TaskColumnProps {
   status: TaskStatus;
   tasks: (TaskData & { id: string })[];
   users: UserProfileData[];
+  inventory: (InventarioEquipoData & { id: string })[];
   onCardClick: (task: TaskData & { id: string }) => void;
 }
 
-export function TaskColumn({ status, tasks, users, onCardClick }: TaskColumnProps) {
+export function TaskColumn({ status, tasks, users, inventory, onCardClick }: TaskColumnProps) {
   const { setNodeRef, isOver } = useDroppable({
     id: status,
   });
@@ -53,6 +53,7 @@ export function TaskColumn({ status, tasks, users, onCardClick }: TaskColumnProp
                     key={task.id}
                     task={task} 
                     users={users}
+                    inventory={inventory}
                     onClick={() => onCardClick(task)}
                   />
                 ))

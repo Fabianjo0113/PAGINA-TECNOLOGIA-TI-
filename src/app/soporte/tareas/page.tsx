@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { getTasks, updateTask } from '@/lib/actions/tasks';
 import { getUsers } from '@/lib/actions/users';
-import type { UserProfileData, TaskData } from '@/lib/schema';
+import type { UserProfileData, TaskData, InventarioEquipoData } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, PlusCircle } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -20,6 +20,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { useAuth } from '@/hooks/use-auth';
+import { useInventory } from '@/contexts/inventory-context';
 
 
 type TaskStatus = 'PENDIENTE' | 'EN CURSO' | 'EN ESPERA' | 'COMPLETADO';
@@ -34,7 +35,8 @@ const statusStyles: { [key in TaskStatus | string]: { border: string, bg: string
 function TaskBoardComponent() {
   const [tasks, setTasks] = useState<(TaskData & { id: string })[]>([]);
   const [users, setUsers] = useState<UserProfileData[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { products: inventory, loading: inventoryLoading } = useInventory();
+  const [tasksLoading, setTasksLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<(TaskData & { id: string }) | null>(null);
   const { toast } = useToast();
@@ -46,14 +48,14 @@ function TaskBoardComponent() {
 
 
   const fetchTasksAndUsers = async () => {
-    setLoading(true);
+    setTasksLoading(true);
     const [fetchedTasks, fetchedUsers] = await Promise.all([
         getTasks(),
         getUsers()
     ]);
     setTasks(fetchedTasks);
     setUsers(fetchedUsers);
-    setLoading(false);
+    setTasksLoading(false);
   };
 
   useEffect(() => {
@@ -98,11 +100,10 @@ function TaskBoardComponent() {
     const { active, over } = event;
     if (!over) return;
     
-    const overId = over.id;
-    const overIsColumn = columns.some(([status]) => status === overId);
+    const overIsColumn = columns.some(([status]) => status === over.id);
 
     const oldStatus = active.data.current?.sortable.containerId as TaskStatus;
-    const newStatus = (overIsColumn ? overId : over.data.current?.sortable.containerId) as TaskStatus;
+    const newStatus = (overIsColumn ? over.id : over.data.current?.sortable.containerId) as TaskStatus;
     const taskId = active.id as string;
     
     if (oldStatus === newStatus) {
@@ -186,7 +187,7 @@ function TaskBoardComponent() {
   
   const dialogTexts = getDialogTexts(taskToUpdate?.newStatus);
 
-  if (loading) {
+  if (tasksLoading || inventoryLoading) {
     return <div className="flex justify-center items-center h-64"><Loader2 className="h-8 w-8 animate-spin" /></div>;
   }
 
@@ -207,6 +208,7 @@ function TaskBoardComponent() {
                 status={status}
                 tasks={tasksInColumn}
                 users={users}
+                inventory={inventory}
                 onCardClick={openTaskModal}
             />
         ))}

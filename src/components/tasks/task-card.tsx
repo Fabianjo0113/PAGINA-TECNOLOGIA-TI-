@@ -1,9 +1,8 @@
-
 "use client";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import type { TaskData, UserProfileData } from "@/lib/schema";
+import type { TaskData, UserProfileData, InventarioEquipoData } from "@/lib/schema";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { getInitials } from "@/lib/utils";
@@ -17,6 +16,7 @@ import { cn } from "@/lib/utils";
 interface TaskCardProps {
   task: TaskData & { id: string };
   users: UserProfileData[];
+  inventory: (InventarioEquipoData & { id: string })[];
   onClick: () => void;
 }
 
@@ -27,7 +27,7 @@ const priorityStyles: { [key: string]: string } = {
   "URGENTE": "bg-red-100 text-red-800",
 };
 
-export function TaskCard({ task, users, onClick }: TaskCardProps) {
+export function TaskCard({ task, users, inventory, onClick }: TaskCardProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.id });
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -38,6 +38,7 @@ export function TaskCard({ task, users, onClick }: TaskCardProps) {
 
   const assignee = users.find(u => u.id === task.assigneeId);
   const assigneeName = assignee?.displayName || 'Sin Asignar';
+  const asset = task.assetId ? inventory.find(i => i.id === task.assetId) : null;
 
   return (
     <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
@@ -45,7 +46,7 @@ export function TaskCard({ task, users, onClick }: TaskCardProps) {
         <CardContent className="p-3">
           <div className="flex justify-between items-start">
               <p className="font-semibold text-sm leading-tight pr-4">{task.title}</p>
-              {task.assetId && (
+              {asset && (
                   <TooltipProvider>
                       <Tooltip>
                           <TooltipTrigger asChild>
@@ -62,6 +63,13 @@ export function TaskCard({ task, users, onClick }: TaskCardProps) {
                   </TooltipProvider>
               )}
           </div>
+          
+          {asset && (
+            <div className="mt-2 text-xs text-muted-foreground space-y-1">
+              <p className="truncate"><b>Equipo:</b> {asset.nombreEquipo}</p>
+            </div>
+          )}
+
           <div className="flex items-center justify-between mt-3 text-xs">
             <Badge variant="outline" className={priorityStyles[task.priority]}>{task.priority}</Badge>
             
