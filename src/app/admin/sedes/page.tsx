@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
@@ -24,7 +22,6 @@ import { type SedeData, saveSede, getSedes, deleteSede, importSedes, deleteMulti
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter as DialogModalFooter, DialogClose } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { SedeForm } from '@/components/sede-form';
 import Papa from 'papaparse';
@@ -106,7 +103,7 @@ function GestionSedesPageComponent() {
     };
 
     const handleDeleteMultiple = async () => {
-      const idsToDelete = table.getFilteredSelectedRowModel().rows.map(row => row.original.id);
+      const idsToDelete = table.getSelectedRowModel().rows.map(row => row.original.id);
       if (idsToDelete.length === 0) {
         toast({ title: 'No hay sedes seleccionadas', description: 'Por favor, selecciona al menos una sede para eliminar.', variant: 'destructive'});
         setSedeToDelete(null);
@@ -357,8 +354,8 @@ function GestionSedesPageComponent() {
                 <TabsContent value="table">
                     <Card>
                         <CardHeader>
-                            {table.getFilteredSelectedRowModel().rows.length > 0 && (
-                                <Button variant="destructive" size="sm" onClick={() => setSedeToDelete({ id: 'multiple' } as any)}><Trash2 className="mr-2 h-4 w-4" /> Eliminar ({table.getFilteredSelectedRowModel().rows.length})</Button>
+                            {Object.keys(rowSelection).length > 0 && (
+                                <Button variant="destructive" size="sm" onClick={() => setSedeToDelete({ id: 'multiple' } as any)}><Trash2 className="mr-2 h-4 w-4" /> Eliminar ({Object.keys(rowSelection).length})</Button>
                             )}
                         </CardHeader>
                         <CardContent className="p-0">
