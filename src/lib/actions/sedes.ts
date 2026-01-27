@@ -6,7 +6,7 @@ import { SedeDataSchema, type SedeData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, setDoc, updateDoc, deleteDoc, orderBy, query, where, writeBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
-import { viaticosData } from '../viaticos-data';
+import { regionalData } from '../nomenclatura-data';
 
 export async function saveSede(data: Omit<SedeData, 'id'>, id?: string): Promise<{ success: boolean; id?: string; error?: string; issues?: ZodIssue[] }> {
     const validation = SedeDataSchema.omit({ id: true }).safeParse(data);
@@ -36,12 +36,22 @@ export async function getSedes(): Promise<(SedeData & { id: string })[]> {
         const sedesCollection = collection(db, 'sedes');
         const q = query(sedesCollection);
         const querySnapshot = await getDocs(q);
-        const sedes = querySnapshot.docs.map(doc => ({
+        let sedes = querySnapshot.docs.map(doc => ({
             id: doc.id,
             ...doc.data()
         } as SedeData & { id: string }));
 
-        // Sort manually to avoid composite index requirement
+        if (sedes.length === 0) {
+            const seedResult = await seedSedesFromRegionalData();
+            if (seedResult.success) {
+                const newDataSnapshot = await getDocs(q);
+                sedes = newDataSnapshot.docs.map(doc => ({
+                    id: doc.id,
+                    ...doc.data()
+                } as SedeData & { id: string }));
+            }
+        }
+        
         sedes.sort((a, b) => {
             const regionalComp = (a.regional || '').localeCompare(b.regional || '');
             if (regionalComp !== 0) return regionalComp;
@@ -70,20 +80,20 @@ export async function deleteSede(id: string): Promise<{ success: boolean; error?
     }
 }
 
-export async function seedSedesFromViaticosData(): Promise<{ success: boolean; message?: string }> {
+export async function seedSedesFromRegionalData(): Promise<{ success: boolean; message?: string }> {
     try {
         const uniqueSedes = new Map<string, SedeData>();
         
-        viaticosData.forEach(item => {
-            const municipioUpper = item.municipio.toUpperCase();
-            if (!uniqueSedes.has(municipioUpper)) {
-                uniqueSedes.set(municipioUpper, {
-                    regional: item.section,
+        regionalData.forEach(item => {
+            const key = `${item.municipio.toUpperCase()}-${item.departamento.toUpperCase()}`;
+            if (!uniqueSedes.has(key)) {
+                uniqueSedes.set(key, {
+                    regional: item.departamento,
                     municipio: item.municipio,
-                    direccion: '',
+                    codigo: item.nom,
+                    direccion: '', // Start with empty values
                     telefono: '',
                     celular: '',
-                    codigo: ''
                 });
             }
         });
@@ -100,7 +110,7 @@ export async function seedSedesFromViaticosData(): Promise<{ success: boolean; m
 
         await batch.commit();
         revalidatePath('/admin/sedes');
-        return { success: true, message: `${count} sedes fueron inicializadas desde los datos de viáticos.` };
+        return { success: true, message: `${count} sedes fueron inicializadas desde los datos de nomenclatura.` };
 
     } catch (error: any) {
         console.error("Error seeding sedes:", error);
