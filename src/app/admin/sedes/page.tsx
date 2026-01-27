@@ -356,9 +356,14 @@ function GestionSedesPageComponent() {
                 <TabsContent value="table">
                     <Card>
                         <CardHeader>
-                            {Object.keys(rowSelection).length > 0 && (
-                                <Button variant="destructive" size="sm" onClick={() => setSedeToDelete({ id: 'multiple' } as any)}><Trash2 className="mr-2 h-4 w-4" /> Eliminar ({Object.keys(rowSelection).length})</Button>
-                            )}
+                            <div className="flex items-center justify-between">
+                                <div>
+                                {Object.keys(rowSelection).length > 0 && (
+                                    <Button variant="destructive" size="sm" onClick={() => setSedeToDelete({ id: 'multiple' } as any)}><Trash2 className="mr-2 h-4 w-4" /> Eliminar ({Object.keys(rowSelection).length})</Button>
+                                )}
+                                </div>
+                                <DataTableViewOptions table={table} />
+                            </div>
                         </CardHeader>
                         <CardContent className="p-0">
                            <ScrollArea className="h-[65vh]">
@@ -477,4 +482,3 @@ export default function GestionSedesPage() {
     );
 }
 
-    
