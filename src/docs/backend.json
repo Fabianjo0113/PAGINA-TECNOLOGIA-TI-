@@ -154,21 +154,19 @@
         },
         "required": ["municipio", "section"]
     },
-    "MaintenanceVisit": {
-      "title": "Maintenance Visit",
+    "Sede": {
+      "title": "Sede",
       "type": "object",
-      "description": "Represents a scheduled maintenance visit to a municipality for a specific cycle.",
+      "description": "Represents a physical office or site of the organization.",
       "properties": {
-        "municipio": { "type": "string" },
-        "ciclo": { "type": "number" },
-        "mes_tentativo": { "type": "string" },
-        "fecha_programada": { "type": "string", "format": "date-time" },
-        "estado": { "type": "string", "enum": ["Programado", "Realizado", "Aplazado", "Cancelado"] },
-        "equipos_pendientes": { "type": "number" },
-        "observaciones": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "regional": { "type": "string", "description": "The main region this site belongs to." },
+        "municipio": { "type": "string", "description": "The municipality where the site is located." },
+        "direccion": { "type": "string", "description": "The physical address of the site." },
+        "telefono": { "type": "string", "description": "Main contact phone number." },
+        "celular": { "type": "string", "description": "Mobile contact number." },
+        "codigo": { "type": "string", "description": "An internal code for the site, if any." }
       },
-      "required": ["municipio", "ciclo", "mes_tentativo", "estado"]
+      "required": ["regional", "municipio"]
     }
   },
   "auth": {
@@ -207,9 +205,11 @@
       },
       "description": "Stores travel expense rates between municipalities."
     },
-     "/maintenanceVisits/{visitId}": {
-      "schema": { "$ref": "#/entities/MaintenanceVisit" },
-      "description": "Stores scheduled maintenance visits to municipalities."
+    "/sedes/{sedeId}": {
+      "schema": {
+        "$ref": "#/entities/Sede"
+      },
+      "description": "Stores information about each physical office/site."
     }
   }
 }
