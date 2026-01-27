@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { getTasks, updateTask } from '@/lib/actions/tasks';
 import { getUsers } from '@/lib/actions/users';
 import type { UserProfileData, TaskData, InventarioEquipoData } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, PlusCircle } from 'lucide-react';
+import { Loader2, PlusCircle, Search } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
@@ -21,16 +21,11 @@ import { Label } from '@/components/ui/label';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { useAuth } from '@/hooks/use-auth';
 import { useInventory } from '@/contexts/inventory-context';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 
 type TaskStatus = 'PENDIENTE' | 'EN CURSO' | 'EN ESPERA' | 'COMPLETADO';
-
-const statusStyles: { [key in TaskStatus | string]: { border: string, bg: string, text: string } } = {
-  "PENDIENTE": { border: "border-blue-500", bg: "bg-blue-50", text: "text-blue-800" },
-  "EN CURSO": { border: "border-yellow-500", bg: "bg-yellow-50", text: "text-yellow-800" },
-  "EN ESPERA": { border: "border-red-500", bg: "bg-red-50", text: "text-red-800" },
-  "COMPLETADO": { border: "border-green-500", bg: "bg-green-50", text: "text-green-800" },
-};
 
 function TaskBoardComponent() {
   const [tasks, setTasks] = useState<(TaskData & { id: string })[]>([]);
@@ -45,6 +40,9 @@ function TaskBoardComponent() {
   const [taskToUpdate, setTaskToUpdate] = useState<{ taskId: string; newStatus: TaskStatus; currentTask: TaskData & { id: string } } | null>(null);
   const [updateReason, setUpdateReason] = useState('');
   const [isUpdating, setIsUpdating] = useState(false);
+
+  const [filters, setFilters] = useState({ assigneeId: 'all', priority: 'all' });
+  const [searchTerm, setSearchTerm] = useState('');
 
 
   const fetchTasksAndUsers = async () => {
@@ -80,6 +78,18 @@ function TaskBoardComponent() {
     fetchTasksAndUsers();
   };
   
+  const filteredTasks = useMemo(() => {
+    return tasks.filter(task => {
+        const assigneeMatch = filters.assigneeId === 'all' || task.assigneeId === filters.assigneeId;
+        const priorityMatch = filters.priority === 'all' || task.priority === filters.priority;
+        const searchMatch = searchTerm === '' ||
+            task.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            (task.description && task.description.toLowerCase().includes(searchTerm.toLowerCase()));
+        
+        return assigneeMatch && priorityMatch && searchMatch;
+    });
+  }, [tasks, filters, searchTerm]);
+
   const columns = useMemo(() => {
     const statusColumns: Record<TaskStatus, (TaskData & { id: string })[]> = {
       'PENDIENTE': [],
@@ -87,14 +97,14 @@ function TaskBoardComponent() {
       'EN ESPERA': [],
       'COMPLETADO': [],
     };
-    tasks.forEach(task => {
+    filteredTasks.forEach(task => {
       const statusKey = task.status as TaskStatus;
       if (statusColumns[statusKey]) {
         statusColumns[statusKey].push(task);
       }
     });
     return Object.entries(statusColumns) as [TaskStatus, (TaskData & { id: string })[]][];
-  }, [tasks]);
+  }, [filteredTasks]);
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
@@ -115,14 +125,18 @@ function TaskBoardComponent() {
 
     if (['EN CURSO', 'EN ESPERA', 'COMPLETADO'].includes(newStatus)) {
         setTaskToUpdate({ taskId, newStatus, currentTask });
-        setUpdateReason(newStatus === 'COMPLETADO' ? (currentTask.resolutionDetails || '') : '');
+        setUpdateReason(
+          newStatus === 'COMPLETADO' ? (currentTask.resolutionDetails || '') : 
+          newStatus === 'EN ESPERA' ? (currentTask.history?.find(h => h.action.includes(newStatus))?.details || '') :
+          ''
+        );
     } else {
         if (!user) {
             toast({ title: 'No autenticado', description: 'Debes iniciar sesión para mover tareas.', variant: 'destructive'});
             return;
         }
         setTasks(prevTasks => prevTasks.map(t => t.id === taskId ? { ...t, status: newStatus } : t));
-        updateTask(taskId, { status: newStatus }, user.uid);
+        updateTask(taskId, { status: newStatus }, user.uid, `Estado cambiado a ${newStatus}`);
     }
   };
   
@@ -171,9 +185,14 @@ function TaskBoardComponent() {
     
     setIsUpdating(true);
     
-    setTasks(prevTasks => prevTasks.map(t => t.id === taskId ? { ...t, status: newStatus } : t));
+    const updateData: Partial<TaskData> = {
+        status: newStatus,
+        resolutionDetails: newStatus === 'COMPLETADO' ? updateReason : taskToUpdate.currentTask.resolutionDetails,
+    };
     
-    await updateTask(taskId, { status: newStatus }, user.uid, updateReason);
+    setTasks(prevTasks => prevTasks.map(t => t.id === taskId ? { ...t, ...updateData } : t));
+    
+    await updateTask(taskId, updateData, user.uid, updateReason);
 
     toast({
         title: "Tarea actualizada",
@@ -197,9 +216,33 @@ function TaskBoardComponent() {
         title="Tablero de Tareas"
         description="Visualiza y gestiona todas las tareas, incidentes y requerimientos."
       >
-        <Button onClick={() => openTaskModal(null)}>
-            <PlusCircle className="mr-2 h-4 w-4"/> Nueva Tarea
-        </Button>
+        <div className="flex items-center gap-2">
+           <div className="relative">
+             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+             <Input placeholder="Buscar tarea..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-8 w-40 sm:w-64"/>
+           </div>
+           <Select value={filters.assigneeId} onValueChange={value => setFilters(f => ({ ...f, assigneeId: value }))}>
+              <SelectTrigger className="w-[150px] hidden sm:flex">
+                  <SelectValue placeholder="Asignado a" />
+              </SelectTrigger>
+              <SelectContent>
+                  <SelectItem value="all">Todos</SelectItem>
+                  {users.map(user => <SelectItem key={user.id} value={user.id!}>{user.displayName}</SelectItem>)}
+              </SelectContent>
+          </Select>
+           <Select value={filters.priority} onValueChange={value => setFilters(f => ({ ...f, priority: value }))}>
+              <SelectTrigger className="w-[120px] hidden sm:flex">
+                  <SelectValue placeholder="Prioridad" />
+              </SelectTrigger>
+              <SelectContent>
+                  <SelectItem value="all">Todas</SelectItem>
+                  {['BAJA', 'MEDIA', 'ALTA', 'URGENTE'].map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+              </SelectContent>
+          </Select>
+          <Button onClick={() => openTaskModal(null)}>
+              <PlusCircle className="mr-2 h-4 w-4"/> Nueva Tarea
+          </Button>
+        </div>
       </PageHeader>
       <div className="flex gap-4 h-full overflow-x-auto pb-4 mt-6">
         {columns.map(([status, tasksInColumn]) => (
