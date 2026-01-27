@@ -832,8 +832,8 @@ export type RedactarSolicitudOutput = z.infer<typeof RedactarSolicitudOutputSche
 
 // Generate Support Response Flow
 export const GenerateSupportResponseInputSchema = z.object({
-  userName: z.string().describe("Nombre del usuario final."),
-  technicianName: z.string().describe("Nombre del técnico de soporte."),
+  userName: z.string().min(1, "El nombre del usuario es requerido.").describe("Nombre del usuario final."),
+  technicianName: z.string().min(1, "El nombre del técnico es requerido.").describe("Nombre del técnico de soporte."),
   caseNumber: z.string().optional().describe("El número de caso o ticket asociado (Ej: ZT-12345)."),
   interactionType: z.enum([
     'initial_contact', 
@@ -843,7 +843,7 @@ export const GenerateSupportResponseInputSchema = z.object({
     'follow_up_resolved',
     'email_response'
   ]).describe("El tipo de interacción con el usuario."),
-  issueSummary: z.string().describe("Un breve resumen del problema o solicitud del usuario."),
+  issueSummary: z.string().min(10, "El resumen debe tener al menos 10 caracteres.").describe("Un breve resumen del problema o solicitud del usuario."),
   screenshotDataUri: z.string().optional().describe("Una captura de pantalla del problema, como un URI de datos. Formato esperado: 'data:<mimetype>;base64,<encoded_data>'."),
 });
 export type GenerateSupportResponseInput = z.infer<typeof GenerateSupportResponseInputSchema>;
