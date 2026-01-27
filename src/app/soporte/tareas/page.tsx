@@ -17,8 +17,8 @@ import { AppShell } from '@/components/app-shell';
 import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core';
 import { TaskColumn } from '@/components/tasks/task-column';
 import { useToast } from '@/hooks/use-toast';
-import { Textarea } from '../ui/textarea';
-import { Label } from '../ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 
 
