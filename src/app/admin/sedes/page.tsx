@@ -37,6 +37,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { DataTableColumnHeader } from '@/components/data-table-column-header';
 import { DataTableViewOptions } from '@/components/ui/data-table-view-options';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 
 function GestionSedesPageComponent() {
@@ -293,33 +294,53 @@ function GestionSedesPageComponent() {
                     </TabsList>
                 </div>
                 <TabsContent value="grid">
-                     {loading ? (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {Array.from({ length: 12 }).map((_, i) => ( <Card key={i} className="animate-pulse h-48"><CardHeader><Skeleton className="h-6 w-3/4" /></CardHeader><CardContent><Skeleton className="h-16 w-full" /></CardContent></Card> ))}
-                        </div>
-                    ) : table.getRowModel().rows.length > 0 ? (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                           {table.getRowModel().rows.map(row => {
-                               const sede = row.original;
-                               return (
-                                   <div key={sede.id} className="card-standard flex flex-col">
-                                       <div className="flex justify-between items-start p-4">
-                                         <div>
-                                             <h3 className="font-bold text-lg uppercase text-gray-800">{sede.municipio}</h3>
-                                             <p className="text-sm text-gray-500 uppercase">{sede.regional}</p>
-                                         </div>
-                                          <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 -mt-2 -mr-2"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem onClick={() => handleOpenForm(sede)}><Edit className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem><DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10" onClick={() => setSedeToDelete(sede)}><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
-                                       </div>
-                                        <div className="p-4 pt-0 space-y-3 text-sm text-gray-600 flex-grow">
-                                          <div className="flex items-start gap-2"><MapPin className="h-4 w-4 mt-0.5 text-gray-400"/><p>{sede.direccion || 'N/A'}</p></div>
-                                          <div className="flex items-start gap-2"><Phone className="h-4 w-4 mt-0.5 text-gray-400"/><p>{sede.telefono || 'N/A'}</p></div>
+                    <Card>
+                        <CardContent className="pt-6">
+                            {loading ? (
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                    {Array.from({ length: 12 }).map((_, i) => ( <Card key={i} className="animate-pulse h-48"><CardHeader><Skeleton className="h-6 w-3/4" /></CardHeader><CardContent><Skeleton className="h-16 w-full" /></CardContent></Card> ))}
+                                </div>
+                            ) : table.getRowModel().rows.length > 0 ? (
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                {table.getRowModel().rows.map(row => {
+                                    const sede = row.original;
+                                    return (
+                                        <div key={sede.id} className="card-standard flex flex-col">
+                                            <div className="flex justify-between items-start p-4">
+                                            <div>
+                                                <h3 className="font-bold text-lg uppercase text-gray-800">{sede.municipio}</h3>
+                                                <p className="text-sm text-gray-500 uppercase">{sede.regional}</p>
+                                            </div>
+                                            <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 -mt-2 -mr-2"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem onClick={() => handleOpenForm(sede)}><Edit className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem><DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10" onClick={() => setSedeToDelete(sede)}><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+                                            </div>
+                                            <div className="p-4 pt-0 space-y-3 text-sm text-gray-600 flex-grow">
+                                            <div className="flex items-start gap-2"><MapPin className="h-4 w-4 mt-0.5 text-gray-400"/><p>{sede.direccion || 'N/A'}</p></div>
+                                            <div className="flex items-start gap-2"><Phone className="h-4 w-4 mt-0.5 text-gray-400"/><p>{sede.telefono || 'N/A'}</p></div>
+                                            </div>
+                                            {sede.codigo && <div className="mt-auto p-4 pt-2 border-t border-gray-100 flex items-center gap-2 text-xs font-mono text-gray-400"><Hash className="h-3 w-3"/>{sede.codigo}</div>}
                                         </div>
-                                        {sede.codigo && <div className="mt-auto p-4 pt-2 border-t border-gray-100 flex items-center gap-2 text-xs font-mono text-gray-400"><Hash className="h-3 w-3"/>{sede.codigo}</div>}
-                                   </div>
-                               )
-                           })}
-                        </div>
-                    ) : ( <div className="text-center py-16 text-gray-500"><p>No se encontraron sedes que coincidan con la búsqueda.</p></div> )}
+                                    )
+                                })}
+                                </div>
+                            ) : ( <div className="text-center py-16 text-gray-500"><p>No se encontraron sedes que coincidan con la búsqueda.</p></div> )}
+                        </CardContent>
+                        <CardFooter className="flex items-center justify-between py-4 border-t">
+                            <div className="text-sm text-muted-foreground">
+                                Mostrando {table.getRowModel().rows.length} de {table.getFilteredRowModel().rows.length} sede(s).
+                            </div>
+                            <div className="flex items-center space-x-2">
+                                <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}>
+                                    <SelectTrigger className="h-8 w-[70px]"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger>
+                                    <SelectContent side="top">
+                                        {[12, 24, 36, 48].map((pageSize) => ( <SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem> ))}
+                                    </SelectContent>
+                                </Select>
+                                <div className="text-sm text-muted-foreground">Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()}</div>
+                                <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>Anterior</Button>
+                                <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>Siguiente</Button>
+                            </div>
+                        </CardFooter>
+                    </Card>
                 </TabsContent>
                 <TabsContent value="table">
                     <Card>
@@ -336,14 +357,26 @@ function GestionSedesPageComponent() {
                                </Table>
                            </div>
                         </CardContent>
+                         <CardFooter className="flex items-center justify-between py-4">
+                            <div className="text-sm text-muted-foreground">
+                                {table.getFilteredSelectedRowModel().rows.length} de {table.getFilteredRowModel().rows.length} fila(s) seleccionadas.
+                            </div>
+                            <div className="flex items-center space-x-2">
+                                <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}>
+                                    <SelectTrigger className="h-8 w-[70px]"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger>
+                                    <SelectContent side="top">
+                                        {[10, 25, 50, 100].map((pageSize) => ( <SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem> ))}
+                                    </SelectContent>
+                                </Select>
+                                <div className="text-sm text-muted-foreground">Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()}</div>
+                                <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>Anterior</Button>
+                                <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>Siguiente</Button>
+                            </div>
+                        </CardFooter>
                     </Card>
                 </TabsContent>
             </Tabs>
             
-            <div className="mt-4 flex items-center justify-between">
-                <div className="text-sm text-muted-foreground">Mostrando {table.getRowModel().rows.length} de {table.getFilteredRowModel().rows.length} sedes.</div>
-            </div>
-
             <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}><DialogContent><SedeForm sede={editingSede} onSave={handleSave} onCancel={handleCloseForm} isSaving={isSaving} /></DialogContent></Dialog>
             <AlertDialog open={!!sedeToDelete} onOpenChange={(open) => !open && setSedeToDelete(null)}>
                 <AlertDialogContent>
