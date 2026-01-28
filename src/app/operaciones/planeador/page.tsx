@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -7,9 +8,9 @@ import { z } from 'zod';
 import { type MantenimientoProgramadoData, type InventarioEquipoData } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { format, getMonth, getYear, differenceInDays, isValid, addDays, isSameDay, isPast } from 'date-fns';
+import { format, getMonth, getYear, differenceInDays, isValid, addDays, isSameDay, isPast, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, addMonths } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye, CheckCircle, Plane, Wrench, Package, HardDrive, User as UserIcon, History } from 'lucide-react';
+import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye, CheckCircle, Plane, Wrench, Package, HardDrive, User as UserIcon, History, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { saveMaintenanceVisit, getMaintenanceVisits, updateMantenimientoProgramado, checkOverdueMaintenance } from '@/lib/actions/maintenance-schedule';
@@ -100,7 +101,7 @@ interface MaintenanceTaskColumnProps {
     onCardClick: (task: MantenimientoProgramadoData & { id: string }) => void;
 }
 
-const columnStatusStyles: Record<string, { border: string, bg: string, text: string }> = {
+const statusStyles: Record<string, { border: string, bg: string, text: string }> = {
     "Pendiente": { border: "border-blue-500", bg: "bg-blue-50", text: "text-blue-800" },
     "En Progreso": { border: "border-yellow-500", bg: "bg-yellow-50", text: "text-yellow-800" },
     "Realizado": { border: "border-green-500", bg: "bg-green-50", text: "text-green-800" },
@@ -110,7 +111,7 @@ const columnStatusStyles: Record<string, { border: string, bg: string, text: str
 
 const MaintenanceTaskColumn = ({ status, tasks, users, onCardClick }: MaintenanceTaskColumnProps) => {
     const { setNodeRef, isOver } = useDroppable({ id: status });
-    const styles = columnStatusStyles[status!] || { border: "border-gray-500", bg: "bg-gray-50", text: "text-gray-800" };
+    const styles = statusStyles[status!] || { border: "border-gray-500", bg: "bg-gray-50", text: "text-gray-800" };
 
     return (
         <div ref={setNodeRef} className="min-w-[300px] w-1/4 h-full flex flex-col">
@@ -136,7 +137,7 @@ const MaintenanceTaskColumn = ({ status, tasks, users, onCardClick }: Maintenanc
 };
 
 const MaintenanceSchedule = ({ visits, onSedeClick }: { visits: (MantenimientoProgramadoData & { id: string })[], onSedeClick: (sede: string) => void }) => {
-    const { tareasPorSede, sedesOrdenadas } = useMemo(() => {
+    const { equiposPendientesPorSede, sedesOrdenadas, totalEquiposPorSede } = useMemo(() => {
         const porSede: Record<string, (MantenimientoProgramadoData & { id: string })[]> = {};
         
         (visits || []).forEach(task => {
@@ -149,7 +150,7 @@ const MaintenanceSchedule = ({ visits, onSedeClick }: { visits: (MantenimientoPr
 
         const sedesOrdenadas = Object.keys(porSede).sort((a, b) => porSede[b].length - porSede[a].length);
 
-        return { tareasPorSede: porSede, sedesOrdenadas };
+        return { totalEquiposPorSede: {}, equiposPendientesPorSede: porSede, sedesOrdenadas };
     }, [visits]);
 
     if (sedesOrdenadas.length === 0) {
@@ -165,7 +166,7 @@ const MaintenanceSchedule = ({ visits, onSedeClick }: { visits: (MantenimientoPr
     return (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {sedesOrdenadas.map(sede => {
-                const tasks = tareasPorSede[sede] || [];
+                const tasks = equiposPendientesPorSede[sede] || [];
                 const taskCount = tasks.length;
                 const overdueCount = tasks.filter(t => t.startDate && isPast(new Date(t.startDate)) && t.status === 'Pendiente').length;
                 
@@ -191,6 +192,70 @@ const MaintenanceSchedule = ({ visits, onSedeClick }: { visits: (MantenimientoPr
     );
 };
 
+const CalendarView = ({ tasks, users, onTaskClick }: { tasks: (MantenimientoProgramadoData & { id: string })[], users: UserProfileData[], onTaskClick: (task: MantenimientoProgramadoData & { id: string }) => void }) => {
+    const [currentDate, setCurrentDate] = useState(new Date());
+
+    const start = startOfWeek(startOfMonth(currentDate), { weekStartsOn: 1 }); // Start on Monday
+    const end = endOfWeek(endOfMonth(currentDate), { weekStartsOn: 1 });
+    const days = eachDayOfInterval({ start, end });
+    const weekdays = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+
+    const changeMonth = (amount: number) => {
+        setCurrentDate(prev => addMonths(prev, amount));
+    };
+
+    return (
+        <Card>
+            <CardHeader>
+                <div className="flex justify-between items-center">
+                    <CardTitle className="capitalize">{format(currentDate, 'MMMM yyyy', { locale: es })}</CardTitle>
+                    <div className="flex items-center gap-2">
+                        <Button variant="outline" size="icon" onClick={() => changeMonth(-1)}><ChevronLeft className="h-4 w-4" /></Button>
+                        <Button variant="outline" onClick={() => setCurrentDate(new Date())}>Hoy</Button>
+                        <Button variant="outline" size="icon" onClick={() => changeMonth(1)}><ChevronRight className="h-4 w-4" /></Button>
+                    </div>
+                </div>
+            </CardHeader>
+            <CardContent>
+                <div className="grid grid-cols-7 border-t border-l">
+                    {weekdays.map(day => (
+                        <div key={day} className="text-center font-semibold text-sm p-2 border-b border-r bg-muted">
+                            {day}
+                        </div>
+                    ))}
+                    {days.map(day => {
+                        const isCurrentMonth = isSameMonth(day, currentDate);
+                        const isToday = isSameDay(day, new Date());
+                        const eventsForDay = tasks.filter(task => 
+                            task.startDate && isSameDay(new Date(task.startDate), day)
+                        );
+                        
+                        return (
+                            <div key={day.toString()} className={cn("h-36 border-b border-r p-1 flex flex-col gap-1 overflow-y-auto", !isCurrentMonth && "bg-gray-50 text-muted-foreground")}>
+                                <span className={cn("font-medium text-xs", isToday && "bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center")}>
+                                    {format(day, 'd')}
+                                </span>
+                                <div className="space-y-1">
+                                    {eventsForDay.map(task => {
+                                        const statusStyle = statusStyles[task.status!] || statusStyles['Pendiente'];
+                                        const assignee = users.find(u => u.id === task.assigneeId);
+                                        return (
+                                            <div key={task.id} onClick={() => onTaskClick(task)} className={cn("p-1 rounded-md text-xs cursor-pointer truncate", statusStyle.bg, statusStyle.text)}>
+                                                <p className="font-semibold truncate">{task.title}</p>
+                                                {assignee && <p className="truncate text-xs">{assignee.displayName}</p>}
+                                            </div>
+                                        )
+                                    })}
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            </CardContent>
+        </Card>
+    )
+}
+
 // Main Planner Component
 function PlaneadorPageComponent() {
     const { products, loading: inventoryLoading } = useInventory();
@@ -205,6 +270,8 @@ function PlaneadorPageComponent() {
 
     const [sedeGestion, setSedeGestion] = useState<string | null>(null);
     const [panicMode, setPanicMode] = useState(false);
+    const [viewMode, setViewMode] = useState<'schedule' | 'kanban' | 'calendar'>('kanban');
+
 
     const QuickTaskSchema = z.object({
         title: z.string().min(3, "El título es requerido."),
@@ -290,16 +357,16 @@ function PlaneadorPageComponent() {
 
     const fetchAllData = useCallback(async () => {
         setLoading(true);
-        const [visitsData, overdueData, usersData] = await Promise.all([
+        const [visitsData, usersData, overdueResult] = await Promise.all([
             getMaintenanceVisits(),
+            getUsers(),
             checkOverdueMaintenance(),
-            getUsers()
         ]);
         setVisits(visitsData);
         setUsers(usersData);
-        if (overdueData.success) {
-            setOverdueItems((overdueData.overdueItems || []).map(item => item.id));
-            if (overdueData.overdueItems && overdueData.overdueItems.length > 0) setPanicMode(true);
+        if (overdueResult.success) {
+            setOverdueItems((overdueResult.overdueItems || []).map(item => item.id));
+            if (overdueResult.overdueItems && overdueResult.overdueItems.length > 0) setPanicMode(true);
         }
         setLoading(false);
     }, []);
@@ -366,7 +433,7 @@ function PlaneadorPageComponent() {
     return (
       <div className="space-y-6">
         <PageHeader 
-            title="Planeador de Mantenimiento y Operaciones"
+            title="Planeador de Operaciones"
             description="Organiza y da seguimiento a las visitas y tareas del equipo de soporte."
         />
         <Card className="bg-white p-6 rounded-2xl shadow-lg border-blue-100">
@@ -477,25 +544,35 @@ function PlaneadorPageComponent() {
             </form>
           </Form>
         </Card>
-        <Tabs defaultValue="schedule">
-          <TabsList>
-            <TabsTrigger value="schedule">Cronograma de Sedes</TabsTrigger>
-            <TabsTrigger value="kanban">Tablero Kanban</TabsTrigger>
-          </TabsList>
-          <TabsContent value="schedule" className="mt-4"><MaintenanceSchedule visits={visits} onSedeClick={(sede) => setSedeGestion(sede)} /></TabsContent>
-          <TabsContent value="kanban" className="mt-4">
-            {loading ? <div className="h-64 flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin"/></div> : (
-              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-                <div className="flex gap-4 h-full overflow-x-auto pb-4">
-                    <MaintenanceTaskColumn status="Pendiente" tasks={PENDIENTE} users={users} onCardClick={setSelectedTask} />
-                    <MaintenanceTaskColumn status="En Progreso" tasks={EN_PROGRESO} users={users} onCardClick={setSelectedTask} />
-                    <MaintenanceTaskColumn status="Realizado" tasks={REALIZADO} users={users} onCardClick={setSelectedTask} />
-                    <MaintenanceTaskColumn status="Reprogramado" tasks={REPROGRAMADO} users={users} onCardClick={setSelectedTask} />
-                    <MaintenanceTaskColumn status="Cancelado" tasks={CANCELADO} users={users} onCardClick={setSelectedTask} />
-                </div>
-              </DndContext>
-            )}
-          </TabsContent>
+        <Tabs defaultValue={viewMode} onValueChange={(value) => setViewMode(value as any)}>
+            <TabsList>
+                <TabsTrigger value="kanban">Tablero Kanban</TabsTrigger>
+                <TabsTrigger value="schedule">Cronograma de Sedes</TabsTrigger>
+                <TabsTrigger value="calendar">Calendario</TabsTrigger>
+            </TabsList>
+            <TabsContent value="kanban" className="mt-4">
+                {loading ? <div className="h-64 flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin"/></div> : (
+                  <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                    <div className="flex gap-4 h-full overflow-x-auto pb-4">
+                        <MaintenanceTaskColumn status="Pendiente" tasks={PENDIENTE} users={users} onCardClick={setSelectedTask} />
+                        <MaintenanceTaskColumn status="En Progreso" tasks={EN_PROGRESO} users={users} onCardClick={setSelectedTask} />
+                        <MaintenanceTaskColumn status="Realizado" tasks={REALIZADO} users={users} onCardClick={setSelectedTask} />
+                        <MaintenanceTaskColumn status="Reprogramado" tasks={REPROGRAMADO} users={users} onCardClick={setSelectedTask} />
+                        <MaintenanceTaskColumn status="Cancelado" tasks={CANCELADO} users={users} onCardClick={setSelectedTask} />
+                    </div>
+                  </DndContext>
+                )}
+            </TabsContent>
+            <TabsContent value="schedule" className="mt-4">
+                <MaintenanceSchedule visits={visits} onSedeClick={(sede) => setSedeGestion(sede)} />
+            </TabsContent>
+            <TabsContent value="calendar" className="mt-4">
+                {loading ? (
+                    <Card><CardContent className="flex justify-center p-8"><Loader2 className="h-8 w-8 animate-spin"/></CardContent></Card>
+                ) : (
+                    <CalendarView tasks={visits} users={users} onTaskClick={setSelectedTask} />
+                )}
+            </TabsContent>
         </Tabs>
         <Dialog open={!!sedeGestion} onOpenChange={(open) => !open && setSedeGestion(null)}>
             <DialogContent className="max-w-2xl">
@@ -570,3 +647,5 @@ export default function PlaneadorPage() {
         </AppShell>
     )
 }
+
+    
