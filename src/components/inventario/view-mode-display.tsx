@@ -452,6 +452,24 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             ),
         },
         { 
+            value: "movil", title: "Datos del Móvil Asignado", icon: Cpu,
+            fields: ['imei', 'pin', 'correo_asociado'] as (keyof InventarioEquipoData)[],
+            renderView: () => (
+                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <SpecItem label="IMEI" value={dato(item.imei)} />
+                    <SpecItem label="PIN" value={dato(item.pin)} />
+                    <SpecItem label="Correo Asociado" value={dato(item.correo_asociado)} colSpan={2}/>
+                </div>
+            ),
+             renderEdit: () => (
+                 <div className="space-y-4">
+                    <FormField name="imei" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">IMEI</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
+                    <FormField name="pin" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">PIN</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
+                    <FormField name="correo_asociado" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Correo Asociado</FormLabel><FormControl><Input type="email" {...field} /></FormControl></FormItem>)} />
+                 </div>
+            ),
+        },
+        { 
             value: "control", title: "Fechas de Control", icon: Calendar,
             fields: ['fechaCompra', 'fechaGarantia'] as (keyof InventarioEquipoData)[],
             renderView: () => (
@@ -498,7 +516,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 </div>
 
                 <div className="modal-body-scroll">
-                    <Accordion type="multiple" defaultValue={['asignacion', 'ficha', 'control', 'observaciones', 'perifericos', 'historial']} className="w-full space-y-4">
+                    <Accordion type="multiple" defaultValue={['asignacion', 'ficha', 'movil', 'control', 'observaciones', 'perifericos', 'historial']} className="w-full space-y-4">
                         {accordionItems.map(accItem => (
                             <AccordionItem value={accItem.value} key={accItem.value} className="info-card">
                                 <AccordionTrigger className="px-6 py-4 text-base font-semibold hover:no-underline">

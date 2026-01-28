@@ -336,6 +336,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         'Estado': 'estado',
         'Observaciones': 'observaciones',
         'ID Padre': 'padreId',
+        'IMEI': 'imei',
+        'PIN': 'pin',
+        'Correo Asociado': 'correo_asociado',
     };
 
     const perifericosConfig = [
@@ -776,6 +779,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     fechaCompra: getVal(['Fecha Compra', 'Compra']),
                     fechaGarantia: getVal(['Garantia', 'Vence Garantia']),
                     estado: getVal(['Estado']) || 'Activo',
+                    imei: getVal(['IMEI']),
+                    pin: getVal(['PIN']),
+                    correo_asociado: getVal(['Correo Asociado', 'correo_asociado']),
                 } as InventarioEquipoData;
             });
             
