@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -31,19 +32,20 @@ import { Label } from '@/components/ui/label';
 import { useRouter } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AppShell } from '@/components/app-shell';
-import { DndContext, closestCenter, type DragEndEvent, useSensor, useSensors, PointerSensor } from '@dnd-kit/core';
+import { DndContext, closestCenter, type DragEndEvent, useSensor, useSensors, PointerSensor, useDroppable } from '@dnd-kit/core';
 import { useSortable, SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { getUsers } from '@/lib/actions/users';
 import type { UserProfileData } from '@/lib/schema';
 import { getInitials } from '@/lib/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Tooltip, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { regions, atlanticoMunicipios, magdalenaMunicipios, bolivarNorteMunicipios, bolivarCentroMunicipios, bolivarSurMunicipios, cordobaAltoSinuMunicipios, cordobaBajoSinuMunicipios, sucreMunicipios, centralMunicipios } from '@/lib/regional-data';
 import { Combobox } from '@/components/ui/combobox';
 import { viaticoDescriptionOptions } from '@/lib/viaticos-data';
 import Link from 'next/link';
-import { useDroppable } from '@dnd-kit/core';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Checkbox } from '@/components/ui/checkbox';
 
 // Maintenance Task Card
 interface MaintenanceTaskCardProps {
@@ -196,7 +198,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: 
 
 // Main Planner Component
 function PlaneadorPageComponent() {
-    const { products } = useInventory();
+    const { products, loading: inventoryLoading } = useInventory();
     const router = useRouter();
     const [visits, setVisits] = useState<(MantenimientoProgramadoData & { id: string})[]>([]);
     const [loading, setLoading] = useState(true);
@@ -218,7 +220,7 @@ function PlaneadorPageComponent() {
         title: z.string().min(3, "El título es requerido."),
         regional: z.string().min(1, "Debe seleccionar una regional."),
         municipio: z.string().min(1, "Debe seleccionar un municipio."),
-        assetId: z.string().optional().nullable(),
+        assetIds: z.array(z.string()).optional().default([]),
         startDate: z.date({ required_error: "La fecha de inicio es requerida." }),
         endDate: z.date({ required_error: "La fecha de fin es requerida." }),
         assigneeId: z.string().optional().nullable(),
@@ -231,7 +233,7 @@ function PlaneadorPageComponent() {
 
     const quickTaskForm = useForm<QuickTaskValues>({
         resolver: zodResolver(QuickTaskSchema),
-        defaultValues: { title: '', regional: '', municipio: '', assetId: null, startDate: new Date(), endDate: new Date(), assigneeId: null, priority: 'MEDIA' },
+        defaultValues: { title: '', regional: '', municipio: '', assetIds: [], startDate: new Date(), endDate: new Date(), assigneeId: null, priority: 'MEDIA' },
     });
 
     const { watch, setValue } = quickTaskForm;
@@ -287,10 +289,10 @@ function PlaneadorPageComponent() {
         const subscription = watch((value, { name }) => {
             if (name === 'regional') {
                 setValue('municipio', '');
-                setValue('assetId', null);
+                setValue('assetIds', []);
             }
             if (name === 'municipio') {
-                setValue('assetId', null);
+                setValue('assetIds', []);
             }
         });
         return () => subscription.unsubscribe();
@@ -414,32 +416,68 @@ function PlaneadorPageComponent() {
                         )}
                     />
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-start">
                     <FormField
                         control={quickTaskForm.control}
-                        name="assetId"
-                        render={({ field }) => (
+                        name="assetIds"
+                        render={() => (
                             <FormItem className="lg:col-span-2">
-                                <FormLabel>Equipo Específico (Opcional)</FormLabel>
-                                <Combobox
-                                    options={equiposEnMunicipio.map(eq => ({ value: eq.id, label: `${eq.nombreEquipo} (S/N: ${eq.serial})` }))}
-                                    value={field.value || ''}
-                                    onChange={(value) => field.onChange(value || null)}
-                                    placeholder="Seleccionar equipo..."
-                                    disabled={!watchedMunicipio || equiposEnMunicipio.length === 0}
-                                    useInternalSearch
-                                />
+                                <FormLabel>Equipos Específicos (Opcional)</FormLabel>
+                                {inventoryLoading ? (
+                                    <Skeleton className="h-24 w-full" />
+                                ) : !watchedMunicipio ? (
+                                    <div className="text-sm text-muted-foreground p-3 border rounded-md bg-muted/50">Selecciona un municipio para ver los equipos.</div>
+                                ) : equiposEnMunicipio.length === 0 ? (
+                                    <div className="text-sm text-muted-foreground p-3 border rounded-md bg-muted/50">No hay equipos registrados en este municipio.</div>
+                                ) : (
+                                    <ScrollArea className="h-24 w-full rounded-md border">
+                                        <div className="p-2 space-y-2">
+                                        {equiposEnMunicipio.map((equipo) => (
+                                            <FormField
+                                                key={equipo.id}
+                                                control={quickTaskForm.control}
+                                                name="assetIds"
+                                                render={({ field }) => {
+                                                    return (
+                                                    <FormItem className="flex flex-row items-center space-x-3 space-y-0">
+                                                        <FormControl>
+                                                            <Checkbox
+                                                                checked={field.value?.includes(equipo.id)}
+                                                                onCheckedChange={(checked) => {
+                                                                    return checked
+                                                                    ? field.onChange([...(field.value || []), equipo.id])
+                                                                    : field.onChange(
+                                                                        (field.value || []).filter(
+                                                                            (value) => value !== equipo.id
+                                                                        )
+                                                                        )
+                                                                }}
+                                                            />
+                                                        </FormControl>
+                                                        <FormLabel className="font-normal text-sm">
+                                                            {equipo.nombreEquipo} (S/N: {equipo.serial || 'N/A'})
+                                                        </FormLabel>
+                                                    </FormItem>
+                                                    )
+                                                }}
+                                            />
+                                        ))}
+                                        </div>
+                                    </ScrollArea>
+                                )}
                                 <FormMessage />
                             </FormItem>
                         )}
                     />
-                    <FormField control={quickTaskForm.control} name="assigneeId" render={({ field }) => (<FormItem><FormLabel>Asignar a</FormLabel><Select onValueChange={val => field.onChange(val === 'null' ? null : val)} value={field.value || 'null'}><FormControl><SelectTrigger><SelectValue placeholder="Sin Asignar" /></SelectTrigger></FormControl><SelectContent><SelectItem value="null">Sin Asignar</SelectItem>{users.map(u => <SelectItem key={u.id} value={u.id!}>{u.displayName}</SelectItem>)}</SelectContent></Select></FormItem>)}/>
-                    <FormField control={quickTaskForm.control} name="priority" render={({ field }) => ( <FormItem><FormLabel>Prioridad</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl><SelectContent><SelectItem value="BAJA">Baja</SelectItem><SelectItem value="MEDIA">Media</SelectItem><SelectItem value="ALTA">Alta</SelectItem><SelectItem value="URGENTE">Urgente</SelectItem></SelectContent></Select></FormItem> )}/>
+                    <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <FormField control={quickTaskForm.control} name="assigneeId" render={({ field }) => (<FormItem><FormLabel>Asignar a</FormLabel><Select onValueChange={val => field.onChange(val === 'null' ? null : val)} value={field.value || 'null'}><FormControl><SelectTrigger><SelectValue placeholder="Sin Asignar" /></SelectTrigger></FormControl><SelectContent><SelectItem value="null">Sin Asignar</SelectItem>{users.map(u => <SelectItem key={u.id} value={u.id!}>{u.displayName}</SelectItem>)}</SelectContent></Select></FormItem>)}/>
+                        <FormField control={quickTaskForm.control} name="priority" render={({ field }) => ( <FormItem><FormLabel>Prioridad</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl><SelectContent><SelectItem value="BAJA">Baja</SelectItem><SelectItem value="MEDIA">Media</SelectItem><SelectItem value="ALTA">Alta</SelectItem><SelectItem value="URGENTE">Urgente</SelectItem></SelectContent></Select></FormItem> )}/>
+                        <FormField control={quickTaskForm.control} name="startDate" render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel>Inicio</FormLabel><DatePicker date={field.value} setDate={field.onChange} /></FormItem> )} />
+                        <FormField control={quickTaskForm.control} name="endDate" render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel>Fin</FormLabel><DatePicker date={field.value} setDate={field.onChange} /></FormItem> )} />
+                    </div>
                 </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
-                <FormField control={quickTaskForm.control} name="startDate" render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel>Inicio</FormLabel><DatePicker date={field.value} setDate={field.onChange} /></FormItem> )} />
-                <FormField control={quickTaskForm.control} name="endDate" render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel>Fin</FormLabel><DatePicker date={field.value} setDate={field.onChange} /></FormItem> )} />
-                <Button type="submit" disabled={isSaving} className="self-end h-10">{isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <PlusCircle className="mr-2 h-4 w-4" />} Agregar Tarea</Button>
+              <div className="flex justify-end">
+                <Button type="submit" disabled={isSaving} className="h-10">{isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <PlusCircle className="mr-2 h-4 w-4" />} Agregar Tarea</Button>
               </div>
             </form>
           </Form>
@@ -480,7 +518,25 @@ function PlaneadorPageComponent() {
         <Dialog open={!!selectedTask} onOpenChange={(open) => !open && setSelectedTask(null)}>
           <DialogContent>
             <DialogHeader><DialogTitle>{selectedTask?.title}</DialogTitle><DialogDescription>Detalles de la tarea en {selectedTask?.municipio}</DialogDescription></DialogHeader>
-            {selectedTask && (<div className="py-4 text-sm space-y-2"><p><strong>Estado:</strong> {selectedTask.status}</p><p><strong>Fecha Inicio:</strong> {format(new Date(selectedTask.startDate), 'PPP', { locale: es })}</p><p><strong>Fecha Fin:</strong> {format(new Date(selectedTask.endDate), 'PPP', { locale: es })}</p>{selectedTask.observaciones && <p><strong>Observaciones:</strong> {selectedTask.observaciones}</p>}</div>)}
+            {selectedTask && (
+                <div className="py-4 text-sm space-y-2">
+                    <p><strong>Estado:</strong> {selectedTask.status}</p>
+                    <p><strong>Fecha Inicio:</strong> {format(new Date(selectedTask.startDate), 'PPP', { locale: es })}</p>
+                    <p><strong>Fecha Fin:</strong> {format(new Date(selectedTask.endDate), 'PPP', { locale: es })}</p>
+                    {selectedTask.observaciones && <p><strong>Observaciones:</strong> {selectedTask.observaciones}</p>}
+                    {selectedTask.assetIds && selectedTask.assetIds.length > 0 && (
+                        <div>
+                            <h4 className="font-semibold mt-2">Equipos Asignados:</h4>
+                            <ul className="list-disc list-inside text-muted-foreground">
+                                {selectedTask.assetIds.map(assetId => {
+                                    const asset = products.find(p => p.id === assetId);
+                                    return <li key={assetId}>{asset ? `${asset.nombreEquipo} (S/N: ${asset.serial})` : assetId}</li>
+                                })}
+                            </ul>
+                        </div>
+                    )}
+                </div>
+            )}
             <DialogFooter className="gap-2">
                 <Button variant="outline" onClick={() => setSelectedTask(null)}>Cerrar</Button>
                 {selectedTask && (
