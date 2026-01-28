@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -11,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { format, getMonth, getYear, differenceInDays, isValid, addDays, isSameDay, isPast } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye, CheckCircle, Plane } from 'lucide-react';
+import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye, CheckCircle, Plane, Wrench, Package, HardDrive, User as UserIcon, History } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { saveMaintenanceVisit, getMaintenanceVisits, updateMantenimientoProgramado, checkOverdueMaintenance } from '@/lib/actions/maintenance-schedule';
@@ -34,7 +32,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AppShell } from '@/components/app-shell';
 import { DndContext, closestCenter, type DragEndEvent, useSensor, useSensors, PointerSensor, useDroppable } from '@dnd-kit/core';
 import { useSortable, SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
 import { getUsers } from '@/lib/actions/users';
 import type { UserProfileData } from '@/lib/schema';
 import { getInitials } from '@/lib/utils';
@@ -553,7 +550,7 @@ function PlaneadorPageComponent() {
                 {selectedTask && (
                     <Button asChild>
                         <Link href={`/financiera/viaticos/solicitud?municipioDestino=${encodeURIComponent(selectedTask.municipio)}&descripcion=${encodeURIComponent(`Visita técnica para: ${selectedTask.title}`)}&fechaSalida=${new Date(selectedTask.startDate).toISOString()}&fechaRetorno=${new Date(selectedTask.endDate).toISOString()}`}>
-                            <PlaneIcon className="mr-2 h-4 w-4" /> Crear Viático
+                            <Plane className="mr-2 h-4 w-4" /> Crear Viático
                         </Link>
                     </Button>
                 )}
@@ -573,5 +570,3 @@ export default function PlaneadorPage() {
         </AppShell>
     )
 }
-
-    
