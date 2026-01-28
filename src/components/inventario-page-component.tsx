@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -233,6 +232,16 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     fechaGarantia: false,
     ip: false,
     dispositivosAdicionales: true,
+    // Newly visible/available columns
+    ultimoLogin: true,
+    estado: true,
+    ultimoArranque: false,
+    ultimoEscaneo: false,
+    fechaInstalacion: false,
+    padreId: false,
+    imei: false,
+    pin: false,
+    correo_asociado: false,
   });
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<(InventarioEquipoData & { id: string }) | null>(null);
@@ -370,6 +379,14 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     { accessorKey: 'placa', header: ({ column }) => <DataTableColumnHeader column={column} title={t('plate')} /> },
     { accessorKey: 'serial', header: ({ column }) => <DataTableColumnHeader column={column} title={t('serial')} /> },
     { id: 'estado', accessorKey: 'estado', header: ({ column }) => <DataTableColumnHeader column={column} title={t('status')} />, cell: ({row}) => <Badge variant={row.original.estado === 'Activo' ? 'default' : 'destructive'} className={cn(row.original.estado === 'Activo' ? 'bg-green-100 text-green-700': 'bg-red-100 text-red-700' )}>{t((row.original.estado?.toLowerCase() || '') as any) || row.original.estado}</Badge> },
+    { accessorKey: 'ultimoLogin', header: ({ column }) => <DataTableColumnHeader column={column} title='Último Login' />, cell: ({row}) => row.original.ultimoLogin ? format(new Date(row.original.ultimoLogin), 'dd/MM/yyyy HH:mm') : '-' },
+    { accessorKey: 'ultimoArranque', header: ({ column }) => <DataTableColumnHeader column={column} title='Último Arranque' />, cell: ({row}) => row.original.ultimoArranque ? format(new Date(row.original.ultimoArranque), 'dd/MM/yyyy HH:mm') : '-' },
+    { accessorKey: 'ultimoEscaneo', header: ({ column }) => <DataTableColumnHeader column={column} title='Último Escaneo' />, cell: ({row}) => row.original.ultimoEscaneo ? format(new Date(row.original.ultimoEscaneo), 'dd/MM/yyyy HH:mm') : '-' },
+    { accessorKey: 'fechaInstalacion', header: ({ column }) => <DataTableColumnHeader column={column} title='Fecha Instalación' />, cell: ({row}) => row.original.fechaInstalacion ? format(new Date(row.original.fechaInstalacion), 'dd/MM/yyyy') : '-' },
+    { accessorKey: 'padreId', header: ({ column }) => <DataTableColumnHeader column={column} title='Equipo Asociado (Padre)' /> },
+    { accessorKey: 'imei', header: ({ column }) => <DataTableColumnHeader column={column} title='IMEI' /> },
+    { accessorKey: 'pin', header: ({ column }) => <DataTableColumnHeader column={column} title='PIN' /> },
+    { accessorKey: 'correo_asociado', header: ({ column }) => <DataTableColumnHeader column={column} title='Correo Asociado' /> },
     {
       accessorKey: 'dispositivosAdicionales',
       header: t('peripherals'),
@@ -975,7 +992,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                               <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px] text-xs"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100, 500, 1000].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent></Select>
                               <p className="text-xs">{t('page_x_of_y', table.getState().pagination.pageIndex + 1, table.getPageCount())}</p>
                               <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>{t('previous')}</Button>
-                              <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>{t('next')}</Button>
+                              <Button variant="outline" size="sm" onClick={()={() => table.nextPage()} disabled={!table.getCanNextPage()}>{t('next')}</Button>
                           </div>
                         </CardFooter>
                       </>
@@ -1154,3 +1171,5 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </>
   );
 }
+
+    
