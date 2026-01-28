@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -30,7 +31,7 @@ import { Label } from '@/components/ui/label';
 import { useRouter } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AppShell } from '@/components/app-shell';
-import { DndContext, closestCenter, type DragEndEvent, useSensor, useSensors, PointerSensor, useDroppable } from '@dnd-kit/core';
+import { DndContext, closestCenter, type DragEndEvent, useSensor, useSensors, PointerSensor } from '@dnd-kit/core';
 import { useSortable, SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { getUsers } from '@/lib/actions/users';
@@ -40,6 +41,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { regions, atlanticoMunicipios, magdalenaMunicipios, bolivarNorteMunicipios, bolivarCentroMunicipios, bolivarSurMunicipios, cordobaAltoSinuMunicipios, cordobaBajoSinuMunicipios, sucreMunicipios, centralMunicipios } from '@/lib/regional-data';
 import { Combobox } from '@/components/ui/combobox';
+import { viaticoDescriptionOptions } from '@/lib/viaticos-data';
 
 // Maintenance Task Card
 interface MaintenanceTaskCardProps {
@@ -270,6 +272,14 @@ function PlaneadorPageComponent() {
 
         return municipios.sort().map(m => ({ label: m, value: m }));
     }, [watchedRegional]);
+    
+    const activityOptions = useMemo(() => 
+        viaticoDescriptionOptions.map(opt => ({
+            label: `${opt.icon} ${opt.label}`,
+            value: opt.label,
+        })), 
+        []
+    );
 
     useEffect(() => {
         const subscription = watch((value, { name }) => {
@@ -364,7 +374,26 @@ function PlaneadorPageComponent() {
           <Form {...quickTaskForm}>
             <form onSubmit={quickTaskForm.handleSubmit(handleCreateQuickTask)} className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
-                    <FormField control={quickTaskForm.control} name="title" render={({ field }) => ( <FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} placeholder="Ej: Cambio de Discos Duros" /></FormControl><FormMessage /></FormItem> )}/>
+                    <FormField control={quickTaskForm.control} name="title" render={({ field }) => (
+                         <FormItem>
+                            <FormLabel>Título / Actividad</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Seleccionar actividad..."/>
+                                    </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                    {activityOptions.map(opt => (
+                                        <SelectItem key={opt.value} value={opt.label}>
+                                            <span className="mr-2">{opt.icon}</span>{opt.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <FormMessage/>
+                         </FormItem>
+                    )} />
                      <FormField control={quickTaskForm.control} name="regional" render={({ field }) => (
                         <FormItem><FormLabel>Regional</FormLabel>
                             <Select onValueChange={field.onChange} value={field.value}>

@@ -4,62 +4,74 @@ export const viaticoDescriptionOptions = [
   {
     label: "Mantenimiento preventivo (Completo)",
     value: "Solicitud de Viáticos para Mantenimiento preventivo de Equipos de Cómputo. Ruta: Programada por el área de TI, Incluye: Transporte intermunicipal y urbano, Viáticos pernoctados y sin pernotar, Alimentación",
-    icon: "🔧"
+    icon: "🔧",
+    type: 'intermunicipal' as 'intermunicipal' | 'interregional'
   },
   {
     label: "Revisión técnica (Completo)",
     value: "Solicitud de Viáticos para revisión técnica. Tipo de actividad: Ruta: Programada por el área de TI. Incluye: Transporte intermunicipal y urbano, Viáticos pernoctados y sin pernotar, Alimentación",
-    icon: "📋"
+    icon: "📋",
+    type: 'intermunicipal' as 'intermunicipal' | 'interregional'
   },
   {
     label: "Reunión en Nivel Central (Completo)",
     value: "Solicitud de Viáticos para Reunión en Nivel Central. Tipo de actividad: Reunión administrativa o estratégica. Destino: Transporte intermunicipal y urbano, Viáticos pernoctados y sin pernotar, Alimentación",
-    icon: "🏢"
+    icon: "🏢",
+    type: 'interregional' as 'intermunicipal' | 'interregional'
   },
   {
     label: "Reunión en Oficina Regional (Completo)",
     value: "Solicitud de Viáticos para Reunión en Oficina Regional. Tipo de actividad: Reunión operativa o de coordinación. Destino: Oficina regional. Incluye: Transporte intermunicipal y urbano, Viáticos pernoctados y sin pernotar, Alimentación",
-    icon: "🤝"
+    icon: "🤝",
+    type: 'interregional' as 'intermunicipal' | 'interregional'
   },
   {
     label: "Entrega o Retiro de Equipos (Completo)",
     value: "Solicitud de Viáticos para Entrega o Retiro de Equipos. Tipo de actividad: Logística de equipos TI. Ruta: Programada por el área de TI. Incluye: Transporte intermunicipal y urbano, Viáticos pernoctados y sin pernotar, Alimentación",
-    icon: "📦"
+    icon: "📦",
+    type: 'intermunicipal' as 'intermunicipal' | 'interregional'
   },
   {
     label: "Acompañamiento Técnico (Completo)",
     value: "Solicitud de Viáticos para Acompañamiento Técnico en municipio. Ruta: Programada por el área de TI. Incluye: Transporte intermunicipal y urbano, Viáticos pernoctados y sin pernotar, Alimentación",
-    icon: "🧑‍🔧"
+    icon: "🧑‍🔧",
+    type: 'intermunicipal' as 'intermunicipal' | 'interregional'
   },
   {
     label: "Mantenimiento preventivo (Básico)",
     value: "Solicitud de Viáticos para Mantenimiento preventivo de Equipos de Cómputo. Ruta: Programada por el área de TI. Incluye: Transporte intermunicipal, Viáticos sin pernotar",
-    icon: "🔧"
+    icon: "🔧",
+    type: 'intermunicipal' as 'intermunicipal' | 'interregional'
   },
   {
     label: "Revisión técnica (Básico)",
     value: "Solicitud de Viáticos para revisión técnica. Tipo de actividad: Ruta: Programada por el área de TI. Incluye: Transporte intermunicipal, Viáticos sin pernotar",
-    icon: "📋"
+    icon: "📋",
+    type: 'intermunicipal' as 'intermunicipal' | 'interregional'
   },
   {
     label: "Reunión en Nivel Central (Básico)",
     value: "Solicitud de Viáticos para Reunión en Nivel Central. Tipo de actividad: Reunión administrativa o estratégica. Destino: Oficina central. Incluye: Transporte intermunicipal, Viáticos sin pernotar",
-    icon: "🏢"
+    icon: "🏢",
+    type: 'interregional' as 'intermunicipal' | 'interregional'
   },
   {
     label: "Reunión en Oficina Regional (Básico)",
     value: "Solicitud de Viáticos para Reunión en Oficina Regional. Tipo de actividad: Reunión operativa o de coordinación. Destino: Oficina regional. Incluye: Transporte intermunicipal, Viáticos sin pernotar",
-    icon: "🤝"
+    icon: "🤝",
+    type: 'interregional' as 'intermunicipal' | 'interregional'
   },
   {
     label: "Entrega o Retiro de Equipos (Básico)",
     value: "Solicitud de Viáticos para Entrega o Retiro de Equipos. Tipo de actividad: Logística de equipos TI. Ruta: Programada por el área de TI. Incluye: Transporte intermunicipal, Viáticos sin pernotar",
-    icon: "📦"
+    icon: "📦",
+    type: 'intermunicipal' as 'intermunicipal' | 'interregional'
   },
   {
     label: "Acompañamiento Técnico (Básico)",
     value: "Solicitud de Viáticos para Acompañamiento Técnico en municipio. Ruta: Programada por el área de TI. Incluye: Transporte intermunicipal, Viáticos sin pernotar",
-    icon: "🧑‍🔧"
+    icon: "🧑‍🔧",
+    type: 'intermunicipal' as 'intermunicipal' | 'interregional'
   }
 ];
 

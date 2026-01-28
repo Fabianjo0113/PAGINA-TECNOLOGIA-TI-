@@ -31,7 +31,6 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { regionalData } from '@/lib/nomenclatura-data';
 import { Combobox } from '@/components/ui/combobox';
-import { Switch } from '@/components/ui/switch';
 import { PageHeader } from '@/components/page-header';
 import { cn } from '@/lib/utils';
 import { AppShell } from '@/components/app-shell';
@@ -732,4 +731,5 @@ export default function TablaViaticosPage() {
     
 
     
+
 
