@@ -634,7 +634,7 @@ function PlaneadorPageComponent() {
                 )}
             </TabsContent>
             <TabsContent value="schedule" className="mt-4">
-                <MaintenanceSchedule equipos={equiposParaCronograma} onSedeClick={(sede) => setSedeGestion(sede)} panicMode={panicMode} overdueItems={overdueMaintenance.map(item => item.id)} />
+                <MaintenanceSchedule equipos={equiposParaCronograma} onSedeClick={(sede) => setSedeGestion(sede)} panicMode={panicMode} overdueItems={overdueItems} />
             </TabsContent>
             <TabsContent value="calendar" className="mt-4">
                 {loading ? (
@@ -711,11 +711,5 @@ export default function PlaneadorPage() {
         </AppShell>
     )
 }
-    
 
     
-
-
-
-
-
