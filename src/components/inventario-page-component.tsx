@@ -232,7 +232,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     fechaGarantia: false,
     ip: false,
     dispositivosAdicionales: true,
-    // Newly visible/available columns
     ultimoLogin: true,
     estado: true,
     ultimoArranque: false,
@@ -992,7 +991,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                               <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px] text-xs"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100, 500, 1000].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent></Select>
                               <p className="text-xs">{t('page_x_of_y', table.getState().pagination.pageIndex + 1, table.getPageCount())}</p>
                               <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>{t('previous')}</Button>
-                              <Button variant="outline" size="sm" onClick={()={() => table.nextPage()} disabled={!table.getCanNextPage()}>{t('next')}</Button>
+                              <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>{t('next')}</Button>
                           </div>
                         </CardFooter>
                       </>
@@ -1171,5 +1170,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </>
   );
 }
-
-    
