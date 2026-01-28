@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -63,7 +62,7 @@ const getIconForDeviceType = (type?: string) => {
     if (!type) return Package;
     const lowerType = type.toLowerCase();
     if (lowerType.includes('laptop') || lowerType.includes('portatil')) return Laptop;
-    if (lowerType.includes('escritorio') || lowerType.includes('todo en uno') || lowerType.includes('monitor')) return Monitor;
+    if (lowerType.includes('escritorio') || lowerType.includes('todo en uno')) return Monitor;
     if (lowerType.includes('impresora')) return Printer;
     if (lowerType.includes('escaner')) return Scan;
     if (lowerType.includes('servidor')) return Server;
