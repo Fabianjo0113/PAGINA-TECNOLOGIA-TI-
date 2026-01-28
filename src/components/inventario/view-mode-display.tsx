@@ -80,6 +80,17 @@ const SpecItem = ({ label, value, colSpan = 1 }: { label: string, value: React.R
 
 const PeripheralItem = ({ device, onManage, onClick }: { device: Partial<InventarioEquipoData>, onManage: () => void, onClick: () => void }) => {
     const DeviceIcon = getIconForDeviceType(device.tipo);
+    
+    let displayMarca = device.marca || '';
+    let displayModelo = device.modelo || 'N/A';
+
+    // If marca is empty but modelo contains a hyphen, try to parse it.
+    if (!displayMarca && displayModelo.includes(' - ')) {
+        const parts = displayModelo.split(' - ');
+        displayMarca = parts[0];
+        displayModelo = parts.slice(1).join(' - ');
+    }
+
     return (
         <Card role="button" tabIndex={0} className="cursor-pointer hover:bg-muted p-3" onClick={onClick}>
             <div className="flex items-center gap-3">
@@ -87,8 +98,8 @@ const PeripheralItem = ({ device, onManage, onClick }: { device: Partial<Inventa
                     <DeviceIcon className="h-5 w-5 text-primary"/>
                 </div>
                 <div>
-                    <h4 className="font-semibold text-sm">{device.tipo} {device.marca}</h4>
-                    <p className="text-xs text-muted-foreground">Modelo: {device.modelo || 'N/A'} | S/N: {device.serial || 'N/A'}</p>
+                    <h4 className="font-semibold text-sm">{device.tipo} {displayMarca}</h4>
+                    <p className="text-xs text-muted-foreground">Modelo: {displayModelo} | S/N: {device.serial || 'N/A'}</p>
                 </div>
                  <Button
                     size="sm"
