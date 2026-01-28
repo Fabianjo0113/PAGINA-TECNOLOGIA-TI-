@@ -39,6 +39,7 @@ import { getInitials } from '@/lib/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { regions, atlanticoMunicipios, magdalenaMunicipios, bolivarNorteMunicipios, bolivarCentroMunicipios, bolivarSurMunicipios, cordobaAltoSinuMunicipios, cordobaBajoSinuMunicipios, sucreMunicipios, centralMunicipios } from '@/lib/regional-data';
+import { Combobox } from '@/components/ui/combobox';
 
 // Maintenance Task Card
 interface MaintenanceTaskCardProps {
@@ -213,7 +214,7 @@ function PlaneadorPageComponent() {
         title: z.string().min(3, "El título es requerido."),
         regional: z.string().min(1, "Debe seleccionar una regional."),
         municipio: z.string().min(1, "Debe seleccionar un municipio."),
-        equipmentIds: z.array(z.string()).optional(),
+        assetId: z.string().optional().nullable(),
         startDate: z.date({ required_error: "La fecha de inicio es requerida." }),
         endDate: z.date({ required_error: "La fecha de fin es requerida." }),
         assigneeId: z.string().optional().nullable(),
@@ -226,11 +227,17 @@ function PlaneadorPageComponent() {
 
     const quickTaskForm = useForm<QuickTaskValues>({
         resolver: zodResolver(QuickTaskSchema),
-        defaultValues: { title: '', regional: '', municipio: '', equipmentIds: [], startDate: new Date(), endDate: new Date(), assigneeId: null, priority: 'MEDIA' },
+        defaultValues: { title: '', regional: '', municipio: '', assetId: null, startDate: new Date(), endDate: new Date(), assigneeId: null, priority: 'MEDIA' },
     });
 
     const { watch, setValue } = quickTaskForm;
     const watchedRegional = watch('regional');
+    const watchedMunicipio = watch('municipio');
+
+    const equiposEnMunicipio = useMemo(() => {
+        if (!watchedMunicipio) return [];
+        return products.filter(eq => eq.ubicacion === watchedMunicipio);
+    }, [products, watchedMunicipio]);
 
     const regionalOptions = useMemo(() => {
         return regions.flatMap(region => {
@@ -253,8 +260,8 @@ function PlaneadorPageComponent() {
             'BOLIVAR NORTE': bolivarNorteMunicipios,
             'BOLIVAR CENTRO': bolivarCentroMunicipios,
             'BOLIVAR SUR': bolivarSurMunicipios,
-            'CÓRDOBA BAJO SINÚ': cordobaBajoSinuMunicipios,
             'CÓRDOBA ALTO SINÚ': cordobaAltoSinuMunicipios,
+            'CÓRDOBA BAJO SINÚ': cordobaBajoSinuMunicipios,
             'CENTRAL': centralMunicipios,
             'SUCRE': sucreMunicipios
         };
@@ -268,6 +275,10 @@ function PlaneadorPageComponent() {
         const subscription = watch((value, { name }) => {
             if (name === 'regional') {
                 setValue('municipio', '');
+                setValue('assetId', null);
+            }
+            if (name === 'municipio') {
+                setValue('assetId', null);
             }
         });
         return () => subscription.unsubscribe();
@@ -352,7 +363,7 @@ function PlaneadorPageComponent() {
         <Card className="bg-white p-6 rounded-2xl shadow-lg border-blue-100">
           <Form {...quickTaskForm}>
             <form onSubmit={quickTaskForm.handleSubmit(handleCreateQuickTask)} className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                     <FormField control={quickTaskForm.control} name="title" render={({ field }) => ( <FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} placeholder="Ej: Cambio de Discos Duros" /></FormControl><FormMessage /></FormItem> )}/>
                      <FormField control={quickTaskForm.control} name="regional" render={({ field }) => (
                         <FormItem><FormLabel>Regional</FormLabel>
@@ -374,6 +385,24 @@ function PlaneadorPageComponent() {
                                         {municipioOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    <FormField
+                        control={quickTaskForm.control}
+                        name="assetId"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Equipo Específico (Opcional)</FormLabel>
+                                <Combobox
+                                    options={equiposEnMunicipio.map(eq => ({ value: eq.id, label: `${eq.nombreEquipo} (S/N: ${eq.serial})` }))}
+                                    value={field.value || ''}
+                                    onChange={(value) => field.onChange(value || null)}
+                                    placeholder="Seleccionar equipo..."
+                                    disabled={!watchedMunicipio || equiposEnMunicipio.length === 0}
+                                    useInternalSearch
+                                />
                                 <FormMessage />
                             </FormItem>
                         )}

@@ -504,7 +504,7 @@ export const MantenimientoProgramadoObjectSchema = z.object({
   endDate: z.date({ required_error: "La fecha de fin es requerida." }),
   municipio: z.string().min(1, "El municipio es requerido."),
   regional: z.string().min(1, "La regional es requerida."),
-  equipmentIds: z.array(z.string()).optional(),
+  assetId: z.string().optional().nullable(),
   status: z.enum(["Pendiente", "En Progreso", "Realizado", "Cancelado", "Reprogramado"]).default("Pendiente"),
   observaciones: z.string().optional().default(''),
   reprogramacionObservaciones: z.string().optional().default(''),
