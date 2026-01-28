@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
@@ -10,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { format, getMonth, getYear, differenceInDays, isValid, addDays, isSameDay, isPast, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, addMonths } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye, CheckCircle, Plane, Wrench, Package, HardDrive, User as UserIcon, History, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye, CheckCircle, Plane as PlaneIcon, Wrench, Package, HardDrive, User as UserIcon, History, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { saveMaintenanceVisit, getMaintenanceVisits, updateMantenimientoProgramado, checkOverdueMaintenance } from '@/lib/actions/maintenance-schedule';
@@ -32,7 +33,7 @@ import { Label } from '@/components/ui/label';
 import { useRouter } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AppShell } from '@/components/app-shell';
-import { DndContext, closestCenter, type DragEndEvent, useSensor, useSensors, PointerSensor, useDroppable } from '@dnd-kit/core';
+import { DndContext, closestCenter, type DragEndEvent, useSensor, useSensors, PointerSensor } from '@dnd-kit/core';
 import { useSortable, SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { getUsers } from '@/lib/actions/users';
@@ -40,13 +41,15 @@ import type { UserProfileData } from '@/lib/schema';
 import { getInitials } from '@/lib/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
-import { regions } from '@/lib/regional-data';
+import { regions, bolivarNorteMunicipios, bolivarCentroMunicipios, bolivarSurMunicipios, cordobaAltoSinuMunicipios, cordobaBajoSinuMunicipios, sucreMunicipios, atlanticoMunicipios, magdalenaMunicipios, centralMunicipios } from '@/lib/regional-data';
 import { Combobox } from '@/components/ui/combobox';
 import { viaticoDescriptionOptions } from '@/lib/viaticos-data';
 import Link from 'next/link';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Checkbox } from '@/components/ui/checkbox';
 import { TaskForm } from '@/components/tasks/task-form';
+import { useDroppable } from '@dnd-kit/core';
+
 
 // Maintenance Task Card
 interface MaintenanceTaskCardProps {
@@ -272,7 +275,7 @@ function PlaneadorPageComponent() {
 
     const [sedeGestion, setSedeGestion] = useState<string | null>(null);
     const [panicMode, setPanicMode] = useState(false);
-    const [viewMode, setViewMode] = useState<'schedule' | 'kanban' | 'calendar'>('kanban');
+    const [viewMode, setViewMode] = useState<'kanban' | 'schedule' | 'calendar'>('kanban');
 
 
     const QuickTaskSchema = z.object({
@@ -307,10 +310,10 @@ function PlaneadorPageComponent() {
     const regionalOptions = useMemo(() => {
         return regions.flatMap(region => {
             if (region.subRegions) {
-                return region.subRegions.map(sub => ({ label: sub.name, value: sub.name }));
+                return region.subRegions.map(sub => ({ label: sub.name.toUpperCase(), value: sub.name.toUpperCase() }));
             }
             if (!['general', 'bogota', 'oficina-central'].includes(region.slug)) {
-                return { label: region.name, value: region.name };
+                return { label: region.name.toUpperCase(), value: region.name.toUpperCase() };
             }
             return [];
         }).sort((a,b) => a.label.localeCompare(b.label));
@@ -318,15 +321,31 @@ function PlaneadorPageComponent() {
 
     const municipioOptions = useMemo(() => {
         if (!watchedRegional) return [];
+        
+        const regionMap: { [key: string]: string[] } = {
+            'ATLÁNTICO': atlanticoMunicipios,
+            'MAGDALENA': magdalenaMunicipios,
+            'BOLIVAR NORTE': bolivarNorteMunicipios,
+            'BOLIVAR CENTRO': bolivarCentroMunicipios,
+            'BOLIVAR SUR': bolivarSurMunicipios,
+            'CÓRDOBA ALTO SINÚ': cordobaAltoSinuMunicipios,
+            'CÓRDOBA BAJO SINÚ': cordobaBajoSinuMunicipios,
+            'SUCRE': sucreMunicipios,
+            'CENTRAL': centralMunicipios
+        };
+        
+        let municipios = regionMap[watchedRegional.toUpperCase()] || [];
 
-        const municipiosDeRegional = sedes
-            .filter(sede => sede.regional?.toUpperCase() === watchedRegional.toUpperCase())
-            .map(sede => sede.municipio.toUpperCase());
+        // Fallback for direct region match if it's not a sub-region
+        if (municipios.length === 0) {
+             municipios = sedes
+                .filter(sede => sede.regional?.toUpperCase() === watchedRegional.toUpperCase())
+                .map(sede => sede.municipio);
+        }
 
-        // Get unique values and sort them alphabetically
-        return [...new Set(municipiosDeRegional)]
+        return [...new Set(municipios)]
             .sort((a, b) => a.localeCompare(b))
-            .map(m => ({ label: m, value: m }));
+            .map(m => ({ label: m.toUpperCase(), value: m.toUpperCase() }));
     }, [watchedRegional, sedes]);
     
     const activityOptions = useMemo(() => 
