@@ -142,7 +142,7 @@ const MaintenanceSchedule = ({ visits, onSedeClick }: { visits: (MantenimientoPr
     const { tareasPorSede, sedesOrdenadas } = useMemo(() => {
         const porSede: Record<string, (MantenimientoProgramadoData & { id: string })[]> = {};
         
-        visits.forEach(task => {
+        (visits || []).forEach(task => {
             const sede = task.municipio || 'Sin Ubicación';
             if (!porSede[sede]) {
                 porSede[sede] = [];
@@ -301,7 +301,7 @@ function PlaneadorPageComponent() {
         setVisits(visitsData);
         setUsers(usersData);
         if (overdueData.success) {
-            setOverdueItems(overdueData.overdueItems.map(item => item.id));
+            setOverdueItems((overdueData.overdueItems || []).map(item => item.id));
             if (overdueData.overdueItems && overdueData.overdueItems.length > 0) setPanicMode(true);
         }
         setLoading(false);
@@ -339,7 +339,7 @@ function PlaneadorPageComponent() {
         const columns: Record<string, (MantenimientoProgramadoData & { id: string })[]> = {
             PENDIENTE: [], 'EN PROGRESO': [], REALIZADO: [], CANCELADO: [], REPROGRAMADO: [],
         };
-        visits.forEach(visit => {
+        (visits || []).forEach(visit => {
             const status = visit.status || 'PENDIENTE';
             if (columns[status]) {
                 columns[status].push(visit);
@@ -363,7 +363,7 @@ function PlaneadorPageComponent() {
 
     const tareasSedeSeleccionada = useMemo(() => {
         if (!sedeGestion) return [];
-        return visits.filter(v => v.municipio === sedeGestion);
+        return (visits || []).filter(v => v.municipio === sedeGestion);
     }, [visits, sedeGestion]);
 
     return (
@@ -573,7 +573,5 @@ export default function PlaneadorPage() {
         </AppShell>
     )
 }
-
-
 
     
