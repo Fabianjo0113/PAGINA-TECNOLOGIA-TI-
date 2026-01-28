@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { format, getMonth, getYear, differenceInDays, isValid, addDays, isSameDay, isPast, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, addMonths } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye, CheckCircle, Plane as Plane, Wrench, Package, HardDrive, User as UserIcon, History, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye, CheckCircle, Plane, Wrench, Package, HardDrive, User as UserIcon, History, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { saveMaintenanceVisit, getMaintenanceVisits, updateMantenimientoProgramado, checkOverdueMaintenance } from '@/lib/actions/maintenance-schedule';
@@ -47,6 +47,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Checkbox } from '@/components/ui/checkbox';
 import { TaskCard } from '@/components/tasks/task-card';
 import { TaskColumn } from '@/components/tasks/task-column';
+import { TaskForm } from '@/components/tasks/task-form';
 
 // Maintenance Task Card
 interface MaintenanceTaskCardProps {
@@ -267,6 +268,7 @@ function PlaneadorPageComponent() {
     const [selectedTask, setSelectedTask] = useState<(MantenimientoProgramadoData & { id: string }) | null>(null);
     const [overdueItems, setOverdueItems] = useState<string[]>([]);
     const { toast } = useToast();
+    const { user } = useAuth();
     const [users, setUsers] = useState<UserProfileData[]>([]);
 
     const [sedeGestion, setSedeGestion] = useState<string | null>(null);
@@ -435,13 +437,22 @@ function PlaneadorPageComponent() {
         if (!sedeGestion) return [];
         return (visits || []).filter(v => v.municipio === sedeGestion);
     }, [visits, sedeGestion]);
+    
+    const handleSuccess = () => {
+        setSelectedTask(null);
+        fetchAllData();
+    };
 
     return (
       <div className="space-y-6">
         <PageHeader 
             title="Planeador de Operaciones"
             description="Organiza y da seguimiento a las visitas y tareas del equipo de soporte."
-        />
+        >
+            <Button onClick={() => quickTaskForm.reset()} className="h-10">
+                <PlusCircle className="mr-2 h-4 w-4" /> Agregar Tarea
+            </Button>
+        </PageHeader>
         <Card className="bg-white p-6 rounded-2xl shadow-lg border-blue-100">
           <Form {...quickTaskForm}>
             <form onSubmit={quickTaskForm.handleSubmit(handleCreateQuickTask)} className="space-y-4">
@@ -607,38 +618,15 @@ function PlaneadorPageComponent() {
             </DialogContent>
         </Dialog>
         <Dialog open={!!selectedTask} onOpenChange={(open) => !open && setSelectedTask(null)}>
-          <DialogContent>
-            <DialogHeader><DialogTitle>{selectedTask?.title}</DialogTitle><DialogDescription>Detalles de la tarea en {selectedTask?.municipio}</DialogDescription></DialogHeader>
-            {selectedTask && (
-                <div className="py-4 text-sm space-y-2">
-                    <p><strong>Estado:</strong> {selectedTask.status}</p>
-                    <p><strong>Fecha Inicio:</strong> {format(new Date(selectedTask.startDate), 'PPP', { locale: es })}</p>
-                    <p><strong>Fecha Fin:</strong> {format(new Date(selectedTask.endDate), 'PPP', { locale: es })}</p>
-                    {selectedTask.observaciones && <p><strong>Observaciones:</strong> {selectedTask.observaciones}</p>}
-                    {selectedTask.assetIds && selectedTask.assetIds.length > 0 && (
-                        <div>
-                            <h4 className="font-semibold mt-2">Equipos Asignados:</h4>
-                            <ul className="list-disc list-inside text-muted-foreground">
-                                {selectedTask.assetIds.map(assetId => {
-                                    const asset = products.find(p => p.id === assetId);
-                                    return <li key={assetId}>{asset ? `${asset.nombreEquipo} (S/N: ${asset.serial})` : assetId}</li>
-                                })}
-                            </ul>
-                        </div>
-                    )}
-                </div>
-            )}
-            <DialogFooter className="gap-2">
-                <Button variant="outline" onClick={() => setSelectedTask(null)}>Cerrar</Button>
+            <DialogContent className="max-w-3xl">
                 {selectedTask && (
-                    <Button asChild>
-                        <Link href={`/financiera/viaticos/solicitud?municipioDestino=${encodeURIComponent(selectedTask.municipio)}&descripcion=${encodeURIComponent(`Visita técnica para: ${selectedTask.title}`)}&fechaSalida=${new Date(selectedTask.startDate).toISOString()}&fechaRetorno=${new Date(selectedTask.endDate).toISOString()}`}>
-                            <Plane className="mr-2 h-4 w-4" /> Crear Viático
-                        </Link>
-                    </Button>
+                    <TaskForm
+                        task={selectedTask as TaskData & { id: string }}
+                        onSuccess={handleSuccess}
+                        userId={user?.uid}
+                    />
                 )}
-            </DialogFooter>
-          </DialogContent>
+            </DialogContent>
         </Dialog>
       </div>
     );
