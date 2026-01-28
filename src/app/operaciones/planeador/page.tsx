@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { format, getMonth, getYear, differenceInDays, isValid, addDays, isSameDay, isPast, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, addMonths } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye, CheckCircle, Plane as PlaneIcon, Wrench, Package, HardDrive, User as UserIcon, History, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye, CheckCircle, Plane, Wrench, Package, HardDrive, User as UserIcon, History, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { saveMaintenanceVisit, getMaintenanceVisits, updateMantenimientoProgramado, checkOverdueMaintenance } from '@/lib/actions/maintenance-schedule';
@@ -40,7 +40,7 @@ import type { UserProfileData } from '@/lib/schema';
 import { getInitials } from '@/lib/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
-import { regions, atlanticoMunicipios, magdalenaMunicipios, bolivarNorteMunicipios, bolivarCentroMunicipios, bolivarSurMunicipios, cordobaAltoSinuMunicipios, cordobaBajoSinuMunicipios, sucreMunicipios, centralMunicipios } from '@/lib/regional-data';
+import { regions } from '@/lib/regional-data';
 import { Combobox } from '@/components/ui/combobox';
 import { viaticoDescriptionOptions } from '@/lib/viaticos-data';
 import Link from 'next/link';
@@ -259,7 +259,7 @@ const CalendarView = ({ tasks, users, onTaskClick }: { tasks: (MantenimientoProg
 
 // Main Planner Component
 function PlaneadorPageComponent() {
-    const { products, loading: inventoryLoading } = useInventory();
+    const { products: inventario, loading: inventoryLoading, sedes } = useInventory();
     const router = useRouter();
     const [visits, setVisits] = useState<(MantenimientoProgramadoData & { id: string})[]>([]);
     const [loading, setLoading] = useState(true);
@@ -301,8 +301,8 @@ function PlaneadorPageComponent() {
 
     const equiposEnMunicipio = useMemo(() => {
         if (!watchedMunicipio) return [];
-        return products.filter(eq => eq.ubicacion === watchedMunicipio);
-    }, [products, watchedMunicipio]);
+        return inventario.filter(eq => eq.ubicacion?.toUpperCase() === watchedMunicipio.toUpperCase());
+    }, [inventario, watchedMunicipio]);
 
     const regionalOptions = useMemo(() => {
         return regions.flatMap(region => {
@@ -319,22 +319,15 @@ function PlaneadorPageComponent() {
     const municipioOptions = useMemo(() => {
         if (!watchedRegional) return [];
 
-        const regionMap: Record<string, string[]> = {
-            'ATLÁNTICO': atlanticoMunicipios,
-            'MAGDALENA': magdalenaMunicipios,
-            'BOLIVAR NORTE': bolivarNorteMunicipios,
-            'BOLIVAR CENTRO': bolivarCentroMunicipios,
-            'BOLIVAR SUR': bolivarSurMunicipios,
-            'CÓRDOBA ALTO SINÚ': cordobaAltoSinuMunicipios,
-            'CÓRDOBA BAJO SINÚ': cordobaBajoSinuMunicipios,
-            'CENTRAL': centralMunicipios,
-            'SUCRE': sucreMunicipios
-        };
+        const municipiosDeRegional = sedes
+            .filter(sede => sede.regional?.toUpperCase() === watchedRegional.toUpperCase())
+            .map(sede => sede.municipio.toUpperCase());
 
-        const municipios = regionMap[watchedRegional.toUpperCase()] || [];
-
-        return municipios.sort().map(m => ({ label: m, value: m }));
-    }, [watchedRegional]);
+        // Get unique values and sort them alphabetically
+        return [...new Set(municipiosDeRegional)]
+            .sort((a, b) => a.localeCompare(b))
+            .map(m => ({ label: m, value: m }));
+    }, [watchedRegional, sedes]);
     
     const activityOptions = useMemo(() => 
         viaticoDescriptionOptions.map(opt => ({
