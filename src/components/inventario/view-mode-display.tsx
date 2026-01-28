@@ -78,10 +78,10 @@ const SpecItem = ({ label, value, colSpan = 1 }: { label: string, value: React.R
     </div>
 );
 
-const PeripheralItem = ({ device, onManage }: { device: Partial<InventarioEquipoData>, onManage: () => void }) => {
+const PeripheralItem = ({ device, onManage, onClick }: { device: Partial<InventarioEquipoData>, onManage: () => void, onClick: () => void }) => {
     const DeviceIcon = getIconForDeviceType(device.tipo);
     return (
-        <Card role="button" tabIndex={0} className="cursor-pointer hover:bg-muted p-3">
+        <Card role="button" tabIndex={0} className="cursor-pointer hover:bg-muted p-3" onClick={onClick}>
             <div className="flex items-center gap-3">
                 <div className="p-2 bg-primary/10 rounded-lg">
                     <DeviceIcon className="h-5 w-5 text-primary"/>
@@ -156,6 +156,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     
     const [managingPeripheral, setManagingPeripheral] = useState<(InventarioEquipoData & { id: string }) | null>(null);
     const [isPeripheralModalOpen, setIsPeripheralModalOpen] = useState(false);
+    const [peripheralToPreview, setPeripheralToPreview] = useState<(DispositivoAdicionalData & { padre?: string }) | null>(null);
     const [managementReason, setManagementReason] = useState('');
     const [managementAction, setManagementAction] = useState<'unlink' | 'decommission' | null>(null);
     const [managementView, setManagementView] = useState<'actions' | 'confirm'>('actions');
@@ -517,7 +518,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                             <AccordionContent className="px-6 pb-6 border-t pt-4">
                                 {allLinkedDevices.length > 0 ? (
                                     <div className="space-y-3">
-                                        {allLinkedDevices.map((device, index) => <PeripheralItem key={index} device={device} onManage={() => handleManagePeripheral(device)} />)}
+                                        {allLinkedDevices.map((device, index) => <PeripheralItem key={index} device={device} onClick={() => setPeripheralToPreview({...device, padre: item.nombreEquipo || item.id})} onManage={() => handleManagePeripheral(device)} />)}
                                     </div>
                                 ) : (
                                     <p className="text-sm text-muted-foreground">No hay periféricos vinculados.</p>
@@ -612,6 +613,38 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                 </Button>
                             </ShadcnAlertDialogFooter>
                         </>
+                        )}
+                    </DialogContent>
+                </Dialog>
+                <Dialog open={!!peripheralToPreview} onOpenChange={(open) => !open && setPeripheralToPreview(null)}>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Detalle del Periférico</DialogTitle>
+                            <DialogDescription>Asociado al equipo: {peripheralToPreview?.padre}</DialogDescription>
+                        </DialogHeader>
+                        {peripheralToPreview && (
+                            <div className="py-4 space-y-3">
+                                <div className="flex justify-between items-center p-2 bg-muted rounded-md">
+                                    <span className="text-sm font-medium">Tipo</span>
+                                    <span className="text-sm">{peripheralToPreview.tipo || 'N/A'}</span>
+                                </div>
+                                <div className="flex justify-between items-center p-2">
+                                    <span className="text-sm font-medium">Marca</span>
+                                    <span className="text-sm">{peripheralToPreview.marca || 'N/A'}</span>
+                                </div>
+                                <div className="flex justify-between items-center p-2 bg-muted rounded-md">
+                                    <span className="text-sm font-medium">Modelo</span>
+                                    <span className="text-sm">{peripheralToPreview.modelo || 'N/A'}</span>
+                                </div>
+                                <div className="flex justify-between items-center p-2">
+                                    <span className="text-sm font-medium">Serial</span>
+                                    <span className="text-sm font-mono">{peripheralToPreview.serial || 'N/A'}</span>
+                                </div>
+                                <div className="flex justify-between items-center p-2 bg-muted rounded-md">
+                                    <span className="text-sm font-medium">Placa</span>
+                                    <span className="text-sm font-mono">{peripheralToPreview.placa || 'N/A'}</span>
+                                </div>
+                            </div>
                         )}
                     </DialogContent>
                 </Dialog>
