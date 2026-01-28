@@ -40,6 +40,7 @@ import type { UserProfileData } from '@/lib/schema';
 import { getInitials } from '@/lib/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { regionalData } from '@/lib/nomenclatura-data';
 
 // Maintenance Task Card
 interface MaintenanceTaskCardProps {
@@ -213,6 +214,7 @@ function PlaneadorPageComponent() {
 
     const QuickTaskSchema = z.object({
         title: z.string().min(3, "El título es requerido."),
+        regional: z.string().min(1, "Debe seleccionar una regional."),
         municipio: z.string().min(1, "Debe seleccionar un municipio."),
         equipmentIds: z.array(z.string()).optional(),
         startDate: z.date({ required_error: "La fecha de inicio es requerida." }),
@@ -227,10 +229,45 @@ function PlaneadorPageComponent() {
 
     const quickTaskForm = useForm<QuickTaskValues>({
         resolver: zodResolver(QuickTaskSchema),
-        defaultValues: { title: '', municipio: '', equipmentIds: [], startDate: new Date(), endDate: new Date(), assigneeId: null, priority: 'MEDIA' },
+        defaultValues: { title: '', regional: '', municipio: '', equipmentIds: [], startDate: new Date(), endDate: new Date(), assigneeId: null, priority: 'MEDIA' },
     });
 
+    const { watch, setValue } = quickTaskForm;
+    const watchedRegional = watch('regional');
     const watchedMunicipio = quickTaskForm.watch('municipio');
+
+    const regionalOptions = useMemo(() => {
+        const uniqueRegionals = [...new Set(regionalData.map(item => item.departamento))];
+        return uniqueRegionals.sort().map(r => ({ label: r, value: r }));
+    }, []);
+
+    const municipioOptions = useMemo(() => {
+        if (!watchedRegional) return [];
+        return regionalData
+            .filter(item => item.departamento === watchedRegional)
+            .map(item => ({ label: item.municipio, value: item.municipio }))
+            .sort((a, b) => a.label.localeCompare(b.label));
+    }, [watchedRegional]);
+
+    useEffect(() => {
+        const subscription = watch((value, { name }) => {
+            if (name === 'regional') {
+                setValue('municipio', '');
+            }
+        });
+        return () => subscription.unsubscribe();
+    }, [watch, setValue]);
+
+    const equiposOptions = useMemo(() => {
+        let filteredProducts = products;
+        if (watchedMunicipio) {
+            filteredProducts = products.filter(p => p.ubicacion === watchedMunicipio);
+        }
+        return filteredProducts.map(p => ({ 
+            label: `${p.nombreEquipo} (S/N: ${p.serial || 'N/A'})`, 
+            value: p.id! 
+        }));
+    }, [products, watchedMunicipio]);
 
     const fetchAllData = useCallback(async () => {
         setLoading(true);
@@ -243,7 +280,7 @@ function PlaneadorPageComponent() {
         setUsers(usersData);
         if (overdueData.success) {
             setOverdueItems(overdueData.overdueItems.map(item => item.id));
-            if (overdueData.overdueItems.length > 0) setPanicMode(true);
+            if (overdueData.overdueItems && overdueData.overdueItems.length > 0) setPanicMode(true);
         }
         setLoading(false);
     }, []);
@@ -276,22 +313,6 @@ function PlaneadorPageComponent() {
         }
     };
     
-    const allMunicipios = useMemo(() => {
-      const unique = [...new Set(products.map(p => p.ubicacion).filter(Boolean) as string[])].sort();
-      return unique.map(m => ({label: m, value: m}));
-    }, [products]);
-    
-    const equiposOptions = useMemo(() => {
-        let filteredProducts = products;
-        if (watchedMunicipio) {
-            filteredProducts = products.filter(p => p.ubicacion === watchedMunicipio);
-        }
-        return filteredProducts.map(p => ({ 
-            label: `${p.nombreEquipo} (S/N: ${p.serial || 'N/A'})`, 
-            value: p.id! 
-        }));
-    }, [products, watchedMunicipio]);
-
     const { PENDIENTE, 'EN PROGRESO': EN_PROGRESO, REALIZADO, CANCELADO, REPROGRAMADO } = useMemo(() => {
         const columns: Record<string, (MantenimientoProgramadoData & { id: string })[]> = {
             PENDIENTE: [], 'EN PROGRESO': [], REALIZADO: [], CANCELADO: [], REPROGRAMADO: [],
@@ -327,12 +348,27 @@ function PlaneadorPageComponent() {
         <Card className="bg-white p-6 rounded-2xl shadow-lg border-blue-100">
           <Form {...quickTaskForm}>
             <form onSubmit={quickTaskForm.handleSubmit(handleCreateQuickTask)} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-end">
-                <FormField control={quickTaskForm.control} name="title" render={({ field }) => ( <FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} placeholder="Ej: Cambio de Discos Duros" /></FormControl><FormMessage /></FormItem> )}/>
-                <FormField control={quickTaskForm.control} name="municipio" render={({ field }) => ( <FormItem><FormLabel>Municipio</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{allMunicipios.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )}/>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                    <FormField control={quickTaskForm.control} name="title" render={({ field }) => ( <FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} placeholder="Ej: Cambio de Discos Duros" /></FormControl><FormMessage /></FormItem> )}/>
+                     <FormField control={quickTaskForm.control} name="regional" render={({ field }) => (
+                        <FormItem><FormLabel>Regional</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value}>
+                                <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar Regional..." /></SelectTrigger></FormControl>
+                                <SelectContent>{regionalOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
+                            </Select><FormMessage />
+                        </FormItem>
+                    )} />
+                    <FormField control={quickTaskForm.control} name="municipio" render={({ field }) => (
+                        <FormItem><FormLabel>Municipio</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value} disabled={!watchedRegional}>
+                                <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar Municipio..." /></SelectTrigger></FormControl>
+                                <SelectContent>{municipioOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
+                            </Select><FormMessage />
+                        </FormItem>
+                    )} />
+                </div>
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                 <FormField control={quickTaskForm.control} name="assigneeId" render={({ field }) => (<FormItem><FormLabel>Asignar a</FormLabel><Select onValueChange={val => field.onChange(val === 'null' ? null : val)} value={field.value || 'null'}><FormControl><SelectTrigger><SelectValue placeholder="Sin Asignar" /></SelectTrigger></FormControl><SelectContent><SelectItem value="null">Sin Asignar</SelectItem>{users.map(u => <SelectItem key={u.id} value={u.id!}>{u.displayName}</SelectItem>)}</SelectContent></Select></FormItem>)}/>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-end">
                 <FormField control={quickTaskForm.control} name="startDate" render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel>Inicio</FormLabel><DatePicker date={field.value} setDate={field.onChange} /></FormItem> )} />
                 <FormField control={quickTaskForm.control} name="endDate" render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel>Fin</FormLabel><DatePicker date={field.value} setDate={field.onChange} /></FormItem> )} />
                 <Button type="submit" disabled={isSaving} className="self-end h-10">{isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <PlusCircle className="mr-2 h-4 w-4" />} Agregar Tarea</Button>
