@@ -1,12 +1,11 @@
-
-
 "use client";
 
-import React, { createContext, useContext, ReactNode, useEffect } from 'react';
-import { useInventoryStore } from '@/store/inventory-store';
+import React, { createContext, useContext, ReactNode, useEffect, useState, useCallback } from 'react';
 import type { InventarioEquipoData, StockMovementData, SedeData } from '@/lib/schema';
 import { useAuth } from '@/hooks/use-auth';
 import { getSedes } from '@/lib/actions/sedes';
+import { getInventarioEquipos } from '@/lib/actions/inventory';
+import { fetchMovementsFromDB } from '@/lib/services/inventory-service';
 
 // The context type now mirrors the Zustand store state and includes sedes
 interface InventoryContextType {
@@ -17,27 +16,69 @@ interface InventoryContextType {
     refreshProducts: () => Promise<void>;
     refreshMovements: () => Promise<void>;
     refreshSedes: () => Promise<void>;
-    addStockMovement: (movement: Omit<StockMovementData, 'id' | 'date'> & { date?: string }) => Promise<{ success: boolean, error?: string }>;
 }
 
 const InventoryContext = createContext<InventoryContextType | undefined>(undefined);
 
 export function InventoryProvider({ children }: { children: ReactNode }) {
-    const store = useInventoryStore();
     const { user, loading: authLoading } = useAuth();
-    const { fetchProducts, fetchMovements, fetchSedes } = store;
+    const [products, setProducts] = useState<(InventarioEquipoData & { id: string })[]>([]);
+    const [movements, setMovements] = useState<StockMovementData[]>([]);
+    const [sedes, setSedes] = useState<(SedeData & { id: string })[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    const refreshProducts = useCallback(async () => {
+        setLoading(true);
+        try {
+            const fetchedProducts = await getInventarioEquipos();
+            setProducts(fetchedProducts);
+        } catch (error) {
+            console.error("Context fetchProducts error:", error);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+    
+    const refreshMovements = useCallback(async () => {
+        try {
+            const fetchedMovements = await fetchMovementsFromDB();
+            setMovements(fetchedMovements);
+        } catch (error) {
+            console.error("Context fetchMovements error:", error);
+        }
+    }, []);
+
+    const refreshSedes = useCallback(async () => {
+        try {
+            const fetchedSedes = await getSedes();
+            setSedes(fetchedSedes);
+        } catch (error) {
+            console.error("Context fetchSedes error:", error);
+        }
+    }, []);
 
     useEffect(() => {
         if (user && !authLoading) {
-            fetchProducts();
-            fetchMovements();
-            fetchSedes();
+            refreshProducts();
+            refreshMovements();
+            refreshSedes();
+        } else if (!authLoading) {
+            setLoading(false);
         }
-    }, [user, authLoading, fetchProducts, fetchMovements, fetchSedes]);
+    }, [user, authLoading, refreshProducts, refreshMovements, refreshSedes]);
 
-    // The value provided to the context is now the state and actions from the Zustand store.
+    const value = {
+        products,
+        movements,
+        sedes,
+        loading,
+        refreshProducts,
+        refreshMovements,
+        refreshSedes,
+    };
+
     return (
-        <InventoryContext.Provider value={store}>
+        <InventoryContext.Provider value={value}>
             {children}
         </InventoryContext.Provider>
     );

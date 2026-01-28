@@ -142,7 +142,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: 
             <div className="flex flex-col items-center justify-center h-64 text-center border-2 border-dashed rounded-lg">
                 <CheckCircle className="w-12 h-12 text-green-500 mb-4" />
                 <h3 className="text-xl font-semibold">¡Todo al día!</h3>
-                <p className="text-muted-foreground">No hay equipos con estado crítico en el inventario.</p>
+                <p className="text-muted-foreground">No hay equipos con estado crítico en el inventario para esta vista.</p>
             </div>
         );
     }
@@ -158,7 +158,8 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: 
                          <div className={cn("card-status-bar", pendientes > 0 ? "status-falla" : "status-activo")}></div>
                         <div className="p-4 flex flex-col gap-2 flex-grow">
                              <h3 className="font-bold text-slate-800 uppercase tracking-wide">{sede}</h3>
-                             <p className="text-[11px] text-slate-500 mb-4">{pendientes} equipo(s) pendiente(s) de ${total} totales</p>
+                             <p className="text-[11px] text-slate-500 mb-4">{pendientes} equipo(s) pendiente(s) de {total} totales</p>
+                             {pendientes > 0 && <Badge variant="destructive">{pendientes} atrasada(s)</Badge>}
                              <Button
                                 size="xs"
                                 className="w-full mt-auto"
@@ -200,37 +201,24 @@ const customGlobalFilterFn: FilterFn<InventarioEquipoData & { id: string }> = (r
     return match;
 };
 
-const mainHeaders = {
-    'No Serial': 'serial',
-    'Placa de Inventario': 'placa',
-    'Tipo de Activo': 'tipo',
-    'Nombre': 'nombreEquipo',
-    'Fabricante': 'marca',
-    'Modelo': 'modelo',
-    'Usuario': 'usuarioAsignado',
-    'Cedula': 'cedula',
-    'Correo Electronico Responsable': 'email',
-    'Regional': 'regional',
-    'Sede': 'ubicacion',
-    'Area': 'area',
-    'Tamaño de Disco': 'discoDuro',
-    'Processor Type': 'processorType',
-    'Memoria': 'memoria',
-    'Sistema operativo': 'sistemaOperativo',
-    'Estado': 'estado',
-    'Observaciones': 'observaciones',
-    'ID Padre': 'padreId',
-    'IMEI': 'imei',
-    'PIN': 'pin',
-    'Correo Asociado': 'correo_asociado',
-};
+const mainHeadersOrdered = [
+    'Usuario', 'Cedula', 'Correo Electronico Responsable', 'Regional', 'Sede', 'Area',
+    'Tipo de Activo', 'Nombre Equipo', 'Placa de Inventario', 'No Serial', 'Fabricante', 'Modelo',
+    'Fecha Compra', 'Garantia', 'Tamaño de Disco', 'Processor Type', 'Memoria',
+    'Sistema operativo', 'IP', 'Mac Addrress', 'Observaciones', 'Equipo Asociado',
+    'Ultimo login', 'Last Boot Time', 'Last Scan Time', 'Install Date', 'Estado',
+    'IMEI', 'PIN', 'Correo Asociado'
+];
 
 const perifericosConfig = [
-    { tipo: 'Monitor', headers: { marca: 'Monitor Marca', modelo: 'Monitor Modelo', serial: 'Monitor Serial', placa: 'Monitor Placa' } },
-    { tipo: 'Impresora', headers: { marca: 'Impresora Marca', modelo: 'Impresora Modelo', serial: 'Impresora Serial', placa: 'Impresora Placa' } },
-    { tipo: 'Escaner', headers: { marca: 'Escaner Marca', modelo: 'Escaner Modelo', serial: 'Escáner serial', placa: 'Escáner placa' } },
-    { tipo: 'Telefono IP', headers: { marca: 'Teléfono IP Marca', modelo: 'Teléfono IP', serial: 'Teléfono IP Serial', placa: 'Teléfono IP Placa' } }
+    { tipo: 'Monitor', headers: { 'Monitor Marca': 'marca', 'Monitor Modelo': 'modelo', 'Monitor Serial': 'serial', 'Monitor Placa': 'placa' } },
+    { tipo: 'Impresora', headers: { 'Impresora Marca': 'marca', 'Impresora Modelo': 'modelo', 'Impresora Serial': 'serial', 'Impresora Placa': 'placa' } },
+    { tipo: 'Escaner', headers: { 'Escaner Marca': 'marca', 'Escaner Modelo': 'modelo', 'Escáner placa': 'placa', 'Escáner serial': 'serial' } },
+    { tipo: 'Telefono IP', headers: { 'Teléfono IP Marca': 'marca', 'Teléfono IP': 'modelo', 'Teléfono IP Placa': 'placa', 'Teléfono IP Serial': 'serial' } }
 ];
+
+const allExportHeaders = [...mainHeadersOrdered, ...perifericosConfig.flatMap(p => Object.keys(p.headers))];
+
 
 export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription, customColumns }: InventarioPageComponentProps) {
   const { products: inventario, refreshProducts, loading: inventoryLoading, sedes } = useInventory();
@@ -267,7 +255,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     ip: false,
     dispositivosAdicionales: true,
     ultimoLogin: true,
-    estado: true,
     ultimoArranque: false,
     ultimoEscaneo: false,
     fechaInstalacion: false,
@@ -298,9 +285,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const [panicMode, setPanicMode] = useState(false);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
 
-  const handleOpenModal = (item: any) => {
+  const handleOpenModal = useCallback((item: any) => {
     setSelectedItem(item);
-  };
+  }, []);
   
   const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
       setIsSavingActa(true);
@@ -349,27 +336,72 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     table.resetColumnFilters();
   };
   
-  const prepareDataForExport = (data: (InventarioEquipoData & { id: string })[]) => {
-    const flattenedData = data.map(equipo => {
-        const flatEquipo: Record<string, any> = {};
+   const prepareDataForExport = (data: (InventarioEquipoData & { id: string })[]) => {
+      const mainMappings: Record<string, keyof InventarioEquipoData> = {
+          'Usuario': 'usuarioAsignado',
+          'Cedula': 'cedula',
+          'Correo Electronico Responsable': 'email',
+          'Regional': 'regional',
+          'Sede': 'ubicacion',
+          'Area': 'area',
+          'Tipo de Activo': 'tipo',
+          'Nombre Equipo': 'nombreEquipo',
+          'Placa de Inventario': 'placa',
+          'No Serial': 'serial',
+          'Fabricante': 'marca',
+          'Modelo': 'modelo',
+          'Fecha Compra': 'fechaCompra',
+          'Garantia': 'fechaGarantia',
+          'Tamaño de Disco': 'discoDuro',
+          'Processor Type': 'processorType',
+          'Memoria': 'memoria',
+          'Sistema operativo': 'sistemaOperativo',
+          'IP': 'ip',
+          'Mac Addrress': 'macAddress',
+          'Observaciones': 'observaciones',
+          'Equipo Asociado': 'padreId',
+          'Ultimo login': 'ultimoLogin',
+          'Last Boot Time': 'ultimoArranque',
+          'Last Scan Time': 'ultimoEscaneo',
+          'Install Date': 'fechaInstalacion',
+          'Estado': 'estado',
+          'IMEI': 'imei',
+          'PIN': 'pin',
+          'Correo Asociado': 'correo_asociado'
+      };
 
-        for (const [header, key] of Object.entries(mainHeaders)) {
-            flatEquipo[header] = equipo[key as keyof typeof equipo] || '';
-        }
+      const dataForExport = data.map(equipo => {
+          const row: Record<string, any> = {};
 
-        const allPeripherals = equipo.dispositivosAdicionales || [];
+          for (const header of mainHeadersOrdered) {
+              const key = mainMappings[header];
+              if (key) {
+                  let value = equipo[key];
+                  if ((key === 'fechaCompra' || key === 'fechaGarantia' || key === 'fechaInstalacion' || key === 'ultimoLogin' || key === 'ultimoArranque' || key === 'ultimoEscaneo') && value) {
+                      try {
+                          row[header] = format(new Date(value as string), 'yyyy-MM-dd');
+                      } catch {
+                          row[header] = value;
+                      }
+                  } else {
+                      row[header] = value || '';
+                  }
+              }
+          }
+          
+          const allPeripherals = equipo.dispositivosAdicionales || [];
 
-        perifericosConfig.forEach(config => {
-            const periferico = allPeripherals.find(p => p.tipo?.trim().toLowerCase() === config.tipo.trim().toLowerCase());
-            Object.entries(config.headers).forEach(([key, header]) => {
-                flatEquipo[header] = periferico ? (periferico as any)[key] || '' : '';
-            });
-        });
+          perifericosConfig.forEach(config => {
+              const periferico = allPeripherals.find(p => p.tipo?.trim().toLowerCase() === config.tipo.trim().toLowerCase());
+              Object.entries(config.headers).forEach(([header, key]) => {
+                  row[header] = periferico ? (periferico as any)[key] || '' : '';
+              });
+          });
 
-        return flatEquipo;
-    });
+          return row;
+      });
 
-    return flattenedData;
+      return dataForExport;
   };
 
   const defaultColumns: ColumnDef<InventarioEquipoData & { id: string }>[] = useMemo(() => [
@@ -426,7 +458,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         </div>
       ),
     },
-  ], [t]);
+  ], [t, handleOpenModal, openEditModal]);
 
   const columns = useMemo(() => customColumns || defaultColumns, [customColumns, defaultColumns]);
 
@@ -514,15 +546,15 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       setItemToDelete(null);
   };
   
-  const openEditModal = (item: InventarioEquipoData & { id: string }) => {
+  const openEditModal = useCallback((item: InventarioEquipoData & { id: string }) => {
     setEditingItem(item);
     setIsFormModalOpen(true);
-  }
+  }, []);
 
   const openNewModal = () => {
     setEditingItem(null);
     setIsFormModalOpen(true);
-  }
+  };
 
   const handleFormSuccess = () => {
     setIsFormModalOpen(false);
@@ -533,9 +565,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const handleExportCsv = () => {
     const datos = table.getFilteredRowModel().rows.map(row => row.original);
     if (datos.length === 0) {
-      const allHeaders = [...Object.keys(mainHeaders), ...perifericosConfig.flatMap(p => Object.values(p.headers))];
       const csv = Papa.unparse({
-          fields: allHeaders,
+          fields: allExportHeaders,
           data: []
       }, { delimiter: ";" });
       const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
@@ -544,9 +575,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       return;
     }
     
-    const flattenedData = prepareDataForExport(datos);
+    const dataToExport = prepareDataForExport(datos);
 
-    const csv = Papa.unparse(flattenedData, {
+    const csv = Papa.unparse(dataToExport, {
+        columns: allExportHeaders,
         delimiter: ";",
         header: true,
     });
@@ -557,10 +589,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   
   const handleExportExcel = () => {
     const datos = table.getFilteredRowModel().rows.map(row => row.original);
-    const allHeaders = [...Object.keys(mainHeaders), ...perifericosConfig.flatMap(p => Object.values(p.headers))];
-
     if (datos.length === 0) {
-        const worksheet = XLSX.utils.aoa_to_sheet([allHeaders]);
+        const worksheet = XLSX.utils.aoa_to_sheet([allExportHeaders]);
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, "Inventario");
         XLSX.writeFile(workbook, `inventario_plantilla_${new Date().toISOString().split('T')[0]}.xlsx`);
@@ -568,9 +598,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         return;
     }
 
-    const flattenedData = prepareDataForExport(datos);
+    const dataToExport = prepareDataForExport(datos);
 
-    const worksheet = XLSX.utils.json_to_sheet(flattenedData);
+    const worksheet = XLSX.utils.json_to_sheet(dataToExport, { header: allExportHeaders });
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "Inventario");
     XLSX.writeFile(workbook, `inventario_export_${new Date().toISOString().split('T')[0]}.xlsx`);
@@ -656,48 +686,31 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         createdAt: new Date(),
                         dispositivosAdicionales: [], // Asegurarse de que el array se borra en la importación
                     };
-                    allItemsToUpload.push(dataPadre);
-
-                    // B. Process Children
-                    const perifericosConfig = [
-                        { tipo: 'Monitor', marca: 'Monitor Marca', modelo: 'Monitor Modelo', serial: 'Monitor Serial', placa: 'Monitor Placa' },
-                        { tipo: 'Impresora', marca: 'Impresora Marca', modelo: 'Impresora Modelo', serial: 'Impresora Serial', placa: 'Impresora Placa' },
-                        { tipo: 'Escaner', marca: 'Escaner Marca', modelo: 'Escaner Modelo', serial: 'Escáner serial', placa: 'Escáner placa' },
-                        { tipo: 'Telefono IP', headers: { marca: 'Teléfono IP Marca', modelo: 'Teléfono IP', serial: 'Teléfono IP Serial', placa: 'Teléfono IP Placa' } }
-                    ];
-
+                    
+                    // --- B. PROCESAR PERIFÉRICOS (HIJOS) ---
+                    dataPadre.dispositivosAdicionales = [];
                     for (const p of perifericosConfig) {
-                        let serialHijo = limpiar(typedRow[p.serial]);
-                        let modeloHijo = limpiar(typedRow[p.modelo]);
+                        const headers = p.headers as Record<string, keyof DispositivoAdicionalData>;
+                        const serialKey = Object.keys(headers).find(h => h.toLowerCase().includes('serial')) as keyof typeof headers;
+                        const modeloKey = Object.keys(headers).find(h => h.toLowerCase().includes('modelo') || h === 'Teléfono IP') as keyof typeof headers;
+                        const placaKey = Object.keys(headers).find(h => h.toLowerCase().includes('placa')) as keyof typeof headers;
+                        const marcaKey = Object.keys(headers).find(h => h.toLowerCase().includes('marca')) as keyof typeof headers;
 
-                        if (serialHijo || modeloHijo) {
-                            if (!serialHijo) serialHijo = `SN-${docIdPadre}-${p.tipo}`;
-                            
-                            const docIdHijo = serialHijo.replace(/[^a-zA-Z0-9-_]/g, '').trim();
-                            if (!docIdHijo) continue;
-
-                            const dataHijo: InventarioEquipoData = {
+                        let serialHijo = limpiar(typedRow[serialKey]);
+                        let modeloHijo = limpiar(typedRow[modeloKey]);
+                         if (serialHijo || modeloHijo) {
+                             const dataHijo: DispositivoAdicionalData = {
                                 serial: serialHijo,
-                                placa: limpiar(row[p.placa]),
+                                placa: limpiar(typedRow[placaKey]),
                                 tipo: p.tipo,
-                                marca: limpiar(row[p.marca]),
+                                marca: limpiar(typedRow[marcaKey]),
                                 modelo: modeloHijo,
-                                nombreEquipo: `${p.tipo} ${limpiar(row[p.marca]) || ''}`.trim(),
-                                padreId: docIdPadre, // Vinculación clave
-                                estado: 'ASIGNADO',
-                                // Hereda datos del padre
-                                usuarioAsignado: dataPadre.usuarioAsignado,
-                                cedula: dataPadre.cedula,
-                                email: dataPadre.email,
-                                regional: dataPadre.regional,
-                                ubicacion: dataPadre.ubicacion,
-                                area: dataPadre.area,
-                                createdAt: new Date(),
                             };
-                            
-                            allItemsToUpload.push(dataHijo);
+                            dataPadre.dispositivosAdicionales.push(dataHijo);
                         }
                     }
+
+                    allItemsToUpload.push(dataPadre);
                 }
                 
                 setImportProgress(50);
@@ -708,7 +721,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 if (result.success) {
                     setImportProgress(100);
                     setImportStatusText('¡Completado!');
-                    toast({ title: "Importación CSV Exitosa", description: `${result.updatedCount || 0} activos y periféricos fueron procesados. Omitidos: ${result.skippedCount || 0}.` });
+                    toast({ title: "Importación CSV Exitosa", description: `${result.updatedCount || 0} activos procesados. Omitidos: ${result.skippedCount || 0}.` });
                     await refreshProducts();
                     table.setPageIndex(0);
                 } else {
@@ -892,11 +905,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     toast({ title: "Código Escaneado", description: `Buscando activo con serial/placa: ${code}`});
   }
 
-  const handleOpenSidePanel = (item: any) => {
-    setSelectedItem(item);
-  };
-  
-    return (
+  return (
     <>
       <div className={cn("flex h-full overflow-hidden transition-all duration-300 ease-in-out", selectedItem ? "pr-[33.33%]" : "pr-0")}>
           <div className="flex-grow p-6 overflow-y-auto">
@@ -1025,7 +1034,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                         <Input placeholder={t('inventory_search_placeholder')} value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} className="pl-9 h-10 w-full" />
                                     </div>
                                     <div className="grid grid-cols-2 sm:grid-cols-2 md:flex gap-2">
-                                        <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger className="h-10 text-xs"><SelectValue placeholder={t('status')}/></SelectTrigger><SelectContent>{uniqueEstados.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? 'Todos los Estados' : (t((s?.toLowerCase() || '') as any) || s)}</SelectItem>)}</SelectContent></Select>
+                                        <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'Todos' ? undefined : value)}>
+                                          <SelectTrigger className="h-10 text-xs"><SelectValue placeholder={t('status')}/></SelectTrigger>
+                                          <SelectContent>
+                                            {uniqueEstados.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? 'Todos los Estados' : (t((s?.toLowerCase() || '') as any) || s)}</SelectItem>)}
+                                          </SelectContent>
+                                        </Select>
                                         <Select onValueChange={(value) => table.getColumn('ubicacion')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger className="h-10 text-xs"><SelectValue placeholder={t('site')}/></SelectTrigger><SelectContent>{uniqueSedesOptions.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent></Select>
                                         <Button variant="ghost" onClick={handleClearFilters} className="h-10 px-2"><X className="h-4 w-4" /></Button>
                                     </div>
@@ -1189,5 +1203,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </>
   );
 }
-
-    

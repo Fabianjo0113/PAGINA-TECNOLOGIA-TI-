@@ -1,4 +1,3 @@
-
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -263,7 +262,7 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
     try {
         const inventarioCollection = collection(db, 'inventario');
 
-        for (let i = 0;i < data.length; i += BATCH_SIZE) {
+        for (let i = 0; i < data.length; i += BATCH_SIZE) {
             const batch = writeBatch(db);
             const chunk = data.slice(i, i + BATCH_SIZE);
 
@@ -276,6 +275,9 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
                 }
 
                 const payload = { ...validation.data };
+                if (payload.dispositivosAdicionales) {
+                    delete payload.dispositivosAdicionales; // We handle peripherals separately now.
+                }
 
                 const serial = payload.serial?.trim();
                 const placa = payload.placa?.trim();
@@ -515,5 +517,3 @@ export async function findChildrenByParentId(parentId: string): Promise<(Inventa
         return [];
     }
 }
-
-    
