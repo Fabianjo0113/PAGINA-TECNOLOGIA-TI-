@@ -1,21 +1,22 @@
 
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { type MantenimientoProgramadoData, type InventarioEquipoData } from '@/lib/schema';
+import { type MantenimientoProgramadoData, type InventarioEquipoData, type TaskData } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { format, getMonth, getYear, differenceInDays, isValid, addDays, isSameDay, isPast, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, addMonths } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye, CheckCircle, Plane, Wrench, Package, HardDrive, User as UserIcon, History, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye, CheckCircle, Plane as PlaneIcon, Wrench, Package, HardDrive, User as UserIcon, History, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { saveMaintenanceVisit, getMaintenanceVisits, updateMantenimientoProgramado, checkOverdueMaintenance } from '@/lib/actions/maintenance-schedule';
 import { useToast } from '@/hooks/use-toast';
 import { useInventory, InventoryProvider } from '@/contexts/inventory-context';
+import { useAuth } from '@/hooks/use-auth';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from '@/components/ui/input';
@@ -45,8 +46,6 @@ import { viaticoDescriptionOptions } from '@/lib/viaticos-data';
 import Link from 'next/link';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Checkbox } from '@/components/ui/checkbox';
-import { TaskCard } from '@/components/tasks/task-card';
-import { TaskColumn } from '@/components/tasks/task-column';
 import { TaskForm } from '@/components/tasks/task-form';
 
 // Maintenance Task Card
@@ -103,7 +102,7 @@ interface MaintenanceTaskColumnProps {
     onCardClick: (task: MantenimientoProgramadoData & { id: string }) => void;
 }
 
-const statusStyles: Record<string, { border: string, bg: string, text: string }> = {
+const columnStatusStyles: Record<string, { border: string, bg: string, text: string }> = {
     "Pendiente": { border: "border-blue-500", bg: "bg-blue-50", text: "text-blue-800" },
     "En Progreso": { border: "border-yellow-500", bg: "bg-yellow-50", text: "text-yellow-800" },
     "Realizado": { border: "border-green-500", bg: "bg-green-50", text: "text-green-800" },
@@ -113,7 +112,7 @@ const statusStyles: Record<string, { border: string, bg: string, text: string }>
 
 const MaintenanceTaskColumn = ({ status, tasks, users, onCardClick }: MaintenanceTaskColumnProps) => {
     const { setNodeRef, isOver } = useDroppable({ id: status });
-    const styles = statusStyles[status!] || { border: "border-gray-500", bg: "bg-gray-50", text: "text-gray-800" };
+    const styles = columnStatusStyles[status!] || { border: "border-gray-500", bg: "bg-gray-50", text: "text-gray-800" };
 
     return (
         <div ref={setNodeRef} className="min-w-[300px] w-1/4 h-full flex flex-col">
@@ -239,7 +238,7 @@ const CalendarView = ({ tasks, users, onTaskClick }: { tasks: (MantenimientoProg
                                 </span>
                                 <div className="space-y-1">
                                     {eventsForDay.map(task => {
-                                        const statusStyle = statusStyles[task.status!] || statusStyles['Pendiente'];
+                                        const statusStyle = columnStatusStyles[task.status!] || columnStatusStyles['Pendiente'];
                                         const assignee = users.find(u => u.id === task.assigneeId);
                                         return (
                                             <div key={task.id} onClick={() => onTaskClick(task)} className={cn("p-1 rounded-md text-xs cursor-pointer truncate", statusStyle.bg, statusStyle.text)}>
@@ -641,5 +640,6 @@ export default function PlaneadorPage() {
         </AppShell>
     )
 }
+    
 
     
