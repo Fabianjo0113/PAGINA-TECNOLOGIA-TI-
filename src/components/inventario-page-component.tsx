@@ -244,12 +244,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
-    cedula: true,
-    placa: false,
+    cedula: false,
+    placa: true,
     marca: true,
-    modelo: false,
+    modelo: true,
     area: true,
-    ubicacion: false,
+    ubicacion: true,
     fechaCompra: false,
     fechaGarantia: false,
     ip: false,
@@ -259,9 +259,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     ultimoEscaneo: false,
     fechaInstalacion: false,
     padreId: false,
-    imei: false,
-    pin: false,
-    correo_asociado: false,
+    imei: true,
+    pin: true,
+    correo_asociado: true,
   });
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<(InventarioEquipoData & { id: string }) | null>(null);
@@ -288,24 +288,16 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const handleOpenModal = useCallback((item: any) => {
     setSelectedItem(item);
   }, []);
-  
-  const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
-      setIsSavingActa(true);
-      const result = await saveActa(data);
-      setIsSavingActa(false);
-      if(result.id) {
-          toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
-          setIsActaFormOpen(false);
-          onSuccess(); // Refresh parent
-      } else {
-          toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: "destructive" });
-      }
-  };
-    
+
+  const openEditModal = useCallback((item: InventarioEquipoData & { id: string }) => {
+    setEditingItem(item);
+    setIsFormModalOpen(true);
+  }, []);
+
   const onSuccess = () => {
     refreshProducts();
     fetchOverdue();
-  }
+  };
 
   const fetchOverdue = useCallback(async () => {
     const result = await checkOverdueMaintenance();
@@ -336,7 +328,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     table.resetColumnFilters();
   };
   
-   const prepareDataForExport = (data: (InventarioEquipoData & { id: string })[]) => {
+  const prepareDataForExport = (data: (InventarioEquipoData & { id: string })[]) => {
       const mainMappings: Record<string, keyof InventarioEquipoData> = {
           'Usuario': 'usuarioAsignado',
           'Cedula': 'cedula',
@@ -546,11 +538,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       setItemToDelete(null);
   };
   
-  const openEditModal = useCallback((item: InventarioEquipoData & { id: string }) => {
-    setEditingItem(item);
-    setIsFormModalOpen(true);
-  }, []);
-
   const openNewModal = () => {
     setEditingItem(null);
     setIsFormModalOpen(true);
@@ -903,8 +890,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     setGlobalFilter(code);
     setIsScannerOpen(false);
     toast({ title: "Código Escaneado", description: `Buscando activo con serial/placa: ${code}`});
-  }
+  };
 
+  const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
+      //...
+  };
   return (
     <>
       <div className={cn("flex h-full overflow-hidden transition-all duration-300 ease-in-out", selectedItem ? "pr-[33.33%]" : "pr-0")}>
