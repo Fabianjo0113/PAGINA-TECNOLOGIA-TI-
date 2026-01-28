@@ -19,8 +19,9 @@ export const navConfig = [
                 icon: LayoutDashboard,
                 permissions: 'view:helpdesk',
                 subItems: [
+                    { href: '/soporte/centro-ayuda', label: 'Centro de Ayuda', icon: MessageSquare, permissions: 'create:task' },
                     { href: '/operaciones/planeador', label: 'Planeador y Tareas', icon: ClipboardCheck, permissions: 'view:tasks' },
-                    { href: '/soporte/asistente', label: 'Asistente de Soporte', icon: MessageSquare, permissions: 'use:support_assistant' },
+                    { href: '/soporte/asistente', label: 'Asistente de Soporte', icon: Bot, permissions: 'use:support_assistant' },
                 ]
             },
             {

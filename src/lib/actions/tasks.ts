@@ -2,7 +2,7 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { collection, getDocs, doc, addDoc, updateDoc, Timestamp, orderBy, query, getDoc, arrayUnion } from 'firebase/firestore';
+import { collection, getDocs, doc, addDoc, updateDoc, Timestamp, orderBy, query, getDoc, arrayUnion, where } from 'firebase/firestore';
 import type { TaskData } from '@/lib/schema';
 import { TaskSchema } from '@/lib/schema';
 import { revalidatePath } from 'next/cache';
@@ -20,10 +20,17 @@ const toISOStringOrNull = (date: any): string | null => {
 };
 
 
-export async function getTasks(): Promise<(TaskData & { id: string })[]> {
+export async function getTasks(options?: { userId?: string }): Promise<(TaskData & { id: string })[]> {
     try {
         const tasksCollection = collection(db, 'tasks');
-        const q = query(tasksCollection, orderBy('createdAt', 'desc'));
+        let q;
+        if (options?.userId) {
+            // If a userId is provided, filter tasks where the user is the reporter.
+             q = query(tasksCollection, where('reporterId', '==', options.userId), orderBy('createdAt', 'desc'));
+        } else {
+             // Otherwise, get all tasks for admins/managers.
+            q = query(tasksCollection, orderBy('createdAt', 'desc'));
+        }
         const querySnapshot = await getDocs(q);
         
         return querySnapshot.docs.map(doc => {
@@ -70,6 +77,8 @@ export async function saveTask(data: TaskData, userId: string): Promise<{ succes
             updatedAt: Timestamp.now(),
         });
         revalidatePath('/soporte/tareas');
+        revalidatePath('/soporte/centro-ayuda');
+        revalidatePath('/operaciones/planeador');
         return { success: true, id: docRef.id };
     } catch (error: any) {
         return { success: false, error: error.message };
@@ -126,6 +135,8 @@ export async function updateTask(id: string, data: Partial<TaskData>, userId: st
 
         await updateDoc(docRef, payload);
         revalidatePath('/soporte/tareas');
+        revalidatePath('/operaciones/planeador');
+        revalidatePath('/soporte/centro-ayuda');
         return { success: true };
     } catch (error: any) {
         return { success: false, error: error.message };
