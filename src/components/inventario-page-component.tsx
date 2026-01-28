@@ -307,6 +307,57 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     table.resetColumnFilters();
   };
   
+  const prepareDataForExport = (data: (InventarioEquipoData & { id: string })[]) => {
+    const mainHeaders = {
+        'No Serial': 'serial',
+        'Placa de Inventario': 'placa',
+        'Tipo de Activo': 'tipo',
+        'Nombre': 'nombreEquipo',
+        'Fabricante': 'marca',
+        'Modelo': 'modelo',
+        'Usuario': 'usuarioAsignado',
+        'Cedula': 'cedula',
+        'Correo Electronico Responsable': 'email',
+        'Regional': 'regional',
+        'Sede': 'ubicacion',
+        'Area': 'area',
+        'Tamaño de Disco': 'discoDuro',
+        'Processor Type': 'processorType',
+        'Memoria': 'memoria',
+        'Sistema operativo': 'sistemaOperativo',
+        'Estado': 'estado',
+        'Observaciones': 'observaciones',
+        'ID Padre': 'padreId',
+    };
+
+    const perifericosConfig = [
+        { tipo: 'Monitor', headers: { marca: 'Monitor Marca', modelo: 'Monitor Modelo', serial: 'Monitor Serial', placa: 'Monitor Placa' } },
+        { tipo: 'Impresora', headers: { marca: 'Impresora Marca', modelo: 'Impresora Modelo', serial: 'Impresora Serial', placa: 'Impresora Placa' } },
+        { tipo: 'Escaner', headers: { marca: 'Escaner Marca', modelo: 'Escaner Modelo', serial: 'Escáner serial', placa: 'Escáner placa' } },
+        { tipo: 'Telefono IP', headers: { marca: 'Teléfono IP Marca', modelo: 'Teléfono IP', serial: 'Teléfono IP Serial', placa: 'Teléfono IP Placa' } }
+    ];
+
+    const flattenedData = data.map(equipo => {
+        const flatEquipo: Record<string, any> = {};
+
+        for (const [header, key] of Object.entries(mainHeaders)) {
+            flatEquipo[header] = equipo[key as keyof typeof equipo] || '';
+        }
+
+        const allPeripherals = equipo.dispositivosAdicionales || [];
+
+        perifericosConfig.forEach(config => {
+            const periferico = allPeripherals.find(p => p.tipo?.trim().toLowerCase() === config.tipo.trim().toLowerCase());
+            Object.entries(config.headers).forEach(([key, header]) => {
+                flatEquipo[header] = periferico ? (periferico as any)[key] || '' : '';
+            });
+        });
+
+        return flatEquipo;
+    });
+
+    return flattenedData;
+  };
 
   const defaultColumns: ColumnDef<InventarioEquipoData & { id: string }>[] = useMemo(() => [
     { id: 'select', header: ({ table }) => <Checkbox checked={table.getIsAllPageRowsSelected()} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} aria-label="Select all" />, cell: ({ row }) => <Checkbox checked={row.getIsSelected()} onCheckedChange={(value) => row.toggleSelected(!!value)} aria-label="Select row" onClick={(e) => e.stopPropagation()} />, enableSorting: false, enableHiding: false },
@@ -464,12 +515,20 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       toast({ title: "No hay datos para exportar.", variant: "default" });
       return;
     }
-    const csv = Papa.unparse(datos);
+    
+    const flattenedData = prepareDataForExport(datos);
+
+    const csv = Papa.unparse(flattenedData, {
+        delimiter: ";",
+    });
+
     const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `inventario_${new Date().toISOString().split('T')[0]}.csv`;
+    link.download = `inventario_export_${new Date().toISOString().split('T')[0]}.csv`;
+    document.body.appendChild(link);
     link.click();
+    document.body.removeChild(link);
   };
   
   const handleExportExcel = () => {
@@ -478,10 +537,13 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       toast({ title: "No hay datos para exportar.", variant: "default" });
       return;
     }
-    const worksheet = XLSX.utils.json_to_sheet(datos);
+
+    const flattenedData = prepareDataForExport(datos);
+
+    const worksheet = XLSX.utils.json_to_sheet(flattenedData);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "Inventario");
-    XLSX.writeFile(workbook, `inventario_${new Date().toISOString().split('T')[0]}.xlsx`);
+    XLSX.writeFile(workbook, `inventario_export_${new Date().toISOString().split('T')[0]}.xlsx`);
   };
 
   const handleImportClick = () => {
