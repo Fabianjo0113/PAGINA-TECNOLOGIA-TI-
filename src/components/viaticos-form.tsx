@@ -67,6 +67,9 @@ interface ViaticosFormProps {
   aplicaTransporte?: boolean;
   aplicaViaticoSinPernotar?: boolean;
   municipioDestino?: string | null;
+  descripcion?: string | null;
+  fechaSalida?: string | null;
+  fechaRetorno?: string | null;
   plantaPersonal: (PlantaPersonalData & { id: string })[];
   allViaticosData: any[];
 }
@@ -221,7 +224,7 @@ const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; al
                         label = 'T. Interregional';
                     }
                     
-                    const names = { aplicaHotel: 'Hospedaje', aplicaAlimentacion: 'Alimentación', aplicaTransporte: label, aplicaTransporteAereo: 'T. Aéreo', aplicaViaticoSinPernotar: 'Sin Pernotar' };
+                    const names = { aplicaHotel: 'Hospedaje', aplicaAlimentacion: 'Alimentación', aplicaTransporte: label, aplicaTransporteAereo: 'Aéreo', aplicaViaticoSinPernotar: 'Sin Pernotar' };
                     
                     if (key === 'aplicaTransporteAereo' && ambito !== 'interregional') {
                         return null;
@@ -622,7 +625,7 @@ const Step3 = ({ prevStep }: { prevStep: () => void }) => {
     )
 };
 
-export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoading = false, plantaPersonal = [], allViaticosData = [], ambito }: ViaticosFormProps) {
+export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoading = false, plantaPersonal = [], allViaticosData = [], ambito, municipioDestino, descripcion, fechaSalida, fechaRetorno }: ViaticosFormProps) {
     const [step, setStep] = useState(0);
     const { toast } = useToast();
     
@@ -632,6 +635,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     useEffect(() => {
         const loadInitialData = async () => {
           let loadedProfileData: Partial<ViaticosData> = {};
+          let isNewFromParams = false;
       
           if (initialData && Object.keys(initialData).length > 0) {
             loadedProfileData = {
@@ -639,6 +643,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
               fecha: initialData.fecha ? new Date(initialData.fecha) : new Date(),
             };
           } else {
+            isNewFromParams = true; // Mark as new to apply URL params
             const user = auth.currentUser;
             if (user) {
               const profile = await getUserProfile(user.uid);
@@ -666,10 +671,18 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
             ...defaultFormValues,
             ...loadedProfileData,
           } as ViaticosData);
+
+          // Apply URL params if it's a new form
+          if (isNewFromParams) {
+              if (municipioDestino) setValue('items.0.destino', municipioDestino, { shouldValidate: true });
+              if (descripcion) setValue('descripcion', descripcion, { shouldValidate: true });
+              if (fechaSalida && isValid(new Date(fechaSalida))) setValue('items.0.fechaSalida', new Date(fechaSalida), { shouldValidate: true });
+              if (fechaRetorno && isValid(new Date(fechaRetorno))) setValue('items.0.fechaRetorno', new Date(fechaRetorno), { shouldValidate: true });
+          }
         };
       
         loadInitialData();
-      }, [initialData, form, plantaPersonal, allViaticosData]);
+      }, [initialData, form, plantaPersonal, allViaticosData, municipioDestino, descripcion, fechaSalida, fechaRetorno, setValue, reset]);
     
 
     const handleFinalSubmit = async (data: ViaticosData) => { if (!readOnly && onSubmit) await onSubmit(data); };
@@ -709,6 +722,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
 
     
+
 
 
 

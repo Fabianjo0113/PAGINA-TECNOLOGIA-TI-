@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { format, getMonth, getYear, differenceInDays, isValid, addDays, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye, CheckCircle } from 'lucide-react';
+import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye, CheckCircle, Plane } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { saveMaintenanceVisit, getMaintenanceVisits, updateMantenimientoProgramado, checkOverdueMaintenance } from '@/lib/actions/maintenance-schedule';
@@ -31,17 +31,19 @@ import { Label } from '@/components/ui/label';
 import { useRouter } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AppShell } from '@/components/app-shell';
-import { DndContext, closestCenter, type DragEndEvent, useSensor, useSensors, PointerSensor, useDroppable } from '@dnd-kit/core';
+import { DndContext, closestCenter, type DragEndEvent, useSensor, useSensors, PointerSensor } from '@dnd-kit/core';
 import { useSortable, SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { getUsers } from '@/lib/actions/users';
 import type { UserProfileData } from '@/lib/schema';
 import { getInitials } from '@/lib/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Tooltip, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { regions, atlanticoMunicipios, magdalenaMunicipios, bolivarNorteMunicipios, bolivarCentroMunicipios, bolivarSurMunicipios, cordobaAltoSinuMunicipios, cordobaBajoSinuMunicipios, sucreMunicipios, centralMunicipios } from '@/lib/regional-data';
 import { Combobox } from '@/components/ui/combobox';
 import { viaticoDescriptionOptions } from '@/lib/viaticos-data';
+import Link from 'next/link';
+import { useDroppable } from '@dnd-kit/core';
 
 // Maintenance Task Card
 interface MaintenanceTaskCardProps {
@@ -373,24 +375,17 @@ function PlaneadorPageComponent() {
         <Card className="bg-white p-6 rounded-2xl shadow-lg border-blue-100">
           <Form {...quickTaskForm}>
             <form onSubmit={quickTaskForm.handleSubmit(handleCreateQuickTask)} className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-end">
                     <FormField control={quickTaskForm.control} name="title" render={({ field }) => (
                          <FormItem>
                             <FormLabel>Título / Actividad</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <FormControl>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Seleccionar actividad..."/>
-                                    </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                    {activityOptions.map(opt => (
-                                        <SelectItem key={opt.value} value={opt.label}>
-                                            <span className="mr-2">{opt.icon}</span>{opt.label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                            <Combobox
+                                options={activityOptions}
+                                value={field.value}
+                                onChange={field.onChange}
+                                placeholder="Seleccionar actividad..."
+                                useInternalSearch={true}
+                            />
                             <FormMessage/>
                          </FormItem>
                     )} />
@@ -418,11 +413,13 @@ function PlaneadorPageComponent() {
                             </FormItem>
                         )}
                     />
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                     <FormField
                         control={quickTaskForm.control}
                         name="assetId"
                         render={({ field }) => (
-                            <FormItem>
+                            <FormItem className="lg:col-span-2">
                                 <FormLabel>Equipo Específico (Opcional)</FormLabel>
                                 <Combobox
                                     options={equiposEnMunicipio.map(eq => ({ value: eq.id, label: `${eq.nombreEquipo} (S/N: ${eq.serial})` }))}
@@ -436,9 +433,10 @@ function PlaneadorPageComponent() {
                             </FormItem>
                         )}
                     />
+                    <FormField control={quickTaskForm.control} name="assigneeId" render={({ field }) => (<FormItem><FormLabel>Asignar a</FormLabel><Select onValueChange={val => field.onChange(val === 'null' ? null : val)} value={field.value || 'null'}><FormControl><SelectTrigger><SelectValue placeholder="Sin Asignar" /></SelectTrigger></FormControl><SelectContent><SelectItem value="null">Sin Asignar</SelectItem>{users.map(u => <SelectItem key={u.id} value={u.id!}>{u.displayName}</SelectItem>)}</SelectContent></Select></FormItem>)}/>
+                    <FormField control={quickTaskForm.control} name="priority" render={({ field }) => ( <FormItem><FormLabel>Prioridad</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl><SelectContent><SelectItem value="BAJA">Baja</SelectItem><SelectItem value="MEDIA">Media</SelectItem><SelectItem value="ALTA">Alta</SelectItem><SelectItem value="URGENTE">Urgente</SelectItem></SelectContent></Select></FormItem> )}/>
                 </div>
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-                <FormField control={quickTaskForm.control} name="assigneeId" render={({ field }) => (<FormItem><FormLabel>Asignar a</FormLabel><Select onValueChange={val => field.onChange(val === 'null' ? null : val)} value={field.value || 'null'}><FormControl><SelectTrigger><SelectValue placeholder="Sin Asignar" /></SelectTrigger></FormControl><SelectContent><SelectItem value="null">Sin Asignar</SelectItem>{users.map(u => <SelectItem key={u.id} value={u.id!}>{u.displayName}</SelectItem>)}</SelectContent></Select></FormItem>)}/>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                 <FormField control={quickTaskForm.control} name="startDate" render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel>Inicio</FormLabel><DatePicker date={field.value} setDate={field.onChange} /></FormItem> )} />
                 <FormField control={quickTaskForm.control} name="endDate" render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel>Fin</FormLabel><DatePicker date={field.value} setDate={field.onChange} /></FormItem> )} />
                 <Button type="submit" disabled={isSaving} className="self-end h-10">{isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <PlusCircle className="mr-2 h-4 w-4" />} Agregar Tarea</Button>
@@ -483,7 +481,16 @@ function PlaneadorPageComponent() {
           <DialogContent>
             <DialogHeader><DialogTitle>{selectedTask?.title}</DialogTitle><DialogDescription>Detalles de la tarea en {selectedTask?.municipio}</DialogDescription></DialogHeader>
             {selectedTask && (<div className="py-4 text-sm space-y-2"><p><strong>Estado:</strong> {selectedTask.status}</p><p><strong>Fecha Inicio:</strong> {format(new Date(selectedTask.startDate), 'PPP', { locale: es })}</p><p><strong>Fecha Fin:</strong> {format(new Date(selectedTask.endDate), 'PPP', { locale: es })}</p>{selectedTask.observaciones && <p><strong>Observaciones:</strong> {selectedTask.observaciones}</p>}</div>)}
-            <DialogFooter><Button variant="outline" onClick={() => setSelectedTask(null)}>Cerrar</Button></DialogFooter>
+            <DialogFooter className="gap-2">
+                <Button variant="outline" onClick={() => setSelectedTask(null)}>Cerrar</Button>
+                {selectedTask && (
+                    <Button asChild>
+                        <Link href={`/financiera/viaticos/solicitud?municipioDestino=${encodeURIComponent(selectedTask.municipio)}&descripcion=${encodeURIComponent(`Visita técnica para: ${selectedTask.title}`)}&fechaSalida=${new Date(selectedTask.startDate).toISOString()}&fechaRetorno=${new Date(selectedTask.endDate).toISOString()}`}>
+                            <Plane className="mr-2 h-4 w-4" /> Crear Viático
+                        </Link>
+                    </Button>
+                )}
+            </DialogFooter>
           </DialogContent>
         </Dialog>
       </div>
@@ -499,5 +506,3 @@ export default function PlaneadorPage() {
         </AppShell>
     )
 }
-
-    

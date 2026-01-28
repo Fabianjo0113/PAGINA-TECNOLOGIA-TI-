@@ -42,6 +42,9 @@ function CreateViaticoPageContent() {
     const aplicaTransporte = searchParams.get('aplicaTransporte') === 'true';
     const aplicaViaticoSinPernotar = searchParams.get('aplicaViaticoSinPernotar') === 'true';
     const municipioDestino = searchParams.get('municipioDestino');
+    const descripcion = searchParams.get('descripcion');
+    const fechaSalida = searchParams.get('fechaSalida');
+    const fechaRetorno = searchParams.get('fechaRetorno');
 
     const handleSubmit = async (data: ViaticosData) => {
         setIsLoading(true);
@@ -81,6 +84,9 @@ function CreateViaticoPageContent() {
                 aplicaTransporte={aplicaTransporte}
                 aplicaViaticoSinPernotar={aplicaViaticoSinPernotar}
                 municipioDestino={municipioDestino}
+                descripcion={descripcion}
+                fechaSalida={fechaSalida}
+                fechaRetorno={fechaRetorno}
                 plantaPersonal={plantaPersonal}
                 allViaticosData={allViaticosData}
             />
