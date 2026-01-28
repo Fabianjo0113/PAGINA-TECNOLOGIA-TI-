@@ -14,7 +14,7 @@ import { es } from 'date-fns/locale';
 import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye, CheckCircle, Plane, Wrench, Package, HardDrive, User as UserIcon, History, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
-import { saveMaintenanceVisit, getMaintenanceVisits, updateMantenimientoProgramado, checkOverdueMaintenance } from '@/lib/actions/maintenance-schedule';
+import { saveMaintenanceVisit, getMaintenanceVisits, updateMantenimientoProgramado, checkOverdueMaintenance, deleteMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
 import { useToast } from '@/hooks/use-toast';
 import { useInventory, InventoryProvider } from '@/contexts/inventory-context';
 import { useAuth } from '@/hooks/use-auth';
@@ -54,6 +54,8 @@ interface MaintenanceTaskCardProps {
     task: MantenimientoProgramadoData & { id: string };
     users: UserProfileData[];
     onClick: () => void;
+    isAdmin: boolean;
+    onDelete: (taskId: string) => void;
 }
 
 const priorityStyles: Record<string, string> = {
@@ -63,14 +65,27 @@ const priorityStyles: Record<string, string> = {
   URGENTE: "bg-red-100 text-red-800",
 };
 
-const MaintenanceTaskCard = ({ task, users, onClick }: MaintenanceTaskCardProps) => {
+const MaintenanceTaskCard = ({ task, users, onClick, isAdmin, onDelete }: MaintenanceTaskCardProps) => {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.id });
     const style = { transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 10 : 'auto', opacity: isDragging ? 0.7 : 1 };
     const assignee = users.find(u => u.id === task.assigneeId);
     
     return (
         <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
-            <Card onClick={onClick} className="mb-2 cursor-grab active:cursor-grabbing hover:bg-card-foreground/5 transition-colors shadow-sm">
+            <Card onClick={onClick} className="mb-2 cursor-grab active:cursor-grabbing hover:bg-card-foreground/5 transition-colors shadow-sm relative group">
+                {isAdmin && (
+                    <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="absolute top-1 right-1 h-6 w-6 text-destructive opacity-0 group-hover:opacity-100 transition-opacity z-10"
+                        onClick={(e) => {
+                            e.stopPropagation(); // prevent card click
+                            onDelete(task.id);
+                        }}
+                    >
+                        <Trash2 className="h-4 w-4"/>
+                    </Button>
+                )}
                 <CardContent className="p-3">
                     <div className="flex justify-between items-start">
                         <p className="font-semibold text-sm leading-tight pr-4">{task.title}</p>
@@ -101,6 +116,8 @@ interface MaintenanceTaskColumnProps {
     tasks: (MantenimientoProgramadoData & { id: string })[];
     users: UserProfileData[];
     onCardClick: (task: MantenimientoProgramadoData & { id: string }) => void;
+    isAdmin: boolean;
+    onDelete: (taskId: string) => void;
 }
 
 const columnStatusStyles: Record<string, { border: string, bg: string, text: string }> = {
@@ -111,7 +128,7 @@ const columnStatusStyles: Record<string, { border: string, bg: string, text: str
     "Cancelado": { border: "border-gray-500", bg: "bg-gray-50", text: "text-gray-800" },
 };
 
-const MaintenanceTaskColumn = ({ status, tasks, users, onCardClick }: MaintenanceTaskColumnProps) => {
+const MaintenanceTaskColumn = ({ status, tasks, users, onCardClick, isAdmin, onDelete }: MaintenanceTaskColumnProps) => {
     const { setNodeRef, isOver } = useDroppable({ id: status });
     const styles = columnStatusStyles[status!] || { border: "border-gray-500", bg: "bg-gray-50", text: "text-gray-800" };
 
@@ -126,7 +143,7 @@ const MaintenanceTaskColumn = ({ status, tasks, users, onCardClick }: Maintenanc
                     <CardContent className="p-2 space-y-2">
                         <SortableContext items={tasks.map(t => t.id)} strategy={verticalListSortingStrategy}>
                             {tasks.length > 0 ? (
-                                tasks.map(task => <MaintenanceTaskCard key={task.id} task={task} users={users} onClick={() => onCardClick(task)} />)
+                                tasks.map(task => <MaintenanceTaskCard key={task.id} task={task} users={users} onClick={() => onCardClick(task)} isAdmin={isAdmin} onDelete={onDelete} />)
                             ) : (
                                 <div className="flex items-center justify-center h-24 text-xs text-muted-foreground">No hay tareas aquí.</div>
                             )}
@@ -272,8 +289,10 @@ function PlaneadorPageComponent() {
     const [selectedTask, setSelectedTask] = useState<(MantenimientoProgramadoData & { id: string }) | null>(null);
     const [overdueItems, setOverdueItems] = useState<string[]>([]);
     const { toast } = useToast();
-    const { user } = useAuth();
+    const { user, userProfile } = useAuth();
     const [users, setUsers] = useState<UserProfileData[]>([]);
+    const [deletingTaskId, setDeletingTaskId] = useState<string | null>(null);
+    const isAdmin = userProfile?.role?.includes('admin') || false;
 
     const [sedeGestion, setSedeGestion] = useState<string | null>(null);
     const [panicMode, setPanicMode] = useState(false);
@@ -433,6 +452,23 @@ function PlaneadorPageComponent() {
         fetchAllData();
     };
 
+    const handleDeleteTask = async () => {
+        if (!deletingTaskId) return;
+        
+        setIsSaving(true);
+        const result = await deleteMaintenanceVisit(deletingTaskId);
+        
+        if (result.success) {
+            toast({ title: 'Tarea Eliminada', description: 'La tarea ha sido eliminada permanentemente.' });
+            await fetchAllData();
+        } else {
+            toast({ title: 'Error', description: result.error || 'No se pudo eliminar la tarea.', variant: 'destructive' });
+        }
+        
+        setIsSaving(false);
+        setDeletingTaskId(null);
+    };
+
     return (
       <div className="space-y-6">
         <PageHeader 
@@ -561,11 +597,11 @@ function PlaneadorPageComponent() {
                 {loading ? <div className="h-64 flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin"/></div> : (
                   <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
                     <div className="flex gap-4 h-full overflow-x-auto pb-4">
-                        <MaintenanceTaskColumn status="Pendiente" tasks={tasksByStatus['Pendiente']} users={users} onCardClick={setSelectedTask} />
-                        <MaintenanceTaskColumn status="En Progreso" tasks={tasksByStatus['En Progreso']} users={users} onCardClick={setSelectedTask} />
-                        <MaintenanceTaskColumn status="Realizado" tasks={tasksByStatus['Realizado']} users={users} onCardClick={setSelectedTask} />
-                        <MaintenanceTaskColumn status="Reprogramado" tasks={tasksByStatus['Reprogramado']} users={users} onCardClick={setSelectedTask} />
-                        <MaintenanceTaskColumn status="Cancelado" tasks={tasksByStatus['Cancelado']} users={users} onCardClick={setSelectedTask} />
+                        <MaintenanceTaskColumn status="Pendiente" tasks={tasksByStatus['Pendiente']} users={users} onCardClick={setSelectedTask} isAdmin={isAdmin} onDelete={setDeletingTaskId}/>
+                        <MaintenanceTaskColumn status="En Progreso" tasks={tasksByStatus['En Progreso']} users={users} onCardClick={setSelectedTask} isAdmin={isAdmin} onDelete={setDeletingTaskId} />
+                        <MaintenanceTaskColumn status="Realizado" tasks={tasksByStatus['Realizado']} users={users} onCardClick={setSelectedTask} isAdmin={isAdmin} onDelete={setDeletingTaskId} />
+                        <MaintenanceTaskColumn status="Reprogramado" tasks={tasksByStatus['Reprogramado']} users={users} onCardClick={setSelectedTask} isAdmin={isAdmin} onDelete={setDeletingTaskId} />
+                        <MaintenanceTaskColumn status="Cancelado" tasks={tasksByStatus['Cancelado']} users={users} onCardClick={setSelectedTask} isAdmin={isAdmin} onDelete={setDeletingTaskId} />
                     </div>
                   </DndContext>
                 )}
@@ -618,6 +654,23 @@ function PlaneadorPageComponent() {
                 )}
             </DialogContent>
         </Dialog>
+         <AlertDialog open={!!deletingTaskId} onOpenChange={(open) => !open && setDeletingTaskId(null)}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        Esta acción no se puede deshacer. Se eliminará la tarea permanentemente.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <ShadcnAlertDialogFooter>
+                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDeleteTask} className="bg-destructive hover:bg-destructive/90" disabled={isSaving}>
+                        {isSaving && <Loader2 className="animate-spin mr-2"/>}
+                        Eliminar
+                    </AlertDialogAction>
+                </ShadcnAlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
       </div>
     );
 }
@@ -634,6 +687,7 @@ export default function PlaneadorPage() {
     
 
     
+
 
 
 
