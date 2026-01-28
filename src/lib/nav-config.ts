@@ -19,18 +19,10 @@ export const navConfig = [
                 icon: LayoutDashboard,
                 permissions: 'view:helpdesk',
                 subItems: [
-                    { href: '/soporte/tareas', label: 'Tablero de Tareas', icon: ClipboardCheck, permissions: 'view:tasks' },
+                    { href: '/operaciones/planeador', label: 'Planeador y Tareas', icon: ClipboardCheck, permissions: 'view:tasks' },
                     { href: '/soporte/asistente', label: 'Asistente de Soporte', icon: MessageSquare, permissions: 'use:support_assistant' },
                 ]
             },
-             {
-                label: 'Operaciones',
-                icon: Plane,
-                permissions: 'view:operaciones',
-                subItems: [
-                    { href: '/operaciones/planeador', label: 'Planeador Operativo', icon: Calendar, permissions: 'view:operations_planner' },
-                ]
-             },
             {
                 label: 'Actas y Reportes',
                 icon: FileText,
