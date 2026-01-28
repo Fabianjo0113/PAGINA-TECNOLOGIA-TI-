@@ -96,6 +96,8 @@ import { SubirEvidencia } from '../subir-evidencia';
 import { Cpu, HardDrive } from 'lucide-react';
 import { writeBatch, doc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { saveAs } from 'file-saver';
+
 
 interface jsPDFWithAutoTable extends jsPDF {
   autoTable: (options: UserOptions) => jsPDF;
@@ -197,6 +199,38 @@ const customGlobalFilterFn: FilterFn<InventarioEquipoData & { id: string }> = (r
     
     return match;
 };
+
+const mainHeaders = {
+    'No Serial': 'serial',
+    'Placa de Inventario': 'placa',
+    'Tipo de Activo': 'tipo',
+    'Nombre': 'nombreEquipo',
+    'Fabricante': 'marca',
+    'Modelo': 'modelo',
+    'Usuario': 'usuarioAsignado',
+    'Cedula': 'cedula',
+    'Correo Electronico Responsable': 'email',
+    'Regional': 'regional',
+    'Sede': 'ubicacion',
+    'Area': 'area',
+    'Tamaño de Disco': 'discoDuro',
+    'Processor Type': 'processorType',
+    'Memoria': 'memoria',
+    'Sistema operativo': 'sistemaOperativo',
+    'Estado': 'estado',
+    'Observaciones': 'observaciones',
+    'ID Padre': 'padreId',
+    'IMEI': 'imei',
+    'PIN': 'pin',
+    'Correo Asociado': 'correo_asociado',
+};
+
+const perifericosConfig = [
+    { tipo: 'Monitor', headers: { marca: 'Monitor Marca', modelo: 'Monitor Modelo', serial: 'Monitor Serial', placa: 'Monitor Placa' } },
+    { tipo: 'Impresora', headers: { marca: 'Impresora Marca', modelo: 'Impresora Modelo', serial: 'Impresora Serial', placa: 'Impresora Placa' } },
+    { tipo: 'Escaner', headers: { marca: 'Escaner Marca', modelo: 'Escaner Modelo', serial: 'Escáner serial', placa: 'Escáner placa' } },
+    { tipo: 'Telefono IP', headers: { marca: 'Teléfono IP Marca', modelo: 'Teléfono IP', serial: 'Teléfono IP Serial', placa: 'Teléfono IP Placa' } }
+];
 
 export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription, customColumns }: InventarioPageComponentProps) {
   const { products: inventario, refreshProducts, loading: inventoryLoading, sedes } = useInventory();
@@ -316,38 +350,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   };
   
   const prepareDataForExport = (data: (InventarioEquipoData & { id: string })[]) => {
-    const mainHeaders = {
-        'No Serial': 'serial',
-        'Placa de Inventario': 'placa',
-        'Tipo de Activo': 'tipo',
-        'Nombre': 'nombreEquipo',
-        'Fabricante': 'marca',
-        'Modelo': 'modelo',
-        'Usuario': 'usuarioAsignado',
-        'Cedula': 'cedula',
-        'Correo Electronico Responsable': 'email',
-        'Regional': 'regional',
-        'Sede': 'ubicacion',
-        'Area': 'area',
-        'Tamaño de Disco': 'discoDuro',
-        'Processor Type': 'processorType',
-        'Memoria': 'memoria',
-        'Sistema operativo': 'sistemaOperativo',
-        'Estado': 'estado',
-        'Observaciones': 'observaciones',
-        'ID Padre': 'padreId',
-        'IMEI': 'imei',
-        'PIN': 'pin',
-        'Correo Asociado': 'correo_asociado',
-    };
-
-    const perifericosConfig = [
-        { tipo: 'Monitor', headers: { marca: 'Monitor Marca', modelo: 'Monitor Modelo', serial: 'Monitor Serial', placa: 'Monitor Placa' } },
-        { tipo: 'Impresora', headers: { marca: 'Impresora Marca', modelo: 'Impresora Modelo', serial: 'Impresora Serial', placa: 'Impresora Placa' } },
-        { tipo: 'Escaner', headers: { marca: 'Escaner Marca', modelo: 'Escaner Modelo', serial: 'Escáner serial', placa: 'Escáner placa' } },
-        { tipo: 'Telefono IP', headers: { marca: 'Teléfono IP Marca', modelo: 'Teléfono IP', serial: 'Teléfono IP Serial', placa: 'Teléfono IP Placa' } }
-    ];
-
     const flattenedData = data.map(equipo => {
         const flatEquipo: Record<string, any> = {};
 
@@ -531,7 +533,14 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const handleExportCsv = () => {
     const datos = table.getFilteredRowModel().rows.map(row => row.original);
     if (datos.length === 0) {
-      toast({ title: "No hay datos para exportar.", variant: "default" });
+      const allHeaders = [...Object.keys(mainHeaders), ...perifericosConfig.flatMap(p => Object.values(p.headers))];
+      const csv = Papa.unparse({
+          fields: allHeaders,
+          data: []
+      }, { delimiter: ";" });
+      const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+      saveAs(blob, `inventario_plantilla_${new Date().toISOString().split('T')[0]}.csv`);
+      toast({ title: "Plantilla de inventario exportada", description: "El archivo contiene solo las cabeceras.", variant: "default" });
       return;
     }
     
@@ -539,22 +548,24 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
     const csv = Papa.unparse(flattenedData, {
         delimiter: ";",
+        header: true,
     });
 
     const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `inventario_export_${new Date().toISOString().split('T')[0]}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    saveAs(blob, `inventario_export_${new Date().toISOString().split('T')[0]}.csv`);
   };
   
   const handleExportExcel = () => {
     const datos = table.getFilteredRowModel().rows.map(row => row.original);
+    const allHeaders = [...Object.keys(mainHeaders), ...perifericosConfig.flatMap(p => Object.values(p.headers))];
+
     if (datos.length === 0) {
-      toast({ title: "No hay datos para exportar.", variant: "default" });
-      return;
+        const worksheet = XLSX.utils.aoa_to_sheet([allHeaders]);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Inventario");
+        XLSX.writeFile(workbook, `inventario_plantilla_${new Date().toISOString().split('T')[0]}.xlsx`);
+        toast({ title: "Plantilla de inventario exportada", description: "El archivo contiene solo las cabeceras.", variant: "default" });
+        return;
     }
 
     const flattenedData = prepareDataForExport(datos);
@@ -651,7 +662,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         { tipo: 'Monitor', marca: 'Monitor Marca', modelo: 'Monitor Modelo', serial: 'Monitor Serial', placa: 'Monitor Placa' },
                         { tipo: 'Impresora', marca: 'Impresora Marca', modelo: 'Impresora Modelo', serial: 'Impresora Serial', placa: 'Impresora Placa' },
                         { tipo: 'Escaner', marca: 'Escaner Marca', modelo: 'Escaner Modelo', serial: 'Escáner serial', placa: 'Escáner placa' },
-                        { tipo: 'Telefono IP', marca: 'Teléfono IP Marca', modelo: 'Teléfono IP', serial: 'Teléfono IP Serial', placa: 'Teléfono IP Placa' }
+                        { tipo: 'Telefono IP', headers: { marca: 'Teléfono IP Marca', modelo: 'Teléfono IP', serial: 'Teléfono IP Serial', placa: 'Teléfono IP Placa' } }
                     ];
 
                     for (const p of perifericosConfig) {
@@ -1176,3 +1187,5 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </>
   );
 }
+
+    
