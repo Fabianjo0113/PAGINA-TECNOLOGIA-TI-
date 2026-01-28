@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { format, getMonth, getYear, differenceInDays, isValid, addDays, isSameDay, isPast, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, addMonths } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye, CheckCircle, Plane as PlaneIcon, Wrench, Package, HardDrive, User as UserIcon, History, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye, CheckCircle, Plane as Plane, Wrench, Package, HardDrive, User as UserIcon, History, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { saveMaintenanceVisit, getMaintenanceVisits, updateMantenimientoProgramado, checkOverdueMaintenance } from '@/lib/actions/maintenance-schedule';
@@ -41,7 +41,6 @@ import type { UserProfileData } from '@/lib/schema';
 import { getInitials } from '@/lib/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
-import { regions, bolivarNorteMunicipios, bolivarCentroMunicipios, bolivarSurMunicipios, cordobaAltoSinuMunicipios, cordobaBajoSinuMunicipios, sucreMunicipios, atlanticoMunicipios, magdalenaMunicipios, centralMunicipios } from '@/lib/regional-data';
 import { Combobox } from '@/components/ui/combobox';
 import { viaticoDescriptionOptions } from '@/lib/viaticos-data';
 import Link from 'next/link';
@@ -308,44 +307,16 @@ function PlaneadorPageComponent() {
     }, [inventario, watchedMunicipio]);
 
     const regionalOptions = useMemo(() => {
-        return regions.flatMap(region => {
-            if (region.subRegions) {
-                return region.subRegions.map(sub => ({ label: sub.name.toUpperCase(), value: sub.name.toUpperCase() }));
-            }
-            if (!['general', 'bogota', 'oficina-central'].includes(region.slug)) {
-                return { label: region.name.toUpperCase(), value: region.name.toUpperCase() };
-            }
-            return [];
-        }).sort((a,b) => a.label.localeCompare(b.label));
-    }, []);
-
+      const uniqueRegionales = [...new Set(sedes.map(s => s.regional).filter(Boolean))];
+      return uniqueRegionales.sort().map(r => ({ label: r.toUpperCase(), value: r.toUpperCase() }));
+    }, [sedes]);
+  
     const municipioOptions = useMemo(() => {
         if (!watchedRegional) return [];
-        
-        const regionMap: { [key: string]: string[] } = {
-            'ATLÁNTICO': atlanticoMunicipios,
-            'MAGDALENA': magdalenaMunicipios,
-            'BOLIVAR NORTE': bolivarNorteMunicipios,
-            'BOLIVAR CENTRO': bolivarCentroMunicipios,
-            'BOLIVAR SUR': bolivarSurMunicipios,
-            'CÓRDOBA ALTO SINÚ': cordobaAltoSinuMunicipios,
-            'CÓRDOBA BAJO SINÚ': cordobaBajoSinuMunicipios,
-            'SUCRE': sucreMunicipios,
-            'CENTRAL': centralMunicipios
-        };
-        
-        let municipios = regionMap[watchedRegional.toUpperCase()] || [];
-
-        // Fallback for direct region match if it's not a sub-region
-        if (municipios.length === 0) {
-             municipios = sedes
-                .filter(sede => sede.regional?.toUpperCase() === watchedRegional.toUpperCase())
-                .map(sede => sede.municipio);
-        }
-
-        return [...new Set(municipios)]
-            .sort((a, b) => a.localeCompare(b))
-            .map(m => ({ label: m.toUpperCase(), value: m.toUpperCase() }));
+        return sedes
+            .filter(sede => sede.regional?.toUpperCase() === watchedRegional.toUpperCase())
+            .map(sede => ({ label: sede.municipio.toUpperCase(), value: sede.municipio.toUpperCase() }))
+            .sort((a, b) => a.label.localeCompare(b.label));
     }, [watchedRegional, sedes]);
     
     const activityOptions = useMemo(() => 
@@ -655,3 +626,4 @@ export default function PlaneadorPage() {
     
 
     
+
