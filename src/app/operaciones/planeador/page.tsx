@@ -31,7 +31,7 @@ import { Label } from '@/components/ui/label';
 import { useRouter } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AppShell } from '@/components/app-shell';
-import { DndContext, closestCenter, type DragEndEvent, useSensor, useSensors, PointerSensor } from '@dnd-kit/core';
+import { DndContext, closestCenter, type DragEndEvent, useSensor, useSensors, PointerSensor, useDroppable } from '@dnd-kit/core';
 import { useSortable, SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { getUsers } from '@/lib/actions/users';
@@ -268,7 +268,7 @@ function PlaneadorPageComponent() {
             'SUCRE': sucreMunicipios
         };
 
-        const municipios = regionMap[watchedRegional] || [];
+        const municipios = regionMap[watchedRegional.toUpperCase()] || [];
 
         return municipios.sort().map(m => ({ label: m, value: m }));
     }, [watchedRegional]);
@@ -499,3 +499,5 @@ export default function PlaneadorPage() {
         </AppShell>
     )
 }
+
+    
