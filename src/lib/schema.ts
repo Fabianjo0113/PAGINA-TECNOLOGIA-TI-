@@ -486,14 +486,14 @@ export const ViaticosDataSchema = z.object({
 export type ViaticosData = z.infer<typeof ViaticosDataSchema>;
 
 export const SatisfaccionMantenimientoSchema = z.object({
-    id: z.string().optional().default(''),
-    actaId: z.string(),
-    actaConsecutivo: z.string(),
-    fechaCreacion: z.union([z.date(), z.string()]).optional(),
-    resuelto: z.enum(['si', 'no', 'sin_respuesta']).default('sin_respuesta').refine(val => val !== 'sin_respuesta', { message: 'Por favor, seleccione una opción.' }),
-    tiempoRespuesta: z.enum(['si', 'no', 'sin_respuesta']).default('sin_respuesta').refine(val => val !== 'sin_respuesta', { message: 'Por favor, seleccione una opción.' }),
-    calidad: z.coerce.number().min(1, { message: 'Por favor, seleccione una calificación.' }).max(5),
-    comentarios: z.string().optional().default(''),
+  id: z.string().optional().default(''),
+  actaId: z.string(),
+  actaConsecutivo: z.string(),
+  fechaCreacion: z.union([z.date(), z.string()]).optional(),
+  resuelto: z.enum(['si', 'no', 'sin_respuesta']).default('sin_respuesta').refine(val => val !== 'sin_respuesta', { message: 'Por favor, seleccione una opción.' }),
+  tiempoRespuesta: z.enum(['si', 'no', 'sin_respuesta']).default('sin_respuesta').refine(val => val !== 'sin_respuesta', { message: 'Por favor, seleccione una opción.' }),
+  calidad: z.coerce.number().min(1, { message: 'Por favor, seleccione una calificación.' }).max(5),
+  comentarios: z.string().optional().default(''),
 });
 export type SatisfaccionMantenimientoData = z.infer<typeof SatisfaccionMantenimientoSchema>;
 
@@ -503,6 +503,7 @@ export const MantenimientoProgramadoObjectSchema = z.object({
   startDate: z.date({ required_error: "La fecha de inicio es requerida." }),
   endDate: z.date({ required_error: "La fecha de fin es requerida." }),
   municipio: z.string().min(1, "El municipio es requerido."),
+  regional: z.string().min(1, "La regional es requerida."),
   equipmentIds: z.array(z.string()).optional(),
   status: z.enum(["Pendiente", "En Progreso", "Realizado", "Cancelado", "Reprogramado"]).default("Pendiente"),
   observaciones: z.string().optional().default(''),
