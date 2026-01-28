@@ -1,5 +1,4 @@
 
-
       
 "use client";
 
@@ -204,11 +203,11 @@ const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; al
             </div>
             <div className="grupo-input">
                 <label>Llegada al Destino</label>
-                <FormField control={control} name="items.0.fechaSalida" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateStep();}} /> )} />
+                <FormField control={control} name="items.0.fechaSalida" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateStep();}} disabled={{before: new Date()}} /> )} />
             </div>
             <div className="grupo-input">
                 <label>Salida del Destino</label>
-                <FormField control={control} name="items.0.fechaRetorno" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateStep();}} /> )} />
+                <FormField control={control} name="items.0.fechaRetorno" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateStep();}} disabled={{before: watch('items.0.fechaSalida') || new Date()}} /> )} />
             </div>
         </div>
 
@@ -524,11 +523,11 @@ const Step2 = ({ allViaticosData, prevStep, nextStep, ambito }: { allViaticosDat
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="campo-redondo">
                                     <label>Llegada</label>
-                                    <DatePicker date={legData.fechaSalida} setDate={d => setLegData(prev => ({...prev, fechaSalida: d!}))} />
+                                    <DatePicker date={legData.fechaSalida} setDate={d => setLegData(prev => ({...prev, fechaSalida: d!}))} disabled={{ before: new Date(new Date().toDateString()) }}/>
                                 </div>
                                 <div className="campo-redondo">
                                     <label>Salida</label>
-                                    <DatePicker date={legData.fechaRetorno} setDate={d => setLegData(prev => ({...prev, fechaRetorno: d!}))} />
+                                    <DatePicker date={legData.fechaRetorno} setDate={d => setLegData(prev => ({...prev, fechaRetorno: d!}))} disabled={{ before: legData.fechaSalida || new Date() }} />
                                 </div>
                             </div>
                              <div className="seccion-beneficios-pro mt-4">
@@ -722,6 +721,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
 
     
+
 
 
 

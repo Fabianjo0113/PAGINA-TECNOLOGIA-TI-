@@ -1,11 +1,11 @@
 
-
 "use client"
 
 import * as React from "react"
 import { format } from "date-fns"
 import { Calendar as CalendarIcon } from "lucide-react"
 import { es } from 'date-fns/locale';
+import { type Matcher } from "react-day-picker";
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -20,11 +20,17 @@ import { getColombianHolidays } from "@/lib/holidays";
 interface DatePickerProps {
     date: Date | undefined;
     setDate: (date: Date | undefined) => void;
-    disabled?: boolean;
+    disabled?: Matcher | Matcher[] | boolean;
+    isOpen?: boolean;
+    setIsOpen?: (open: boolean) => void;
 }
 
-export function DatePicker({ date, setDate, disabled }: DatePickerProps) {
-  const [isOpen, setIsOpen] = React.useState(false);
+export function DatePicker({ date, setDate, disabled, isOpen: controlledIsOpen, setIsOpen: setControlledIsOpen }: DatePickerProps) {
+  const [internalIsOpen, setInternalIsOpen] = React.useState(false);
+
+  const isOpen = controlledIsOpen !== undefined ? controlledIsOpen : internalIsOpen;
+  const setIsOpen = setControlledIsOpen !== undefined ? setControlledIsOpen : setInternalIsOpen;
+
   const year = date ? date.getFullYear() : new Date().getFullYear();
   const holidays = React.useMemo(() => getColombianHolidays(year), [year]);
 
@@ -37,7 +43,7 @@ export function DatePicker({ date, setDate, disabled }: DatePickerProps) {
             "input-redondo w-full justify-between text-left font-normal flex items-center",
             !date && "text-muted-foreground"
           )}
-          disabled={disabled}
+          disabled={disabled === true}
         >
           <div className="flex items-center">
             <CalendarIcon className="mr-2 h-4 w-4" />
@@ -56,7 +62,7 @@ export function DatePicker({ date, setDate, disabled }: DatePickerProps) {
           initialFocus
           defaultMonth={date}
           locale={es}
-          disabled={disabled}
+          disabled={typeof disabled === 'boolean' ? disabled : disabled as Matcher | Matcher[]}
           holidays={holidays}
         />
       </PopoverContent>
