@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { format, getMonth, getYear, differenceInDays, isValid, addDays, isSameDay, isPast, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, addMonths } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye, CheckCircle, Plane, Wrench, Package, HardDrive, User as UserIcon, History, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye, CheckCircle, Plane as Plane, Wrench, Package, HardDrive, User as UserIcon, History, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { saveMaintenanceVisit, getMaintenanceVisits, updateMantenimientoProgramado, checkOverdueMaintenance } from '@/lib/actions/maintenance-schedule';
@@ -399,18 +399,23 @@ function PlaneadorPageComponent() {
         }
     };
     
-    const { PENDIENTE, 'EN PROGRESO': EN_PROGRESO, REALIZADO, CANCELADO, REPROGRAMADO } = useMemo(() => {
-        const columns: Record<string, (MantenimientoProgramadoData & { id: string })[]> = {
-            PENDIENTE: [], 'EN PROGRESO': [], REALIZADO: [], CANCELADO: [], REPROGRAMADO: [],
+    const tasksByStatus = useMemo(() => {
+        const grouped: { [key: string]: (MantenimientoProgramadoData & { id: string })[] } = {
+            "Pendiente": [],
+            "En Progreso": [],
+            "Realizado": [],
+            "Cancelado": [],
+            "Reprogramado": [],
         };
         (visits || []).forEach(visit => {
-            const status = visit.status || 'PENDIENTE';
-            if (columns[status]) {
-                columns[status].push(visit);
+            const status = visit.status || 'Pendiente';
+            if (grouped[status]) {
+                grouped[status].push(visit);
             }
         });
-        return columns as { PENDIENTE: any[]; 'EN PROGRESO': any[]; REALIZADO: any[]; CANCELADO: any[]; REPROGRAMADO: any[]; };
+        return grouped;
     }, [visits]);
+
     
      const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
@@ -554,11 +559,11 @@ function PlaneadorPageComponent() {
                 {loading ? <div className="h-64 flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin"/></div> : (
                   <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
                     <div className="flex gap-4 h-full overflow-x-auto pb-4">
-                        <MaintenanceTaskColumn status="Pendiente" tasks={PENDIENTE} users={users} onCardClick={setSelectedTask} />
-                        <MaintenanceTaskColumn status="En Progreso" tasks={EN_PROGRESO} users={users} onCardClick={setSelectedTask} />
-                        <MaintenanceTaskColumn status="Realizado" tasks={REALIZADO} users={users} onCardClick={setSelectedTask} />
-                        <MaintenanceTaskColumn status="Reprogramado" tasks={REPROGRAMADO} users={users} onCardClick={setSelectedTask} />
-                        <MaintenanceTaskColumn status="Cancelado" tasks={CANCELADO} users={users} onCardClick={setSelectedTask} />
+                        <MaintenanceTaskColumn status="Pendiente" tasks={tasksByStatus['Pendiente']} users={users} onCardClick={setSelectedTask} />
+                        <MaintenanceTaskColumn status="En Progreso" tasks={tasksByStatus['En Progreso']} users={users} onCardClick={setSelectedTask} />
+                        <MaintenanceTaskColumn status="Realizado" tasks={tasksByStatus['Realizado']} users={users} onCardClick={setSelectedTask} />
+                        <MaintenanceTaskColumn status="Reprogramado" tasks={tasksByStatus['Reprogramado']} users={users} onCardClick={setSelectedTask} />
+                        <MaintenanceTaskColumn status="Cancelado" tasks={tasksByStatus['Cancelado']} users={users} onCardClick={setSelectedTask} />
                     </div>
                   </DndContext>
                 )}
@@ -647,5 +652,3 @@ export default function PlaneadorPage() {
         </AppShell>
     )
 }
-
-    
