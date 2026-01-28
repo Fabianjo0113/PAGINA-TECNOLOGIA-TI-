@@ -32,7 +32,7 @@ import { Label } from '@/components/ui/label';
 import { useRouter } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AppShell } from '@/components/app-shell';
-import { DndContext, closestCenter, type DragEndEvent, useSensor, useSensors, PointerSensor } from '@dnd-kit/core';
+import { DndContext, closestCenter, type DragEndEvent, useSensor, useSensors, PointerSensor, useDroppable } from '@dnd-kit/core';
 import { useSortable, SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { getUsers } from '@/lib/actions/users';
@@ -553,7 +553,7 @@ function PlaneadorPageComponent() {
                 {selectedTask && (
                     <Button asChild>
                         <Link href={`/financiera/viaticos/solicitud?municipioDestino=${encodeURIComponent(selectedTask.municipio)}&descripcion=${encodeURIComponent(`Visita técnica para: ${selectedTask.title}`)}&fechaSalida=${new Date(selectedTask.startDate).toISOString()}&fechaRetorno=${new Date(selectedTask.endDate).toISOString()}`}>
-                            <Plane className="mr-2 h-4 w-4" /> Crear Viático
+                            <PlaneIcon className="mr-2 h-4 w-4" /> Crear Viático
                         </Link>
                     </Button>
                 )}
@@ -574,3 +574,6 @@ export default function PlaneadorPage() {
     )
 }
 
+
+
+    
