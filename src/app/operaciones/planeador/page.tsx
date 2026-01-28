@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { format, getMonth, getYear, differenceInDays, isValid, addDays, isSameDay, isPast, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, addMonths } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye, CheckCircle, Plane as Plane, Wrench, Package, HardDrive, User as UserIcon, History, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye, CheckCircle, Plane, Wrench, Package, HardDrive, User as UserIcon, History, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { saveMaintenanceVisit, getMaintenanceVisits, updateMantenimientoProgramado, checkOverdueMaintenance } from '@/lib/actions/maintenance-schedule';
@@ -138,29 +138,34 @@ const MaintenanceTaskColumn = ({ status, tasks, users, onCardClick }: Maintenanc
     );
 };
 
-const MaintenanceSchedule = ({ visits, onSedeClick }: { visits: (MantenimientoProgramadoData & { id: string })[], onSedeClick: (sede: string) => void }) => {
+const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: { equipos: (InventarioEquipoData & { id: string })[], onSedeClick: (sede: string) => void, panicMode: boolean, overdueItems: string[] }) => {
     const { equiposPendientesPorSede, sedesOrdenadas, totalEquiposPorSede } = useMemo(() => {
-        const porSede: Record<string, (MantenimientoProgramadoData & { id: string })[]> = {};
+        const porSede: Record<string, (InventarioEquipoData & { id: string })[]> = {};
+        const totalPorSede: Record<string, number> = {};
         
-        (visits || []).forEach(task => {
-            const sede = task.municipio || 'Sin Ubicación';
-            if (!porSede[sede]) {
-                porSede[sede] = [];
+        equipos.forEach(eq => {
+            const sede = eq.ubicacion || 'Sin Ubicación';
+            if (!totalPorSede[sede]) totalPorSede[sede] = 0;
+            totalPorSede[sede]++;
+            
+            const isOverdue = overdueItems.includes(eq.id);
+            if (isOverdue) {
+                if (!porSede[sede]) porSede[sede] = [];
+                porSede[sede].push(eq);
             }
-            porSede[sede].push(task);
         });
 
-        const sedesOrdenadas = Object.keys(porSede).sort((a, b) => porSede[b].length - porSede[a].length);
+        const sedesOrdenadas = Object.keys(totalPorSede).sort((a, b) => (porSede[b]?.length || 0) - (porSede[a]?.length || 0));
 
-        return { totalEquiposPorSede: {}, equiposPendientesPorSede: porSede, sedesOrdenadas };
-    }, [visits]);
+        return { totalEquiposPorSede: totalPorSede, equiposPendientesPorSede: porSede, sedesOrdenadas };
+    }, [equipos, overdueItems]);
 
     if (sedesOrdenadas.length === 0) {
         return (
             <div className="flex flex-col items-center justify-center h-64 text-center border-2 border-dashed rounded-lg">
                 <CheckCircle className="w-12 h-12 text-green-500 mb-4" />
                 <h3 className="text-xl font-semibold">¡Todo al día!</h3>
-                <p className="text-muted-foreground">No hay mantenimientos programados en el cronograma.</p>
+                <p className="text-muted-foreground">No hay equipos con estado crítico en el inventario.</p>
             </div>
         );
     }
@@ -168,17 +173,16 @@ const MaintenanceSchedule = ({ visits, onSedeClick }: { visits: (MantenimientoPr
     return (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {sedesOrdenadas.map(sede => {
-                const tasks = equiposPendientesPorSede[sede] || [];
-                const taskCount = tasks.length;
-                const overdueCount = tasks.filter(t => t.startDate && isPast(new Date(t.startDate)) && t.status === 'Pendiente').length;
+                const pendientes = equiposPendientesPorSede[sede]?.length || 0;
+                const total = totalEquiposPorSede[sede] || pendientes;
                 
                 return (
                     <div key={sede} className="card-standard group" onClick={() => onSedeClick(sede)}>
-                         <div className={cn("card-status-bar", overdueCount > 0 ? "status-falla" : "status-activo")}></div>
+                         <div className={cn("card-status-bar", pendientes > 0 ? "status-falla" : "status-activo")}></div>
                         <div className="p-4 flex flex-col gap-2 flex-grow">
                              <h3 className="font-bold text-slate-800 uppercase tracking-wide">{sede}</h3>
-                             <p className="text-[11px] text-slate-500 mb-4">{taskCount} tarea(s) programada(s)</p>
-                             {overdueCount > 0 && <Badge variant="destructive">{overdueCount} atrasada(s)</Badge>}
+                             <p className="text-[11px] text-slate-500 mb-4">{pendientes} equipo(s) pendiente(s) de ${total} totales</p>
+                             {pendientes > 0 && <Badge variant="destructive">{pendientes} atrasada(s)</Badge>}
                              <Button
                                 size="xs"
                                 className="w-full mt-auto"
@@ -300,11 +304,6 @@ function PlaneadorPageComponent() {
     const watchedRegional = watch('regional');
     const watchedMunicipio = watch('municipio');
 
-    const equiposEnMunicipio = useMemo(() => {
-        if (!watchedMunicipio) return [];
-        return inventario.filter(eq => eq.ubicacion?.toUpperCase() === watchedMunicipio.toUpperCase());
-    }, [inventario, watchedMunicipio]);
-
     const regionalOptions = useMemo(() => {
       const uniqueRegionales = [...new Set(sedes.map(s => s.regional).filter(Boolean))];
       return uniqueRegionales.sort().map(r => ({ label: r.toUpperCase(), value: r.toUpperCase() }));
@@ -312,12 +311,22 @@ function PlaneadorPageComponent() {
   
     const municipioOptions = useMemo(() => {
         if (!watchedRegional) return [];
+        const regionToCompare = watchedRegional.trim().toUpperCase();
         return sedes
-            .filter(sede => sede.regional?.toUpperCase() === watchedRegional.toUpperCase())
-            .map(sede => ({ label: sede.municipio.toUpperCase(), value: sede.municipio.toUpperCase() }))
+            .filter(sede => sede.regional?.trim().toUpperCase() === regionToCompare)
+            .map(sede => ({ 
+                label: sede.municipio.trim().toUpperCase(), 
+                value: sede.municipio.trim().toUpperCase() 
+            }))
             .sort((a, b) => a.label.localeCompare(b.label));
     }, [watchedRegional, sedes]);
     
+    const equiposEnMunicipio = useMemo(() => {
+        if (!watchedMunicipio) return [];
+        const municipioToCompare = watchedMunicipio.trim().toUpperCase();
+        return inventario.filter(eq => eq.ubicacion?.trim().toUpperCase() === municipioToCompare);
+    }, [inventario, watchedMunicipio]);
+
     const activityOptions = useMemo(() => 
         viaticoDescriptionOptions.map(opt => ({
             label: `${opt.icon} ${opt.label}`,
@@ -562,7 +571,7 @@ function PlaneadorPageComponent() {
                 )}
             </TabsContent>
             <TabsContent value="schedule" className="mt-4">
-                <MaintenanceSchedule visits={visits} onSedeClick={(sede) => setSedeGestion(sede)} />
+                <MaintenanceSchedule equipos={inventario || []} onSedeClick={(sede) => setSedeGestion(sede)} panicMode={panicMode} overdueItems={overdueItems} />
             </TabsContent>
             <TabsContent value="calendar" className="mt-4">
                 {loading ? (
@@ -625,5 +634,6 @@ export default function PlaneadorPage() {
     
 
     
+
 
 
