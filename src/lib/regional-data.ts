@@ -23,8 +23,8 @@ export const regions = [
     name: 'CÓRDOBA',
     color: 'indigo',
     subRegions: [
-      { slug: 'cordoba/bajo-sinu', name: 'Córdoba Bajo Sinú', auxiliar: 'Jairo David Ayala Parra', initials: 'JA' },
-      { slug: 'cordoba/alto-sinu', name: 'Córdoba Alto Sinú', auxiliar: 'Jose David Velasquez Anaya', initials: 'JV' },
+      { slug: 'cordoba/bajo-sinu', name: 'CÓRDOBA BAJO SINÚ', auxiliar: 'Jairo David Ayala Parra', initials: 'JA' },
+      { slug: 'cordoba/alto-sinu', name: 'CÓRDOBA ALTO SINÚ', auxiliar: 'Jose David Velasquez Anaya', initials: 'JV' },
     ]
   },
   { slug: 'central', name: 'CENTRAL', color: 'fuchsia', auxiliar: 'Ibrahim David Bello Espinosa / David Alberto Thomas Muñoz', initials: 'IB/DT' },
@@ -75,5 +75,3 @@ export const bolivarSurMunicipios = ['Magangué', 'Achí', 'Altos del Rosario', 
 
 export const cordobaBajoSinuMunicipios = ['Lorica', 'Cereté', 'Chimá', 'Ciénaga de Oro', 'Cotorra', 'Momil', 'Moñitos', 'Purísima', 'San Andrés de Sotavento', 'San Antero', 'San Pelayo', 'Tuchín'];
 export const cordobaAltoSinuMunicipios = ['Montería', 'Tierralta', 'Valencia', 'Ayapel', 'Buenavista', 'Canalete', 'La Apartada', 'Los Córdobas', 'Montelíbano', 'Planeta Rica', 'Pueblo Nuevo', 'Puerto Escondido', 'Puerto Libertador', 'Sahagún'];
-
-  

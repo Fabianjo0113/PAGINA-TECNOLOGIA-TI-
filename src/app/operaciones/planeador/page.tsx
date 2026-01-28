@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -254,8 +253,8 @@ function PlaneadorPageComponent() {
             'BOLIVAR NORTE': bolivarNorteMunicipios,
             'BOLIVAR CENTRO': bolivarCentroMunicipios,
             'BOLIVAR SUR': bolivarSurMunicipios,
-            'Córdoba Bajo Sinú': cordobaBajoSinuMunicipios,
-            'Córdoba Alto Sinú': cordobaAltoSinuMunicipios,
+            'CÓRDOBA BAJO SINÚ': cordobaBajoSinuMunicipios,
+            'CÓRDOBA ALTO SINÚ': cordobaAltoSinuMunicipios,
             'CENTRAL': centralMunicipios,
             'SUCRE': sucreMunicipios
         };
@@ -442,5 +441,3 @@ export default function PlaneadorPage() {
         </AppShell>
     )
 }
-
-  
