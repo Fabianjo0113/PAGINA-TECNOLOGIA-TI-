@@ -61,3 +61,19 @@ export const getRegionalInfoByMunicipio = (municipio?: string): { color: string;
 
     return { color: 'bg-gray-400', initials: '??', name: 'Indefinido' };
 };
+
+// Define and export municipality arrays for dependent dropdowns
+export const atlanticoMunicipios = regionalData.filter(r => r.departamento === 'ATLÁNTICO').map(r => r.municipio);
+export const magdalenaMunicipios = regionalData.filter(r => r.departamento === 'MAGDALENA').map(r => r.municipio);
+export const sucreMunicipios = regionalData.filter(r => r.departamento === 'SUCRE').map(r => r.municipio);
+export const centralMunicipios = regionalData.filter(r => r.departamento === 'Oficina Central').map(r => r.municipio);
+
+// Manual or approximated separation for Bolivar and Cordoba
+export const bolivarNorteMunicipios = ['Cartagena', 'Arjona', 'Clemencia', 'Mahates', 'San Cristobal', 'San Estanislao', 'Santa Catalina', 'Santa Rosa', 'Soplaviento', 'Turbaco', 'Turbaná', 'Villanueva'];
+export const bolivarCentroMunicipios = ['El Carmen de Bolívar', 'San Juan Nepomuceno', 'San Jacinto', 'Córdoba', 'Zambrano', 'El Guamo', 'Calamar', 'Arroyo Hondo'];
+export const bolivarSurMunicipios = ['Magangué', 'Achí', 'Altos del Rosario', 'Arenal', 'Barranco de Loba', 'Cantagallo', 'Cicuco', 'El Peñón', 'Hatillo de Loba', 'Margarita', 'Mompós', 'Montecristo', 'Morales', 'Pinillos', 'Regidor', 'Río Viejo', 'San Fernando', 'San Jacinto del Cauca', 'San Martín de Loba', 'San Pablo', 'Simití', 'Talaigua Nuevo', 'Tiquisio'];
+
+export const cordobaBajoSinuMunicipios = ['Lorica', 'Cereté', 'Chimá', 'Ciénaga de Oro', 'Cotorra', 'Momil', 'Moñitos', 'Purísima', 'San Andrés de Sotavento', 'San Antero', 'San Pelayo', 'Tuchín'];
+export const cordobaAltoSinuMunicipios = ['Montería', 'Tierralta', 'Valencia', 'Ayapel', 'Buenavista', 'Canalete', 'La Apartada', 'Los Córdobas', 'Montelíbano', 'Planeta Rica', 'Pueblo Nuevo', 'Puerto Escondido', 'Puerto Libertador', 'Sahagún'];
+
+  

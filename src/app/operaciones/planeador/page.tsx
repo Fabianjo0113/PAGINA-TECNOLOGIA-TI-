@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -40,7 +39,7 @@ import type { UserProfileData } from '@/lib/schema';
 import { getInitials } from '@/lib/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { regionalData } from '@/lib/nomenclatura-data';
+import { regions, atlanticoMunicipios, magdalenaMunicipios, bolivarNorteMunicipios, bolivarCentroMunicipios, bolivarSurMunicipios, cordobaAltoSinuMunicipios, cordobaBajoSinuMunicipios, sucreMunicipios, centralMunicipios } from '@/lib/regional-data';
 
 // Maintenance Task Card
 interface MaintenanceTaskCardProps {
@@ -193,7 +192,6 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: 
 
 // Main Planner Component
 function PlaneadorPageComponent() {
-    // ... all the logic and JSX from my thought process will go here
     const { products } = useInventory();
     const router = useRouter();
     const [visits, setVisits] = useState<(MantenimientoProgramadoData & { id: string})[]>([]);
@@ -234,19 +232,37 @@ function PlaneadorPageComponent() {
 
     const { watch, setValue } = quickTaskForm;
     const watchedRegional = watch('regional');
-    const watchedMunicipio = quickTaskForm.watch('municipio');
 
     const regionalOptions = useMemo(() => {
-        const uniqueRegionals = [...new Set(regionalData.map(item => item.departamento))];
-        return uniqueRegionals.sort().map(r => ({ label: r, value: r }));
+        return regions.flatMap(region => {
+            if (region.subRegions) {
+                return region.subRegions.map(sub => ({ label: sub.name, value: sub.name }));
+            }
+            if (!['general', 'bogota', 'oficina-central'].includes(region.slug)) {
+                return { label: region.name, value: region.name };
+            }
+            return [];
+        }).sort((a,b) => a.label.localeCompare(b.label));
     }, []);
 
     const municipioOptions = useMemo(() => {
         if (!watchedRegional) return [];
-        return regionalData
-            .filter(item => item.departamento === watchedRegional)
-            .map(item => ({ label: item.municipio, value: item.municipio }))
-            .sort((a, b) => a.label.localeCompare(b.label));
+
+        const regionMap: Record<string, string[]> = {
+            'ATLÁNTICO': atlanticoMunicipios,
+            'MAGDALENA': magdalenaMunicipios,
+            'BOLIVAR NORTE': bolivarNorteMunicipios,
+            'BOLIVAR CENTRO': bolivarCentroMunicipios,
+            'BOLIVAR SUR': bolivarSurMunicipios,
+            'Córdoba Bajo Sinú': cordobaBajoSinuMunicipios,
+            'Córdoba Alto Sinú': cordobaAltoSinuMunicipios,
+            'CENTRAL': centralMunicipios,
+            'SUCRE': sucreMunicipios
+        };
+
+        const municipios = regionMap[watchedRegional] || [];
+
+        return municipios.sort().map(m => ({ label: m, value: m }));
     }, [watchedRegional]);
 
     useEffect(() => {
@@ -257,17 +273,6 @@ function PlaneadorPageComponent() {
         });
         return () => subscription.unsubscribe();
     }, [watch, setValue]);
-
-    const equiposOptions = useMemo(() => {
-        let filteredProducts = products;
-        if (watchedMunicipio) {
-            filteredProducts = products.filter(p => p.ubicacion === watchedMunicipio);
-        }
-        return filteredProducts.map(p => ({ 
-            label: `${p.nombreEquipo} (S/N: ${p.serial || 'N/A'})`, 
-            value: p.id! 
-        }));
-    }, [products, watchedMunicipio]);
 
     const fetchAllData = useCallback(async () => {
         setLoading(true);
@@ -358,14 +363,22 @@ function PlaneadorPageComponent() {
                             </Select><FormMessage />
                         </FormItem>
                     )} />
-                    <FormField control={quickTaskForm.control} name="municipio" render={({ field }) => (
-                        <FormItem><FormLabel>Municipio</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value} disabled={!watchedRegional}>
-                                <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar Municipio..." /></SelectTrigger></FormControl>
-                                <SelectContent>{municipioOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
-                            </Select><FormMessage />
-                        </FormItem>
-                    )} />
+                     <FormField
+                        control={quickTaskForm.control}
+                        name="municipio"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Municipio</FormLabel>
+                                <Select onValueChange={field.onChange} value={field.value} disabled={!watchedRegional}>
+                                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar Municipio..." /></SelectTrigger></FormControl>
+                                    <SelectContent>
+                                        {municipioOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
                 </div>
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                 <FormField control={quickTaskForm.control} name="assigneeId" render={({ field }) => (<FormItem><FormLabel>Asignar a</FormLabel><Select onValueChange={val => field.onChange(val === 'null' ? null : val)} value={field.value || 'null'}><FormControl><SelectTrigger><SelectValue placeholder="Sin Asignar" /></SelectTrigger></FormControl><SelectContent><SelectItem value="null">Sin Asignar</SelectItem>{users.map(u => <SelectItem key={u.id} value={u.id!}>{u.displayName}</SelectItem>)}</SelectContent></Select></FormItem>)}/>
@@ -429,3 +442,5 @@ export default function PlaneadorPage() {
         </AppShell>
     )
 }
+
+  
