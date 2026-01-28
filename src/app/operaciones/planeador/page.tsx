@@ -33,7 +33,7 @@ import { Label } from '@/components/ui/label';
 import { useRouter } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AppShell } from '@/components/app-shell';
-import { DndContext, closestCenter, type DragEndEvent, useSensor, useSensors, PointerSensor, useDroppable } from '@dnd-kit/core';
+import { DndContext, closestCenter, type DragEndEvent, useSensor, useSensors, PointerSensor } from '@dnd-kit/core';
 import { useSortable, SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { getUsers } from '@/lib/actions/users';
@@ -47,6 +47,7 @@ import Link from 'next/link';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Checkbox } from '@/components/ui/checkbox';
 import { TaskForm } from '@/components/tasks/task-form';
+import { useDroppable } from '@dnd-kit/core';
 
 
 // Maintenance Task Card
@@ -156,61 +157,76 @@ const MaintenanceTaskColumn = ({ status, tasks, users, onCardClick, isAdmin, onD
 };
 
 const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: { equipos: (InventarioEquipoData & { id: string })[], onSedeClick: (sede: string) => void, panicMode: boolean, overdueItems: string[] }) => {
-    const { equiposPendientesPorSede, sedesOrdenadas, totalEquiposPorSede } = useMemo(() => {
-        const porSede: Record<string, (InventarioEquipoData & { id: string })[]> = {};
-        const totalPorSede: Record<string, number> = {};
+    
+    const sedesAgrupadas = useMemo(() => {
+        const porRegional: Record<string, { [sede: string]: { pendientes: number, total: number } }> = {};
         
         equipos.forEach(eq => {
+            const regional = eq.regional || 'Sin Regional';
             const sede = eq.ubicacion || 'Sin Ubicación';
-            if (!totalPorSede[sede]) totalPorSede[sede] = 0;
-            totalPorSede[sede]++;
-            
-            const isOverdue = overdueItems.includes(eq.id);
-            if (isOverdue) {
-                if (!porSede[sede]) porSede[sede] = [];
-                porSede[sede].push(eq);
+
+            if (!porRegional[regional]) {
+                porRegional[regional] = {};
+            }
+            if (!porRegional[regional][sede]) {
+                porRegional[regional][sede] = { pendientes: 0, total: 0 };
+            }
+
+            porRegional[regional][sede].total++;
+            if (overdueItems.includes(eq.id)) {
+                porRegional[regional][sede].pendientes++;
             }
         });
 
-        const sedesOrdenadas = Object.keys(totalPorSede).sort((a, b) => (porSede[b]?.length || 0) - (porSede[a]?.length || 0));
+        const sortedRegionales = Object.keys(porRegional).sort((a, b) => a.localeCompare(b));
+        
+        return sortedRegionales.map(regional => ({
+            nombreRegional: regional,
+            sedes: Object.entries(porRegional[regional])
+                .map(([sede, counts]) => ({ ...counts, nombreSede: sede }))
+                .sort((a, b) => b.pendientes - a.pendientes) // Sort sedes by pending items
+        }));
 
-        return { totalEquiposPorSede: totalPorSede, equiposPendientesPorSede: porSede, sedesOrdenadas };
     }, [equipos, overdueItems]);
 
-    if (sedesOrdenadas.length === 0) {
+    if (sedesAgrupadas.length === 0) {
         return (
             <div className="flex flex-col items-center justify-center h-64 text-center border-2 border-dashed rounded-lg">
                 <CheckCircle className="w-12 h-12 text-green-500 mb-4" />
                 <h3 className="text-xl font-semibold">¡Todo al día!</h3>
-                <p className="text-muted-foreground">No hay equipos con estado crítico en el inventario.</p>
+                <p className="text-muted-foreground">No hay equipos con estado crítico en el inventario para esta vista.</p>
             </div>
         );
     }
     
     return (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {sedesOrdenadas.map(sede => {
-                const pendientes = equiposPendientesPorSede[sede]?.length || 0;
-                const total = totalEquiposPorSede[sede] || pendientes;
-                
-                return (
-                    <div key={sede} className="card-standard group" onClick={() => onSedeClick(sede)}>
-                         <div className={cn("card-status-bar", pendientes > 0 ? "status-falla" : "status-activo")}></div>
-                        <div className="p-4 flex flex-col gap-2 flex-grow">
-                             <h3 className="font-bold text-slate-800 uppercase tracking-wide">{sede}</h3>
-                             <p className="text-[11px] text-slate-500 mb-4">{pendientes} equipo(s) pendiente(s) de ${total} totales</p>
-                             {pendientes > 0 && <Badge variant="destructive">{pendientes} atrasada(s)</Badge>}
-                             <Button
-                                size="xs"
-                                className="w-full mt-auto"
-                            >
-                                <Eye className="mr-2 h-3 w-3" />
-                                Gestionar Sede
-                            </Button>
-                        </div>
+        <div className="space-y-8">
+            {sedesAgrupadas.map(({ nombreRegional, sedes }) => (
+                <div key={nombreRegional}>
+                    <h3 className="text-xl font-bold mb-4 border-b pb-2 text-primary">{nombreRegional}</h3>
+                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                        {sedes.map(({ nombreSede, pendientes, total }) => {
+                            return (
+                                <div key={nombreSede} className="card-standard group" onClick={() => onSedeClick(nombreSede)}>
+                                     <div className={cn("card-status-bar", pendientes > 0 ? "status-falla" : "status-activo")}></div>
+                                    <div className="p-4 flex flex-col gap-2 flex-grow">
+                                         <h3 className="font-bold text-slate-800 uppercase tracking-wide">{nombreSede}</h3>
+                                         <p className="text-[11px] text-slate-500 mb-4">{pendientes} equipo(s) pendiente(s) de {total} totales</p>
+                                         {pendientes > 0 && <Badge variant="destructive">{pendientes} atrasada(s)</Badge>}
+                                         <Button
+                                            size="xs"
+                                            className="w-full mt-auto"
+                                        >
+                                            <Eye className="mr-2 h-3 w-3" />
+                                            Gestionar Sede
+                                        </Button>
+                                    </div>
+                                </div>
+                            )
+                        })}
                     </div>
-                );
-            })}
+                </div>
+            ))}
         </div>
     );
 };
@@ -292,11 +308,22 @@ function PlaneadorPageComponent() {
     const { user, userProfile } = useAuth();
     const [users, setUsers] = useState<UserProfileData[]>([]);
     const [deletingTaskId, setDeletingTaskId] = useState<string | null>(null);
-    const isAdmin = userProfile?.role?.includes('admin') || false;
+    const isAdmin = userProfile?.role?.includes('admin') || userProfile?.role?.includes('lider_proceso');
 
     const [sedeGestion, setSedeGestion] = useState<string | null>(null);
     const [panicMode, setPanicMode] = useState(false);
     const [viewMode, setViewMode] = useState<'kanban' | 'schedule' | 'calendar'>('kanban');
+
+    const equiposParaCronograma = useMemo(() => {
+        if (!userProfile) return [];
+        if (isAdmin) {
+            return inventario || [];
+        }
+        if (!userProfile.regional) return [];
+        
+        const userRegional = userProfile.regional.toUpperCase();
+        return (inventario || []).filter(eq => eq.regional?.toUpperCase() === userRegional);
+    }, [inventario, isAdmin, userProfile]);
 
 
     const QuickTaskSchema = z.object({
@@ -607,7 +634,7 @@ function PlaneadorPageComponent() {
                 )}
             </TabsContent>
             <TabsContent value="schedule" className="mt-4">
-                <MaintenanceSchedule equipos={inventario || []} onSedeClick={(sede) => setSedeGestion(sede)} panicMode={panicMode} overdueItems={overdueItems} />
+                <MaintenanceSchedule equipos={equiposParaCronograma} onSedeClick={(sede) => setSedeGestion(sede)} panicMode={panicMode} overdueItems={overdueMaintenance.map(item => item.id)} />
             </TabsContent>
             <TabsContent value="calendar" className="mt-4">
                 {loading ? (
@@ -687,6 +714,7 @@ export default function PlaneadorPage() {
     
 
     
+
 
 
 
