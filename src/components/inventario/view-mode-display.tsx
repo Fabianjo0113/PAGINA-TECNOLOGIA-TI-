@@ -87,8 +87,8 @@ const PeripheralItem = ({ device, onManage }: { device: Partial<InventarioEquipo
                     <DeviceIcon className="h-5 w-5 text-primary"/>
                 </div>
                 <div>
-                    <h4 className="font-semibold text-sm">{device.tipo}</h4>
-                    <p className="text-xs text-muted-foreground">{device.modelo || ''} | S/N: {device.serial || 'N/A'}</p>
+                    <h4 className="font-semibold text-sm">{device.tipo} {device.marca}</h4>
+                    <p className="text-xs text-muted-foreground">Modelo: {device.modelo || 'N/A'} | S/N: {device.serial || 'N/A'}</p>
                 </div>
                  <Button
                     size="sm"
@@ -111,7 +111,7 @@ const getEventStyle = (eventType?: string, description?: string) => {
     if (desc.includes("BODEGA")) return { icon: <Package />, color: 'text-gray-600' };
     if (desc.includes("MANTENIMIENTO")) return { icon: <Wrench />, color: 'text-orange-600' };
     if (desc.includes("REASIGNACIÓN") || desc.includes("CAMBIO DE DUEÑO")) return { icon: <User />, color: 'text-green-600' };
-    if (desc.includes("NUEVO") || desc.includes("ALTA") || type.includes("CREACIÓN") || type.includes("GESTIÓN DE PERIFÉRICO") || type.includes("DESVINCULACIÓN")) return { icon: <PlusCircle />, color: 'text-blue-600' };
+    if (desc.includes("NUEVO") || type.includes("CREACIÓN") || type.includes("GESTIÓN DE PERIFÉRICO") || type.includes("DESVINCULACIÓN")) return { icon: <PlusCircle />, color: 'text-blue-600' };
 
     return { icon: <Pencil />, color: 'text-blue-600' };
 };
