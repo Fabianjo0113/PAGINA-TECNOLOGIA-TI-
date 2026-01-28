@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { type MantenimientoProgramadoData, type InventarioEquipoData } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { format, getMonth, getYear, differenceInDays, isValid, addDays, isSameDay } from 'date-fns';
+import { format, getMonth, getYear, differenceInDays, isValid, addDays, isSameDay, isPast } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye, CheckCircle, Plane } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -32,7 +32,7 @@ import { Label } from '@/components/ui/label';
 import { useRouter } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AppShell } from '@/components/app-shell';
-import { DndContext, closestCenter, type DragEndEvent, useSensor, useSensors, PointerSensor, useDroppable } from '@dnd-kit/core';
+import { DndContext, closestCenter, type DragEndEvent, useSensor, useSensors, PointerSensor } from '@dnd-kit/core';
 import { useSortable, SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { getUsers } from '@/lib/actions/users';
@@ -46,6 +46,8 @@ import { viaticoDescriptionOptions } from '@/lib/viaticos-data';
 import Link from 'next/link';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Checkbox } from '@/components/ui/checkbox';
+import { TaskCard } from '@/components/tasks/task-card';
+import { TaskColumn } from '@/components/tasks/task-column';
 
 // Maintenance Task Card
 interface MaintenanceTaskCardProps {
@@ -136,34 +138,29 @@ const MaintenanceTaskColumn = ({ status, tasks, users, onCardClick }: Maintenanc
     );
 };
 
-const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: { equipos: (InventarioEquipoData & { id: string })[], onSedeClick: (sede: string) => void, panicMode: boolean, overdueItems: string[] }) => {
-    const { equiposPendientesPorSede, sedesOrdenadas, totalEquiposPorSede } = useMemo(() => {
-        const porSede: Record<string, (InventarioEquipoData & { id: string })[]> = {};
-        const totalPorSede: Record<string, number> = {};
+const MaintenanceSchedule = ({ visits, onSedeClick }: { visits: (MantenimientoProgramadoData & { id: string })[], onSedeClick: (sede: string) => void }) => {
+    const { tareasPorSede, sedesOrdenadas } = useMemo(() => {
+        const porSede: Record<string, (MantenimientoProgramadoData & { id: string })[]> = {};
         
-        equipos.forEach(eq => {
-            const sede = eq.ubicacion || 'Sin Ubicación';
-            if (!totalPorSede[sede]) totalPorSede[sede] = 0;
-            totalPorSede[sede]++;
-            
-            const isOverdue = overdueItems.includes(eq.id);
-            if (isOverdue) {
-                if (!porSede[sede]) porSede[sede] = [];
-                porSede[sede].push(eq);
+        visits.forEach(task => {
+            const sede = task.municipio || 'Sin Ubicación';
+            if (!porSede[sede]) {
+                porSede[sede] = [];
             }
+            porSede[sede].push(task);
         });
 
-        const sedesOrdenadas = Object.keys(totalPorSede).sort((a, b) => (porSede[b]?.length || 0) - (porSede[a]?.length || 0));
+        const sedesOrdenadas = Object.keys(porSede).sort((a, b) => porSede[b].length - porSede[a].length);
 
-        return { totalEquiposPorSede: totalPorSede, equiposPendientesPorSede: porSede, sedesOrdenadas };
-    }, [equipos, overdueItems]);
+        return { tareasPorSede: porSede, sedesOrdenadas };
+    }, [visits]);
 
     if (sedesOrdenadas.length === 0) {
         return (
             <div className="flex flex-col items-center justify-center h-64 text-center border-2 border-dashed rounded-lg">
                 <CheckCircle className="w-12 h-12 text-green-500 mb-4" />
                 <h3 className="text-xl font-semibold">¡Todo al día!</h3>
-                <p className="text-muted-foreground">No hay equipos con estado crítico en el inventario.</p>
+                <p className="text-muted-foreground">No hay mantenimientos programados en el cronograma.</p>
             </div>
         );
     }
@@ -171,15 +168,17 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: 
     return (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {sedesOrdenadas.map(sede => {
-                const pendientes = equiposPendientesPorSede[sede]?.length || 0;
-                const total = totalEquiposPorSede[sede] || pendientes;
+                const tasks = tareasPorSede[sede] || [];
+                const taskCount = tasks.length;
+                const overdueCount = tasks.filter(t => t.startDate && isPast(new Date(t.startDate)) && t.status === 'Pendiente').length;
                 
                 return (
                     <div key={sede} className="card-standard group" onClick={() => onSedeClick(sede)}>
-                         <div className={cn("card-status-bar", pendientes > 0 ? "status-falla" : "status-activo")}></div>
+                         <div className={cn("card-status-bar", overdueCount > 0 ? "status-falla" : "status-activo")}></div>
                         <div className="p-4 flex flex-col gap-2 flex-grow">
                              <h3 className="font-bold text-slate-800 uppercase tracking-wide">{sede}</h3>
-                             <p className="text-[11px] text-slate-500 mb-4">{pendientes} equipo(s) pendiente(s) de ${total} totales</p>
+                             <p className="text-[11px] text-slate-500 mb-4">{taskCount} tarea(s) programada(s)</p>
+                             {overdueCount > 0 && <Badge variant="destructive">{overdueCount} atrasada(s)</Badge>}
                              <Button
                                 size="xs"
                                 className="w-full mt-auto"
@@ -195,7 +194,6 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: 
     );
 };
 
-
 // Main Planner Component
 function PlaneadorPageComponent() {
     const { products, loading: inventoryLoading } = useInventory();
@@ -210,11 +208,6 @@ function PlaneadorPageComponent() {
 
     const [sedeGestion, setSedeGestion] = useState<string | null>(null);
     const [panicMode, setPanicMode] = useState(false);
-
-    const equiposSedeSeleccionada = useMemo(() => {
-        if (!sedeGestion) return [];
-        return products.filter(eq => eq.ubicacion === sedeGestion && overdueItems.includes(eq.id));
-    }, [products, sedeGestion, overdueItems]);
 
     const QuickTaskSchema = z.object({
         title: z.string().min(3, "El título es requerido."),
@@ -368,6 +361,11 @@ function PlaneadorPageComponent() {
         }
     };
 
+    const tareasSedeSeleccionada = useMemo(() => {
+        if (!sedeGestion) return [];
+        return visits.filter(v => v.municipio === sedeGestion);
+    }, [visits, sedeGestion]);
+
     return (
       <div className="space-y-6">
         <PageHeader 
@@ -487,7 +485,7 @@ function PlaneadorPageComponent() {
             <TabsTrigger value="schedule">Cronograma de Sedes</TabsTrigger>
             <TabsTrigger value="kanban">Tablero Kanban</TabsTrigger>
           </TabsList>
-          <TabsContent value="schedule" className="mt-4"><MaintenanceSchedule equipos={products} onSedeClick={(sede) => setSedeGestion(sede)} panicMode={panicMode} overdueItems={overdueItems} /></TabsContent>
+          <TabsContent value="schedule" className="mt-4"><MaintenanceSchedule visits={visits} onSedeClick={(sede) => setSedeGestion(sede)} /></TabsContent>
           <TabsContent value="kanban" className="mt-4">
             {loading ? <div className="h-64 flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin"/></div> : (
               <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
@@ -503,17 +501,30 @@ function PlaneadorPageComponent() {
           </TabsContent>
         </Tabs>
         <Dialog open={!!sedeGestion} onOpenChange={(open) => !open && setSedeGestion(null)}>
-          <DialogContent className="max-w-2xl"><DialogHeader><DialogTitle>Equipos Pendientes en: {sedeGestion}</DialogTitle><DialogDescription>Listado de equipos que requieren atención en esta sede.</DialogDescription></DialogHeader>
-            <ScrollArea className="max-h-[60vh] my-4">
-              <div className="space-y-3 pr-4">
-                {equiposSedeSeleccionada.length > 0 ? (
-                    equiposSedeSeleccionada.map(equipo => (
-                      <Card key={equipo.id} className="p-3"><p className="font-semibold text-sm">{equipo.nombreEquipo}</p><p className="text-xs text-muted-foreground">S/N: {equipo.serial || 'N/A'} | Usuario: {equipo.usuarioAsignado || 'N/A'}</p><div className="flex gap-2 mt-2"><Button size="xs" variant="outline" onClick={() => router.push(`/inventario/${equipo.id}`)}>Ver Detalles</Button><Button size="xs" onClick={() => router.push(`/crear-acta?inventarioId=${equipo.id}`)}>Crear Acta</Button></div></Card>
-                    ))
-                ) : (<p className="text-muted-foreground text-center py-6">No hay equipos pendientes en esta sede.</p>)}
-              </div>
-            </ScrollArea>
-          </DialogContent>
+            <DialogContent className="max-w-2xl">
+                <DialogHeader>
+                    <DialogTitle>Tareas Programadas en: {sedeGestion}</DialogTitle>
+                    <DialogDescription>Listado de tareas de mantenimiento para esta sede.</DialogDescription>
+                </DialogHeader>
+                <ScrollArea className="max-h-[60vh] my-4">
+                    <div className="space-y-3 pr-4">
+                        {tareasSedeSeleccionada.length > 0 ? (
+                            tareasSedeSeleccionada.map(task => (
+                                <Card key={task.id} className="p-3 cursor-pointer hover:bg-muted" onClick={() => { setSelectedTask(task); setSedeGestion(null); }}>
+                                    <p className="font-semibold text-sm">{task.title}</p>
+                                    <p className="text-xs text-muted-foreground">Estado: {task.status} | Asignado a: {users.find(u => u.id === task.assigneeId)?.displayName || 'N/A'}</p>
+                                    <div className="flex justify-between items-center mt-2">
+                                        <Badge variant="outline" className={cn(priorityStyles[task.priority!])}>{task.priority}</Badge>
+                                        <span className="text-xs text-muted-foreground">{format(new Date(task.startDate), 'dd MMM', { locale: es })}</span>
+                                    </div>
+                                </Card>
+                            ))
+                        ) : (
+                            <p className="text-muted-foreground text-center py-6">No hay tareas programadas para esta sede.</p>
+                        )}
+                    </div>
+                </ScrollArea>
+            </DialogContent>
         </Dialog>
         <Dialog open={!!selectedTask} onOpenChange={(open) => !open && setSelectedTask(null)}>
           <DialogContent>
@@ -562,3 +573,4 @@ export default function PlaneadorPage() {
         </AppShell>
     )
 }
+

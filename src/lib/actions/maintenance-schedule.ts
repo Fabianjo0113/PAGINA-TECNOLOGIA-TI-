@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -67,7 +66,7 @@ export async function saveMantenimientosBatch(tasks: Omit<MantenimientoProgramad
     tasks.forEach(task => {
         const validation = MantenimientoProgramadoObjectSchema.omit({ id: true, createdAt: true }).safeParse(task);
         if (validation.success) {
-            const docRef = doc(collection(db, 'mantenimientosProgramados'));
+            const docRef = doc(collection(db, 'maintenanceVisits'));
             batch.set(docRef, { ...validation.data, createdAt: Timestamp.now() });
             count++;
         } else {
