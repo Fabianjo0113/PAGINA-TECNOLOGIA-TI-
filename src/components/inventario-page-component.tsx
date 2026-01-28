@@ -620,7 +620,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     let placaPadre = limpiar(typedRow['Placa de Inventario']);
 
                     if (!serialPadre && !placaPadre) {
-                        console.warn(`Fila ${index + 2} omitida: Se requiere 'No Serial' o 'Placa de Inventario'.`);
+                        console.warn(`⚠️ Fila ${index + 2} omitida: Se requiere 'No Serial' o 'Placa de Inventario'.`);
                         continue;
                     }
                     
@@ -654,6 +654,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         estado: 'ASIGNADO',
                         padreId: null,
                         createdAt: new Date(),
+                        dispositivosAdicionales: [], // Asegurarse de que el array se borra en la importación
                     };
                     allItemsToUpload.push(dataPadre);
 
@@ -709,6 +710,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     setImportStatusText('¡Completado!');
                     toast({ title: "Importación CSV Exitosa", description: `${result.updatedCount || 0} activos y periféricos fueron procesados. Omitidos: ${result.skippedCount || 0}.` });
                     await refreshProducts();
+                    table.setPageIndex(0);
                 } else {
                     throw new Error(result.error);
                 }
