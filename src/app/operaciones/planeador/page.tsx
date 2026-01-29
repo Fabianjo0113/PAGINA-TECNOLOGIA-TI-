@@ -50,6 +50,16 @@ import { useDroppable } from '@dnd-kit/core';
 import { generateMaintenancePlan } from '@/ai/flows/generate-maintenance-plan';
 import { Separator } from '@/components/ui/separator';
 
+// Helper function to normalize text by removing accents and converting to uppercase
+const normalizeText = (text?: string): string => {
+    if (!text) return '';
+    return text
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toUpperCase()
+        .trim();
+};
+
 
 // Maintenance Task Card
 interface MaintenanceTaskCardProps {
@@ -376,14 +386,14 @@ function PlaneadorPageComponent() {
     
     const plannerMunicipioOptions = useMemo(() => {
         if (!plannerRegion) return [];
-        const regionToCompare = plannerRegion.trim().toUpperCase();
+        const regionToCompare = normalizeText(plannerRegion);
         const municipios = sedes
-            .filter(sede => sede.regional?.trim().toUpperCase() === regionToCompare)
+            .filter(sede => normalizeText(sede.regional) === regionToCompare)
             .map(sede => ({ 
-                label: sede.municipio.trim().toUpperCase(), 
-                value: sede.municipio.trim().toUpperCase() 
+                label: sede.municipio.trim(), 
+                value: sede.municipio.trim() 
             }));
-        const uniqueMunicipios = Array.from(new Map(municipios.map(item => [item.label, item])).values());
+        const uniqueMunicipios = Array.from(new Map(municipios.map(item => [normalizeText(item.label), item])).values());
         return uniqueMunicipios.sort((a, b) => a.label.localeCompare(b.label));
     }, [plannerRegion, sedes]);
 
@@ -394,10 +404,12 @@ function PlaneadorPageComponent() {
         }
         setIsFetchingEquipment(true);
         
+        const normalizedMunicipio = normalizeText(municipio);
+
         const equipmentInLocation = inventario.filter(equipo => {
-            const equipoUbicacion = equipo.ubicacion?.trim().toUpperCase();
-            const municipioToCompare = municipio.trim().toUpperCase();
-            if (equipoUbicacion !== municipioToCompare) {
+            const equipoUbicacion = normalizeText(equipo.ubicacion);
+            
+            if (equipoUbicacion !== normalizedMunicipio) {
                 return false;
             }
 
@@ -508,7 +520,7 @@ function PlaneadorPageComponent() {
         quickTaskForm.setValue('municipio', plannerMunicipio);
         quickTaskForm.setValue('observaciones', taskDescription);
         
-        const sedeInfo = sedes.find(s => s.municipio.toUpperCase() === plannerMunicipio.toUpperCase());
+        const sedeInfo = sedes.find(s => normalizeText(s.municipio) === normalizeText(plannerMunicipio));
         if (sedeInfo) {
             quickTaskForm.setValue('regional', sedeInfo.regional);
         }
@@ -940,3 +952,5 @@ export default function PlaneadorPage() {
         </AppShell>
     )
 }
+
+    
