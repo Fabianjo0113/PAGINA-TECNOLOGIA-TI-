@@ -40,7 +40,7 @@ import { TaskColumn } from '@/components/tasks/task-column';
 import { getTasks, updateTask, saveTask as saveNewTask } from '@/lib/actions/tasks';
 import { generateMaintenancePlan } from '@/ai/flows/generate-maintenance-plan';
 import { Separator } from '@/components/ui/separator';
-import { regions, bolivarNorteMunicipios, bolivarCentroMunicipios, bolivarSurMunicipios, cordobaBajoSinuMunicipios, cordobaAltoSinuMunicipios } from '@/lib/regional-data';
+import { regions } from '@/lib/regional-data';
 import { Badge } from '@/components/ui/badge';
 
 function PlaneadorPageComponent() {
@@ -222,46 +222,18 @@ function PlaneadorPageComponent() {
     };
     
     const regionalOptions = useMemo(() => {
-        return regions.flatMap(region => {
-            if (region.subRegions) {
-                return region.subRegions.map(sub => ({ label: sub.name, value: sub.name }));
-            }
-            if (region.slug === 'general' || region.slug === 'oficina-central' || region.slug === 'bogota') {
-                return [];
-            }
-            return { label: region.name, value: region.name };
-        }).sort((a,b) => a.label.localeCompare(b.label));
+        return regions
+            .filter(r => r.slug !== 'general' && r.slug !== 'oficina-central' && r.slug !== 'bogota')
+            .map(r => ({ label: r.name, value: r.name }))
+            .sort((a,b) => a.label.localeCompare(b.label));
     }, []);
     
     const filteredSedes = useMemo(() => {
         if (!plannerRegion) return [];
         const normalize = (text: string | undefined) => text ? text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase() : '';
         const normalizedSelectedRegion = normalize(plannerRegion);
-
-        let municipiosPermitidos: string[] | null = null;
-        
-        // Directly check for subregion names
-        if (normalizedSelectedRegion === 'BOLIVAR NORTE') {
-            municipiosPermitidos = bolivarNorteMunicipios;
-        } else if (normalizedSelectedRegion === 'BOLIVAR CENTRO') {
-            municipiosPermitidos = bolivarCentroMunicipios;
-        } else if (normalizedSelectedRegion === 'BOLIVAR SUR') {
-            municipiosPermitidos = bolivarSurMunicipios;
-        } else if (normalizedSelectedRegion === normalize('CÓRDOBA BAJO SINÚ')) {
-            municipiosPermitidos = cordobaBajoSinuMunicipios;
-        } else if (normalizedSelectedRegion === normalize('CÓRDOBA ALTO SINÚ')) {
-            municipiosPermitidos = cordobaAltoSinuMunicipios;
-        }
-        
-        // If we found a specific list for a subregion, filter by it
-        if (municipiosPermitidos) {
-            const municipiosSet = new Set(municipiosPermitidos.map(normalize));
-            return sedes.filter(sede => sede.municipio && municipiosSet.has(normalize(sede.municipio)));
-        }
-
-        // Otherwise, assume it's a main region and filter by the 'regional' field
+    
         return sedes.filter(sede => normalize(sede.regional) === normalizedSelectedRegion);
-        
     }, [sedes, plannerRegion]);
 
     const areAllSelected = equipmentForPlanner.length > 0 && selectedAssetIds.length === equipmentForPlanner.length;
