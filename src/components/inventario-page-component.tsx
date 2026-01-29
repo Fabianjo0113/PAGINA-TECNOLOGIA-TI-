@@ -108,24 +108,29 @@ interface InventarioPageComponentProps {
 }
 
 const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: { equipos: (InventarioEquipoData & { id: string })[], onSedeClick: (sede: string) => void, panicMode: boolean, overdueItems: string[] }) => {
+    
     const { equiposPendientesPorSede, sedesOrdenadas, totalEquiposPorSede } = useMemo(() => {
-        const porSede: Record<string, (InventarioEquipoData & { id: string })[]> = {};
-        const totalPorSede: Record<string, number> = {};
+        const porRegional: Record<string, { [sede: string]: { pendientes: number, total: number } }> = {};
         
         equipos.forEach(eq => {
+            const regional = eq.regional || 'Sin Regional';
             const sede = eq.ubicacion || 'Sin Ubicación';
-            if (!totalPorSede[sede]) totalPorSede[sede] = 0;
-            totalPorSede[sede]++;
-            
-            const isOverdue = overdueItems.includes(eq.id);
-            if (isOverdue) {
-                if (!porSede[sede]) porSede[sede] = [];
-                porSede[sede].push(eq);
+
+            if (!porRegional[regional]) {
+                porRegional[regional] = {};
+            }
+            if (!porRegional[regional][sede]) {
+                porRegional[regional][sede] = { pendientes: 0, total: 0 };
+            }
+
+            porRegional[regional][sede].total++;
+            if (overdueItems.includes(eq.id)) {
+                porRegional[regional][sede].pendientes++;
             }
         });
 
-        const sedesOrdenadas = Object.keys(totalPorSede).sort((a, b) => (porSede[b]?.length || 0) - (porSede[a]?.length || 0));
-
+        const sortedRegionales = Object.keys(porRegional).sort((a, b) => a.localeCompare(b));
+        
         return { totalEquiposPorSede: totalPorSede, equiposPendientesPorSede: porSede, sedesOrdenadas };
     }, [equipos, overdueItems]);
 
@@ -618,8 +623,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             try {
                 setImportStatusText(`Procesando ${results.data.length} filas...`);
                 
-                const limpiar = (val: any) => {
-                    if (!val || typeof val !== 'string' || val.trim() === '' || ['nan', 'ninguna', 'no tiene', 'n/a', 'ninguno'].includes(val.trim().toLowerCase())) return null;
+                const limpiar = (val: any): string | undefined => {
+                    if (!val || typeof val !== 'string' || val.trim() === '' || ['nan', 'ninguna', 'no tiene', 'n/a', 'ninguno'].includes(val.trim().toLowerCase())) return undefined;
                     return val.trim();
                 };
 
