@@ -23,6 +23,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '..
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useInventory } from '@/contexts/inventory-context';
+import { getInitials } from '@/lib/utils';
 
 interface TaskFormProps {
     task?: (TaskData & { id: string }) | null;
@@ -99,7 +100,7 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
                 if (asset) {
                     const currentDescription = form.getValues('description');
                     if (!currentDescription || currentDescription.startsWith('Revisión para el equipo:')) {
-                       form.setValue('description', `Revisión para el equipo: ${asset.nombreEquipo} (S/N: ${asset.serial || 'N/A'}) ubicado en ${asset.ubicacion}.`);
+                       form.setValue('description', `Revisión para el equipo: ${asset.nombreEquipo || 'Equipo sin nombre'} (S/N: ${asset.serial || 'N/A'}) ubicado en ${asset.ubicacion || 'N/A'}.`);
                     }
                 }
             } else {
@@ -160,10 +161,10 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
                         render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Activo del Inventario (Opcional)</FormLabel>
-                                <Select onValueChange={(value) => field.onChange(value || null)} value={field.value || ''}>
-                                    <FormControl><SelectTrigger><SelectValue placeholder="Buscar equipo por nombre o serial..." /></SelectTrigger></FormControl>
+                                <Select onValueChange={(value) => field.onChange(value === 'none' ? null : value)} value={field.value || 'none'}>
+                                    <FormControl><SelectTrigger><SelectValue placeholder="Selecciona un equipo..." /></SelectTrigger></FormControl>
                                     <SelectContent>
-                                        <SelectItem value="">Ninguno</SelectItem>
+                                        <SelectItem value="none">Ninguno</SelectItem>
                                         {inventoryOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
