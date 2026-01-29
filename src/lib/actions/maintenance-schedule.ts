@@ -212,9 +212,7 @@ export async function checkOverdueMaintenance(): Promise<{ success: boolean; ove
 export async function getOverdueEquipmentByLocation(municipio: string): Promise<{ overdueItems: InventarioEquipoData[] }> {
     const OVERDUE_DAYS = 180;
     const now = new Date();
-    const cutoffDate = new Date();
-    cutoffDate.setDate(now.getDate() - OVERDUE_DAYS);
-
+    
     try {
         const q = query(
             collection(db, 'inventario'),
@@ -232,10 +230,15 @@ export async function getOverdueEquipmentByLocation(municipio: string): Promise<
                 return;
             }
 
-            const lastScan = data.ultimoEscaneo ? new Date(data.ultimoEscaneo) : null;
-
-            if (!lastScan || lastScan < cutoffDate) {
-                 overdueItems.push({ id: doc.id, ...data });
+            const lastScanDate = data.ultimoEscaneo ? new Date(data.ultimoEscaneo) : (data.createdAt ? new Date(data.createdAt as string) : null);
+            
+            if (lastScanDate && differenceInDays(now, lastScanDate) > OVERDUE_DAYS) {
+                overdueItems.push({ id: doc.id, ...data });
+            } else if (!lastScanDate && data.createdAt) {
+                 // If no scan, check creation date
+                if (differenceInDays(now, new Date(data.createdAt as string)) > OVERDUE_DAYS) {
+                     overdueItems.push({ id: doc.id, ...data });
+                }
             }
         });
         

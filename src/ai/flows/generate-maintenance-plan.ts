@@ -3,8 +3,7 @@
  * @fileOverview A maintenance planning AI agent.
  *
  * This file defines a Genkit flow that analyzes overdue equipment for a specific
- * location and generates a structured maintenance plan. It uses a tool to fetch
- * the relevant equipment data from Firestore.
+ * location and generates a structured maintenance plan.
  *
  * - generateMaintenancePlan - The main function to generate the plan.
  * - MaintenancePlanInputSchema - Zod schema for the flow's input.
@@ -13,57 +12,40 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
-import { getOverdueEquipmentByLocation } from '@/lib/actions/maintenance-schedule';
 import {
   MaintenancePlanInputSchema,
   MaintenancePlanSchema,
-  OverdueEquipmentInputSchema,
-  OverdueEquipmentOutputSchema,
   type MaintenancePlan,
 } from '@/lib/schema';
 
-// Define the tool that the AI can use to fetch overdue equipment data.
-const getOverdueEquipmentTool = ai.defineTool(
-  {
-    name: 'getOverdueEquipmentByLocation',
-    description:
-      'Retrieves a list of IT equipment that is overdue for maintenance in a specific city or municipality.',
-    input: { schema: OverdueEquipmentInputSchema },
-    output: { schema: OverdueEquipmentOutputSchema },
-  },
-  async (input) => {
-    console.log(`AI is calling getOverdueEquipmentByLocation for: ${input.municipio}`);
-    const result = await getOverdueEquipmentByLocation(input.municipio);
-    return { overdueItems: result.overdueItems };
-  }
-);
-
-// Define the main prompt for the AI.
+// The AI's job is now to generate a plan from a given list of equipment.
+// The component will be responsible for fetching the list first.
 const maintenancePlannerPrompt = ai.definePrompt(
   {
     name: 'maintenancePlannerPrompt',
     input: { schema: MaintenancePlanInputSchema },
     output: { schema: MaintenancePlanSchema },
-    system: `You are an expert IT operations planner for a large organization in Colombia. Your goal is to create a clear and actionable maintenance plan based on a list of overdue equipment provided by your tools. Always respond in Spanish.`,
+    system: `You are an expert IT operations planner for a large organization in Colombia. Your goal is to create a clear and actionable maintenance plan based on a list of equipment provided by the user. Always respond in Spanish.`,
     prompt: `
       Generate a maintenance plan for the municipality of {{{municipio}}}.
 
-      Use the 'getOverdueEquipmentByLocation' tool to fetch the list of equipment that needs servicing.
+      The plan must be based *only* on the following list of equipment:
+      {{#each equipment}}
+      - {{{this.nombreEquipo}}} (Usuario: {{{this.usuarioAsignado}}}, Ubicación: {{{this.ubicacion}}}, Serial: {{{this.serial}}})
+      {{/each}}
 
-      Based on the retrieved list, create a comprehensive maintenance plan.
+      Based on the provided list, create a comprehensive maintenance plan.
       
       Your plan should include:
-      1. A 'title' for the maintenance visit, like "Plan de Mantenimiento Preventivo - [Municipio]".
-      2. A concise 'summary' that highlights the number of critical devices and the main objective of the visit.
+      1. A 'title' for the maintenance visit, like "Plan de Mantenimiento Preventivo - {{{municipio}}}".
+      2. A concise 'summary' that highlights the number of devices and the main objective of the visit. For example: "Realizar mantenimiento preventivo a 3 equipos críticos para asegurar la operatividad de la sede."
       3. A detailed list of 'tasks', where each task is a specific, actionable item focusing on one piece of equipment. For each task, mention the equipment name, its assigned user, and its specific location (area).
 
-      **CRITICAL INSTRUCTION:** If the list of overdue equipment returned by the tool is empty, you MUST still generate a valid plan. In this case, set the 'title' to "No se requiere mantenimiento - {{{municipio}}}", the 'summary' to "No se encontraron equipos con mantenimiento vencido en esta ubicación.", and 'tasks' to an empty array.
+      **CRITICAL INSTRUCTION:** If the provided equipment list is empty, you MUST still generate a valid plan. In this case, set the 'title' to "No se requiere mantenimiento - {{{municipio}}}", the 'summary' to "No se encontraron equipos para incluir en el plan en esta ubicación.", and 'tasks' to an empty array.
     `,
-    tools: [getOverdueEquipmentTool],
   },
 );
 
-// Define the main flow that orchestrates the AI process.
 const generateMaintenancePlanFlow = ai.defineFlow(
   {
     name: 'generateMaintenancePlanFlow',
@@ -86,7 +68,7 @@ const generateMaintenancePlanFlow = ai.defineFlow(
 /**
  * Public function to be called from the UI.
  * It invokes the Genkit flow and returns the generated plan.
- * @param {z.infer<typeof MaintenancePlanInputSchema>} input - The municipality to generate a plan for.
+ * @param {z.infer<typeof MaintenancePlanInputSchema>} input - The municipality and equipment list to generate a plan for.
  * @returns {Promise<MaintenancePlan>} The structured maintenance plan.
  */
 export async function generateMaintenancePlan(

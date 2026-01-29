@@ -5,15 +5,15 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { type MantenimientoProgramadoData, type InventarioEquipoData, type TaskData, type MaintenancePlan } from '@/lib/schema';
+import { type MantenimientoProgramadoData, type InventarioEquipoData, type TaskData, type MaintenancePlan, MaintenancePlanInputSchema, MaintenanceEquipmentItemSchema } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { format, getMonth, getYear, differenceInDays, isValid, addDays, isSameDay, isPast, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, addMonths } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye, CheckCircle, Plane, Wrench, Package, HardDrive, User as UserIcon, History, ChevronLeft, ChevronRight, Wand2 } from 'lucide-react';
+import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye, CheckCircle, Plane, Wrench, Package, HardDrive, User as UserIcon, History, ChevronLeft, ChevronRight, Wand2, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger, DialogClose } from '@/components/ui/dialog';
-import { saveMaintenanceVisit, getMaintenanceVisits, updateMantenimientoProgramado, checkOverdueMaintenance, deleteMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
+import { saveMaintenanceVisit, getMaintenanceVisits, updateMantenimientoProgramado, checkOverdueMaintenance, deleteMaintenanceVisit, getOverdueEquipmentByLocation } from '@/lib/actions/maintenance-schedule';
 import { useToast } from '@/hooks/use-toast';
 import { useInventory, InventoryProvider } from '@/contexts/inventory-context';
 import { useAuth } from '@/hooks/use-auth';
@@ -48,6 +48,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { TaskForm } from '@/components/tasks/task-form';
 import { useDroppable } from '@dnd-kit/core';
 import { generateMaintenancePlan } from '@/ai/flows/generate-maintenance-plan';
+import { Separator } from '../ui/separator';
 
 
 // Maintenance Task Card
@@ -315,8 +316,12 @@ function PlaneadorPageComponent() {
     const [viewMode, setViewMode] = useState<'kanban' | 'schedule' | 'calendar'>('kanban');
 
     const [isPlannerOpen, setIsPlannerOpen] = useState(false);
-    const [plannerMunicipio, setPlannerMunicipio] = useState('');
+    const [plannerStep, setPlannerStep] = useState<'select_location' | 'select_equipment' | 'view_plan'>('select_location');
     const [plannerRegion, setPlannerRegion] = useState('');
+    const [plannerMunicipio, setPlannerMunicipio] = useState('');
+    const [overdueList, setOverdueList] = useState<(InventarioEquipoData & { id: string })[]>([]);
+    const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>([]);
+    const [isFetchingOverdue, setIsFetchingOverdue] = useState(false);
     const [isGeneratingPlan, setIsGeneratingPlan] = useState(false);
     const [generatedPlan, setGeneratedPlan] = useState<MaintenancePlan | null>(null);
 
@@ -378,7 +383,6 @@ function PlaneadorPageComponent() {
                 label: sede.municipio.trim().toUpperCase(), 
                 value: sede.municipio.trim().toUpperCase() 
             }));
-        // Remove duplicates
         const uniqueMunicipios = Array.from(new Map(municipios.map(item => [item.label, item])).values());
         return uniqueMunicipios.sort((a, b) => a.label.localeCompare(b.label));
     }, [plannerRegion, sedes]);
@@ -425,16 +429,52 @@ function PlaneadorPageComponent() {
         fetchAllData();
     }, [fetchAllData]);
 
-    const handleGeneratePlan = async () => {
+    const resetPlanner = () => {
+        setPlannerStep('select_location');
+        setPlannerRegion('');
+        setPlannerMunicipio('');
+        setOverdueList([]);
+        setSelectedAssetIds([]);
+        setGeneratedPlan(null);
+    };
+
+    const handleSearchOverdue = async () => {
         if (!plannerMunicipio) {
-            toast({ title: 'Selecciona un municipio', description: 'Debes elegir un municipio para generar el plan.', variant: 'destructive' });
+            toast({ title: 'Selecciona un municipio', description: 'Debes elegir un municipio para buscar equipos.', variant: 'destructive' });
             return;
         }
+        setIsFetchingOverdue(true);
+        const result = await getOverdueEquipmentByLocation(plannerMunicipio);
+        setOverdueList(result.overdueItems || []);
+        setSelectedAssetIds((result.overdueItems || []).map(item => item.id!));
+        setIsFetchingOverdue(false);
+        setPlannerStep('select_equipment');
+    };
+
+    const handleGeneratePlanWithSelection = async () => {
+        if (selectedAssetIds.length === 0) {
+            toast({ title: 'Sin Selección', description: 'Debes seleccionar al menos un equipo para generar el plan.', variant: 'destructive' });
+            return;
+        }
+        
+        const selectedEquipment = overdueList.filter(item => selectedAssetIds.includes(item.id!));
+        
         setIsGeneratingPlan(true);
         setGeneratedPlan(null);
         try {
-            const plan = await generateMaintenancePlan({ municipio: plannerMunicipio });
+            const planInput: z.infer<typeof MaintenancePlanInputSchema> = {
+                municipio: plannerMunicipio,
+                equipment: selectedEquipment.map(e => ({
+                    id: e.id!,
+                    nombreEquipo: e.nombreEquipo || e.nombre || 'N/A',
+                    usuarioAsignado: e.usuarioAsignado || 'N/A',
+                    ubicacion: e.ubicacion || 'N/A',
+                    serial: e.serial || 'N/A',
+                }))
+            };
+            const plan = await generateMaintenancePlan(planInput);
             setGeneratedPlan(plan);
+            setPlannerStep('view_plan');
         } catch (error) {
             console.error("Error generating maintenance plan:", error);
             toast({ title: 'Error de IA', description: 'No se pudo generar el plan de mantenimiento.', variant: 'destructive' });
@@ -457,12 +497,11 @@ function PlaneadorPageComponent() {
             quickTaskForm.setValue('regional', sedeInfo.regional);
         }
     
-        const overdueInMunicipio = overdueMaintenance.filter(item => item.ubicacion === plannerMunicipio).map(item => item.id);
-        quickTaskForm.setValue('assetIds', overdueInMunicipio);
+        quickTaskForm.setValue('assetIds', selectedAssetIds);
         
         toast({ title: "Plan Aplicado", description: "El formulario de tarea rápida ha sido rellenado con el plan generado." });
         setIsPlannerOpen(false);
-        setGeneratedPlan(null);
+        resetPlanner();
     };
     
     const handleCreateQuickTask = async (data: QuickTaskValues) => {
@@ -768,77 +807,58 @@ function PlaneadorPageComponent() {
                 </ShadcnAlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>
-        <Dialog open={isPlannerOpen} onOpenChange={setIsPlannerOpen}>
-            <DialogContent className="max-w-2xl">
+        <Dialog open={isPlannerOpen} onOpenChange={(open) => { if (!open) resetPlanner(); setIsPlannerOpen(open); }}>
+            <DialogContent className="max-w-3xl">
                 <DialogHeader>
                     <DialogTitle>Generador de Plan de Mantenimiento con IA</DialogTitle>
                     <DialogDescription>
-                        {generatedPlan ? 'Revisa el plan sugerido por la IA.' : 'Selecciona una región y un municipio para que la IA genere un plan de mantenimiento basado en los equipos que requieren atención.'}
+                        {plannerStep === 'select_location' && 'Selecciona una región y municipio para buscar equipos que requieran atención.'}
+                        {plannerStep === 'select_equipment' && `Se encontraron ${overdueList.length} equipos. Selecciona cuáles incluir en el plan.`}
+                        {plannerStep === 'view_plan' && 'Revisa el plan sugerido por la IA.'}
                     </DialogDescription>
                 </DialogHeader>
-                {isGeneratingPlan ? (
-                    <div className="flex justify-center items-center h-48">
-                        <Loader2 className="h-8 w-8 animate-spin" />
-                    </div>
-                ) : generatedPlan ? (
-                    <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-4">
-                        <h3 className="font-bold text-lg">{generatedPlan.title}</h3>
-                        <p className="text-sm bg-muted p-3 rounded-md">{generatedPlan.summary}</p>
-                        <div>
-                            <h4 className="font-semibold mb-2">Tareas Recomendadas:</h4>
-                            <ul className="list-disc list-inside space-y-1 text-sm">
-                                {generatedPlan.tasks.map((task, index) => <li key={index}>{task}</li>)}
-                            </ul>
-                        </div>
-                    </div>
-                ) : (
+
+                {plannerStep === 'select_location' && (
                     <div className="py-4 space-y-4">
                         <div className="grid grid-cols-2 gap-4">
-                            <div>
-                                <Label>Regional</Label>
-                                <Select value={plannerRegion} onValueChange={(value) => {
-                                    setPlannerRegion(value);
-                                    setPlannerMunicipio(''); // Reset municipio when region changes
-                                }}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Seleccionar regional..." />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {regionalOptions.map(option => (
-                                            <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div>
-                                <Label>Municipio</Label>
-                                <Combobox
-                                    options={plannerMunicipioOptions}
-                                    value={plannerMunicipio}
-                                    onChange={setPlannerMunicipio}
-                                    placeholder="Seleccionar municipio..."
-                                    disabled={!plannerRegion}
-                                    useInternalSearch
-                                />
-                            </div>
+                            <div><Label>Regional</Label><Select value={plannerRegion} onValueChange={setPlannerRegion}><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger><SelectContent>{regionalOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent></Select></div>
+                            <div><Label>Municipio</Label><Combobox options={plannerMunicipioOptions} value={plannerMunicipio} onChange={setPlannerMunicipio} placeholder="Seleccionar..." disabled={!plannerRegion} useInternalSearch /></div>
                         </div>
                     </div>
                 )}
+                
+                {plannerStep === 'select_equipment' && (
+                    <div className="py-4 space-y-4">
+                        {isFetchingOverdue ? <div className="flex justify-center items-center h-48"><Loader2 className="h-8 w-8 animate-spin" /></div> : (
+                            <ScrollArea className="h-64 border rounded-md">
+                                <div className="p-4 space-y-2">
+                                    <div className="flex items-center space-x-2"><Checkbox id="select-all-planner" checked={selectedAssetIds.length === overdueList.length} onCheckedChange={(checked) => setSelectedAssetIds(checked ? overdueList.map(item => item.id!) : [])} /><Label htmlFor="select-all-planner" className="font-semibold">Seleccionar todos ({selectedAssetIds.length}/{overdueList.length})</Label></div>
+                                    <Separator />
+                                    {overdueList.map(item => (
+                                        <div key={item.id} className="flex items-center space-x-2"><Checkbox id={item.id} checked={selectedAssetIds.includes(item.id!)} onCheckedChange={(checked) => setSelectedAssetIds(prev => checked ? [...prev, item.id!] : prev.filter(id => id !== item.id!))} /><Label htmlFor={item.id} className="text-sm font-normal">{item.nombreEquipo} (Usuario: {item.usuarioAsignado || 'N/A'})</Label></div>
+                                    ))}
+                                </div>
+                            </ScrollArea>
+                        )}
+                    </div>
+                )}
+                
+                {plannerStep === 'view_plan' && (
+                    <div className="py-4 space-y-4 max-h-[60vh] overflow-y-auto pr-4">
+                        {isGeneratingPlan ? <div className="flex justify-center items-center h-48"><Loader2 className="h-8 w-8 animate-spin" /></div> : generatedPlan ? (
+                            <>
+                                <h3 className="font-bold text-lg">{generatedPlan.title}</h3>
+                                <p className="text-sm bg-muted p-3 rounded-md">{generatedPlan.summary}</p>
+                                <div><h4 className="font-semibold mb-2">Tareas Recomendadas:</h4><ul className="list-disc list-inside space-y-1 text-sm">{generatedPlan.tasks.map((task, index) => <li key={index}>{task}</li>)}</ul></div>
+                            </>
+                        ) : null}
+                    </div>
+                )}
+
                 <DialogFooter>
-                    {generatedPlan ? (
-                        <>
-                            <Button variant="ghost" onClick={() => setGeneratedPlan(null)}>Descartar</Button>
-                            <Button onClick={handleApplyPlan}>Aplicar Plan</Button>
-                        </>
-                    ) : (
-                        <>
-                            <DialogClose asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose>
-                            <Button onClick={handleGeneratePlan} disabled={isGeneratingPlan || !plannerMunicipio}>
-                                {isGeneratingPlan ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Wand2 className="mr-2 h-4 w-4"/>}
-                                Generar
-                            </Button>
-                        </>
-                    )}
+                    {plannerStep === 'select_location' && ( <><DialogClose asChild><Button type="button" variant="ghost">Cancelar</Button></DialogClose><Button onClick={handleSearchOverdue} disabled={isFetchingOverdue || !plannerMunicipio}>{isFetchingOverdue ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Search className="mr-2 h-4 w-4"/>}Buscar Equipos</Button></> )}
+                    {plannerStep === 'select_equipment' && ( <><Button type="button" variant="ghost" onClick={() => setPlannerStep('select_location')}>Volver</Button><Button onClick={handleGeneratePlanWithSelection} disabled={isGeneratingPlan || selectedAssetIds.length === 0}>{isGeneratingPlan ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Wand2 className="mr-2 h-4 w-4"/>}Generar Plan ({selectedAssetIds.length})</Button></> )}
+                    {plannerStep === 'view_plan' && ( <><Button type="button" variant="ghost" onClick={() => setPlannerStep('select_equipment')}>Volver</Button><Button onClick={handleApplyPlan}>Aplicar Plan</Button></> )}
                 </DialogFooter>
             </DialogContent>
         </Dialog>
@@ -855,5 +875,3 @@ export default function PlaneadorPage() {
         </AppShell>
     )
 }
-
-    
