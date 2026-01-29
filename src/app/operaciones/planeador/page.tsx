@@ -1,13 +1,14 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { type MantenimientoProgramadoData, type InventarioEquipoData, type TaskData, TaskSchema, MaintenancePlanInputSchema, type MaintenancePlan } from '@/lib/schema';
+import { type MantenimientoProgramadoData, type InventarioEquipoData, type TaskData, MaintenancePlanInputSchema, type MaintenancePlan, TaskSchema } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { format, addMonths, differenceInDays } from 'date-fns';
+import { format, addMonths, differenceInDays, isValid, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Loader2, PlusCircle, Wand2, Search, Calendar, FileText, Settings, Eye, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -94,6 +95,40 @@ function PlaneadorPageComponent() {
         setSelectedAssetIds([]);
         setGeneratedPlan(null);
     };
+
+    const normalizeString = (str: string | undefined | null): string => {
+        if (!str) return '';
+        return str
+            .trim()
+            .toUpperCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "");
+    };
+
+    const regionalOptions = useMemo(() => {
+        return regions
+            .filter(r => r.slug !== 'general' && r.slug !== 'oficina-central' && r.slug !== 'bogota')
+            .map(r => ({ label: r.name, value: r.slug }))
+            .sort((a,b) => a.label.localeCompare(b.label));
+    }, []);
+    
+    const filteredSedes = useMemo(() => {
+        if (!plannerRegion || !sedes.length) return [];
+        
+        const regionInfo = regions.find(r => r.slug === plannerRegion);
+        if (!regionInfo) return [];
+
+        if (regionInfo.subRegions) {
+            const subRegionNames = new Set(regionInfo.subRegions.map(sr => normalizeString(sr.name)));
+            return sedes.filter(sede => {
+                const sedeRegionalNormalized = normalizeString(sede.regional);
+                return sedeRegionalNormalized && subRegionNames.has(sedeRegionalNormalized);
+            });
+        }
+
+        const regionNameNormalized = normalizeString(regionInfo.name);
+        return sedes.filter(sede => normalizeString(sede.regional) === regionNameNormalized);
+    }, [sedes, plannerRegion]);
 
     const handleMunicipioSelect = (municipio: string) => {
         if (!municipio) {
@@ -218,7 +253,7 @@ function PlaneadorPageComponent() {
         }
     };
     
-    const handleSuccess = () => {
+    const onSuccess = () => {
         setSelectedTask(null);
         fetchAllData();
     };
@@ -227,27 +262,6 @@ function PlaneadorPageComponent() {
         // Deletion logic would go here
     };
     
-    const regionalOptions = useMemo(() => {
-        return regions
-            .filter(r => r.slug !== 'general' && r.slug !== 'oficina-central' && r.slug !== 'bogota')
-            .map(r => ({ label: r.name, value: r.slug }))
-            .sort((a,b) => a.label.localeCompare(b.label));
-    }, []);
-    
-    const filteredSedes = useMemo(() => {
-        if (!plannerRegion || !sedes.length) return [];
-        
-        const selectedRegion = regions.find(r => r.slug === plannerRegion);
-        if (!selectedRegion) return [];
-        
-        if (selectedRegion.subRegions) {
-            const subRegionNames = new Set(selectedRegion.subRegions.map(sr => sr.name));
-            return sedes.filter(sede => sede.regional && subRegionNames.has(sede.regional));
-        }
-
-        return sedes.filter(sede => sede.regional === selectedRegion.name);
-    }, [sedes, plannerRegion]);
-
     const areAllSelected = equipmentForPlanner.length > 0 && selectedAssetIds.length === equipmentForPlanner.length;
     const areSomeSelected = selectedAssetIds.length > 0 && selectedAssetIds.length < equipmentForPlanner.length;
 
@@ -387,7 +401,7 @@ function PlaneadorPageComponent() {
                 {selectedTask && (
                     <TaskForm
                         task={Object.keys(selectedTask).length > 0 ? selectedTask : null}
-                        onSuccess={handleSuccess}
+                        onSuccess={onSuccess}
                         userId={user?.uid}
                     />
                 )}
@@ -406,3 +420,5 @@ export default function PlaneadorPage() {
         </AppShell>
     );
 }
+
+    
