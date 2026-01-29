@@ -4,7 +4,7 @@
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import { useForm, Controller, UseFormReturn, useFieldArray, FormProvider, useFormContext, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { InventarioEquipoSchema, type InventarioEquipoData, hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, sanitizeTaskKey, equipoMarcas } from '@/lib/schema';
+import { InventarioEquipoSchema, type InventarioEquipoData, hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, sanitizeTaskKey, equipoMarcas, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions, equipoTipos } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -509,152 +509,6 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
     );
 };
 
-const Step2 = ({ form, readOnly }: { form: UseFormReturn<ActaData>, readOnly?: boolean }) => {
-    const { control } = form;
-    return (
-        <div className="main-wrapper">
-             <div className="stepper">
-                <div className="step done"><div className="step-circle">✓</div>Configuración</div>
-                <div className="step active"><div className="step-circle">2</div>Checklists</div>
-                <div className="step"><div className="step-circle">3</div>Firma y Envío</div>
-            </div>
-            <Card>
-                <CardContent className="p-0">
-                     <Tabs defaultValue="hardware" orientation="vertical" className="flex flex-col md:flex-row h-full min-h-[500px]">
-                        <TabsList className="flex md:flex-col justify-start h-auto p-2 border-b md:border-b-0 md:border-r bg-muted/50 rounded-none w-full md:w-64">
-                            <TabsTrigger value="hardware" className="justify-start w-full gap-2"><ClipboardList className="h-4 w-4"/>Hardware/Software</TabsTrigger>
-                            <TabsTrigger value="conectividad" className="justify-start w-full gap-2"><ShieldCheck className="h-4 w-4"/>Conectividad</TabsTrigger>
-                            <TabsTrigger value="capacitacion" className="justify-start w-full gap-2"><HeartPulse className="h-4 w-4"/>Capacitación</TabsTrigger>
-                            <TabsTrigger value="evidencias" className="justify-start w-full gap-2"><FileText className="h-4 w-4"/>Evidencias</TabsTrigger>
-                        </TabsList>
-                        <div className="flex-1 p-4">
-                            <TabsContent value="hardware" className="m-0"><TaskTableComponent tasks={hardwareSoftwareTasksList} form={form} fieldNamePrefix="hardwareSoftwareTasks" readOnly={readOnly}/></TabsContent>
-                            <TabsContent value="conectividad" className="m-0"><TaskTableComponent tasks={conectividadTasksList} form={form} fieldNamePrefix="conectividadTasks" readOnly={readOnly}/></TabsContent>
-                            <TabsContent value="capacitacion" className="m-0"><TaskTableComponent tasks={capacitacionTasksList} form={form} fieldNamePrefix="capacitacionTasks" readOnly={readOnly}/></TabsContent>
-                            <TabsContent value="evidencias" className="m-0"><TaskTableComponent tasks={evidenciasTasksList} form={form} fieldNamePrefix="evidenciasTasks" readOnly={readOnly}/></TabsContent>
-                        </div>
-                    </Tabs>
-                </CardContent>
-            </Card>
-        </div>
-    );
-}
-
-const Step3 = ({ control, readOnly }: { control: UseFormReturn<ActaData>['control'], readOnly?: boolean }) => {
-    return (
-        <div className="main-wrapper">
-            <div className="stepper">
-                <div className="step done"><div className="step-circle">✓</div>Configuración</div>
-                <div className="step done"><div className="step-circle">✓</div>Checklists</div>
-                <div className="step active"><div className="step-circle">3</div>Firma y Envío</div>
-            </div>
-            <div className="space-y-6">
-                <Card>
-                  <CardHeader><CardTitle className="text-base">Observaciones del Mantenimiento</CardTitle></CardHeader>
-                  <CardContent>
-                     <FormField control={control} name="observaciones" render={({ field }) => (<FormItem><FormControl><Textarea {...field} rows={5} placeholder="Añadir observaciones..." readOnly={readOnly} /></FormControl><FormMessage /></FormItem>)} />
-                  </CardContent>
-                </Card>
-                 <Card>
-                    <CardHeader><CardTitle className="text-base">Firmas de Conformidad</CardTitle></CardHeader>
-                    <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <SignatureField label="Recibí a conformidad:" nameFieldName="firmaRecibiNombre" ccField={null} signatureFieldName="firmaRecibiFirma" isReadOnly={readOnly} control={control}/>
-                        <SignatureField label="Entregué a conformidad:" nameFieldName="firmaEntregaNombre" ccField={null} signatureFieldName="firmaEntregaFirma" isReadOnly={readOnly} control={control}/>
-                    </CardContent>
-                 </Card>
-            </div>
-        </div>
-    );
-};
-
-
-const TaskTableComponent = ({ 
-  tasks, 
-  form,
-  fieldNamePrefix,
-  readOnly,
-}: { 
-  tasks: string[], 
-  form: UseFormReturn<ActaData>, 
-  fieldNamePrefix: keyof ActaData,
-  readOnly?: boolean,
-}) => {
-  return (
-    <FormProvider {...form}>
-      <div className="space-y-2">
-        {tasks.map((task) => {
-          const taskKey = sanitizeTaskKey(task) as any;
-          const aplicaPath = `${fieldNamePrefix}.${taskKey}.aplica` as const;
-          const noAplicaPath = `${fieldNamePrefix}.${taskKey}.noAplica` as const;
-
-          return (
-            <div key={task} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-2 border rounded-md hover:bg-muted/50">
-              <p className="flex-1 text-sm text-foreground mb-2 sm:mb-0">{task}</p>
-              <div className="flex gap-4 sm:gap-6 shrink-0">
-                <FormField
-                  control={form.control}
-                  name={aplicaPath}
-                  render={({ field }) => (
-                    <FormItem className="flex items-center space-x-2 space-y-0">
-                      <FormLabel className="text-xs font-normal" htmlFor={`aplica-${taskKey}`}>Aplica</FormLabel>
-                      <FormControl>
-                        {readOnly ? (
-                            <div className="font-bold">{field.value && 'X'}</div>
-                          ) : (
-                            <Checkbox
-                              id={`aplica-${taskKey}`}
-                              checked={field.value}
-                              onCheckedChange={(checked) => {
-                                field.onChange(checked);
-                                if (checked) {
-                                  form.setValue(noAplicaPath, false);
-                                }
-                              }}
-                            />
-                          )}
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name={noAplicaPath}
-                  render={({ field }) => (
-                    <FormItem className="flex items-center space-x-2 space-y-0">
-                      <FormLabel className="text-xs font-normal" htmlFor={`noAplica-${taskKey}`}>No Aplica</FormLabel>
-                      <FormControl>
-                        {readOnly ? (
-                            <div className="font-bold">{field.value && 'X'}</div>
-                          ) : (
-                            <Checkbox
-                              id={`noAplica-${taskKey}`}
-                              checked={field.value}
-                              onCheckedChange={(checked) => {
-                                field.onChange(checked);
-                                if (checked) {
-                                  form.setValue(aplicaPath, false);
-                                }
-                              }}
-                            />
-                          )}
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </FormProvider>
-  );
-};
-
-const defaultFormValues: Partial<ActaData> = {
-  equipos: []
-};
-
-
 export function InventarioForm({ initialData, onSuccess, onCancel, userId }: { initialData?: Partial<InventarioEquipoData & {id?: string}>, onSuccess: () => void, onCancel: () => void, userId?: string }) {
     const [isSaving, setIsSaving] = useState(false);
     const { toast } = useToast();
@@ -701,7 +555,7 @@ export function InventarioForm({ initialData, onSuccess, onCancel, userId }: { i
                         <Card>
                             <CardHeader><CardTitle>Identificación del Activo</CardTitle></CardHeader>
                             <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <FormField name="marca" control={control} render={({ field }) => (<FormItem><FormLabel>Marca</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl><SelectContent>{equipoMarcas.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+                                <FormField name="marca" control={control} render={({ field }) => (<FormItem><FormLabel>Marca</FormLabel><Combobox options={equipoMarcas.map(o => ({label: o, value: o}))} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar Marca..." /></FormItem>)} />
                                 <FormField name="modelo" control={control} render={({ field }) => (<FormItem><FormLabel>Modelo</FormLabel><FormControl><Input {...field}/></FormControl></FormItem>)} />
                                 <FormField name="serial" control={control} render={({ field }) => (<FormItem><FormLabel>Serial</FormLabel><FormControl><Input {...field}/></FormControl></FormItem>)} />
                                 <FormField name="placa" control={control} render={({ field }) => (<FormItem><FormLabel>Placa de Inventario</FormLabel><FormControl><Input {...field}/></FormControl></FormItem>)} />

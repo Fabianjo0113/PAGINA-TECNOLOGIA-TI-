@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -13,6 +13,7 @@ import { Loader2, Save } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { regionalData } from '@/lib/nomenclatura-data';
 import { DialogFooter } from './ui/dialog';
+import { Combobox } from './ui/combobox';
 
 const sedeFormSchema = z.object({
     regional: z.string().min(1, 'La regional es requerida.'),
@@ -61,7 +62,7 @@ export function SedeForm({ sede, onSave, onCancel, isSaving }: SedeFormProps) {
         onSave(data as SedeData);
     };
 
-    const uniqueRegionales = [...new Set(regionalData.map(item => item.departamento))];
+    const uniqueRegionales = useMemo(() => [...new Set(regionalData.map(item => item.departamento))].map(r => ({label: r, value: r})), []);
 
     return (
         <Form {...form}>
@@ -71,12 +72,11 @@ export function SedeForm({ sede, onSave, onCancel, isSaving }: SedeFormProps) {
                         <FormItem><FormLabel>Municipio</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                     )} />
                     <FormField control={form.control} name="regional" render={({ field }) => (
-                        <FormItem><FormLabel>Regional</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value}>
-                                <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
-                                <SelectContent>{uniqueRegionales.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent>
-                            </Select>
-                        <FormMessage /></FormItem>
+                        <FormItem>
+                            <FormLabel>Regional</FormLabel>
+                            <Combobox options={uniqueRegionales} value={field.value} onChange={field.onChange} placeholder="Seleccionar..." />
+                            <FormMessage />
+                        </FormItem>
                     )} />
                 </div>
                 <FormField control={form.control} name="direccion" render={({ field }) => (

@@ -630,11 +630,10 @@ function PlaneadorPageComponent() {
                          </FormItem>
                     )} />
                      <FormField control={quickTaskForm.control} name="regional" render={({ field }) => (
-                        <FormItem><FormLabel>Regional</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value}>
-                                <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar Regional..." /></SelectTrigger></FormControl>
-                                <SelectContent>{regionalOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
-                            </Select><FormMessage />
+                        <FormItem>
+                            <FormLabel>Regional</FormLabel>
+                            <Combobox options={regionalOptions} value={field.value} onChange={field.onChange} placeholder="Seleccionar Regional..."/>
+                            <FormMessage />
                         </FormItem>
                     )} />
                      <FormField
@@ -643,12 +642,14 @@ function PlaneadorPageComponent() {
                         render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Municipio</FormLabel>
-                                <Select onValueChange={field.onChange} value={field.value} disabled={!watchedRegional}>
-                                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar Municipio..." /></SelectTrigger></FormControl>
-                                    <SelectContent>
-                                        {municipioOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
+                                <Combobox
+                                    options={municipioOptions}
+                                    value={field.value}
+                                    onChange={field.onChange}
+                                    placeholder="Seleccionar Municipio..."
+                                    disabled={!watchedRegional}
+                                    useInternalSearch
+                                />
                                 <FormMessage />
                             </FormItem>
                         )}
@@ -821,8 +822,29 @@ function PlaneadorPageComponent() {
                 {plannerStep === 'select_location' && (
                     <div className="py-4 space-y-4">
                         <div className="grid grid-cols-2 gap-4">
-                            <div><Label>Regional</Label><Select value={plannerRegion} onValueChange={setPlannerRegion}><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger><SelectContent>{regionalOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent></Select></div>
-                            <div><Label>Municipio</Label><Combobox options={plannerMunicipioOptions} value={plannerMunicipio} onChange={setPlannerMunicipio} placeholder="Seleccionar..." disabled={!plannerRegion} useInternalSearch /></div>
+                             <div>
+                                <Label>Regional</Label>
+                                <Combobox
+                                    options={regionalOptions}
+                                    value={plannerRegion}
+                                    onChange={(value) => {
+                                        setPlannerRegion(value);
+                                        setPlannerMunicipio(''); // Reset municipio when regional changes
+                                    }}
+                                    placeholder="Seleccionar..."
+                                />
+                            </div>
+                            <div>
+                                <Label>Municipio</Label>
+                                <Combobox 
+                                    options={plannerMunicipioOptions} 
+                                    value={plannerMunicipio} 
+                                    onChange={setPlannerMunicipio} 
+                                    placeholder="Seleccionar..." 
+                                    disabled={!plannerRegion} 
+                                    useInternalSearch 
+                                />
+                            </div>
                         </div>
                     </div>
                 )}

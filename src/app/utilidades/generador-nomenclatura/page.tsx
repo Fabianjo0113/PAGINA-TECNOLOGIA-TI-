@@ -11,6 +11,7 @@ import { Copy } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { PageHeader } from '@/components/page-header';
 import { AppShell } from '@/components/app-shell';
+import { Combobox } from '@/components/ui/combobox';
 
 function GeneradorNomenclaturaPageComponent() {
     const { toast } = useToast();
@@ -81,54 +82,24 @@ function GeneradorNomenclaturaPageComponent() {
                 <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {tipo === 'usuario' && (
                         <>
-                            <Select onValueChange={setCargo} value={cargo}>
-                                <SelectTrigger><SelectValue placeholder="Seleccionar Cargo..." /></SelectTrigger>
-                                <SelectContent className="max-h-60">
-                                    {cargosOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
+                            <Combobox options={cargosOptions} value={cargo} onChange={setCargo} placeholder="Seleccionar Cargo..." />
                             <Input placeholder="Área (Ej: FIN)" value={area} onChange={(e) => setArea(e.target.value.toUpperCase())} />
                             <Input placeholder="Iniciales Usuario (Ej: EMO)" value={iniciales} onChange={(e) => setIniciales(e.target.value)} />
-                             <Select onValueChange={setRegional} value={regional}>
-                                <SelectTrigger><SelectValue placeholder="Seleccionar Regional..." /></SelectTrigger>
-                                <SelectContent className="max-h-60">
-                                    {municipioOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
+                            <Combobox options={municipioOptions} value={regional} onChange={setRegional} placeholder="Seleccionar Regional..." />
                         </>
                     )}
                      {tipo === 'soporte' && (
                         <>
                             <Input type="number" placeholder="Consecutivo (Ej: 1)" value={consecutivo} onChange={(e) => setConsecutivo(e.target.value)} />
-                             <Select onValueChange={setMunicipio} value={municipio}>
-                                <SelectTrigger><SelectValue placeholder="Seleccionar Ciudad/Municipio..." /></SelectTrigger>
-                                <SelectContent className="max-h-60">
-                                    {municipioOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
-                            <Select onValueChange={setRegional} value={regional}>
-                                <SelectTrigger><SelectValue placeholder="Seleccionar Regional..." /></SelectTrigger>
-                                <SelectContent className="max-h-60">
-                                    {regionalOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
+                            <Combobox options={municipioOptions} value={municipio} onChange={setMunicipio} placeholder="Seleccionar Ciudad/Municipio..." />
+                            <Combobox options={regionalOptions} value={regional} onChange={setRegional} placeholder="Seleccionar Regional..." />
                         </>
                     )}
                     {tipo === 'atus' && (
                         <>
                             <Input placeholder="Módulo (Ej: UNO)" value={modulo} onChange={(e) => setModulo(e.target.value)} />
-                             <Select onValueChange={setMunicipio} value={municipio}>
-                                <SelectTrigger><SelectValue placeholder="Seleccionar Ciudad/Municipio..." /></SelectTrigger>
-                                <SelectContent className="max-h-60">
-                                    {municipioOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
-                            <Select onValueChange={setRegional} value={regional}>
-                                <SelectTrigger><SelectValue placeholder="Seleccionar Regional..." /></SelectTrigger>
-                                <SelectContent className="max-h-60">
-                                    {regionalOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
+                            <Combobox options={municipioOptions} value={municipio} onChange={setMunicipio} placeholder="Seleccionar Ciudad/Municipio..." />
+                            <Combobox options={regionalOptions} value={regional} onChange={setRegional} placeholder="Seleccionar Regional..." />
                         </>
                     )}
                 </CardContent>

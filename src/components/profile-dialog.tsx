@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -250,7 +251,7 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
                                     </div>
                                      <div className="space-y-2">
                                         <Label htmlFor="nombreSuperior">Nombre Superior</Label>
-                                        <Combobox options={superiorOptions} value={nombreSuperior} onChange={setNombreSuperior} placeholder="Seleccionar superior..."/>
+                                        <Combobox options={superiorOptions} value={nombreSuperior} onChange={setNombreSuperior} placeholder="Seleccionar superior..." useInternalSearch/>
                                     </div>
                                 </div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

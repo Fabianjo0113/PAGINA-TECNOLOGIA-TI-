@@ -460,14 +460,7 @@ function TablaViaticosPageComponent() {
                                  <FormField control={form.control} name="section" render={({ field }) => (
                                      <FormItem>
                                          <FormLabel>Regional / Sección</FormLabel>
-                                         <Select onValueChange={field.onChange} value={field.value}>
-                                             <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
-                                             <SelectContent>
-                                                 {uniqueRegionalSections.map(section => (
-                                                     <SelectItem key={section} value={section}>{section}</SelectItem>
-                                                 ))}
-                                             </SelectContent>
-                                         </Select>
+                                        <Combobox options={uniqueRegionalSections.map(s => ({label:s, value:s}))} value={field.value} onChange={field.onChange} placeholder="Seleccionar..."/>
                                          <FormMessage />
                                      </FormItem>
                                  )}/>
@@ -725,11 +718,3 @@ export default function TablaViaticosPage() {
         </AppShell>
     );
 }
-
-    
-
-    
-
-    
-
-
