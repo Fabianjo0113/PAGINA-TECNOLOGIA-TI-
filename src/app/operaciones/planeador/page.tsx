@@ -316,6 +316,7 @@ function PlaneadorPageComponent() {
 
     const [isPlannerOpen, setIsPlannerOpen] = useState(false);
     const [plannerMunicipio, setPlannerMunicipio] = useState('');
+    const [plannerRegion, setPlannerRegion] = useState('');
     const [isGeneratingPlan, setIsGeneratingPlan] = useState(false);
     const [generatedPlan, setGeneratedPlan] = useState<MaintenancePlan | null>(null);
 
@@ -367,6 +368,21 @@ function PlaneadorPageComponent() {
         const municipioToCompare = watchedMunicipio.trim().toUpperCase();
         return inventario.filter(eq => eq.ubicacion?.trim().toUpperCase() === municipioToCompare);
     }, [inventario, watchedMunicipio]);
+    
+    const plannerMunicipioOptions = useMemo(() => {
+        if (!plannerRegion) return [];
+        const regionToCompare = plannerRegion.trim().toUpperCase();
+        const municipios = sedes
+            .filter(sede => sede.regional?.trim().toUpperCase() === regionToCompare)
+            .map(sede => ({ 
+                label: sede.municipio.trim().toUpperCase(), 
+                value: sede.municipio.trim().toUpperCase() 
+            }));
+        // Remove duplicates
+        const uniqueMunicipios = Array.from(new Map(municipios.map(item => [item.label, item])).values());
+        return uniqueMunicipios.sort((a, b) => a.label.localeCompare(b.label));
+    }, [plannerRegion, sedes]);
+
 
     const activityOptions = useMemo(() => 
         viaticoDescriptionOptions.map(opt => ({
@@ -757,7 +773,7 @@ function PlaneadorPageComponent() {
                 <DialogHeader>
                     <DialogTitle>Generador de Plan de Mantenimiento con IA</DialogTitle>
                     <DialogDescription>
-                        {generatedPlan ? 'Revisa el plan sugerido por la IA.' : 'Selecciona un municipio para que la IA genere un plan de mantenimiento basado en los equipos que requieren atención.'}
+                        {generatedPlan ? 'Revisa el plan sugerido por la IA.' : 'Selecciona una región y un municipio para que la IA genere un plan de mantenimiento basado en los equipos que requieren atención.'}
                     </DialogDescription>
                 </DialogHeader>
                 {isGeneratingPlan ? (
@@ -777,14 +793,35 @@ function PlaneadorPageComponent() {
                     </div>
                 ) : (
                     <div className="py-4 space-y-4">
-                        <Label>Municipio</Label>
-                        <Combobox
-                            options={municipioOptions}
-                            value={plannerMunicipio}
-                            onChange={setPlannerMunicipio}
-                            placeholder="Seleccionar municipio..."
-                            useInternalSearch
-                        />
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <Label>Regional</Label>
+                                <Select value={plannerRegion} onValueChange={(value) => {
+                                    setPlannerRegion(value);
+                                    setPlannerMunicipio(''); // Reset municipio when region changes
+                                }}>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Seleccionar regional..." />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {regionalOptions.map(option => (
+                                            <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div>
+                                <Label>Municipio</Label>
+                                <Combobox
+                                    options={plannerMunicipioOptions}
+                                    value={plannerMunicipio}
+                                    onChange={setPlannerMunicipio}
+                                    placeholder="Seleccionar municipio..."
+                                    disabled={!plannerRegion}
+                                    useInternalSearch
+                                />
+                            </div>
+                        </div>
                     </div>
                 )}
                 <DialogFooter>
@@ -818,3 +855,5 @@ export default function PlaneadorPage() {
         </AppShell>
     )
 }
+
+    
