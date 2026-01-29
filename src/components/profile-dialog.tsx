@@ -24,7 +24,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import { nomenclatureData } from '@/lib/nomenclatura-data';
 import { regions } from '@/lib/regional-data';
-import { Combobox } from '@/components/ui/combobox';
 import { Badge } from './ui/badge';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -243,7 +242,12 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                      <div className="space-y-2">
                                       <Label htmlFor="cargo">Cargo</Label>
-                                      {isAdmin ? ( <Combobox options={cargoOptions} value={cargo} onChange={setCargo} placeholder="Seleccionar cargo..." /> ) : ( <Input id="cargo" value={cargo} readOnly className="bg-muted"/> )}
+                                      {isAdmin ? ( 
+                                        <Select value={cargo} onValueChange={setCargo}>
+                                            <SelectTrigger id="cargo"><SelectValue placeholder="Seleccionar cargo..." /></SelectTrigger>
+                                            <SelectContent>{cargoOptions.map(option => (<SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}</SelectContent>
+                                        </Select>
+                                       ) : ( <Input id="cargo" value={cargo} readOnly className="bg-muted"/> )}
                                     </div>
                                      <div className="space-y-2">
                                        <Label htmlFor="dependencia">Dependencia</Label>
@@ -251,7 +255,14 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
                                     </div>
                                      <div className="space-y-2">
                                         <Label htmlFor="nombreSuperior">Nombre Superior</Label>
-                                        <Combobox options={superiorOptions} value={nombreSuperior} onChange={setNombreSuperior} placeholder="Seleccionar superior..." useInternalSearch/>
+                                        <Select value={nombreSuperior} onValueChange={setNombreSuperior}>
+                                            <SelectTrigger id="nombreSuperior"><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                                            <SelectContent>
+                                                 {superiorOptions.map(option => (
+                                                    <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
                                     </div>
                                 </div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -265,7 +276,17 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
                             <CardContent className="space-y-4">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div className="space-y-2"><Label htmlFor="telefono">Teléfono</Label><Input id="telefono" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="Añade tu número"/></div>
-                                    <div className="space-y-2"><Label htmlFor="regional">Regional</Label><Combobox options={regionOptions} value={regional} onChange={setRegional} placeholder="Seleccionar regional..." /></div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="regional">Regional</Label>
+                                        <Select value={regional} onValueChange={setRegional}>
+                                            <SelectTrigger id="regional"><SelectValue placeholder="Seleccionar regional..." /></SelectTrigger>
+                                            <SelectContent>
+                                                {regionOptions.map(option => (
+                                                    <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
                                 </div>
                                 <div className="space-y-2"><Label htmlFor="ubicacion">Ubicación/Dirección</Label><Input id="ubicacion" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Tu dirección"/></div>
                             </CardContent>
