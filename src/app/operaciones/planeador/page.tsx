@@ -233,7 +233,7 @@ function PlaneadorPageComponent() {
                             </div>
                             <div className="space-y-1">
                                 <Label>Municipio</Label>
-                                <Select onValueChange={setPlannerMunicipio} value={plannerMunicipio} disabled={!plannerRegion}><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger><SelectContent>{sedes.filter(s => s.regional.toLowerCase().includes(plannerRegion.toLowerCase())).map(s => <SelectItem key={s.id} value={s.municipio}>{s.municipio}</SelectItem>)}</SelectContent></Select>
+                                <Select onValueChange={(value) => { setPlannerMunicipio(value); handleFetchEquipmentForPlanner(value); }} value={plannerMunicipio} disabled={!plannerRegion}><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger><SelectContent>{sedes.filter(s => s.regional.toLowerCase().includes(plannerRegion.toLowerCase())).map(s => <SelectItem key={s.id} value={s.municipio}>{s.municipio}</SelectItem>)}</SelectContent></Select>
                             </div>
                         </div>
                         <DialogFooter><Button onClick={() => handleFetchEquipmentForPlanner(plannerMunicipio)} disabled={!plannerMunicipio}>Continuar</Button></DialogFooter>
@@ -243,7 +243,13 @@ function PlaneadorPageComponent() {
                      <>
                         <DialogHeader><DialogTitle>Paso 2: Selecciona Equipos</DialogTitle><DialogDescription>Se encontraron {equipmentForPlanner.length} equipos en {plannerMunicipio}. Selecciona los que deseas incluir en el plan.</DialogDescription></DialogHeader>
                         <ScrollArea className="h-72 border rounded-md"><div className="p-4 space-y-2">{isFetchingEquipment ? <Loader2 className="animate-spin" /> : equipmentForPlanner.map(item => (
-                            <div key={item.id} className="flex items-center space-x-2 p-2 rounded-md hover:bg-muted"><Checkbox id={`check-${item.id}`} checked={selectedAssetIds.includes(item.id!)} onCheckedChange={(checked) => setSelectedAssetIds(prev => checked ? [...prev, item.id!] : prev.filter(id => id !== item.id!))} /><label htmlFor={`check-${item.id}`} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">{item.nombreEquipo} (S/N: {item.serial || 'N/A'})</label></div>
+                            <div key={item.id} className="flex items-center space-x-2 p-2 rounded-md hover:bg-muted">
+                                <Checkbox id={`check-${item.id}`} checked={selectedAssetIds.includes(item.id!)} onCheckedChange={(checked) => setSelectedAssetIds(prev => checked ? [...prev, item.id!] : prev.filter(id => id !== item.id!))} />
+                                <label htmlFor={`check-${item.id}`} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                                    {item.nombreEquipo} (S/N: {item.serial || 'N/A'})
+                                    <span className="text-muted-foreground ml-2"> - {item.usuarioAsignado || 'Sin asignar'}</span>
+                                </label>
+                            </div>
                         ))}</div></ScrollArea>
                         <DialogFooter><Button onClick={() => setPlannerStep('select_location')} variant="outline">Atrás</Button><Button onClick={handleGeneratePlanWithSelection} disabled={isGeneratingPlan || selectedAssetIds.length === 0}>{isGeneratingPlan && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}Generar Plan</Button></DialogFooter>
                     </>
