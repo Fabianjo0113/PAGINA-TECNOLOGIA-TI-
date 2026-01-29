@@ -1,4 +1,5 @@
 
+
 {
   "entities": {
     "UserProfile": {
@@ -180,6 +181,27 @@
       },
       "required": ["title", "status", "priority"]
     },
+    "MantenimientoProgramado": {
+      "title": "Mantenimiento Programado",
+      "type": "object",
+      "description": "Represents a scheduled maintenance visit or task.",
+      "properties": {
+        "title": { "type": "string" },
+        "startDate": { "type": "string", "format": "date-time" },
+        "endDate": { "type": "string", "format": "date-time" },
+        "municipio": { "type": "string" },
+        "regional": { "type": "string" },
+        "assetIds": { "type": "array", "items": { "type": "string" } },
+        "status": { "type": "string", "enum": ["Pendiente", "En Progreso", "Realizado", "Cancelado", "Reprogramado"] },
+        "observaciones": { "type": "string" },
+        "reprogramacionObservaciones": { "type": "string" },
+        "viaticoId": { "type": "string" },
+        "assigneeId": { "type": "string" },
+        "priority": { "type": "string", "enum": ["BAJA", "MEDIA", "ALTA", "URGENTE"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "startDate", "endDate", "municipio", "status"]
+    },
     "Sede": {
       "title": "Sede",
       "type": "object",
@@ -242,6 +264,13 @@
         "$ref": "#/entities/Task"
       },
       "description": "Stores individual tasks or tickets."
+    },
+    "/maintenanceVisits/{visitId}": {
+      "schema": {
+        "$ref": "#/entities/MantenimientoProgramado"
+      },
+      "description": "Stores scheduled maintenance visits and tasks."
     }
   }
 }
+

@@ -4,12 +4,13 @@
 
 import { db } from '@/lib/firebase';
 import { MantenimientoProgramadoObjectSchema, type MantenimientoProgramadoData, type InventarioEquipoData } from '@/lib/schema';
-import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, updateDoc, deleteDoc, writeBatch } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, updateDoc, deleteDoc, writeBatch, where } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import { getColombianHolidays } from '../holidays';
 import { addMonths, getDay, addDays, isPast, differenceInDays } from 'date-fns';
 import { nomenclatureData } from '../nomenclatura-data';
 import { getInventarioEquipos } from './inventory';
+import { toISOStringOrNull } from './utils';
 
 
 /**
@@ -205,5 +206,37 @@ export async function checkOverdueMaintenance(): Promise<{ success: boolean; ove
     } catch (error: any) {
         console.error("Error checking overdue maintenance:", error);
         return { success: false, overdueItems: [], error: error.message };
+    }
+}
+
+export async function getOverdueEquipmentByLocation(municipio: string): Promise<{ overdueItems: InventarioEquipoData[] }> {
+    const OVERDUE_DAYS = 180;
+    const now = new Date();
+    const cutoffDate = new Date();
+    cutoffDate.setDate(now.getDate() - OVERDUE_DAYS);
+
+    try {
+        const q = query(
+            collection(db, 'inventario'),
+            where('ubicacion', '==', municipio),
+            where('estado', '==', 'Activo')
+        );
+
+        const querySnapshot = await getDocs(q);
+        const overdueItems: InventarioEquipoData[] = [];
+
+        querySnapshot.forEach(doc => {
+            const data = doc.data() as InventarioEquipoData;
+            const lastScan = data.ultimoEscaneo ? new Date(data.ultimoEscaneo) : null;
+
+            if (!lastScan || lastScan < cutoffDate) {
+                 overdueItems.push({ id: doc.id, ...data });
+            }
+        });
+        
+        return { overdueItems };
+    } catch (error) {
+        console.error(`Error fetching overdue equipment for ${municipio}:`, error);
+        return { overdueItems: [] };
     }
 }
