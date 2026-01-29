@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
@@ -32,7 +31,6 @@ import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, Dialog
 import { ScrollArea } from './ui/scroll-area';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "./ui/alert-dialog";
 import { DatePicker } from './ui/date-picker';
-import { Combobox } from './ui/combobox';
 import { useInventory } from '@/contexts/inventory-context';
 
 
@@ -477,8 +475,8 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                                 <TabsContent key={index} value={field.tipo} className="m-0">
                                     <div className="space-y-4">
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
-                                            <FormField control={control} name={`equipos.${index}.marca`} render={({ field: marcaField }) => ( <FormItem><FormLabel className="text-xs">Marca</FormLabel><Combobox options={brandsOptions} value={marcaField.value || ''} onChange={(value) => { marcaField.onChange(value); setValue(`equipos.${index}.modelo`, ''); }} placeholder="Seleccionar..." disabled={!tipoEquipo}/></FormItem> )}/>
-                                            <FormField control={control} name={`equipos.${index}.modelo`} render={({ field: modeloField }) => ( <FormItem><FormLabel className="text-xs">Modelo</FormLabel><Combobox options={modelsOptions} value={modeloField.value || ''} onChange={modeloField.onChange} placeholder="Seleccionar..." disabled={!marcaEquipo}/></FormItem> )}/>
+                                            <FormField control={control} name={`equipos.${index}.marca`} render={({ field: marcaField }) => ( <FormItem><FormLabel className="text-xs">Marca</FormLabel><Select onValueChange={(value) => { marcaField.onChange(value); setValue(`equipos.${index}.modelo`, ''); }} value={marcaField.value || ''}><FormControl><SelectTrigger disabled={!tipoEquipo}><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{brandsOptions.map(opt => <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
+                                            <FormField control={control} name={`equipos.${index}.modelo`} render={({ field: modeloField }) => ( <FormItem><FormLabel className="text-xs">Modelo</FormLabel><Select onValueChange={modeloField.onChange} value={modeloField.value || ''}><FormControl><SelectTrigger disabled={!marcaEquipo}><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{modelsOptions.map(opt => <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
                                         </div>
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
                                             <FormField control={control} name={`equipos.${index}.serial`} render={({ field: formField }) => ( <FormItem><FormLabel className="text-xs">Serial</FormLabel><div className="flex items-center gap-2"><FormControl><Input {...formField} className="input-redondo" value={formField.value || ''} disabled={isSearching} onKeyDown={e => e.key === 'Enter' && handleSearchBySerial(index)}/></FormControl><Button type="button" variant="outline" size="icon" onClick={() => handleSearchBySerial(index)} disabled={isSearching} className="h-11 w-11">{isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button></div></FormItem> )}/>
@@ -555,7 +553,7 @@ export function InventarioForm({ initialData, onSuccess, onCancel, userId }: { i
                         <Card>
                             <CardHeader><CardTitle>Identificación del Activo</CardTitle></CardHeader>
                             <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <FormField name="marca" control={control} render={({ field }) => (<FormItem><FormLabel>Marca</FormLabel><Combobox options={equipoMarcas.map(o => ({label: o, value: o}))} value={field.value || ''} onChange={field.onChange} placeholder="Seleccionar Marca..." /></FormItem>)} />
+                                <FormField name="marca" control={control} render={({ field }) => (<FormItem><FormLabel>Marca</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar Marca..." /></SelectTrigger></FormControl><SelectContent>{equipoMarcas.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem>)} />
                                 <FormField name="modelo" control={control} render={({ field }) => (<FormItem><FormLabel>Modelo</FormLabel><FormControl><Input {...field}/></FormControl></FormItem>)} />
                                 <FormField name="serial" control={control} render={({ field }) => (<FormItem><FormLabel>Serial</FormLabel><FormControl><Input {...field}/></FormControl></FormItem>)} />
                                 <FormField name="placa" control={control} render={({ field }) => (<FormItem><FormLabel>Placa de Inventario</FormLabel><FormControl><Input {...field}/></FormControl></FormItem>)} />
@@ -574,10 +572,10 @@ export function InventarioForm({ initialData, onSuccess, onCancel, userId }: { i
                          <Card>
                             <CardHeader><CardTitle>Especificaciones Técnicas</CardTitle></CardHeader>
                             <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                               <FormField control={control} name="processorType" render={({ field }) => (<FormItem><FormLabel>Procesador</FormLabel><FormControl><Input {...field}/></FormControl></FormItem>)} />
-                               <FormField control={control} name="memoria" render={({ field }) => (<FormItem><FormLabel>Memoria RAM</FormLabel><FormControl><Input {...field}/></FormControl></FormItem>)} />
+                               <FormField control={control} name="processorType" render={({ field }) => (<FormItem><FormLabel>Procesador</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{processorOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+                               <FormField control={control} name="memoria" render={({ field }) => (<FormItem><FormLabel>Memoria RAM</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{memoryOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem>)} />
                                <FormField control={control} name="discoDuro" render={({ field }) => (<FormItem><FormLabel>Disco Duro</FormLabel><FormControl><Input {...field}/></FormControl></FormItem>)} />
-                               <FormField control={control} name="sistemaOperativo" render={({ field }) => (<FormItem><FormLabel>Sistema Operativo</FormLabel><FormControl><Input {...field}/></FormControl></FormItem>)} />
+                               <FormField control={control} name="sistemaOperativo" render={({ field }) => (<FormItem><FormLabel>Sistema Operativo</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{sistemaOperativoOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem>)} />
                             </CardContent>
                         </Card>
                          <Card>

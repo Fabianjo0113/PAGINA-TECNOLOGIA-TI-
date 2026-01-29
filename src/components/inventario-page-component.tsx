@@ -109,7 +109,7 @@ interface InventarioPageComponentProps {
 
 const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: { equipos: (InventarioEquipoData & { id: string })[], onSedeClick: (sede: string) => void, panicMode: boolean, overdueItems: string[] }) => {
     
-    const { equiposPendientesPorSede, sedesOrdenadas, totalEquiposPorSede } = useMemo(() => {
+    const sedesAgrupadas = useMemo(() => {
         const porRegional: Record<string, { [sede: string]: { pendientes: number, total: number } }> = {};
         
         equipos.forEach(eq => {
@@ -131,10 +131,16 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: 
 
         const sortedRegionales = Object.keys(porRegional).sort((a, b) => a.localeCompare(b));
         
-        return { totalEquiposPorSede: totalPorSede, equiposPendientesPorSede: porSede, sedesOrdenadas };
+        return sortedRegionales.map(regional => ({
+            nombreRegional: regional,
+            sedes: Object.entries(porRegional[regional])
+                .map(([sede, counts]) => ({ ...counts, nombreSede: sede }))
+                .sort((a, b) => b.pendientes - a.pendientes) // Sort sedes by pending items
+        }));
+
     }, [equipos, overdueItems]);
 
-    if (sedesOrdenadas.length === 0) {
+    if (sedesAgrupadas.length === 0) {
         return (
             <div className="flex flex-col items-center justify-center h-64 text-center border-2 border-dashed rounded-lg">
                 <CheckCircle className="w-12 h-12 text-green-500 mb-4" />
@@ -146,7 +152,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: 
     
     return (
         <div className="space-y-8">
-            {sedesOrdenadas.map(({ nombreRegional, sedes }) => (
+            {sedesAgrupadas.map(({ nombreRegional, sedes }) => (
                 <div key={nombreRegional}>
                     <h3 className="text-xl font-bold mb-4 border-b pb-2 text-primary">{nombreRegional}</h3>
                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -463,7 +469,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     return data;
   }, [inventario, categoryFilter]);
 
-
   const table = useReactTable({
     data: filteredData,
     columns,
@@ -480,10 +485,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     onGlobalFilterChange: setGlobalFilter,
   });
 
-  const { globalFilter: currentGlobalFilter, columnFilters: currentColFilters } = table.getState();
-  const isFiltered = currentGlobalFilter || currentColFilters.length > 0;
+  const { globalFilter: currentTableFilter, columnFilters: currentColumnFilters } = table.getState();
+  const isFiltered = !!currentTableFilter || currentColumnFilters.length > 0;
   const selectedCount = Object.keys(rowSelection).length;
-
+  
   const kpiStats = useMemo(() => {
     const dataToCalculate = table.getFilteredRowModel().rows.map(row => row.original);
     const total = dataToCalculate.length;
@@ -505,7 +510,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   
     return { total, asignados, bodega, enMantenimiento: mantenimiento };
   }, [table.getFilteredRowModel().rows]);
-  
+
   const kpiTotalDescription = isFiltered
     ? `de ${inventario?.length || 0} activos en total`
     : `${inventario?.length || 0} activos en total`;
@@ -572,7 +577,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     });
 
     const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
-    saveAs(blob, `inventario_export_${new Date().toISOString().split('T')[0]}.csv`);
+    saveAs(blob, `inventario_export_${new Date().toISOString().split('T')[0]}.xlsx`);
   };
   
   const handleExportExcel = () => {
@@ -789,7 +794,16 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   };
 
   const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
-      //...
+      setIsSavingActa(true);
+      const result = await saveActa(data);
+      setIsSavingActa(false);
+      if(result.id) {
+          toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
+          setIsActaFormOpen(false);
+          onSuccess();
+      } else {
+          toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
+      }
   };
   
   return (
@@ -876,7 +890,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                     {uniqueEstados.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? '📋 Todos los Estados' : (t((s?.toLowerCase() || '') as any) || s)}</SelectItem>)}
                                 </SelectContent>
                             </Select>
-                            <Select onValueChange={(value) => table.getColumn('ubicacion')?.setFilterValue(value === 'Todos' ? undefined : value)}>
+                             <Select onValueChange={(value) => table.getColumn('ubicacion')?.setFilterValue(value === 'Todos' ? undefined : value)}>
                                 <SelectTrigger className="h-12 flex-1">
                                     <SelectValue placeholder="📍 Todas las Sedes" />
                                 </SelectTrigger>
@@ -1100,7 +1114,15 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     isLoading={isSavingActa}
                 />
             </DialogContent>
-          </Dialog>
+        </Dialog>
+        <Dialog open={isScannerOpen} onOpenChange={setIsScannerOpen}>
+          <DialogContent>
+              <DialogHeader>
+                  <DialogTitle>Escanear Código</DialogTitle>
+              </DialogHeader>
+              <BarcodeScanner onScan={handleScan} />
+          </DialogContent>
+        </Dialog>
     </>
   );
 }

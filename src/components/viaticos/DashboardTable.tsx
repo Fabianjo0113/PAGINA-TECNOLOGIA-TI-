@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -37,7 +38,6 @@ import 'jspdf-autotable';
 import type { UserOptions } from 'jspdf-autotable';
 import { useToast } from '@/hooks/use-toast';
 import { calculateTotalViatico } from '@/lib/actions/viaticos';
-import { Combobox } from '../ui/combobox';
 
 const statusColors: Record<string, string> = {
   'Pendiente': 'bg-yellow-100 text-yellow-800 border-yellow-200',
@@ -152,9 +152,6 @@ export function DashboardTable({ rows, onFilterChange, onExportCsv, onOpenReport
         doc.save(`reporte-viaticos-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
     };
 
-    const regionalOptionsForFilter = useMemo(() => uniqueRegionales.map(r => ({label: r, value: r})), [uniqueRegionales]);
-    const statusOptionsForFilter = useMemo(() => ['Todos', ...Object.keys(statusLabels)].map(s => ({label: s, value: s})), []);
-
     return (
         <Card>
              <CardHeader className="p-4">
@@ -171,8 +168,8 @@ export function DashboardTable({ rows, onFilterChange, onExportCsv, onOpenReport
                 <div className="flex flex-wrap items-center gap-2 pt-4">
                     <div className="relative flex-1 min-w-[200px] sm:min-w-[250px]"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar por consecutivo, solicitante..." value={globalFilter} onChange={(event) => setGlobalFilter(event.target.value)} className="pl-10 h-9 w-full" /></div>
                     <DateRangePicker date={dateRange} setDate={setDateRange} />
-                    <Combobox options={statusOptionsForFilter} value={table.getColumn('status')?.getFilterValue() as string || 'Todos'} onChange={(value) => table.getColumn('status')?.setFilterValue(value === 'Todos' ? null : value)} placeholder="Estado" />
-                    <Combobox options={regionalOptionsForFilter} value={table.getColumn('regional')?.getFilterValue() as string || 'Todos'} onChange={(value) => table.getColumn('regional')?.setFilterValue(value === 'Todos' ? null : value)} placeholder="Regional" />
+                    <Select onValueChange={(value) => table.getColumn('status')?.setFilterValue(value === 'Todos' ? null : value)}><SelectTrigger className="h-9 w-auto min-w-[120px]"><SelectValue placeholder="Estado" /></SelectTrigger><SelectContent>{['Todos', ...Object.keys(statusLabels)].map(s => <SelectItem key={s} value={s}>{statusLabels[s] || s}</SelectItem>)}</SelectContent></Select>
+                    <Select onValueChange={(value) => table.getColumn('regional')?.setFilterValue(value === 'Todos' ? null : value)}><SelectTrigger className="h-9 w-auto min-w-[120px]"><SelectValue placeholder="Regional" /></SelectTrigger><SelectContent>{uniqueRegionales.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent></Select>
                     <div className="ml-auto"><DataTableViewOptions table={table} /></div>
                 </div>
             </CardHeader>
@@ -212,3 +209,4 @@ export function DashboardTable({ rows, onFilterChange, onExportCsv, onOpenReport
         </Card>
     );
 }
+

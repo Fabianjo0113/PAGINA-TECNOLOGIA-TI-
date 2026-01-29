@@ -33,7 +33,6 @@ import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, Dialog
 import { ScrollArea } from './ui/scroll-area';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "./ui/alert-dialog";
 import { DatePicker } from './ui/date-picker';
-import { Combobox } from './ui/combobox';
 
 
 interface ActaFormProps {
@@ -477,8 +476,8 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
                                 <TabsContent key={index} value={field.tipo} className="m-0">
                                     <div className="space-y-4">
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
-                                            <FormField control={control} name={`equipos.${index}.marca`} render={({ field: marcaField }) => ( <FormItem><FormLabel className="text-xs">Marca</FormLabel><Combobox options={brandsOptions} value={marcaField.value || ''} onChange={(value) => { marcaField.onChange(value); setValue(`equipos.${index}.modelo`, ''); }} placeholder="Seleccionar..." disabled={!tipoEquipo}/></FormItem> )}/>
-                                            <FormField control={control} name={`equipos.${index}.modelo`} render={({ field: modeloField }) => ( <FormItem><FormLabel className="text-xs">Modelo</FormLabel><Combobox options={modelsOptions} value={modeloField.value || ''} onChange={modeloField.onChange} placeholder="Seleccionar..." disabled={!marcaEquipo}/></FormItem> )}/>
+                                            <FormField control={control} name={`equipos.${index}.marca`} render={({ field: marcaField }) => ( <FormItem><FormLabel className="text-xs">Marca</FormLabel><Select onValueChange={(value) => { marcaField.onChange(value); setValue(`equipos.${index}.modelo`, ''); }} value={marcaField.value || ''}><FormControl><SelectTrigger disabled={!tipoEquipo}><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{brandsOptions.map(opt => <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
+                                            <FormField control={control} name={`equipos.${index}.modelo`} render={({ field: modeloField }) => ( <FormItem><FormLabel className="text-xs">Modelo</FormLabel><Select onValueChange={modeloField.onChange} value={modeloField.value || ''}><FormControl><SelectTrigger disabled={!marcaEquipo}><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{modelsOptions.map(opt => <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
                                         </div>
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
                                             <FormField control={control} name={`equipos.${index}.serial`} render={({ field: formField }) => ( <FormItem><FormLabel className="text-xs">Serial</FormLabel><div className="flex items-center gap-2"><FormControl><Input {...formField} className="input-redondo" value={formField.value || ''} disabled={isSearching} onKeyDown={e => e.key === 'Enter' && handleSearchBySerial(index)}/></FormControl><Button type="button" variant="outline" size="icon" onClick={() => handleSearchBySerial(index)} disabled={isSearching} className="h-11 w-11">{isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button></div></FormItem> )}/>
@@ -509,379 +508,94 @@ const Step1 = ({ form, handleSearchByCedula, handleSearchBySerial, isSearching, 
     );
 };
 
-const Step2 = ({ form, readOnly }: { form: UseFormReturn<ActaData>, readOnly?: boolean }) => {
-    const { control } = form;
-    return (
-        <div className="main-wrapper">
-             <div className="stepper">
-                <div className="step done"><div className="step-circle">✓</div>Configuración</div>
-                <div className="step active"><div className="step-circle">2</div>Checklists</div>
-                <div className="step"><div className="step-circle">3</div>Firma y Envío</div>
-            </div>
-            <Card>
-                <CardContent className="p-0">
-                     <Tabs defaultValue="hardware" orientation="vertical" className="flex flex-col md:flex-row h-full min-h-[500px]">
-                        <TabsList className="flex md:flex-col justify-start h-auto p-2 border-b md:border-b-0 md:border-r bg-muted/50 rounded-none w-full md:w-64">
-                            <TabsTrigger value="hardware" className="justify-start w-full gap-2"><ClipboardList className="h-4 w-4"/>Hardware/Software</TabsTrigger>
-                            <TabsTrigger value="conectividad" className="justify-start w-full gap-2"><ShieldCheck className="h-4 w-4"/>Conectividad</TabsTrigger>
-                            <TabsTrigger value="capacitacion" className="justify-start w-full gap-2"><HeartPulse className="h-4 w-4"/>Capacitación</TabsTrigger>
-                            <TabsTrigger value="evidencias" className="justify-start w-full gap-2"><FileText className="h-4 w-4"/>Evidencias</TabsTrigger>
-                        </TabsList>
-                        <div className="flex-1 p-4">
-                            <TabsContent value="hardware" className="m-0"><TaskTableComponent tasks={hardwareSoftwareTasksList} form={form} fieldNamePrefix="hardwareSoftwareTasks" readOnly={readOnly}/></TabsContent>
-                            <TabsContent value="conectividad" className="m-0"><TaskTableComponent tasks={conectividadTasksList} form={form} fieldNamePrefix="conectividadTasks" readOnly={readOnly}/></TabsContent>
-                            <TabsContent value="capacitacion" className="m-0"><TaskTableComponent tasks={capacitacionTasksList} form={form} fieldNamePrefix="capacitacionTasks" readOnly={readOnly}/></TabsContent>
-                            <TabsContent value="evidencias" className="m-0"><TaskTableComponent tasks={evidenciasTasksList} form={form} fieldNamePrefix="evidenciasTasks" readOnly={readOnly}/></TabsContent>
-                        </div>
-                    </Tabs>
-                </CardContent>
-            </Card>
-        </div>
-    );
-}
-
-const Step3 = ({ control, readOnly }: { control: UseFormReturn<ActaData>['control'], readOnly?: boolean }) => {
-    return (
-        <div className="main-wrapper">
-            <div className="stepper">
-                <div className="step done"><div className="step-circle">✓</div>Configuración</div>
-                <div className="step done"><div className="step-circle">✓</div>Checklists</div>
-                <div className="step active"><div className="step-circle">3</div>Firma y Envío</div>
-            </div>
-            <div className="space-y-6">
-                <Card>
-                  <CardHeader><CardTitle className="text-base">Observaciones del Mantenimiento</CardTitle></CardHeader>
-                  <CardContent>
-                     <FormField control={control} name="observaciones" render={({ field }) => (<FormItem><FormControl><Textarea {...field} rows={5} placeholder="Añadir observaciones..." readOnly={readOnly} /></FormControl><FormMessage /></FormItem>)} />
-                  </CardContent>
-                </Card>
-                 <Card>
-                    <CardHeader><CardTitle className="text-base">Firmas de Conformidad</CardTitle></CardHeader>
-                    <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <SignatureField label="Recibí a conformidad:" nameFieldName="firmaRecibiNombre" ccField={null} signatureFieldName="firmaRecibiFirma" isReadOnly={readOnly} control={control}/>
-                        <SignatureField label="Entregué a conformidad:" nameFieldName="firmaEntregaNombre" ccField={null} signatureFieldName="firmaEntregaFirma" isReadOnly={readOnly} control={control}/>
-                    </CardContent>
-                 </Card>
-            </div>
-        </div>
-    );
-};
-
-
-const TaskTableComponent = ({ 
-  tasks, 
-  form,
-  fieldNamePrefix,
-  readOnly,
-}: { 
-  tasks: string[], 
-  form: UseFormReturn<ActaData>, 
-  fieldNamePrefix: keyof ActaData,
-  readOnly?: boolean,
-}) => {
-  return (
-    <FormProvider {...form}>
-      <div className="space-y-2">
-        {tasks.map((task) => {
-          const taskKey = sanitizeTaskKey(task) as any;
-          const aplicaPath = `${fieldNamePrefix}.${taskKey}.aplica` as const;
-          const noAplicaPath = `${fieldNamePrefix}.${taskKey}.noAplica` as const;
-
-          return (
-            <div key={task} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-2 border rounded-md hover:bg-muted/50">
-              <p className="flex-1 text-sm text-foreground mb-2 sm:mb-0">{task}</p>
-              <div className="flex gap-4 sm:gap-6 shrink-0">
-                <FormField
-                  control={form.control}
-                  name={aplicaPath}
-                  render={({ field }) => (
-                    <FormItem className="flex items-center space-x-2 space-y-0">
-                      <FormLabel className="text-xs font-normal" htmlFor={`aplica-${taskKey}`}>Aplica</FormLabel>
-                      <FormControl>
-                        {readOnly ? (
-                            <div className="font-bold">{field.value && 'X'}</div>
-                          ) : (
-                            <Checkbox
-                              id={`aplica-${taskKey}`}
-                              checked={field.value}
-                              onCheckedChange={(checked) => {
-                                field.onChange(checked);
-                                if (checked) {
-                                  form.setValue(noAplicaPath, false);
-                                }
-                              }}
-                            />
-                          )}
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name={noAplicaPath}
-                  render={({ field }) => (
-                    <FormItem className="flex items-center space-x-2 space-y-0">
-                      <FormLabel className="text-xs font-normal" htmlFor={`noAplica-${taskKey}`}>No Aplica</FormLabel>
-                      <FormControl>
-                        {readOnly ? (
-                            <div className="font-bold">{field.value && 'X'}</div>
-                          ) : (
-                            <Checkbox
-                              id={`noAplica-${taskKey}`}
-                              checked={field.value}
-                              onCheckedChange={(checked) => {
-                                field.onChange(checked);
-                                if (checked) {
-                                  form.setValue(aplicaPath, false);
-                                }
-                              }}
-                            />
-                          )}
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </FormProvider>
-  );
-};
-
-const defaultFormValues: Partial<ActaData> = {
-  equipos: []
-};
-
-
-export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinalize, isLoading = false, userNameForSignature, actaId }: ActaFormProps) {
-  const form = useForm<ActaData>({
-    resolver: zodResolver(ActaDataSchema),
-    defaultValues: defaultFormValues,
-    mode: 'onChange',
-  });
-  const { toast } = useToast();
-  
-  const [step, setStep] = useState(0);
-  const [isSearching, setIsSearching] = useState(false);
-  const [modelsByBrand, setModelsByBrand] = useState<ModelsByBrandByType>({});
-  const [tiposDeEquipo, setTiposDeEquipo] = useState<string[]>([]);
-  
-  const { watch, setValue, getValues, trigger, reset, control } = form;
-  const { replace } = useFieldArray({ control, name: "equipos" });
-  const nombreUsuario = watch('nombreUsuario');
-  
-  useEffect(() => {
-    if (initialData) {
-        const dataToReset: Partial<ActaData> = {
-            ...defaultFormValues,
-            ...initialData,
-            fechaMantenimiento: initialData.fechaMantenimiento ? new Date(initialData.fechaMantenimiento).toISOString() : new Date().toISOString(),
-            equipos: initialData.equipos?.map(e => ({ ...e, marca: e.marca || '' })) || [],
-        };
-        reset(dataToReset as ActaData);
-    }
-  }, [initialData, reset]);
-
-  const stepsFields: (keyof ActaData)[][] = [
-      ['nombreUsuario', 'cedula', 'cargo', 'sede', 'equipos'],
-      ['hardwareSoftwareTasks', 'conectividadTasks', 'capacitacionTasks', 'evidenciasTasks'],
-      ['observaciones', 'firmaRecibiNombre', 'firmaEntregaNombre', 'firmaRecibiFirma', 'firmaEntregaFirma']
-  ];
-
-  const nextStep = async () => {
-      const fieldsToValidate = stepsFields[step];
-      const isValid = await trigger(fieldsToValidate as any, { shouldFocus: true });
-      if (isValid) {
-          setStep((prev) => Math.min(prev + 1, 2));
-      }
-  };
-  const prevStep = () => setStep((prev) => Math.max(prev - 1, 0));
-
-  useEffect(() => {
-    if (!readOnly && userNameForSignature) {
-        setValue('firmaEntregaNombre', userNameForSignature, { shouldValidate: true });
-    }
-  }, [userNameForSignature, readOnly, setValue]);
-
-    useEffect(() => {
-        async function fetchModelsAndTypes() {
-            if (readOnly) return;
-            try {
-                const equipos = await getInventarioEquipos();
-                const groupedModels: ModelsByBrandByType = {};
-                const typesSet = new Set<string>();
-
-                 equipos.forEach(equipo => {
-                    const processDevice = (tipo?: string, marca?: string, modelo?: string) => {
-                        if (!tipo || !marca || !modelo) return;
-
-                        const tipoKey = tipo.trim().toUpperCase();
-                        const marcaKey = marca.trim().toUpperCase();
-                        const modeloValue = modelo.trim().toUpperCase();
-
-                        typesSet.add(tipoKey);
-
-                        if (!groupedModels[tipoKey]) groupedModels[tipoKey] = {};
-                        if (!groupedModels[tipoKey][marcaKey]) groupedModels[tipoKey][marcaKey] = [];
-                        
-                        if (!groupedModels[tipoKey][marcaKey].includes(modeloValue)) {
-                            groupedModels[tipoKey][marcaKey].push(modeloValue);
-                        }
-                    };
-
-                    processDevice(equipo.tipo, equipo.marca, equipo.modelo);
-                    (equipo.dispositivosAdicionales || []).forEach(d => processDevice(d.tipo, d.marca, d.modelo));
-                });
-                
-                 for (const tipo in groupedModels) {
-                    for (const marca in groupedModels[tipo]) {
-                        groupedModels[tipo][marca].sort();
-                    }
-                }
-
-                setModelsByBrand(groupedModels);
-                setTiposDeEquipo(Array.from(typesSet).sort());
-
-            } catch (error) {
-                console.error("Failed to fetch inventory data for catalog:", error);
-                toast({ title: "Error", description: "No se pudieron cargar los datos del catálogo de inventario.", variant: "destructive" });
-            }
-        }
-        fetchModelsAndTypes();
-    }, [readOnly, toast]);
-
-
-  useEffect(() => {
-    if(!readOnly) {
-      setValue('firmaRecibiNombre', nombreUsuario || '', { shouldValidate: true });
-    }
-  }, [nombreUsuario, readOnly, setValue]);
-
-  const handleSearchByCedula = async () => {
-    const cedula = getValues('cedula');
-    if (!cedula || cedula.trim() === '') {
-        toast({ title: "Cédula Vacía", description: "Por favor, ingrese un número de cédula para buscar.", variant: "destructive" });
-        return;
-    }
-
-    setIsSearching(true);
-    try {
-        const latestActa = await getActasByCedula(cedula);
-        if (latestActa) {
-            reset({ ...defaultFormValues, ...latestActa });
-            replace(latestActa.equipos || []);
-        } else {
-            const inventarioItems = await getInventarioEquiposByCedula(cedula);
-            if (inventarioItems.length > 0) {
-                const mainItem = inventarioItems[0];
-                setValue('nombreUsuario', mainItem.usuarioAsignado || '', { shouldValidate: true });
-                setValue('cedula', mainItem.cedula || '', { shouldValidate: true });
-                setValue('cargo', mainItem.cargo || '', { shouldValidate: true });
-                setValue('sede', mainItem.ubicacion || '', { shouldValidate: true });
-
-                const equiposACargar = inventarioItems.map(item => ({
-                    tipo: item.tipo?.toUpperCase() || '',
-                    marca: item.marca?.toUpperCase() || '',
-                    modelo: item.modelo?.toUpperCase() || '',
-                    serial: item.serial || '',
-                    placa: item.placa || ''
-                })).filter(e => e.tipo && tiposDeEquipo.includes(e.tipo as any));
-
-                replace(equiposACargar as any);
-            } else {
-                toast({ title: "No se encontraron datos", description: "No se encontró ningún registro previo con esa cédula.", variant: "default" });
-            }
-        }
-    } catch (error) {
-        console.error("Error searching by cedula:", error);
-        toast({ title: "Error de Búsqueda", description: "Ocurrió un error al buscar.", variant: "destructive" });
-    } finally {
-        setIsSearching(false);
-    }
-  };
-
-
-  const handleSearchBySerial = async (index: number) => {
-    const serial = getValues(`equipos.${index}.serial`);
-    if (!serial || serial.trim() === '') {
-        toast({ title: "Serial Vacío", description: "Por favor, ingrese un número de serial para buscar.", variant: "destructive" });
-        return;
-    }
-
-    setIsSearching(true);
-    try {
-        const acta = await findLatestActaBySerial(serial);
-        if (acta) {
-            reset(acta); // This will update the entire form, including equipos.
-        } else {
-            const inventarioItem = await findInventarioBySerial(serial);
-            if (inventarioItem) {
-                setValue('nombreUsuario', inventarioItem.usuarioAsignado || '', { shouldValidate: true });
-                setValue('cedula', inventarioItem.cedula || '', { shouldValidate: true });
-                setValue('cargo', inventarioItem.cargo || '', { shouldValidate: true });
-                setValue('sede', inventarioItem.ubicacion || '', { shouldValidate: true });
-                
-                const currentEquipos = getValues('equipos');
-                currentEquipos[index] = { ...currentEquipos[index], ...inventarioItem };
-                replace(currentEquipos);
-
-            } else {
-                toast({ title: "No se encontraron datos", description: "No se encontró ningún acta o equipo en inventario con ese serial.", variant: "default" });
-            }
-        }
-    } catch (error) {
-        console.error("Error searching by serial:", error);
-        toast({ title: "Error de Búsqueda", description: "Ocurrió un error al buscar el serial.", variant: "destructive" });
-    } finally {
-        setIsSearching(false);
-    }
-  };
-
-  if (readOnly) {
-    const currentActaData = getValues() as ActaData;
-    const previewData = { ...currentActaData, fechaMantenimiento: currentActaData.fechaMantenimiento ? new Date(currentActaData.fechaMantenimiento).toISOString() : null, };
-    return <MantenimientoPreview acta={previewData as ActaData} />;
-  }
-  
-  return (
-    <FormProvider {...form}>
-      <form className="space-y-4">
-        <div className="mt-6">
-          {step === 0 && <Step1 form={form} handleSearchByCedula={handleSearchByCedula} handleSearchBySerial={handleSearchBySerial} isSearching={isSearching} modelsByBrand={modelsByBrand} setModelsByBrand={setModelsByBrand} tiposDeEquipo={tiposDeEquipo} setTiposDeEquipo={setTiposDeEquipo} />}
-          {step === 1 && <Step2 form={form} readOnly={readOnly} />}
-          {step === 2 && <Step3 readOnly={readOnly} control={form.control} />}
-        </div>
-        
-        <div className="footer-nav">
-             <Button type="button" variant="outline" onClick={prevStep} disabled={step === 0 || isLoading} className="btn-back">
-                <ArrowLeft className="mr-2 h-4 w-4"/>
-                Anterior
-            </Button>
-            {step < 2 && (
-                <Button type="button" onClick={nextStep} disabled={isLoading} className="btn-next">
-                    Siguiente <ArrowRight className="ml-2 h-4 w-4"/>
-                </Button>
-            )}
-            {step === 2 && !readOnly && (
-                <div className="flex justify-end gap-2">
-                    {onSaveDraft && (
-                        <Button type="button" onClick={form.handleSubmit(data => onSaveDraft(data, 'Borrador'))} disabled={isLoading} className="btn-next">
-                            {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Guardando...</> : <><Save className="mr-2 h-4 w-4"/>Guardar Borrador</>}
-                        </Button>
-                    )}
-                    {onFinalize && (
-                        <Button type="button" onClick={form.handleSubmit(data => onFinalize(data, 'Finalizado'))} disabled={isLoading} className="btn-submit">
-                            {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Finalizando...</> : <><FileSignature className="mr-2 h-4 w-4"/>Guardar y Finalizar</>}
-                        </Button>
-                    )}
-                </div>
-            )}
-        </div>
-      </form>
-    </FormProvider>
-  );
-}
-
+export function InventarioForm({ initialData, onSuccess, onCancel, userId }: { initialData?: Partial<InventarioEquipoData & {id?: string}>, onSuccess: () => void, onCancel: () => void, userId?: string }) {
+    const [isSaving, setIsSaving] = useState(false);
+    const { toast } = useToast();
+    const { refreshProducts } = useInventory();
     
+    const form = useForm<InventarioEquipoData>({
+      resolver: zodResolver(InventarioEquipoSchema),
+      defaultValues: initialData || {},
+    });
+    
+    const { control, handleSubmit, register } = form;
+    
+    const handleSave = async (data: InventarioEquipoData) => {
+        setIsSaving(true);
+        const { id, ...saveData } = data;
+        const result = await saveInventarioEquipo(saveData, userId);
+        
+        if (result.success) {
+            toast({ title: "Guardado!", description: "El equipo ha sido registrado exitosamente." });
+            await refreshProducts();
+            onSuccess();
+        } else {
+            toast({ title: "Error", description: result.error, variant: "destructive" });
+        }
+        setIsSaving(false);
+    };
+
+    return (
+        <FormProvider {...form}>
+            <form onSubmit={handleSubmit(handleSave)} id="inventario-form" className="space-y-4">
+                <Tabs defaultValue="general" className="w-full">
+                    <TabsList className="grid w-full grid-cols-2">
+                        <TabsTrigger value="general">Información General</TabsTrigger>
+                        <TabsTrigger value="tecnica">Información Técnica</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="general" className="space-y-4 pt-4">
+                        <Card>
+                            <CardHeader><CardTitle>Información Básica</CardTitle></CardHeader>
+                            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <FormField name="nombreEquipo" control={control} render={({ field }) => (<FormItem><FormLabel>Nombre del Equipo</FormLabel><FormControl><Input {...field}/></FormControl></FormItem>)} />
+                                <FormField name="tipo" control={control} render={({ field }) => (<FormItem><FormLabel>Tipo de Equipo</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl><SelectContent>{equipoTipos.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+                            </CardContent>
+                        </Card>
+                        <Card>
+                            <CardHeader><CardTitle>Identificación del Activo</CardTitle></CardHeader>
+                            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <FormField name="marca" control={control} render={({ field }) => (<FormItem><FormLabel>Marca</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar Marca..." /></SelectTrigger></FormControl><SelectContent>{equipoMarcas.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+                                <FormField name="modelo" control={control} render={({ field }) => (<FormItem><FormLabel>Modelo</FormLabel><FormControl><Input {...field}/></FormControl></FormItem>)} />
+                                <FormField name="serial" control={control} render={({ field }) => (<FormItem><FormLabel>Serial</FormLabel><FormControl><Input {...field}/></FormControl></FormItem>)} />
+                                <FormField name="placa" control={control} render={({ field }) => (<FormItem><FormLabel>Placa de Inventario</FormLabel><FormControl><Input {...field}/></FormControl></FormItem>)} />
+                            </CardContent>
+                        </Card>
+                         <Card>
+                            <CardHeader><CardTitle>Datos del Móvil Asignado (Opcional)</CardTitle></CardHeader>
+                            <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <FormField control={form.control} name="imei" render={({ field }) => (<FormItem><FormLabel>IMEI</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                                <FormField control={form.control} name="pin" render={({ field }) => (<FormItem><FormLabel>PIN</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                                <FormField control={form.control} name="correo_asociado" render={({ field }) => (<FormItem><FormLabel>Correo Asociado</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+                    <TabsContent value="tecnica" className="space-y-4 pt-4">
+                         <Card>
+                            <CardHeader><CardTitle>Especificaciones Técnicas</CardTitle></CardHeader>
+                            <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                               <FormField control={control} name="processorType" render={({ field }) => (<FormItem><FormLabel>Procesador</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{processorOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+                               <FormField control={control} name="memoria" render={({ field }) => (<FormItem><FormLabel>Memoria RAM</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{memoryOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+                               <FormField control={control} name="discoDuro" render={({ field }) => (<FormItem><FormLabel>Disco Duro</FormLabel><FormControl><Input {...field}/></FormControl></FormItem>)} />
+                               <FormField control={control} name="sistemaOperativo" render={({ field }) => (<FormItem><FormLabel>Sistema Operativo</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{sistemaOperativoOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+                            </CardContent>
+                        </Card>
+                         <Card>
+                            <CardHeader><CardTitle>Información de Adquisición</CardTitle></CardHeader>
+                            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                               <FormField control={control} name="fechaCompra" render={({ field }) => (<FormItem><FormLabel>Fecha de Compra</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} /></FormItem>)} />
+                               <FormField control={control} name="fechaGarantia" render={({ field }) => (<FormItem><FormLabel>Vencimiento Garantía</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} /></FormItem>)} />
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+                </Tabs>
+                <DialogFooter className="pt-4">
+                    <Button type="button" variant="outline" onClick={onCancel} disabled={isSaving}>Cancelar</Button>
+                    <Button type="submit" disabled={isSaving}>
+                        {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Save className="mr-2 h-4 w-4"/>}
+                        Guardar Equipo
+                    </Button>
+                </DialogFooter>
+            </form>
+        </FormProvider>
+    );
+}

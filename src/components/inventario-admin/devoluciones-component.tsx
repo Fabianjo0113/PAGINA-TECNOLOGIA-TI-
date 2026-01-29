@@ -14,18 +14,18 @@ import { es } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Label } from "@/components/ui/label";
 import type { InventarioProductoData, RemisionData } from "@/lib/schema";
 import { getSuppliers, saveSupplier } from '@/lib/actions/suppliers';
 import { saveRemision } from '@/lib/actions/remisiones';
 import { getUserProfile } from "@/lib/actions/users";
-import { Combobox } from "@/components/ui/combobox";
 import { SupplierForm, type SupplierFormValues } from "@/components/supplier-form";
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
 interface ReturnItem {
     productId: string;
@@ -268,7 +268,10 @@ export default function DevolucionesComponent() {
                                 <div className="flex items-end gap-2">
                                     <div className="flex-1 space-y-2">
                                         <Label>Proveedor</Label>
-                                        <Combobox options={suppliers} value={selectedSupplier} onChange={setSelectedSupplier} placeholder="Seleccionar proveedor..." />
+                                        <Select onValueChange={setSelectedSupplier} value={selectedSupplier}>
+                                            <SelectTrigger><SelectValue placeholder="Seleccionar proveedor..." /></SelectTrigger>
+                                            <SelectContent>{suppliers.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
+                                        </Select>
                                     </div>
                                     <NewSupplierDialog
                                         onSupplierCreated={async (newSupplierId) => {

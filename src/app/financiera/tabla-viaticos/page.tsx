@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -30,7 +28,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { regionalData } from '@/lib/nomenclatura-data';
-import { Combobox } from '@/components/ui/combobox';
 import { PageHeader } from '@/components/page-header';
 import { cn } from '@/lib/utils';
 import { AppShell } from '@/components/app-shell';
@@ -439,12 +436,16 @@ function TablaViaticosPageComponent() {
                                      render={({ field }) => (
                                      <FormItem>
                                          <FormLabel>Municipio</FormLabel>
-                                         <Combobox
-                                             options={allMunicipiosOptions}
-                                             value={field.value}
-                                             onChange={handleMunicipioSelection}
-                                             placeholder="Seleccionar o crear..."
-                                         />
+                                         <Select onValueChange={handleMunicipioSelection} value={field.value}>
+                                            <FormControl>
+                                                <SelectTrigger><SelectValue placeholder="Seleccionar o crear..."/></SelectTrigger>
+                                            </FormControl>
+                                            <SelectContent>
+                                                {allMunicipiosOptions.map(option => (
+                                                    <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
                                          <FormMessage />
                                      </FormItem>
                                  )}/>
@@ -460,7 +461,12 @@ function TablaViaticosPageComponent() {
                                  <FormField control={form.control} name="section" render={({ field }) => (
                                      <FormItem>
                                          <FormLabel>Regional / Sección</FormLabel>
-                                        <Combobox options={uniqueRegionalSections.map(s => ({label:s, value:s}))} value={field.value} onChange={field.onChange} placeholder="Seleccionar..."/>
+                                        <Select onValueChange={field.onChange} value={field.value}>
+                                            <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger></FormControl>
+                                            <SelectContent>
+                                                {uniqueRegionalSections.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
                                          <FormMessage />
                                      </FormItem>
                                  )}/>

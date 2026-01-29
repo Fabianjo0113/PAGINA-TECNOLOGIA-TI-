@@ -1,7 +1,7 @@
 
 "use client";
 
-import { InventoryProvider, useInventory } from "@/contexts/inventory-context";
+import { useInventory, InventoryProvider } from "@/contexts/inventory-context";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -19,8 +19,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Label } from "@/components/ui/label";
 import type { InventarioProductoData, RemisionData, SupplierData } from "@/lib/schema";
 import { getUserProfile } from "@/lib/actions/users";
-import { Combobox } from "@/components/ui/combobox";
-import type { SupplierFormValues } from "@/components/supplier-form";
+import { saveRemision } from '@/lib/actions/remisiones';
 import { useAuth } from '@/hooks/use-auth';
 import { useRouter } from 'next/navigation';
 import { PageHeader } from '@/components/page-header';
@@ -41,9 +40,17 @@ import {
 import { DataTableColumnHeader } from "@/components/data-table-column-header";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { DataTableViewOptions } from "@/components/ui/data-table-view-options";
-import BarcodeScanner from "@/components/barcode-scanner";
+import dynamic from 'next/dynamic';
 import { findInventarioBySerial } from "@/lib/actions/inventory";
 import { DatePicker } from "../ui/date-picker";
+import { useInventoryStore } from '@/store/inventory-store';
+import { AppShell } from '@/components/app-shell';
+
+
+const BarcodeScanner = dynamic(
+    () => import('@/components/barcode-scanner').then(mod => mod.BarcodeScanner),
+    { ssr: false, loading: () => <div className="flex items-center justify-center h-48"><Loader2 className="h-8 w-8 animate-spin"/></div> }
+);
 
 
 interface TransferItem {
@@ -55,7 +62,7 @@ interface TransferItem {
 }
 
 function NewTransferDialogContent({ onClose }: { onClose: () => void }) {
-    const { products, addStockMovement, loading } = useInventory();
+    const { products, addStockMovement, loading } = useInventoryStore();
     const { toast } = useToast();
     const router = useRouter();
 
@@ -232,7 +239,7 @@ function NewTransferDialogContent({ onClose }: { onClose: () => void }) {
 }
 
 export function TransferenciasComponent() {
-    const { products, movements } = useInventory();
+    const { products, movements } = useInventoryStore();
     const [isModalOpen, setIsModalOpen] = useState(false);
     
     const [sorting, setSorting] = useState<SortingState>([]);
@@ -344,4 +351,3 @@ export function TransferenciasComponent() {
     );
 }
 
-    
