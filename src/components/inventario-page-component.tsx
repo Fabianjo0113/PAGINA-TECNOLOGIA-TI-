@@ -617,7 +617,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     Papa.parse(file, {
         header: true,
         skipEmptyLines: true,
-        separator: ';', // As per the script's use of csv-parser
+        separator: ';', // Tu separador es punto y coma
         complete: async (results) => {
             try {
                 setImportStatusText(`Procesando ${results.data.length} filas...`);
@@ -632,18 +632,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 for (const [index, row] of (results.data as any[]).entries()) {
                     const typedRow = row as Record<string, string>;
 
-                    // --- A. PROCESAR EQUIPO PADRE ---
                     let serialPadre = limpiar(typedRow['No Serial']);
                     let placaPadre = limpiar(typedRow['Placa de Inventario']);
 
                     if (!serialPadre && !placaPadre) {
                         console.warn(`⚠️ Fila ${index + 2} omitida: Se requiere 'No Serial' o 'Placa de Inventario'.`);
-                        continue;
-                    }
-                    
-                    const docIdPadre = (placaPadre || serialPadre).replace(/[^a-zA-Z0-9-_]/g, '').trim();
-                    if (!docIdPadre) {
-                        console.warn(`⚠️ Fila ${index + 2} omitida: No se pudo generar un ID válido para el documento.`);
                         continue;
                     }
                     
@@ -655,7 +648,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         marca: limpiar(typedRow['Fabricante']),
                         modelo: limpiar(typedRow['Modelo']),
                         
-                        usuarioAsignado: limpiar(typedRow['Usuario']),
+                        usuarioAsignado: limpiar(typedRow['Usuario']) || 'PENDIENTE POR ASIGNAR',
                         cedula: limpiar(typedRow['Cedula']),
                         email: limpiar(typedRow['Correo Electronico Responsable']),
                         
@@ -671,10 +664,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         estado: 'ASIGNADO',
                         padreId: null,
                         createdAt: new Date(),
-                        dispositivosAdicionales: [], // Asegurarse de que el array se borra en la importación
+                        dispositivosAdicionales: [],
                     };
                     
-                    // --- B. PROCESAR PERIFÉRICOS (HIJOS) ---
                     dataPadre.dispositivosAdicionales = [];
                     for (const p of perifericosConfig) {
                         const headers = p.headers as Record<string, keyof DispositivoAdicionalData>;
@@ -822,7 +814,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     };
     reader.readAsBinaryString(file);
   };
-
+  
   const handleJsonFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;

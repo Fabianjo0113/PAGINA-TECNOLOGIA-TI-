@@ -276,10 +276,7 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
                 }
 
                 const payload = { ...validation.data };
-                if (payload.dispositivosAdicionales) {
-                    delete payload.dispositivosAdicionales; // We handle peripherals separately now.
-                }
-
+                
                 const serial = payload.serial?.trim();
                 const placa = payload.placa?.trim();
                 
@@ -301,6 +298,7 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
                     fechaCompra: (payload.fechaCompra && !isNaN(new Date(payload.fechaCompra).getTime())) ? Timestamp.fromDate(new Date(payload.fechaCompra)) : null,
                     fechaGarantia: (payload.fechaGarantia && !isNaN(new Date(payload.fechaGarantia).getTime())) ? Timestamp.fromDate(new Date(payload.fechaGarantia)) : null,
                     updatedAt: Timestamp.now(),
+                    createdAt: payload.createdAt || Timestamp.now(),
                 };
                 
                 const docRef = doc(inventarioCollection, docId);
@@ -523,5 +521,3 @@ export async function findChildrenByParentId(parentId: string): Promise<(Inventa
         return [];
     }
 }
-
-    
