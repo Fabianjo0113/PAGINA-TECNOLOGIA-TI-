@@ -1,19 +1,18 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { type MantenimientoProgramadoData, type InventarioEquipoData, type TaskData } from '@/lib/schema';
+import { type MantenimientoProgramadoData, type InventarioEquipoData, type TaskData, type MaintenancePlan } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { format, getMonth, getYear, differenceInDays, isValid, addDays, isSameDay, isPast, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, addMonths } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye, CheckCircle, Plane, Wrench, Package, HardDrive, User as UserIcon, History, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye, CheckCircle, Plane, Wrench, Package, HardDrive, User as UserIcon, History, ChevronLeft, ChevronRight, Wand2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger, DialogClose } from '@/components/ui/dialog';
 import { saveMaintenanceVisit, getMaintenanceVisits, updateMantenimientoProgramado, checkOverdueMaintenance, deleteMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
 import { useToast } from '@/hooks/use-toast';
 import { useInventory, InventoryProvider } from '@/contexts/inventory-context';
@@ -48,6 +47,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Checkbox } from '@/components/ui/checkbox';
 import { TaskForm } from '@/components/tasks/task-form';
 import { useDroppable } from '@dnd-kit/core';
+import { generateMaintenancePlan } from '@/ai/flows/generate-maintenance-plan';
 
 
 // Maintenance Task Card
@@ -303,7 +303,7 @@ function PlaneadorPageComponent() {
     const [loading, setLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
     const [selectedTask, setSelectedTask] = useState<(MantenimientoProgramadoData & { id: string }) | null>(null);
-    const [overdueItems, setOverdueItems] = useState<string[]>([]);
+    const [overdueMaintenance, setOverdueMaintenance] = useState<(InventarioEquipoData & { id: string })[]>([]);
     const { toast } = useToast();
     const { user, userProfile } = useAuth();
     const [users, setUsers] = useState<UserProfileData[]>([]);
@@ -314,16 +314,10 @@ function PlaneadorPageComponent() {
     const [panicMode, setPanicMode] = useState(false);
     const [viewMode, setViewMode] = useState<'kanban' | 'schedule' | 'calendar'>('kanban');
 
-    const equiposParaCronograma = useMemo(() => {
-        if (!userProfile) return [];
-        if (isAdmin) {
-            return inventario || [];
-        }
-        if (!userProfile.regional) return [];
-        
-        const userRegional = userProfile.regional.toUpperCase();
-        return (inventario || []).filter(eq => eq.regional?.toUpperCase() === userRegional);
-    }, [inventario, isAdmin, userProfile]);
+    const [isPlannerOpen, setIsPlannerOpen] = useState(false);
+    const [plannerMunicipio, setPlannerMunicipio] = useState('');
+    const [isGeneratingPlan, setIsGeneratingPlan] = useState(false);
+    const [generatedPlan, setGeneratedPlan] = useState<MaintenancePlan | null>(null);
 
 
     const QuickTaskSchema = z.object({
@@ -335,6 +329,7 @@ function PlaneadorPageComponent() {
         endDate: z.date({ required_error: "La fecha de fin es requerida." }),
         assigneeId: z.string().optional().nullable(),
         priority: z.enum(["BAJA", "MEDIA", "ALTA", "URGENTE"]).optional().default("MEDIA"),
+        observaciones: z.string().optional().default(''),
     }).refine(data => data.endDate >= data.startDate, {
         message: "La fecha de fin no puede ser anterior a la de inicio.",
         path: ["endDate"],
@@ -343,7 +338,7 @@ function PlaneadorPageComponent() {
 
     const quickTaskForm = useForm<QuickTaskValues>({
         resolver: zodResolver(QuickTaskSchema),
-        defaultValues: { title: '', regional: '', municipio: '', assetIds: [], startDate: new Date(), endDate: new Date(), assigneeId: null, priority: 'MEDIA' },
+        defaultValues: { title: '', regional: '', municipio: '', assetIds: [], startDate: new Date(), endDate: new Date(), assigneeId: null, priority: 'MEDIA', observaciones: '' },
     });
 
     const { watch, setValue } = quickTaskForm;
@@ -404,7 +399,7 @@ function PlaneadorPageComponent() {
         setVisits(visitsData || []);
         setUsers(usersData);
         if (overdueResult.success) {
-            setOverdueItems((overdueResult.overdueItems || []).map(item => item.id));
+            setOverdueMaintenance(overdueResult.overdueItems || []);
             if (overdueResult.overdueItems && overdueResult.overdueItems.length > 0) setPanicMode(true);
         }
         setLoading(false);
@@ -413,6 +408,46 @@ function PlaneadorPageComponent() {
     useEffect(() => {
         fetchAllData();
     }, [fetchAllData]);
+
+    const handleGeneratePlan = async () => {
+        if (!plannerMunicipio) {
+            toast({ title: 'Selecciona un municipio', description: 'Debes elegir un municipio para generar el plan.', variant: 'destructive' });
+            return;
+        }
+        setIsGeneratingPlan(true);
+        setGeneratedPlan(null);
+        try {
+            const plan = await generateMaintenancePlan({ municipio: plannerMunicipio });
+            setGeneratedPlan(plan);
+        } catch (error) {
+            console.error("Error generating maintenance plan:", error);
+            toast({ title: 'Error de IA', description: 'No se pudo generar el plan de mantenimiento.', variant: 'destructive' });
+        } finally {
+            setIsGeneratingPlan(false);
+        }
+    };
+    
+    const handleApplyPlan = () => {
+        if (!generatedPlan) return;
+        
+        const taskDescription = `${generatedPlan.summary}\n\nTareas Sugeridas:\n${generatedPlan.tasks.join('\n')}`;
+    
+        quickTaskForm.setValue('title', generatedPlan.title);
+        quickTaskForm.setValue('municipio', plannerMunicipio);
+        quickTaskForm.setValue('observaciones', taskDescription);
+        
+        const sedeInfo = sedes.find(s => s.municipio.toUpperCase() === plannerMunicipio.toUpperCase());
+        if (sedeInfo) {
+            quickTaskForm.setValue('regional', sedeInfo.regional);
+        }
+    
+        const overdueInMunicipio = overdueMaintenance.filter(item => item.ubicacion === plannerMunicipio).map(item => item.id);
+        quickTaskForm.setValue('assetIds', overdueInMunicipio);
+        
+        toast({ title: "Plan Aplicado", description: "El formulario de tarea rápida ha sido rellenado con el plan generado." });
+        setIsPlannerOpen(false);
+        setGeneratedPlan(null);
+    };
     
     const handleCreateQuickTask = async (data: QuickTaskValues) => {
         setIsSaving(true);
@@ -496,15 +531,31 @@ function PlaneadorPageComponent() {
         setDeletingTaskId(null);
     };
 
+    const equiposParaCronograma = useMemo(() => {
+        if (!userProfile) return [];
+        if (isAdmin) {
+            return inventario || [];
+        }
+        if (!userProfile.regional) return [];
+        
+        const userRegional = userProfile.regional.toUpperCase();
+        return (inventario || []).filter(eq => eq.regional?.toUpperCase() === userRegional);
+    }, [inventario, isAdmin, userProfile]);
+
     return (
       <div className="space-y-6">
         <PageHeader 
             title="Planeador de Operaciones"
             description="Organiza y da seguimiento a las visitas y tareas del equipo de soporte."
         >
-            <Button onClick={() => quickTaskForm.reset()} className="h-10">
-                <PlusCircle className="mr-2 h-4 w-4" /> Agregar Tarea
-            </Button>
+            <div className="flex items-center gap-2">
+                <Button onClick={() => setIsPlannerOpen(true)} variant="outline">
+                    <Wand2 className="mr-2 h-4 w-4" /> Generar Plan con IA
+                </Button>
+                <Button onClick={() => quickTaskForm.reset()} className="h-10">
+                    <PlusCircle className="mr-2 h-4 w-4" /> Agregar Tarea
+                </Button>
+            </div>
         </PageHeader>
         <Card className="bg-white p-6 rounded-2xl shadow-lg border-blue-100">
           <Form {...quickTaskForm}>
@@ -608,6 +659,9 @@ function PlaneadorPageComponent() {
                         <FormField control={quickTaskForm.control} name="endDate" render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel>Fin</FormLabel><DatePicker date={field.value} setDate={field.onChange} /></FormItem> )} />
                     </div>
                 </div>
+                 <FormField control={quickTaskForm.control} name="observaciones" render={({ field }) => (
+                    <FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} placeholder="Añade aquí el resumen y tareas del plan generado por la IA o cualquier otra nota relevante." /></FormControl><FormMessage /></FormItem>
+                )} />
               <div className="flex justify-end">
                 <Button type="submit" disabled={isSaving} className="h-10">{isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <PlusCircle className="mr-2 h-4 w-4" />} Agregar Tarea</Button>
               </div>
@@ -634,7 +688,7 @@ function PlaneadorPageComponent() {
                 )}
             </TabsContent>
             <TabsContent value="schedule" className="mt-4">
-                <MaintenanceSchedule equipos={equiposParaCronograma} onSedeClick={(sede) => setSedeGestion(sede)} panicMode={panicMode} overdueItems={overdueItems} />
+                <MaintenanceSchedule equipos={equiposParaCronograma} onSedeClick={(sede) => setSedeGestion(sede)} panicMode={panicMode} overdueItems={overdueMaintenance.map(item => item.id)} />
             </TabsContent>
             <TabsContent value="calendar" className="mt-4">
                 {loading ? (
@@ -698,6 +752,59 @@ function PlaneadorPageComponent() {
                 </ShadcnAlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>
+        <Dialog open={isPlannerOpen} onOpenChange={setIsPlannerOpen}>
+            <DialogContent className="max-w-2xl">
+                <DialogHeader>
+                    <DialogTitle>Generador de Plan de Mantenimiento con IA</DialogTitle>
+                    <DialogDescription>
+                        {generatedPlan ? 'Revisa el plan sugerido por la IA.' : 'Selecciona un municipio para que la IA genere un plan de mantenimiento basado en los equipos que requieren atención.'}
+                    </DialogDescription>
+                </DialogHeader>
+                {isGeneratingPlan ? (
+                    <div className="flex justify-center items-center h-48">
+                        <Loader2 className="h-8 w-8 animate-spin" />
+                    </div>
+                ) : generatedPlan ? (
+                    <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-4">
+                        <h3 className="font-bold text-lg">{generatedPlan.title}</h3>
+                        <p className="text-sm bg-muted p-3 rounded-md">{generatedPlan.summary}</p>
+                        <div>
+                            <h4 className="font-semibold mb-2">Tareas Recomendadas:</h4>
+                            <ul className="list-disc list-inside space-y-1 text-sm">
+                                {generatedPlan.tasks.map((task, index) => <li key={index}>{task}</li>)}
+                            </ul>
+                        </div>
+                    </div>
+                ) : (
+                    <div className="py-4 space-y-4">
+                        <Label>Municipio</Label>
+                        <Combobox
+                            options={municipioOptions}
+                            value={plannerMunicipio}
+                            onChange={setPlannerMunicipio}
+                            placeholder="Seleccionar municipio..."
+                            useInternalSearch
+                        />
+                    </div>
+                )}
+                <DialogFooter>
+                    {generatedPlan ? (
+                        <>
+                            <Button variant="ghost" onClick={() => setGeneratedPlan(null)}>Descartar</Button>
+                            <Button onClick={handleApplyPlan}>Aplicar Plan</Button>
+                        </>
+                    ) : (
+                        <>
+                            <DialogClose asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose>
+                            <Button onClick={handleGeneratePlan} disabled={isGeneratingPlan || !plannerMunicipio}>
+                                {isGeneratingPlan ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Wand2 className="mr-2 h-4 w-4"/>}
+                                Generar
+                            </Button>
+                        </>
+                    )}
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
       </div>
     );
 }
@@ -711,5 +818,3 @@ export default function PlaneadorPage() {
         </AppShell>
     )
 }
-
-    
