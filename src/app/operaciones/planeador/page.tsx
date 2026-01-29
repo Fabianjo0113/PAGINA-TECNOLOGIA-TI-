@@ -48,7 +48,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { TaskForm } from '@/components/tasks/task-form';
 import { useDroppable } from '@dnd-kit/core';
 import { generateMaintenancePlan } from '@/ai/flows/generate-maintenance-plan';
-import { Separator } from '../ui/separator';
+import { Separator } from '@/components/ui/separator';
 
 
 // Maintenance Task Card
