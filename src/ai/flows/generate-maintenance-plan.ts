@@ -54,7 +54,7 @@ const generateMaintenancePlanFlow = ai.defineFlow(
   },
   async (input) => {
     const llmResponse = await maintenancePlannerPrompt(input, { model: 'googleai/gemini-1.5-flash' });
-    const output = llmResponse.output();
+    const output = llmResponse.output;
 
     if (!output) {
       throw new Error('The AI failed to generate a valid maintenance plan.');
