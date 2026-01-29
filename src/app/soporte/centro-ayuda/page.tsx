@@ -5,8 +5,6 @@ import { CreateTaskForm } from '@/components/tasks/create-task-form';
 import { MyTasksList } from '@/components/tasks/my-tasks-list';
 import { PageHeader } from '@/components/page-header';
 import { AppShell } from '@/components/app-shell';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
 
 function CentroAyudaPageComponent() {
   return (

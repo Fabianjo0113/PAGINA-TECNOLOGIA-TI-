@@ -10,6 +10,7 @@ import { addMonths, getDay, addDays, isPast, differenceInDays, isValid } from 'd
 import { nomenclatureData } from '../nomenclatura-data';
 import { getInventarioEquipos } from './inventory';
 import { toISOStringOrNull } from './utils';
+import { saveTask } from './tasks';
 
 
 /**
@@ -205,5 +206,38 @@ export async function checkOverdueMaintenance(): Promise<{ success: boolean; ove
     } catch (error: any) {
         console.error("Error checking overdue maintenance:", error);
         return { success: false, overdueItems: [], error: error.message };
+    }
+}
+
+export async function generateOverdueMaintenanceTasks(userId: string): Promise<{ success: boolean; count: number; error?: string }> {
+    try {
+        const { overdueItems } = await checkOverdueMaintenance();
+        if (overdueItems.length === 0) {
+            return { success: true, count: 0 };
+        }
+
+        const tasksToCreate = overdueItems.map(item => {
+            const taskData = {
+                title: `Mantenimiento Preventivo Vencido: ${item.nombreEquipo}`,
+                description: `El equipo con serial ${item.serial} y placa ${item.placa}, asignado a ${item.usuarioAsignado} en ${item.ubicacion}, tiene más de 180 días sin un mantenimiento registrado.`,
+                status: 'PENDIENTE',
+                priority: 'ALTA',
+                assetId: item.id,
+                dueDate: addDays(new Date(), 30) // Due in 30 days
+            };
+            return saveTask(taskData, userId);
+        });
+
+        const results = await Promise.all(tasksToCreate);
+        const successfulCreations = results.filter(r => r.success).length;
+
+        if (successfulCreations > 0) {
+            revalidatePath('/operaciones/planeador');
+        }
+
+        return { success: true, count: successfulCreations };
+    } catch (error: any) {
+        console.error("Error generating overdue tasks:", error);
+        return { success: false, error: error.message, count: 0 };
     }
 }
