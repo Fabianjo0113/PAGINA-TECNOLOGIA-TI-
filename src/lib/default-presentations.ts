@@ -16,6 +16,13 @@ export const defaultPresentations = [
         createdAt: new Date('2024-07-20'),
     },
     { 
+        id: 'vision-y-roadmap', 
+        title: 'Visión y Roadmap del Proyecto', 
+        slug: 'vision-y-roadmap', 
+        description: 'Hacia dónde vamos: un sistema proactivo e inteligente.',
+        createdAt: new Date('2024-07-21'),
+    },
+    { 
         id: 'proyecto-ti-completo', 
         title: 'Presentación de Proyecto: Portal de Soporte y Operaciones TI', 
         slug: 'proyecto-ti', 

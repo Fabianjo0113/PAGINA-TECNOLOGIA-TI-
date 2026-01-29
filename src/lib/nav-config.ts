@@ -1,6 +1,6 @@
 
 import {
-    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Shield, Map, ArrowLeftRight, Recycle, Check, Network, PackagePlus, PackageMinus, Handshake, DollarSign, Workflow
+    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Shield, Map, ArrowLeftRight, Recycle, Check, Network, PackagePlus, PackageMinus, Handshake, DollarSign, Workflow, Zap
 } from 'lucide-react';
 
 export const navConfig = [
@@ -137,6 +137,7 @@ export const navConfig = [
             { href: '/tutoriales', label: 'Tutoriales y Guías', icon: Video, permissions: 'view:tutorials' },
             { href: '/knowledge-base', label: 'Asistente IA', icon: Bot, permissions: 'view:knowledge_base' },
             { href: '/presentacion', label: 'Presentaciones', icon: Presentation, permissions: 'view:presentations' },
+            { href: '/presentacion/vision-y-roadmap', label: 'Visión y Roadmap', icon: Zap, permissions: 'view:dashboard' },
         ]
     },
     {

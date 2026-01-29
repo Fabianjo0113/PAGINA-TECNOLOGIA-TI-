@@ -2,6 +2,31 @@
 
 Este documento resume las mejores prácticas y recomendaciones para asegurar que el portal de soporte y operaciones crezca de manera estable, confiable y organizada.
 
+## Visión Futura: Hacia un Sistema Proactivo
+
+El siguiente gran paso para potenciar el portal es evolucionar de un sistema reactivo a uno **proactivo e inteligente**. Esto se logrará a través del **Módulo de Tareas Inteligentes**, que automatizará la planificación y gestión del mantenimiento.
+
+### 1. Generación Automática de Tareas
+El sistema monitoreará el inventario en tiempo real y creará tareas de mantenimiento automáticamente basadas en disparadores (triggers) clave:
+- **Tiempo:** Un equipo cumple más de 6 meses desde su último mantenimiento preventivo.
+- **Estado Crítico:** Un técnico marca un equipo con el estado "En Falla" o "Requiere Revisión".
+- **Nuevo Ingreso:** Se registra un nuevo equipo en el inventario que necesita una configuración inicial.
+
+### 2. Priorización y Asignación con IA
+Una vez generada la tarea, un flujo de IA (usando Genkit) la analizará para:
+- **Sugerir una Prioridad:** Clasificará la tarea como Baja, Media, Alta o Urgente basándose en la criticidad del equipo, la ubicación y el tipo de fallo.
+- **Pre-asignar un Técnico:** Recomendará al técnico más adecuado considerando su ubicación actual (geolocalización), carga de trabajo y especialidad.
+
+### 3. Integración con Módulos Existentes
+El módulo de tareas se conectará de forma nativa con las demás herramientas del portal:
+- **Viáticos:** Si una tarea requiere un viaje, el sistema permitirá generar un borrador de la solicitud de viático con un solo clic, precargando el destino y el motivo.
+- **e-lab:** Si el diagnóstico de una tarea determina la necesidad de un repuesto, se podrá crear un pedido en la tienda e-lab directamente desde la tarea.
+- **Actas:** La tarea de mantenimiento culminará con la creación del acta, vinculando toda la trazabilidad.
+
+Este enfoque transformará el área de TI de un modelo que reacciona a problemas a uno que los previene, optimizando recursos, reduciendo tiempos de inactividad y maximizando la vida útil de los activos.
+
+---
+
 ## 1. Estabilidad (Prevenir Errores)
 
 La estabilidad se centra en hacer que la aplicación sea resistente a fallos y errores inesperados.
