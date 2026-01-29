@@ -93,11 +93,13 @@ function PlaneadorPageComponent() {
         setGeneratedPlan(null);
     };
 
-     const handleFetchEquipmentForPlanner = (municipio: string) => {
+    const handleMunicipioSelect = (municipio: string) => {
         if (!municipio) {
             setEquipmentForPlanner([]);
+            setPlannerMunicipio('');
             return;
         }
+        setPlannerMunicipio(municipio);
         setIsFetchingEquipment(true);
         const normalizeText = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
         const normalizedMunicipio = normalizeText(municipio);
@@ -210,6 +212,19 @@ function PlaneadorPageComponent() {
     const handleDeleteTask = async () => {
         // Deletion logic would go here
     };
+    
+    const filteredSedes = useMemo(() => {
+        if (!plannerRegion) return sedes;
+        const regionObject = regions.find(r => r.name === plannerRegion);
+        if (regionObject) {
+            if (regionObject.subRegions) {
+                const subRegionNames = new Set(regionObject.subRegions.map(sr => sr.name.toUpperCase()));
+                return sedes.filter(s => subRegionNames.has(s.regional.toUpperCase()));
+            }
+            return sedes.filter(s => s.regional.toUpperCase() === regionObject.name.toUpperCase());
+        }
+        return [];
+    }, [sedes, plannerRegion]);
 
     return (
       <div className="space-y-6">
@@ -229,14 +244,26 @@ function PlaneadorPageComponent() {
                         <div className="py-4 grid grid-cols-2 gap-4">
                             <div className="space-y-1">
                                 <Label>Regional</Label>
-                                <Select onValueChange={setPlannerRegion} value={plannerRegion}><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger><SelectContent>{regions.map(r => <SelectItem key={r.slug} value={r.slug}>{r.name}</SelectItem>)}</SelectContent></Select>
+                                 <Select onValueChange={setPlannerRegion} value={plannerRegion}>
+                                    <SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger>
+                                    <SelectContent>
+                                        {regions.map(r => (
+                                             <SelectItem key={r.slug} value={r.name}>{r.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             </div>
                             <div className="space-y-1">
                                 <Label>Municipio</Label>
-                                <Select onValueChange={(value) => { setPlannerMunicipio(value); handleFetchEquipmentForPlanner(value); }} value={plannerMunicipio} disabled={!plannerRegion}><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger><SelectContent>{sedes.filter(s => s.regional.toLowerCase().includes(plannerRegion.toLowerCase())).map(s => <SelectItem key={s.id} value={s.municipio}>{s.municipio}</SelectItem>)}</SelectContent></Select>
+                                <Select onValueChange={handleMunicipioSelect} value={plannerMunicipio} disabled={!plannerRegion}>
+                                    <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                                    <SelectContent>
+                                        {filteredSedes.map(s => <SelectItem key={s.id} value={s.municipio}>{s.municipio}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
                             </div>
                         </div>
-                        <DialogFooter><Button onClick={() => handleFetchEquipmentForPlanner(plannerMunicipio)} disabled={!plannerMunicipio}>Continuar</Button></DialogFooter>
+                        <DialogFooter><Button onClick={() => handleMunicipioSelect(plannerMunicipio)} disabled>Continuar</Button></DialogFooter>
                     </>
                   )}
                   {plannerStep === 'select_equipment' && (
