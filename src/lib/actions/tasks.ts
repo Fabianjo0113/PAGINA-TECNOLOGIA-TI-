@@ -127,7 +127,7 @@ export async function updateTask(id: string, data: Partial<TaskData>, userId: st
             updatedAt: Timestamp.now(),
         };
 
-        // If the new status is 'COMPLETED', also update the resolutionDetails field for quick access
+        // If the new status is 'COMPLETADO', also update the resolutionDetails field for quick access
         if (data.status === 'COMPLETADO' && comment) {
             payload.resolutionDetails = comment;
         }
@@ -139,6 +139,19 @@ export async function updateTask(id: string, data: Partial<TaskData>, userId: st
         revalidatePath('/soporte/centro-ayuda');
         return { success: true };
     } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+}
+
+export async function deleteTask(id: string): Promise<{ success: boolean; error?: string }> {
+    if (!id) return { success: false, error: "Task ID is required." };
+    try {
+        await deleteDoc(doc(db, "tasks", id));
+        revalidatePath('/operaciones/planeador');
+        revalidatePath('/soporte/centro-ayuda');
+        return { success: true };
+    } catch (error: any) {
+        console.error("Error deleting task:", error);
         return { success: false, error: error.message };
     }
 }

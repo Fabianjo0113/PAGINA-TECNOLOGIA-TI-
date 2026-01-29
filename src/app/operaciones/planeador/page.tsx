@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -36,9 +35,10 @@ import { viaticoDescriptionOptions } from '@/lib/viaticos-data';
 import { Checkbox } from '@/components/ui/checkbox';
 import { TaskForm } from '@/components/tasks/task-form';
 import { TaskColumn } from '@/components/tasks/task-column';
-import { getTasks, updateTask } from '@/lib/actions/tasks';
+import { getTasks, updateTask, saveTask as saveNewTask } from '@/lib/actions/tasks';
 import { generateMaintenancePlan } from '@/ai/flows/generate-maintenance-plan';
 import { Separator } from '@/components/ui/separator';
+import { regions } from '@/lib/regional-data';
 
 function PlaneadorPageComponent() {
     const { products: inventario, loading: inventoryLoading, sedes } = useInventory();
@@ -61,6 +61,12 @@ function PlaneadorPageComponent() {
     const [isFetchingEquipment, setIsFetchingEquipment] = useState(false);
     const [isGeneratingPlan, setIsGeneratingPlan] = useState(false);
     const [generatedPlan, setGeneratedPlan] = useState<MaintenancePlan | null>(null);
+    const [isQuickTaskFormOpen, setIsQuickTaskFormOpen] = useState(false);
+
+    const quickTaskForm = useForm<TaskData>({
+        resolver: zodResolver(TaskSchema),
+        defaultValues: { status: 'PENDIENTE', priority: 'MEDIA' },
+    });
 
     const fetchAllData = useCallback(async () => {
         setLoading(true);
@@ -77,13 +83,33 @@ function PlaneadorPageComponent() {
         fetchAllData();
     }, [fetchAllData]);
     
-     const resetPlanner = () => {
+    const resetPlanner = () => {
         setPlannerStep('select_location');
         setPlannerRegion('');
         setPlannerMunicipio('');
         setEquipmentForPlanner([]);
         setSelectedAssetIds([]);
         setGeneratedPlan(null);
+    };
+
+     const handleFetchEquipmentForPlanner = (municipio: string) => {
+        if (!municipio) {
+            setEquipmentForPlanner([]);
+            return;
+        }
+        setIsFetchingEquipment(true);
+        const normalizeText = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+        const normalizedMunicipio = normalizeText(municipio);
+        
+        const filteredEquipment = inventario.filter(item => {
+            const itemLocation = item.ubicacion || item.sede;
+            return itemLocation && normalizeText(itemLocation) === normalizedMunicipio && (item.estado === 'ASIGNADO' || item.estado === 'Activo');
+        });
+
+        setEquipmentForPlanner(filteredEquipment);
+        setSelectedAssetIds(filteredEquipment.map(e => e.id!));
+        setIsFetchingEquipment(false);
+        setPlannerStep('select_equipment');
     };
 
     const handleGeneratePlanWithSelection = async () => {
@@ -112,27 +138,33 @@ function PlaneadorPageComponent() {
     
     const handleApplyPlan = () => {
         if (!generatedPlan) return;
-        
         const taskDescription = `${generatedPlan.summary}\n\nTareas Sugeridas:\n${generatedPlan.tasks.join('\n')}`;
-        
-        const newQuickTask = {
+        quickTaskForm.reset({
             title: generatedPlan.title,
-            municipio: plannerMunicipio,
-            observaciones: taskDescription,
+            description: taskDescription,
             assetIds: selectedAssetIds,
-            // You may want to set more defaults here
-        };
-
-        // For now, we just open the dialog with pre-filled data.
-        // This part would need to connect to your `quickTaskForm` state management.
-        // Since `quickTaskForm` is not in this component, we can't directly call `setValue`.
-        // This is an architectural consideration. For now, we'll log it.
-        console.log("Plan to apply:", newQuickTask);
-        
-        toast({ title: "Plan Aplicado", description: "El formulario de tarea ha sido rellenado con el plan generado." });
+            status: 'PENDIENTE',
+            priority: 'MEDIA',
+        });
         setIsPlannerOpen(false);
-        resetPlanner();
+        setIsQuickTaskFormOpen(true);
     };
+
+    const handleSaveQuickTask = async (data: TaskData) => {
+        if (!user) return;
+        setIsSaving(true);
+        const result = await saveNewTask(data, user.uid);
+        setIsSaving(false);
+
+        if (result.success) {
+            toast({ title: 'Tarea Rápida Creada', description: 'La tarea ha sido añadida al tablero.' });
+            setIsQuickTaskFormOpen(false);
+            fetchAllData();
+        } else {
+            toast({ title: 'Error', description: result.error || 'No se pudo crear la tarea.', variant: 'destructive' });
+        }
+    };
+
 
     const handleStatusChange = async (id: string, newStatus: TaskData['status']) => {
         if (!user) return;
@@ -184,9 +216,65 @@ function PlaneadorPageComponent() {
             title="Planeador de Operaciones"
             description="Organiza y da seguimiento a las visitas y tareas del equipo de soporte."
         >
-            <Button onClick={() => setSelectedTask(null)} className="h-10">
+          <div className="flex gap-2">
+            <Dialog open={isPlannerOpen} onOpenChange={(open) => { setIsPlannerOpen(open); if (!open) resetPlanner(); }}>
+              <DialogTrigger asChild>
+                  <Button variant="outline"><Wand2 className="mr-2 h-4 w-4"/> Generar Plan con IA</Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-4xl">
+                  {plannerStep === 'select_location' && (
+                    <>
+                        <DialogHeader><DialogTitle>Generador de Plan de Mantenimiento</DialogTitle><DialogDescription>Paso 1: Selecciona la ubicación para la visita.</DialogDescription></DialogHeader>
+                        <div className="py-4 grid grid-cols-2 gap-4">
+                            <div className="space-y-1">
+                                <Label>Regional</Label>
+                                <Select onValueChange={setPlannerRegion} value={plannerRegion}><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger><SelectContent>{regions.map(r => <SelectItem key={r.slug} value={r.slug}>{r.name}</SelectItem>)}</SelectContent></Select>
+                            </div>
+                            <div className="space-y-1">
+                                <Label>Municipio</Label>
+                                <Select onValueChange={setPlannerMunicipio} value={plannerMunicipio} disabled={!plannerRegion}><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger><SelectContent>{sedes.filter(s => s.regional.toLowerCase().includes(plannerRegion.toLowerCase())).map(s => <SelectItem key={s.id} value={s.municipio}>{s.municipio}</SelectItem>)}</SelectContent></Select>
+                            </div>
+                        </div>
+                        <DialogFooter><Button onClick={() => handleFetchEquipmentForPlanner(plannerMunicipio)} disabled={!plannerMunicipio}>Continuar</Button></DialogFooter>
+                    </>
+                  )}
+                  {plannerStep === 'select_equipment' && (
+                     <>
+                        <DialogHeader><DialogTitle>Paso 2: Selecciona Equipos</DialogTitle><DialogDescription>Se encontraron {equipmentForPlanner.length} equipos en {plannerMunicipio}. Selecciona los que deseas incluir en el plan.</DialogDescription></DialogHeader>
+                        <ScrollArea className="h-72 border rounded-md"><div className="p-4 space-y-2">{isFetchingEquipment ? <Loader2 className="animate-spin" /> : equipmentForPlanner.map(item => (
+                            <div key={item.id} className="flex items-center space-x-2 p-2 rounded-md hover:bg-muted"><Checkbox id={`check-${item.id}`} checked={selectedAssetIds.includes(item.id!)} onCheckedChange={(checked) => setSelectedAssetIds(prev => checked ? [...prev, item.id!] : prev.filter(id => id !== item.id!))} /><label htmlFor={`check-${item.id}`} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">{item.nombreEquipo} (S/N: {item.serial || 'N/A'})</label></div>
+                        ))}</div></ScrollArea>
+                        <DialogFooter><Button onClick={() => setPlannerStep('select_location')} variant="outline">Atrás</Button><Button onClick={handleGeneratePlanWithSelection} disabled={isGeneratingPlan || selectedAssetIds.length === 0}>{isGeneratingPlan && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}Generar Plan</Button></DialogFooter>
+                    </>
+                  )}
+                  {plannerStep === 'view_plan' && (
+                     <>
+                        <DialogHeader><DialogTitle>Paso 3: Revisa el Plan Generado</DialogTitle><DialogDescription>La IA ha creado el siguiente plan para los {selectedAssetIds.length} equipos seleccionados en {plannerMunicipio}.</DialogDescription></DialogHeader>
+                        <div className="py-4 space-y-4">{isGeneratingPlan ? <Loader2 className="animate-spin" /> : generatedPlan ? (
+                            <Card><CardHeader><CardTitle>{generatedPlan.title}</CardTitle><CardDescription>{generatedPlan.summary}</CardDescription></CardHeader><CardContent className="space-y-2 text-sm"><p className="font-semibold">Tareas Sugeridas:</p><ul className="list-disc list-inside space-y-1 text-muted-foreground">{generatedPlan.tasks.map((task, i) => <li key={i}>{task}</li>)}</ul></CardContent></Card>
+                        ) : <p>No se pudo generar un plan.</p>}</div>
+                        <DialogFooter><Button onClick={() => setPlannerStep('select_equipment')} variant="outline">Atrás</Button><Button onClick={handleApplyPlan} disabled={!generatedPlan}>Aplicar Plan y Crear Tarea</Button></DialogFooter>
+                    </>
+                  )}
+              </DialogContent>
+            </Dialog>
+            <Dialog open={isQuickTaskFormOpen} onOpenChange={setIsQuickTaskFormOpen}>
+              <DialogContent>
+                  <DialogHeader><DialogTitle>Crear Tarea Rápida desde Plan</DialogTitle></DialogHeader>
+                  <Form {...quickTaskForm}>
+                    <form onSubmit={quickTaskForm.handleSubmit(handleSaveQuickTask)} className="space-y-4">
+                        <FormField control={quickTaskForm.control} name="title" render={({ field }) => (<FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
+                        <FormField control={quickTaskForm.control} name="description" render={({ field }) => (<FormItem><FormLabel>Descripción (generada por IA)</FormLabel><FormControl><Textarea {...field} rows={6} /></FormControl></FormItem>)} />
+                        <p className="text-sm">Equipos asociados: {quickTaskForm.getValues('assetIds')?.length || 0}</p>
+                        <DialogFooter><Button type="button" variant="ghost" onClick={() => setIsQuickTaskFormOpen(false)}>Cancelar</Button><Button type="submit" disabled={isSaving}>Crear Tarea</Button></DialogFooter>
+                    </form>
+                  </Form>
+              </DialogContent>
+            </Dialog>
+            <Button onClick={() => setSelectedTask({} as any)} className="h-10">
                 <PlusCircle className="mr-2 h-4 w-4" /> Agregar Tarea
             </Button>
+          </div>
         </PageHeader>
         
         {loading ? <div className="h-64 flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin"/></div> : (
@@ -204,7 +292,7 @@ function PlaneadorPageComponent() {
             <DialogContent className="max-w-3xl">
                 {selectedTask && (
                     <TaskForm
-                        task={selectedTask}
+                        task={Object.keys(selectedTask).length > 0 ? selectedTask : null}
                         onSuccess={handleSuccess}
                         userId={user?.uid}
                     />
@@ -224,3 +312,4 @@ export default function PlaneadorPage() {
         </AppShell>
     );
 }
+

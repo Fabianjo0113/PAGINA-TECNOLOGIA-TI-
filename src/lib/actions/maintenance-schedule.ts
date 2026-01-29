@@ -241,3 +241,17 @@ export async function generateOverdueMaintenanceTasks(userId: string): Promise<{
         return { success: false, error: error.message, count: 0 };
     }
 }
+
+export async function getEquipmentByLocation(location: string): Promise<(InventarioEquipoData & { id: string })[]> {
+  try {
+    const q = query(collection(db, 'inventario'), where('ubicacion', '==', location));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
+    } as InventarioEquipoData & { id: string }));
+  } catch (error) {
+    console.error("Error fetching equipment by location: ", error);
+    return [];
+  }
+}

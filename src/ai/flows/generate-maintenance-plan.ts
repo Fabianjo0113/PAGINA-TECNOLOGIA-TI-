@@ -53,7 +53,7 @@ const generateMaintenancePlanFlow = ai.defineFlow(
     outputSchema: MaintenancePlanSchema,
   },
   async (input) => {
-    const llmResponse = await maintenancePlannerPrompt(input);
+    const llmResponse = await maintenancePlannerPrompt(input, { model: 'googleai/gemini-1.5-flash' });
     const output = llmResponse.output();
 
     if (!output) {
