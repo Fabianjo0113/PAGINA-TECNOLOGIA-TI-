@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -139,29 +140,33 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: 
     }
     
     return (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {sedesOrdenadas.map(sede => {
-                const pendientes = equiposPendientesPorSede[sede]?.length || 0;
-                const total = totalEquiposPorSede[sede] || pendientes;
-                
-                return (
-                    <div key={sede} className="card-standard group" onClick={() => onSedeClick(sede)}>
-                         <div className={cn("card-status-bar", pendientes > 0 ? "status-falla" : "status-activo")}></div>
-                        <div className="p-4 flex flex-col gap-2 flex-grow">
-                             <h3 className="font-bold text-slate-800 uppercase tracking-wide">{sede}</h3>
-                             <p className="text-[11px] text-slate-500 mb-4">{pendientes} equipo(s) pendiente(s) de {total} totales</p>
-                             {pendientes > 0 && <Badge variant="destructive">{pendientes} atrasada(s)</Badge>}
-                             <Button
-                                size="xs"
-                                className="w-full mt-auto"
-                            >
-                                <Eye className="mr-2 h-3 w-3" />
-                                Gestionar Sede
-                            </Button>
-                        </div>
+        <div className="space-y-8">
+            {sedesOrdenadas.map(({ nombreRegional, sedes }) => (
+                <div key={nombreRegional}>
+                    <h3 className="text-xl font-bold mb-4 border-b pb-2 text-primary">{nombreRegional}</h3>
+                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                        {sedes.map(({ nombreSede, pendientes, total }) => {
+                            return (
+                                <div key={nombreSede} className="card-standard group" onClick={() => onSedeClick(nombreSede)}>
+                                     <div className={cn("card-status-bar", pendientes > 0 ? "status-falla" : "status-activo")}></div>
+                                    <div className="p-4 flex flex-col gap-2 flex-grow">
+                                         <h3 className="font-bold text-slate-800 uppercase tracking-wide">{nombreSede}</h3>
+                                         <p className="text-[11px] text-slate-500 mb-4">{pendientes} equipo(s) pendiente(s) de {total} totales</p>
+                                         {pendientes > 0 && <Badge variant="destructive">{pendientes} atrasada(s)</Badge>}
+                                         <Button
+                                            size="xs"
+                                            className="w-full mt-auto"
+                                        >
+                                            <Eye className="mr-2 h-3 w-3" />
+                                            Gestionar Sede
+                                        </Button>
+                                    </div>
+                                </div>
+                            )
+                        })}
                     </div>
-                );
-            })}
+                </div>
+            ))}
         </div>
     );
 };
@@ -276,14 +281,70 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const [panicMode, setPanicMode] = useState(false);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
 
-  const handleOpenModal = useCallback((item: any) => {
-    setSelectedItem(item);
-  }, []);
-
   const openEditModal = useCallback((item: InventarioEquipoData & { id: string }) => {
     setEditingItem(item);
     setIsFormModalOpen(true);
   }, []);
+
+  const handleOpenModal = useCallback((item: any) => {
+    setSelectedItem(item);
+  }, []);
+
+  const defaultColumns: ColumnDef<InventarioEquipoData & { id: string }>[] = useMemo(() => [
+    { id: 'select', header: ({ table }) => <Checkbox checked={table.getIsAllPageRowsSelected()} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} aria-label="Select all" />, cell: ({ row }) => <Checkbox checked={row.getIsSelected()} onCheckedChange={(value) => row.toggleSelected(!!value)} aria-label="Select row" onClick={(e) => e.stopPropagation()} />, enableSorting: false, enableHiding: false },
+    { accessorKey: 'usuarioAsignado', header: ({ column }) => <DataTableColumnHeader column={column} title={t('assigned_user')} /> },
+    { accessorKey: 'nombreEquipo', header: ({ column }) => <DataTableColumnHeader column={column} title={t('equipment_name')} />, cell: ({ row }) => <span className="font-semibold">{row.original.nombreEquipo || row.original.nombre}</span> },
+    { accessorKey: 'cedula', header: ({ column }) => <DataTableColumnHeader column={column} title={t('id_document')} /> },
+    { id: 'tipo', accessorKey: 'tipo', header: ({ column }) => <DataTableColumnHeader column={column} title={t('type')} /> },
+    { id: 'marca', accessorKey: 'marca', header: ({ column }) => <DataTableColumnHeader column={column} title={t('brand')} /> },
+    { accessorKey: 'modelo', header: ({ column }) => <DataTableColumnHeader column={column} title={t('model')} /> },
+    { accessorKey: 'placa', header: ({ column }) => <DataTableColumnHeader column={column} title={t('plate')} /> },
+    { accessorKey: 'serial', header: ({ column }) => <DataTableColumnHeader column={column} title={t('serial')} /> },
+    { id: 'estado', accessorKey: 'estado', header: ({ column }) => <DataTableColumnHeader column={column} title={t('status')} />, cell: ({row}) => <Badge variant={row.original.estado === 'Activo' ? 'default' : 'destructive'} className={cn(row.original.estado === 'Activo' ? 'bg-green-100 text-green-700': 'bg-red-100 text-red-700' )}>{t((row.original.estado?.toLowerCase() || '') as any) || row.original.estado}</Badge> },
+    { accessorKey: 'ultimoLogin', header: ({ column }) => <DataTableColumnHeader column={column} title='Último Login' />, cell: ({row}) => row.original.ultimoLogin ? format(new Date(row.original.ultimoLogin), 'dd/MM/yyyy HH:mm') : '-' },
+    { accessorKey: 'ultimoArranque', header: ({ column }) => <DataTableColumnHeader column={column} title='Último Arranque' />, cell: ({row}) => row.original.ultimoArranque ? format(new Date(row.original.ultimoArranque), 'dd/MM/yyyy HH:mm') : '-' },
+    { accessorKey: 'ultimoEscaneo', header: ({ column }) => <DataTableColumnHeader column={column} title='Último Escaneo' />, cell: ({row}) => row.original.ultimoEscaneo ? format(new Date(row.original.ultimoEscaneo), 'dd/MM/yyyy HH:mm') : '-' },
+    { accessorKey: 'fechaInstalacion', header: ({ column }) => <DataTableColumnHeader column={column} title='Fecha Instalación' />, cell: ({row}) => row.original.fechaInstalacion ? format(new Date(row.original.fechaInstalacion), 'dd/MM/yyyy') : '-' },
+    { accessorKey: 'padreId', header: ({ column }) => <DataTableColumnHeader column={column} title='Equipo Asociado (Padre)' /> },
+    { accessorKey: 'imei', header: ({ column }) => <DataTableColumnHeader column={column} title='IMEI' /> },
+    { accessorKey: 'pin', header: ({ column }) => <DataTableColumnHeader column={column} title='PIN' /> },
+    { accessorKey: 'correo_asociado', header: ({ column }) => <DataTableColumnHeader column={column} title='Correo Asociado' /> },
+    {
+      accessorKey: 'dispositivosAdicionales',
+      header: t('peripherals'),
+      cell: ({ row }) => {
+        const dispositivos = row.original.dispositivosAdicionales;
+        if (!dispositivos || dispositivos.length === 0) {
+          return <span className="text-muted-foreground">-</span>;
+        }
+        return (
+          <span className="text-xs">
+            {dispositivos.map(d => t((d.tipo || '') as any) || d.tipo).join(', ')}
+          </span>
+        );
+      },
+    },
+    { id: 'regional', accessorKey: 'regional', header: ({ column }) => <DataTableColumnHeader column={column} title={t('regional')} /> },
+    { id: 'area', accessorKey: 'area', header: ({ column }) => <DataTableColumnHeader column={column} title={t('area')} /> },
+    { id: 'ubicacion', accessorKey: 'ubicacion', header: ({ column }) => <DataTableColumnHeader column={column} title={t('location')} /> },
+     { accessorKey: 'fechaCompra', header: ({ column }) => <DataTableColumnHeader column={column} title={t('purchase_date')} />, cell: ({row}) => row.original.fechaCompra ? format(new Date(row.original.fechaCompra), 'dd/MM/yyyy') : '-' },
+    { accessorKey: 'fechaGarantia', header: ({ column }) => <DataTableColumnHeader column={column} title={t('warranty_expiration')} />, cell: ({row}) => row.original.fechaGarantia ? format(new Date(row.original.fechaGarantia), 'dd/MM/yyyy') : '-' },
+    { accessorKey: 'ip', header: ({ column }) => <DataTableColumnHeader column={column} title={t('ip_address')} /> },
+    { id: 'actions', enableHiding: false, cell: ({ row }) => (
+        <div className="flex justify-end items-center">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => handleOpenModal(row.original)}><Eye className="mr-2 h-4 w-4"/>Ver Detalles</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => openEditModal(row.original)}><Pencil className="mr-2 h-4 w-4"/>Editar</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => setItemToDelete(row.original)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+        </div>
+      ),
+    },
+  ], [t, handleOpenModal, openEditModal]);
 
   const onSuccess = () => {
     refreshProducts();
@@ -386,62 +447,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
       return dataForExport;
   };
-
-  const defaultColumns: ColumnDef<InventarioEquipoData & { id: string }>[] = useMemo(() => [
-    { id: 'select', header: ({ table }) => <Checkbox checked={table.getIsAllPageRowsSelected()} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} aria-label="Select all" />, cell: ({ row }) => <Checkbox checked={row.getIsSelected()} onCheckedChange={(value) => row.toggleSelected(!!value)} aria-label="Select row" onClick={(e) => e.stopPropagation()} />, enableSorting: false, enableHiding: false },
-    { accessorKey: 'usuarioAsignado', header: ({ column }) => <DataTableColumnHeader column={column} title={t('assigned_user')} /> },
-    { accessorKey: 'nombreEquipo', header: ({ column }) => <DataTableColumnHeader column={column} title={t('equipment_name')} />, cell: ({ row }) => <span className="font-semibold">{row.original.nombreEquipo || row.original.nombre}</span> },
-    { accessorKey: 'cedula', header: ({ column }) => <DataTableColumnHeader column={column} title={t('id_document')} /> },
-    { id: 'tipo', accessorKey: 'tipo', header: ({ column }) => <DataTableColumnHeader column={column} title={t('type')} /> },
-    { id: 'marca', accessorKey: 'marca', header: ({ column }) => <DataTableColumnHeader column={column} title={t('brand')} /> },
-    { accessorKey: 'modelo', header: ({ column }) => <DataTableColumnHeader column={column} title={t('model')} /> },
-    { accessorKey: 'placa', header: ({ column }) => <DataTableColumnHeader column={column} title={t('plate')} /> },
-    { accessorKey: 'serial', header: ({ column }) => <DataTableColumnHeader column={column} title={t('serial')} /> },
-    { id: 'estado', accessorKey: 'estado', header: ({ column }) => <DataTableColumnHeader column={column} title={t('status')} />, cell: ({row}) => <Badge variant={row.original.estado === 'Activo' ? 'default' : 'destructive'} className={cn(row.original.estado === 'Activo' ? 'bg-green-100 text-green-700': 'bg-red-100 text-red-700' )}>{t((row.original.estado?.toLowerCase() || '') as any) || row.original.estado}</Badge> },
-    { accessorKey: 'ultimoLogin', header: ({ column }) => <DataTableColumnHeader column={column} title='Último Login' />, cell: ({row}) => row.original.ultimoLogin ? format(new Date(row.original.ultimoLogin), 'dd/MM/yyyy HH:mm') : '-' },
-    { accessorKey: 'ultimoArranque', header: ({ column }) => <DataTableColumnHeader column={column} title='Último Arranque' />, cell: ({row}) => row.original.ultimoArranque ? format(new Date(row.original.ultimoArranque), 'dd/MM/yyyy HH:mm') : '-' },
-    { accessorKey: 'ultimoEscaneo', header: ({ column }) => <DataTableColumnHeader column={column} title='Último Escaneo' />, cell: ({row}) => row.original.ultimoEscaneo ? format(new Date(row.original.ultimoEscaneo), 'dd/MM/yyyy HH:mm') : '-' },
-    { accessorKey: 'fechaInstalacion', header: ({ column }) => <DataTableColumnHeader column={column} title='Fecha Instalación' />, cell: ({row}) => row.original.fechaInstalacion ? format(new Date(row.original.fechaInstalacion), 'dd/MM/yyyy') : '-' },
-    { accessorKey: 'padreId', header: ({ column }) => <DataTableColumnHeader column={column} title='Equipo Asociado (Padre)' /> },
-    { accessorKey: 'imei', header: ({ column }) => <DataTableColumnHeader column={column} title='IMEI' /> },
-    { accessorKey: 'pin', header: ({ column }) => <DataTableColumnHeader column={column} title='PIN' /> },
-    { accessorKey: 'correo_asociado', header: ({ column }) => <DataTableColumnHeader column={column} title='Correo Asociado' /> },
-    {
-      accessorKey: 'dispositivosAdicionales',
-      header: t('peripherals'),
-      cell: ({ row }) => {
-        const dispositivos = row.original.dispositivosAdicionales;
-        if (!dispositivos || dispositivos.length === 0) {
-          return <span className="text-muted-foreground">-</span>;
-        }
-        return (
-          <span className="text-xs">
-            {dispositivos.map(d => t((d.tipo || '') as any) || d.tipo).join(', ')}
-          </span>
-        );
-      },
-    },
-    { id: 'regional', accessorKey: 'regional', header: ({ column }) => <DataTableColumnHeader column={column} title={t('regional')} /> },
-    { id: 'area', accessorKey: 'area', header: ({ column }) => <DataTableColumnHeader column={column} title={t('area')} /> },
-    { id: 'ubicacion', accessorKey: 'ubicacion', header: ({ column }) => <DataTableColumnHeader column={column} title={t('location')} /> },
-     { accessorKey: 'fechaCompra', header: ({ column }) => <DataTableColumnHeader column={column} title={t('purchase_date')} />, cell: ({row}) => row.original.fechaCompra ? format(new Date(row.original.fechaCompra), 'dd/MM/yyyy') : '-' },
-    { accessorKey: 'fechaGarantia', header: ({ column }) => <DataTableColumnHeader column={column} title={t('warranty_expiration')} />, cell: ({row}) => row.original.fechaGarantia ? format(new Date(row.original.fechaGarantia), 'dd/MM/yyyy') : '-' },
-    { accessorKey: 'ip', header: ({ column }) => <DataTableColumnHeader column={column} title={t('ip_address')} /> },
-    { id: 'actions', enableHiding: false, cell: ({ row }) => (
-        <div className="flex justify-end items-center">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => handleOpenModal(row.original)}><Eye className="mr-2 h-4 w-4"/>Ver Detalles</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => openEditModal(row.original)}><Pencil className="mr-2 h-4 w-4"/>Editar</DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => setItemToDelete(row.original)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-        </div>
-      ),
-    },
-  ], [t, handleOpenModal, openEditModal]);
 
   const columns = useMemo(() => customColumns || defaultColumns, [customColumns, defaultColumns]);
 
@@ -608,7 +613,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     Papa.parse(file, {
         header: true,
         skipEmptyLines: true,
-        separator: ';', // Tu separador es punto y coma
+        separator: ';',
         complete: async (results) => {
             try {
                 setImportStatusText(`Procesando ${results.data.length} filas...`);
@@ -631,39 +636,26 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         continue;
                     }
                     
-                    const docIdPadre = (placaPadre || serialPadre).replace(/[^a-zA-Z0-9-_]/g, '').trim();
-                    if (!docIdPadre) {
-                        console.warn(`⚠️ Fila ${index + 2} omitida: No se pudo generar un ID válido para el documento.`);
-                        continue;
-                    }
-                    
                     const dispositivosAdicionalesSummary: DispositivoAdicionalData[] = [];
-                    const baseData = {
-                        usuarioAsignado: limpiar(typedRow['Usuario']) || 'PENDIENTE POR ASIGNAR',
-                        cedula: limpiar(typedRow['Cedula']),
-                        email: limpiar(typedRow['Correo Electronico Responsable']),
-                        regional: limpiar(typedRow['Regional']),
-                        ubicacion: limpiar(typedRow['Sede']),
-                        area: limpiar(typedRow['Area']),
-                    };
-
                     for (const p of perifericosConfig) {
-                        const headers = p.headers as Record<string, keyof DispositivoAdicionalData>;
-                        const serialKey = Object.keys(headers).find(h => h.toLowerCase().includes('serial')) as keyof typeof headers;
-                        const modeloKey = Object.keys(headers).find(h => h.toLowerCase().includes('modelo') || h === 'Teléfono IP') as keyof typeof headers;
-                        
-                        let serialHijo = limpiar(typedRow[serialKey]);
-                        let modeloHijo = limpiar(typedRow[modeloKey]);
-                        
-                        if (serialHijo || modeloHijo) {
+                         const headers = p.headers as Record<string, keyof DispositivoAdicionalData>;
+                         const serialKey = Object.keys(headers).find(h => h.toLowerCase().includes('serial'))!;
+                         const modeloKey = Object.keys(headers).find(h => h.toLowerCase().includes('modelo') || h === 'Teléfono IP')!;
+                         const marcaKey = Object.keys(headers).find(h => h.toLowerCase().includes('marca'))!;
+                         const placaKey = Object.keys(headers).find(h => h.toLowerCase().includes('placa'))!;
+                         
+                         let serialHijo = limpiar(typedRow[serialKey]);
+                         let modeloHijo = limpiar(typedRow[modeloKey]);
+
+                         if (serialHijo || modeloHijo) {
                             dispositivosAdicionalesSummary.push({
                                 serial: serialHijo,
-                                placa: limpiar(typedRow[Object.keys(headers).find(h => h.toLowerCase().includes('placa'))!]),
+                                placa: limpiar(typedRow[placaKey]),
                                 tipo: p.tipo,
-                                marca: limpiar(typedRow[Object.keys(headers).find(h => h.toLowerCase().includes('marca'))!]),
+                                marca: limpiar(typedRow[marcaKey]),
                                 modelo: modeloHijo,
                             });
-                        }
+                         }
                     }
 
                     const dataPadre: InventarioEquipoData = {
@@ -673,7 +665,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         nombreEquipo: limpiar(typedRow['Nombre']) || `${limpiar(typedRow['Tipo de Activo'])} ${limpiar(typedRow['Fabricante'])}`,
                         marca: limpiar(typedRow['Fabricante']),
                         modelo: limpiar(typedRow['Modelo']),
-                        ...baseData,
+                        usuarioAsignado: limpiar(typedRow['Usuario']) || 'PENDIENTE POR ASIGNAR',
+                        cedula: limpiar(typedRow['Cedula']),
+                        email: limpiar(typedRow['Correo Electronico Responsable']),
+                        regional: limpiar(typedRow['Regional']),
+                        ubicacion: limpiar(typedRow['Sede']),
+                        area: limpiar(typedRow['Area']),
                         discoDuro: limpiar(typedRow['Tamaño de Disco']),
                         processorType: limpiar(typedRow['Processor Type']),
                         memoria: limpiar(typedRow['Memoria']),
@@ -789,6 +786,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
       //...
   };
+  
   return (
     <>
       <div className={cn("flex h-full overflow-hidden transition-all duration-300 ease-in-out", selectedItem ? "pr-[33.33%]" : "pr-0")}>
