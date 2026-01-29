@@ -1,10 +1,11 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { type MantenimientoProgramadoData, type InventarioEquipoData, type TaskData, MaintenancePlanInputSchema, MaintenanceEquipmentItemSchema, type MaintenancePlan } from '@/lib/schema';
+import { type MantenimientoProgramadoData, type InventarioEquipoData, type TaskData, MaintenancePlanInputSchema, MaintenanceEquipmentItemSchema, type MaintenancePlan, TaskSchema } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { format, addMonths } from 'date-fns';
@@ -312,4 +313,3 @@ export default function PlaneadorPage() {
         </AppShell>
     );
 }
-
