@@ -6,7 +6,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { type MantenimientoProgramadoData, type InventarioEquipoData, type TaskData, MaintenancePlanInputSchema, type MaintenancePlan } from '@/lib/schema';
+import { type MantenimientoProgramadoData, type InventarioEquipoData, type TaskData, MaintenancePlanInputSchema, type MaintenancePlan, TaskSchema } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { format, addMonths, differenceInDays } from 'date-fns';
@@ -42,7 +42,6 @@ import { generateMaintenancePlan } from '@/ai/flows/generate-maintenance-plan';
 import { Separator } from '@/components/ui/separator';
 import { regions } from '@/lib/regional-data';
 import { Badge } from '@/components/ui/badge';
-import { TaskSchema } from '@/lib/schema';
 
 
 function PlaneadorPageComponent() {
@@ -133,11 +132,19 @@ function PlaneadorPageComponent() {
         const selectedEquipment = equipmentForPlanner.filter(item => selectedAssetIds.includes(item.id!));
         setIsGeneratingPlan(true);
         setGeneratedPlan(null);
+        
+        const planInput: z.infer<typeof MaintenancePlanInputSchema> = {
+            municipio: plannerMunicipio,
+            equipment: selectedEquipment.map(e => ({ 
+                id: e.id!, 
+                nombreEquipo: e.nombreEquipo || e.nombre || 'N/A', 
+                usuarioAsignado: e.usuarioAsignado || 'N/A', 
+                ubicacion: e.ubicacion || 'N/A', 
+                serial: e.serial || 'N/A' 
+            }))
+        };
+
         try {
-            const planInput: z.infer<typeof MaintenancePlanInputSchema> = {
-                municipio: plannerMunicipio,
-                equipment: selectedEquipment.map(e => ({ id: e.id!, nombreEquipo: e.nombreEquipo || e.nombre || 'N/A', usuarioAsignado: e.usuarioAsignado || 'N/A', ubicacion: e.ubicacion || 'N/A', serial: e.serial || 'N/A' }))
-            };
             const plan = await generateMaintenancePlan(planInput);
             setGeneratedPlan(plan);
             setPlannerStep('view_plan');
@@ -232,18 +239,19 @@ function PlaneadorPageComponent() {
     
     const filteredSedes = useMemo(() => {
         if (!plannerRegion) return [];
-        const normalize = (text: string | undefined) => text ? text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase() : '';
-        const selectedRegionInfo = regions.find(r => normalize(r.name) === normalize(plannerRegion));
-
-        let regionNamesToFilter = new Set([normalize(plannerRegion)]);
-        if (selectedRegionInfo && selectedRegionInfo.subRegions) {
-            selectedRegionInfo.subRegions.forEach(sub => regionNamesToFilter.add(normalize(sub.name)));
+        const selectedRegionData = regions.find(r => r.name === plannerRegion);
+    
+        if (!selectedRegionData) return [];
+    
+        // If the selected region has subregions, get all municipalities from those subregions
+        if (selectedRegionData.subRegions && selectedRegionData.subRegions.length > 0) {
+            const subRegionNames = new Set(selectedRegionData.subRegions.map(sr => sr.name));
+            return sedes.filter(sede => sede.regional && subRegionNames.has(sede.regional));
         }
         
-        return sedes.filter(sede => {
-            const sedeRegionalNormalized = normalize(sede.regional);
-            return regionNamesToFilter.has(sedeRegionalNormalized);
-        });
+        // Otherwise, filter by the main region name
+        return sedes.filter(sede => sede.regional === plannerRegion);
+
     }, [sedes, plannerRegion]);
 
     const areAllSelected = equipmentForPlanner.length > 0 && selectedAssetIds.length === equipmentForPlanner.length;
