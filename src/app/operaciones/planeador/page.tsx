@@ -6,7 +6,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { type MantenimientoProgramadoData, type InventarioEquipoData, type TaskData, MaintenancePlanInputSchema, MaintenanceEquipmentItemSchema, type MaintenancePlan, TaskSchema } from '@/lib/schema';
+import { type MantenimientoProgramadoData, type InventarioEquipoData, type TaskData, MaintenancePlanInputSchema, type MaintenancePlan } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { format, addMonths, differenceInDays } from 'date-fns';
@@ -42,6 +42,8 @@ import { generateMaintenancePlan } from '@/ai/flows/generate-maintenance-plan';
 import { Separator } from '@/components/ui/separator';
 import { regions } from '@/lib/regional-data';
 import { Badge } from '@/components/ui/badge';
+import { TaskSchema } from '@/lib/schema';
+
 
 function PlaneadorPageComponent() {
     const { products: inventario, loading: inventoryLoading, sedes } = useInventory();
@@ -231,9 +233,17 @@ function PlaneadorPageComponent() {
     const filteredSedes = useMemo(() => {
         if (!plannerRegion) return [];
         const normalize = (text: string | undefined) => text ? text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase() : '';
-        const normalizedSelectedRegion = normalize(plannerRegion);
-    
-        return sedes.filter(sede => normalize(sede.regional) === normalizedSelectedRegion);
+        const selectedRegionInfo = regions.find(r => normalize(r.name) === normalize(plannerRegion));
+
+        let regionNamesToFilter = new Set([normalize(plannerRegion)]);
+        if (selectedRegionInfo && selectedRegionInfo.subRegions) {
+            selectedRegionInfo.subRegions.forEach(sub => regionNamesToFilter.add(normalize(sub.name)));
+        }
+        
+        return sedes.filter(sede => {
+            const sedeRegionalNormalized = normalize(sede.regional);
+            return regionNamesToFilter.has(sedeRegionalNormalized);
+        });
     }, [sedes, plannerRegion]);
 
     const areAllSelected = equipmentForPlanner.length > 0 && selectedAssetIds.length === equipmentForPlanner.length;
@@ -299,8 +309,9 @@ function PlaneadorPageComponent() {
                          <div className="flex items-center space-x-2 p-2 border-b">
                             <Checkbox 
                                 id="select-all-planner" 
-                                checked={areAllSelected} 
+                                checked={areAllSelected}
                                 onCheckedChange={handleSelectAll}
+                                className="peer"
                             />
                             <label htmlFor="select-all-planner" className="text-sm font-medium">
                                 Seleccionar Todo ({selectedAssetIds.length} / {equipmentForPlanner.length})
@@ -314,7 +325,7 @@ function PlaneadorPageComponent() {
                                 <div key={item.id} className={cn("flex items-center space-x-3 p-2 rounded-md", isRecentlyMaintained && "opacity-60")}>
                                     <Checkbox id={`check-${item.id}`} checked={selectedAssetIds.includes(item.id!)} onCheckedChange={(checked) => handleSelectAsset(item.id!, !!checked)} />
                                     <label htmlFor={`check-${item.id}`} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 flex-grow">
-                                        {item.nombreEquipo} (Asignado a: {item.usuarioAsignado || 'N/A'})
+                                        {item.nombreEquipo} <span className="text-muted-foreground">(Asignado a: {item.usuarioAsignado || 'N/A'})</span>
                                         <span className="text-muted-foreground ml-2 text-xs"> - S/N: {item.serial || 'N/A'}</span>
                                     </label>
                                     {isRecentlyMaintained && (
