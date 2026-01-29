@@ -1,12 +1,10 @@
-
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { type MantenimientoProgramadoData, type InventarioEquipoData, type TaskData, MaintenancePlanInputSchema, type MaintenancePlan } from '@/lib/schema';
+import { type MantenimientoProgramadoData, type InventarioEquipoData, type TaskData, TaskSchema, MaintenancePlanInputSchema, type MaintenancePlan } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { format, addMonths, differenceInDays } from 'date-fns';
@@ -232,22 +230,22 @@ function PlaneadorPageComponent() {
     const regionalOptions = useMemo(() => {
         return regions
             .filter(r => r.slug !== 'general' && r.slug !== 'oficina-central' && r.slug !== 'bogota')
-            .map(r => ({ label: r.name, value: r.name }))
+            .map(r => ({ label: r.name, value: r.slug }))
             .sort((a,b) => a.label.localeCompare(b.label));
     }, []);
     
     const filteredSedes = useMemo(() => {
         if (!plannerRegion || !sedes.length) return [];
         
-        const selectedRegionConfig = regions.find(r => r.name === plannerRegion);
-        if (!selectedRegionConfig) return [];
-    
-        if (selectedRegionConfig.subRegions && selectedRegionConfig.subRegions.length > 0) {
-            const subRegionNames = new Set(selectedRegionConfig.subRegions.map(sr => sr.name));
+        const selectedRegion = regions.find(r => r.slug === plannerRegion);
+        if (!selectedRegion) return [];
+        
+        if (selectedRegion.subRegions) {
+            const subRegionNames = new Set(selectedRegion.subRegions.map(sr => sr.name));
             return sedes.filter(sede => sede.regional && subRegionNames.has(sede.regional));
         }
-        
-        return sedes.filter(sede => sede.regional === plannerRegion);
+
+        return sedes.filter(sede => sede.regional === selectedRegion.name);
     }, [sedes, plannerRegion]);
 
     const areAllSelected = equipmentForPlanner.length > 0 && selectedAssetIds.length === equipmentForPlanner.length;
@@ -408,4 +406,3 @@ export default function PlaneadorPage() {
         </AppShell>
     );
 }
-
