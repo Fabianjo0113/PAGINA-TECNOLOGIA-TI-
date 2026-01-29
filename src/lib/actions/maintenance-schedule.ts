@@ -208,14 +208,14 @@ export async function checkOverdueMaintenance(): Promise<{ success: boolean; ove
     }
 }
 
-export async function getOverdueEquipmentByLocation(municipio: string): Promise<{ overdueItems: (InventarioEquipoData & { id: string })[] }> {
-    const OVERDUE_DAYS = 180;
-    const now = new Date();
-
+export async function getEquipmentByLocation(municipio: string): Promise<{ equipment: (InventarioEquipoData & { id: string })[] }> {
+    if (!municipio) {
+        return { equipment: [] };
+    }
     try {
         const allEquipment = await getInventarioEquipos();
         
-        const overdueItems = allEquipment.filter(equipo => {
+        const equipmentInLocation = allEquipment.filter(equipo => {
             // Check if the location matches
             if (equipo.ubicacion?.trim().toUpperCase() !== municipio.trim().toUpperCase()) {
                 return false;
@@ -226,27 +226,13 @@ export async function getOverdueEquipmentByLocation(municipio: string): Promise<
             if (estado !== 'ACTIVO' && estado !== 'ASIGNADO') {
                 return false;
             }
-
-            // Determine the last relevant date
-            const lastScanDate = equipo.ultimoEscaneo ? new Date(equipo.ultimoEscaneo) : (equipo.createdAt ? new Date(equipo.createdAt as string) : null);
             
-            if (lastScanDate && isValid(lastScanDate)) {
-                 if (differenceInDays(now, lastScanDate) > OVERDUE_DAYS) {
-                    return true;
-                 }
-            } else if (equipo.createdAt && isValid(new Date(equipo.createdAt as string))) {
-                 // If no scan, check creation date, but only if it's a valid date
-                if (differenceInDays(now, new Date(equipo.createdAt as string)) > OVERDUE_DAYS) {
-                     return true;
-                }
-            }
-
-            return false;
+            return true;
         });
 
-        return { overdueItems: overdueItems as (InventarioEquipoData & { id: string })[] };
+        return { equipment: equipmentInLocation as (InventarioEquipoData & { id: string })[] };
     } catch (error) {
-        console.error(`Error fetching overdue equipment for ${municipio}:`, error);
-        return { overdueItems: [] };
+        console.error(`Error fetching equipment for ${municipio}:`, error);
+        return { equipment: [] };
     }
 }
