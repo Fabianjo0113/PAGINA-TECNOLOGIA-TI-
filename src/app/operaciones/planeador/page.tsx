@@ -58,7 +58,6 @@ function PlaneadorPageComponent() {
     const [plannerRegion, setPlannerRegion] = useState('');
     const [plannerMunicipio, setPlannerMunicipio] = useState('');
     const [equipmentForPlanner, setEquipmentForPlanner] = useState<(InventarioEquipoData & { id: string })[]>([]);
-    const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>([]);
     const [isFetchingEquipment, setIsFetchingEquipment] = useState(false);
     const [isGeneratingPlan, setIsGeneratingPlan] = useState(false);
     const [generatedPlan, setGeneratedPlan] = useState<MaintenancePlan | null>(null);
@@ -213,17 +212,42 @@ function PlaneadorPageComponent() {
         // Deletion logic would go here
     };
     
-    const filteredSedes = useMemo(() => {
-        if (!plannerRegion) return sedes;
-        const regionObject = regions.find(r => r.name === plannerRegion);
-        if (regionObject) {
-            if (regionObject.subRegions) {
-                const subRegionNames = new Set(regionObject.subRegions.map(sr => sr.name.toUpperCase()));
-                return sedes.filter(s => subRegionNames.has(s.regional.toUpperCase()));
+    const regionalOptions = useMemo(() => {
+        return regions.flatMap(region => {
+            if (region.subRegions) {
+                return region.subRegions.map(sub => ({ label: sub.name, value: sub.name }));
             }
-            return sedes.filter(s => s.regional.toUpperCase() === regionObject.name.toUpperCase());
+            if (region.slug === 'general' || region.slug === 'oficina-central' || region.slug === 'bogota') {
+                return [];
+            }
+            return { label: region.name, value: region.name };
+        }).sort((a,b) => a.label.localeCompare(b.label));
+    }, []);
+
+    const filteredSedes = useMemo(() => {
+        if (!plannerRegion) {
+            return [];
         }
-        return [];
+        const normalizedRegion = plannerRegion.toUpperCase();
+        
+        const regionObject = regions.find(r => r.name.toUpperCase() === normalizedRegion || r.subRegions?.some(sub => sub.name.toUpperCase() === normalizedRegion));
+
+        if (!regionObject) return [];
+
+        if (regionObject.subRegions) {
+             const subRegion = regionObject.subRegions.find(sub => sub.name.toUpperCase() === normalizedRegion);
+             if (subRegion) {
+                // It's a sub-region, filter by its exact name
+                 return sedes.filter(s => s.regional?.toUpperCase() === normalizedRegion);
+             } else {
+                 // It's a main region with subregions, so collect all subregion names
+                 const subRegionNames = new Set(regionObject.subRegions.map(sr => sr.name.toUpperCase()));
+                 return sedes.filter(s => s.regional && subRegionNames.has(s.regional.toUpperCase()));
+             }
+        } else {
+            // It's a main region without subregions
+            return sedes.filter(s => s.regional?.toUpperCase() === normalizedRegion);
+        }
     }, [sedes, plannerRegion]);
 
     return (
@@ -247,8 +271,8 @@ function PlaneadorPageComponent() {
                                  <Select onValueChange={setPlannerRegion} value={plannerRegion}>
                                     <SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger>
                                     <SelectContent>
-                                        {regions.map(r => (
-                                             <SelectItem key={r.slug} value={r.name}>{r.name}</SelectItem>
+                                        {regionalOptions.map(r => (
+                                             <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
@@ -346,3 +370,5 @@ export default function PlaneadorPage() {
         </AppShell>
     );
 }
+
+    
