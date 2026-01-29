@@ -207,32 +207,3 @@ export async function checkOverdueMaintenance(): Promise<{ success: boolean; ove
         return { success: false, overdueItems: [], error: error.message };
     }
 }
-
-export async function getEquipmentByLocation(municipio: string): Promise<{ equipment: (InventarioEquipoData & { id: string })[] }> {
-    if (!municipio) {
-        return { equipment: [] };
-    }
-    try {
-        const allEquipment = await getInventarioEquipos();
-        
-        const equipmentInLocation = allEquipment.filter(equipo => {
-            // Check if the location matches
-            if (equipo.ubicacion?.trim().toUpperCase() !== municipio.trim().toUpperCase()) {
-                return false;
-            }
-
-            // Check if the status is eligible for maintenance
-            const estado = equipo.estado?.toUpperCase();
-            if (estado !== 'ACTIVO' && estado !== 'ASIGNADO') {
-                return false;
-            }
-            
-            return true;
-        });
-
-        return { equipment: equipmentInLocation as (InventarioEquipoData & { id: string })[] };
-    } catch (error) {
-        console.error(`Error fetching equipment for ${municipio}:`, error);
-        return { equipment: [] };
-    }
-}

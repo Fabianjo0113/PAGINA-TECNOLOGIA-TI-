@@ -14,7 +14,7 @@ import { es } from 'date-fns/locale';
 import { Loader2, PlusCircle, Edit, Trash2, CalendarIcon, AlertTriangle, FileText, Settings, ArrowRight, ArrowLeft, MapPin, Eye, CheckCircle, Plane, Wrench, Package, HardDrive, User as UserIcon, History, ChevronLeft, ChevronRight, Wand2, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger, DialogClose } from '@/components/ui/dialog';
-import { saveMaintenanceVisit, getMaintenanceVisits, updateMantenimientoProgramado, checkOverdueMaintenance, deleteMaintenanceVisit, getEquipmentByLocation } from '@/lib/actions/maintenance-schedule';
+import { saveMaintenanceVisit, getMaintenanceVisits, updateMantenimientoProgramado, checkOverdueMaintenance, deleteMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
 import { useToast } from '@/hooks/use-toast';
 import { useInventory, InventoryProvider } from '@/contexts/inventory-context';
 import { useAuth } from '@/hooks/use-auth';
@@ -387,23 +387,34 @@ function PlaneadorPageComponent() {
         return uniqueMunicipios.sort((a, b) => a.label.localeCompare(b.label));
     }, [plannerRegion, sedes]);
 
-    const fetchEquipmentForPlanner = useCallback(async (municipio: string) => {
+    const fetchEquipmentForPlanner = useCallback((municipio: string) => {
         if (!municipio) {
             setEquipmentForPlanner([]);
             return;
         }
         setIsFetchingEquipment(true);
-        try {
-            const result = await getEquipmentByLocation(municipio);
-            setEquipmentForPlanner(result.equipment || []);
-            setSelectedAssetIds((result.equipment || []).map(item => item.id!));
-            setPlannerStep('select_equipment');
-        } catch (error) {
-            toast({ title: 'Error', description: 'No se pudieron cargar los equipos.', variant: 'destructive'});
-        } finally {
-            setIsFetchingEquipment(false);
-        }
-    }, [toast]);
+        
+        const equipmentInLocation = inventario.filter(equipo => {
+            const equipoUbicacion = equipo.ubicacion?.trim().toUpperCase();
+            const municipioToCompare = municipio.trim().toUpperCase();
+            if (equipoUbicacion !== municipioToCompare) {
+                return false;
+            }
+
+            const estado = equipo.estado?.toUpperCase();
+            if (estado !== 'ACTIVO' && estado !== 'ASIGNADO') {
+                return false;
+            }
+            
+            return true;
+        });
+
+        setEquipmentForPlanner(equipmentInLocation);
+        setSelectedAssetIds(equipmentInLocation.map(item => item.id!));
+        setPlannerStep('select_equipment');
+        setIsFetchingEquipment(false);
+
+    }, [inventario]);
 
 
     const activityOptions = useMemo(() => 
