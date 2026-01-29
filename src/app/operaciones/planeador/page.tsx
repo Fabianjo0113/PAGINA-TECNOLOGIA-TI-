@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -231,35 +232,36 @@ function PlaneadorPageComponent() {
             return { label: region.name, value: region.name };
         }).sort((a,b) => a.label.localeCompare(b.label));
     }, []);
-
+    
     const filteredSedes = useMemo(() => {
         if (!plannerRegion) return [];
-        const normalize = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
-        const normalizedRegion = normalize(plannerRegion);
+        const normalize = (text: string | undefined) => text ? text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase() : '';
+        const normalizedSelectedRegion = normalize(plannerRegion);
 
-        const regionConfig = regions.find(r => normalize(r.name) === normalizedRegion) || regions.find(r => r.subRegions?.some(sub => normalize(sub.name) === normalizedRegion));
+        let municipiosPermitidos: string[] | null = null;
         
-        let municipiosPermitidos: string[] = [];
-
-        if (regionConfig && regionConfig.name === 'BOLÍVAR') {
-             if (normalizedRegion === 'BOLIVAR NORTE') municipiosPermitidos = bolivarNorteMunicipios;
-             else if (normalizedRegion === 'BOLIVAR CENTRO') municipiosPermitidos = bolivarCentroMunicipios;
-             else if (normalizedRegion === 'BOLIVAR SUR') municipiosPermitidos = bolivarSurMunicipios;
-             else municipiosPermitidos = [...bolivarNorteMunicipios, ...bolivarCentroMunicipios, ...bolivarSurMunicipios];
-        } else if (regionConfig && regionConfig.name === 'CÓRDOBA') {
-             if (normalizedRegion === 'CÓRDOBA BAJO SINÚ') municipiosPermitidos = cordobaBajoSinuMunicipios;
-             else if (normalizedRegion === 'CÓRDOBA ALTO SINÚ') municipiosPermitidos = cordobaAltoSinuMunicipios;
-             else municipiosPermitidos = [...cordobaBajoSinuMunicipios, ...cordobaAltoSinuMunicipios];
-        } else if (regionConfig) {
-             return sedes.filter(sede => normalize(sede.regional || '') === normalize(regionConfig.name));
+        // Directly check for subregion names
+        if (normalizedSelectedRegion === 'BOLIVAR NORTE') {
+            municipiosPermitidos = bolivarNorteMunicipios;
+        } else if (normalizedSelectedRegion === 'BOLIVAR CENTRO') {
+            municipiosPermitidos = bolivarCentroMunicipios;
+        } else if (normalizedSelectedRegion === 'BOLIVAR SUR') {
+            municipiosPermitidos = bolivarSurMunicipios;
+        } else if (normalizedSelectedRegion === normalize('CÓRDOBA BAJO SINÚ')) {
+            municipiosPermitidos = cordobaBajoSinuMunicipios;
+        } else if (normalizedSelectedRegion === normalize('CÓRDOBA ALTO SINÚ')) {
+            municipiosPermitidos = cordobaAltoSinuMunicipios;
         }
-
-        if (municipiosPermitidos.length > 0) {
+        
+        // If we found a specific list for a subregion, filter by it
+        if (municipiosPermitidos) {
             const municipiosSet = new Set(municipiosPermitidos.map(normalize));
-            return sedes.filter(sede => municipiosSet.has(normalize(sede.municipio)));
+            return sedes.filter(sede => sede.municipio && municipiosSet.has(normalize(sede.municipio)));
         }
+
+        // Otherwise, assume it's a main region and filter by the 'regional' field
+        return sedes.filter(sede => normalize(sede.regional) === normalizedSelectedRegion);
         
-        return sedes.filter(sede => normalize(sede.regional || '') === normalizedRegion);
     }, [sedes, plannerRegion]);
 
     const areAllSelected = equipmentForPlanner.length > 0 && selectedAssetIds.length === equipmentForPlanner.length;
@@ -340,8 +342,8 @@ function PlaneadorPageComponent() {
                                 <div key={item.id} className={cn("flex items-center space-x-3 p-2 rounded-md", isRecentlyMaintained && "opacity-60")}>
                                     <Checkbox id={`check-${item.id}`} checked={selectedAssetIds.includes(item.id!)} onCheckedChange={(checked) => handleSelectAsset(item.id!, !!checked)} />
                                     <label htmlFor={`check-${item.id}`} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 flex-grow">
-                                        {item.nombreEquipo} (S/N: {item.serial || 'N/A'})
-                                        <span className="text-muted-foreground ml-2"> - {item.usuarioAsignado || 'Sin asignar'}</span>
+                                        {item.nombreEquipo} (Asignado a: {item.usuarioAsignado || 'N/A'})
+                                        <span className="text-muted-foreground ml-2 text-xs"> - S/N: {item.serial || 'N/A'}</span>
                                     </label>
                                     {isRecentlyMaintained && (
                                         <Badge variant="outline" className="text-green-600 border-green-600 text-xs">Atendido</Badge>
