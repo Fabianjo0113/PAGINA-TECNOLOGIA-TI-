@@ -39,7 +39,7 @@ import { TaskColumn } from '@/components/tasks/task-column';
 import { getTasks, updateTask, saveTask as saveNewTask } from '@/lib/actions/tasks';
 import { generateMaintenancePlan } from '@/ai/flows/generate-maintenance-plan';
 import { Separator } from '@/components/ui/separator';
-import { regions } from '@/lib/regional-data';
+import { regions, bolivarNorteMunicipios, bolivarCentroMunicipios, bolivarSurMunicipios, cordobaBajoSinuMunicipios, cordobaAltoSinuMunicipios } from '@/lib/regional-data';
 
 function PlaneadorPageComponent() {
     const { products: inventario, loading: inventoryLoading, sedes } = useInventory();
@@ -58,6 +58,7 @@ function PlaneadorPageComponent() {
     const [plannerRegion, setPlannerRegion] = useState('');
     const [plannerMunicipio, setPlannerMunicipio] = useState('');
     const [equipmentForPlanner, setEquipmentForPlanner] = useState<(InventarioEquipoData & { id: string })[]>([]);
+    const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>([]);
     const [isFetchingEquipment, setIsFetchingEquipment] = useState(false);
     const [isGeneratingPlan, setIsGeneratingPlan] = useState(false);
     const [generatedPlan, setGeneratedPlan] = useState<MaintenancePlan | null>(null);
@@ -228,26 +229,30 @@ function PlaneadorPageComponent() {
         if (!plannerRegion) {
             return [];
         }
-        const normalizedRegion = plannerRegion.toUpperCase();
         
-        const regionObject = regions.find(r => r.name.toUpperCase() === normalizedRegion || r.subRegions?.some(sub => sub.name.toUpperCase() === normalizedRegion));
+        const normalizedRegion = plannerRegion.toUpperCase();
+        let municipiosPermitidos: string[] = [];
 
-        if (!regionObject) return [];
-
-        if (regionObject.subRegions) {
-             const subRegion = regionObject.subRegions.find(sub => sub.name.toUpperCase() === normalizedRegion);
-             if (subRegion) {
-                // It's a sub-region, filter by its exact name
-                 return sedes.filter(s => s.regional?.toUpperCase() === normalizedRegion);
-             } else {
-                 // It's a main region with subregions, so collect all subregion names
-                 const subRegionNames = new Set(regionObject.subRegions.map(sr => sr.name.toUpperCase()));
-                 return sedes.filter(s => s.regional && subRegionNames.has(s.regional.toUpperCase()));
-             }
-        } else {
-            // It's a main region without subregions
-            return sedes.filter(s => s.regional?.toUpperCase() === normalizedRegion);
+        if (normalizedRegion === 'BOLIVAR NORTE') {
+            municipiosPermitidos = bolivarNorteMunicipios;
+        } else if (normalizedRegion === 'BOLIVAR CENTRO') {
+            municipiosPermitidos = bolivarCentroMunicipios;
+        } else if (normalizedRegion === 'BOLIVAR SUR') {
+            municipiosPermitidos = bolivarSurMunicipios;
+        } else if (normalizedRegion === 'CÓRDOBA BAJO SINÚ') {
+            municipiosPermitidos = cordobaBajoSinuMunicipios;
+        } else if (normalizedRegion === 'CÓRDOBA ALTO SINÚ') {
+            municipiosPermitidos = cordobaAltoSinuMunicipios;
         }
+
+        if (municipiosPermitidos.length > 0) {
+            const municipiosSet = new Set(municipiosPermitidos.map(m => m.toUpperCase()));
+            return sedes.filter(sede => municipiosSet.has(sede.municipio.toUpperCase()));
+        }
+
+        // Fallback for main regions that are not subdivided in the data file
+        return sedes.filter(sede => sede.regional?.toUpperCase() === normalizedRegion);
+
     }, [sedes, plannerRegion]);
 
     return (
