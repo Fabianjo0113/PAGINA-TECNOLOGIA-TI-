@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -8,6 +7,7 @@ import { auth, db, storage } from '@/lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { useToast } from "@/hooks/use-toast";
+import Image from 'next/image';
 
 import {
   DialogHeader,
@@ -22,14 +22,11 @@ import { Button } from '@/components/ui/button';
 import { Loader2, Save, Camera, Pencil, X, User as UserIcon, Mail, Phone, MapPin, Building, Briefcase, Calendar } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { lideresDeProceso } from '@/lib/viaticos-data';
 import { nomenclatureData } from '@/lib/nomenclatura-data';
 import { regions } from '@/lib/regional-data';
-import { Combobox } from '@/components/ui/combobox';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { dependenciaOptions } from '@/lib/options';
 import { getPlantaPersonal } from '@/lib/actions';
 import type { PlantaPersonalData, UserProfileData } from '@/lib/schema';
 
@@ -249,7 +246,14 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
                                 <div className="space-y-2"><Label htmlFor="ubicacion">Ubicación</Label><Input id="ubicacion" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Tu dirección"/></div>
                                 <div className="space-y-2 lg:col-span-2">
                                     <Label htmlFor="regional">Regional</Label>
-                                    <Combobox options={regionOptions} value={regional} onChange={setRegional} placeholder="Seleccionar regional..." />
+                                    <Select value={regional} onValueChange={setRegional}>
+                                        <SelectTrigger id="regional"><SelectValue placeholder="Seleccionar regional..." /></SelectTrigger>
+                                        <SelectContent>
+                                            {regionOptions.map(option => (
+                                                <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
                                 </div>
                             </div>
                         </div>

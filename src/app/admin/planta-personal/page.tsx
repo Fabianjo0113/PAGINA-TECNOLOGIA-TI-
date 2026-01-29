@@ -26,7 +26,6 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { Search } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
-import { Combobox } from '@/components/ui/combobox';
 import type { UserProfileData } from '@/lib/schema';
 import { AppShell } from '@/components/app-shell';
 
@@ -306,7 +305,20 @@ function PlantaPersonalPageComponent() {
                                     className="pl-10 h-9 w-full"
                                 />
                             </div>
-                            <Combobox options={[{label: "Todas", value: ''}, ...uniqueValues.dependencias]} value={table.getColumn('nombre_centro_costo')?.getFilterValue() as string ?? ''} onChange={(value) => table.getColumn('nombre_centro_costo')?.setFilterValue(value)} placeholder="Filtrar por Dependencia..." />
+                            <Select
+                                value={(table.getColumn('nombre_centro_costo')?.getFilterValue() as string) ?? ''}
+                                onValueChange={(value) => table.getColumn('nombre_centro_costo')?.setFilterValue(value === 'Todas' ? null : value) }
+                            >
+                                <SelectTrigger className="h-9 w-auto min-w-[200px]">
+                                    <SelectValue placeholder="Filtrar por Dependencia..." />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="Todas">Todas las Dependencias</SelectItem>
+                                    {uniqueValues.dependencias.map(option => (
+                                        <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                             <div className="ml-auto">
                                 <DataTableViewOptions table={table} />
                             </div>

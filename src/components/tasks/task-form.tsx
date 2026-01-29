@@ -16,7 +16,6 @@ import { saveTask, updateTask } from '@/lib/actions/tasks';
 import { getUsers } from '@/lib/actions/users';
 import { Loader2, Save, MapPin, User as UserIcon, History } from 'lucide-react';
 import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { Combobox } from '../ui/combobox';
 import { Badge } from '../ui/badge';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
@@ -161,13 +160,13 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
                         render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Activo del Inventario (Opcional)</FormLabel>
-                                <Combobox
-                                    options={inventoryOptions}
-                                    value={field.value || ''}
-                                    onChange={(value) => field.onChange(value || null)}
-                                    placeholder="Buscar equipo por nombre o serial..."
-                                    useInternalSearch={true}
-                                />
+                                <Select onValueChange={(value) => field.onChange(value || null)} value={field.value || ''}>
+                                    <FormControl><SelectTrigger><SelectValue placeholder="Buscar equipo por nombre o serial..." /></SelectTrigger></FormControl>
+                                    <SelectContent>
+                                        <SelectItem value="">Ninguno</SelectItem>
+                                        {inventoryOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
                                 <FormMessage />
                             </FormItem>
                         )}

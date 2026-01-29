@@ -13,7 +13,6 @@ import { Loader2, Save } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { regionalData } from '@/lib/nomenclatura-data';
 import { DialogFooter } from './ui/dialog';
-import { Combobox } from './ui/combobox';
 
 const sedeFormSchema = z.object({
     regional: z.string().min(1, 'La regional es requerida.'),
@@ -74,7 +73,12 @@ export function SedeForm({ sede, onSave, onCancel, isSaving }: SedeFormProps) {
                     <FormField control={form.control} name="regional" render={({ field }) => (
                         <FormItem>
                             <FormLabel>Regional</FormLabel>
-                            <Combobox options={uniqueRegionales} value={field.value} onChange={field.onChange} placeholder="Seleccionar..." />
+                            <Select onValueChange={field.onChange} value={field.value}>
+                                <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
+                                <SelectContent>
+                                    {uniqueRegionales.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
                             <FormMessage />
                         </FormItem>
                     )} />

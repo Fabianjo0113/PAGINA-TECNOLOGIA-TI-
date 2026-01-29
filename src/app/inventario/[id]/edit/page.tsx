@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { findInventarioById } from '@/lib/actions/inventory';
+import { findInventarioById, updateInventarioEquipo } from '@/lib/actions/inventory';
 import { InventarioForm } from '@/components/inventario-form';
 import type { InventarioEquipoData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
@@ -41,13 +41,23 @@ function EditInventarioPageComponent() {
         }
         fetchEquipment();
     }, [id, router, toast]);
-
-    const handleSuccess = () => {
-        toast({
-            title: "Equipo Actualizado",
-            description: "La información del equipo ha sido actualizada correctamente.",
-        });
-        router.push('/inventario');
+    
+    const handleSave = async (data: InventarioEquipoData) => {
+        if (!id || !user) return;
+        const result = await updateInventarioEquipo(id, data, user.uid);
+        if (result.success) {
+             toast({
+                title: "Equipo Actualizado",
+                description: "La información del equipo ha sido actualizada correctamente.",
+            });
+            router.push('/inventario');
+        } else {
+             toast({
+                title: "Error al Actualizar",
+                description: result.error || 'Ocurrió un error inesperado.',
+                variant: "destructive",
+            });
+        }
     };
 
     if (loadingData || !initialData) {
@@ -66,7 +76,8 @@ function EditInventarioPageComponent() {
             />
             <InventarioForm
                 initialData={initialData}
-                onSuccess={handleSuccess}
+                onSuccess={handleSave}
+                onCancel={() => router.back()}
                 userId={user?.uid}
             />
         </div>

@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -32,7 +31,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { formatCurrency } from '@/lib/utils';
 import { DataTableColumnHeader } from '@/components/data-table-column-header';
 import { DataTableViewOptions } from '@/components/data-table-view-options';
-import { Combobox } from '@/components/ui/combobox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { ProductForm } from '@/components/product-form';
@@ -218,9 +217,24 @@ function AdminProductsPageComponent() {
         <CardHeader className="p-4">
            <div className="flex flex-wrap items-center gap-2">
                <div className="relative flex-1 min-w-[200px] sm:min-w-[250px]"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar..." value={globalFilter} onChange={(event) => setGlobalFilter(event.target.value)} className="pl-10 h-9 w-full" /></div>
-                <div className="w-auto min-w-[150px]"><Combobox options={uniqueCategories} value={table.getColumn('category')?.getFilterValue() as string ?? ''} onChange={(value) => table.getColumn('category')?.setFilterValue(value)} placeholder="Categoría" /></div>
-                <div className="w-auto min-w-[150px]"><Combobox options={uniqueConditions} value={table.getColumn('condition')?.getFilterValue() as string ?? ''} onChange={(value) => table.getColumn('condition')?.setFilterValue(value)} placeholder="Condición" /></div>
-                <div className="w-auto min-w-[150px]"><Combobox options={uniqueOrigins} value={table.getColumn('origen')?.getFilterValue() as string ?? ''} onChange={(value) => table.getColumn('origen')?.setFilterValue(value)} placeholder="Origen" /></div>
+                <div className="w-auto min-w-[150px]">
+                  <Select value={(table.getColumn('category')?.getFilterValue() as string) ?? ''} onValueChange={(value) => table.getColumn('category')?.setFilterValue(value === '' ? null : value)}>
+                    <SelectTrigger className="h-9"><SelectValue placeholder="Categoría" /></SelectTrigger>
+                    <SelectContent>{uniqueCategories.map(cat => <SelectItem key={cat.value} value={cat.value}>{cat.label}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+                <div className="w-auto min-w-[150px]">
+                  <Select value={(table.getColumn('condition')?.getFilterValue() as string) ?? ''} onValueChange={(value) => table.getColumn('condition')?.setFilterValue(value === '' ? null : value)}>
+                    <SelectTrigger className="h-9"><SelectValue placeholder="Condición" /></SelectTrigger>
+                    <SelectContent>{uniqueConditions.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+                <div className="w-auto min-w-[150px]">
+                  <Select value={(table.getColumn('origen')?.getFilterValue() as string) ?? ''} onValueChange={(value) => table.getColumn('origen')?.setFilterValue(value === '' ? null : value)}>
+                      <SelectTrigger className="h-9"><SelectValue placeholder="Origen" /></SelectTrigger>
+                      <SelectContent>{uniqueOrigins.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
                 <div className="ml-auto">
                     <DataTableViewOptions table={table} />
                 </div>
@@ -248,11 +262,19 @@ function AdminProductsPageComponent() {
                 {table.getFilteredRowModel().rows.length} fila(s) seleccionadas.
             </div>
              <div className="flex items-center space-x-2">
-                 <Combobox
-                    options={[10, 25, 50, 100].map(size => ({ label: `${size} por página`, value: `${size}` }))}
-                    value={`${table.getState().pagination.pageSize}`}
-                    onChange={(value) => table.setPageSize(Number(value))}
-                />
+                  <Select
+                      value={`${table.getState().pagination.pageSize}`}
+                      onValueChange={(value) => {
+                          table.setPageSize(Number(value))
+                      }}
+                  >
+                      <SelectTrigger className="h-8 w-[120px]"><SelectValue placeholder={`${table.getState().pagination.pageSize} por página`} /></SelectTrigger>
+                      <SelectContent side="top">
+                          {[10, 25, 50, 100].map((pageSize) => (
+                              <SelectItem key={pageSize} value={`${pageSize}`}>{`${pageSize} por página`}</SelectItem>
+                          ))}
+                      </SelectContent>
+                  </Select>
                  <div className="text-sm text-muted-foreground">
                    Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()}
                 </div>

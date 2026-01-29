@@ -11,7 +11,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Combobox } from '@/components/ui/combobox';
 import { useAuth } from '@/hooks/use-auth';
 import { useInventory } from '@/contexts/inventory-context';
 import { saveTask } from '@/lib/actions/tasks';
@@ -83,7 +82,13 @@ export function CreateTaskForm() {
 
                         <FormField control={form.control} name="assetId" render={({ field }) => (
                             <FormItem><FormLabel>Equipo Afectado (Opcional)</FormLabel>
-                                <Combobox options={inventoryOptions} value={field.value || ''} onChange={(value) => field.onChange(value || null)} placeholder="Selecciona un equipo..." useInternalSearch/>
+                                <Select onValueChange={(value) => field.onChange(value || null)} value={field.value || ''}>
+                                    <FormControl><SelectTrigger><SelectValue placeholder="Selecciona un equipo..." /></SelectTrigger></FormControl>
+                                    <SelectContent>
+                                        <SelectItem value="">Ninguno</SelectItem>
+                                        {inventoryOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
                             <FormMessage /></FormItem>
                         )} />
                         
