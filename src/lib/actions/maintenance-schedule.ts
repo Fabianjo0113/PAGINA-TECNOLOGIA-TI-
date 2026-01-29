@@ -189,7 +189,7 @@ export async function checkOverdueMaintenance(): Promise<{ success: boolean; ove
         const now = new Date();
         
         const overdueItems = allEquipment.filter(equipo => {
-            if (equipo.estado !== 'Activo') {
+            if (equipo.estado !== 'Activo' && equipo.estado !== 'ASIGNADO') {
                 return false;
             }
             if (!equipo.ultimoEscaneo) {
@@ -218,8 +218,7 @@ export async function getOverdueEquipmentByLocation(municipio: string): Promise<
     try {
         const q = query(
             collection(db, 'inventario'),
-            where('ubicacion', '==', municipio),
-            where('estado', '==', 'Activo')
+            where('ubicacion', '==', municipio)
         );
 
         const querySnapshot = await getDocs(q);
@@ -227,6 +226,12 @@ export async function getOverdueEquipmentByLocation(municipio: string): Promise<
 
         querySnapshot.forEach(doc => {
             const data = doc.data() as InventarioEquipoData;
+            
+            const estado = data.estado?.toUpperCase();
+            if (estado !== 'ACTIVO' && estado !== 'ASIGNADO') {
+                return;
+            }
+
             const lastScan = data.ultimoEscaneo ? new Date(data.ultimoEscaneo) : null;
 
             if (!lastScan || lastScan < cutoffDate) {

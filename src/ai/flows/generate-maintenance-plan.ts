@@ -56,6 +56,8 @@ const maintenancePlannerPrompt = ai.definePrompt(
       1. A 'title' for the maintenance visit, like "Plan de Mantenimiento Preventivo - [Municipio]".
       2. A concise 'summary' that highlights the number of critical devices and the main objective of the visit.
       3. A detailed list of 'tasks', where each task is a specific, actionable item focusing on one piece of equipment. For each task, mention the equipment name, its assigned user, and its specific location (area).
+
+      **CRITICAL INSTRUCTION:** If the list of overdue equipment returned by the tool is empty, you MUST still generate a valid plan. In this case, set the 'title' to "No se requiere mantenimiento - {{{municipio}}}", the 'summary' to "No se encontraron equipos con mantenimiento vencido en esta ubicación.", and 'tasks' to an empty array.
     `,
     tools: [getOverdueEquipmentTool],
   },
