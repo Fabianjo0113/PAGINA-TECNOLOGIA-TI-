@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { type MantenimientoProgramadoData, type InventarioEquipoData, type TaskData, MaintenancePlanInputSchema, MaintenanceEquipmentItemSchema, type MaintenancePlan, TaskSchema } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { format, addMonths } from 'date-fns';
+import { format, addMonths, differenceInDays } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Loader2, PlusCircle, Wand2, Search, Calendar, FileText, Settings, Eye, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -40,6 +40,7 @@ import { getTasks, updateTask, saveTask as saveNewTask } from '@/lib/actions/tas
 import { generateMaintenancePlan } from '@/ai/flows/generate-maintenance-plan';
 import { Separator } from '@/components/ui/separator';
 import { regions, bolivarNorteMunicipios, bolivarCentroMunicipios, bolivarSurMunicipios, cordobaBajoSinuMunicipios, cordobaAltoSinuMunicipios } from '@/lib/regional-data';
+import { Badge } from '@/components/ui/badge';
 
 function PlaneadorPageComponent() {
     const { products: inventario, loading: inventoryLoading, sedes } = useInventory();
@@ -108,9 +109,15 @@ function PlaneadorPageComponent() {
             const itemLocation = item.ubicacion || item.sede;
             return itemLocation && normalizeText(itemLocation) === normalizedMunicipio && (item.estado === 'ASIGNADO' || item.estado === 'Activo');
         });
+        
+        const equipmentToSelectByDefault = filteredEquipment.filter(item => {
+            const lastMaintenance = item.ultimoEscaneo ? new Date(item.ultimoEscaneo) : null;
+            const daysSinceLastScan = lastMaintenance ? differenceInDays(new Date(), lastMaintenance) : Infinity;
+            return daysSinceLastScan >= 180;
+        });
 
         setEquipmentForPlanner(filteredEquipment);
-        setSelectedAssetIds(filteredEquipment.map(e => e.id!));
+        setSelectedAssetIds(equipmentToSelectByDefault.map(e => e.id!));
         setIsFetchingEquipment(false);
         setPlannerStep('select_equipment');
     };
@@ -226,34 +233,51 @@ function PlaneadorPageComponent() {
     }, []);
 
     const filteredSedes = useMemo(() => {
-        if (!plannerRegion) {
-            return [];
-        }
+        if (!plannerRegion) return [];
+        const normalize = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+        const normalizedRegion = normalize(plannerRegion);
+
+        const regionConfig = regions.find(r => normalize(r.name) === normalizedRegion) || regions.find(r => r.subRegions?.some(sub => normalize(sub.name) === normalizedRegion));
         
-        const normalizedRegion = plannerRegion.toUpperCase();
         let municipiosPermitidos: string[] = [];
 
-        if (normalizedRegion === 'BOLIVAR NORTE') {
-            municipiosPermitidos = bolivarNorteMunicipios;
-        } else if (normalizedRegion === 'BOLIVAR CENTRO') {
-            municipiosPermitidos = bolivarCentroMunicipios;
-        } else if (normalizedRegion === 'BOLIVAR SUR') {
-            municipiosPermitidos = bolivarSurMunicipios;
-        } else if (normalizedRegion === 'CÓRDOBA BAJO SINÚ') {
-            municipiosPermitidos = cordobaBajoSinuMunicipios;
-        } else if (normalizedRegion === 'CÓRDOBA ALTO SINÚ') {
-            municipiosPermitidos = cordobaAltoSinuMunicipios;
+        if (regionConfig && regionConfig.name === 'BOLÍVAR') {
+             if (normalizedRegion === 'BOLIVAR NORTE') municipiosPermitidos = bolivarNorteMunicipios;
+             else if (normalizedRegion === 'BOLIVAR CENTRO') municipiosPermitidos = bolivarCentroMunicipios;
+             else if (normalizedRegion === 'BOLIVAR SUR') municipiosPermitidos = bolivarSurMunicipios;
+             else municipiosPermitidos = [...bolivarNorteMunicipios, ...bolivarCentroMunicipios, ...bolivarSurMunicipios];
+        } else if (regionConfig && regionConfig.name === 'CÓRDOBA') {
+             if (normalizedRegion === 'CÓRDOBA BAJO SINÚ') municipiosPermitidos = cordobaBajoSinuMunicipios;
+             else if (normalizedRegion === 'CÓRDOBA ALTO SINÚ') municipiosPermitidos = cordobaAltoSinuMunicipios;
+             else municipiosPermitidos = [...cordobaBajoSinuMunicipios, ...cordobaAltoSinuMunicipios];
+        } else if (regionConfig) {
+             return sedes.filter(sede => normalize(sede.regional || '') === normalize(regionConfig.name));
         }
 
         if (municipiosPermitidos.length > 0) {
-            const municipiosSet = new Set(municipiosPermitidos.map(m => m.toUpperCase()));
-            return sedes.filter(sede => municipiosSet.has(sede.municipio.toUpperCase()));
+            const municipiosSet = new Set(municipiosPermitidos.map(normalize));
+            return sedes.filter(sede => municipiosSet.has(normalize(sede.municipio)));
         }
-
-        // Fallback for main regions that are not subdivided in the data file
-        return sedes.filter(sede => sede.regional?.toUpperCase() === normalizedRegion);
-
+        
+        return sedes.filter(sede => normalize(sede.regional || '') === normalizedRegion);
     }, [sedes, plannerRegion]);
+
+    const areAllSelected = equipmentForPlanner.length > 0 && selectedAssetIds.length === equipmentForPlanner.length;
+    const areSomeSelected = selectedAssetIds.length > 0 && selectedAssetIds.length < equipmentForPlanner.length;
+
+    const handleSelectAll = (checked: boolean) => {
+        if (checked) {
+            setSelectedAssetIds(equipmentForPlanner.map(e => e.id!));
+        } else {
+            setSelectedAssetIds([]);
+        }
+    };
+    
+    const handleSelectAsset = (assetId: string, checked: boolean) => {
+        setSelectedAssetIds(prev => 
+            checked ? [...prev, assetId] : prev.filter(id => id !== assetId)
+        );
+    };
 
     return (
       <div className="space-y-6">
@@ -298,15 +322,33 @@ function PlaneadorPageComponent() {
                   {plannerStep === 'select_equipment' && (
                      <>
                         <DialogHeader><DialogTitle>Paso 2: Selecciona Equipos</DialogTitle><DialogDescription>Se encontraron {equipmentForPlanner.length} equipos en {plannerMunicipio}. Selecciona los que deseas incluir en el plan.</DialogDescription></DialogHeader>
-                        <ScrollArea className="h-72 border rounded-md"><div className="p-4 space-y-2">{isFetchingEquipment ? <Loader2 className="animate-spin" /> : equipmentForPlanner.map(item => (
-                            <div key={item.id} className="flex items-center space-x-2 p-2 rounded-md hover:bg-muted">
-                                <Checkbox id={`check-${item.id}`} checked={selectedAssetIds.includes(item.id!)} onCheckedChange={(checked) => setSelectedAssetIds(prev => checked ? [...prev, item.id!] : prev.filter(id => id !== item.id!))} />
-                                <label htmlFor={`check-${item.id}`} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                                    {item.nombreEquipo} (S/N: {item.serial || 'N/A'})
-                                    <span className="text-muted-foreground ml-2"> - {item.usuarioAsignado || 'Sin asignar'}</span>
-                                </label>
-                            </div>
-                        ))}</div></ScrollArea>
+                         <div className="flex items-center space-x-2 p-2 border-b">
+                            <Checkbox 
+                                id="select-all-planner" 
+                                checked={areAllSelected} 
+                                onCheckedChange={handleSelectAll}
+                            />
+                            <label htmlFor="select-all-planner" className="text-sm font-medium">
+                                Seleccionar Todo ({selectedAssetIds.length} / {equipmentForPlanner.length})
+                            </label>
+                        </div>
+                        <ScrollArea className="h-72"><div className="p-4 space-y-2">{isFetchingEquipment ? <Loader2 className="animate-spin" /> : equipmentForPlanner.map(item => {
+                             const lastMaintenance = item.ultimoEscaneo ? new Date(item.ultimoEscaneo) : null;
+                             const daysSinceLastScan = lastMaintenance ? differenceInDays(new Date(), lastMaintenance) : Infinity;
+                             const isRecentlyMaintained = daysSinceLastScan < 180;
+                            return (
+                                <div key={item.id} className={cn("flex items-center space-x-3 p-2 rounded-md", isRecentlyMaintained && "opacity-60")}>
+                                    <Checkbox id={`check-${item.id}`} checked={selectedAssetIds.includes(item.id!)} onCheckedChange={(checked) => handleSelectAsset(item.id!, !!checked)} />
+                                    <label htmlFor={`check-${item.id}`} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 flex-grow">
+                                        {item.nombreEquipo} (S/N: {item.serial || 'N/A'})
+                                        <span className="text-muted-foreground ml-2"> - {item.usuarioAsignado || 'Sin asignar'}</span>
+                                    </label>
+                                    {isRecentlyMaintained && (
+                                        <Badge variant="outline" className="text-green-600 border-green-600 text-xs">Atendido</Badge>
+                                    )}
+                                </div>
+                            )
+                        })}</div></ScrollArea>
                         <DialogFooter><Button onClick={() => setPlannerStep('select_location')} variant="outline">Atrás</Button><Button onClick={handleGeneratePlanWithSelection} disabled={isGeneratingPlan || selectedAssetIds.length === 0}>{isGeneratingPlan && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}Generar Plan</Button></DialogFooter>
                     </>
                   )}
@@ -375,5 +417,3 @@ export default function PlaneadorPage() {
         </AppShell>
     );
 }
-
-    
