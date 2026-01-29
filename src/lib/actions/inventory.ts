@@ -1,3 +1,4 @@
+
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -395,24 +396,29 @@ export async function findInventarioBySerial(serial: string): Promise<(Inventari
 export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { id: string })[]> {
   try {
     const collectionRef = collection(db, 'inventario');
-    const q = query(collectionRef); // Removed orderBy to prevent indexing issues
+    const q = query(collectionRef);
     const querySnapshot = await getDocs(q);
-    const products = querySnapshot.docs.map(doc => {
-      const data = doc.data();
-      return {
-        id: doc.id,
-        ...data,
-        createdAt: toISOStringOrNull(data.createdAt),
-        fechaCompra: toISOStringOrNull(data.fechaCompra),
-        fechaGarantia: toISOStringOrNull(data.fechaGarantia),
-        ultimoLogin: toISOStringOrNull(data.ultimoLogin),
-        ultimoArranque: toISOStringOrNull(data.ultimoArranque),
-        ultimoEscaneo: toISOStringOrNull(data.ultimoEscaneo),
-        fechaInstalacion: toISOStringOrNull(data.fechaInstalacion),
-      } as InventarioEquipoData & { id: string };
-    });
     
-    // Sort on the client-side (well, server-side in this action)
+    const products = querySnapshot.docs.map(doc => {
+      try {
+          const data = doc.data();
+          return {
+            id: doc.id,
+            ...data,
+            createdAt: toISOStringOrNull(data.createdAt),
+            fechaCompra: toISOStringOrNull(data.fechaCompra),
+            fechaGarantia: toISOStringOrNull(data.fechaGarantia),
+            ultimoLogin: toISOStringOrNull(data.ultimoLogin),
+            ultimoArranque: toISOStringOrNull(data.ultimoArranque),
+            ultimoEscaneo: toISOStringOrNull(data.ultimoEscaneo),
+            fechaInstalacion: toISOStringOrNull(data.fechaInstalacion),
+          } as InventarioEquipoData & { id: string };
+      } catch (e) {
+          console.error(`Error processing inventory document ${doc.id}:`, e);
+          return null;
+      }
+    }).filter((item): item is InventarioEquipoData & { id: string } => item !== null);
+    
     products.sort((a, b) => {
         const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
         const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
@@ -517,3 +523,5 @@ export async function findChildrenByParentId(parentId: string): Promise<(Inventa
         return [];
     }
 }
+
+    
