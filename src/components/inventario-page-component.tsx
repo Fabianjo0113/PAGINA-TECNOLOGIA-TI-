@@ -79,15 +79,6 @@ import { useInventory } from '@/contexts/inventory-context';
 import * as XLSX from 'xlsx';
 import {
     regions,
-    bolivarNorteMunicipios,
-    bolivarCentroMunicipios,
-    bolivarSurMunicipios,
-    cordobaAltoSinuMunicipios,
-    cordobaBajoSinuMunicipios,
-    sucreMunicipios,
-    atlanticoMunicipios,
-    magdalenaMunicipios,
-    centralMunicipios
 } from '@/lib/regional-data';
 import Papa from 'papaparse';
 import { useAuth } from '@/hooks/use-auth';
@@ -640,6 +631,41 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         continue;
                     }
                     
+                    const docIdPadre = (placaPadre || serialPadre).replace(/[^a-zA-Z0-9-_]/g, '').trim();
+                    if (!docIdPadre) {
+                        console.warn(`⚠️ Fila ${index + 2} omitida: No se pudo generar un ID válido para el documento.`);
+                        continue;
+                    }
+                    
+                    const dispositivosAdicionalesSummary: DispositivoAdicionalData[] = [];
+                    const baseData = {
+                        usuarioAsignado: limpiar(typedRow['Usuario']) || 'PENDIENTE POR ASIGNAR',
+                        cedula: limpiar(typedRow['Cedula']),
+                        email: limpiar(typedRow['Correo Electronico Responsable']),
+                        regional: limpiar(typedRow['Regional']),
+                        ubicacion: limpiar(typedRow['Sede']),
+                        area: limpiar(typedRow['Area']),
+                    };
+
+                    for (const p of perifericosConfig) {
+                        const headers = p.headers as Record<string, keyof DispositivoAdicionalData>;
+                        const serialKey = Object.keys(headers).find(h => h.toLowerCase().includes('serial')) as keyof typeof headers;
+                        const modeloKey = Object.keys(headers).find(h => h.toLowerCase().includes('modelo') || h === 'Teléfono IP') as keyof typeof headers;
+                        
+                        let serialHijo = limpiar(typedRow[serialKey]);
+                        let modeloHijo = limpiar(typedRow[modeloKey]);
+                        
+                        if (serialHijo || modeloHijo) {
+                            dispositivosAdicionalesSummary.push({
+                                serial: serialHijo,
+                                placa: limpiar(typedRow[Object.keys(headers).find(h => h.toLowerCase().includes('placa'))!]),
+                                tipo: p.tipo,
+                                marca: limpiar(typedRow[Object.keys(headers).find(h => h.toLowerCase().includes('marca'))!]),
+                                modelo: modeloHijo,
+                            });
+                        }
+                    }
+
                     const dataPadre: InventarioEquipoData = {
                         serial: serialPadre,
                         placa: placaPadre,
@@ -647,48 +673,17 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         nombreEquipo: limpiar(typedRow['Nombre']) || `${limpiar(typedRow['Tipo de Activo'])} ${limpiar(typedRow['Fabricante'])}`,
                         marca: limpiar(typedRow['Fabricante']),
                         modelo: limpiar(typedRow['Modelo']),
-                        
-                        usuarioAsignado: limpiar(typedRow['Usuario']) || 'PENDIENTE POR ASIGNAR',
-                        cedula: limpiar(typedRow['Cedula']),
-                        email: limpiar(typedRow['Correo Electronico Responsable']),
-                        
-                        regional: limpiar(typedRow['Regional']),
-                        ubicacion: limpiar(typedRow['Sede']),
-                        area: limpiar(typedRow['Area']),
-                        
+                        ...baseData,
                         discoDuro: limpiar(typedRow['Tamaño de Disco']),
                         processorType: limpiar(typedRow['Processor Type']),
                         memoria: limpiar(typedRow['Memoria']),
                         sistemaOperativo: limpiar(typedRow['Sistema operativo']),
-                        
                         estado: 'ASIGNADO',
                         padreId: null,
                         createdAt: new Date(),
-                        dispositivosAdicionales: [],
+                        dispositivosAdicionales: dispositivosAdicionalesSummary,
                     };
                     
-                    dataPadre.dispositivosAdicionales = [];
-                    for (const p of perifericosConfig) {
-                        const headers = p.headers as Record<string, keyof DispositivoAdicionalData>;
-                        const serialKey = Object.keys(headers).find(h => h.toLowerCase().includes('serial')) as keyof typeof headers;
-                        const modeloKey = Object.keys(headers).find(h => h.toLowerCase().includes('modelo') || h === 'Teléfono IP') as keyof typeof headers;
-                        const placaKey = Object.keys(headers).find(h => h.toLowerCase().includes('placa')) as keyof typeof headers;
-                        const marcaKey = Object.keys(headers).find(h => h.toLowerCase().includes('marca')) as keyof typeof headers;
-
-                        let serialHijo = limpiar(typedRow[serialKey]);
-                        let modeloHijo = limpiar(typedRow[modeloKey]);
-                         if (serialHijo || modeloHijo) {
-                             const dataHijo: DispositivoAdicionalData = {
-                                serial: serialHijo,
-                                placa: limpiar(typedRow[placaKey]),
-                                tipo: p.tipo,
-                                marca: limpiar(typedRow[marcaKey]),
-                                modelo: modeloHijo,
-                            };
-                            dataPadre.dispositivosAdicionales.push(dataHijo);
-                        }
-                    }
-
                     allItemsToUpload.push(dataPadre);
                 }
                 
@@ -721,99 +716,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         }
     });
 };
-  
-  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    setImportFileName(file.name);
-    setIsImporting(true);
-    setImportProgress(0);
-    setImportStatusText('Leyendo archivo...');
-
-    const reader = new FileReader();
-    reader.onload = async (evt) => {
-        try {
-            const bstr = evt.target!.result;
-            const workbook = XLSX.read(bstr, { type: 'binary' });
-            const wsname = workbook.SheetNames[0];
-            const ws = workbook.Sheets[wsname];
-            
-            const datosJSON = XLSX.utils.sheet_to_json(ws);
-
-            if (datosJSON.length === 0) {
-                toast({ title: "Archivo Vacío", description: "El archivo no contiene datos.", variant: "destructive" });
-                setIsImporting(false);
-                return;
-            }
-            
-            setImportProgress(25);
-            setImportStatusText(`Mapeando ${datosJSON.length} registros...`);
-
-            const mappedData: InventarioEquipoData[] = datosJSON.map((item: any) => {
-                const getVal = (keys: string[]) => {
-                    for (let k of keys) {
-                        if (item[k]) return item[k];
-                        const keyFound = Object.keys(item).find(x => x.toLowerCase() === k.toLowerCase());
-                        if (keyFound) return item[keyFound];
-                    }
-                    return undefined;
-                };
-
-                return {
-                    placa: getVal(['Placa', 'ID', 'Activo Fijo', 'Inventario']),
-                    serial: getVal(['Serial', 'SN', 'Service Tag', 'S/N']),
-                    nombreEquipo: getVal(['Nombre', 'Equipo', 'Name', 'Hostname']),
-                    usuarioAsignado: getVal(['Responsable', 'Usuario', 'Asignado a', 'User']),
-                    cedula: getVal(['Cedula', 'CC', 'ID Usuario']),
-                    cargo: getVal(['Cargo', 'Puesto']),
-                    regional: getVal(['Regional', 'Region']),
-                    ubicacion: getVal(['Sede', 'Ubicación', 'Site']),
-                    area: getVal(['Area', 'Departamento']),
-                    marca: getVal(['Marca', 'Brand', 'Fabricante']),
-                    modelo: getVal(['Modelo', 'Model']),
-                    tipo: getVal(['Tipo', 'Type']),
-                    processorType: getVal(['Procesador', 'CPU', 'Processor']),
-                    memoria: getVal(['RAM', 'Memoria', 'Memory']),
-                    discoDuro: getVal(['Disco', 'HDD', 'SSD', 'Storage']),
-                    sistemaOperativo: getVal(['Sistema Operativo', 'OS', 'Windows']),
-                    ip: getVal(['IP', 'Direccion IP']),
-                    macAddress: getVal(['MAC', 'Mac Address']),
-                    anydesk: getVal(['AnyDesk', 'TeamViewer', 'Remoto']),
-                    dominio: getVal(['Dominio', 'Domain']),
-                    fechaCompra: getVal(['Fecha Compra', 'Compra']),
-                    fechaGarantia: getVal(['Garantia', 'Vence Garantia']),
-                    estado: getVal(['Estado']) || 'Activo',
-                    imei: getVal(['IMEI']),
-                    pin: getVal(['PIN']),
-                    correo_asociado: getVal(['Correo Asociado', 'correo_asociado']),
-                } as InventarioEquipoData;
-            });
-            
-            setImportProgress(50);
-            setImportStatusText(`Enviando ${mappedData.length} registros a la base de datos...`);
-            
-            const result = await importInventarioEquipos(mappedData);
-
-            if (result.success) {
-                setImportProgress(100);
-                setImportStatusText('¡Completado!');
-                toast({ title: "Importación Exitosa", description: `${result.updatedCount || 0} registros actualizados/creados. ${result.skippedCount || 0} omitidos.` });
-                await refreshProducts();
-            } else {
-                throw new Error(result.error);
-            }
-
-        } catch (error: any) {
-            console.error("Error importing:", error);
-            toast({ title: "Error de Importación", description: error.message, variant: "destructive" });
-        } finally {
-            setTimeout(() => setIsImporting(false), 2000);
-            if (event.target) event.target.value = '';
-        }
-    };
-    reader.readAsBinaryString(file);
-  };
   
   const handleJsonFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -1182,6 +1084,20 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 </ScrollArea>
             </DialogContent>
         </Dialog>
+         <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
+            <DialogContent className="max-w-5xl">
+                <DialogHeader>
+                    <DialogTitle>Nueva Acta de Mantenimiento</DialogTitle>
+                    <DialogDescription>Diligencia la información para el equipo seleccionado.</DialogDescription>
+                </DialogHeader>
+                <ActaForm
+                    initialData={actaInitialData || {}}
+                    onSaveDraft={handleSaveActa}
+                    onFinalize={handleSaveActa}
+                    isLoading={isSavingActa}
+                />
+            </DialogContent>
+          </Dialog>
     </>
   );
 }
