@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
@@ -911,7 +912,7 @@ function PlaneadorPageComponent() {
                         {isSaving && <Loader2 className="animate-spin mr-2"/>}
                         Eliminar
                     </AlertDialogAction>
-                </AlertDialogFooter>
+                </ShadcnAlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>
         
@@ -928,6 +929,3 @@ export default function PlaneadorPage() {
         </AppShell>
     )
 }
-
-
-    
