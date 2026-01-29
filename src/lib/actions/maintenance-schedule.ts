@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -7,7 +6,7 @@ import { MantenimientoProgramadoObjectSchema, type MantenimientoProgramadoData, 
 import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, updateDoc, deleteDoc, writeBatch, where } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import { getColombianHolidays } from '../holidays';
-import { addMonths, getDay, addDays, isPast, differenceInDays } from 'date-fns';
+import { addMonths, getDay, addDays, isPast, differenceInDays, isValid } from 'date-fns';
 import { nomenclatureData } from '../nomenclatura-data';
 import { getInventarioEquipos } from './inventory';
 import { toISOStringOrNull } from './utils';
@@ -209,40 +208,43 @@ export async function checkOverdueMaintenance(): Promise<{ success: boolean; ove
     }
 }
 
-export async function getOverdueEquipmentByLocation(municipio: string): Promise<{ overdueItems: InventarioEquipoData[] }> {
+export async function getOverdueEquipmentByLocation(municipio: string): Promise<{ overdueItems: (InventarioEquipoData & { id: string })[] }> {
     const OVERDUE_DAYS = 180;
     const now = new Date();
-    
+
     try {
-        const q = query(
-            collection(db, 'inventario'),
-            where('ubicacion', '==', municipio)
-        );
-
-        const querySnapshot = await getDocs(q);
-        const overdueItems: InventarioEquipoData[] = [];
-
-        querySnapshot.forEach(doc => {
-            const data = doc.data() as InventarioEquipoData;
-            
-            const estado = data.estado?.toUpperCase();
-            if (estado !== 'ACTIVO' && estado !== 'ASIGNADO') {
-                return;
+        const allEquipment = await getInventarioEquipos();
+        
+        const overdueItems = allEquipment.filter(equipo => {
+            // Check if the location matches
+            if (equipo.ubicacion?.trim().toUpperCase() !== municipio.trim().toUpperCase()) {
+                return false;
             }
 
-            const lastScanDate = data.ultimoEscaneo ? new Date(data.ultimoEscaneo) : (data.createdAt ? new Date(data.createdAt as string) : null);
+            // Check if the status is eligible for maintenance
+            const estado = equipo.estado?.toUpperCase();
+            if (estado !== 'ACTIVO' && estado !== 'ASIGNADO') {
+                return false;
+            }
+
+            // Determine the last relevant date
+            const lastScanDate = equipo.ultimoEscaneo ? new Date(equipo.ultimoEscaneo) : (equipo.createdAt ? new Date(equipo.createdAt as string) : null);
             
-            if (lastScanDate && differenceInDays(now, lastScanDate) > OVERDUE_DAYS) {
-                overdueItems.push({ id: doc.id, ...data });
-            } else if (!lastScanDate && data.createdAt) {
-                 // If no scan, check creation date
-                if (differenceInDays(now, new Date(data.createdAt as string)) > OVERDUE_DAYS) {
-                     overdueItems.push({ id: doc.id, ...data });
+            if (lastScanDate && isValid(lastScanDate)) {
+                 if (differenceInDays(now, lastScanDate) > OVERDUE_DAYS) {
+                    return true;
+                 }
+            } else if (equipo.createdAt && isValid(new Date(equipo.createdAt as string))) {
+                 // If no scan, check creation date, but only if it's a valid date
+                if (differenceInDays(now, new Date(equipo.createdAt as string)) > OVERDUE_DAYS) {
+                     return true;
                 }
             }
+
+            return false;
         });
-        
-        return { overdueItems };
+
+        return { overdueItems: overdueItems as (InventarioEquipoData & { id: string })[] };
     } catch (error) {
         console.error(`Error fetching overdue equipment for ${municipio}:`, error);
         return { overdueItems: [] };
