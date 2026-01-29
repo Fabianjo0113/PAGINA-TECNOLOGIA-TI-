@@ -32,7 +32,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { formatCurrency } from '@/lib/utils';
 import { DataTableColumnHeader } from '@/components/data-table-column-header';
 import { DataTableViewOptions } from '@/components/data-table-view-options';
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
+import { Combobox } from '@/components/ui/combobox';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { ProductForm } from '@/components/product-form';
@@ -130,9 +130,9 @@ function AdminProductsPageComponent() {
     setDeletingProduct(null);
   };
   
-  const uniqueCategories = useMemo(() => ['Todos', ...new Set((products || []).map(p => p.category).filter(Boolean))], [products]);
-  const uniqueConditions = useMemo(() => ['Todos', ...new Set((products || []).map(p => p.condition).filter(Boolean))], [products]);
-  const uniqueOrigins = useMemo(() => ['Todos', ...new Set((products || []).map(p => p.origen).filter(Boolean))], [products]);
+  const uniqueCategories = useMemo(() => [{ label: 'Todas', value: '' }, ...new Set((products || []).map(p => p.category).filter(Boolean)).map(c => ({ label: c, value: c }))], [products]);
+  const uniqueConditions = useMemo(() => [{ label: 'Todas', value: '' }, ...new Set((products || []).map(p => p.condition).filter(Boolean)).map(c => ({ label: c, value: c }))], [products]);
+  const uniqueOrigins = useMemo(() => [{ label: 'Todos', value: '' }, ...new Set((products || []).map(p => p.origen).filter(Boolean)).map(o => ({ label: o, value: o }))], [products]);
   
   const openEditForm = (product: ProductData & { id: string }) => {
     setEditingProduct(product);
@@ -218,9 +218,9 @@ function AdminProductsPageComponent() {
         <CardHeader className="p-4">
            <div className="flex flex-wrap items-center gap-2">
                <div className="relative flex-1 min-w-[200px] sm:min-w-[250px]"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar..." value={globalFilter} onChange={(event) => setGlobalFilter(event.target.value)} className="pl-10 h-9 w-full" /></div>
-                <Select onValueChange={(value) => table.getColumn('category')?.setFilterValue(value === 'Todos' ? '' : value)}><SelectTrigger className="h-9 w-auto min-w-[120px]"><SelectValue placeholder="Categoría" /></SelectTrigger><SelectContent><SelectItem value="Todos">Todas</SelectItem>{uniqueCategories.slice(1).map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select>
-                <Select onValueChange={(value) => table.getColumn('condition')?.setFilterValue(value === 'Todos' ? '' : value)}><SelectTrigger className="h-9 w-auto min-w-[120px]"><SelectValue placeholder="Condición" /></SelectTrigger><SelectContent><SelectItem value="Todos">Todas</SelectItem>{uniqueConditions.slice(1).map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select>
-                <Select onValueChange={(value) => table.getColumn('origen')?.setFilterValue(value === 'Todos' ? '' : value)}><SelectTrigger className="h-9 w-auto min-w-[120px]"><SelectValue placeholder="Origen" /></SelectTrigger><SelectContent><SelectItem value="Todos">Todos</SelectItem>{uniqueOrigins.slice(1).map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select>
+                <div className="w-auto min-w-[150px]"><Combobox options={uniqueCategories} value={table.getColumn('category')?.getFilterValue() as string ?? ''} onChange={(value) => table.getColumn('category')?.setFilterValue(value)} placeholder="Categoría" /></div>
+                <div className="w-auto min-w-[150px]"><Combobox options={uniqueConditions} value={table.getColumn('condition')?.getFilterValue() as string ?? ''} onChange={(value) => table.getColumn('condition')?.setFilterValue(value)} placeholder="Condición" /></div>
+                <div className="w-auto min-w-[150px]"><Combobox options={uniqueOrigins} value={table.getColumn('origen')?.getFilterValue() as string ?? ''} onChange={(value) => table.getColumn('origen')?.setFilterValue(value)} placeholder="Origen" /></div>
                 <div className="ml-auto">
                     <DataTableViewOptions table={table} />
                 </div>
@@ -248,15 +248,11 @@ function AdminProductsPageComponent() {
                 {table.getFilteredRowModel().rows.length} fila(s) seleccionadas.
             </div>
              <div className="flex items-center space-x-2">
-                <Select
+                 <Combobox
+                    options={[10, 25, 50, 100].map(size => ({ label: `${size} por página`, value: `${size}` }))}
                     value={`${table.getState().pagination.pageSize}`}
-                    onValueChange={(value) => {
-                        table.setPageSize(Number(value))
-                    }}
-                >
-                    <SelectTrigger className="h-8 w-[70px]"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger>
-                    <SelectContent side="top">{[10, 25, 50, 100].map((pageSize) => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent>
-                </Select>
+                    onChange={(value) => table.setPageSize(Number(value))}
+                />
                  <div className="text-sm text-muted-foreground">
                    Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()}
                 </div>

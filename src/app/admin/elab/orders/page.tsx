@@ -29,7 +29,7 @@ import {
   type VisibilityState,
 } from '@tanstack/react-table';
 import { DataTableColumnHeader } from '@/components/data-table-column-header';
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
+import { Combobox } from '@/components/ui/combobox';
 import { DataTableViewOptions } from '@/components/data-table-view-options';
 
 const statusColors: { [key in OrderData['status']]: string } = {
@@ -47,6 +47,7 @@ const statusLabels: { [key in OrderData['status']]: string } = {
     delivered: 'Entregado',
     cancelled: 'Cancelado',
 };
+const statusOptions = Object.entries(statusLabels).map(([value, label]) => ({ value, label }));
 
 export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<(OrderData & { id: string })[]>([]);
@@ -132,15 +133,14 @@ export default function AdminOrdersPage() {
                       className="pl-10 h-9 w-full"
                     />
                 </div>
-                <Select onValueChange={(value) => table.getColumn('status')?.setFilterValue(value === 'Todos' ? null : value)}>
-                    <SelectTrigger className="h-9 w-auto min-w-[120px]"><SelectValue placeholder="Estado" /></SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="Todos">Todos los Estados</SelectItem>
-                        {Object.entries(statusLabels).map(([value, label]) => (
-                            <SelectItem key={value} value={value}>{label}</SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
+                <div className="w-auto min-w-[150px]">
+                    <Combobox
+                        options={[{ label: 'Todos los Estados', value: '' }, ...statusOptions]}
+                        value={table.getColumn('status')?.getFilterValue() as string ?? ''}
+                        onChange={(value) => table.getColumn('status')?.setFilterValue(value)}
+                        placeholder="Filtrar por estado..."
+                    />
+                </div>
                 <div className="ml-auto">
                     <DataTableViewOptions table={table} />
                 </div>
@@ -168,23 +168,11 @@ export default function AdminOrdersPage() {
                 {table.getFilteredRowModel().rows.length} fila(s) seleccionadas.
             </div>
             <div className="flex items-center space-x-2">
-                <Select
+                 <Combobox
+                    options={[10, 25, 50, 100].map(size => ({ label: `${size} por página`, value: `${size}` }))}
                     value={`${table.getState().pagination.pageSize}`}
-                    onValueChange={(value) => {
-                        table.setPageSize(Number(value))
-                    }}
-                >
-                    <SelectTrigger className="h-8 w-[70px]">
-                        <SelectValue placeholder={table.getState().pagination.pageSize} />
-                    </SelectTrigger>
-                    <SelectContent side="top">
-                        {[10, 25, 50, 100].map((pageSize) => (
-                        <SelectItem key={pageSize} value={`${pageSize}`}>
-                            {pageSize}
-                        </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
+                    onChange={(value) => table.setPageSize(Number(value))}
+                />
                  <div className="text-sm text-muted-foreground">
                    Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()}
                 </div>
