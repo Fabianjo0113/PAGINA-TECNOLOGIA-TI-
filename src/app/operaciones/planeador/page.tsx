@@ -320,7 +320,7 @@ function PlaneadorPageComponent() {
     const [plannerMunicipio, setPlannerMunicipio] = useState('');
     const [equipmentForPlanner, setEquipmentForPlanner] = useState<(InventarioEquipoData & { id: string })[]>([]);
     const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>([]);
-    const [isFetchingOverdue, setIsFetchingOverdue] = useState(false);
+    const [isFetchingEquipment, setIsFetchingEquipment] = useState(false);
     const [isGeneratingPlan, setIsGeneratingPlan] = useState(false);
     const [generatedPlan, setGeneratedPlan] = useState<MaintenancePlan | null>(null);
 
@@ -386,6 +386,24 @@ function PlaneadorPageComponent() {
         return uniqueMunicipios.sort((a, b) => a.label.localeCompare(b.label));
     }, [plannerRegion, sedes]);
 
+    const fetchEquipmentForPlanner = useCallback(async (municipio: string) => {
+        if (!municipio) {
+            setEquipmentForPlanner([]);
+            return;
+        }
+        setIsFetchingEquipment(true);
+        try {
+            const result = await getEquipmentByLocation(municipio);
+            setEquipmentForPlanner(result.equipment || []);
+            setSelectedAssetIds((result.equipment || []).map(item => item.id!));
+            setPlannerStep('select_equipment');
+        } catch (error) {
+            toast({ title: 'Error', description: 'No se pudieron cargar los equipos.', variant: 'destructive'});
+        } finally {
+            setIsFetchingEquipment(false);
+        }
+    }, [toast]);
+
 
     const activityOptions = useMemo(() => 
         viaticoDescriptionOptions.map(opt => ({
@@ -436,26 +454,6 @@ function PlaneadorPageComponent() {
         setSelectedAssetIds([]);
         setGeneratedPlan(null);
     };
-
-    const fetchEquipmentForPlanner = useCallback(async () => {
-        if (!plannerMunicipio) return;
-        
-        setIsFetchingOverdue(true);
-        setPlannerStep('select_equipment'); 
-        
-        const result = await getEquipmentByLocation(plannerMunicipio);
-        
-        setEquipmentForPlanner(result.equipment || []);
-        setSelectedAssetIds((result.equipment || []).map(item => item.id!));
-        setIsFetchingOverdue(false);
-    }, [plannerMunicipio]);
-
-    useEffect(() => {
-        if (isPlannerOpen && plannerMunicipio && plannerStep === 'select_location') {
-            fetchEquipmentForPlanner();
-        }
-    }, [plannerMunicipio, isPlannerOpen, plannerStep, fetchEquipmentForPlanner]);
-
 
     const handleGeneratePlanWithSelection = async () => {
         if (selectedAssetIds.length === 0) {
@@ -640,8 +638,19 @@ function PlaneadorPageComponent() {
                                     </div>
                                     <div>
                                         <Label>Municipio</Label>
-                                        <Select value={plannerMunicipio} onValueChange={setPlannerMunicipio} disabled={!plannerRegion}>
-                                            <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                                        <Select 
+                                            value={plannerMunicipio} 
+                                            onValueChange={(value) => {
+                                                setPlannerMunicipio(value);
+                                                if (value) {
+                                                    fetchEquipmentForPlanner(value);
+                                                }
+                                            }}
+                                            disabled={!plannerRegion || isFetchingEquipment}
+                                        >
+                                            <SelectTrigger>
+                                                <SelectValue placeholder={isFetchingEquipment ? "Cargando..." : "Seleccionar..."} />
+                                            </SelectTrigger>
                                             <SelectContent>
                                                 <ScrollArea className="h-60">
                                                     {plannerMunicipioOptions.map(option => ( <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}
@@ -655,7 +664,7 @@ function PlaneadorPageComponent() {
                         
                         {plannerStep === 'select_equipment' && (
                             <div className="py-4 space-y-4">
-                                {isFetchingOverdue ? <div className="flex justify-center items-center h-48"><Loader2 className="h-8 w-8 animate-spin" /></div> : (
+                                {isFetchingEquipment ? <div className="flex justify-center items-center h-48"><Loader2 className="h-8 w-8 animate-spin" /></div> : (
                                     <ScrollArea className="h-64 border rounded-md">
                                         <div className="p-4 space-y-2">
                                             <div className="flex items-center space-x-2"><Checkbox id="select-all-planner" checked={selectedAssetIds.length === equipmentForPlanner.length} onCheckedChange={(checked) => setSelectedAssetIds(checked ? equipmentForPlanner.map(item => item.id!) : [])} /><Label htmlFor="select-all-planner" className="font-semibold">Seleccionar todos ({selectedAssetIds.length}/{equipmentForPlanner.length})</Label></div>
@@ -902,82 +911,10 @@ function PlaneadorPageComponent() {
                         {isSaving && <Loader2 className="animate-spin mr-2"/>}
                         Eliminar
                     </AlertDialogAction>
-                </ShadcnAlertDialogFooter>
+                </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>
-        <Dialog open={isPlannerOpen} onOpenChange={(open) => { if (!open) resetPlanner(); setIsPlannerOpen(open); }}>
-            <DialogContent className="max-w-3xl">
-                <DialogHeader>
-                    <DialogTitle>Generador de Plan de Mantenimiento con IA</DialogTitle>
-                    <DialogDescription>
-                        {plannerStep === 'select_location' && 'Selecciona una región y municipio para buscar equipos que requieran atención.'}
-                        {plannerStep === 'select_equipment' && `Se encontraron ${equipmentForPlanner.length} equipos. Selecciona cuáles incluir en el plan.`}
-                        {plannerStep === 'view_plan' && 'Revisa el plan sugerido por la IA.'}
-                    </DialogDescription>
-                </DialogHeader>
-
-                {plannerStep === 'select_location' && (
-                    <div className="py-4 space-y-4">
-                        <div className="grid grid-cols-2 gap-4">
-                             <div>
-                                <Label>Regional</Label>
-                                <Select value={plannerRegion} onValueChange={(value) => { setPlannerRegion(value); setPlannerMunicipio('');}}>
-                                    <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
-                                    <SelectContent>
-                                        {regionalOptions.map(option => ( <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem> ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div>
-                                <Label>Municipio</Label>
-                                <Select value={plannerMunicipio} onValueChange={setPlannerMunicipio} disabled={!plannerRegion}>
-                                    <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
-                                    <SelectContent>
-                                        <ScrollArea className="h-60">
-                                            {plannerMunicipioOptions.map(option => ( <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}
-                                        </ScrollArea>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                        </div>
-                    </div>
-                )}
-                
-                {plannerStep === 'select_equipment' && (
-                    <div className="py-4 space-y-4">
-                        {isFetchingOverdue ? <div className="flex justify-center items-center h-48"><Loader2 className="h-8 w-8 animate-spin" /></div> : (
-                            <ScrollArea className="h-64 border rounded-md">
-                                <div className="p-4 space-y-2">
-                                    <div className="flex items-center space-x-2"><Checkbox id="select-all-planner" checked={selectedAssetIds.length === equipmentForPlanner.length} onCheckedChange={(checked) => setSelectedAssetIds(checked ? equipmentForPlanner.map(item => item.id!) : [])} /><Label htmlFor="select-all-planner" className="font-semibold">Seleccionar todos ({selectedAssetIds.length}/{equipmentForPlanner.length})</Label></div>
-                                    <Separator />
-                                    {equipmentForPlanner.map(item => (
-                                        <div key={item.id} className="flex items-center space-x-2"><Checkbox id={item.id} checked={selectedAssetIds.includes(item.id!)} onCheckedChange={(checked) => setSelectedAssetIds(prev => checked ? [...prev, item.id!] : prev.filter(id => id !== item.id!))} /><Label htmlFor={item.id} className="text-sm font-normal">{item.nombreEquipo} (Usuario: {item.usuarioAsignado || 'N/A'})</Label></div>
-                                    ))}
-                                </div>
-                            </ScrollArea>
-                        )}
-                    </div>
-                )}
-                
-                {plannerStep === 'view_plan' && (
-                    <div className="py-4 space-y-4 max-h-[60vh] overflow-y-auto pr-4">
-                        {isGeneratingPlan ? <div className="flex justify-center items-center h-48"><Loader2 className="h-8 w-8 animate-spin" /></div> : generatedPlan ? (
-                            <>
-                                <h3 className="font-bold text-lg">{generatedPlan.title}</h3>
-                                <p className="text-sm bg-muted p-3 rounded-md">{generatedPlan.summary}</p>
-                                <div><h4 className="font-semibold mb-2">Tareas Recomendadas:</h4><ul className="list-disc list-inside space-y-1 text-sm">{generatedPlan.tasks.map((task, index) => <li key={index}>{task}</li>)}</ul></div>
-                            </>
-                        ) : null}
-                    </div>
-                )}
-
-                <DialogFooter>
-                    {plannerStep === 'select_location' && ( <><DialogClose asChild><Button type="button" variant="ghost">Cancelar</Button></DialogClose></> )}
-                    {plannerStep === 'select_equipment' && ( <><Button type="button" variant="ghost" onClick={() => setPlannerStep('select_location')}>Volver</Button><Button onClick={handleGeneratePlanWithSelection} disabled={isGeneratingPlan || selectedAssetIds.length === 0}>{isGeneratingPlan ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Wand2 className="mr-2 h-4 w-4"/>}Generar Plan ({selectedAssetIds.length})</Button></> )}
-                    {plannerStep === 'view_plan' && ( <><Button type="button" variant="ghost" onClick={() => setPlannerStep('select_equipment')}>Volver</Button><Button onClick={handleApplyPlan}>Aplicar Plan</Button></> )}
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+        
       </div>
     );
 }
@@ -991,3 +928,6 @@ export default function PlaneadorPage() {
         </AppShell>
     )
 }
+
+
+    
