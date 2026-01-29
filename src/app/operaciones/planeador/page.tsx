@@ -6,7 +6,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { type MantenimientoProgramadoData, type InventarioEquipoData, type TaskData, MaintenancePlanInputSchema, type MaintenancePlan, TaskSchema } from '@/lib/schema';
+import { type MantenimientoProgramadoData, type InventarioEquipoData, type TaskData, MaintenancePlanInputSchema, type MaintenancePlan } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { format, addMonths, differenceInDays } from 'date-fns';
@@ -61,11 +61,12 @@ function PlaneadorPageComponent() {
     const [plannerRegion, setPlannerRegion] = useState('');
     const [plannerMunicipio, setPlannerMunicipio] = useState('');
     const [equipmentForPlanner, setEquipmentForPlanner] = useState<(InventarioEquipoData & { id: string })[]>([]);
-    const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>([]);
     const [isFetchingEquipment, setIsFetchingEquipment] = useState(false);
     const [isGeneratingPlan, setIsGeneratingPlan] = useState(false);
     const [generatedPlan, setGeneratedPlan] = useState<MaintenancePlan | null>(null);
     const [isQuickTaskFormOpen, setIsQuickTaskFormOpen] = useState(false);
+    const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>([]);
+
 
     const quickTaskForm = useForm<TaskData>({
         resolver: zodResolver(TaskSchema),
@@ -104,13 +105,11 @@ function PlaneadorPageComponent() {
         }
         setPlannerMunicipio(municipio);
         setIsFetchingEquipment(true);
-        const normalizeText = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
-        const normalizedMunicipio = normalizeText(municipio);
         
-        const filteredEquipment = inventario.filter(item => {
-            const itemLocation = item.ubicacion || item.sede;
-            return itemLocation && normalizeText(itemLocation) === normalizedMunicipio && (item.estado === 'ASIGNADO' || item.estado === 'Activo');
-        });
+        const filteredEquipment = inventario.filter(item => 
+            (item.ubicacion?.toLowerCase() === municipio.toLowerCase() || item.sede?.toLowerCase() === municipio.toLowerCase()) && 
+            (item.estado === 'ASIGNADO' || item.estado === 'Activo')
+        );
         
         const equipmentToSelectByDefault = filteredEquipment.filter(item => {
             const lastMaintenance = item.ultimoEscaneo ? new Date(item.ultimoEscaneo) : null;
@@ -238,20 +237,17 @@ function PlaneadorPageComponent() {
     }, []);
     
     const filteredSedes = useMemo(() => {
-        if (!plannerRegion) return [];
-        const selectedRegionData = regions.find(r => r.name === plannerRegion);
+        if (!plannerRegion || !sedes.length) return [];
+        
+        const selectedRegionConfig = regions.find(r => r.name === plannerRegion);
+        if (!selectedRegionConfig) return [];
     
-        if (!selectedRegionData) return [];
-    
-        // If the selected region has subregions, get all municipalities from those subregions
-        if (selectedRegionData.subRegions && selectedRegionData.subRegions.length > 0) {
-            const subRegionNames = new Set(selectedRegionData.subRegions.map(sr => sr.name));
+        if (selectedRegionConfig.subRegions && selectedRegionConfig.subRegions.length > 0) {
+            const subRegionNames = new Set(selectedRegionConfig.subRegions.map(sr => sr.name));
             return sedes.filter(sede => sede.regional && subRegionNames.has(sede.regional));
         }
         
-        // Otherwise, filter by the main region name
         return sedes.filter(sede => sede.regional === plannerRegion);
-
     }, [sedes, plannerRegion]);
 
     const areAllSelected = equipmentForPlanner.length > 0 && selectedAssetIds.length === equipmentForPlanner.length;
@@ -303,7 +299,9 @@ function PlaneadorPageComponent() {
                                 <Select onValueChange={handleMunicipioSelect} value={plannerMunicipio} disabled={!plannerRegion}>
                                     <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
                                     <SelectContent>
-                                        {filteredSedes.map(s => <SelectItem key={s.id} value={s.municipio}>{s.municipio}</SelectItem>)}
+                                        <ScrollArea className="h-[200px]">
+                                            {filteredSedes.map(s => <SelectItem key={s.id} value={s.municipio}>{s.municipio}</SelectItem>)}
+                                        </ScrollArea>
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -410,3 +408,4 @@ export default function PlaneadorPage() {
         </AppShell>
     );
 }
+
