@@ -11,19 +11,10 @@ interface EntregaRetiroPreviewProps {
   data: Partial<EntregaRetiroActaData>;
 }
 
-const DeviceDetailsPreview = ({ type, device }: { type: string, device: any }) => (
-    <TableRow>
-        <TableCell className="font-semibold border-r p-1 text-xs">{type}</TableCell>
-        <TableCell className="p-1 text-xs">{device?.placa || ''}</TableCell>
-        <TableCell className="p-1 text-xs">{device?.sn || ''}</TableCell>
-        <TableCell className="p-1 text-xs">{device?.marca || ''}</TableCell>
-        <TableCell className="p-1 text-xs">{device?.modelo || ''}</TableCell>
-    </TableRow>
-);
-
 export function EntregaRetiroPreview({ data }: EntregaRetiroPreviewProps) {
   return (
-    <div className="bg-white rounded-lg shadow-lg p-2 sm:p-4 border border-gray-300 text-[10px]/[12px] w-full max-w-4xl mx-auto printable-area" id={`entrega-retiro-${data.id || 'preview'}`}>
+    <div className="bg-white rounded-lg shadow-md p-2 sm:p-4 border border-gray-300 text-[10px]/[12px] w-full max-w-4xl mx-auto printable-area" id={`entrega-retiro-${data.id || 'preview'}`}>
+        {/* Header */}
         <div className="flex justify-between items-start mb-1 border-b pb-2">
             <div className="flex flex-col items-center">
                 <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER" width={140} height={50} data-ai-hint="company logo"/>
@@ -59,7 +50,7 @@ export function EntregaRetiroPreview({ data }: EntregaRetiroPreviewProps) {
 
         {/* Equipos y Accesorios Table */}
         <div className="grid grid-cols-12 gap-0 border border-black mt-2">
-            <div className="col-span-8 border-r border-black">
+            <div className="col-span-12">
                 <Table className="text-xs">
                     <TableHeader>
                         <TableRow>
@@ -71,23 +62,34 @@ export function EntregaRetiroPreview({ data }: EntregaRetiroPreviewProps) {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        <DeviceDetailsPreview type="Cpu" device={data.cpu} />
-                        <DeviceDetailsPreview type="Monitor" device={data.monitor} />
-                        <DeviceDetailsPreview type="Portátil" device={data.portatil} />
-                        <DeviceDetailsPreview type="Impresora" device={data.impresora} />
-                        <DeviceDetailsPreview type="Otro Dispositivo" device={data.otroDispositivo} />
+                        {(data.equiposEntregados && data.equiposEntregados.length > 0) ? (
+                            data.equiposEntregados.map((device, index) => (
+                                <TableRow key={index}>
+                                    <TableCell className="font-semibold border-r p-1 text-xs">{device.tipo}</TableCell>
+                                    <TableCell className="p-1 text-xs">{device.placa || ''}</TableCell>
+                                    <TableCell className="p-1 text-xs">{device.serial || ''}</TableCell>
+                                    <TableCell className="p-1 text-xs">{device.marca || ''}</TableCell>
+                                    <TableCell className="p-1 text-xs">{device.modelo || ''}</TableCell>
+                                </TableRow>
+                            ))
+                        ) : (
+                            <TableRow>
+                                <TableCell colSpan={5} className="text-center p-4">No se entregaron equipos.</TableCell>
+                            </TableRow>
+                        )}
                     </TableBody>
                 </Table>
             </div>
-             <div className="col-span-4 p-2">
-                <h3 className="font-bold text-center text-xs mb-1">Accesorios</h3>
-                <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 text-xxs">
-                    {(['ddExt', 'memoriaUsb', 'mouse', 'adaptador', 'diadema', 'guaya', 'teclado', 'baseDisipadora'] as const).map(acc => (
-                        <div key={acc} className="flex items-center gap-1"><Checkbox checked={data.accesorios?.[acc]} disabled className="h-3 w-3"/> <label className="font-normal capitalize">{acc.replace('ddExt', 'D.D EXT').replace('memoriaUsb', 'Memoria USB').replace('baseDisipadora', 'Base Disp.')}</label></div>
-                    ))}
-                </div>
-                <p className="text-xxs mt-1"><span className="font-bold">Desc. partes:</span> {data.accesorios?.descripcionPartes}</p>
+        </div>
+        
+        <div className="border border-t-0 border-black p-2">
+            <h3 className="font-bold text-center text-xs mb-1">Accesorios</h3>
+            <div className="grid grid-cols-4 gap-x-2 gap-y-0.5 text-xxs">
+                {(['ddExt', 'memoriaUsb', 'mouse', 'adaptador', 'diadema', 'guaya', 'teclado', 'baseDisipadora'] as const).map(acc => (
+                    <div key={acc} className="flex items-center gap-1"><Checkbox checked={data.accesorios?.[acc]} disabled className="h-3 w-3"/> <label className="font-normal capitalize">{acc.replace('ddExt', 'D.D EXT').replace('memoriaUsb', 'Memoria USB').replace('baseDisipadora', 'Base Disp.')}</label></div>
+                ))}
             </div>
+            <p className="text-xxs mt-1"><span className="font-bold">Desc. partes:</span> {data.accesorios?.descripcionPartes}</p>
         </div>
 
         <div className="border border-black border-t-0 p-1 text-xs"><span className="font-bold">OBSERVACIONES:</span> {data.observacionesActa}</div>

@@ -4,7 +4,7 @@
 import React, { useRef, useState, useEffect, useCallback } from "react";
 import { useForm, Controller, useFieldArray, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { EntregaRetiroActaDataSchema, type EntregaRetiroActaData } from '@/lib/schema';
+import { EntregaRetiroActaDataSchema, type EntregaRetiroActaData } from "@/lib/schema";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -33,17 +33,6 @@ interface EntregaRetiroFormProps {
 
 const defaultFormValues = EntregaRetiroActaDataSchema.parse({});
 
-const DeviceDetails = ({ type, title, icon: Icon, form, readOnly }: { type: 'cpu' | 'monitor' | 'portatil' | 'impresora' | 'otroDispositivo', title: string, icon: React.ElementType, form: UseFormReturn<EntregaRetiroActaData>, readOnly?: boolean }) => (
-    <TableRow>
-        <TableCell className="font-semibold border-r p-1 text-xs">{title}</TableCell>
-        <TableCell className="p-1"><FormField control={form.control} name={`${type}.placa`} render={({ field }) => ( readOnly ? <p className="text-xs">{field.value || ''}</p> : <FormControl><Input {...field} value={field.value || ''} className="h-8 text-xs"/></FormControl> )}/></TableCell>
-        <TableCell className="p-1"><FormField control={form.control} name={`${type}.sn`} render={({ field }) => ( readOnly ? <p className="text-xs">{field.value || ''}</p> : <FormControl><Input {...field} value={field.value || ''} className="h-8 text-xs"/></FormControl> )}/></TableCell>
-        <TableCell className="p-1"><FormField control={form.control} name={`${type}.marca`} render={({ field }) => ( readOnly ? <p className="text-xs">{field.value || ''}</p> : <FormControl><Input {...field} value={field.value || ''} className="h-8 text-xs"/></FormControl> )}/></TableCell>
-        <TableCell className="p-1"><FormField control={form.control} name={`${type}.modelo`} render={({ field }) => ( readOnly ? <p className="text-xs">{field.value || ''}</p> : <FormControl><Input {...field} value={field.value || ''} className="h-8 text-xs"/></FormControl> )}/></TableCell>
-    </TableRow>
-);
-
-
 export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isLoading = false, isEditing = false }: EntregaRetiroFormProps) {
     const { toast } = useToast();
     const [isSearching, setIsSearching] = useState(false);
@@ -56,7 +45,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
     });
 
     const { control, handleSubmit: handleHookSubmit, getValues, setValue, reset } = form;
-    const { fields, append, remove } = useFieldArray({ control, name: "softwareInstalado" });
+    const { fields, append, remove } = useFieldArray({ control, name: "equiposEntregados" });
   
     const handleSearch = async () => {
       const cedula = getValues("cedulaUsuario");
@@ -130,7 +119,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
 
                         {/* Equipos y Accesorios Table */}
                         <div className="grid grid-cols-12 gap-0 border border-black">
-                            <div className="col-span-8 border-r border-black">
+                            <div className="col-span-12">
                                 <Table className="text-xs">
                                     <TableHeader>
                                         <TableRow>
@@ -139,36 +128,30 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                                             <TableHead className="border-r p-1 text-xs h-auto">S/N</TableHead>
                                             <TableHead className="border-r p-1 text-xs h-auto">Marca</TableHead>
                                             <TableHead className="p-1 text-xs h-auto">Modelo</TableHead>
+                                            {!readOnly && <TableHead className="p-1 text-xs h-auto w-10"></TableHead>}
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        <DeviceDetails type="cpu" title="Cpu" icon={CpuIcon} form={form} readOnly={readOnly} />
-                                        <DeviceDetails type="monitor" title="Monitor" icon={Monitor} form={form} readOnly={readOnly} />
-                                        <DeviceDetails type="portatil" title="Portátil" icon={Laptop} form={form} readOnly={readOnly} />
-                                        <DeviceDetails type="impresora" title="Impresora" icon={Printer} form={form} readOnly={readOnly} />
-                                        <DeviceDetails type="otroDispositivo" title="Otro Dispositivo" icon={Scan} form={form} readOnly={readOnly} />
+                                        {fields.map((field, index) => (
+                                            <TableRow key={field.id}>
+                                                <TableCell className="p-1"><FormField control={form.control} name={`equiposEntregados.${index}.tipo`} render={({ field }) => ( <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl> )}/></TableCell>
+                                                <TableCell className="p-1"><FormField control={form.control} name={`equiposEntregados.${index}.placa`} render={({ field }) => ( <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl> )}/></TableCell>
+                                                <TableCell className="p-1"><FormField control={form.control} name={`equiposEntregados.${index}.serial`} render={({ field }) => ( <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl> )}/></TableCell>
+                                                <TableCell className="p-1"><FormField control={form.control} name={`equiposEntregados.${index}.marca`} render={({ field }) => ( <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl> )}/></TableCell>
+                                                <TableCell className="p-1"><FormField control={form.control} name={`equiposEntregados.${index}.modelo`} render={({ field }) => ( <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl> )}/></TableCell>
+                                                {!readOnly && <TableCell className="p-1 text-center"><Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} className="h-6 w-6"><Trash2 className="h-3 w-3 text-destructive"/></Button></TableCell>}
+                                            </TableRow>
+                                        ))}
                                     </TableBody>
                                 </Table>
-                            </div>
-                             <div className="col-span-4 p-2">
-                                <h3 className="font-bold text-center text-xs mb-1">Accesorios</h3>
-                                <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-xxs">
-                                    {(['ddExt', 'memoriaUsb', 'mouse', 'adaptador', 'diadema', 'guaya', 'teclado', 'baseDisipadora'] as const).map(acc => (
-                                        <FormField key={acc} control={control} name={`accesorios.${acc}`} render={({ field }) => (
-                                            <FormItem className="flex items-center space-x-1"><FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} disabled={readOnly} className="h-3 w-3"/></FormControl><FormLabel className="font-normal capitalize text-xxs">{acc.replace('ddExt', 'D.D EXT').replace('memoriaUsb', 'Memoria USB').replace('baseDisipadora', 'Base Disp.')}</FormLabel></FormItem>
-                                        )} />
-                                    ))}
-                                </div>
-                                <FormField name="accesorios.descripcionPartes" control={control} render={({field}) => (
-                                    <FormItem className="mt-1"><FormLabel className="text-xxs font-bold">Desc. partes:</FormLabel><FormControl><Textarea {...field} rows={1} disabled={readOnly} className="text-xxs h-auto p-1" /></FormControl></FormItem>
-                                )}/>
+                                {!readOnly && <Button type="button" size="sm" variant="outline" onClick={() => append({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })} className="m-2"><PlusCircle className="mr-1 h-3 w-3"/>Añadir Fila</Button>}
                             </div>
                         </div>
 
-                         <div className="border border-black p-1 text-[9px]"><FormField name="observacionesActa" control={control} render={({field}) => (<FormItem><FormLabel className="font-bold">OBSERVACIONES:</FormLabel><FormControl><Textarea {...field} rows={2} disabled={readOnly} className="text-[9px] border-none p-0 focus-visible:ring-0" /></FormControl></FormItem>)}/></div>
-                         <div className="border border-black p-1 text-[9px] flex items-center gap-2"><FormField name="formateoBajoNivel" control={control} render={({field}) => (<FormItem className="flex items-center gap-2"><FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} disabled={readOnly} className="h-3 w-3"/></FormControl><FormLabel className="font-bold">FORMATEO DISCO BAJO NIVEL:</FormLabel></FormItem>)}/> <span className="text-[8px]">Aplica para todos los equipos retirados según procedimiento de formateo</span></div>
+                         <div className="border border-black border-t-0 p-1 text-[9px]"><FormField name="observacionesActa" control={control} render={({field}) => (<FormItem><FormLabel className="font-bold">OBSERVACIONES:</FormLabel><FormControl><Textarea {...field} rows={2} disabled={readOnly} className="text-[9px] border-none p-0 focus-visible:ring-0" /></FormControl></FormItem>)}/></div>
+                         <div className="border border-black border-t-0 p-1 text-[9px] flex items-center gap-2"><FormField name="formateoBajoNivel" control={control} render={({field}) => (<FormItem className="flex items-center gap-2"><FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} disabled={readOnly} className="h-3 w-3"/></FormControl><FormLabel className="font-bold">FORMATEO DISCO BAJO NIVEL:</FormLabel></FormItem>)}/> <span className="text-[8px]">Aplica para todos los equipos retirados según procedimiento de formateo</span></div>
                         
-                         <div className="border border-black p-1 text-xs">
+                         <div className="border border-black border-t-0 p-1 text-xs">
                             <h3 className="font-bold text-center mb-1">SOFTWARE INSTALADO</h3>
                             <Table><TableHeader><TableRow><TableHead className="p-1 h-auto border-r border-black">Software</TableHead><TableHead className="p-1 h-auto">Versión</TableHead>{!readOnly && <TableHead className="w-8 p-1 h-auto"></TableHead>}</TableRow></TableHeader>
                                 <TableBody>
@@ -184,9 +167,9 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                             {!readOnly && <Button type="button" size="sm" variant="outline" onClick={() => append({ software: '', version: ''})} className="mt-2 h-7 px-2 text-xs"><PlusCircle className="mr-1 h-3 w-3"/>Añadir Fila</Button>}
                         </div>
 
-                         <div className="text-[8px]/[10px] space-y-1 border border-black p-1"><p>El equipo de cómputo, accesorios y disco duro externo... se me entrega en condición de trabajo, el mismo estará bajo mi responsabilidad y cuidado...</p><p>Toda la información que éste equipo... pueda contener... es considerada CONFIDENCIAL...</p><p>En caso de tener el equipo... un daño o perjuicio por mal uso... serán bajo mi responsabilidad y costo...</p><p>En caso de robo o pérdida usted se compromete a presentar y notificar inmediatamente...</p></div>
+                         <div className="text-[8px]/[10px] space-y-1 border border-black border-t-0 p-1"><p>El equipo de cómputo, accesorios y disco duro externo... se me entrega en condición de trabajo, el mismo estará bajo mi responsabilidad y cuidado...</p><p>Toda la información que éste equipo... pueda contener... es considerada CONFIDENCIAL...</p><p>En caso de tener el equipo... un daño o perjuicio por mal uso... serán bajo mi responsabilidad y costo...</p><p>En caso de robo o pérdida usted se compromete a presentar y notificar inmediatamente...</p></div>
                         
-                        <div className="border border-black p-1 text-xs">
+                        <div className="border border-black border-t-0 p-1 text-xs">
                             <h3 className="font-bold text-center mb-1">INDUCCION ESPECIFICA NORMAS DE BUEN USO Y POLITICAS DE SEGURIDAD...</h3>
                             <div className="flex justify-around text-xxs">
                                 <FormField name="induccion.hardware" control={control} render={({field}) => (<FormItem className="flex items-center gap-1"><FormControl><Checkbox checked={field.value} disabled={readOnly} className="h-3 w-3"/></FormControl><FormLabel className="font-normal">Induccion buen uso de hardware y dispositivos</FormLabel></FormItem>)}/>
@@ -195,7 +178,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                             </div>
                         </div>
 
-                        <div className="border border-black p-1 text-xs">
+                        <div className="border border-black border-t-0 p-1 text-xs">
                              <h3 className="font-bold text-center mb-1">MANIFIESTO DE RESPALDO DE INFORMACION (RETIRO)</h3>
                              <FormField name="manifiestoRespaldo" control={control} render={({field}) => (<FormItem className="flex items-center gap-2 text-xxs"><FormControl><Checkbox checked={field.value} disabled={readOnly} className="h-3 w-3"/></FormControl><FormLabel className="font-normal">Soy consciente de la importancia de la información que maneje en mis labores. Por tanto, manifiesto que tengo respaldo, en la herramienta de respaldo dispuesta por la organización.</FormLabel></FormItem>)}/>
                         </div>

@@ -229,11 +229,12 @@ export const ActaDataSchema = z.object({
 
 export type ActaData = z.infer<typeof ActaDataSchema>;
 
-const EquipoEntregaRetiroSchema = z.object({
-  placa: z.string().optional().default(''),
-  sn: z.string().optional().default(''),
-  marca: z.string().optional().default(''),
-  modelo: z.string().optional().default(''),
+const EquipoEntregadoSchema = z.object({
+    tipo: z.string().optional().default(''),
+    marca: z.string().optional().default(''),
+    modelo: z.string().optional().default(''),
+    serial: z.string().optional().default(''),
+    placa: z.string().optional().default(''),
 });
 
 const AccesoriosSchema = z.object({
@@ -280,12 +281,8 @@ export const EntregaRetiroActaDataSchema = z.object({
   noCasoZtic: z.string().optional().default(''),
   tipoActa: z.enum(['ENTREGA', 'RETIRO']).optional(),
 
-  // Equipos Table
-  cpu: EquipoEntregaRetiroSchema.optional(),
-  monitor: EquipoEntregaRetiroSchema.optional(),
-  portatil: EquipoEntregaRetiroSchema.optional(),
-  impresora: EquipoEntregaRetiroSchema.optional(),
-  otroDispositivo: EquipoEntregaRetiroSchema.optional(),
+  // Equipos y Accesorios Table
+  equiposEntregados: z.array(EquipoEntregadoSchema).optional().default([]),
   
   accesorios: AccesoriosSchema.optional(),
   
@@ -595,15 +592,7 @@ const EquipoPrestamoSolicitadoSchema = z.object({
   accesorios: z.string().optional().default(''),
 });
 
-const EquipoEntregadoSchema = z.object({
-    tipo: z.string(),
-    marca: z.string().optional().default(''),
-    modelo: z.string().optional().default(''),
-    serial: z.string().optional().default(''),
-    placa: z.string().optional().default(''),
-});
-
-export const OtrosDispositivosEnum = [
+const OtrosDispositivosEnum = [
   'discoExt', 'memoriaUsb', 'teclado', 'mouse', 'diadema', 'camaraWeb',
   'extension', 'pantalla', 'videobeam', 'convertidor', 'cargador', 'cables', 'bases', 'adaptador', 'otros'
 ] as const;

@@ -56,21 +56,15 @@ export async function saveEntregaRetiroActa(data: EntregaRetiroActaData): Promis
       return newActaRef.id;
     });
 
-    if (validation.data.tipoActa === 'ENTREGA') {
+    if (validation.data.tipoActa === 'ENTREGA' && validation.data.equiposEntregados) {
         const allInventory = await getInventarioEquipos();
         const inventorySerials = new Set(allInventory.map(item => item.serial?.toLowerCase()));
         const batch = writeBatch(db);
 
-        const equiposEnActa = [
-            { tipo: 'CPU', ...validation.data.cpu },
-            { tipo: 'PORTATIL', ...validation.data.portatil },
-            { tipo: 'MONITOR', ...validation.data.monitor },
-            { tipo: 'IMPRESORA', ...validation.data.impresora },
-            { tipo: 'OTRO', ...validation.data.otroDispositivo },
-        ];
+        const equiposEnActa = validation.data.equiposEntregados;
 
         equiposEnActa.forEach(equipo => {
-            const serial = equipo.sn?.trim().toLowerCase();
+            const serial = equipo.serial?.trim().toLowerCase();
             if (serial && !inventorySerials.has(serial)) {
                 console.log(`Equipment with serial ${serial} not found in inventory. Adding it from delivery act.`);
                 const newInventoryItemRef = doc(collection(db, 'inventario'));
@@ -78,9 +72,9 @@ export async function saveEntregaRetiroActa(data: EntregaRetiroActaData): Promis
                     tipo: equipo.tipo,
                     marca: equipo.marca || 'Desconocido',
                     modelo: equipo.modelo || 'Desconocido',
-                    serial: equipo.sn,
+                    serial: equipo.serial,
                     placa: equipo.placa || '',
-                    nombreEquipo: validation.data.nombreEquipo || `${equipo.tipo} - ${equipo.sn}`,
+                    nombreEquipo: validation.data.nombreEquipo || `${equipo.tipo} - ${equipo.serial}`,
                     usuarioAsignado: validation.data.responsable || validation.data.nombreUsuario || 'No asignado',
                     cedula: validation.data.cedulaUsuario || '',
                     regional: validation.data.sede || 'No especificada',

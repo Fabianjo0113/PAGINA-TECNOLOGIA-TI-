@@ -1,7 +1,8 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { getEntregaRetiroActa, updateEntregaRetiroActa } from '@/lib/actions';
+import { getEntregaRetiroActa, updateEntregaRetiroActa } from '@/lib/actions/actas-entrega-retiro';
 import { EntregaRetiroForm } from '@/components/entrega-retiro-form';
 import type { EntregaRetiroActaData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
