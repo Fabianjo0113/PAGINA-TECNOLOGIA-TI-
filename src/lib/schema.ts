@@ -229,14 +229,6 @@ export const ActaDataSchema = z.object({
 
 export type ActaData = z.infer<typeof ActaDataSchema>;
 
-const EquipoEntregadoSchema = z.object({
-    tipo: z.string().optional().default(''),
-    marca: z.string().optional().default(''),
-    modelo: z.string().optional().default(''),
-    serial: z.string().optional().default(''),
-    placa: z.string().optional().default(''),
-});
-
 const SoftwareInstaladoItemSchema = z.object({
     software: z.string().optional().default(''),
     version: z.string().optional().default(''),
@@ -248,17 +240,40 @@ const InduccionSchema = z.object({
     seguridad: z.boolean().optional().default(false),
 });
 
+const DeviceInfoSchema = z.object({
+  placa: z.string().optional().default(''),
+  serial: z.string().optional().default(''),
+  marca: z.string().optional().default(''),
+  modelo: z.string().optional().default(''),
+});
+
+const AccesoriosSchema = z.object({
+  dDuro: z.string().optional().default(''),
+  memoria: z.string().optional().default(''),
+  ddExt: z.string().optional().default(''),
+  memoriaUsb: z.string().optional().default(''),
+  maletin: z.boolean().optional().default(false),
+  guaya: z.boolean().optional().default(false),
+  adaptador: z.boolean().optional().default(false),
+  doking: z.boolean().optional().default(false),
+  baseDisipadora: z.boolean().optional().default(false),
+  mouse: z.string().optional().default(''),
+  teclado: z.string().optional().default(''),
+  otrosPerifericos: z.string().optional().default(''),
+});
+
 export const EntregaRetiroActaDataSchema = z.object({
   id: z.string().optional(),
   consecutivo: z.string().optional(),
   fechaCreacion: z.union([z.date(), z.string()]).optional(),
-  objetivo: z.string().default('Registrar informacion del (los) Activos de Información (equipos de computo, dispositivos y perifericos de carácter tecnologico, entre otros) suministrado/retirado por Mutualser a los Funcionarios, Contratistas o Terceros en la Organización.'),
+  objetivo: z.string().optional(),
   
-  // DATOS DE DISPOSITIVO section
+  // DATOS EQUIPO section
+  noCasoZonatic: z.string().optional().default(''),
   fecha: z.string().optional().default(new Date().toISOString().split('T')[0]),
   ubicacion: z.string().optional().default(''),
   nombreUsuario: z.string().optional().default(''),
-  cedulaUsuario: z.string().optional().default(''), // Mapped to CC
+  cedulaUsuario: z.string().optional().default(''),
   sede: z.string().optional().default(''),
   piso: z.string().optional().default(''),
   puesto: z.string().optional().default(''),
@@ -266,31 +281,33 @@ export const EntregaRetiroActaDataSchema = z.object({
   idUsuarioRed: z.string().optional().default(''),
   nombreEquipo: z.string().optional().default(''),
   responsable: z.string().optional().default(''),
-  noCasoZonatic: z.string().optional().default(''),
   tipoActa: z.enum(['ENTREGA', 'RETIRO']).optional(),
 
-  // Equipos y Accesorios Table
-  equiposEntregados: z.array(EquipoEntregadoSchema).optional().default([]),
+  // Dispositivos
+  cpu: DeviceInfoSchema.optional(),
+  monitor: DeviceInfoSchema.optional(),
+  portatil: DeviceInfoSchema.optional(),
+  impresora: DeviceInfoSchema.optional(),
+  otroDispositivo: DeviceInfoSchema.optional(),
   
-  // OBSERVACIONES and Formateo
+  // Accesorios
+  accesorios: AccesoriosSchema.optional(),
+
+  // Observaciones y Formateo
   observacionesActa: z.string().optional().default(''),
   formateoBajoNivel: z.boolean().optional().default(false),
-
-  // Software Instalado
-  softwareInstalado: z.array(SoftwareInstaladoItemSchema).optional().default([]),
-
-  // Inducción
-  induccion: InduccionSchema.optional(),
-
-  // Manifiesto
-  manifiestoRespaldo: z.boolean().optional().default(false),
   
+  // Software Instalado y Valor Total
+  softwareInstalado: z.array(SoftwareInstaladoItemSchema).optional().default([]),
+  valorTotalEquipo: z.string().optional().default(''),
+
   // Firmas
   entregadoPorNombre: z.string().optional().default(''),
   entregadoPorFirma: z.string().optional().default(''),
   recibidoPorNombre: z.string().optional().default(''),
   recibidoPorFirma: z.string().optional().default(''),
 });
+
 export type EntregaRetiroActaData = z.infer<typeof EntregaRetiroActaDataSchema>;
 
 
@@ -649,7 +666,7 @@ export const PrestamoEquipoDataSchema = z.object({
   fechaAprobacion: z.union([z.date(), z.string(), z.null()]).optional(),
   
   entregaFirma: z.string().optional().default(''),
-  equiposEntregados: z.array(EquipoEntregadoSchema).optional(),
+  equiposEntregados: z.array(DeviceInfoSchema).optional(),
   
   devueltoPorNombre: z.string().optional().default(''),
   devueltoPorCedula: z.string().optional().default(''),

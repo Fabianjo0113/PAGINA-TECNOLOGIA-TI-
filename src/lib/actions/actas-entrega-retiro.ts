@@ -56,14 +56,20 @@ export async function saveEntregaRetiroActa(data: EntregaRetiroActaData): Promis
       return newActaRef.id;
     });
 
-    if (validation.data.tipoActa === 'ENTREGA' && validation.data.equiposEntregados) {
+    if (validation.data.tipoActa === 'ENTREGA') {
         const allInventory = await getInventarioEquipos();
         const inventorySerials = new Set(allInventory.map(item => item.serial?.toLowerCase()));
         const batch = writeBatch(db);
 
-        const equiposEnActa = validation.data.equiposEntregados;
+        const devicesToCheck = [
+            { ...validation.data.cpu, tipo: 'CPU' },
+            { ...validation.data.monitor, tipo: 'Monitor' },
+            { ...validation.data.portatil, tipo: 'Portátil' },
+            { ...validation.data.impresora, tipo: 'Impresora' },
+            { ...validation.data.otroDispositivo, tipo: 'Otro Dispositivo' }
+        ].filter(d => d.serial || d.placa);
 
-        equiposEnActa.forEach(equipo => {
+        devicesToCheck.forEach(equipo => {
             const serial = equipo.serial?.trim().toLowerCase();
             if (serial && !inventorySerials.has(serial)) {
                 console.log(`Equipment with serial ${serial} not found in inventory. Adding it from delivery act.`);
