@@ -13,7 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Save, Trash, Check, Pencil, X, PlusCircle, Laptop, Monitor, Printer, Scan, Cpu as CpuIcon, ArrowLeft, ArrowRight, Search, Loader2 } from 'lucide-react';
+import { Save, Check, Pencil, X, PlusCircle, Laptop, Monitor, Printer, Scan, Cpu as CpuIcon, ArrowLeft, ArrowRight, Search, Loader2, Trash2 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
@@ -147,7 +147,6 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                                     <TableHead className="p-1 border-r border-black w-36">S/N</TableHead>
                                     <TableHead className="p-1 border-r border-black w-32">Marca</TableHead>
                                     <TableHead className="p-1 border-r border-black w-32">Modelo</TableHead>
-                                    <TableHead className="p-1">Accesorios</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
