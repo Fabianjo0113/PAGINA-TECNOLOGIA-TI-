@@ -229,80 +229,87 @@ export const ActaDataSchema = z.object({
 
 export type ActaData = z.infer<typeof ActaDataSchema>;
 
-const EquipoEntregaRetiroItemSchema = z.object({
+const EquipoEntregaRetiroSchema = z.object({
   placa: z.string().optional().default(''),
   sn: z.string().optional().default(''),
   marca: z.string().optional().default(''),
   modelo: z.string().optional().default(''),
 });
 
-const AccesoriosCpuSchema = z.object({
-  dDuro: z.string().optional().default(''),
-  memoria: z.string().optional().default(''),
-  ddExt: z.string().optional().default(''),
-  memoriaUsb: z.string().optional().default(''),
-});
-
-const AccesoriosLaptopSchema = z.object({
-  maletin: z.boolean().optional().default(false),
-  guaya: z.boolean().optional().default(false),
-  adaptador: z.boolean().optional().default(false),
-  docking: z.boolean().optional().default(false),
-  baseDisipadora: z.boolean().optional().default(false),
-});
-
-const AccesoriosImpresoraSchema = z.object({
-  mouse: z.string().optional().default(''),
-  teclado: z.string().optional().default(''),
-});
-
-const AccesoriosOtroDispositivoSchema = z.object({
-  otrosPerifericos: z.string().optional().default(''),
+const AccesoriosSchema = z.object({
+    ddExt: z.boolean().optional().default(false),
+    diadema: z.boolean().optional().default(false),
+    memoriaUsb: z.boolean().optional().default(false),
+    guaya: z.boolean().optional().default(false),
+    mouse: z.boolean().optional().default(false),
+    teclado: z.boolean().optional().default(false),
+    adaptador: z.boolean().optional().default(false),
+    baseDisipadora: z.boolean().optional().default(false),
+    descripcionPartes: z.string().optional().default(''),
 });
 
 const SoftwareInstaladoItemSchema = z.object({
-  software: z.string().optional().default(''),
-  version: z.string().optional().default(''),
+    software: z.string().optional().default(''),
+    version: z.string().optional().default(''),
+});
+
+const InduccionSchema = z.object({
+    hardware: z.boolean().optional().default(false),
+    software: z.boolean().optional().default(false),
+    seguridad: z.boolean().optional().default(false),
 });
 
 export const EntregaRetiroActaDataSchema = z.object({
-  id: z.string().optional().default(''),
-  consecutivo: z.string().optional().default(''),
+  id: z.string().optional(),
+  consecutivo: z.string().optional(),
   fechaCreacion: z.union([z.date(), z.string()]).optional(),
+  objetivo: z.string().default('Registrar informacion del (los) Activos de Información (equipos de computo, dispositivos y perifericos de carácter tecnologico, entre otros) suministrado/retirado por Mutualser a los Funcionarios, Contratistas o Terceros en la Organización.'),
   
-  objetivo: z.string().default('Registrar informacion de equipos de computo, dispositivos y periféricos de carácter tecnológico suministrado/retirado por Mutual Ser Epss a los empleados de la organización.'),
-  noCasoZonatic: z.string().optional().default(''),
-  fecha: z.string().optional().default(''),
+  // DATOS DE DISPOSITIVO section
+  fecha: z.string().optional().default(new Date().toISOString().split('T')[0]),
   ubicacion: z.string().optional().default(''),
-  tipoActa: z.enum(['ENTREGA', 'RETIRO']).optional(),
-  
   nombreUsuario: z.string().optional().default(''),
-  cedulaUsuario: z.string().optional().default(''),
+  cedulaUsuario: z.string().optional().default(''), // Mapped to CC
   sede: z.string().optional().default(''),
   piso: z.string().optional().default(''),
   puesto: z.string().optional().default(''),
-  telefono: z.string().optional().default(''),
+  tel: z.string().optional().default(''),
   idUsuarioRed: z.string().optional().default(''),
   nombreEquipo: z.string().optional().default(''),
   responsable: z.string().optional().default(''),
+  noCasoZtic: z.string().optional().default(''),
+  tipoActa: z.enum(['ENTREGA', 'RETIRO']).optional(),
 
-  cpu: EquipoEntregaRetiroItemSchema.extend({ accesorios: AccesoriosCpuSchema.optional() }).optional(),
-  monitor: EquipoEntregaRetiroItemSchema.optional(),
-  laptop: EquipoEntregaRetiroItemSchema.extend({ accesorios: AccesoriosLaptopSchema.optional() }).optional(),
-  impresora: EquipoEntregaRetiroItemSchema.extend({ accesorios: AccesoriosImpresoraSchema.optional() }).optional(),
-  otroDispositivo: EquipoEntregaRetiroItemSchema.extend({ accesorios: AccesoriosOtroDispositivoSchema.optional() }).optional(),
+  // Equipos Table
+  cpu: EquipoEntregaRetiroSchema.optional(),
+  monitor: EquipoEntregaRetiroSchema.optional(),
+  portatil: EquipoEntregaRetiroSchema.optional(),
+  impresora: EquipoEntregaRetiroSchema.optional(),
+  otroDispositivo: EquipoEntregaRetiroSchema.optional(),
   
+  accesorios: AccesoriosSchema.optional(),
+  
+  // OBSERVACIONES and Formateo
   observacionesActa: z.string().optional().default(''),
-  formateoDiscoTipo: z.string().optional().default(''),
+  formateoBajoNivel: z.boolean().optional().default(false),
 
-  softwareInstalado: z.array(SoftwareInstaladoItemSchema).optional().default([{ software: '', version: '' }, { software: '', version: '' }, { software: '', version: '' }]),
+  // Software Instalado
+  softwareInstalado: z.array(SoftwareInstaladoItemSchema).optional().default([]),
 
+  // Inducción
+  induccion: InduccionSchema.optional(),
+
+  // Manifiesto
+  manifiestoRespaldo: z.boolean().optional().default(false),
+  
+  // Firmas
   entregadoPorNombre: z.string().optional().default(''),
   entregadoPorFirma: z.string().optional().default(''),
   recibidoPorNombre: z.string().optional().default(''),
   recibidoPorFirma: z.string().optional().default(''),
 });
 export type EntregaRetiroActaData = z.infer<typeof EntregaRetiroActaDataSchema>;
+
 
 export const ItemRemisionSchema = z.object({
   inventarioId: z.string(),

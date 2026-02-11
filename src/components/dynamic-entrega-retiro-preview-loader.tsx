@@ -9,11 +9,13 @@ import type { EntregaRetiroActaData } from '@/lib/schema';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { uploadPdfAndGetUrl } from '@/lib/actions/common';
+import { uploadPdfAndGetUrl } from '@/lib/actions';
 import { generatePdfFromHtml } from '@/lib/actions/downloads';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { EntregaRetiroPreview } from './entrega-retiro-preview';
 import { saveAs } from 'file-saver';
+import html2pdf from 'html2pdf.js';
+
 
 interface DynamicEntregaRetiroPreviewLoaderProps {
   acta: EntregaRetiroActaData & { id: string };
@@ -29,48 +31,49 @@ export default function DynamicEntregaRetiroPreviewLoader({ acta }: DynamicEntre
   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
   const [hasCopied, setHasCopied] = useState(false);
 
-  const handleDownloadDocx = async () => {
+  const handleDownloadPdf = () => {
     setIsDownloading(true);
-    toast({ title: "Generando Documento...", description: "Esta función está en desarrollo." });
-    // Placeholder for actual DOCX generation logic
-    setTimeout(() => {
+    toast({ title: "Generando PDF...", description: "Por favor, espera." });
+
+    const element = document.getElementById(`entrega-retiro-${acta.id}`);
+    if (!element) {
+        toast({ title: "Error", description: "No se encontró el contenido para generar el PDF.", variant: "destructive" });
         setIsDownloading(false);
-        toast({ title: "Función no disponible", description: "La descarga en formato DOCX se implementará próximamente.", variant: "default" });
-    }, 1500);
+        return;
+    }
+    
+    // Create a clone to avoid modifying the original element
+    const elementToPrint = element.cloneNode(true) as HTMLElement;
+    
+    const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
+    const opt = {
+      margin: 0.2,
+      filename: `acta-entrega-retiro-${safeConsecutivo}.pdf`,
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true, logging: false },
+      jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+    };
+    
+    // Temporarily append to body to ensure it's rendered for html2pdf
+    elementToPrint.style.position = 'absolute';
+    elementToPrint.style.left = '-9999px';
+    document.body.appendChild(elementToPrint);
+
+    html2pdf().from(elementToPrint).set(opt).save().then(() => {
+        setIsDownloading(false);
+        document.body.removeChild(elementToPrint);
+        toast({ title: 'PDF Generado', description: 'El acta se ha descargado correctamente.' });
+    }).catch(err => {
+        setIsDownloading(false);
+        document.body.removeChild(elementToPrint);
+        toast({ title: 'Error', description: 'No se pudo generar el PDF.', variant: 'destructive' });
+        console.error(err);
+    });
   };
   
   const handleEmailFlow = async () => {
-      if (isGeneratingLink) return;
-      setIsGeneratingLink(true);
-      toast({ title: 'Generando PDF y enlace...', description: 'Esto puede tardar un momento.' });
-
-      try {
-          const htmlContent = renderToStaticMarkup(<EntregaRetiroPreview data={acta} />);
-          const fileName = `acta-entrega-retiro-${acta.consecutivo || acta.id}.pdf`;
-          
-          const result = await generatePdfFromHtml(htmlContent, fileName, 'portrait');
-
-          if (result.success && result.pdfData) {
-              const base64DataUri = `data:application/pdf;base64,${result.pdfData}`;
-              const uploadResult = await uploadPdfAndGetUrl(base64DataUri, fileName);
-              
-              if (uploadResult.url) {
-                  setGeneratedLink(uploadResult.url);
-                  toast({ title: 'Enlace generado', description: 'Puedes copiar el enlace o enviarlo directamente.' });
-              } else {
-                  throw new Error(uploadResult.error || 'Fallo en la subida del PDF.');
-              }
-          } else {
-              throw new Error(result.error || 'La generación del PDF falló en el servidor.');
-          }
-      } catch (error: any) {
-          toast({ title: "Error", description: error.message, variant: "destructive" });
-          setGeneratedLink(null);
-      } finally {
-          setIsGeneratingLink(false);
-      }
+     toast({ title: "Función no implementada", description: "La generación de PDF para email está en desarrollo.", variant: "default" });
   };
-
 
   const openEmailDialog = () => {
     setRecipientEmail('');
@@ -93,14 +96,14 @@ export default function DynamicEntregaRetiroPreviewLoader({ acta }: DynamicEntre
 
   return (
     <div className="flex gap-2">
-        <Button onClick={handleDownloadDocx} disabled={isDownloading}>
+        <Button onClick={handleDownloadPdf} disabled={isDownloading}>
           {isDownloading ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Descargando...
             </>
           ) : (
             <>
-              <Download className="mr-2 h-4 w-4" /> Descargar DOCX
+              <Download className="mr-2 h-4 w-4" /> Descargar PDF
             </>
           )}
         </Button>

@@ -5,107 +5,142 @@ import React from 'react';
 import type { EntregaRetiroActaData } from '@/lib/schema';
 import Image from 'next/image';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { Checkbox } from './ui/checkbox';
 
 interface EntregaRetiroPreviewProps {
   data: Partial<EntregaRetiroActaData>;
 }
 
-const InfoRow = ({ label, value }: { label: string; value: React.ReactNode }) => (
-    <div className="flex border-b border-black">
-        <p className="w-1/4 font-bold p-1 border-r border-black bg-gray-100">{label}</p>
-        <p className="w-3/4 p-1">{value || 'N/A'}</p>
-    </div>
+const DeviceDetailsPreview = ({ type, device }: { type: string, device: any }) => (
+    <TableRow>
+        <TableCell className="font-semibold border-r">{type}</TableCell>
+        <TableCell className="p-1">{device?.placa || ''}</TableCell>
+        <TableCell className="p-1">{device?.sn || ''}</TableCell>
+        <TableCell className="p-1">{device?.marca || ''}</TableCell>
+        <TableCell className="p-1">{device?.modelo || ''}</TableCell>
+    </TableRow>
 );
-
-const DeviceTable = ({ title, device }: { title: string, device: any }) => {
-    if (!device || (!device.placa && !device.sn && !device.marca && !device.modelo)) return null;
-    return (
-        <div className="mt-2">
-            <h4 className="font-bold text-center bg-gray-200 p-1 border-y border-black">{title}</h4>
-            <Table className="border-l border-r border-black">
-                <TableHeader>
-                    <TableRow className="bg-gray-100">
-                        <TableHead className="p-1 border-b border-black">Placa</TableHead>
-                        <TableHead className="p-1 border-b border-r border-black">S/N</TableHead>
-                        <TableHead className="p-1 border-b border-r border-black">Marca</TableHead>
-                        <TableHead className="p-1 border-b border-black">Modelo</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    <TableRow>
-                        <TableCell className="p-1 border-r border-black">{device.placa}</TableCell>
-                        <TableCell className="p-1 border-r border-black">{device.sn}</TableCell>
-                        <TableCell className="p-1 border-r border-black">{device.marca}</TableCell>
-                        <TableCell className="p-1">{device.modelo}</TableCell>
-                    </TableRow>
-                </TableBody>
-            </Table>
-        </div>
-    );
-};
 
 export function EntregaRetiroPreview({ data }: EntregaRetiroPreviewProps) {
   return (
-    <div className="bg-white rounded-lg shadow-lg p-4 sm:p-6 border border-gray-300 text-xs font-sans w-full max-w-4xl mx-auto">
-        <div className="w-full mb-2">
-            <Image src="https://i.ibb.co/hRmNq6qD/Imagen4.png" alt="Encabezado" width={1200} height={150} className="w-full h-auto object-contain" />
-        </div>
-        <div className="flex justify-between items-start border-b-2 border-black pb-2 mb-2">
-            <div>
-                <h1 className="text-xl sm:text-2xl font-bold">ACTA DE ENTREGA Y RETIRO DE EQUIPO</h1>
+    <div className="bg-white rounded-lg shadow-lg p-2 sm:p-4 border border-gray-300 text-[8px]/[10px] w-full max-w-4xl mx-auto printable-area" id={`entrega-retiro-${data.id}`}>
+        <div className="flex justify-between items-center mb-1">
+            <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER" width={140} height={50} data-ai-hint="company logo"/>
+            <div className="text-right">
+                <h1 className="font-bold text-sm">FORMATO ACTA DE ENTREGA / RETIRO ACTIVOS TECNOLOGICOS</h1>
             </div>
-            <div className="text-right flex-shrink-0">
-                <p className="text-base sm:text-lg font-bold text-red-600">{data.consecutivo}</p>
-            </div>
+            <Image src="https://i.ibb.co/LQrM2Th/image.png" alt="ISO 9001" width={50} height={50} data-ai-hint="certification logo"/>
         </div>
-
-        <div className="border border-black">
-            <InfoRow label="No. Caso Zonatic" value={data.noCasoZonatic} />
-            <InfoRow label="Fecha" value={data.fecha} />
-            <InfoRow label="Ubicación" value={data.ubicacion} />
-            <InfoRow label="Tipo de Acta" value={data.tipoActa} />
-            <InfoRow label="Nombre del usuario" value={data.nombreUsuario} />
-            <InfoRow label="C.C del Usuario" value={data.cedulaUsuario} />
-            <InfoRow label="ID Usuario en Red" value={data.idUsuarioRed} />
-            <InfoRow label="Nombre del Equipo" value={data.nombreEquipo} />
-            <InfoRow label="Responsable del Equipo" value={data.responsable} />
-        </div>
-
-        { (data.cpu || data.monitor || data.laptop || data.impresora || data.otroDispositivo) && (
-            <div className="mt-2 border border-black">
-                <DeviceTable title="CPU" device={data.cpu} />
-                <DeviceTable title="Monitor" device={data.monitor} />
-                <DeviceTable title="Portátil" device={data.laptop} />
-                <DeviceTable title="Impresora" device={data.impresora} />
-                <DeviceTable title="Otro Dispositivo" device={data.otroDispositivo} />
-            </div>
-        )}
+        <p className="text-[7px] text-center mb-1">Objetivo: {data.objetivo}</p>
         
-        <div className="mt-2 border border-black p-1">
-          <p><span className="font-bold">Observaciones:</span> {data.observacionesActa}</p>
-        </div>
-        
-        <div className="mt-4 grid grid-cols-2 gap-4">
-            <div className="text-center border border-black p-2">
-                 <div className="w-full h-20 flex items-center justify-center">
-                    {data.entregadoPorFirma && <Image src={data.entregadoPorFirma} alt="Firma Entrega" width={150} height={75} className="object-contain"/>}
-                </div>
-                <p className="mt-2 border-t border-black pt-1">{data.entregadoPorNombre || 'N/A'}</p>
-                <p className="font-bold">Entregado por</p>
-            </div>
-             <div className="text-center border border-black p-2">
-                 <div className="w-full h-20 flex items-center justify-center">
-                    {data.recibidoPorFirma && <Image src={data.recibidoPorFirma} alt="Firma Recibe" width={150} height={75} className="object-contain"/>}
-                </div>
-                <p className="mt-2 border-t border-black pt-1">{data.recibidoPorNombre || 'N/A'}</p>
-                <p className="font-bold">Recibido por</p>
+        {/* Datos de Dispositivo */}
+        <div className="border border-black p-1 text-[9px] mb-1">
+            <h3 className="font-bold text-center mb-1 bg-gray-100">DATOS DE DISPOSITIVO</h3>
+            <div className="grid grid-cols-6 gap-x-1">
+                <div className="col-span-2"><span className="font-bold">Fecha:</span> {data.fecha}</div>
+                <div className="col-span-4"><span className="font-bold">Ubicación:</span> {data.ubicacion}</div>
+                <div className="col-span-3"><span className="font-bold">Nombre del usuario:</span> {data.nombreUsuario}</div>
+                <div className="col-span-3"><span className="font-bold">CC:</span> {data.cedulaUsuario}</div>
+                <div className="col-span-1"><span className="font-bold">Sede:</span> {data.sede}</div>
+                <div className="col-span-1"><span className="font-bold">Piso:</span> {data.piso}</div>
+                <div className="col-span-1"><span className="font-bold">Puesto:</span> {data.puesto}</div>
+                <div className="col-span-1"><span className="font-bold">Teléfono:</span> {data.tel}</div>
+                <div className="col-span-2"><span className="font-bold">ENTREGA:</span> {data.tipoActa === 'ENTREGA' ? ' [X]' : ' [ ]'} <span className="font-bold ml-2">RETIRO:</span> {data.tipoActa === 'RETIRO' ? ' [X]' : ' [ ]'}</div>
+                <div className="col-span-3"><span className="font-bold">ID usuario en la red:</span> {data.idUsuarioRed}</div>
+                <div className="col-span-3"><span className="font-bold">Nombre de Equipo:</span> {data.nombreEquipo}</div>
+                <div className="col-span-6"><span className="font-bold">Responsable:</span> {data.responsable}</div>
             </div>
         </div>
 
-        <div className="mt-4 w-full">
-            <Image src="https://i.ibb.co/4w1zvJKL/pie-de-pagina.png" alt="Pie de página" width={1200} height={60} className="w-full h-auto object-contain" />
+        {/* Equipos y Accesorios */}
+        <div className="grid grid-cols-3 gap-1 mb-1">
+            <div className="col-span-2">
+                <Table className="border border-black text-[9px]">
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead className="w-[80px] p-0.5 h-auto border-r border-black"></TableHead>
+                            <TableHead className="p-0.5 h-auto border-r border-black">Placa</TableHead>
+                            <TableHead className="p-0.5 h-auto border-r border-black">S/N</TableHead>
+                            <TableHead className="p-0.5 h-auto border-r border-black">Marca</TableHead>
+                            <TableHead className="p-0.5 h-auto">Modelo</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        <DeviceDetailsPreview type="Cpu" device={data.cpu} />
+                        <DeviceDetailsPreview type="Monitor" device={data.monitor} />
+                        <DeviceDetailsPreview type="Portátil" device={data.portatil} />
+                        <DeviceDetailsPreview type="Impresora" device={data.impresora} />
+                        <DeviceDetailsPreview type="Otro Dispositivo" device={data.otroDispositivo} />
+                    </TableBody>
+                </Table>
+            </div>
+             <div className="col-span-1 border border-black p-1 rounded-sm space-y-1">
+                <h3 className="font-bold text-center text-[9px] mb-1">Accesorios</h3>
+                <div className="grid grid-cols-2 gap-x-2 gap-y-0 text-[8px]">
+                    {(['ddExt', 'diadema', 'memoriaUsb', 'guaya', 'mouse', 'teclado', 'adaptador', 'baseDisipadora'] as const).map(acc => (
+                        <div key={acc} className="flex items-center gap-1"><Checkbox checked={data.accesorios?.[acc]} disabled className="h-3 w-3"/> <label>{acc.replace('ddExt', 'D.D EXT').replace('memoriaUsb', 'Memoria USB').replace('baseDisipadora', 'Base Disp.')}</label></div>
+                    ))}
+                </div>
+                <p className="text-[8px] mt-1"><span className="font-bold">Desc. partes:</span> {data.accesorios?.descripcionPartes}</p>
+            </div>
+        </div>
+        
+        <div className="border border-black p-1 text-[9px] mb-1"><span className="font-bold">OBSERVACIONES:</span> {data.observacionesActa}</div>
+        <div className="border border-black p-1 text-[9px] mb-1 flex items-center gap-2"><span className="font-bold">FORMATEO DISCO BAJO NIVEL:</span> <Checkbox checked={data.formateoBajoNivel} disabled/> <span className="text-[8px]">Aplica para todos los equipos retirados según procedimiento de formateo</span></div>
+        
+        <div className="border border-black p-1 text-[9px] mb-1">
+            <h3 className="font-bold text-center mb-1">SOFTWARE INSTALADO</h3>
+            <Table><TableHeader><TableRow><TableHead className="p-0.5 h-auto border-r border-black">Software</TableHead><TableHead className="p-0.5 h-auto">Versión</TableHead></TableRow></TableHeader>
+                <TableBody>
+                    {(data.softwareInstalado || []).map((item, index) => item.software && (<TableRow key={index}><TableCell className="p-0.5 border-r border-black">{item.software}</TableCell><TableCell className="p-0.5">{item.version}</TableCell></TableRow>))}
+                </TableBody>
+            </Table>
+        </div>
+
+        <div className="text-[7px]/[8px] space-y-0.5 border border-black p-1 mb-1">
+            <p>El equipo de cómputo, accesorios y disco duro externo... se me entrega en condición de trabajo, el mismo estará bajo mi responsabilidad y cuidado...</p>
+            <p>Toda la información que éste equipo... pueda contener... es considerada CONFIDENCIAL...</p>
+            <p>En caso de tener el equipo... un daño o perjuicio por mal uso... serán bajo mi responsabilidad y costo...</p>
+            <p>En caso de robo o pérdida usted se compromete a presentar y notificar inmediatamente...</p>
+        </div>
+
+        <div className="border border-black p-1 text-[8px] mb-1">
+            <h3 className="font-bold text-center text-[9px] mb-1">INDUCCION ESPECIFICA NORMAS DE BUEN USO Y POLITICAS DE SEGURIDAD...</h3>
+            <div className="flex justify-around">
+                <div className="flex items-center gap-1"><Checkbox checked={data.induccion?.hardware} disabled /> Induccion buen uso de hardware y dispositivos</div>
+                <div className="flex items-center gap-1"><Checkbox checked={data.induccion?.software} disabled /> Induccion buen uso de Software e internet</div>
+                <div className="flex items-center gap-1"><Checkbox checked={data.induccion?.seguridad} disabled /> Induccion respaldo, seguridad...</div>
+            </div>
+        </div>
+
+        <div className="border border-black p-1 text-[8px] mb-1">
+            <h3 className="font-bold text-center text-[9px] mb-1">MANIFIESTO DE RESPALDO DE INFORMACION (RETIRO)</h3>
+            <div className="flex items-center gap-2">
+                <Checkbox checked={data.manifiestoRespaldo} disabled />
+                <p>Soy consciente de la importancia de la información que maneje en mis labores. Por tanto, manifiesto que tengo respaldo, en la herramienta de respaldo dispuesta por la organización.</p>
+            </div>
+        </div>
+        
+        <div className="grid grid-cols-2 gap-2 mt-2 text-[9px]">
+            <div className="border border-black p-1">
+                <p>Entregado por:</p>
+                <div className="h-16 flex items-center justify-center">
+                    {data.entregadoPorFirma && <Image src={data.entregadoPorFirma} alt="Firma Entrega" width={120} height={60} className="object-contain"/>}
+                </div>
+                <p className="border-t border-black text-center pt-1">{data.entregadoPorNombre}</p>
+            </div>
+            <div className="border border-black p-1">
+                <p>Recibido a conformidad por:</p>
+                <div className="h-16 flex items-center justify-center">
+                    {data.recibidoPorFirma && <Image src={data.recibidoPorFirma} alt="Firma Recibe" width={120} height={60} className="object-contain"/>}
+                </div>
+                 <p className="border-t border-black text-center pt-1">{data.recibidoPorNombre}</p>
+            </div>
+        </div>
+
+        <div className="flex justify-between items-center text-[7px] mt-1">
+            <p>FOR-TIC-07 Versión 03 Aprobado 2021-12-17<br/>Aprobó: Junta Directiva</p>
+            <p className="font-bold">VIGILADO Supersalud</p>
         </div>
     </div>
   );

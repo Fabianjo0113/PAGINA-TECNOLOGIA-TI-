@@ -56,7 +56,9 @@ export default async function ActaEntregaRetiroPreviewPage({ params }: ActaEntre
           </div>
         </CardHeader>
       </Card>
-      <EntregaRetiroPreview data={serializableActa as EntregaRetiroActaData & { id: string }} />
+      <div id={`entrega-retiro-${acta.id}`}>
+        <EntregaRetiroPreview data={serializableActa as EntregaRetiroActaData & { id: string }} />
+      </div>
     </div>
   );
 }
