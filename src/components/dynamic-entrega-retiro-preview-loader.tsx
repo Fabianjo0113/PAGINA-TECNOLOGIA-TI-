@@ -14,7 +14,6 @@ import { generatePdfFromHtml } from '@/lib/actions/downloads';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { EntregaRetiroPreview } from './entrega-retiro-preview';
 import { saveAs } from 'file-saver';
-import html2pdf from 'html2pdf.js';
 
 
 interface DynamicEntregaRetiroPreviewLoaderProps {
@@ -31,9 +30,11 @@ export default function DynamicEntregaRetiroPreviewLoader({ acta }: DynamicEntre
   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
   const [hasCopied, setHasCopied] = useState(false);
 
-  const handleDownloadPdf = () => {
+  const handleDownloadPdf = async () => {
     setIsDownloading(true);
     toast({ title: "Generando PDF...", description: "Por favor, espera." });
+
+    const { default: html2pdf } = await import('html2pdf.js');
 
     const element = document.getElementById(`entrega-retiro-${acta.id}`);
     if (!element) {
@@ -63,7 +64,7 @@ export default function DynamicEntregaRetiroPreviewLoader({ acta }: DynamicEntre
         setIsDownloading(false);
         document.body.removeChild(elementToPrint);
         toast({ title: 'PDF Generado', description: 'El acta se ha descargado correctamente.' });
-    }).catch(err => {
+    }).catch((err: any) => {
         setIsDownloading(false);
         document.body.removeChild(elementToPrint);
         toast({ title: 'Error', description: 'No se pudo generar el PDF.', variant: 'destructive' });

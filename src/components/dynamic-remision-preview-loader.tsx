@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import dynamic from 'next/dynamic';
@@ -9,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import { Download, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import html2pdf from 'html2pdf.js';
 
 interface DynamicRemisionPreviewLoaderProps {
   remision: RemisionData & { id: string };
@@ -24,10 +22,12 @@ export default function DynamicRemisionPreviewLoader({ remision }: DynamicRemisi
   const [isDownloading, setIsDownloading] = useState(false);
   const { toast } = useToast();
 
-  const handleDownload = () => {
+  const handleDownload = async () => {
     setIsDownloading(true);
     toast({ title: 'Generando PDF...', description: 'Por favor, espera.' });
     
+    const { default: html2pdf } = await import('html2pdf.js');
+
     const element = document.getElementById(`remision-preview-${remision.id}`);
     if (!element) {
         toast({ title: 'Error', description: 'No se pudo encontrar el contenido para generar el PDF.', variant: 'destructive'});
@@ -47,7 +47,7 @@ export default function DynamicRemisionPreviewLoader({ remision }: DynamicRemisi
     html2pdf().from(element).set(opt).save().then(() => {
         setIsDownloading(false);
         toast({ title: 'PDF Generado', description: 'La remisión se ha descargado correctamente.'});
-    }).catch(err => {
+    }).catch((err: any) => {
         setIsDownloading(false);
         toast({ title: 'Error', description: 'No se pudo generar el PDF.', variant: 'destructive'});
         console.error(err);

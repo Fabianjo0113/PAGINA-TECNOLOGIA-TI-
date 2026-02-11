@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState } from 'react';
@@ -7,7 +6,6 @@ import type { ViaticosData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Download, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import html2pdf from 'html2pdf.js';
 
 interface DynamicViaticosPDFDownloaderProps {
   viatico: ViaticosData & { id: string };
@@ -17,9 +15,11 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
     const [isDownloading, setIsDownloading] = useState(false);
     const { toast } = useToast();
 
-    const handleDownload = () => {
+    const handleDownload = async () => {
         setIsDownloading(true);
         toast({ title: 'Generando PDF...', description: 'Por favor, espera. Esto puede tardar.' });
+
+        const { default: html2pdf } = await import('html2pdf.js');
 
         const element = document.querySelector('.printable-area');
 
@@ -45,7 +45,7 @@ export default function DynamicViaticosPDFDownloader({ viatico }: DynamicViatico
         html2pdf().from(element).set(opt).save().then(() => {
             setIsDownloading(false);
             toast({ title: 'PDF Generado', description: 'El viático se ha descargado correctamente.' });
-        }).catch(err => {
+        }).catch((err: any) => {
             setIsDownloading(false);
             toast({ title: 'Error', description: 'No se pudo generar el PDF.', variant: 'destructive' });
             console.error(err);
