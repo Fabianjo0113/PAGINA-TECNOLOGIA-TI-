@@ -49,51 +49,40 @@ export function EntregaRetiroPreview({ data }: EntregaRetiroPreviewProps) {
         </div>
 
         {/* Equipos y Accesorios Table */}
-        <div className="grid grid-cols-12 gap-0 border border-black mt-2">
-            <div className="col-span-12">
-                <Table className="text-xs">
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead className="w-[100px] border-r p-1 text-xs h-auto">Equipo</TableHead>
-                            <TableHead className="border-r p-1 text-xs h-auto">Placa</TableHead>
-                            <TableHead className="border-r p-1 text-xs h-auto">S/N</TableHead>
-                            <TableHead className="border-r p-1 text-xs h-auto">Marca</TableHead>
-                            <TableHead className="p-1 text-xs h-auto">Modelo</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {(data.equiposEntregados && data.equiposEntregados.length > 0) ? (
-                            data.equiposEntregados.map((device, index) => (
-                                <TableRow key={index}>
-                                    <TableCell className="font-semibold border-r p-1 text-xs">{device.tipo}</TableCell>
-                                    <TableCell className="p-1 text-xs">{device.placa || ''}</TableCell>
-                                    <TableCell className="p-1 text-xs">{device.serial || ''}</TableCell>
-                                    <TableCell className="p-1 text-xs">{device.marca || ''}</TableCell>
-                                    <TableCell className="p-1 text-xs">{device.modelo || ''}</TableCell>
-                                </TableRow>
-                            ))
-                        ) : (
-                            <TableRow>
-                                <TableCell colSpan={5} className="text-center p-4">No se entregaron equipos.</TableCell>
+        <div className="border border-black mt-2">
+             <h3 className="font-bold text-center text-xs p-1 bg-gray-100 border-b border-black">EQUIPOS Y ACCESORIOS ENTREGADOS Y/O RETIRADOS</h3>
+            <Table className="text-xs">
+                <TableHeader>
+                    <TableRow>
+                        <TableHead className="w-[150px] border-r p-1 text-xs h-auto">Equipo/Accesorio</TableHead>
+                        <TableHead className="border-r p-1 text-xs h-auto">Placa</TableHead>
+                        <TableHead className="border-r p-1 text-xs h-auto">S/N</TableHead>
+                        <TableHead className="border-r p-1 text-xs h-auto">Marca</TableHead>
+                        <TableHead className="p-1 text-xs h-auto">Modelo</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {(data.equiposEntregados && data.equiposEntregados.length > 0) ? (
+                        data.equiposEntregados.map((device, index) => (
+                            <TableRow key={index}>
+                                <TableCell className="font-semibold p-1 border-r">{device.tipo}</TableCell>
+                                <TableCell className="p-1 border-r">{device.placa || ''}</TableCell>
+                                <TableCell className="p-1 border-r">{device.serial || ''}</TableCell>
+                                <TableCell className="p-1 border-r">{device.marca || ''}</TableCell>
+                                <TableCell className="p-1">{device.modelo || ''}</TableCell>
                             </TableRow>
-                        )}
-                    </TableBody>
-                </Table>
-            </div>
+                        ))
+                    ) : (
+                        <TableRow>
+                            <TableCell colSpan={5} className="text-center p-4">No se entregaron equipos ni accesorios.</TableCell>
+                        </TableRow>
+                    )}
+                </TableBody>
+            </Table>
         </div>
         
-        <div className="border border-t-0 border-black p-2">
-            <h3 className="font-bold text-center text-xs mb-1">Accesorios</h3>
-            <div className="grid grid-cols-4 gap-x-2 gap-y-0.5 text-xxs">
-                {(['ddExt', 'memoriaUsb', 'mouse', 'adaptador', 'diadema', 'guaya', 'teclado', 'baseDisipadora'] as const).map(acc => (
-                    <div key={acc} className="flex items-center gap-1"><Checkbox checked={data.accesorios?.[acc]} disabled className="h-3 w-3"/> <label className="font-normal capitalize">{acc.replace('ddExt', 'D.D EXT').replace('memoriaUsb', 'Memoria USB').replace('baseDisipadora', 'Base Disp.')}</label></div>
-                ))}
-            </div>
-            <p className="text-xxs mt-1"><span className="font-bold">Desc. partes:</span> {data.accesorios?.descripcionPartes}</p>
-        </div>
-
-        <div className="border border-black border-t-0 p-1 text-xs"><span className="font-bold">OBSERVACIONES:</span> {data.observacionesActa}</div>
-        <div className="border border-black border-t-0 p-1 text-xs flex items-center gap-2"><Checkbox checked={data.formateoBajoNivel} disabled className="h-3 w-3"/> <span className="font-bold">FORMATEO DISCO BAJO NIVEL:</span> <span className="text-[8px]">Aplica para todos los equipos retirados según procedimiento de formateo</span></div>
+        <div className="border border-black border-t-0 p-1 text-[9px]"><span className="font-bold">OBSERVACIONES:</span> {data.observacionesActa}</div>
+        <div className="border border-black border-t-0 p-1 text-[9px] flex items-center gap-2"><Checkbox checked={data.formateoBajoNivel} disabled className="h-3 w-3"/> <span className="font-bold">FORMATEO DISCO BAJO NIVEL:</span> <span className="text-[8px]">Aplica para todos los equipos retirados según procedimiento de formateo</span></div>
         
         <div className="border border-black border-t-0 p-1 text-xs">
             <h3 className="font-bold text-center mb-1">SOFTWARE INSTALADO</h3>

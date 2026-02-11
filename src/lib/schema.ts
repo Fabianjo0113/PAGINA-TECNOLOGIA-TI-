@@ -237,18 +237,6 @@ const EquipoEntregadoSchema = z.object({
     placa: z.string().optional().default(''),
 });
 
-const AccesoriosSchema = z.object({
-    ddExt: z.boolean().optional().default(false),
-    diadema: z.boolean().optional().default(false),
-    memoriaUsb: z.boolean().optional().default(false),
-    guaya: z.boolean().optional().default(false),
-    mouse: z.boolean().optional().default(false),
-    teclado: z.boolean().optional().default(false),
-    adaptador: z.boolean().optional().default(false),
-    baseDisipadora: z.boolean().optional().default(false),
-    descripcionPartes: z.string().optional().default(''),
-});
-
 const SoftwareInstaladoItemSchema = z.object({
     software: z.string().optional().default(''),
     version: z.string().optional().default(''),
@@ -278,13 +266,11 @@ export const EntregaRetiroActaDataSchema = z.object({
   idUsuarioRed: z.string().optional().default(''),
   nombreEquipo: z.string().optional().default(''),
   responsable: z.string().optional().default(''),
-  noCasoZtic: z.string().optional().default(''),
+  noCasoZonatic: z.string().optional().default(''),
   tipoActa: z.enum(['ENTREGA', 'RETIRO']).optional(),
 
   // Equipos y Accesorios Table
   equiposEntregados: z.array(EquipoEntregadoSchema).optional().default([]),
-  
-  accesorios: AccesoriosSchema.optional(),
   
   // OBSERVACIONES and Formateo
   observacionesActa: z.string().optional().default(''),
@@ -592,7 +578,7 @@ const EquipoPrestamoSolicitadoSchema = z.object({
   accesorios: z.string().optional().default(''),
 });
 
-const OtrosDispositivosEnum = [
+export const OtrosDispositivosEnum = [
   'discoExt', 'memoriaUsb', 'teclado', 'mouse', 'diadema', 'camaraWeb',
   'extension', 'pantalla', 'videobeam', 'convertidor', 'cargador', 'cables', 'bases', 'adaptador', 'otros'
 ] as const;
