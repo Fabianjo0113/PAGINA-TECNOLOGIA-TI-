@@ -1,5 +1,5 @@
 
-import { getEntregaRetiroActa } from '@/lib/actions';
+import { getEntregaRetiroActa } from '@/lib/actions/actas-entrega-retiro';
 import { notFound } from 'next/navigation';
 import type { EntregaRetiroActaData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
