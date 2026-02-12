@@ -10,8 +10,9 @@ import { useRouter, notFound, useParams } from 'next/navigation';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { AppShell } from '@/components/app-shell';
 
-export default function EditEntregaRetiroActaPage() {
+function EditEntregaRetiroActaPageComponent() {
   const { toast } = useToast();
   const router = useRouter();
   const params = useParams<{ id: string }>();
@@ -33,7 +34,7 @@ export default function EditEntregaRetiroActaPage() {
       setLoadingData(false);
     }
     fetchActa();
-  }, [id]);
+  }, [id, notFound]);
 
   const handleSubmit = async (data: EntregaRetiroActaData) => {
     setIsLoading(true);
@@ -79,4 +80,12 @@ export default function EditEntregaRetiroActaPage() {
       />
     </div>
   );
+}
+
+export default function EditEntregaRetiroActaPage() {
+    return (
+        <AppShell>
+            <EditEntregaRetiroActaPageComponent />
+        </AppShell>
+    );
 }
