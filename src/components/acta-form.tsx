@@ -33,7 +33,7 @@ import { ScrollArea } from './ui/scroll-area';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "./ui/alert-dialog";
 import { DatePicker } from './ui/date-picker';
 import { useInventory } from '@/contexts/inventory-context';
-
+import type { Control } from 'react-hook-form';
 
 interface ActaFormProps {
   initialData?: Partial<ActaData>;
@@ -95,6 +95,142 @@ const TaskGroup = ({ title, tasks, control, readOnly, taskListName }: { title: s
   </Card>
 );
 
+const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
+    const { control, setValue, getValues, watch } = useFormContext<ActaData>();
+    const { toast } = useToast();
+    const [isSearching, setIsSearching] = useState(false);
+    const [searchType, setSearchType] = useState<'cedula' | 'serial'>('cedula');
+    const [searchTerm, setSearchTerm] = useState('');
+
+    const { fields, append, remove, replace } = useFieldArray({
+        control,
+        name: "equipos",
+    });
+
+    const handleSearch = async () => {
+        if (!searchTerm.trim()) {
+            toast({ title: 'Error', description: 'Por favor ingresa un término de búsqueda.', variant: 'destructive' });
+            return;
+        }
+        setIsSearching(true);
+        let dataToSet: Partial<ActaData> | null = null;
+        if (searchType === 'cedula') {
+            const acta = await findLatestActaByCedula(searchTerm);
+            const equiposInventario = await getInventarioEquiposByCedula(searchTerm);
+            if (acta) {
+                dataToSet = acta;
+                toast({ title: "Datos encontrados", description: `Se cargó la última acta para la cédula ${searchTerm}.` });
+            } else if (equiposInventario.length > 0) {
+                const eqPrincipal = equiposInventario.find(e => ["PORTATIL", "ESCRITORIO", "TODO EN UNO"].includes(e.tipo || '')) || equiposInventario[0];
+                dataToSet = {
+                    nombreUsuario: eqPrincipal.usuarioAsignado,
+                    cedula: eqPrincipal.cedula,
+                    cargo: eqPrincipal.cargo,
+                    sede: eqPrincipal.ubicacion,
+                    equipos: equiposInventario.map(e => ({ tipo: e.tipo, marca: e.marca, modelo: e.modelo, serial: e.serial, placa: e.placa }))
+                };
+                toast({ title: "Datos encontrados", description: `Se cargó la información desde el inventario para la cédula ${searchTerm}.` });
+            }
+        } else { // search by serial
+            const acta = await findLatestActaBySerial(searchTerm);
+            const equipoInventario = await findInventarioBySerial(searchTerm);
+            if (acta) {
+                dataToSet = acta;
+                toast({ title: "Datos encontrados", description: `Se cargó la última acta para el serial ${searchTerm}.` });
+            } else if (equipoInventario) {
+                dataToSet = {
+                    nombreUsuario: equipoInventario.usuarioAsignado,
+                    cedula: equipoInventario.cedula,
+                    cargo: equipoInventario.cargo,
+                    sede: equipoInventario.ubicacion,
+                    equipos: [equipoInventario, ...(equipoInventario.dispositivosAdicionales || [])].map(e => ({ tipo: e.tipo, marca: e.marca, modelo: e.modelo, serial: e.serial, placa: e.placa }))
+                };
+                toast({ title: "Datos encontrados", description: `Se cargó la información desde el inventario para el serial ${searchTerm}.` });
+            }
+        }
+
+        if (dataToSet) {
+            Object.entries(dataToSet).forEach(([key, value]) => {
+                if (key === 'equipos' && Array.isArray(value)) {
+                    replace(value);
+                } else if (key === 'fechaMantenimiento' && value) {
+                    setValue(key as keyof ActaData, new Date(value as string));
+                } else {
+                    setValue(key as keyof ActaData, value);
+                }
+            });
+        } else {
+            toast({ title: "Sin resultados", description: "No se encontró información para la búsqueda.", variant: "default" });
+        }
+        setIsSearching(false);
+    };
+
+    return (
+        <div className="space-y-6">
+            <Card>
+                <CardHeader>
+                    <CardTitle>Paso 1: Datos del Usuario y Equipo</CardTitle>
+                    <CardDescription>Busca por cédula o serial para precargar datos, o diligencia manualmente.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                     <div className="flex flex-col sm:flex-row gap-2">
+                        <Select value={searchType} onValueChange={(v) => setSearchType(v as any)}>
+                            <SelectTrigger className="w-full sm:w-[120px]">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="cedula">Cédula</SelectItem>
+                                <SelectItem value="serial">Serial</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <div className="relative flex-grow">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                            <Input
+                                placeholder={`Buscar por ${searchType}...`}
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                className="pl-10"
+                                onKeyDown={(e) => { if(e.key === 'Enter') { e.preventDefault(); handleSearch(); }}}
+                            />
+                        </div>
+                        <Button type="button" onClick={handleSearch} disabled={isSearching} className="w-full sm:w-auto">
+                            {isSearching ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Search className="mr-2 h-4 w-4"/>}
+                            Buscar
+                        </Button>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <FormField control={control} name="nombreUsuario" render={({ field }) => ( <FormItem><FormLabel>Nombre de Usuario</FormLabel><FormControl><Input {...field} disabled={isReadOnly} /></FormControl><FormMessage /></FormItem> )}/>
+                        <FormField control={control} name="cedula" render={({ field }) => ( <FormItem><FormLabel>Cédula</FormLabel><FormControl><Input {...field} disabled={isReadOnly} /></FormControl><FormMessage /></FormItem> )}/>
+                        <FormField control={control} name="cargo" render={({ field }) => ( <FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} disabled={isReadOnly} /></FormControl><FormMessage /></FormItem> )}/>
+                        <FormField control={control} name="sede" render={({ field }) => ( <FormItem><FormLabel>Sede</FormLabel><FormControl><Input {...field} disabled={isReadOnly} /></FormControl><FormMessage /></FormItem> )}/>
+                        <FormField control={control} name="piso" render={({ field }) => ( <FormItem><FormLabel>Piso</FormLabel><FormControl><Input {...field} disabled={isReadOnly} /></FormControl><FormMessage /></FormItem> )}/>
+                        <FormField control={control} name="tel" render={({ field }) => ( <FormItem><FormLabel>Teléfono</FormLabel><FormControl><Input {...field} disabled={isReadOnly} /></FormControl><FormMessage /></FormItem> )}/>
+                    </div>
+
+                    <div>
+                        <h4 className="font-semibold mb-2">Equipos y Dispositivos</h4>
+                        <div className="space-y-2">
+                        {fields.map((field, index) => (
+                             <Card key={field.id} className="p-3 bg-muted/50 relative">
+                                 {!isReadOnly && <Button type="button" variant="ghost" size="icon" className="absolute top-1 right-1 h-7 w-7 text-destructive" onClick={() => remove(index)}><Trash2 className="h-4 w-4"/></Button>}
+                                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-2">
+                                     <FormField control={control} name={`equipos.${index}.tipo`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Tipo</FormLabel><FormControl><Input {...field} disabled={isReadOnly} /></FormControl></FormItem>)} />
+                                     <FormField control={control} name={`equipos.${index}.marca`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Marca</FormLabel><FormControl><Input {...field} disabled={isReadOnly} /></FormControl></FormItem>)} />
+                                     <FormField control={control} name={`equipos.${index}.modelo`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Modelo</FormLabel><FormControl><Input {...field} disabled={isReadOnly} /></FormControl></FormItem>)} />
+                                     <FormField control={control} name={`equipos.${index}.serial`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...field} disabled={isReadOnly} /></FormControl></FormItem>)} />
+                                 </div>
+                             </Card>
+                         ))}
+                         {!isReadOnly && <Button type="button" variant="outline" size="sm" onClick={() => append({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })}><PlusCircle className="h-4 w-4 mr-2"/>Añadir Equipo</Button>}
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
+    );
+};
+
 const Step2 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
   const { control } = useFormContext<ActaData>();
   return (
@@ -123,7 +259,7 @@ const Step3 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
               <CardHeader><CardTitle>Firmas</CardTitle></CardHeader>
               <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <SignatureField label="Recibí a conformidad" nameFieldName="firmaRecibiNombre" ccFieldName={null} signatureFieldName="firmaRecibiFirma" isReadOnly={isReadOnly} control={control} />
-                  <SignatureField label="Entregué a conformidad" nameFieldName="firmaEntregaNombre" ccFieldName={null} signatureFieldName="firmaEntregaFirma" isReadOnly={isReadOnly} control={control} />
+                  <SignatureField label="Entregué a conformidad" nameFieldName="firmaEntregaNombre" ccFieldName={null} ccFieldName={null} signatureFieldName="firmaEntregaFirma" isReadOnly={isReadOnly} control={control} />
               </CardContent>
           </Card>
       </div>
@@ -134,7 +270,6 @@ const Step3 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
 export function ActaForm({ initialData, readOnly, onSaveDraft, onFinalize, isLoading = false, userNameForSignature, actaId }: ActaFormProps) {
   const [step, setStep] = useState(0);
   const { toast } = useToast();
-  const [isSearching, setIsSearching] = useState(false);
   
   const form = useForm<ActaData>({
     resolver: zodResolver(ActaDataSchema),
@@ -156,11 +291,43 @@ export function ActaForm({ initialData, readOnly, onSaveDraft, onFinalize, isLoa
     });
   }, [initialData, userNameForSignature, form]);
   
-  // Handlers and other logic for the form
+  const handleFormSubmit = async (data: ActaData) => {
+    if (step === 2 && onFinalize) {
+      onFinalize(data, 'Finalizado');
+    }
+  };
+
+  const handleSaveDraftClick = () => {
+    if (onSaveDraft) {
+      form.handleSubmit((data) => onSaveDraft(data, 'Borrador'))();
+    }
+  };
+
+  const nextStep = async () => {
+    const fieldsToValidate: (keyof ActaData)[] = [
+      [],
+      ['nombreUsuario', 'cedula', 'cargo', 'sede', 'equipos'],
+      ['hardwareSoftwareTasks', 'conectividadTasks', 'capacitacionTasks', 'evidenciasTasks'],
+      ['observaciones', 'firmaRecibiFirma']
+    ][step];
+
+    const isValid = await form.trigger(fieldsToValidate as any);
+
+    if (isValid) {
+      setStep(s => Math.min(s + 1, 2));
+    } else {
+      toast({
+        title: "Campos Incompletos",
+        description: "Por favor, completa todos los campos requeridos para continuar.",
+        variant: "destructive",
+      });
+    }
+  };
+
   
   return (
     <FormProvider {...form}>
-      <form>
+      <form onSubmit={form.handleSubmit(handleFormSubmit)}>
         {/* Step indicator */}
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-2xl font-bold">{actaId ? `Editando Acta: ${form.getValues('consecutivo')}` : 'Crear Nueva Acta de Mantenimiento'}</h2>
@@ -170,7 +337,7 @@ export function ActaForm({ initialData, readOnly, onSaveDraft, onFinalize, isLoa
 
         {/* Step Content */}
         <div className="min-h-[500px]">
-            {step === 0 && <p>Step 1 Content</p> /* Replace with actual Step1 component */}
+            {step === 0 && <Step1 isReadOnly={readOnly} />}
             {step === 1 && <Step2 isReadOnly={readOnly} />}
             {step === 2 && <Step3 isReadOnly={readOnly} />}
         </div>
@@ -184,17 +351,17 @@ export function ActaForm({ initialData, readOnly, onSaveDraft, onFinalize, isLoa
             
             <div className="flex gap-2">
                 {!readOnly && onSaveDraft && (
-                    <Button type="button" variant="secondary" onClick={form.handleSubmit((data) => onSaveDraft(data, 'Borrador'))} disabled={isLoading}>
+                    <Button type="button" variant="secondary" onClick={handleSaveDraftClick} disabled={isLoading}>
                         <Save className="mr-2 h-4 w-4"/> Guardar Borrador
                     </Button>
                 )}
                  {step < 2 ? (
-                    <Button type="button" onClick={() => setStep(s => Math.min(s + 1, 2))}>
+                    <Button type="button" onClick={nextStep}>
                         Siguiente <ArrowRight className="ml-2 h-4 w-4"/>
                     </Button>
                 ) : (
                     !readOnly && onFinalize && (
-                        <Button type="button" onClick={form.handleSubmit((data) => onFinalize(data, 'Finalizado'))} disabled={isLoading}>
+                        <Button type="submit" disabled={isLoading}>
                             {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <FileSignature className="mr-2 h-4 w-4"/>}
                             Guardar y Finalizar
                         </Button>
