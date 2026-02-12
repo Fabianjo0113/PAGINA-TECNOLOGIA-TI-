@@ -14,7 +14,7 @@ import { DialogFooter } from './ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { DatePicker } from './ui/date-picker';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from './ui/select';
-import { saveInventarioEquipo } from '@/lib/actions';
+import { saveInventarioEquipo } from '@/lib/actions/inventory';
 import { useToast } from '@/hooks/use-toast';
 import { useInventory } from '@/contexts/inventory-context';
 

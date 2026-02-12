@@ -289,11 +289,13 @@ const Step2 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
             <CardContent className="space-y-6">
                 <div>
                     <h3 className="font-semibold mb-2">Equipos Principales</h3>
+                    <div className="space-y-4">
                      {fields.map((field, index) => (
                          <EquipoEntregadoCard key={field.id} index={index} control={control} remove={remove} isReadOnly={isReadOnly} />
                     ))}
+                    </div>
                     {!isReadOnly && (
-                        <Button type="button" className="btn-add" onClick={() => append({ tipo: 'Portátil', marca: '', modelo: '', serial: '', placa: '', nombreRed: '', ubicacion: '' })}>
+                        <Button type="button" className="btn-add mt-4" onClick={() => append({ tipo: 'Portátil', marca: '', modelo: '', serial: '', placa: '', nombreRed: '', ubicacion: '' })}>
                             <PlusCircle className="h-4 w-4 mr-2"/>Agregar otro equipo
                         </Button>
                     )}
@@ -459,4 +461,4 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
     );
 }
 
-```
+    
