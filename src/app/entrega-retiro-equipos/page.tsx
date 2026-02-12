@@ -1,6 +1,7 @@
+
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { EntregaRetiroForm } from '@/components/entrega-retiro-form';
 import { type EntregaRetiroActaData } from '@/lib/schema';
 import { saveEntregaRetiroActa } from '@/lib/actions/actas-entrega-retiro';
@@ -10,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { auth } from '@/lib/firebase';
 import { PageHeader } from '@/components/page-header';
 import { AppShell } from '@/components/app-shell';
+import CreateEntregaRetiroLoading from './loading';
 
 function CreateEntregaRetiroActaPageComponent() {
   const { toast } = useToast();
@@ -61,18 +63,7 @@ function CreateEntregaRetiroActaPageComponent() {
   };
 
   if (!isMounted) {
-    // Basic loading skeleton, can be replaced by a dedicated loading component
-    return (
-      <div className="min-h-screen bg-background p-4 md:p-8 flex justify-center">
-        <div className="w-full max-w-5xl space-y-6">
-          <Skeleton className="h-12 w-1/4 mb-6 rounded-lg" />
-          <Skeleton className="h-24 w-full rounded-lg" />
-          <Skeleton className="h-48 w-full rounded-lg" />
-          <Skeleton className="h-[700px] w-full rounded-lg" />
-          <Skeleton className="h-12 w-1/3 mx-auto rounded-lg" />
-        </div>
-      </div>
-    );
+    return <CreateEntregaRetiroLoading />;
   }
 
   return (
@@ -89,7 +80,9 @@ function CreateEntregaRetiroActaPageComponent() {
 export default function CreateEntregaRetiroActaPage() {
     return (
         <AppShell>
-            <CreateEntregaRetiroActaPageComponent />
+            <Suspense fallback={<CreateEntregaRetiroLoading />}>
+                <CreateEntregaRetiroActaPageComponent />
+            </Suspense>
         </AppShell>
     )
 }

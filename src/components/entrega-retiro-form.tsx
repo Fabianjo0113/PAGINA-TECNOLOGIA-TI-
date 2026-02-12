@@ -4,7 +4,7 @@
 import React, { useRef, useState, useEffect, useCallback, useMemo } from "react";
 import { useForm, Controller, useFieldArray, type UseFormReturn, FormProvider, useFormContext, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { EntregaRetiroActaDataSchema, type EntregaRetiroActaData, equipoTipos } from "@/lib/schema";
+import { EntregaRetiroActaDataSchema, type EntregaRetiroActaData, equipoTipos as allEquipoTipos } from "@/lib/schema";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -107,7 +107,7 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
   const { control, getValues, setValue } = useFormContext<EntregaRetiroActaData>();
   const [isSearching, setIsSearching] = useState(false);
   const [isAlertOpen, setIsAlertOpen] = useState(false);
-  const [alertInfo, setAlertInfo] = useState({ title: '', description: '' });
+  const [alertInfo, setAlertInfo = useState({ title: '', description: '' });
   const { toast } = useToast();
 
   const handleSearch = async () => {
@@ -126,8 +126,8 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
       setValue("ubicacion", result.nombre_centro_costo || "");
       toast({ title: 'Usuario Encontrado', description: `Se han precargado los datos de ${result.nombres}.`});
     } else {
-      setAlertInfo({ title: "No encontrado", description: "No se encontró ningún usuario con ese documento en la planta de personal." });
-      setIsAlertOpen(true);
+        setAlertInfo({ title: "No encontrado", description: "No se encontró ningún usuario con ese documento en la planta de personal." });
+        setIsAlertOpen(true);
     }
   };
 
@@ -223,10 +223,10 @@ const EquipoEntregadoCard = ({ index, control, remove, isReadOnly }: { index: nu
                              <FormField name={`equiposEntregados.${index}.tipo`} control={control} render={({ field }) => (
                                 <FormItem>
                                     <FormLabel className="text-xs">Tipo</FormLabel>
-                                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isReadOnly}>
+                                    <Select onValueChange={field.onChange} value={field.value} disabled={isReadOnly}>
                                         <FormControl><SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
                                         <SelectContent>
-                                            {equipoTipos.map(tipo => (
+                                            {(allEquipoTipos as readonly string[]).map(tipo => (
                                                 <SelectItem key={tipo} value={tipo}>{tipo}</SelectItem>
                                             ))}
                                         </SelectContent>
@@ -293,7 +293,7 @@ const Step2 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
                          <EquipoEntregadoCard key={field.id} index={index} control={control} remove={remove} isReadOnly={isReadOnly} />
                     ))}
                     {!isReadOnly && (
-                        <Button type="button" className="btn-add" onClick={() => append({ tipo: '', marca: '', modelo: '', serial: '', placa: '', nombreRed: '', ubicacion: '' })}>
+                        <Button type="button" className="btn-add" onClick={() => append({ tipo: 'Portátil', marca: '', modelo: '', serial: '', placa: '', nombreRed: '', ubicacion: '' })}>
                             <PlusCircle className="h-4 w-4 mr-2"/>Agregar otro equipo
                         </Button>
                     )}
@@ -398,7 +398,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
         mode: 'onChange',
     });
 
-    const { trigger, handleSubmit: handleHookSubmit, getValues, setValue, reset, control } = form;
+    const { trigger, handleSubmit: handleHookSubmit } = form;
 
     const stepsFields: (keyof EntregaRetiroActaData)[][] = [
         ['cedulaUsuario', 'nombreUsuario', 'responsable', 'ubicacion', 'sede', 'piso', 'puesto', 'tel', 'idUsuarioRed', 'nombreEquipo', 'tipoActa', 'noCasoZonatic', 'fecha'],

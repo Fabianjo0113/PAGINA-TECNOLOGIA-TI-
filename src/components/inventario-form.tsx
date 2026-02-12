@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState } from 'react';
-import { useForm, FormProvider } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { InventarioEquipoSchema, type InventarioEquipoData, equipoMarcas, equipoTipos, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions } from '@/lib/schema';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -34,8 +34,8 @@ export function InventarioForm({ initialData, onSuccess, onCancel, userId }: Inv
       resolver: zodResolver(InventarioEquipoSchema),
       defaultValues: {
         ...initialData,
-        fechaCompra: initialData?.fechaCompra ? new Date(initialData.fechaCompra) : undefined,
-        fechaGarantia: initialData?.fechaGarantia ? new Date(initialData.fechaGarantia) : undefined,
+        fechaCompra: initialData?.fechaCompra ? new Date(initialData.fechaCompra as string) : undefined,
+        fechaGarantia: initialData?.fechaGarantia ? new Date(initialData.fechaGarantia as string) : undefined,
       },
     });
     
@@ -45,8 +45,6 @@ export function InventarioForm({ initialData, onSuccess, onCancel, userId }: Inv
         setIsSaving(true);
         const { id, ...saveData } = data;
         
-        // This is a simplified call, assuming your action handles create/update based on ID presence
-        // You might need a specific `updateInventarioEquipo` action.
         const result = await saveInventarioEquipo(saveData, userId);
         
         if (result.success) {
@@ -60,7 +58,7 @@ export function InventarioForm({ initialData, onSuccess, onCancel, userId }: Inv
     };
 
     return (
-        <FormProvider {...form}>
+        <Form {...form}>
             <form onSubmit={handleSubmit(handleSave)} id="inventario-form" className="space-y-4">
                 <Tabs defaultValue="general" className="w-full">
                     <TabsList className="grid w-full grid-cols-2">
@@ -85,7 +83,7 @@ export function InventarioForm({ initialData, onSuccess, onCancel, userId }: Inv
                             </CardContent>
                         </Card>
                          <Card>
-                            <CardHeader><CardTitle>Datos del Móvil Asignado (Opcional)</CardHeader>
+                            <CardHeader><CardTitle>Datos del Móvil Asignado (Opcional)</CardTitle></CardHeader>
                             <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <FormField control={form.control} name="imei" render={({ field }) => (<FormItem><FormLabel>IMEI</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
                                 <FormField control={form.control} name="pin" render={({ field }) => (<FormItem><FormLabel>PIN</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
@@ -120,7 +118,6 @@ export function InventarioForm({ initialData, onSuccess, onCancel, userId }: Inv
                     </Button>
                 </DialogFooter>
             </form>
-        </FormProvider>
+        </Form>
     );
 }
-
