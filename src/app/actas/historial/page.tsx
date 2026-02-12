@@ -1,5 +1,6 @@
+
 "use client";
-import { getActas, updateActa } from '@/lib/actions';
+import { getActas, updateActa } from '@/lib/actions/actas';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -297,5 +298,7 @@ export default function HistorialActasPage() {
     </div>
   );
 }
+
+    
 
     

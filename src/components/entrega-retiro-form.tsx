@@ -1,8 +1,7 @@
-
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from "react";
-import { useForm, Controller, useFieldArray, type UseFormReturn } from 'react-hook-form';
+import { useForm, Controller, useFieldArray, type UseFormReturn, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { EntregaRetiroActaDataSchema, type EntregaRetiroActaData } from "@/lib/schema";
 import { Button } from "@/components/ui/button";
@@ -13,15 +12,15 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Save, Check, Pencil, X, PlusCircle, Laptop, Monitor, Printer, Scan, Cpu as CpuIcon, ArrowLeft, ArrowRight, Search, Loader2, Trash2 } from 'lucide-react';
+import { Save, Check, Pencil, X, PlusCircle, ArrowLeft, ArrowRight, Search, Loader2, Trash2 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
-import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { SignatureField } from './signature-field';
 import { findPersonalByCedula } from '@/lib/actions/planta-personal';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "./ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "./ui/alert-dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
-
+import { DatePicker } from "./ui/date-picker";
+import { Progress } from "./ui/progress";
 
 interface EntregaRetiroFormProps {
   initialData?: Partial<EntregaRetiroActaData>;
@@ -33,20 +32,47 @@ interface EntregaRetiroFormProps {
 
 const defaultFormValues = EntregaRetiroActaDataSchema.parse({});
 
+// Define which fields belong to each step for validation
+const stepsFields: (keyof EntregaRetiroActaData)[][] = [
+    ['cedulaUsuario', 'nombreUsuario', 'responsable', 'ubicacion', 'sede', 'piso', 'puesto', 'tel', 'idUsuarioRed', 'nombreEquipo'], // Step 0
+    ['tipoActa', 'noCasoZonatic', 'fecha', 'equiposEntregados'], // Step 1
+    ['softwareInstalado', 'observacionesActa', 'formateoBajoNivel', 'valorTotalEquipo'], // Step 2
+    ['induccion', 'manifiestoRespaldo', 'entregadoPorFirma', 'recibidoPorFirma'] // Step 3
+];
+
 export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isLoading = false, isEditing = false }: EntregaRetiroFormProps) {
     const { toast } = useToast();
     const [isSearching, setIsSearching] = useState(false);
     const [isAlertOpen, setIsAlertOpen] = useState(false);
     const [alertInfo, setAlertInfo] = useState({ title: '', description: '' });
+    const [step, setStep] = useState(0);
 
     const form = useForm<EntregaRetiroActaData>({
         resolver: zodResolver(EntregaRetiroActaDataSchema),
         defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
+        mode: 'onChange',
     });
 
-    const { control, handleSubmit: handleHookSubmit, getValues, setValue, reset, watch } = form;
+    const { control, handleSubmit: handleHookSubmit, getValues, setValue, reset, trigger, watch } = form;
+    const { fields: equiposFields, append: appendEquipo, remove: removeEquipo } = useFieldArray({ control, name: "equiposEntregados" });
     const { fields: softwareFields, append: appendSoftware, remove: removeSoftware } = useFieldArray({ control, name: "softwareInstalado" });
-  
+    
+    // Step navigation
+    const nextStep = async () => {
+        const fieldsToValidate = stepsFields[step];
+        const isValid = await trigger(fieldsToValidate as any[], { shouldFocus: true });
+        if (isValid) {
+            setStep(prev => Math.min(prev + 1, 3));
+        } else {
+            toast({
+                title: "Campos Incompletos",
+                description: "Por favor, completa todos los campos requeridos en este paso.",
+                variant: "destructive"
+            });
+        }
+    };
+    const prevStep = () => setStep(prev => Math.max(prev - 1, 0));
+
     const handleSearch = async () => {
       const cedula = getValues("cedulaUsuario");
       if (!cedula) {
@@ -66,9 +92,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
         setIsAlertOpen(true);
       }
     };
-
-    const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => { if (event.key === 'Enter') { event.preventDefault(); handleSearch(); } };
-  
+    
     useEffect(() => {
       reset(initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues);
     }, [initialData, reset]);
@@ -77,144 +101,159 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
       if (readOnly || !onSubmit) return;
       onSubmit(data);
     };
-    
-    const DeviceInputRow = ({ deviceName, fieldNamePrefix }: { deviceName: string, fieldNamePrefix: 'cpu' | 'monitor' | 'portatil' | 'impresora' | 'otroDispositivo' }) => (
-        <TableRow>
-            <TableCell className="font-semibold p-1 border-r border-black">{deviceName}</TableCell>
-            <TableCell className="p-1 border-r border-black"><FormField name={`${fieldNamePrefix}.placa`} control={control} render={({field}) => <FormControl><Input {...field} disabled={readOnly} className="h-7 text-xs" /></FormControl>}/></TableCell>
-            <TableCell className="p-1 border-r border-black"><FormField name={`${fieldNamePrefix}.serial`} control={control} render={({field}) => <FormControl><Input {...field} disabled={readOnly} className="h-7 text-xs"/></FormControl>}/></TableCell>
-            <TableCell className="p-1 border-r border-black"><FormField name={`${fieldNamePrefix}.marca`} control={control} render={({field}) => <FormControl><Input {...field} disabled={readOnly} className="h-7 text-xs"/></FormControl>}/></TableCell>
-            <TableCell className="p-1"><FormField name={`${fieldNamePrefix}.modelo`} control={control} render={({field}) => <FormControl><Input {...field} disabled={readOnly} className="h-7 text-xs"/></FormControl>}/></TableCell>
-        </TableRow>
-    );
 
     return (
-        <div className="h-full flex flex-col gap-6">
-            <Form {...form}>
-            <form onSubmit={handleHookSubmit(handleFormSubmit)} className="space-y-2">
-                <Card className="max-w-4xl mx-auto shadow-lg">
-                    <CardContent className="p-2 sm:p-4 text-[10px]">
-                        <div className="flex justify-between items-start mb-1 border-b pb-2">
-                            <div className="flex flex-col items-center">
-                                <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER" width={140} height={50} data-ai-hint="company logo"/>
-                            </div>
-                            <div className="text-center flex-grow">
-                                <h1 className="font-bold text-base">FORMATO ACTA DE ENTREGA O RETIRO DE EQUIPOS DE CÓMPUTO</h1>
-                                <p className="text-[9px] mt-1">{watch('objetivo')}</p>
-                            </div>
-                            <div className="w-[120px] flex flex-col items-center justify-center">
-                                <Image src="https://i.ibb.co/LQrM2Th/image.png" alt="ISO 9001" width={50} height={50} data-ai-hint="certification logo"/>
-                                <FormField name="noCasoZonatic" control={control} render={({ field }) => (
-                                    <FormItem className="w-full mt-1">
-                                        <FormLabel className="text-[9px]">No Caso:</FormLabel>
-                                        <FormControl><Input {...field} disabled={readOnly} className="h-6 text-xs"/></FormControl>
-                                    </FormItem>
+        <FormProvider {...form}>
+            <form onSubmit={handleHookSubmit(handleFormSubmit)} className="space-y-4">
+                
+                <Progress value={(step + 1) * 25} className="w-full h-2 mb-6" />
+
+                <div className="min-h-[500px]">
+                    {step === 0 && (
+                        <Card>
+                            <CardHeader><CardTitle>Paso 1: Datos del Usuario y Equipo</CardTitle><CardDescription>Identifica al usuario y el equipo principal.</CardDescription></CardHeader>
+                            <CardContent className="space-y-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <FormField name="cedulaUsuario" control={control} render={({field}) => (
+                                        <FormItem><FormLabel>Cédula del Usuario</FormLabel><div className="flex gap-2"><FormControl><Input {...field} /></FormControl><Button type="button" size="icon" onClick={handleSearch} disabled={isSearching}>{isSearching ? <Loader2 className="h-4 w-4 animate-spin"/> : <Search className="h-4 w-4"/>}</Button></div><FormMessage /></FormItem>
+                                    )}/>
+                                    <FormField name="nombreUsuario" control={control} render={({field}) => (
+                                        <FormItem><FormLabel>Nombre del Usuario</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                    )}/>
+                                </div>
+                                <FormField name="responsable" control={control} render={({field}) => (
+                                    <FormItem><FormLabel>Responsable</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                                 )}/>
-                            </div>
-                        </div>
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <FormField name="ubicacion" control={control} render={({field}) => (<FormItem><FormLabel>Ubicación/Área</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)}/>
+                                    <FormField name="sede" control={control} render={({field}) => (<FormItem><FormLabel>Sede</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)}/>
+                                    <FormField name="puesto" control={control} render={({field}) => (<FormItem><FormLabel>Puesto</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)}/>
+                                </div>
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <FormField name="idUsuarioRed" control={control} render={({field}) => (<FormItem><FormLabel>ID Usuario en Red</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)}/>
+                                    <FormField name="nombreEquipo" control={control} render={({field}) => (<FormItem><FormLabel>Nombre del Equipo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)}/>
+                                    <FormField name="tel" control={control} render={({field}) => (<FormItem><FormLabel>Teléfono</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)}/>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    )}
+                    
+                    {step === 1 && (
+                        <Card>
+                            <CardHeader><CardTitle>Paso 2: Detalles de la Operación</CardTitle><CardDescription>Especifica si es una entrega o retiro y lista los equipos involucrados.</CardDescription></CardHeader>
+                            <CardContent className="space-y-4">
+                               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+                                    <FormField name="tipoActa" control={control} render={({field}) => (
+                                        <FormItem><FormLabel>Tipo de Acta</FormLabel><FormControl><RadioGroup onValueChange={field.onChange} value={field.value || ''} className="flex items-center space-x-4 pt-2"><FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="ENTREGA"/></FormControl><FormLabel className="font-normal">Entrega</FormLabel></FormItem><FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="RETIRO"/></FormControl><FormLabel className="font-normal">Retiro</FormLabel></FormItem></RadioGroup></FormControl><FormMessage /></FormItem>
+                                    )}/>
+                                    <FormField name="noCasoZonatic" control={control} render={({field}) => (<FormItem><FormLabel>Nº Caso Zonatic</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)}/>
+                                    <FormField name="fecha" control={control} render={({field}) => (<FormItem className="flex flex-col"><FormLabel>Fecha</FormLabel><DatePicker date={field.value ? new Date(field.value) : undefined} setDate={field.onChange}/></FormItem>)}/>
+                               </div>
+                               <div>
+                                    <Label className="font-semibold">Equipos y Accesorios</Label>
+                                    <div className="border rounded-lg mt-2 overflow-hidden">
+                                        <Table>
+                                            <TableHeader><TableRow><TableHead>Tipo</TableHead><TableHead>Marca</TableHead><TableHead>Modelo</TableHead><TableHead>Serial</TableHead><TableHead>Placa</TableHead><TableHead></TableHead></TableRow></TableHeader>
+                                            <TableBody>
+                                                {equiposFields.map((field, index) => (
+                                                    <TableRow key={field.id}>
+                                                        <TableCell><FormField name={`equiposEntregados.${index}.tipo`} control={control} render={({field}) => <Input {...field} placeholder="Ej: CPU"/>}/></TableCell>
+                                                        <TableCell><FormField name={`equiposEntregados.${index}.marca`} control={control} render={({field}) => <Input {...field} placeholder="Ej: Dell"/>}/></TableCell>
+                                                        <TableCell><FormField name={`equiposEntregados.${index}.modelo`} control={control} render={({field}) => <Input {...field} placeholder="Ej: Optiplex 7080"/>}/></TableCell>
+                                                        <TableCell><FormField name={`equiposEntregados.${index}.serial`} control={control} render={({field}) => <Input {...field} placeholder="S/N"/>}/></TableCell>
+                                                        <TableCell><FormField name={`equiposEntregados.${index}.placa`} control={control} render={({field}) => <Input {...field} placeholder="Placa"/>}/></TableCell>
+                                                        <TableCell><Button type="button" size="icon" variant="ghost" onClick={() => removeEquipo(index)}><Trash2 className="h-4 w-4 text-destructive"/></Button></TableCell>
+                                                    </TableRow>
+                                                ))}
+                                            </TableBody>
+                                        </Table>
+                                    </div>
+                                    <Button type="button" size="sm" variant="outline" className="mt-2" onClick={() => appendEquipo({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })}><PlusCircle className="h-4 w-4 mr-2"/>Añadir Fila</Button>
+                               </div>
+                            </CardContent>
+                        </Card>
+                    )}
 
-                        {/* DATOS EQUIPO */}
-                         <div className="border border-black p-1 rounded-sm text-xs">
-                             <h3 className="font-bold text-center text-xs mb-1 bg-gray-100 p-1">DATOS EQUIPO</h3>
-                             <div className="grid grid-cols-12 gap-x-2 p-1">
-                                <div className="col-span-3"><FormField name="fecha" control={control} render={({field}) => <FormItem><FormLabel className="text-[9px] font-bold">Fecha</FormLabel><FormControl><Input type="date" {...field} disabled={readOnly} className="h-7 text-[9px]"/></FormControl></FormItem>}/></div>
-                                <div className="col-span-5"><FormField name="ubicacion" control={control} render={({field}) => <FormItem><FormLabel className="text-[9px] font-bold">Ubicación</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-7 text-[9px]"/></FormControl></FormItem>}/></div>
-                                <div className="col-span-4"><FormField name="tipoActa" control={control} render={({field}) => <FormItem><FormControl><RadioGroup onValueChange={field.onChange} value={field.value || ''} className="flex items-center justify-end space-x-2 pt-4"><FormItem className="flex items-center space-x-1"><FormControl><RadioGroupItem value="ENTREGA" disabled={readOnly} className="h-3 w-3"/></FormControl><FormLabel className="font-normal text-[9px]">ENTREGA</FormLabel></FormItem><FormItem className="flex items-center space-x-1"><FormControl><RadioGroupItem value="RETIRO" disabled={readOnly} className="h-3 w-3"/></FormControl><FormLabel className="font-normal text-[9px]">RETIRO</FormLabel></FormItem></RadioGroup></FormControl></FormItem>}/></div>
-                             </div>
-                             <div className="grid grid-cols-12 gap-x-2 p-1">
-                                <div className="col-span-8"><FormField name="nombreUsuario" control={control} render={({field}) => <FormItem><FormLabel className="text-[9px] font-bold">Nombre del usuario</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-7 text-[9px]"/></FormControl></FormItem>}/></div>
-                                <div className="col-span-4"><FormField name="cedulaUsuario" control={control} render={({field}) => <FormItem><FormLabel className="text-[9px] font-bold">C.C:</FormLabel><FormControl><Input {...field} onKeyDown={handleKeyDown} disabled={readOnly} className="h-7 text-[9px]"/></FormControl></FormItem>}/></div>
-                             </div>
-                             <div className="grid grid-cols-12 gap-x-2 p-1">
-                                <div className="col-span-4"><FormField name="sede" control={control} render={({field}) => <FormItem><FormLabel className="text-[9px] font-bold">Sede</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-7 text-[9px]"/></FormControl></FormItem>}/></div>
-                                <div className="col-span-2"><FormField name="piso" control={control} render={({field}) => <FormItem><FormLabel className="text-[9px] font-bold">Piso</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-7 text-[9px]"/></FormControl></FormItem>}/></div>
-                                <div className="col-span-2"><FormField name="puesto" control={control} render={({field}) => <FormItem><FormLabel className="text-[9px] font-bold">Puesto</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-7 text-[9px]"/></FormControl></FormItem>}/></div>
-                                <div className="col-span-4"><FormField name="tel" control={control} render={({field}) => <FormItem><FormLabel className="text-[9px] font-bold">Teléfono</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-7 text-[9px]"/></FormControl></FormItem>}/></div>
-                             </div>
-                             <div className="grid grid-cols-12 gap-x-2 p-1">
-                                <div className="col-span-6"><FormField name="idUsuarioRed" control={control} render={({field}) => <FormItem><FormLabel className="text-[9px] font-bold">ID usuario en la red</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-7 text-[9px]"/></FormControl></FormItem>}/></div>
-                                <div className="col-span-6"><FormField name="nombreEquipo" control={control} render={({field}) => <FormItem><FormLabel className="text-[9px] font-bold">Nombre de Equipo</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-7 text-[9px]"/></FormControl></FormItem>}/></div>
-                             </div>
-                             <div className="p-1"><FormField name="responsable" control={control} render={({field}) => <FormItem><FormLabel className="text-[9px] font-bold">Responsable:</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-7 text-[9px]"/></FormControl></FormItem>}/></div>
-                         </div>
-                        
-                        {/* Equipment Table */}
-                        <Table className="mt-2 border border-black text-xs">
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead className="p-1 border-r border-black w-24">Equipo</TableHead>
-                                    <TableHead className="p-1 border-r border-black w-24">Placa</TableHead>
-                                    <TableHead className="p-1 border-r border-black w-36">S/N</TableHead>
-                                    <TableHead className="p-1 border-r border-black w-32">Marca</TableHead>
-                                    <TableHead className="p-1 border-r border-black w-32">Modelo</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                <DeviceInputRow deviceName="Cpu" fieldNamePrefix="cpu" />
-                                <DeviceInputRow deviceName="Monitor" fieldNamePrefix="monitor" />
-                                <DeviceInputRow deviceName="Portátil" fieldNamePrefix="portatil" />
-                                <DeviceInputRow deviceName="Impresora" fieldNamePrefix="impresora" />
-                                <DeviceInputRow deviceName="Otro Dispositivo" fieldNamePrefix="otroDispositivo" />
-                            </TableBody>
-                        </Table>
+                    {step === 2 && (
+                         <Card>
+                            <CardHeader><CardTitle>Paso 3: Software y Detalles Adicionales</CardTitle><CardDescription>Lista el software instalado y añade cualquier observación relevante.</CardDescription></CardHeader>
+                            <CardContent className="space-y-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                     <div>
+                                        <Label className="font-semibold">Software Instalado</Label>
+                                        <div className="border rounded-lg mt-2 overflow-hidden">
+                                            <Table>
+                                                <TableHeader><TableRow><TableHead>Software</TableHead><TableHead>Versión</TableHead><TableHead className="w-12"></TableHead></TableRow></TableHeader>
+                                                <TableBody>
+                                                     {softwareFields.map((field, index) => (
+                                                        <TableRow key={field.id}>
+                                                            <TableCell><FormField name={`softwareInstalado.${index}.software`} control={control} render={({field}) => <Input {...field} placeholder="Ej: Office 365"/>}/></TableCell>
+                                                            <TableCell><FormField name={`softwareInstalado.${index}.version`} control={control} render={({field}) => <Input {...field} placeholder="Ej: 2024"/>}/></TableCell>
+                                                            <TableCell><Button type="button" size="icon" variant="ghost" onClick={()={() => removeSoftware(index)}}><Trash2 className="h-4 w-4 text-destructive"/></Button></TableCell>
+                                                        </TableRow>
+                                                    ))}
+                                                </TableBody>
+                                            </Table>
+                                        </div>
+                                        <Button type="button" size="sm" variant="outline" className="mt-2" onClick={() => appendSoftware({ software: '', version: ''})}><PlusCircle className="h-4 w-4 mr-2"/>Añadir Software</Button>
+                                    </div>
+                                     <div className="space-y-4">
+                                         <FormField name="observacionesActa" control={control} render={({field}) => (<FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} rows={4} placeholder="Cualquier detalle adicional sobre el estado de los equipos..."/></FormControl></FormItem>)}/>
+                                         <FormField name="valorTotalEquipo" control={control} render={({field}) => (<FormItem><FormLabel>Valor Total del Equipo</FormLabel><FormControl><Textarea {...field} rows={2}/></FormControl></FormItem>)}/>
+                                         <FormField name="formateoBajoNivel" control={control} render={({field}) => (<FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border p-4"><FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange}/></FormControl><div className="space-y-1 leading-none"><FormLabel>Se realizó formateo a bajo nivel</FormLabel></div></FormItem>)}/>
+                                     </div>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    )}
 
+                    {step === 3 && (
+                        <Card>
+                            <CardHeader><CardTitle>Paso 4: Legalización y Firmas</CardTitle><CardDescription>Lee los manifiestos y procede con las firmas para formalizar el acta.</CardDescription></CardHeader>
+                            <CardContent className="space-y-6">
+                                <Accordion type="multiple" collapsible className="w-full">
+                                  <AccordionItem value="item-1">
+                                    <AccordionTrigger>Manifiesto de Responsabilidad</AccordionTrigger>
+                                    <AccordionContent className="text-xs text-muted-foreground p-2">El equipo de cómputo, accesorios y disco duro externo (en caso que se asigne) relacionado anteriormente se me entrega en condición de trabajo, el mismo estará bajo mi responsabilidad y cuidado...</AccordionContent>
+                                  </AccordionItem>
+                                  <AccordionItem value="item-2">
+                                    <AccordionTrigger>Inducción de Políticas</AccordionTrigger>
+                                    <AccordionContent className="space-y-2 p-2">
+                                         <FormField control={control} name="induccion.hardware" render={({field}) => (<FormItem className="flex items-center gap-2"><FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange}/></FormControl><FormLabel className="text-sm font-normal">Inducción buen uso de hardware y dispositivos</FormLabel></FormItem>)}/>
+                                         <FormField control={control} name="induccion.software" render={({field}) => (<FormItem className="flex items-center gap-2"><FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange}/></FormControl><FormLabel className="text-sm font-normal">Inducción buen uso de Software e internet</FormLabel></FormItem>)}/>
+                                         <FormField control={control} name="induccion.seguridad" render={({field}) => (<FormItem className="flex items-center gap-2"><FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange}/></FormControl><FormLabel className="text-sm font-normal">Inducción respaldo, seguridad...</FormLabel></FormItem>)}/>
+                                    </AccordionContent>
+                                  </AccordionItem>
+                                   <AccordionItem value="item-3">
+                                    <AccordionTrigger>Manifiesto de Respaldo (Retiro)</AccordionTrigger>
+                                    <AccordionContent className="flex items-center gap-2 p-2">
+                                         <FormField control={control} name="manifiestoRespaldo" render={({field}) => (<FormItem className="flex items-center gap-2"><FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange}/></FormControl><FormLabel className="text-sm font-normal">Manifiesto que tengo respaldo de mi información...</FormLabel></FormItem>)}/>
+                                    </AccordionContent>
+                                  </AccordionItem>
+                                </Accordion>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4">
+                                     <SignatureField label="Entregado por:" nameFieldName="entregadoPorNombre" ccFieldName={null} signatureFieldName="entregadoPorFirma" isReadOnly={readOnly} control={control} />
+                                     <SignatureField label="Recibido a conformidad por:" nameFieldName="recibidoPorNombre" ccFieldName={null} signatureFieldName="recibidoPorFirma" isReadOnly={readOnly} control={control} />
+                                </div>
+                            </CardContent>
+                        </Card>
+                    )}
+                </div>
 
-                         <div className="border border-black border-t-0 p-1 text-[9px]"><FormField name="observacionesActa" control={control} render={({field}) => (<FormItem><FormLabel className="font-bold">OBSERVACIONES:</FormLabel><FormControl><Textarea {...field} rows={1} disabled={readOnly} className="text-[9px] border-none p-0 focus-visible:ring-0 resize-none" /></FormControl></FormItem>)}/></div>
-                         <div className="border border-black border-t-0 p-1 text-[9px] flex items-center gap-2"><FormField name="formateoBajoNivel" control={control} render={({field}) => (<FormItem className="flex items-center gap-2"><FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} disabled={readOnly} className="h-3 w-3"/></FormControl><FormLabel className="font-bold">FORMATEO DISCO BAJO NIVEL:</FormLabel></FormItem>)}/> <span className="text-[8px]">Aplica para todos los equipos retirados según procedimiento de formateo</span></div>
-                        
-                        <div className="grid grid-cols-2 gap-2 mt-2">
-                             {/* Software Table */}
-                             <div className="border border-black">
-                                <h3 className="font-bold text-center text-xs p-1 bg-gray-100 border-b border-black">SOFTWARE INSTALADO</h3>
-                                <Table className="text-xs">
-                                    <TableHeader>
-                                        <TableRow>
-                                            <TableHead className="p-1 h-auto border-r border-black">Software</TableHead>
-                                            <TableHead className="p-1 h-auto">Versión</TableHead>
-                                            {!readOnly && <TableHead className="w-8 p-1 h-auto"></TableHead>}
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {softwareFields.map((field, index) => (
-                                            <TableRow key={field.id}>
-                                                <TableCell className="p-1 border-r"><FormField name={`softwareInstalado.${index}.software`} control={control} render={({field}) => (<FormControl><Input {...field} disabled={readOnly} className="h-7 text-xs"/></FormControl>)}/></TableCell>
-                                                <TableCell className="p-1"><FormField name={`softwareInstalado.${index}.version`} control={control} render={({field}) => (<FormControl><Input {...field} disabled={readOnly} className="h-7 text-xs"/></FormControl>)}/></TableCell>
-                                                {!readOnly && <TableCell className="p-1"><Button type="button" variant="ghost" size="icon" onClick={() => removeSoftware(index)} className="h-7 w-7"><Trash2 className="h-4 w-4 text-destructive"/></Button></TableCell>}
-                                            </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
-                                {!readOnly && <Button type="button" size="sm" variant="outline" onClick={() => appendSoftware({ software: '', version: ''})} className="m-2 h-7 px-2 text-xs"><PlusCircle className="mr-1 h-3 w-3"/>Añadir Fila</Button>}
-                            </div>
-                            
-                            {/* Valor Total */}
-                            <div className="border border-black flex flex-col">
-                                <h3 className="font-bold text-center text-xs p-1 bg-gray-100 border-b border-black">Valor Total del equipo</h3>
-                                <FormField name="valorTotalEquipo" control={control} render={({ field }) => (
-                                    <FormItem className="flex-grow p-1">
-                                        <FormControl><Textarea {...field} disabled={readOnly} className="text-[8px] h-full border-none resize-none" /></FormControl>
-                                    </FormItem>
-                                )}/>
-                            </div>
-                        </div>
-                        <div className="text-[8px]/[9px] p-1 border border-black border-t-0">El equipo de cómputo, accesorios y disco duro externo (en caso que se asigne) relacionado anteriormente se me entrega en condición de trabajo, el mismo estará bajo mi responsabilidad y cuidado. Me comprometo no instalar ningún software que no esté autorizado por la Gerencia de Tecnología de la información de MUTUAL SER EPS-S.</div>
-                        
-                        <div className="grid grid-cols-2 gap-0 mt-2">
-                            <SignatureField label="Entregado por:" nameFieldName="entregadoPorNombre" ccField={null} signatureFieldName="entregadoPorFirma" isReadOnly={readOnly} control={control} />
-                            <SignatureField label="Recibido a conformidad por:" nameFieldName="recibidoPorNombre" ccField={null} signatureFieldName="recibidoPorFirma" isReadOnly={readOnly} control={control} />
-                        </div>
-                    </CardContent>
-                </Card>
-                {!readOnly && onSubmit && (
-                    <div className="flex justify-end pt-4">
-                        <Button size="lg" type="submit" disabled={isLoading}>
-                            <Save className="mr-2 h-4 w-4" />
-                            {isLoading ? (isEditing ? 'Actualizando...' : 'Guardando...') : (isEditing ? 'Actualizar Acta' : 'Guardar Acta')}
+                <div className="flex justify-between mt-8">
+                    <Button type="button" variant="outline" onClick={prevStep} disabled={step === 0}>
+                        <ArrowLeft className="mr-2 h-4 w-4"/>
+                        Anterior
+                    </Button>
+                    {step < 3 ? (
+                        <Button type="button" onClick={nextStep}>
+                            Siguiente <ArrowRight className="ml-2 h-4 w-4"/>
                         </Button>
-                    </div>
-                )}
+                    ) : (
+                        !readOnly && <Button size="lg" type="submit" disabled={isLoading}>{isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}{isEditing ? 'Actualizar Acta' : 'Guardar y Finalizar Acta'}</Button>
+                    )}
+                </div>
             </form>
-            </Form>
              <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
@@ -226,6 +265,6 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-        </div>
+        </FormProvider>
     );
 }
