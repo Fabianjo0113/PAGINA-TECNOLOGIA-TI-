@@ -124,9 +124,8 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
     
     useEffect(() => {
         const dataToReset = initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues;
-        // Ensure there is at least one equipment item when the form is new and not from initialData
-        if (!initialData && (!dataToReset.equiposEntregados || dataToReset.equiposEntregados.length === 0)) {
-            dataToReset.equiposEntregados = [{ tipo: '', marca: '', modelo: '', serial: '', placa: '', nombreRed: '', ubicacion: '' }];
+        if (!initialData) {
+            dataToReset.equiposEntregados = [{ tipo: 'Portátil', marca: '', modelo: '', serial: '', placa: '', nombreRed: '', ubicacion: '' }];
         }
         reset(dataToReset);
     }, [initialData, reset]);
@@ -185,22 +184,24 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                                </div>
                                <div>
                                     <Label className="font-semibold">Equipos y Accesorios</Label>
-                                    <Accordion type="multiple" className="w-full space-y-2 mt-2">
+                                    <div className="space-y-4 mt-2">
                                         {equiposFields.map((field, index) => (
-                                            <AccordionItem value={`item-${index}`} key={field.id} className="border rounded-lg bg-muted/50">
-                                                <AccordionTrigger className="px-4 py-2 text-sm font-medium hover:no-underline flex justify-between">
-                                                    <span>Equipo #{index + 1}: {watch(`equiposEntregados.${index}.tipo`) || 'Nuevo Equipo'}</span>
+                                            <div key={field.id} className="equipo-card">
+                                                <div className="equipo-header" onClick={(e) => {
+                                                    const body = e.currentTarget.nextElementSibling as HTMLDivElement;
+                                                    if(body) body.style.display = body.style.display === 'none' ? 'block' : 'none';
+                                                }}>
+                                                    <span className="equipo-titulo">Equipo #{index + 1}: {watch(`equiposEntregados.${index}.tipo`) || 'Nuevo Equipo'}</span>
                                                     {!readOnly && (
                                                         <Button type="button" variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); removeEquipo(index); }} className="h-7 w-7">
                                                             <Trash2 className="h-4 w-4 text-destructive"/>
                                                         </Button>
                                                     )}
-                                                </AccordionTrigger>
-                                                <AccordionContent className="p-4 border-t">
-                                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                                </div>
+                                                <div className="equipo-body">
+                                                    <div className="grid">
                                                          <FormField name={`equiposEntregados.${index}.tipo`} control={control} render={({field}) => (
                                                             <FormItem>
-                                                                <FormLabel className="text-xs">Tipo</FormLabel>
                                                                 <Select onValueChange={field.onChange} value={field.value}>
                                                                     <FormControl><SelectTrigger disabled={readOnly}><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
                                                                     <SelectContent>
@@ -213,24 +214,24 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                                                                 </Select>
                                                             </FormItem>
                                                         )}/>
-                                                        <FormField name={`equiposEntregados.${index}.placa`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Placa / Activo Fijo</FormLabel><FormControl><Input {...field} disabled={readOnly}/></FormControl></FormItem>)}/>
-                                                        <FormField name={`equiposEntregados.${index}.serial`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...field} disabled={readOnly}/></FormControl></FormItem>)}/>
-                                                        <FormField name={`equiposEntregados.${index}.marca`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Marca</FormLabel><FormControl><Input {...field} disabled={readOnly}/></FormControl></FormItem>)}/>
-                                                        <FormField name={`equiposEntregados.${index}.modelo`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Modelo</FormLabel><FormControl><Input {...field} disabled={readOnly}/></FormControl></FormItem>)}/>
-                                                        <FormField name={`equiposEntregados.${index}.nombreRed`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Nombre en Red</FormLabel><FormControl><Input {...field} disabled={readOnly}/></FormControl></FormItem>)}/>
-                                                        <FormField name={`equiposEntregados.${index}.ubicacion`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Ubicación</FormLabel><FormControl><Input {...field} disabled={readOnly}/></FormControl></FormItem>)}/>
+                                                        <FormField name={`equiposEntregados.${index}.placa`} control={control} render={({ field }) => (<FormControl><Input placeholder="Placa / Activo fijo" {...field} disabled={readOnly}/></FormControl>)}/>
+                                                        <FormField name={`equiposEntregados.${index}.serial`} control={control} render={({ field }) => (<FormControl><Input placeholder="Serial" {...field} disabled={readOnly}/></FormControl>)}/>
+                                                        <FormField name={`equiposEntregados.${index}.marca`} control={control} render={({ field }) => (<FormControl><Input placeholder="Marca" {...field} disabled={readOnly}/></FormControl>)}/>
+                                                        <FormField name={`equiposEntregados.${index}.modelo`} control={control} render={({ field }) => (<FormControl><Input placeholder="Modelo" {...field} disabled={readOnly}/></FormControl>)}/>
+                                                        <FormField name={`equiposEntregados.${index}.nombreRed`} control={control} render={({ field }) => (<FormControl><Input placeholder="Nombre del equipo en red" {...field} disabled={readOnly}/></FormControl>)}/>
+                                                        <FormField name={`equiposEntregados.${index}.ubicacion`} control={control} render={({ field }) => (<FormControl><Input placeholder="Ubicación" {...field} disabled={readOnly}/></FormControl>)}/>
                                                     </div>
-                                                    <div className="mt-4 text-xs text-muted-foreground">
+                                                    <div className="status">
                                                         🔍 Pendiente de validar en inventario
                                                     </div>
-                                                </AccordionContent>
-                                            </AccordionItem>
+                                                </div>
+                                            </div>
                                         ))}
-                                    </Accordion>
+                                    </div>
                                     {!readOnly && (
-                                        <Button type="button" size="sm" variant="outline" className="mt-2" onClick={() => appendEquipo({ tipo: '', marca: '', modelo: '', serial: '', placa: '', nombreRed: '', ubicacion: '' })}>
-                                            <PlusCircle className="h-4 w-4 mr-2"/>Añadir Equipo
-                                        </Button>
+                                        <button type="button" className="btn-add" onClick={() => appendEquipo({ tipo: '', marca: '', modelo: '', serial: '', placa: '', nombreRed: '', ubicacion: '' })}>
+                                            + Agregar otro equipo
+                                        </button>
                                     )}
                                </div>
                             </CardContent>
@@ -333,4 +334,3 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
         </FormProvider>
     );
 }
-
