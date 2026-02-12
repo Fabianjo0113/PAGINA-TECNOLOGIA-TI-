@@ -30,7 +30,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './
 import { Progress } from './ui/progress';
 import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from './ui/dialog';
 import { ScrollArea } from './ui/scroll-area';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "./ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "./ui/alert-dialog";
 import { DatePicker } from './ui/date-picker';
 import { useInventory } from '@/contexts/inventory-context';
 import type { Control } from 'react-hook-form';
@@ -259,7 +259,7 @@ const Step3 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
               <CardHeader><CardTitle>Firmas</CardTitle></CardHeader>
               <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <SignatureField label="Recibí a conformidad" nameFieldName="firmaRecibiNombre" ccFieldName={null} signatureFieldName="firmaRecibiFirma" isReadOnly={isReadOnly} control={control} />
-                  <SignatureField label="Entregué a conformidad" nameFieldName="firmaEntregaNombre" ccFieldName={null} ccFieldName={null} signatureFieldName="firmaEntregaFirma" isReadOnly={isReadOnly} control={control} />
+                  <SignatureField label="Entregué a conformidad" nameFieldName="firmaEntregaNombre" ccFieldName={null} signatureFieldName="firmaEntregaFirma" isReadOnly={isReadOnly} control={control} />
               </CardContent>
           </Card>
       </div>
@@ -270,6 +270,7 @@ const Step3 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
 export function ActaForm({ initialData, readOnly, onSaveDraft, onFinalize, isLoading = false, userNameForSignature, actaId }: ActaFormProps) {
   const [step, setStep] = useState(0);
   const { toast } = useToast();
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   
   const form = useForm<ActaData>({
     resolver: zodResolver(ActaDataSchema),
@@ -292,7 +293,7 @@ export function ActaForm({ initialData, readOnly, onSaveDraft, onFinalize, isLoa
   }, [initialData, userNameForSignature, form]);
   
   const handleFormSubmit = async (data: ActaData) => {
-    if (step === 2 && onFinalize) {
+    if (onFinalize) {
       onFinalize(data, 'Finalizado');
     }
   };
@@ -305,7 +306,6 @@ export function ActaForm({ initialData, readOnly, onSaveDraft, onFinalize, isLoa
 
   const nextStep = async () => {
     const fieldsToValidate: (keyof ActaData)[] = [
-      [],
       ['nombreUsuario', 'cedula', 'cargo', 'sede', 'equipos'],
       ['hardwareSoftwareTasks', 'conectividadTasks', 'capacitacionTasks', 'evidenciasTasks'],
       ['observaciones', 'firmaRecibiFirma']
@@ -361,10 +361,29 @@ export function ActaForm({ initialData, readOnly, onSaveDraft, onFinalize, isLoa
                     </Button>
                 ) : (
                     !readOnly && onFinalize && (
-                        <Button type="submit" disabled={isLoading}>
-                            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <FileSignature className="mr-2 h-4 w-4"/>}
-                            Guardar y Finalizar
-                        </Button>
+                      <AlertDialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
+                          <AlertDialogTrigger asChild>
+                              <Button type="button" disabled={isLoading}>
+                                  <FileSignature className="mr-2 h-4 w-4"/>
+                                  Guardar y Finalizar
+                              </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                              <AlertDialogHeader>
+                                  <AlertDialogTitle>¿Estás seguro de finalizar el acta?</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                      Una vez finalizada, el acta no podrá ser editada y se generará un registro permanente.
+                                  </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                  <AlertDialogAction onClick={form.handleSubmit(handleFormSubmit)} disabled={isLoading}>
+                                      {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                      Confirmar y Finalizar
+                                  </AlertDialogAction>
+                              </AlertDialogFooter>
+                          </AlertDialogContent>
+                      </AlertDialog>
                     )
                 )}
             </div>
@@ -374,4 +393,3 @@ export function ActaForm({ initialData, readOnly, onSaveDraft, onFinalize, isLoa
     </FormProvider>
   );
 }
-
