@@ -1,4 +1,5 @@
 
+
 import {
     Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Shield, Map, ArrowLeftRight, Recycle, Check, Network, PackagePlus, PackageMinus, Handshake, DollarSign, Workflow, Zap
 } from 'lucide-react';
@@ -34,6 +35,8 @@ export const navConfig = [
                     { href: '/entrega-retiro-equipos', label: 'Nueva Acta Entrega/Retiro', icon: PackageOpen, permissions: 'create:acta_entrega_retiro' },
                     { href: '/gestion-actas/informe-tecnico', label: 'Nuevo Informe Técnico', icon: FileDiff, permissions: 'create:informe_tecnico' },
                     { href: '/actas/historial', label: 'Historial de Actas', icon: List, permissions: 'view:actas:historial' },
+                    { href: '/actas/entrega-retiro/historial', label: 'Historial Entregas/Retiros', icon: List, permissions: 'view:actas_entrega_retiro:historial' },
+                    { href: '/gestion-actas/informe-tecnico/historial', label: 'Historial Informes', icon: List, permissions: 'view:informes_tecnicos:historial' },
                     { href: '/actas/consultar', label: 'Consultar Actas', icon: Search, permissions: 'view:actas:consultar' },
                 ]
             },
