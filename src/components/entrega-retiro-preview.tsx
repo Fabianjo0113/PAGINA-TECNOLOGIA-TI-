@@ -23,76 +23,87 @@ export function EntregaRetiroPreview({ data }: EntregaRetiroPreviewProps) {
   return (
     <div className="bg-white rounded-lg shadow-md p-2 sm:p-4 border border-gray-300 text-[10px]/[12px] w-full max-w-4xl mx-auto printable-area" id={`entrega-retiro-${data.id || 'preview'}`}>
         {/* Header */}
-        <div className="flex justify-between items-start mb-1 border-b pb-2">
+        <div className="flex justify-between items-start mb-1">
             <div className="flex flex-col items-center">
                 <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutual SER" width={140} height={50} data-ai-hint="company logo"/>
-                <p className="text-xs font-semibold">Atención sin tanta vuelta</p>
             </div>
             <div className="text-center flex-grow">
                 <h1 className="font-bold text-base">FORMATO ACTA DE ENTREGA / RETIRO ACTIVOS TECNOLOGICOS</h1>
-                <p className="text-[9px] mt-1">{data.objetivo}</p>
             </div>
              <div className="flex items-center gap-4">
                 <Image src="https://i.ibb.co/LQrM2Th/image.png" alt="ISO 9001" width={50} height={50} data-ai-hint="certification logo"/>
                 <div className="text-right">
-                    <p className="font-bold">No Caso: {data.noCasoZonatic || 'N/A'}</p>
-                    <p className="font-bold text-red-500">{data.consecutivo}</p>
+                    <p className="font-bold text-red-500 text-lg">{data.consecutivo}</p>
                 </div>
             </div>
         </div>
-
+        
+        {/* Objetivo y No Caso */}
+        <table className="w-full border-collapse border border-black text-xs mb-1">
+            <tbody>
+                <tr>
+                    <td className="font-bold p-1 border-r border-black align-top w-[12%]">Objetivo:</td>
+                    <td className="p-1">{data.objetivo}</td>
+                </tr>
+                <tr>
+                    <td className="font-bold p-1 border-t border-r border-black">No Caso:</td>
+                    <td className="p-1 border-t border-black">{data.noCasoZonatic || 'N/A'}</td>
+                </tr>
+            </tbody>
+        </table>
+        
         {/* DATOS EQUIPO */}
         <table className="w-full border-collapse border border-black text-xs">
-            <tbody>
+            <thead>
                 <tr className="bg-gray-100">
-                    <td colSpan={6} className="font-bold text-center p-1 border-b border-black">DATOS EQUIPO</td>
+                    <th colSpan={8} className="font-bold text-center p-1 border-b border-black">DATOS EQUIPO</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td className="font-bold p-1 border-r border-black w-[12%]">Fecha</td>
+                    <td className="p-1 border-r border-black w-[13%]">{data.fecha}</td>
+                    <td className="font-bold p-1 border-r border-black w-[10%]">Ubicación:</td>
+                    <td className="p-1 border-r border-black w-[25%]">{data.ubicacion}</td>
+                    <td className="font-bold p-1 border-r border-black w-[10%]">ENTREGA</td>
+                    <td className="p-1 text-center font-bold border-r border-black w-[5%]">{data.tipoActa === 'ENTREGA' ? 'X' : ''}</td>
+                    <td className="font-bold p-1 border-r border-black w-[10%]">RETIRO</td>
+                    <td className="p-1 text-center font-bold border-black w-[5%]">{data.tipoActa === 'RETIRO' ? 'X' : ''}</td>
                 </tr>
                 <tr>
-                    <td className="font-bold p-1 border-r border-black w-1/6">Fecha:</td>
-                    <td className="p-1 border-r border-black w-2/6">{data.fecha}</td>
-                    <td className="font-bold p-1 border-r border-black w-1/6">Ubicación:</td>
-                    <td className="p-1 border-b border-black" colSpan={3}>{data.ubicacion}</td>
+                    <td className="font-bold p-1 border-t border-r border-black">Nombre del usuario:</td>
+                    <td colSpan={3} className="p-1 border-t border-r border-black">{data.nombreUsuario}</td>
+                    <td className="font-bold p-1 border-t border-r border-black">C.C:</td>
+                    <td colSpan={3} className="p-1 border-t border-black">{data.cedulaUsuario}</td>
                 </tr>
                 <tr>
-                    <td className="font-bold p-1 border-r border-black">Nombre del usuario:</td>
-                    <td className="p-1 border-r border-black" colSpan={2}>{data.nombreUsuario}</td>
-                    <td className="font-bold p-1 border-r border-black">CC:</td>
-                    <td className="p-1 border-b border-black" colSpan={2}>{data.cedulaUsuario}</td>
+                    <td className="font-bold p-1 border-t border-r border-black">Sede:</td>
+                    <td className="p-1 border-t border-r border-black">{data.sede}</td>
+                    <td className="font-bold p-1 border-t border-r border-black">Piso:</td>
+                    <td className="p-1 border-t border-r border-black">{data.piso}</td>
+                    <td className="font-bold p-1 border-t border-r border-black">Puesto:</td>
+                    <td className="p-1 border-t border-r border-black">{data.puesto}</td>
+                    <td className="font-bold p-1 border-t border-r border-black">Teléfono:</td>
+                    <td className="p-1 border-t border-black">{data.tel}</td>
                 </tr>
                 <tr>
-                    <td className="font-bold p-1 border-r border-black">Sede:</td>
-                    <td className="p-1 border-r border-black">{data.sede}</td>
-                    <td className="font-bold p-1 border-r border-black">Piso:</td>
-                    <td className="p-1 border-r border-black">{data.piso}</td>
-                    <td className="font-bold p-1 border-r border-black">Puesto:</td>
-                    <td className="p-1 border-b border-black">{data.puesto}</td>
+                    <td className="font-bold p-1 border-t border-r border-black">ID usuario en la red:</td>
+                    <td colSpan={3} className="p-1 border-t border-r border-black">{data.idUsuarioRed}</td>
+                    <td className="font-bold p-1 border-t border-r border-black">Nombre de Equipo:</td>
+                    <td colSpan={3} className="p-1 border-t border-black">{data.nombreEquipo}</td>
                 </tr>
                 <tr>
-                    <td className="font-bold p-1 border-r border-black">Teléfono:</td>
-                    <td className="p-1 border-r border-black">{data.tel}</td>
-                    <td className="font-bold p-1 border-r border-black">ID usuario en la red:</td>
-                    <td className="p-1 border-b border-black" colSpan={3}>{data.idUsuarioRed}</td>
-                </tr>
-                <tr>
-                    <td className="font-bold p-1 border-r border-black">Nombre de Equipo:</td>
-                    <td className="p-1 border-r border-black" colSpan={2}>{data.nombreEquipo}</td>
-                    <td className="font-bold p-1 border-r border-black">Responsable:</td>
-                    <td className="p-1 border-b border-black" colSpan={2}>{data.responsable}</td>
-                </tr>
-                <tr className="border-t border-black">
-                    <td className="font-bold p-1 text-center" colSpan={6}>
-                        ENTREGA: {data.tipoActa === 'ENTREGA' ? '[X]' : '[ ]'}
-                        <span className="mx-4">|</span>
-                        RETIRO: {data.tipoActa === 'RETIRO' ? '[X]' : '[ ]'}
-                    </td>
+                    <td className="font-bold p-1 border-t border-r border-black">Responsable :</td>
+                    <td colSpan={3} className="p-1 border-t border-r border-black">{data.responsable}</td>
+                    <td colSpan={4} className="p-1 border-t border-black text-center font-bold bg-gray-100">Accesorios</td>
                 </tr>
             </tbody>
         </table>
 
+
         {/* Equipos y Accesorios Table */}
         <div className="flex border border-t-0 border-black text-xs">
             <div className="w-2/3 border-r border-black">
-                <h3 className="font-bold text-center p-1 bg-gray-100 border-b border-black">EQUIPOS</h3>
                 <Table>
                     <TableHeader>
                         <TableRow className="text-xxs">
@@ -105,7 +116,7 @@ export function EntregaRetiroPreview({ data }: EntregaRetiroPreviewProps) {
                     </TableHeader>
                     <TableBody>
                         {(data.equiposEntregados && data.equiposEntregados.length > 0) ? data.equiposEntregados.map((d, i) => (
-                            <TableRow key={i}>
+                            <TableRow key={i} className="text-xxs">
                                 <TableCell className="p-1 border-r font-semibold">{d.tipo}</TableCell>
                                 <TableCell className="p-1 border-r">{d.marca}</TableCell>
                                 <TableCell className="p-1 border-r">{d.modelo}</TableCell>
@@ -117,7 +128,6 @@ export function EntregaRetiroPreview({ data }: EntregaRetiroPreviewProps) {
                 </Table>
             </div>
             <div className="w-1/3">
-                 <h3 className="font-bold text-center p-1 bg-gray-100 border-b border-black">ACCESORIOS</h3>
                  <div className="p-1 grid grid-cols-2 gap-0.5">
                     {accessoryCheckboxes.map(item => (
                         <div key={item.name} className="flex items-center gap-1">
