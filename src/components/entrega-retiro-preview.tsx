@@ -141,14 +141,14 @@ export function EntregaRetiroPreview({ data }: EntregaRetiroPreviewProps) {
         <div className="grid grid-cols-2 gap-0 text-center text-xs mt-2">
             <div className="border border-black border-r-0">
                 <p className="p-1">Entregado por:</p>
-                <div className="h-16 flex items-center justify-center">
+                <div className="h-20 flex items-center justify-center">
                     {data.entregadoPorFirma && <Image src={data.entregadoPorFirma} alt="Firma Entrega" width={120} height={60} className="object-contain"/>}
                 </div>
                 <p className="border-t border-black p-1">{data.entregadoPorNombre}</p>
             </div>
             <div className="border border-black">
                 <p className="p-1">Recibido a conformidad por:</p>
-                <div className="h-16 flex items-center justify-center">
+                <div className="h-20 flex items-center justify-center">
                     {data.recibidoPorFirma && <Image src={data.recibidoPorFirma} alt="Firma Recibe" width={120} height={60} className="object-contain"/>}
                 </div>
                  <p className="border-t border-black p-1">{data.recibidoPorNombre}</p>

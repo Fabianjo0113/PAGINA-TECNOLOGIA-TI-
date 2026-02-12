@@ -243,28 +243,6 @@ const InduccionSchema = z.object({
     seguridad: z.boolean().optional().default(false),
 });
 
-const DeviceInfoSchema = z.object({
-  placa: z.string().optional().default(''),
-  serial: z.string().optional().default(''),
-  marca: z.string().optional().default(''),
-  modelo: z.string().optional().default(''),
-});
-
-const AccesoriosSchema = z.object({
-  dDuro: z.string().optional().default(''),
-  memoria: z.string().optional().default(''),
-  ddExt: z.string().optional().default(''),
-  memoriaUsb: z.string().optional().default(''),
-  maletin: z.boolean().optional().default(false),
-  guaya: z.boolean().optional().default(false),
-  adaptador: z.boolean().optional().default(false),
-  doking: z.boolean().optional().default(false),
-  baseDisipadora: z.boolean().optional().default(false),
-  mouse: z.string().optional().default(''),
-  teclado: z.string().optional().default(''),
-  otrosPerifericos: z.string().optional().default(''),
-});
-
 export const EntregaRetiroActaDataSchema = z.object({
   id: z.string().optional(),
   consecutivo: z.string().optional(),
@@ -666,7 +644,7 @@ export const PrestamoEquipoDataSchema = z.object({
   fechaAprobacion: z.union([z.date(), z.string(), z.null()]).optional(),
   
   entregaFirma: z.string().optional().default(''),
-  equiposEntregados: z.array(DeviceInfoSchema).optional(),
+  equiposEntregados: z.array(EquipoItemSchema).optional(),
   
   devueltoPorNombre: z.string().optional().default(''),
   devueltoPorCedula: z.string().optional().default(''),
@@ -906,3 +884,4 @@ export const MaintenancePlanSchema = z.object({
   tasks: z.array(z.string()).describe("Una lista de tareas específicas y accionables para la visita."),
 });
 export type MaintenancePlan = z.infer<typeof MaintenancePlanSchema>;
+
