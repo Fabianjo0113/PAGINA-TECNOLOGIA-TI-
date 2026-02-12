@@ -42,7 +42,7 @@ export function EntregaRetiroPreview({ data }: EntregaRetiroPreviewProps) {
         <table className="w-full border-collapse border border-black text-xs mb-1">
             <tbody>
                 <tr>
-                    <td className="font-bold p-1 border-r border-black align-top">Objetivo:</td>
+                    <td className="font-bold p-1 border-r border-black align-top w-[10%]">Objetivo:</td>
                     <td className="p-1 break-words">{data.objetivo}</td>
                 </tr>
                 <tr>
@@ -101,47 +101,51 @@ export function EntregaRetiroPreview({ data }: EntregaRetiroPreviewProps) {
 
 
         {/* Equipos y Accesorios Table */}
-        <div className="flex border border-black text-xs">
-            <div className="w-2/3 border-r border-black">
-                <Table>
-                    <TableHeader>
-                        <TableRow className="text-xxs bg-gray-100">
-                            <TableHead className="p-1 border-b border-r h-auto">Tipo</TableHead>
-                            <TableHead className="p-1 border-b border-r h-auto">Marca</TableHead>
-                            <TableHead className="p-1 border-b border-r h-auto">Modelo</TableHead>
-                            <TableHead className="p-1 border-b border-r h-auto">Serial</TableHead>
-                            <TableHead className="p-1 border-b h-auto">Placa</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {(data.equiposEntregados && data.equiposEntregados.length > 0) ? data.equiposEntregados.map((d, i) => (
-                            <TableRow key={i} className="text-xxs">
-                                <TableCell className="p-1 border-r font-semibold">{d.tipo}</TableCell>
-                                <TableCell className="p-1 border-r">{d.marca}</TableCell>
-                                <TableCell className="p-1 border-r">{d.modelo}</TableCell>
-                                <TableCell className="p-1 border-r">{d.serial}</TableCell>
-                                <TableCell className="p-1">{d.placa}</TableCell>
-                            </TableRow>
-                        )) : <TableRow><TableCell colSpan={5} className="text-center p-2">N/A</TableCell></TableRow>}
-                    </TableBody>
-                </Table>
-            </div>
-            <div className="w-1/3">
-                 <div className="p-1 grid grid-cols-2 gap-0.5">
-                    {accessoryCheckboxes.map(item => (
-                        <div key={item.name} className="flex items-center gap-1">
-                            <Checkbox checked={data.accesorios?.[item.name]} disabled className="h-3 w-3"/>
-                            <label className="text-xxs">{item.label}</label>
+        <table className="w-full border-collapse border border-black text-xs">
+            <tbody>
+                <tr>
+                    <td className="w-2/3 border-r border-black p-0 align-top">
+                        <Table>
+                            <TableHeader>
+                                <TableRow className="text-xxs bg-gray-100">
+                                    <TableHead className="p-1 border-b border-r h-auto">Tipo</TableHead>
+                                    <TableHead className="p-1 border-b border-r h-auto">Marca</TableHead>
+                                    <TableHead className="p-1 border-b border-r h-auto">Modelo</TableHead>
+                                    <TableHead className="p-1 border-b border-r h-auto">Serial</TableHead>
+                                    <TableHead className="p-1 border-b border-r h-auto">Placa</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {(data.equiposEntregados && data.equiposEntregados.length > 0) ? data.equiposEntregados.map((d, i) => (
+                                    <TableRow key={i} className="text-xxs">
+                                        <TableCell className="p-1 border-r font-semibold">{d.tipo}</TableCell>
+                                        <TableCell className="p-1 border-r">{d.marca}</TableCell>
+                                        <TableCell className="p-1 border-r">{d.modelo}</TableCell>
+                                        <TableCell className="p-1 border-r">{d.serial}</TableCell>
+                                        <TableCell className="p-1 border-r">{d.placa}</TableCell>
+                                    </TableRow>
+                                )) : <TableRow><TableCell colSpan={5} className="text-center p-2 h-[88px]">N/A</TableCell></TableRow>}
+                            </TableBody>
+                        </Table>
+                    </td>
+                    <td className="w-1/3 p-1 align-top">
+                        <div className="p-1 grid grid-cols-2 gap-0.5">
+                            {accessoryCheckboxes.map(item => (
+                                <div key={item.name} className="flex items-center gap-1">
+                                    <Checkbox checked={data.accesorios?.[item.name]} disabled className="h-3 w-3"/>
+                                    <label className="text-xxs">{item.label}</label>
+                                </div>
+                            ))}
                         </div>
-                    ))}
-                 </div>
-                 <div className="p-1 text-xxs border-t border-black">
-                    <p><strong>Mouse:</strong> {data.accesorios?.mouse || 'N/A'}</p>
-                    <p><strong>Teclado:</strong> {data.accesorios?.teclado || 'N/A'}</p>
-                    <p><strong>Otros:</strong> {data.accesorios?.otrosPerifericos || 'N/A'}</p>
-                 </div>
-            </div>
-        </div>
+                        <div className="p-1 text-xxs border-t border-gray-200 mt-1">
+                            <p><strong>Mouse:</strong> {data.accesorios?.mouse || 'N/A'}</p>
+                            <p><strong>Teclado:</strong> {data.accesorios?.teclado || 'N/A'}</p>
+                            <p><strong>Otros:</strong> {data.accesorios?.otrosPerifericos || 'N/A'}</p>
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
         
         <div className="border border-black border-t-0 p-1 text-[9px]"><span className="font-bold">OBSERVACIONES:</span> {data.observacionesActa}</div>
         <div className="border border-black border-t-0 p-1 text-[9px] flex items-center gap-2"><Checkbox checked={data.formateoBajoNivel} disabled className="h-3 w-3"/> <span className="font-bold">FORMATEO DISCO BAJO NIVEL:</span> <span className="text-[8px]">Aplica para todos los equipos retirados según procedimiento de formateo</span></div>
