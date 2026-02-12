@@ -1,10 +1,12 @@
-
 "use client";
 
 import React from 'react';
 import type { EntregaRetiroActaData } from '@/lib/schema';
 import Image from 'next/image';
 import { Checkbox } from './ui/checkbox';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 
 interface EntregaRetiroPreviewProps {
   data: Partial<EntregaRetiroActaData>;
@@ -37,54 +39,49 @@ export function EntregaRetiroPreview({ data }: EntregaRetiroPreviewProps) {
       <table className="w-full border-collapse border border-black text-[9px] mt-2">
         <tbody>
           <tr>
-            <td className="font-bold p-1 border border-black w-[15%] align-top">Objetivo:</td>
-            <td className="p-1 border border-black break-words" colSpan={7}>{data.objetivo}</td>
+            <td className="font-bold p-1 border-r border-black w-[15%] align-top">Objetivo:</td>
+            <td className="p-1 break-words" colSpan={7}>{data.objetivo}</td>
           </tr>
           <tr>
-            <td className="font-bold p-1 border border-black">No Caso:</td>
-            <td className="p-1 border border-black" colSpan={7}>{data.noCasoZonatic || 'N/A'}</td>
+            <td className="font-bold p-1 border-y border-black">No Caso:</td>
+            <td className="p-1 border-y border-black" colSpan={7}>{data.noCasoZonatic || 'N/A'}</td>
           </tr>
-        </tbody>
-      </table>
-      
-      <table className="w-full border-collapse border-l border-r border-black text-[9px]">
-        <tbody>
-           <tr className="bg-gray-100">
-            <td colSpan={8} className="font-bold text-center p-1 border border-black">DATOS EQUIPO</td>
+          <tr className="bg-gray-100">
+            <td colSpan={8} className="font-bold text-center p-1 border-b border-black">DATOS EQUIPO</td>
           </tr>
           <tr>
-            <td className="font-bold p-1 border border-black w-[15%]">Fecha</td>
-            <td className="p-1 border border-black w-[20%]">{data.fecha}</td>
-            <td className="font-bold p-1 border border-black w-[15%]">Ubicación:</td>
-            <td className="p-1 border border-black" colSpan={5}>{data.ubicacion}</td>
+            <td className="font-bold p-1 border-r border-black">Fecha</td>
+            <td className="p-1 border-r border-black">{data.fecha}</td>
+            <td className="font-bold p-1 border-r border-black">Ubicación:</td>
+            <td className="p-1" colSpan={5}>{data.ubicacion}</td>
           </tr>
           <tr>
-            <td className="font-bold p-1 border border-black">Nombre del usuario:</td>
-            <td className="p-1 border border-black" colSpan={5}>{data.nombreUsuario}</td>
-            <td className="font-bold p-1 border border-black w-[5%]">C.C:</td>
-            <td className="p-1 border border-black w-[15%]">{data.cedulaUsuario}</td>
+            <td className="font-bold p-1 border-r border-black">Nombre del usuario:</td>
+            <td className="p-1 border-r border-black" colSpan={5}>{data.nombreUsuario}</td>
+            <td className="font-bold p-1 border-r border-black">C.C:</td>
+            <td className="p-1">{data.cedulaUsuario}</td>
           </tr>
           <tr>
-            <td className="font-bold p-1 border border-black">Sede:</td>
-            <td className="p-1 border border-black">{data.sede}</td>
-            <td className="font-bold p-1 border border-black">Piso:</td>
-            <td className="p-1 border border-black">{data.piso}</td>
-            <td className="font-bold p-1 border border-black">Puesto:</td>
-            <td className="p-1 border border-black">{data.puesto}</td>
-            <td className="font-bold p-1 border border-black">Teléfono:</td>
-            <td className="p-1 border border-black">{data.tel}</td>
+            <td className="font-bold p-1 border-r border-black">Sede:</td>
+            <td className="p-1 border-r border-black">{data.sede}</td>
+            <td className="font-bold p-1 border-r border-black">Piso:</td>
+            <td className="p-1 border-r border-black">{data.piso}</td>
+            <td className="font-bold p-1 border-r border-black">Puesto:</td>
+            <td className="p-1 border-r border-black">{data.puesto}</td>
+            <td className="font-bold p-1 border-r border-black">Teléfono:</td>
+            <td className="p-1">{data.tel}</td>
           </tr>
           <tr>
-            <td className="font-bold p-1 border border-black">ID usuario en la red:</td>
-            <td className="p-1 border border-black" colSpan={3}>{data.idUsuarioRed}</td>
-            <td className="font-bold p-1 border border-black">Nombre de Equipo:</td>
-            <td className="p-1 border border-black" colSpan={3}>{data.nombreEquipo}</td>
+            <td className="font-bold p-1 border-r border-black">ID usuario en la red:</td>
+            <td className="p-1 border-r border-black" colSpan={3}>{data.idUsuarioRed}</td>
+            <td className="font-bold p-1 border-r border-black">Nombre de Equipo:</td>
+            <td className="p-1" colSpan={3}>{data.nombreEquipo}</td>
           </tr>
           <tr>
-            <td className="font-bold p-1 border border-black">Responsable:</td>
-            <td className="p-1 border border-black" colSpan={3}>{data.responsable}</td>
-            <td className="font-bold p-1 border border-black text-center" colSpan={2}>ENTREGA: <span className="font-normal">{data.tipoActa === 'ENTREGA' ? 'X' : '_'}</span></td>
-            <td className="font-bold p-1 border border-black text-center" colSpan={2}>RETIRO: <span className="font-normal">{data.tipoActa === 'RETIRO' ? 'X' : '_'}</span></td>
+            <td className="font-bold p-1 border-r border-black">Responsable:</td>
+            <td className="p-1 border-r border-black" colSpan={3}>{data.responsable}</td>
+            <td className="font-bold p-1 border-r border-black text-center" colSpan={2}>ENTREGA: <span className="font-normal">{data.tipoActa === 'ENTREGA' ? 'X' : '_'}</span></td>
+            <td className="p-1 border-r border-black text-center" colSpan={2}>RETIRO: <span className="font-normal">{data.tipoActa === 'RETIRO' ? 'X' : '_'}</span></td>
           </tr>
         </tbody>
       </table>
@@ -93,7 +90,7 @@ export function EntregaRetiroPreview({ data }: EntregaRetiroPreviewProps) {
         <tbody>
            {/* Equipment Table */}
           <tr>
-              <td colSpan={6} className="border-t border-black p-0 align-top">
+              <td colSpan={6} className="p-0 align-top w-2/3">
                    <table className="w-full h-full border-collapse">
                       <thead className="text-[8px] bg-gray-100 font-bold">
                           <tr>
@@ -126,7 +123,7 @@ export function EntregaRetiroPreview({ data }: EntregaRetiroPreviewProps) {
                       </tbody>
                   </table>
               </td>
-              <td colSpan={2} className="border-t border-l border-black p-1 align-top">
+              <td colSpan={2} className="p-1 align-top w-1/3 border-l border-t border-black">
                   <div className="p-1 grid grid-cols-2 gap-0.5">
                       {accessoryCheckboxes.map(item => (
                           <div key={item.name} className="flex items-center gap-1">
@@ -200,14 +197,14 @@ export function EntregaRetiroPreview({ data }: EntregaRetiroPreviewProps) {
                       {data.entregadoPorFirma && <Image src={data.entregadoPorFirma} alt="Firma Entrega" width={120} height={60} className="object-contain"/>}
                   </div>
                   <p className="border-t border-black pt-1">{data.entregadoPorNombre}</p>
-                  <p className="font-bold">Entregado por:</p>
+                  <p className="font-bold bg-gray-100 p-1">Entregado por:</p>
               </td>
               <td className="p-1 text-center w-1/2">
                   <div className="h-16 flex items-center justify-center">
                       {data.recibidoPorFirma && <Image src={data.recibidoPorFirma} alt="Firma Recibe" width={120} height={60} className="object-contain"/>}
                   </div>
                   <p className="border-t border-black pt-1">{data.recibidoPorNombre}</p>
-                  <p className="font-bold">Recibido a conformidad por:</p>
+                  <p className="font-bold bg-gray-100 p-1">Recibido a conformidad por:</p>
               </td>
           </tr>
         </tbody>
