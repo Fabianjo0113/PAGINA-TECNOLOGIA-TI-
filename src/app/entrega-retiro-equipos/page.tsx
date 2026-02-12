@@ -67,7 +67,7 @@ function CreateEntregaRetiroActaPageComponent() {
   }
 
   return (
-    <div className="h-full flex flex-col gap-6">
+    <div className="space-y-6">
       <PageHeader
         title="Acta de Entrega y Retiro"
         description="Registra la entrega o el retiro de equipos tecnológicos."
