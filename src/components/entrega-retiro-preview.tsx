@@ -42,8 +42,8 @@ export function EntregaRetiroPreview({ data }: EntregaRetiroPreviewProps) {
         <table className="w-full border-collapse border border-black text-xs mb-1">
             <tbody>
                 <tr>
-                    <td className="font-bold p-1 border-r border-black align-top w-[12%]">Objetivo:</td>
-                    <td className="p-1">{data.objetivo}</td>
+                    <td className="font-bold p-1 border-r border-black align-top">Objetivo:</td>
+                    <td className="p-1 break-words">{data.objetivo}</td>
                 </tr>
                 <tr>
                     <td className="font-bold p-1 border-t border-r border-black">No Caso:</td>
@@ -53,22 +53,18 @@ export function EntregaRetiroPreview({ data }: EntregaRetiroPreviewProps) {
         </table>
         
         {/* DATOS EQUIPO */}
-        <table className="w-full border-collapse border border-black text-xs">
+        <table className="w-full border-collapse border border-black text-xs mb-1">
             <thead>
                 <tr className="bg-gray-100">
                     <th colSpan={8} className="font-bold text-center p-1 border-b border-black">DATOS EQUIPO</th>
                 </tr>
             </thead>
             <tbody>
-                <tr>
-                    <td className="font-bold p-1 border-r border-black w-[12%]">Fecha</td>
-                    <td className="p-1 border-r border-black w-[13%]">{data.fecha}</td>
-                    <td className="font-bold p-1 border-r border-black w-[10%]">Ubicación:</td>
-                    <td className="p-1 border-r border-black w-[25%]">{data.ubicacion}</td>
-                    <td className="font-bold p-1 border-r border-black w-[10%]">ENTREGA</td>
-                    <td className="p-1 text-center font-bold border-r border-black w-[5%]">{data.tipoActa === 'ENTREGA' ? 'X' : ''}</td>
-                    <td className="font-bold p-1 border-r border-black w-[10%]">RETIRO</td>
-                    <td className="p-1 text-center font-bold border-black w-[5%]">{data.tipoActa === 'RETIRO' ? 'X' : ''}</td>
+                 <tr>
+                    <td className="font-bold p-1 border-r border-black w-[15%]">Fecha</td>
+                    <td className="p-1 border-r border-black w-[35%]">{data.fecha}</td>
+                    <td className="font-bold p-1 border-r border-black w-[15%]">Ubicación:</td>
+                    <td className="p-1" colSpan={5}>{data.ubicacion}</td>
                 </tr>
                 <tr>
                     <td className="font-bold p-1 border-t border-r border-black">Nombre del usuario:</td>
@@ -86,27 +82,30 @@ export function EntregaRetiroPreview({ data }: EntregaRetiroPreviewProps) {
                     <td className="font-bold p-1 border-t border-r border-black">Teléfono:</td>
                     <td className="p-1 border-t border-black">{data.tel}</td>
                 </tr>
-                <tr>
+                 <tr>
                     <td className="font-bold p-1 border-t border-r border-black">ID usuario en la red:</td>
                     <td colSpan={3} className="p-1 border-t border-r border-black">{data.idUsuarioRed}</td>
                     <td className="font-bold p-1 border-t border-r border-black">Nombre de Equipo:</td>
                     <td colSpan={3} className="p-1 border-t border-black">{data.nombreEquipo}</td>
                 </tr>
-                <tr>
+                 <tr>
                     <td className="font-bold p-1 border-t border-r border-black">Responsable :</td>
                     <td colSpan={3} className="p-1 border-t border-r border-black">{data.responsable}</td>
-                    <td colSpan={4} className="p-1 border-t border-black text-center font-bold bg-gray-100">Accesorios</td>
+                    <td className="font-bold p-1 border-t border-r border-black">ENTREGA</td>
+                    <td className="p-1 text-center font-bold border-t border-r border-black">{data.tipoActa === 'ENTREGA' ? 'X' : ''}</td>
+                    <td className="font-bold p-1 border-t border-r border-black">RETIRO</td>
+                    <td className="p-1 text-center font-bold border-t border-black">{data.tipoActa === 'RETIRO' ? 'X' : ''}</td>
                 </tr>
             </tbody>
         </table>
 
 
         {/* Equipos y Accesorios Table */}
-        <div className="flex border border-t-0 border-black text-xs">
+        <div className="flex border border-black text-xs">
             <div className="w-2/3 border-r border-black">
                 <Table>
                     <TableHeader>
-                        <TableRow className="text-xxs">
+                        <TableRow className="text-xxs bg-gray-100">
                             <TableHead className="p-1 border-b border-r h-auto">Tipo</TableHead>
                             <TableHead className="p-1 border-b border-r h-auto">Marca</TableHead>
                             <TableHead className="p-1 border-b border-r h-auto">Modelo</TableHead>
