@@ -37,7 +37,7 @@ interface EntregaRetiroFormProps {
 
 const defaultFormValues: Partial<EntregaRetiroActaData> = {
   fecha: new Date().toISOString().split('T')[0],
-  objetivo: 'ENTREGA DE EQUIPO DE CÓMPUTO, HERRAMIENTAS Y ACCESORIOS DE TRABAJO',
+  objetivo: 'Registrar informacion de equipos de computo, dispositivos y periféricos de carácter tecnológico suministrado/retirado por Mutual Ser Epss a los empleados de la organización.',
   cedulaUsuario: '',
   nombreUsuario: '',
   responsable: '',
@@ -436,7 +436,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                 
                 <Stepper currentStep={step} setStep={setStep}/>
 
-                <div className="min-h-[500px]">
+                <div>
                     {step === 0 && <Step1 isReadOnly={readOnly} />}
                     {step === 1 && <Step2 isReadOnly={readOnly} />}
                     {step === 2 && <Step3 isReadOnly={readOnly} />}
@@ -460,5 +460,3 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
         </FormProvider>
     );
 }
-
-    
