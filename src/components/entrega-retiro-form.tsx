@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useRef, useState, useEffect, useCallback } from "react";
+import React, { useRef, useState, useEffect, useCallback, useMemo } from "react";
 import { useForm, Controller, useFieldArray, type UseFormReturn, FormProvider, useFormContext, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { EntregaRetiroActaDataSchema, type EntregaRetiroActaData, equipoTipos } from "@/lib/schema";
@@ -24,6 +24,7 @@ import { DatePicker } from "./ui/date-picker";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { Progress } from "./ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { useInventory } from "@/contexts/inventory-context";
 
 
 interface EntregaRetiroFormProps {
@@ -167,6 +168,114 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
   );
 };
 
+const EquipoEntregadoCard = ({ index, control, remove, isReadOnly }: { index: number; control: any; remove: (index: number) => void; isReadOnly?: boolean }) => {
+    const { products: inventario } = useInventory();
+    const { watch, setValue } = useFormContext<EntregaRetiroActaData>();
+    
+    const tipoSeleccionado = watch(`equiposEntregados.${index}.tipo`);
+    const marcaSeleccionada = watch(`equiposEntregados.${index}.marca`);
+
+    const marcasDisponibles = useMemo(() => {
+        if (!tipoSeleccionado || !inventario) return [];
+        const marcas = inventario
+            .filter(p => p.tipo === tipoSeleccionado && p.marca)
+            .map(p => p.marca!);
+        return [...new Set(marcas)].sort();
+    }, [tipoSeleccionado, inventario]);
+
+    const modelosDisponibles = useMemo(() => {
+        if (!tipoSeleccionado || !marcaSeleccionada || !inventario) return [];
+        const modelos = inventario
+            .filter(p => p.tipo === tipoSeleccionado && p.marca === marcaSeleccionada && p.modelo)
+            .map(p => p.modelo!);
+        return [...new Set(modelos)].sort();
+    }, [tipoSeleccionado, marcaSeleccionada, inventario]);
+    
+    const handleMarcaChange = (value: string) => {
+        setValue(`equiposEntregados.${index}.marca`, value);
+        setValue(`equiposEntregados.${index}.modelo`, '');
+        setValue(`equiposEntregados.${index}.serial`, '');
+        setValue(`equiposEntregados.${index}.placa`, '');
+    };
+
+    const handleModeloChange = (value: string) => {
+        setValue(`equiposEntregados.${index}.modelo`, value);
+        const equipoEncontrado = inventario.find(p => 
+            p.tipo === tipoSeleccionado &&
+            p.marca === marcaSeleccionada &&
+            p.modelo === value
+        );
+        if (equipoEncontrado) {
+            setValue(`equiposEntregados.${index}.serial`, equipoEncontrado.serial || '');
+            setValue(`equiposEntregados.${index}.placa`, equipoEncontrado.placa || '');
+        }
+    };
+
+    return (
+        <div className="equipo-card">
+            <Accordion type="single" collapsible defaultValue="item-1">
+                <AccordionItem value="item-1" className="border-none">
+                    <AccordionTrigger className="equipo-header">
+                        <span className="equipo-titulo">Equipo #{index + 1}</span>
+                    </AccordionTrigger>
+                    <AccordionContent className="equipo-body">
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                             <FormField name={`equiposEntregados.${index}.tipo`} control={control} render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel className="text-xs">Tipo</FormLabel>
+                                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isReadOnly}>
+                                        <FormControl><SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
+                                        <SelectContent>
+                                            {equipoTipos.map(tipo => (
+                                                <SelectItem key={tipo} value={tipo}>{tipo}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </FormItem>
+                            )} />
+                            <FormField name={`equiposEntregados.${index}.marca`} control={control} render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel className="text-xs">Marca</FormLabel>
+                                    <Select onValueChange={handleMarcaChange} value={field.value || ''} disabled={isReadOnly || !tipoSeleccionado}>
+                                        <FormControl><SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Marca..." /></SelectTrigger></FormControl>
+                                        <SelectContent>
+                                            {marcasDisponibles.map(marca => (
+                                                <SelectItem key={marca} value={marca}>{marca}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </FormItem>
+                            )} />
+                            <FormField name={`equiposEntregados.${index}.modelo`} control={control} render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel className="text-xs">Modelo</FormLabel>
+                                     <Select onValueChange={handleModeloChange} value={field.value || ''} disabled={isReadOnly || !marcaSeleccionada}>
+                                        <FormControl><SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Modelo..." /></SelectTrigger></FormControl>
+                                        <SelectContent>
+                                            {modelosDisponibles.map(modelo => (
+                                                <SelectItem key={modelo} value={modelo}>{modelo}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </FormItem>
+                            )} />
+                            <FormField name={`equiposEntregados.${index}.serial`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...field} className="h-8" disabled={isReadOnly}/></FormControl></FormItem>)} />
+                            <FormField name={`equiposEntregados.${index}.placa`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...field} className="h-8" disabled={isReadOnly}/></FormControl></FormItem>)} />
+                            <FormField name={`equiposEntregados.${index}.nombreRed`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Nombre Red</FormLabel><FormControl><Input {...field} className="h-8" disabled={isReadOnly}/></FormControl></FormItem>)} />
+                            <FormField name={`equiposEntregados.${index}.ubicacion`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Ubicación</FormLabel><FormControl><Input {...field} className="h-8" disabled={isReadOnly}/></FormControl></FormItem>)} />
+                        </div>
+                    </AccordionContent>
+                </AccordionItem>
+            </Accordion>
+            {!isReadOnly && 
+                <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7" onClick={() => remove(index)}>
+                    <Trash2 className="h-4 w-4 text-destructive" />
+                </Button>
+            }
+        </div>
+    );
+};
+
 const Step2 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
     const { control } = useFormContext<EntregaRetiroActaData>();
     const { fields, append, remove } = useFieldArray({ control, name: "equiposEntregados" });
@@ -181,43 +290,7 @@ const Step2 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
                 <div>
                     <h3 className="font-semibold mb-2">Equipos Principales</h3>
                      {fields.map((field, index) => (
-                        <div key={field.id} className="equipo-card">
-                            <Accordion type="single" collapsible defaultValue="item-1">
-                                <AccordionItem value="item-1" className="border-none">
-                                    <AccordionTrigger className="equipo-header">
-                                        <span className="equipo-titulo">Equipo #{index + 1}</span>
-                                    </AccordionTrigger>
-                                    <AccordionContent className="equipo-body">
-                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                                            <FormField name={`equiposEntregados.${index}.tipo`} control={control} render={({ field }) => (
-                                                <FormItem>
-                                                    <FormLabel className="text-xs">Tipo</FormLabel>
-                                                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isReadOnly}>
-                                                        <FormControl><SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
-                                                        <SelectContent>
-                                                            {equipoTipos.map(tipo => (
-                                                                <SelectItem key={tipo} value={tipo}>{tipo}</SelectItem>
-                                                            ))}
-                                                        </SelectContent>
-                                                    </Select>
-                                                </FormItem>
-                                            )} />
-                                            <FormField name={`equiposEntregados.${index}.marca`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Marca</FormLabel><FormControl><Input {...field} className="h-8" disabled={isReadOnly}/></FormControl></FormItem>)} />
-                                            <FormField name={`equiposEntregados.${index}.modelo`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Modelo</FormLabel><FormControl><Input {...field} className="h-8" disabled={isReadOnly}/></FormControl></FormItem>)} />
-                                            <FormField name={`equiposEntregados.${index}.serial`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...field} className="h-8" disabled={isReadOnly}/></FormControl></FormItem>)} />
-                                            <FormField name={`equiposEntregados.${index}.placa`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...field} className="h-8" disabled={isReadOnly}/></FormControl></FormItem>)} />
-                                            <FormField name={`equiposEntregados.${index}.nombreRed`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Nombre Red</FormLabel><FormControl><Input {...field} className="h-8" disabled={isReadOnly}/></FormControl></FormItem>)} />
-                                            <FormField name={`equiposEntregados.${index}.ubicacion`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Ubicación</FormLabel><FormControl><Input {...field} className="h-8" disabled={isReadOnly}/></FormControl></FormItem>)} />
-                                        </div>
-                                    </AccordionContent>
-                                </AccordionItem>
-                            </Accordion>
-                            {!isReadOnly && 
-                                <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7" onClick={() => remove(index)}>
-                                    <Trash2 className="h-4 w-4 text-destructive" />
-                                </Button>
-                            }
-                        </div>
+                         <EquipoEntregadoCard key={field.id} index={index} control={control} remove={remove} isReadOnly={isReadOnly} />
                     ))}
                     {!isReadOnly && (
                         <Button type="button" className="btn-add" onClick={() => append({ tipo: '', marca: '', modelo: '', serial: '', placa: '', nombreRed: '', ubicacion: '' })}>
