@@ -237,11 +237,20 @@ const SoftwareInstaladoItemSchema = z.object({
     version: z.string().optional().default(''),
 });
 
-const InduccionSchema = z.object({
-    hardware: z.boolean().optional().default(false),
-    software: z.boolean().optional().default(false),
-    seguridad: z.boolean().optional().default(false),
-});
+const AccesoriosSchema = z.object({
+  dDuro: z.boolean().optional().default(false),
+  memoria: z.boolean().optional().default(false),
+  ddExt: z.boolean().optional().default(false),
+  memoriaUsb: z.boolean().optional().default(false),
+  maletin: z.boolean().optional().default(false),
+  guaya: z.boolean().optional().default(false),
+  adaptador: z.boolean().optional().default(false),
+  dokinq: z.boolean().optional().default(false),
+  baseDisipadora: z.boolean().optional().default(false),
+  mouse: z.string().optional().default(''),
+  teclado: z.string().optional().default(''),
+  otrosPerifericos: z.string().optional().default(''),
+}).default({});
 
 export const EntregaRetiroActaDataSchema = z.object({
   id: z.string().optional(),
@@ -264,8 +273,9 @@ export const EntregaRetiroActaDataSchema = z.object({
   responsable: z.string().optional().default(''),
   tipoActa: z.enum(['ENTREGA', 'RETIRO']).optional(),
 
-  // Equipos y Accesorios (Ahora dinámico)
+  // Equipos y Accesorios
   equiposEntregados: z.array(EquipoItemSchema).optional().default([]),
+  accesorios: AccesoriosSchema,
 
   // Observaciones y Formateo
   observacionesActa: z.string().optional().default(''),
@@ -274,10 +284,6 @@ export const EntregaRetiroActaDataSchema = z.object({
   // Software Instalado y Valor Total
   softwareInstalado: z.array(SoftwareInstaladoItemSchema).optional().default([]),
   valorTotalEquipo: z.string().optional().default(''),
-
-  // Manifiestos
-  induccion: InduccionSchema.optional(),
-  manifiestoRespaldo: z.boolean().optional().default(false),
 
   // Firmas
   entregadoPorNombre: z.string().optional().default(''),
@@ -884,4 +890,5 @@ export const MaintenancePlanSchema = z.object({
   tasks: z.array(z.string()).describe("Una lista de tareas específicas y accionables para la visita."),
 });
 export type MaintenancePlan = z.infer<typeof MaintenancePlanSchema>;
+
 
