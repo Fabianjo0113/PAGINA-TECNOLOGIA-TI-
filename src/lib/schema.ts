@@ -1,3 +1,4 @@
+
 import { z } from 'zod';
 
 // Schema para Planta de Personal
@@ -126,7 +127,7 @@ export type InventarioEquipoData = z.infer<typeof InventarioEquipoSchema>;
 
 // Schema para Acta de Mantenimiento Preventivo (existente)
 export const EquipoItemSchema = z.object({
-  tipo: z.string(), // Changed from enum to string to allow more flexibility
+  tipo: z.string().optional().default(''), 
   marca: z.string().optional().default(''),
   modelo: z.string().trim().optional().default(''),
   serial: z.string().trim().optional().default(''),
@@ -283,15 +284,8 @@ export const EntregaRetiroActaDataSchema = z.object({
   responsable: z.string().optional().default(''),
   tipoActa: z.enum(['ENTREGA', 'RETIRO']).optional(),
 
-  // Dispositivos
-  cpu: DeviceInfoSchema.optional(),
-  monitor: DeviceInfoSchema.optional(),
-  portatil: DeviceInfoSchema.optional(),
-  impresora: DeviceInfoSchema.optional(),
-  otroDispositivo: DeviceInfoSchema.optional(),
-  
-  // Accesorios
-  accesorios: AccesoriosSchema.optional(),
+  // Equipos y Accesorios (Ahora dinámico)
+  equiposEntregados: z.array(EquipoItemSchema).optional().default([]),
 
   // Observaciones y Formateo
   observacionesActa: z.string().optional().default(''),
@@ -300,6 +294,10 @@ export const EntregaRetiroActaDataSchema = z.object({
   // Software Instalado y Valor Total
   softwareInstalado: z.array(SoftwareInstaladoItemSchema).optional().default([]),
   valorTotalEquipo: z.string().optional().default(''),
+
+  // Manifiestos
+  induccion: InduccionSchema.optional(),
+  manifiestoRespaldo: z.boolean().optional().default(false),
 
   // Firmas
   entregadoPorNombre: z.string().optional().default(''),

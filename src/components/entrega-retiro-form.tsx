@@ -154,22 +154,32 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                                     <Label className="font-semibold">Equipos y Accesorios</Label>
                                     <div className="border rounded-lg mt-2 overflow-hidden">
                                         <Table>
-                                            <TableHeader><TableRow><TableHead>Tipo</TableHead><TableHead>Marca</TableHead><TableHead>Modelo</TableHead><TableHead>Serial</TableHead><TableHead>Placa</TableHead><TableHead></TableHead></TableRow></TableHeader>
+                                            <TableHeader><TableRow><TableHead>Tipo</TableHead><TableHead>Marca</TableHead><TableHead>Modelo</TableHead><TableHead>Serial</TableHead><TableHead>Placa</TableHead><TableHead className="w-12"></TableHead></TableRow></TableHeader>
                                             <TableBody>
                                                 {equiposFields.map((field, index) => (
                                                     <TableRow key={field.id}>
-                                                        <TableCell><FormField name={`equiposEntregados.${index}.tipo`} control={control} render={({field}) => <Input {...field} placeholder="Ej: CPU"/>}/></TableCell>
-                                                        <TableCell><FormField name={`equiposEntregados.${index}.marca`} control={control} render={({field}) => <Input {...field} placeholder="Ej: Dell"/>}/></TableCell>
-                                                        <TableCell><FormField name={`equiposEntregados.${index}.modelo`} control={control} render={({field}) => <Input {...field} placeholder="Ej: Optiplex 7080"/>}/></TableCell>
-                                                        <TableCell><FormField name={`equiposEntregados.${index}.serial`} control={control} render={({field}) => <Input {...field} placeholder="S/N"/>}/></TableCell>
-                                                        <TableCell><FormField name={`equiposEntregados.${index}.placa`} control={control} render={({field}) => <Input {...field} placeholder="Placa"/>}/></TableCell>
-                                                        <TableCell><Button type="button" size="icon" variant="ghost" onClick={() => removeEquipo(index)}><Trash2 className="h-4 w-4 text-destructive"/></Button></TableCell>
+                                                        <TableCell><FormField name={`equiposEntregados.${index}.tipo`} control={control} render={({field}) => <Input {...field} placeholder="Ej: CPU" disabled={readOnly} className="h-8 text-xs"/>}/></TableCell>
+                                                        <TableCell><FormField name={`equiposEntregados.${index}.marca`} control={control} render={({field}) => <Input {...field} placeholder="Ej: Dell" disabled={readOnly} className="h-8 text-xs"/>}/></TableCell>
+                                                        <TableCell><FormField name={`equiposEntregados.${index}.modelo`} control={control} render={({field}) => <Input {...field} placeholder="Ej: Optiplex" disabled={readOnly} className="h-8 text-xs"/>}/></TableCell>
+                                                        <TableCell><FormField name={`equiposEntregados.${index}.serial`} control={control} render={({field}) => <Input {...field} placeholder="S/N" disabled={readOnly} className="h-8 text-xs"/>}/></TableCell>
+                                                        <TableCell><FormField name={`equiposEntregados.${index}.placa`} control={control} render={({field}) => <Input {...field} placeholder="Placa" disabled={readOnly} className="h-8 text-xs"/>}/></TableCell>
+                                                        <TableCell>
+                                                            {!readOnly && (
+                                                                <Button type="button" size="icon" variant="ghost" onClick={() => removeEquipo(index)} className="h-8 w-8">
+                                                                    <Trash2 className="h-4 w-4 text-destructive"/>
+                                                                </Button>
+                                                            )}
+                                                        </TableCell>
                                                     </TableRow>
                                                 ))}
                                             </TableBody>
                                         </Table>
                                     </div>
-                                    <Button type="button" size="sm" variant="outline" className="mt-2" onClick={() => appendEquipo({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })}><PlusCircle className="h-4 w-4 mr-2"/>Añadir Fila</Button>
+                                    {!readOnly && (
+                                        <Button type="button" size="sm" variant="outline" className="mt-2" onClick={() => appendEquipo({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })}>
+                                            <PlusCircle className="h-4 w-4 mr-2"/>Añadir Equipo
+                                        </Button>
+                                    )}
                                </div>
                             </CardContent>
                         </Card>
@@ -188,20 +198,22 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                                                 <TableBody>
                                                      {softwareFields.map((field, index) => (
                                                         <TableRow key={field.id}>
-                                                            <TableCell><FormField name={`softwareInstalado.${index}.software`} control={control} render={({field}) => <Input {...field} placeholder="Ej: Office 365"/>}/></TableCell>
-                                                            <TableCell><FormField name={`softwareInstalado.${index}.version`} control={control} render={({field}) => <Input {...field} placeholder="Ej: 2024"/>}/></TableCell>
-                                                            <TableCell><Button type="button" size="icon" variant="ghost" onClick={() => removeSoftware(index)}><Trash2 className="h-4 w-4 text-destructive"/></Button></TableCell>
+                                                            <TableCell><FormField name={`softwareInstalado.${index}.software`} control={control} render={({field}) => <Input {...field} placeholder="Ej: Office 365" disabled={readOnly} className="h-8 text-xs"/>}/></TableCell>
+                                                            <TableCell><FormField name={`softwareInstalado.${index}.version`} control={control} render={({field}) => <Input {...field} placeholder="Ej: 2024" disabled={readOnly} className="h-8 text-xs"/>}/></TableCell>
+                                                            <TableCell>
+                                                                {!readOnly && <Button type="button" size="icon" variant="ghost" onClick={() => removeSoftware(index)} className="h-8 w-8"><Trash2 className="h-4 w-4 text-destructive"/></Button>}
+                                                            </TableCell>
                                                         </TableRow>
                                                     ))}
                                                 </TableBody>
                                             </Table>
                                         </div>
-                                        <Button type="button" size="sm" variant="outline" className="mt-2" onClick={() => appendSoftware({ software: '', version: ''})}><PlusCircle className="h-4 w-4 mr-2"/>Añadir Software</Button>
+                                        {!readOnly && <Button type="button" size="sm" variant="outline" className="mt-2" onClick={() => appendSoftware({ software: '', version: ''})}><PlusCircle className="h-4 w-4 mr-2"/>Añadir Software</Button>}
                                     </div>
                                      <div className="space-y-4">
-                                         <FormField name="observacionesActa" control={control} render={({field}) => (<FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} rows={4} placeholder="Cualquier detalle adicional sobre el estado de los equipos..."/></FormControl></FormItem>)}/>
-                                         <FormField name="valorTotalEquipo" control={control} render={({field}) => (<FormItem><FormLabel>Valor Total del Equipo</FormLabel><FormControl><Textarea {...field} rows={2}/></FormControl></FormItem>)}/>
-                                         <FormField name="formateoBajoNivel" control={control} render={({field}) => (<FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border p-4"><FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange}/></FormControl><div className="space-y-1 leading-none"><FormLabel>Se realizó formateo a bajo nivel</FormLabel></div></FormItem>)}/>
+                                         <FormField name="observacionesActa" control={control} render={({field}) => (<FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} rows={4} placeholder="Cualquier detalle adicional sobre el estado de los equipos..." disabled={readOnly}/></FormControl></FormItem>)}/>
+                                         <FormField name="valorTotalEquipo" control={control} render={({field}) => (<FormItem><FormLabel>Valor Total del Equipo</FormLabel><FormControl><Textarea {...field} rows={2} disabled={readOnly}/></FormControl></FormItem>)}/>
+                                         <FormField name="formateoBajoNivel" control={control} render={({field}) => (<FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border p-4"><FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} disabled={readOnly}/></FormControl><div className="space-y-1 leading-none"><FormLabel>Se realizó formateo a bajo nivel</FormLabel></div></FormItem>)}/>
                                      </div>
                                 </div>
                             </CardContent>
@@ -220,15 +232,15 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                                   <AccordionItem value="item-2">
                                     <AccordionTrigger>Inducción de Políticas</AccordionTrigger>
                                     <AccordionContent className="space-y-2 p-2">
-                                         <FormField control={control} name="induccion.hardware" render={({field}) => (<FormItem className="flex items-center gap-2"><FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange}/></FormControl><FormLabel className="text-sm font-normal">Inducción buen uso de hardware y dispositivos</FormLabel></FormItem>)}/>
-                                         <FormField control={control} name="induccion.software" render={({field}) => (<FormItem className="flex items-center gap-2"><FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange}/></FormControl><FormLabel className="text-sm font-normal">Inducción buen uso de Software e internet</FormLabel></FormItem>)}/>
-                                         <FormField control={control} name="induccion.seguridad" render={({field}) => (<FormItem className="flex items-center gap-2"><FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange}/></FormControl><FormLabel className="text-sm font-normal">Inducción respaldo, seguridad...</FormLabel></FormItem>)}/>
+                                         <FormField control={control} name="induccion.hardware" render={({field}) => (<FormItem className="flex items-center gap-2"><FormControl><Checkbox checked={!!field.value} onCheckedChange={field.onChange} disabled={readOnly}/></FormControl><FormLabel className="text-sm font-normal">Inducción buen uso de hardware y dispositivos</FormLabel></FormItem>)}/>
+                                         <FormField control={control} name="induccion.software" render={({field}) => (<FormItem className="flex items-center gap-2"><FormControl><Checkbox checked={!!field.value} onCheckedChange={field.onChange} disabled={readOnly}/></FormControl><FormLabel className="text-sm font-normal">Inducción buen uso de Software e internet</FormLabel></FormItem>)}/>
+                                         <FormField control={control} name="induccion.seguridad" render={({field}) => (<FormItem className="flex items-center gap-2"><FormControl><Checkbox checked={!!field.value} onCheckedChange={field.onChange} disabled={readOnly}/></FormControl><FormLabel className="text-sm font-normal">Inducción respaldo, seguridad...</FormLabel></FormItem>)}/>
                                     </AccordionContent>
                                   </AccordionItem>
                                    <AccordionItem value="item-3">
                                     <AccordionTrigger>Manifiesto de Respaldo (Retiro)</AccordionTrigger>
                                     <AccordionContent className="flex items-center gap-2 p-2">
-                                         <FormField control={control} name="manifiestoRespaldo" render={({field}) => (<FormItem className="flex items-center gap-2"><FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange}/></FormControl><FormLabel className="text-sm font-normal">Manifiesto que tengo respaldo de mi información...</FormLabel></FormItem>)}/>
+                                         <FormField control={control} name="manifiestoRespaldo" render={({field}) => (<FormItem className="flex items-center gap-2"><FormControl><Checkbox checked={!!field.value} onCheckedChange={field.onChange} disabled={readOnly}/></FormControl><FormLabel className="text-sm font-normal">Manifiesto que tengo respaldo de mi información...</FormLabel></FormItem>)}/>
                                     </AccordionContent>
                                   </AccordionItem>
                                 </Accordion>
@@ -270,4 +282,3 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
     );
 }
 
-    
