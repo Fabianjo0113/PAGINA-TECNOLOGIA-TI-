@@ -33,7 +33,33 @@ interface EntregaRetiroFormProps {
   isEditing?: boolean;
 }
 
-const defaultFormValues = EntregaRetiroActaDataSchema.parse({});
+const defaultFormValues: Partial<EntregaRetiroActaData> = {
+  fecha: new Date().toISOString().split('T')[0],
+  objetivo: 'ENTREGA DE EQUIPO DE CÓMPUTO, HERRAMIENTAS Y ACCESORIOS DE TRABAJO',
+  cedulaUsuario: '',
+  nombreUsuario: '',
+  responsable: '',
+  ubicacion: '',
+  sede: '',
+  piso: '',
+  puesto: '',
+  tel: '',
+  idUsuarioRed: '',
+  nombreEquipo: '',
+  tipoActa: undefined,
+  noCasoZonatic: '',
+  equiposEntregados: [{ tipo: '', marca: '', modelo: '', serial: '', placa: '', nombreRed: '', ubicacion: '' }],
+  softwareInstalado: [],
+  observacionesActa: '',
+  formateoBajoNivel: false,
+  valorTotalEquipo: '',
+  induccion: { hardware: false, software: false, seguridad: false },
+  manifiestoRespaldo: false,
+  entregadoPorNombre: '',
+  entregadoPorFirma: '',
+  recibidoPorNombre: '',
+  recibidoPorFirma: '',
+};
 
 // Define which fields belong to each step for validation
 const stepsFields: (keyof EntregaRetiroActaData)[][] = [
@@ -97,7 +123,12 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
     };
     
     useEffect(() => {
-      reset(initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues);
+        const dataToReset = initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues;
+        // Ensure there is at least one equipment item when the form is new and not from initialData
+        if (!initialData && (!dataToReset.equiposEntregados || dataToReset.equiposEntregados.length === 0)) {
+            dataToReset.equiposEntregados = [{ tipo: '', marca: '', modelo: '', serial: '', placa: '', nombreRed: '', ubicacion: '' }];
+        }
+        reset(dataToReset);
     }, [initialData, reset]);
   
     const handleFormSubmit = (data: EntregaRetiroActaData) => {
@@ -253,9 +284,9 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                                   <AccordionItem value="item-2">
                                     <AccordionTrigger>Inducción de Políticas</AccordionTrigger>
                                     <AccordionContent className="space-y-2 p-2">
-                                         <FormField control={control} name="induccion.hardware" render={({field}) => (<FormItem className="flex items-center gap-2"><FormControl><Checkbox checked={!!field.value} onCheckedChange={field.onChange} disabled={readOnly}/></FormControl><FormLabel className="text-sm font-normal">Inducción buen uso de hardware y dispositivos</FormLabel></FormItem>)}/>
-                                         <FormField control={control} name="induccion.software" render={({field}) => (<FormItem className="flex items-center gap-2"><FormControl><Checkbox checked={!!field.value} onCheckedChange={field.onChange} disabled={readOnly}/></FormControl><FormLabel className="text-sm font-normal">Inducción buen uso de Software e internet</FormLabel></FormItem>)}/>
-                                         <FormField control={control} name="induccion.seguridad" render={({field}) => (<FormItem className="flex items-center gap-2"><FormControl><Checkbox checked={!!field.value} onCheckedChange={field.onChange} disabled={readOnly}/></FormControl><FormLabel className="text-sm font-normal">Inducción respaldo, seguridad...</FormLabel></FormItem>)}/>
+                                         <FormField control={control} name="induccion.hardware" render={({field}) => (<FormItem className="flex items-center gap-2"><FormControl><Checkbox checked={!!field.value} onCheckedChange={field.onChange} disabled={readOnly}/></FormControl><FormLabel className="text-sm font-normal">Induccion buen uso de hardware y dispositivos</FormLabel></FormItem>)}/>
+                                         <FormField control={control} name="induccion.software" render={({field}) => (<FormItem className="flex items-center gap-2"><FormControl><Checkbox checked={!!field.value} onCheckedChange={field.onChange} disabled={readOnly}/></FormControl><FormLabel className="text-sm font-normal">Induccion buen uso de Software e internet</FormLabel></FormItem>)}/>
+                                         <FormField control={control} name="induccion.seguridad" render={({field}) => (<FormItem className="flex items-center gap-2"><FormControl><Checkbox checked={!!field.value} onCheckedChange={field.onChange} disabled={readOnly}/></FormControl><FormLabel className="text-sm font-normal">Induccion respaldo, seguridad...</FormLabel></FormItem>)}/>
                                     </AccordionContent>
                                   </AccordionItem>
                                    <AccordionItem value="item-3">
@@ -302,3 +333,4 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
         </FormProvider>
     );
 }
+
