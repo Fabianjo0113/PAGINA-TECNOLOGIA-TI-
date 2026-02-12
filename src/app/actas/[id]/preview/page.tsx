@@ -1,5 +1,5 @@
 
-import { getActa } from '@/lib/actions';
+import { getActa } from '@/lib/actions/actas';
 import { notFound } from 'next/navigation';
 import type { ActaData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
