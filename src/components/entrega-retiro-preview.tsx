@@ -95,12 +95,24 @@ export function EntregaRetiroPreview({ data }: EntregaRetiroPreviewProps) {
                 <h3 className="font-bold text-center p-1 bg-gray-100 border-b border-black">EQUIPOS</h3>
                 <Table>
                     <TableHeader>
-                        <TableRow className="text-xxs"><TableHead className="p-1 border-b border-r h-auto">Tipo</TableHead><TableHead className="p-1 border-b border-r h-auto">Marca</TableHead><TableHead className="p-1 border-b border-r h-auto">Modelo</TableHead><TableHead className="p-1 border-b h-auto">Serial</TableHead></TableRow>
+                        <TableRow className="text-xxs">
+                            <TableHead className="p-1 border-b border-r h-auto">Tipo</TableHead>
+                            <TableHead className="p-1 border-b border-r h-auto">Marca</TableHead>
+                            <TableHead className="p-1 border-b border-r h-auto">Modelo</TableHead>
+                            <TableHead className="p-1 border-b border-r h-auto">Serial</TableHead>
+                            <TableHead className="p-1 border-b h-auto">Placa</TableHead>
+                        </TableRow>
                     </TableHeader>
                     <TableBody>
                         {(data.equiposEntregados && data.equiposEntregados.length > 0) ? data.equiposEntregados.map((d, i) => (
-                            <TableRow key={i}><TableCell className="p-1 border-r font-semibold">{d.tipo}</TableCell><TableCell className="p-1 border-r">{d.marca}</TableCell><TableCell className="p-1 border-r">{d.modelo}</TableCell><TableCell className="p-1">{d.serial}</TableCell></TableRow>
-                        )) : <TableRow><TableCell colSpan={4} className="text-center p-2">N/A</TableCell></TableRow>}
+                            <TableRow key={i}>
+                                <TableCell className="p-1 border-r font-semibold">{d.tipo}</TableCell>
+                                <TableCell className="p-1 border-r">{d.marca}</TableCell>
+                                <TableCell className="p-1 border-r">{d.modelo}</TableCell>
+                                <TableCell className="p-1 border-r">{d.serial}</TableCell>
+                                <TableCell className="p-1">{d.placa}</TableCell>
+                            </TableRow>
+                        )) : <TableRow><TableCell colSpan={5} className="text-center p-2">N/A</TableCell></TableRow>}
                     </TableBody>
                 </Table>
             </div>
