@@ -83,11 +83,13 @@ export function EntregaRetiroPreview({ data }: EntregaRetiroPreviewProps) {
             <Table className="text-xs">
                 <TableHeader>
                     <TableRow>
-                        <TableHead className="w-[150px] border-r p-1 text-xs h-auto">Equipo/Accesorio</TableHead>
+                        <TableHead className="border-r p-1 text-xs h-auto">Equipo/Accesorio</TableHead>
                         <TableHead className="border-r p-1 text-xs h-auto">Placa</TableHead>
                         <TableHead className="border-r p-1 text-xs h-auto">S/N</TableHead>
                         <TableHead className="border-r p-1 text-xs h-auto">Marca</TableHead>
-                        <TableHead className="p-1 text-xs h-auto">Modelo</TableHead>
+                        <TableHead className="border-r p-1 text-xs h-auto">Modelo</TableHead>
+                        <TableHead className="border-r p-1 text-xs h-auto">Nombre en Red</TableHead>
+                        <TableHead className="p-1 text-xs h-auto">Ubicación</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -98,12 +100,14 @@ export function EntregaRetiroPreview({ data }: EntregaRetiroPreviewProps) {
                                 <TableCell className="p-1 border-r">{device.placa || ''}</TableCell>
                                 <TableCell className="p-1 border-r">{device.serial || ''}</TableCell>
                                 <TableCell className="p-1 border-r">{device.marca || ''}</TableCell>
-                                <TableCell className="p-1">{device.modelo || ''}</TableCell>
+                                <TableCell className="p-1 border-r">{device.modelo || ''}</TableCell>
+                                <TableCell className="p-1 border-r">{device.nombreRed || ''}</TableCell>
+                                <TableCell className="p-1">{device.ubicacion || ''}</TableCell>
                             </TableRow>
                         ))
                     ) : (
                         <TableRow>
-                            <TableCell colSpan={5} className="text-center p-4">No se entregaron equipos ni accesorios.</TableCell>
+                            <TableCell colSpan={7} className="text-center p-4">No se entregaron equipos ni accesorios.</TableCell>
                         </TableRow>
                     )}
                 </TableBody>
