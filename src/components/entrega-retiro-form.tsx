@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from "react";
-import { useForm, Controller, useFieldArray, type UseFormReturn, FormProvider } from 'react-hook-form';
+import { useForm, Controller, useFieldArray, type UseFormReturn, FormProvider, useFormContext, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { EntregaRetiroActaDataSchema, type EntregaRetiroActaData } from "@/lib/schema";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { DatePicker } from "./ui/date-picker";
 import { Progress } from "./ui/progress";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 
 interface EntregaRetiroFormProps {
   initialData?: Partial<EntregaRetiroActaData>;
@@ -152,31 +154,50 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                                </div>
                                <div>
                                     <Label className="font-semibold">Equipos y Accesorios</Label>
-                                    <div className="border rounded-lg mt-2 overflow-hidden">
-                                        <Table>
-                                            <TableHeader><TableRow><TableHead>Tipo</TableHead><TableHead>Marca</TableHead><TableHead>Modelo</TableHead><TableHead>Serial</TableHead><TableHead>Placa</TableHead><TableHead className="w-12"></TableHead></TableRow></TableHeader>
-                                            <TableBody>
-                                                {equiposFields.map((field, index) => (
-                                                    <TableRow key={field.id}>
-                                                        <TableCell><FormField name={`equiposEntregados.${index}.tipo`} control={control} render={({field}) => <Input {...field} placeholder="Ej: CPU" disabled={readOnly} className="h-8 text-xs"/>}/></TableCell>
-                                                        <TableCell><FormField name={`equiposEntregados.${index}.marca`} control={control} render={({field}) => <Input {...field} placeholder="Ej: Dell" disabled={readOnly} className="h-8 text-xs"/>}/></TableCell>
-                                                        <TableCell><FormField name={`equiposEntregados.${index}.modelo`} control={control} render={({field}) => <Input {...field} placeholder="Ej: Optiplex" disabled={readOnly} className="h-8 text-xs"/>}/></TableCell>
-                                                        <TableCell><FormField name={`equiposEntregados.${index}.serial`} control={control} render={({field}) => <Input {...field} placeholder="S/N" disabled={readOnly} className="h-8 text-xs"/>}/></TableCell>
-                                                        <TableCell><FormField name={`equiposEntregados.${index}.placa`} control={control} render={({field}) => <Input {...field} placeholder="Placa" disabled={readOnly} className="h-8 text-xs"/>}/></TableCell>
-                                                        <TableCell>
-                                                            {!readOnly && (
-                                                                <Button type="button" size="icon" variant="ghost" onClick={() => removeEquipo(index)} className="h-8 w-8">
-                                                                    <Trash2 className="h-4 w-4 text-destructive"/>
-                                                                </Button>
-                                                            )}
-                                                        </TableCell>
-                                                    </TableRow>
-                                                ))}
-                                            </TableBody>
-                                        </Table>
-                                    </div>
+                                    <Accordion type="multiple" className="w-full space-y-2 mt-2">
+                                        {equiposFields.map((field, index) => (
+                                            <AccordionItem value={`item-${index}`} key={field.id} className="border rounded-lg bg-muted/50">
+                                                <AccordionTrigger className="px-4 py-2 text-sm font-medium hover:no-underline flex justify-between">
+                                                    <span>Equipo #{index + 1}: {watch(`equiposEntregados.${index}.tipo`) || 'Nuevo Equipo'}</span>
+                                                    {!readOnly && (
+                                                        <Button type="button" variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); removeEquipo(index); }} className="h-7 w-7">
+                                                            <Trash2 className="h-4 w-4 text-destructive"/>
+                                                        </Button>
+                                                    )}
+                                                </AccordionTrigger>
+                                                <AccordionContent className="p-4 border-t">
+                                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                                         <FormField name={`equiposEntregados.${index}.tipo`} control={control} render={({field}) => (
+                                                            <FormItem>
+                                                                <FormLabel className="text-xs">Tipo</FormLabel>
+                                                                <Select onValueChange={field.onChange} value={field.value}>
+                                                                    <FormControl><SelectTrigger disabled={readOnly}><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
+                                                                    <SelectContent>
+                                                                        <SelectItem value="Portátil">Portátil</SelectItem>
+                                                                        <SelectItem value="CPU">CPU</SelectItem>
+                                                                        <SelectItem value="Monitor">Monitor</SelectItem>
+                                                                        <SelectItem value="Impresora">Impresora</SelectItem>
+                                                                        <SelectItem value="Otro">Otro</SelectItem>
+                                                                    </SelectContent>
+                                                                </Select>
+                                                            </FormItem>
+                                                        )}/>
+                                                        <FormField name={`equiposEntregados.${index}.placa`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Placa / Activo Fijo</FormLabel><FormControl><Input {...field} disabled={readOnly}/></FormControl></FormItem>)}/>
+                                                        <FormField name={`equiposEntregados.${index}.serial`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...field} disabled={readOnly}/></FormControl></FormItem>)}/>
+                                                        <FormField name={`equiposEntregados.${index}.marca`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Marca</FormLabel><FormControl><Input {...field} disabled={readOnly}/></FormControl></FormItem>)}/>
+                                                        <FormField name={`equiposEntregados.${index}.modelo`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Modelo</FormLabel><FormControl><Input {...field} disabled={readOnly}/></FormControl></FormItem>)}/>
+                                                        <FormField name={`equiposEntregados.${index}.nombreRed`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Nombre en Red</FormLabel><FormControl><Input {...field} disabled={readOnly}/></FormControl></FormItem>)}/>
+                                                        <FormField name={`equiposEntregados.${index}.ubicacion`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Ubicación</FormLabel><FormControl><Input {...field} disabled={readOnly}/></FormControl></FormItem>)}/>
+                                                    </div>
+                                                    <div className="mt-4 text-xs text-muted-foreground">
+                                                        🔍 Pendiente de validar en inventario
+                                                    </div>
+                                                </AccordionContent>
+                                            </AccordionItem>
+                                        ))}
+                                    </Accordion>
                                     {!readOnly && (
-                                        <Button type="button" size="sm" variant="outline" className="mt-2" onClick={() => appendEquipo({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })}>
+                                        <Button type="button" size="sm" variant="outline" className="mt-2" onClick={() => appendEquipo({ tipo: '', marca: '', modelo: '', serial: '', placa: '', nombreRed: '', ubicacion: '' })}>
                                             <PlusCircle className="h-4 w-4 mr-2"/>Añadir Equipo
                                         </Button>
                                     )}
@@ -281,4 +302,3 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
         </FormProvider>
     );
 }
-

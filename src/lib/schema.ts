@@ -127,11 +127,13 @@ export type InventarioEquipoData = z.infer<typeof InventarioEquipoSchema>;
 
 // Schema para Acta de Mantenimiento Preventivo (existente)
 export const EquipoItemSchema = z.object({
-  tipo: z.string().optional().default(''), 
+  tipo: z.string().optional().default(''),
   marca: z.string().optional().default(''),
   modelo: z.string().trim().optional().default(''),
   serial: z.string().trim().optional().default(''),
   placa: z.string().trim().optional().default(''),
+  nombreRed: z.string().optional().default(''),
+  ubicacion: z.string().optional().default(''),
 });
 
 
