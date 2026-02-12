@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from "react";
@@ -189,7 +190,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                                                         <TableRow key={field.id}>
                                                             <TableCell><FormField name={`softwareInstalado.${index}.software`} control={control} render={({field}) => <Input {...field} placeholder="Ej: Office 365"/>}/></TableCell>
                                                             <TableCell><FormField name={`softwareInstalado.${index}.version`} control={control} render={({field}) => <Input {...field} placeholder="Ej: 2024"/>}/></TableCell>
-                                                            <TableCell><Button type="button" size="icon" variant="ghost" onClick={()={() => removeSoftware(index)}}><Trash2 className="h-4 w-4 text-destructive"/></Button></TableCell>
+                                                            <TableCell><Button type="button" size="icon" variant="ghost" onClick={() => removeSoftware(index)}><Trash2 className="h-4 w-4 text-destructive"/></Button></TableCell>
                                                         </TableRow>
                                                     ))}
                                                 </TableBody>
@@ -268,3 +269,5 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
         </FormProvider>
     );
 }
+
+    
