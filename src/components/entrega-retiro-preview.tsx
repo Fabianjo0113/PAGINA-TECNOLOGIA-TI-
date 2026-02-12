@@ -30,23 +30,52 @@ export function EntregaRetiroPreview({ data }: EntregaRetiroPreviewProps) {
         </div>
 
         {/* DATOS DE DISPOSITIVO */}
-        <div className="border border-black p-2 rounded-sm space-y-1 text-xs">
-            <h3 className="font-bold text-center text-xs mb-1">DATOS DE DISPOSITIVO</h3>
-             <div className="grid grid-cols-6 gap-x-2 gap-y-1 items-center">
-                <div className="col-span-2"><span className="font-bold">Fecha:</span> {data.fecha}</div>
-                <div className="col-span-4"><span className="font-bold">Ubicación:</span> {data.ubicacion}</div>
-                <div className="col-span-3"><span className="font-bold">Nombre del usuario:</span> {data.nombreUsuario}</div>
-                <div className="col-span-3"><span className="font-bold">CC:</span> {data.cedulaUsuario}</div>
-                <div className="col-span-1"><span className="font-bold">Sede:</span> {data.sede}</div>
-                <div className="col-span-1"><span className="font-bold">Piso:</span> {data.piso}</div>
-                <div className="col-span-2"><span className="font-bold">Puesto:</span> {data.puesto}</div>
-                <div className="col-span-2"><span className="font-bold">Teléfono:</span> {data.tel}</div>
-                <div className="col-span-3"><span className="font-bold">ID usuario en la red:</span> {data.idUsuarioRed}</div>
-                <div className="col-span-3"><span className="font-bold">Nombre de Equipo:</span> {data.nombreEquipo}</div>
-                <div className="col-span-4"><span className="font-bold">Responsable:</span> {data.responsable}</div>
-                <div className="col-span-2 text-right"><span className="font-bold">ENTREGA:</span> {data.tipoActa === 'ENTREGA' ? '[X]' : '[ ]'} <span className="font-bold ml-2">RETIRO:</span> {data.tipoActa === 'RETIRO' ? '[X]' : '[ ]'}</div>
-            </div>
-        </div>
+        <table className="w-full border-collapse border border-black text-xs">
+            <tbody>
+                <tr className="bg-gray-100">
+                    <td colSpan={6} className="font-bold text-center p-1 border-b border-black">DATOS DE DISPOSITIVO</td>
+                </tr>
+                <tr>
+                    <td className="font-bold p-1 border-r border-black w-1/6">Fecha:</td>
+                    <td className="p-1 border-r border-black w-2/6">{data.fecha}</td>
+                    <td className="font-bold p-1 border-r border-black w-1/6">Ubicación:</td>
+                    <td className="p-1 border-b border-black" colSpan={3}>{data.ubicacion}</td>
+                </tr>
+                <tr>
+                    <td className="font-bold p-1 border-r border-black">Nombre del usuario:</td>
+                    <td className="p-1 border-r border-black" colSpan={2}>{data.nombreUsuario}</td>
+                    <td className="font-bold p-1 border-r border-black">CC:</td>
+                    <td className="p-1 border-b border-black" colSpan={2}>{data.cedulaUsuario}</td>
+                </tr>
+                <tr>
+                    <td className="font-bold p-1 border-r border-black">Sede:</td>
+                    <td className="p-1 border-r border-black">{data.sede}</td>
+                    <td className="font-bold p-1 border-r border-black">Piso:</td>
+                    <td className="p-1 border-r border-black">{data.piso}</td>
+                    <td className="font-bold p-1 border-r border-black">Puesto:</td>
+                    <td className="p-1 border-b border-black">{data.puesto}</td>
+                </tr>
+                <tr>
+                    <td className="font-bold p-1 border-r border-black">Teléfono:</td>
+                    <td className="p-1 border-r border-black">{data.tel}</td>
+                    <td className="font-bold p-1 border-r border-black">ID usuario en la red:</td>
+                    <td className="p-1 border-b border-black" colSpan={3}>{data.idUsuarioRed}</td>
+                </tr>
+                <tr>
+                    <td className="font-bold p-1 border-r border-black">Nombre de Equipo:</td>
+                    <td className="p-1 border-r border-black" colSpan={2}>{data.nombreEquipo}</td>
+                    <td className="font-bold p-1 border-r border-black">Responsable:</td>
+                    <td className="p-1 border-b border-black" colSpan={2}>{data.responsable}</td>
+                </tr>
+                <tr className="border-t border-black">
+                    <td className="font-bold p-1 text-center" colSpan={6}>
+                        ENTREGA: {data.tipoActa === 'ENTREGA' ? '[X]' : '[ ]'}
+                        <span className="mx-4">|</span>
+                        RETIRO: {data.tipoActa === 'RETIRO' ? '[X]' : '[ ]'}
+                    </td>
+                </tr>
+            </tbody>
+        </table>
 
         {/* Equipos y Accesorios Table */}
         <div className="border border-black mt-2">
@@ -96,8 +125,8 @@ export function EntregaRetiroPreview({ data }: EntregaRetiroPreviewProps) {
         <div className="text-[8px]/[9px] space-y-0.5 border border-black border-t-0 p-1"><p>El equipo de cómputo, accesorios y disco duro externo... se me entrega en condición de trabajo, el mismo estará bajo mi responsabilidad y cuidado...</p><p>Toda la información que éste equipo... pueda contener... es considerada CONFIDENCIAL...</p><p>En caso de tener el equipo... un daño o perjuicio por mal uso... serán bajo mi responsabilidad y costo...</p><p>En caso de robo o pérdida usted se compromete a presentar y notificar inmediatamente...</p></div>
         
         <div className="border border-black border-t-0 p-1 text-xs">
-            <h3 className="font-bold text-center mb-1">INDUCCION ESPECIFICA NORMAS DE BUEN USO Y POLITICAS DE SEGURIDAD...</h3>
-            <div className="flex justify-around text-xxs">
+             <h3 className="font-bold text-center mb-1">INDUCCION ESPECIFICA NORMAS DE BUEN USO Y POLITICAS DE SEGURIDAD...</h3>
+             <div className="flex justify-around text-xxs">
                 <div className="flex items-center gap-1"><Checkbox checked={data.induccion?.hardware} disabled className="h-3 w-3"/> Induccion buen uso de hardware y dispositivos</div>
                 <div className="flex items-center gap-1"><Checkbox checked={data.induccion?.software} disabled className="h-3 w-3"/> Induccion buen uso de Software e internet</div>
                 <div className="flex items-center gap-1"><Checkbox checked={data.induccion?.seguridad} disabled className="h-3 w-3"/> Induccion respaldo, seguridad...</div>
