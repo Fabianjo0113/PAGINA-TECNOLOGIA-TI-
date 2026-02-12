@@ -48,7 +48,7 @@
 
     /* Custom Variables */
     --sidebar-foreground: rgba(255, 255, 255, 0.8);
-    --sidebar-accent: rgba(255, 255, 0.1);
+    --sidebar-accent: rgba(255, 255, 255, 0.1);
     --sidebar-accent-foreground: #ffffff;
     --chart-1: 221 83% 53%;
     --chart-2: 0 72% 51%;
@@ -105,7 +105,7 @@
     --ring: 217.2 91.2% 59.8%;
 
     --sidebar-foreground: rgba(255, 255, 255, 0.7);
-    --sidebar-accent: rgba(255, 255, 0.1);
+    --sidebar-accent: rgba(255, 255, 255, 0.1);
     --sidebar-accent-foreground: #ffffff;
   }
 }
@@ -567,4 +567,3 @@
         background: white !important; /* Quitar fondo negro al imprimir */
     }
 }
-
