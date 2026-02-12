@@ -24,7 +24,7 @@ import { DatePicker } from "./ui/date-picker";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { Progress } from "./ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
-import { useInventory } from "@/contexts/inventory-context";
+import { useInventory } from '@/contexts/inventory-context';
 
 
 interface EntregaRetiroFormProps {
@@ -107,7 +107,7 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
   const { control, getValues, setValue } = useFormContext<EntregaRetiroActaData>();
   const [isSearching, setIsSearching] = useState(false);
   const [isAlertOpen, setIsAlertOpen] = useState(false);
-  const [alertInfo, setAlertInfo = useState({ title: '', description: '' });
+  const [alertInfo, setAlertInfo] = useState({ title: '', description: '' });
   const { toast } = useToast();
 
   const handleSearch = async () => {
@@ -458,3 +458,5 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
         </FormProvider>
     );
 }
+
+```
