@@ -4,7 +4,7 @@
 import React, { useRef, useState, useEffect, useCallback } from "react";
 import { useForm, Controller, useFieldArray, type UseFormReturn, FormProvider, useFormContext, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { EntregaRetiroActaDataSchema, type EntregaRetiroActaData } from "@/lib/schema";
+import { EntregaRetiroActaDataSchema, type EntregaRetiroActaData, equipoTipos } from "@/lib/schema";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -22,6 +22,9 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { DatePicker } from "./ui/date-picker";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
+import { Progress } from "./ui/progress";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+
 
 interface EntregaRetiroFormProps {
   initialData?: Partial<EntregaRetiroActaData>;
@@ -186,7 +189,19 @@ const Step2 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
                                     </AccordionTrigger>
                                     <AccordionContent className="equipo-body">
                                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                                            <FormField name={`equiposEntregados.${index}.tipo`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Tipo</FormLabel><FormControl><Input {...field} className="h-8" disabled={isReadOnly}/></FormControl></FormItem>)} />
+                                            <FormField name={`equiposEntregados.${index}.tipo`} control={control} render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel className="text-xs">Tipo</FormLabel>
+                                                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isReadOnly}>
+                                                        <FormControl><SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
+                                                        <SelectContent>
+                                                            {equipoTipos.map(tipo => (
+                                                                <SelectItem key={tipo} value={tipo}>{tipo}</SelectItem>
+                                                            ))}
+                                                        </SelectContent>
+                                                    </Select>
+                                                </FormItem>
+                                            )} />
                                             <FormField name={`equiposEntregados.${index}.marca`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Marca</FormLabel><FormControl><Input {...field} className="h-8" disabled={isReadOnly}/></FormControl></FormItem>)} />
                                             <FormField name={`equiposEntregados.${index}.modelo`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Modelo</FormLabel><FormControl><Input {...field} className="h-8" disabled={isReadOnly}/></FormControl></FormItem>)} />
                                             <FormField name={`equiposEntregados.${index}.serial`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...field} className="h-8" disabled={isReadOnly}/></FormControl></FormItem>)} />
