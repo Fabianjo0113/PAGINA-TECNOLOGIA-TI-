@@ -179,26 +179,29 @@ const Step2 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
                     <h3 className="font-semibold mb-2">Equipos Principales</h3>
                      {fields.map((field, index) => (
                         <div key={field.id} className="equipo-card">
-                            <div className="equipo-header" onClick={(e) => {
-                                const body = (e.currentTarget as HTMLElement).nextElementSibling as HTMLElement;
-                                body.style.display = body.style.display === 'none' ? 'block' : 'none';
-                            }}>
-                                <span className="equipo-titulo">Equipo #{index + 1}</span>
-                                <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => { e.stopPropagation(); remove(index); }}>
+                            <Accordion type="single" collapsible defaultValue="item-1">
+                                <AccordionItem value="item-1" className="border-none">
+                                    <AccordionTrigger className="equipo-header">
+                                        <span className="equipo-titulo">Equipo #{index + 1}</span>
+                                    </AccordionTrigger>
+                                    <AccordionContent className="equipo-body">
+                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                            <FormField name={`equiposEntregados.${index}.tipo`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Tipo</FormLabel><FormControl><Input {...field} className="h-8" disabled={isReadOnly}/></FormControl></FormItem>)} />
+                                            <FormField name={`equiposEntregados.${index}.marca`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Marca</FormLabel><FormControl><Input {...field} className="h-8" disabled={isReadOnly}/></FormControl></FormItem>)} />
+                                            <FormField name={`equiposEntregados.${index}.modelo`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Modelo</FormLabel><FormControl><Input {...field} className="h-8" disabled={isReadOnly}/></FormControl></FormItem>)} />
+                                            <FormField name={`equiposEntregados.${index}.serial`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...field} className="h-8" disabled={isReadOnly}/></FormControl></FormItem>)} />
+                                            <FormField name={`equiposEntregados.${index}.placa`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...field} className="h-8" disabled={isReadOnly}/></FormControl></FormItem>)} />
+                                            <FormField name={`equiposEntregados.${index}.nombreRed`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Nombre Red</FormLabel><FormControl><Input {...field} className="h-8" disabled={isReadOnly}/></FormControl></FormItem>)} />
+                                            <FormField name={`equiposEntregados.${index}.ubicacion`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Ubicación</FormLabel><FormControl><Input {...field} className="h-8" disabled={isReadOnly}/></FormControl></FormItem>)} />
+                                        </div>
+                                    </AccordionContent>
+                                </AccordionItem>
+                            </Accordion>
+                            {!isReadOnly && 
+                                <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7" onClick={() => remove(index)}>
                                     <Trash2 className="h-4 w-4 text-destructive" />
                                 </Button>
-                            </div>
-                            <div className="equipo-body">
-                                <div className="grid">
-                                    <FormField name={`equiposEntregados.${index}.tipo`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Tipo</FormLabel><FormControl><Input {...field} className="h-8" disabled={isReadOnly}/></FormControl></FormItem>)} />
-                                    <FormField name={`equiposEntregados.${index}.marca`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Marca</FormLabel><FormControl><Input {...field} className="h-8" disabled={isReadOnly}/></FormControl></FormItem>)} />
-                                    <FormField name={`equiposEntregados.${index}.modelo`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Modelo</FormLabel><FormControl><Input {...field} className="h-8" disabled={isReadOnly}/></FormControl></FormItem>)} />
-                                    <FormField name={`equiposEntregados.${index}.serial`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...field} className="h-8" disabled={isReadOnly}/></FormControl></FormItem>)} />
-                                    <FormField name={`equiposEntregados.${index}.placa`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...field} className="h-8" disabled={isReadOnly}/></FormControl></FormItem>)} />
-                                    <FormField name={`equiposEntregados.${index}.nombreRed`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Nombre Red</FormLabel><FormControl><Input {...field} className="h-8" disabled={isReadOnly}/></FormControl></FormItem>)} />
-                                    <FormField name={`equiposEntregados.${index}.ubicacion`} control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Ubicación</FormLabel><FormControl><Input {...field} className="h-8" disabled={isReadOnly}/></FormControl></FormItem>)} />
-                                </div>
-                            </div>
+                            }
                         </div>
                     ))}
                     {!isReadOnly && (
@@ -367,5 +370,3 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
         </FormProvider>
     );
 }
-
-    
