@@ -7,7 +7,6 @@ import { type EntregaRetiroActaData } from '@/lib/schema';
 import { saveEntregaRetiroActa } from '@/lib/actions/actas-entrega-retiro';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
-import { Skeleton } from '@/components/ui/skeleton';
 import { auth } from '@/lib/firebase';
 import { PageHeader } from '@/components/page-header';
 import { AppShell } from '@/components/app-shell';
@@ -84,5 +83,5 @@ export default function CreateEntregaRetiroActaPage() {
                 <CreateEntregaRetiroActaPageComponent />
             </Suspense>
         </AppShell>
-    )
+    );
 }

@@ -397,7 +397,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
     const form = useForm<EntregaRetiroActaData>({
         resolver: zodResolver(EntregaRetiroActaDataSchema),
         defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
-        mode: 'onChange',
+        mode: 'onChange', // Validate on change to enable/disable button
     });
 
     const { trigger, handleSubmit: handleHookSubmit } = form;

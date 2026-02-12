@@ -71,7 +71,7 @@ function HistorialEntregaRetiroPageComponent() {
                   actas.map((acta) => (
                     <TableRow key={acta.id}>
                       <TableCell className="font-medium">{acta.consecutivo}</TableCell>
-                      <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion), 'dd/MM/yyyy') : 'N/A'}</TableCell>
+                      <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion as string), 'dd/MM/yyyy') : 'N/A'}</TableCell>
                       <TableCell>{acta.nombreUsuario}</TableCell>
                       <TableCell>
                         <Badge variant={acta.tipoActa === 'ENTREGA' ? 'default' : 'secondary'}>{acta.tipoActa}</Badge>
