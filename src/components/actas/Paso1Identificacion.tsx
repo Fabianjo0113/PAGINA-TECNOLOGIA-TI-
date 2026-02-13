@@ -1,4 +1,3 @@
-
 "use client";
 import React, { useState } from 'react';
 import { useActa } from '@/store/actaStore';
@@ -70,29 +69,44 @@ export default function Paso1Identificacion() {
         try {
             const hit = await findInventarioByIdentifier(assetKey);
             if (hit) {
+                const asignados = (hit.dispositivosAdicionales || [])
+                    .map(d => d.tipo || '')
+                    .filter(Boolean);
+
                 patch({
                     usuario: {
-                        ...(data.usuario || {}),
                         nombre: hit.usuarioAsignado || '',
                         cc: hit.cedula || '',
                         idRed: hit.email || '',
+                        telefono: data.usuario?.telefono || '',
                     },
                     ubicacion: {
-                        ...(data.ubicacion || {}),
+                        regional: hit.regional || '',
                         sede: hit.ubicacion || '',
+                        area: hit.area || '',
+                        piso: data.ubicacion?.piso || '',
+                        puesto: data.ubicacion?.puesto || '',
                     },
                     equipo: {
-                        ...(data.equipo || {}),
+                        nombreEquipo: hit.nombreEquipo || '',
+                        responsable: hit.usuarioAsignado || '',
                         portatil: {
-                            ...(data.equipo?.portatil || {}),
                             placa: hit.placa || '',
                             marca: hit.marca || '',
                             sn: hit.serial || '',
                             modelo: hit.modelo || '',
+                            procesador: hit.processorType || '',
+                            ram: hit.memoria || '',
+                            disco: hit.discoDuro || '',
+                            so: hit.sistemaOperativo || '',
+                        },
+                        perifericos: {
+                            asignados: asignados,
+                            trasladados: data.equipo?.perifericos?.trasladados || []
                         }
                     }
                 });
-                toast({ title: 'Activo encontrado', description: 'Los datos del equipo y usuario han sido precargados.' });
+                toast({ title: 'Activo encontrado', description: 'Todos los datos del equipo y usuario han sido precargados.' });
             } else {
                 toast({ title: 'No se encontró el activo', variant: 'destructive' });
             }
@@ -147,7 +161,7 @@ export default function Paso1Identificacion() {
                     </div>
                     <div className="lg:col-span-3">
                         <Label>Responsable</Label>
-                        <Input value={data.equipo?.responsable || ''} onChange={(e) => patch({ equipo: { ...data.equipo, responsable: e.target.value } })} />
+                        <Input value={data.equipo?.responsable || ''} onChange={e => patch({ equipo: { ...data.equipo, responsable: e.target.value } })} />
                     </div>
                     <div><Label>Ubicación/Área</Label><Input value={data.ubicacion?.area||''} onChange={e=>handleNestedChange('ubicacion.area', e.target.value)}/></div>
                     <div><Label>Sede</Label><Input value={data.ubicacion?.sede||''} onChange={e=>handleNestedChange('ubicacion.sede', e.target.value)}/></div>
@@ -200,4 +214,3 @@ export default function Paso1Identificacion() {
         </Card>
     );
 };
-
