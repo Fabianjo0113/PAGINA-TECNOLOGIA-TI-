@@ -222,19 +222,38 @@ export type ActaData = z.infer<typeof ActaDataSchema>;
 export const TipoActaSchema = z.enum(['ENTREGA', 'RETIRO', 'REUBICACION']);
 export type TipoActa = z.infer<typeof TipoActaSchema>;
 
-const EquipoPortatilSchema = z.object({
+export const UbicacionSchema = z.object({
+  regional: z.string().optional().default(''),
+  sede: z.string().default(''),
+  piso: z.string().optional().default(''),
+  puesto: z.string().optional().default(''),
+  area: z.string().optional().default(''),
+});
+
+export const UsuarioRefSchema = z.object({
+  nombre: z.string().default(''),
+  cc: z.string().default(''),
+  idRed: z.string().optional().default(''),
+  telefono: z.string().optional().default(''),
+});
+
+export const EquipoPortatilSchema = z.object({
     placa: z.string().optional().default(''),
     marca: z.string().optional().default(''),
     sn: z.string().optional().default(''),
     modelo: z.string().optional().default(''),
+    procesador: z.string().optional().default(''),
+    ram: z.string().optional().default(''),
+    disco: z.string().optional().default(''),
+    so: z.string().optional().default(''),
 });
 
-const EquipoPerifericosSchema = z.object({
+export const EquipoPerifericosSchema = z.object({
     asignados: z.array(z.string()).optional(),
     trasladados: z.array(z.string()).optional(),
 }).optional();
 
-const EquipoSchema = z.object({
+export const EquipoSchema = z.object({
     nombreEquipo: z.string().optional(),
     responsable: z.string().optional(),
     portatil: EquipoPortatilSchema,
@@ -242,23 +261,14 @@ const EquipoSchema = z.object({
 });
 export type Equipo = z.infer<typeof EquipoSchema>;
 
-const UbicacionSchema = z.object({
-  regional: z.string().optional(),
-  sede: z.string().optional(),
-  piso: z.string().optional(),
-  puesto: z.string().optional(),
-});
-
 export const ReubicacionDataSchema = z.object({
   origen: UbicacionSchema.extend({ responsable: z.string().optional() }),
   destino: UbicacionSchema.extend({ responsable: z.string().optional() }),
-  checklist: z.record(z.boolean()).optional(),
-  firmaSoporteOrigen: z.string().optional(),
-  firmaSoporteDestino: z.string().optional(),
-  firmaNuevoResponsable: z.string().optional(),
-  nombreSoporteOrigen: z.string().optional(),
-  nombreSoporteDestino: z.string().optional(),
-  nombreNuevoResponsable: z.string().optional(),
+  checklist: z.object({
+    equipoFuncional: z.boolean().default(false),
+    perifericosCompletos: z.boolean().default(false),
+    transporteAutorizado: z.boolean().default(false),
+  })
 });
 export type ReubicacionData = z.infer<typeof ReubicacionDataSchema>;
 
@@ -276,47 +286,33 @@ export type RetiroData = z.infer<typeof RetiroDataSchema>;
 export const EntregaRetiroActaDataSchema = z.object({
   id: z.string().optional(),
   consecutivo: z.string().optional(),
+  tipoActa: TipoActaSchema,
+  noCasoZonatic: z.string().optional().default(''),
   fecha: z.string(),
-  objetivo: z.string(),
-  cedulaUsuario: z.string().min(1, "La cédula es requerida."),
-  nombreUsuario: z.string().min(1, "El nombre es requerido."),
-  responsable: z.string().optional(),
-  ubicacion: z.string().optional(),
-  sede: z.string().optional(),
-  piso: z.string().optional(),
-  puesto: z.string().optional(),
-  tel: z.string().optional(),
-  idUsuarioRed: z.string().optional(),
-  nombreEquipo: z.string().optional(),
-  tipoActa: TipoActaSchema.optional(),
-  noCasoZonatic: z.string().optional(),
-
+  
+  // Nested objects based on user's improved model
+  ubicacion: UbicacionSchema,
+  usuario: UsuarioRefSchema,
   equipo: EquipoSchema,
+  
+  softwareInstalado: z.array(z.string()).optional(),
+  observacionesActa: z.string().optional().default(''),
+  valorTotalEquipo: z.coerce.number().optional(),
+  
   reubicacion: ReubicacionDataSchema.optional(),
   retiro: RetiroDataSchema.optional(),
-
-  accesorios: z.object({
-      dDuro: z.boolean().optional(),
-      memoria: z.boolean().optional(),
-      ddExt: z.boolean().optional(),
-      memoriaUsb: z.boolean().optional(),
-      maletin: z.boolean().optional(),
-      guaya: z.boolean().optional(),
-      adaptador: z.boolean().optional(),
-      dokinq: z.boolean().optional(),
-      baseDisipadora: z.boolean().optional(),
-      mouse: z.string().optional(),
-      teclado: z.string().optional(),
-      otrosPerifericos: z.string().optional(),
+  
+  firmas: z.object({
+    soporteOrigenURL: z.string().optional(),
+    soporteDestinoURL: z.string().optional(),
+    soporteURL: z.string().optional(),
+    colaboradorURL: z.string().optional(),
+    nuevoResponsableURL: z.string().optional(),
   }).optional(),
-  softwareInstalado: z.array(z.string()).optional(),
-  observacionesActa: z.string().optional(),
-  formateoBajoNivel: z.boolean().optional(),
-  valorTotalEquipo: z.coerce.number().optional(),
-  entregadoPorNombre: z.string().optional(),
-  entregadoPorFirma: z.string().optional(),
-  recibidoPorNombre: z.string().optional(),
-  recibidoPorFirma: z.string().optional(),
+  
+  estado: z.enum(['BORRADOR', 'EN_FIRMA', 'FIRMADA', 'CERRADA']).default('BORRADOR'),
+  qrHash: z.string().optional(),
+  pdfURL: z.string().optional(),
   fechaCreacion: z.union([z.date(), z.string()]).optional(),
 });
 export type EntregaRetiroActaData = z.infer<typeof EntregaRetiroActaDataSchema>;
@@ -915,8 +911,4 @@ export const MaintenancePlanSchema = z.object({
   tasks: z.array(z.string()).describe("Una lista de tareas específicas y accionables para la visita."),
 });
 export type MaintenancePlan = z.infer<typeof MaintenancePlanSchema>;
-
-
-
-
 

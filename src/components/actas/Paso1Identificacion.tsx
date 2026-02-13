@@ -25,7 +25,7 @@ export default function Paso1Identificacion() {
     const { data, patch, setTipo } = useActa();
     const { toast } = useToast();
     const [isSearching, setIsSearching] = useState(false);
-    const [cedulaToSearch, setCedulaToSearch] = useState(data.cedulaUsuario || '');
+    const [cedulaToSearch, setCedulaToSearch] = useState(data.usuario?.cc || '');
     const [isAlertOpen, setIsAlertOpen] = useState(false);
     const [alertInfo, setAlertInfo] = useState({ title: '', description: '' });
 
@@ -40,10 +40,20 @@ export default function Paso1Identificacion() {
         setIsSearching(false);
         if (result) {
             patch({
-                nombreUsuario: `${result.nombres || ''} ${result.apellidos || ''}`.trim(),
-                responsable: `${result.nombres || ''} ${result.apellidos || ''}`.trim(),
-                ubicacion: result.nombre_centro_costo || "",
-                cedulaUsuario: result.identificacion || cedulaToSearch,
+                usuario: {
+                    nombre: `${result.nombres || ''} ${result.apellidos || ''}`.trim(),
+                    cc: result.identificacion || cedulaToSearch,
+                    idRed: result.correo || '',
+                    telefono: '', // This info is not in PlantaPersonalData
+                },
+                ubicacion: {
+                    ...data.ubicacion,
+                    area: result.nombre_centro_costo || "",
+                },
+                equipo: {
+                  ...data.equipo,
+                  responsable: `${result.nombres || ''} ${result.apellidos || ''}`.trim(),
+                }
             });
             toast({ title: 'Usuario Encontrado', description: `Se han precargado los datos de ${result.nombres}.` });
         } else {
@@ -51,6 +61,16 @@ export default function Paso1Identificacion() {
             setIsAlertOpen(true);
         }
     };
+    
+    const handleInputChange = (path: string, value: string) => {
+        const keys = path.split('.');
+        patch({
+            [keys[0]]: {
+                ...(data as any)[keys[0]],
+                [keys[1]]: value,
+            }
+        });
+    }
 
     return (
         <Card className="border-none shadow-none">
@@ -69,19 +89,19 @@ export default function Paso1Identificacion() {
                     </div>
                     <div className="lg:col-span-2">
                         <Label>Nombre del Usuario</Label>
-                        <Input value={data.nombreUsuario || ''} onChange={(e) => patch({ nombreUsuario: e.target.value })} />
+                        <Input value={data.usuario?.nombre || ''} onChange={(e) => handleInputChange('usuario.nombre', e.target.value)} />
                     </div>
                     <div className="lg:col-span-3">
                         <Label>Responsable</Label>
-                        <Input value={data.responsable || ''} onChange={(e) => patch({ responsable: e.target.value })} />
+                        <Input value={data.equipo?.responsable || ''} onChange={(e) => patch({ equipo: { ...data.equipo, responsable: e.target.value } })} />
                     </div>
-                    <div><Label>Ubicación/Área</Label><Input value={data.ubicacion||''} onChange={e=>patch({ ubicacion:e.target.value })}/></div>
-                    <div><Label>Sede</Label><Input value={data.sede||''} onChange={e=>patch({ sede:e.target.value })}/></div>
-                    <div><Label>Piso</Label><Input value={data.piso||''} onChange={e=>patch({ piso:e.target.value })}/></div>
-                    <div><Label>Puesto</Label><Input value={data.puesto||''} onChange={e=>patch({ puesto:e.target.value })}/></div>
-                    <div><Label>ID Usuario en Red</Label><Input value={data.idUsuarioRed||''} onChange={e=>patch({ idUsuarioRed:e.target.value })}/></div>
-                    <div><Label>Nombre del Equipo</Label><Input value={data.nombreEquipo||''} onChange={e=>patch({ nombreEquipo:e.target.value })}/></div>
-                    <div><Label>Teléfono</Label><Input value={data.tel||''} onChange={e=>patch({ tel:e.target.value })}/></div>
+                    <div><Label>Ubicación/Área</Label><Input value={data.ubicacion?.area||''} onChange={e=>handleInputChange('ubicacion.area', e.target.value)}/></div>
+                    <div><Label>Sede</Label><Input value={data.ubicacion?.sede||''} onChange={e=>handleInputChange('ubicacion.sede', e.target.value)}/></div>
+                    <div><Label>Piso</Label><Input value={data.ubicacion?.piso||''} onChange={e=>handleInputChange('ubicacion.piso', e.target.value)}/></div>
+                    <div><Label>Puesto</Label><Input value={data.ubicacion?.puesto||''} onChange={e=>handleInputChange('ubicacion.puesto', e.target.value)}/></div>
+                    <div><Label>ID Usuario en Red</Label><Input value={data.usuario?.idRed||''} onChange={e=>handleInputChange('usuario.idRed', e.target.value)}/></div>
+                    <div><Label>Nombre del Equipo</Label><Input value={data.equipo?.nombreEquipo||''} onChange={e=>patch({ equipo: { ...data.equipo, nombreEquipo: e.target.value } })}/></div>
+                    <div><Label>Teléfono</Label><Input value={data.usuario?.telefono||''} onChange={e=>handleInputChange('usuario.telefono', e.target.value)}/></div>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
@@ -89,6 +109,7 @@ export default function Paso1Identificacion() {
                         <RadioGroup onValueChange={(v) => setTipo(v as any)} value={data.tipoActa || ''} className="flex items-center space-x-4 pt-2">
                             <div className="flex items-center space-x-2"><RadioGroupItem value="ENTREGA" /><Label className="font-normal">Entrega</Label></div>
                             <div className="flex items-center space-x-2"><RadioGroupItem value="RETIRO" /><Label className="font-normal">Retiro</Label></div>
+                            <div className="flex items-center space-x-2"><RadioGroupItem value="REUBICACION" /><Label className="font-normal">Reubicación</Label></div>
                         </RadioGroup>
                     </div>
                     <div><Label>Nº Caso Zonatic</Label><Input value={data.noCasoZonatic||''} onChange={e=>patch({ noCasoZonatic:e.target.value })} /></div>

@@ -1,36 +1,60 @@
 "use client";
 import { useActa } from '@/store/actaStore';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Label } from '../ui/label';
 import { Input } from '../ui/input';
 import { Checkbox } from '../ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Textarea } from '../ui/textarea';
 
-export default function Paso2Equipo(){
-  const { data, patch } = useActa()
-  const tipo = data.tipoActa
+export default function Paso2Equipo() {
+  const { data, patch } = useActa();
+  const tipo = data.tipoActa;
 
-  const setPortatil = (k:'placa'|'marca'|'sn'|'modelo', v:string) =>
-    patch({ equipo:{ ...(data.equipo||{ portatil:{placa:'',marca:'',sn:'',modelo:''} }),
-                     portatil:{ ...(data.equipo?.portatil||{placa:'',marca:'',sn:'',modelo:''}), [k]:v } } })
+  const setPortatil = (k: 'placa' | 'marca' | 'sn' | 'modelo' | 'procesador' | 'ram' | 'disco' | 'so', v: string) => {
+    patch({
+      equipo: {
+        ...(data.equipo || {}),
+        portatil: {
+          ...(data.equipo?.portatil || {}),
+          [k]: v
+        }
+      }
+    });
+  };
 
-  function toggle(listKey:'asignados'|'trasladados', item:string){
-    const cur = new Set([...(data.equipo?.perifericos?.[listKey]||[])])
-    cur.has(item)? cur.delete(item) : cur.add(item)
-    patch({ equipo:{ ...(data.equipo||{ portatil:{placa:'',marca:'',sn:'',modelo:''} }),
-                     perifericos:{ ...(data.equipo?.perifericos||{}), [listKey]:[...cur] } } })
+  function toggle(listKey: 'asignados' | 'trasladados', item: string) {
+    const currentList = data.equipo?.perifericos?.[listKey] || [];
+    const newSet = new Set(currentList);
+    if (newSet.has(item)) {
+      newSet.delete(item);
+    } else {
+      newSet.add(item);
+    }
+    patch({
+      equipo: {
+        ...(data.equipo || {}),
+        perifericos: {
+          ...(data.equipo?.perifericos || {}),
+          [listKey]: Array.from(newSet)
+        }
+      }
+    });
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div className="space-y-4">
       <Card>
         <CardHeader><CardTitle className="text-base">Equipo principal</CardTitle></CardHeader>
-        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <CardContent className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <div><Label>Placa</Label><Input value={data.equipo?.portatil.placa||''} onChange={e=>setPortatil('placa',e.target.value)}/></div>
           <div><Label>Marca</Label><Input value={data.equipo?.portatil.marca||''} onChange={e=>setPortatil('marca',e.target.value)}/></div>
           <div><Label>Serial (S/N)</Label><Input value={data.equipo?.portatil.sn||''} onChange={e=>setPortatil('sn',e.target.value)}/></div>
           <div><Label>Modelo</Label><Input value={data.equipo?.portatil.modelo||''} onChange={e=>setPortatil('modelo',e.target.value)}/></div>
+          <div><Label>Procesador</Label><Input value={data.equipo?.portatil.procesador||''} onChange={e=>setPortatil('procesador',e.target.value)}/></div>
+          <div><Label>RAM</Label><Input value={data.equipo?.portatil.ram||''} onChange={e=>setPortatil('ram',e.target.value)}/></div>
+          <div><Label>Disco Duro</Label><Input value={data.equipo?.portatil.disco||''} onChange={e=>setPortatil('disco',e.target.value)}/></div>
+          <div><Label>Sistema Operativo</Label><Input value={data.equipo?.portatil.so||''} onChange={e=>setPortatil('so',e.target.value)}/></div>
         </CardContent>
       </Card>
 
@@ -67,7 +91,7 @@ export default function Paso2Equipo(){
             </CardContent>
           </Card>
 
-          <Card className="md:col-span-2">
+          <Card>
             <CardHeader><CardTitle className="text-base">Estado del equipo</CardTitle></CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
@@ -92,13 +116,14 @@ export default function Paso2Equipo(){
               </div>
             </CardContent>
           </Card>
-
-          <Card><CardContent className="p-4">
-            <div className="flex items-center space-x-2">
-              <Checkbox id="formateo" checked={Boolean(data.retiro?.formateoBajoNivel)} onCheckedChange={checked=>patch({ retiro:{ ...(data.retiro||{}), formateoBajoNivel:!!checked } })}/> 
-              <Label htmlFor="formateo">Formateo de disco (bajo nivel)</Label>
-            </div>
-          </CardContent></Card>
+          <Card>
+            <CardContent className="p-4">
+                <div className="flex items-center space-x-2">
+                    <Checkbox id="formateo" checked={Boolean(data.retiro?.formateoBajoNivel)} onCheckedChange={checked=>patch({ retiro:{ ...(data.retiro||{}), formateoBajoNivel:!!checked } })}/> 
+                    <Label htmlFor="formateo">Formateo de disco (bajo nivel)</Label>
+                </div>
+            </CardContent>
+          </Card>
         </>
       )}
 

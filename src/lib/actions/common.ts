@@ -50,7 +50,6 @@ export async function subirFirmaPng(actaId: string, quien: string, dataURL: stri
         throw new Error("Invalid signature data URL. It must be a base64 encoded PNG image.");
     }
     
-    // Use a unique name to avoid overwrites
     const fileName = `${quien}-${Date.now()}.png`;
     const storageRef = ref(storage, `firmas/${actaId}/${fileName}`);
     

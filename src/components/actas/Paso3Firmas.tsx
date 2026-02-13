@@ -1,7 +1,6 @@
 "use client";
 import React, { useRef } from 'react';
 import { useActa } from '@/store/actaStore';
-import SignatureCanvas from '@/components/signature-canvas';
 import { subirFirmaPng } from '@/lib/actions/common';
 import { Card, CardHeader, CardTitle, CardContent } from '../ui/card';
 import { Textarea } from '../ui/textarea';
@@ -13,24 +12,6 @@ import { useToast } from '@/hooks/use-toast';
 import { saveEntregaRetiroActa } from '@/lib/actions/actas-entrega-retiro';
 import { SignatureField } from '../signature-field';
 import { useForm, FormProvider } from 'react-hook-form';
-
-
-function SignaturePad({ onSave }: { onSave: (dataUrl: string) => void }) {
-    const ref = useRef<any>(null);
-    return (
-      <div className="space-y-2">
-        <div className="h-36 border border-dashed rounded-xl overflow-hidden bg-white">
-          <SignatureCanvas ref={ref} className="w-full h-full" />
-        </div>
-        <div className="flex gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={() => ref.current?.clear()}>Limpiar</Button>
-          <Button type="button" size="sm" onClick={() => { if (ref.current && !ref.current.isEmpty()) onSave(ref.current.toDataURL('image/png')); }}>
-            Guardar Firma
-          </Button>
-        </div>
-      </div>
-    );
-}
 
 
 export default function Paso3Firmas(){
@@ -45,7 +26,14 @@ export default function Paso3Firmas(){
     try {
         const url = await subirFirmaPng(actaId, quien, dataUrl);
         const firmas = { ...(data.firmas || {}) } as any;
-        firmas[`${quien}URL`] = url;
+        const keyMap = {
+            'soporte': 'soporteURL',
+            'colaborador': 'colaboradorURL',
+            'soporteOrigen': 'soporteOrigenURL',
+            'soporteDestino': 'soporteDestinoURL',
+            'nuevoResponsable': 'nuevoResponsableURL'
+        };
+        firmas[keyMap[quien]] = url;
         patch({ firmas });
         toast({ title: "Firma Guardada", description: "La firma se ha subido correctamente." });
     } catch (error: any) {
@@ -56,8 +44,6 @@ export default function Paso3Firmas(){
   async function handleFinalize() {
     try {
         setEstado('FIRMADA');
-        // This would be replaced with the actual finalization logic
-        // For now, it simulates saving and getting a PDF URL
         const result = await saveEntregaRetiroActa(data as any);
         if (result.id) {
              setEstado('CERRADA');
@@ -75,7 +61,7 @@ export default function Paso3Firmas(){
 
   return (
     <FormProvider {...form}>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="space-y-4">
         <Card>
           <CardHeader><CardTitle className="text-base">Observaciones</CardTitle></CardHeader>
           <CardContent>
@@ -83,7 +69,7 @@ export default function Paso3Firmas(){
           </CardContent>
         </Card>
 
-        {data.tipoActa!=='RETIRO' ? (
+        {data.tipoActa !== 'RETIRO' ? (
           <Card>
             <CardHeader><CardTitle className="text-base">Software instalado</CardTitle></CardHeader>
             <CardContent>
@@ -113,10 +99,8 @@ export default function Paso3Firmas(){
             </CardContent>
           </Card>
         )}
-      </div>
 
-      {data.tipoActa==='RETIRO' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+      {data.tipoActa === 'RETIRO' && (
           <Card>
             <CardHeader>
                 <CardTitle className="text-base">Depreciación</CardTitle>
@@ -128,42 +112,29 @@ export default function Paso3Firmas(){
               <div><Label>Años de uso</Label><Input type="number" step="0.1" value={String(data.retiro?.aniosUsoEquipo||'')} onChange={e=>patch({ retiro:{ ...(data.retiro||{}), aniosUsoEquipo:Number(e.target.value||0) } })}/></div>
             </CardContent>
           </Card>
-          <Card>
-            <CardHeader><CardTitle className="text-base">Firmas</CardTitle></CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <SignatureField label="Soporte" signatureFieldName="entregadoPorFirma" nameFieldName="entregadoPorNombre" control={form.control} />
-              <SignatureField label="Colaborador" signatureFieldName="recibidoPorFirma" nameFieldName="recibidoPorNombre" control={form.control} />
-            </CardContent>
-          </Card>
-        </div>
-      ) : data.tipoActa==='REUBICACION' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-          <Card>
-            <CardHeader><CardTitle className="text-base">Confirmaciones</CardTitle><CardDescription>Se requieren dos firmas.</CardDescription></CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-3">
-               <SignatureField label="Soporte Origen" signatureFieldName="reubicacion.firmaSoporteOrigen" nameFieldName="reubicacion.nombreSoporteOrigen" control={form.control} />
-               <SignatureField label="Soporte Destino" signatureFieldName="reubicacion.firmaSoporteDestino" nameFieldName="reubicacion.nombreSoporteDestino" control={form.control} />
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader><CardTitle className="text-base">Firmas adicionales</CardTitle><CardDescription>Si cambia el responsable.</CardDescription></CardHeader>
-            <CardContent>
-                <SignatureField label="Nuevo responsable" signatureFieldName="reubicacion.firmaNuevoResponsable" nameFieldName="reubicacion.nombreNuevoResponsable" control={form.control} />
-            </CardContent>
-          </Card>
-        </div>
-      ) : (
-        <Card className="mt-4">
-          <CardHeader><CardTitle className="text-base">Firmas</CardTitle></CardHeader>
-          <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <SignatureField label="Soporte" signatureFieldName="entregadoPorFirma" nameFieldName="entregadoPorNombre" control={form.control}/>
-            <SignatureField label="Colaborador" signatureFieldName="recibidoPorFirma" nameFieldName="recibidoPorNombre" control={form.control}/>
-          </CardContent>
-        </Card>
       )}
+
+      <Card>
+        <CardHeader><CardTitle className="text-base">Firmas</CardTitle></CardHeader>
+        <CardContent>
+            {data.tipoActa==='REUBICACION' ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <SignatureField label="Soporte Origen" signatureFieldName="firmas.soporteOrigenURL" nameFieldName="reubicacion.nombreSoporteOrigen" control={form.control} />
+                    <SignatureField label="Soporte Destino" signatureFieldName="firmas.soporteDestinoURL" nameFieldName="reubicacion.nombreSoporteDestino" control={form.control} />
+                    <SignatureField label="Nuevo responsable" signatureFieldName="firmas.nuevoResponsableURL" nameFieldName="reubicacion.nombreNuevoResponsable" control={form.control} />
+                </div>
+            ) : (
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <SignatureField label="Soporte" signatureFieldName="firmas.soporteURL" control={form.control} />
+                    <SignatureField label="Colaborador" signatureFieldName="firmas.colaboradorURL" control={form.control} />
+                </div>
+            )}
+        </CardContent>
+      </Card>
 
       <div className="flex justify-end mt-4">
         <Button onClick={handleFinalize}>Finalizar y Generar PDF</Button>
+      </div>
       </div>
     </FormProvider>
   )

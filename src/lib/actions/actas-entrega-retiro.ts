@@ -55,37 +55,38 @@ export async function saveEntregaRetiroActa(data: EntregaRetiroActaData): Promis
 
       return newActaRef.id;
     });
-
-    if (validation.data.tipoActa === 'ENTREGA' && validation.data.equiposEntregados) {
+    
+    // This part of the logic seems better placed in the inventory update actions.
+    // For now, it's kept as per the original structure, but consider refactoring.
+    if (validation.data.tipoActa === 'ENTREGA' && validation.data.equipo) {
         const allInventory = await getInventarioEquipos();
         const inventorySerials = new Set(allInventory.map(item => item.serial?.toLowerCase()));
         const batch = writeBatch(db);
 
-        validation.data.equiposEntregados.forEach(equipo => {
-            const serial = equipo.serial?.trim().toLowerCase();
-            if (serial && !inventorySerials.has(serial)) {
-                console.log(`Equipment with serial ${serial} not found in inventory. Adding it from delivery act.`);
-                const newInventoryItemRef = doc(collection(db, 'inventario'));
-                const newItemPayload = {
-                    tipo: equipo.tipo,
-                    marca: equipo.marca || 'Desconocido',
-                    modelo: equipo.modelo || 'Desconocido',
-                    serial: equipo.serial,
-                    placa: equipo.placa || '',
-                    nombreEquipo: validation.data.nombreEquipo || `${equipo.tipo} - ${equipo.serial}`,
-                    usuarioAsignado: validation.data.responsable || validation.data.nombreUsuario || 'No asignado',
-                    cedula: validation.data.cedulaUsuario || '',
-                    regional: validation.data.sede || 'No especificada',
-                    ubicacion: validation.data.ubicacion || 'No especificada',
-                    area: '',
-                    estado: 'Activo',
-                    createdAt: Timestamp.now(),
-                };
-                batch.set(newInventoryItemRef, newItemPayload);
-            }
-        });
-        await batch.commit();
-        revalidatePath('/inventario');
+        const equipo = validation.data.equipo.portatil;
+        const serial = equipo.sn?.trim().toLowerCase();
+        if (serial && !inventorySerials.has(serial)) {
+            console.log(`Equipment with serial ${serial} not found in inventory. Adding it from delivery act.`);
+            const newInventoryItemRef = doc(collection(db, 'inventario'));
+            const newItemPayload = {
+                tipo: validation.data.equipo.nombreEquipo || 'Equipo Portatil',
+                marca: equipo.marca || 'Desconocido',
+                modelo: equipo.modelo || 'Desconocido',
+                serial: equipo.sn,
+                placa: equipo.placa || '',
+                nombreEquipo: validation.data.equipo.nombreEquipo || `${equipo.marca} ${equipo.modelo}`,
+                usuarioAsignado: validation.data.usuario?.nombre || 'No asignado',
+                cedula: validation.data.usuario?.cc || '',
+                regional: validation.data.ubicacion?.regional || 'No especificada',
+                ubicacion: validation.data.ubicacion?.sede || 'No especificada',
+                area: validation.data.ubicacion?.area || '',
+                estado: 'Activo',
+                createdAt: Timestamp.now(),
+            };
+            batch.set(newInventoryItemRef, newItemPayload);
+            await batch.commit();
+            revalidatePath('/inventario');
+        }
     }
 
     revalidatePath('/'); 
