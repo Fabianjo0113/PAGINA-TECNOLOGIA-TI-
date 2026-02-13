@@ -29,14 +29,7 @@ export const useActa = create<State>((set)=>({
         asignados: [],
         trasladados: []
       }
-    },
-    observaciones: '',
-    valorEquipo: 0,
-    depreciacion: { fechaCompra: '', aniosUso: 0 },
-    softwareInstalado: [],
-    retiro: undefined,
-    reubicacion: undefined,
-    firmas: {},
+    }
   },
   setPaso:(p)=>set({ paso:p }),
   setTipo:(t)=>set(s=>({ data:{ ...s.data, tipo:t } })),
