@@ -134,85 +134,80 @@ export default function Paso1Identificacion() {
                 <CardTitle>Paso 1: Información General</CardTitle>
                 <CardDescription>Diligencia los datos del usuario, el equipo y la operación.</CardDescription>
             </CardHeader>
-            <CardContent className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-                <div className="lg:col-span-2 space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-                        <div className="md:col-span-2">
-                            <Label>Tipo de Acta</Label>
-                            <RadioGroup onValueChange={(v) => setTipo(v as any)} value={data.tipo || ''} className="flex items-center space-x-4 pt-2">
-                                <div className="flex items-center space-x-2"><RadioGroupItem value="ENTREGA" /><Label className="font-normal">Entrega</Label></div>
-                                <div className="flex items-center space-x-2"><RadioGroupItem value="RETIRO" /><Label className="font-normal">Retiro</Label></div>
-                                <div className="flex items-center space-x-2"><RadioGroupItem value="REUBICACION" /><Label className="font-normal">Reubicación</Label></div>
-                            </RadioGroup>
-                        </div>
-                        <div>
-                            <Label>Nº Caso Zonatic</Label>
-                            <Input value={data.noCaso||''} onChange={e=>patch({ noCaso:e.target.value })} />
-                        </div>
-                        <div className="flex flex-col">
-                            <Label>Fecha</Label>
-                            <DatePicker date={data.fecha ? new Date(data.fecha) : undefined} setDate={(d) => patch({ fecha: d?.toISOString().split('T')[0] })}/>
-                        </div>
+            <CardContent className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                    <div className="md:col-span-2">
+                        <Label>Tipo de Acta</Label>
+                        <RadioGroup onValueChange={(v) => setTipo(v as any)} value={data.tipo || ''} className="flex items-center space-x-4 pt-2">
+                            <div className="flex items-center space-x-2"><RadioGroupItem value="ENTREGA" /><Label className="font-normal">Entrega</Label></div>
+                            <div className="flex items-center space-x-2"><RadioGroupItem value="RETIRO" /><Label className="font-normal">Retiro</Label></div>
+                            <div className="flex items-center space-x-2"><RadioGroupItem value="REUBICACION" /><Label className="font-normal">Reubicación</Label></div>
+                        </RadioGroup>
                     </div>
-                    
+                    <div>
+                        <Label>Nº Caso Zonatic</Label>
+                        <Input value={data.noCaso||''} onChange={e=>patch({ noCaso:e.target.value })} />
+                    </div>
+                    <div className="flex flex-col">
+                        <Label>Fecha</Label>
+                        <DatePicker date={data.fecha ? new Date(data.fecha) : undefined} setDate={(d) => patch({ fecha: d?.toISOString().split('T')[0] })}/>
+                    </div>
+                </div>
+
+                {showAssetLookup && (
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base">Datos del Solicitante y Responsable</CardTitle>
+                            <CardTitle className="text-base">Búsqueda de Activo</CardTitle>
+                            <CardDescription className="text-xs">Para retiros y reubicaciones, busca el activo por su identificador.</CardDescription>
                         </CardHeader>
-                        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                             <div className="md:col-span-2">
-                                <Label>Cédula del Usuario</Label>
-                                <div className="flex gap-2">
-                                    <Input value={cedulaToSearch} onChange={(e) => setCedulaToSearch(e.target.value)} onKeyDown={(e) => {if(e.key === 'Enter') {e.preventDefault(); handleSearchUser()}}} />
-                                    <Button type="button" size="icon" onClick={handleSearchUser} disabled={isSearching}>
-                                        {isSearching ? <Loader2 className="h-4 w-4 animate-spin"/> : <Search className="h-4 w-4"/>}
-                                    </Button>
-                                </div>
+                        <CardContent>
+                            <div className="flex gap-2">
+                                <Input placeholder="Buscar por Servitag, Serial o Placa..." value={assetKey} onChange={e => setAssetKey(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSearchAsset()} />
+                                <Button type="button" size="icon" onClick={handleSearchAsset} disabled={isSearching}>
+                                    {isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+                                </Button>
                             </div>
-                            <div className="md:col-span-2">
-                                <Label>Nombre del Usuario</Label>
-                                <Input value={data.usuario?.nombre || ''} onChange={(e) => handleNestedChange('usuario.nombre', e.target.value)} />
-                            </div>
-                            <div className="md:col-span-2">
-                                <Label>Responsable</Label>
-                                <Input value={data.equipo?.responsable || ''} onChange={e => patch({ equipo: { ...data.equipo, responsable: e.target.value } })} />
-                            </div>
-                            <div><Label>ID Usuario en Red</Label><Input value={data.usuario?.idRed||''} onChange={e=>handleNestedChange('usuario.idRed', e.target.value)}/></div>
-                            <div><Label>Teléfono</Label><Input value={data.usuario?.telefono||''} onChange={e=>handleNestedChange('usuario.telefono', e.target.value)}/></div>
                         </CardContent>
                     </Card>
+                )}
+                
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-base">Datos del Solicitante y Responsable</CardTitle>
+                    </CardHeader>
+                    <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="md:col-span-2">
+                            <Label>Cédula del Usuario</Label>
+                            <div className="flex gap-2">
+                                <Input value={cedulaToSearch} onChange={(e) => setCedulaToSearch(e.target.value)} onKeyDown={(e) => {if(e.key === 'Enter') {e.preventDefault(); handleSearchUser()}}} />
+                                <Button type="button" size="icon" onClick={handleSearchUser} disabled={isSearching}>
+                                    {isSearching ? <Loader2 className="h-4 w-4 animate-spin"/> : <Search className="h-4 w-4"/>}
+                                </Button>
+                            </div>
+                        </div>
+                        <div className="md:col-span-2">
+                            <Label>Nombre del Usuario</Label>
+                            <Input value={data.usuario?.nombre || ''} onChange={(e) => handleNestedChange('usuario.nombre', e.target.value)} />
+                        </div>
+                        <div className="md:col-span-2">
+                            <Label>Responsable</Label>
+                            <Input value={data.equipo?.responsable || ''} onChange={e => patch({ equipo: { ...data.equipo, responsable: e.target.value } })} />
+                        </div>
+                        <div><Label>ID Usuario en Red</Label><Input value={data.usuario?.idRed||''} onChange={e=>handleNestedChange('usuario.idRed', e.target.value)}/></div>
+                        <div><Label>Teléfono</Label><Input value={data.usuario?.telefono||''} onChange={e=>handleNestedChange('usuario.telefono', e.target.value)}/></div>
+                    </CardContent>
+                </Card>
 
-                    <Card>
-                        <CardHeader><CardTitle className="text-base">Datos de Ubicación y Equipo</CardTitle></CardHeader>
-                        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div className="md:col-span-2"><Label>Nombre del Equipo</Label><Input value={data.equipo?.nombreEquipo||''} onChange={e=>patch({ equipo: { ...data.equipo, nombreEquipo: e.target.value } })}/></div>
-                            <div><Label>Ubicación/Área</Label><Input value={data.ubicacion?.area||''} onChange={e=>handleNestedChange('ubicacion.area', e.target.value)}/></div>
-                            <div><Label>Sede</Label><Input value={data.ubicacion?.sede||''} onChange={e=>handleNestedChange('ubicacion.sede', e.target.value)}/></div>
-                            <div><Label>Piso</Label><Input value={data.ubicacion?.piso||''} onChange={e=>handleNestedChange('ubicacion.piso', e.target.value)}/></div>
-                            <div><Label>Puesto</Label><Input value={data.ubicacion?.puesto||''} onChange={e=>handleNestedChange('ubicacion.puesto', e.target.value)}/></div>
-                        </CardContent>
-                    </Card>
-                </div>
-
-                 <div className="lg:col-span-1">
-                    {showAssetLookup && (
-                        <Card className="sticky top-20">
-                            <CardHeader>
-                                <CardTitle className="text-base">Búsqueda de Activo</CardTitle>
-                                <CardDescription className="text-xs">Para retiros y reubicaciones, busca el activo por su identificador.</CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="flex gap-2">
-                                    <Input placeholder="Buscar por Servitag, Serial o Placa..." value={assetKey} onChange={e => setAssetKey(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSearchAsset()} />
-                                    <Button type="button" size="icon" onClick={handleSearchAsset} disabled={isSearching}>
-                                        {isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-                                    </Button>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    )}
-                </div>
-
+                <Card>
+                    <CardHeader><CardTitle className="text-base">Datos de Ubicación y Equipo</CardTitle></CardHeader>
+                    <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="md:col-span-2"><Label>Nombre del Equipo</Label><Input value={data.equipo?.nombreEquipo||''} onChange={e=>patch({ equipo: { ...data.equipo, nombreEquipo: e.target.value } })}/></div>
+                        <div><Label>Ubicación/Área</Label><Input value={data.ubicacion?.area||''} onChange={e=>handleNestedChange('ubicacion.area', e.target.value)}/></div>
+                        <div><Label>Sede</Label><Input value={data.ubicacion?.sede||''} onChange={e=>handleNestedChange('ubicacion.sede', e.target.value)}/></div>
+                        <div><Label>Piso</Label><Input value={data.ubicacion?.piso||''} onChange={e=>handleNestedChange('ubicacion.piso', e.target.value)}/></div>
+                        <div><Label>Puesto</Label><Input value={data.ubicacion?.puesto||''} onChange={e=>handleNestedChange('ubicacion.puesto', e.target.value)}/></div>
+                    </CardContent>
+                </Card>
             </CardContent>
              <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
                 <AlertDialogContent>
