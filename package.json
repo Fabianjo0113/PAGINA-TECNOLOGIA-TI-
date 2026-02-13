@@ -1,3 +1,4 @@
+
 {
   "name": "fireestudio-actas-next",
   "private": true,
@@ -71,6 +72,7 @@
     "react-leaflet": "^4.2.1",
     "react-quill": "^2.0.0",
     "recharts": "^2.12.7",
+    "signature_pad": "^4.2.0",
     "tailwind-merge": "^2.4.0",
     "xlsx": "^0.18.5",
     "zod": "^3.23.8",
@@ -83,6 +85,7 @@
     "@types/papaparse": "^5.3.14",
     "@types/react": "18.3.3",
     "@types/react-dom": "18.3.0",
+    "@types/signature_pad": "^4.0.0",
     "autoprefixer": "^10.4.19",
     "eslint": "8.57.0",
     "eslint-config-next": "14.2.3",
