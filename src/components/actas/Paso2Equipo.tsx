@@ -1,3 +1,4 @@
+
 "use client";
 import { useActa } from '@/store/actaStore';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
@@ -41,6 +42,18 @@ export default function Paso2Equipo() {
       }
     });
   }
+  
+  const handleReubicacionChange = (origenDestino: 'origen' | 'destino', field: keyof (typeof data.reubicacion.origen), value: string) => {
+    patch({
+        reubicacion: {
+            ...(data.reubicacion || { origen: {}, destino: {}, checklist: {} as any }),
+            [origenDestino]: {
+                ...(data.reubicacion?.[origenDestino] || {}),
+                [field]: value,
+            },
+        },
+    });
+  };
 
   return (
     <div className="space-y-4">
@@ -83,7 +96,7 @@ export default function Paso2Equipo() {
                     checked={Boolean((data.retiro?.devolucion||{})[k])}
                     onCheckedChange={checked=>{
                       const dev={...(data.retiro?.devolucion||{})}; (dev as any)[k]=!!checked;
-                      patch({ retiro:{ ...(data.retiro||{ condicion:'Operativo', backup:true, formateoBajoNivel:false }), devolucion:dev } })
+                      patch({ retiro:{ ...(data.retiro||{}), devolucion:dev } })
                     }}/> 
                   <Label htmlFor={`check-dev-${k}`} className="capitalize">{k}</Label>
                 </div>
@@ -116,29 +129,43 @@ export default function Paso2Equipo() {
               </div>
             </CardContent>
           </Card>
-          <Card>
-            <CardContent className="p-4">
-                <div className="flex items-center space-x-2">
-                    <Checkbox id="formateo" checked={Boolean(data.retiro?.formateoBajoNivel)} onChange={checked=>patch({ retiro:{ ...(data.retiro||{}), formateoBajoNivel:!!checked } })}/> 
-                    <Label htmlFor="formateo">Formateo de disco (bajo nivel)</Label>
-                </div>
-            </CardContent>
-          </Card>
         </>
       )}
 
       {tipo==='REUBICACION' && (
-        <Card>
-          <CardHeader><CardTitle className="text-base">Periféricos trasladados</CardTitle></CardHeader>
-          <CardContent className="grid grid-cols-2 md:grid-cols-3 gap-3">
-            {['Mouse','Teclado','Monitor','Base','Guaya','Maletín'].map(x=>(
-              <div key={x} className="flex items-center space-x-2">
-                <Checkbox id={`check-traslado-${x}`} checked={(data.equipo?.perifericos?.trasladados||[]).includes(x)} onCheckedChange={()=>toggle('trasladados',x)}/>
-                 <Label htmlFor={`check-traslado-${x}`}>{x}</Label>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
+        <div className="space-y-4">
+            <Card>
+                <CardHeader><CardTitle className="text-base">Datos de Origen</CardTitle></CardHeader>
+                <CardContent className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                     <div><Label>Regional Origen</Label><Input value={data.reubicacion?.origen?.regional || ''} onChange={e=>handleReubicacionChange('origen', 'regional', e.target.value)}/></div>
+                     <div><Label>Sede Origen</Label><Input value={data.reubicacion?.origen?.sede || ''} onChange={e=>handleReubicacionChange('origen', 'sede', e.target.value)}/></div>
+                     <div><Label>Piso</Label><Input value={data.reubicacion?.origen?.piso || ''} onChange={e=>handleReubicacionChange('origen', 'piso', e.target.value)}/></div>
+                     <div><Label>Puesto</Label><Input value={data.reubicacion?.origen?.puesto || ''} onChange={e=>handleReubicacionChange('origen', 'puesto', e.target.value)}/></div>
+                    <div className="md:col-span-4"><Label>Responsable actual</Label><Input value={data.reubicacion?.origen?.responsable || ''} onChange={e=>handleReubicacionChange('origen', 'responsable', e.target.value)}/></div>
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader><CardTitle className="text-base">Datos de Destino</CardTitle></CardHeader>
+                <CardContent className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                     <div><Label>Regional Destino</Label><Input value={data.reubicacion?.destino?.regional || ''} onChange={e=>handleReubicacionChange('destino', 'regional', e.target.value)}/></div>
+                     <div><Label>Sede Destino</Label><Input value={data.reubicacion?.destino?.sede || ''} onChange={e=>handleReubicacionChange('destino', 'sede', e.target.value)}/></div>
+                     <div><Label>Piso</Label><Input value={data.reubicacion?.destino?.piso || ''} onChange={e=>handleReubicacionChange('destino', 'piso', e.target.value)}/></div>
+                     <div><Label>Puesto</Label><Input value={data.reubicacion?.destino?.puesto || ''} onChange={e=>handleReubicacionChange('destino', 'puesto', e.target.value)}/></div>
+                    <div className="md:col-span-4"><Label>Nuevo responsable</Label><Input value={data.reubicacion?.destino?.responsable || ''} onChange={e=>handleReubicacionChange('destino', 'responsable', e.target.value)}/></div>
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader><CardTitle className="text-base">Periféricos trasladados</CardTitle></CardHeader>
+                <CardContent className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                    {['Mouse','Teclado','Monitor','Base','Guaya','Maletín'].map(x=>(
+                    <div key={x} className="flex items-center space-x-2">
+                        <Checkbox id={`check-traslado-${x}`} checked={(data.equipo?.perifericos?.trasladados||[]).includes(x)} onCheckedChange={()=>toggle('trasladados',x)}/>
+                        <Label htmlFor={`check-traslado-${x}`}>{x}</Label>
+                    </div>
+                    ))}
+                </CardContent>
+            </Card>
+        </div>
       )}
     </div>
   )

@@ -1,3 +1,4 @@
+
 "use client";
 import React, { useState } from 'react';
 import { useActa } from '@/store/actaStore';
@@ -8,34 +9,31 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Search, Loader2 } from 'lucide-react';
 import { findPersonalByCedula } from '@/lib/actions/planta-personal';
+import { findInventarioByIdentifier } from '@/lib/actions/inventory';
 import { useToast } from '@/hooks/use-toast';
 import { DatePicker } from '../ui/date-picker';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import type { TipoActa } from '@/lib/schema';
 
 export default function Paso1Identificacion() {
     const { data, patch, setTipo } = useActa();
     const { toast } = useToast();
     const [isSearching, setIsSearching] = useState(false);
     const [cedulaToSearch, setCedulaToSearch] = useState(data.usuario?.cc || '');
+    const [assetKey, setAssetKey] = useState('');
     const [isAlertOpen, setIsAlertOpen] = useState(false);
     const [alertInfo, setAlertInfo] = useState({ title: '', description: '' });
 
-    const handleSearch = async () => {
+    const showAssetLookup = data.tipo === 'RETIRO' || data.tipo === 'REUBICACION';
+
+    const handleSearchUser = async () => {
         if (!cedulaToSearch) {
             setAlertInfo({ title: "Error", description: "Por favor ingrese un documento de identidad." });
             setIsAlertOpen(true);
             return;
         }
         setIsSearching(true);
+        toast({ title: 'Buscando usuario...' });
         const result = await findPersonalByCedula(cedulaToSearch);
         setIsSearching(false);
         if (result) {
@@ -44,7 +42,7 @@ export default function Paso1Identificacion() {
                     nombre: `${result.nombres || ''} ${result.apellidos || ''}`.trim(),
                     cc: result.identificacion || cedulaToSearch,
                     idRed: result.correo || '',
-                    telefono: '', // This info is not in PlantaPersonalData
+                    telefono: '', 
                 },
                 ubicacion: {
                     ...data.ubicacion,
@@ -57,20 +55,74 @@ export default function Paso1Identificacion() {
             });
             toast({ title: 'Usuario Encontrado', description: `Se han precargado los datos de ${result.nombres}.` });
         } else {
-            setAlertInfo({ title: "No encontrado", description: "No se encontró ningún usuario con ese documento en la planta de personal." });
+            toast({ title: "No encontrado", description: "No se encontró ningún usuario con ese documento en la planta de personal.", variant: 'destructive'});
+        }
+    };
+
+    const handleSearchAsset = async () => {
+        if (!assetKey.trim()) {
+            setAlertInfo({ title: "Error", description: "Por favor ingrese un Servitag/Serial/Placa." });
             setIsAlertOpen(true);
+            return;
+        }
+        setIsSearching(true);
+        toast({ title: 'Buscando activo...' });
+        try {
+            const hit = await findInventarioByIdentifier(assetKey);
+            if (hit) {
+                patch({
+                    usuario: {
+                        ...(data.usuario || {}),
+                        nombre: hit.usuarioAsignado || '',
+                        cc: hit.cedula || '',
+                        idRed: hit.email || '',
+                    },
+                    ubicacion: {
+                        ...(data.ubicacion || {}),
+                        sede: hit.ubicacion || '',
+                    },
+                    equipo: {
+                        ...(data.equipo || {}),
+                        portatil: {
+                            ...(data.equipo?.portatil || {}),
+                            placa: hit.placa || '',
+                            marca: hit.marca || '',
+                            sn: hit.serial || '',
+                            modelo: hit.modelo || '',
+                        }
+                    }
+                });
+                toast({ title: 'Activo encontrado', description: 'Los datos del equipo y usuario han sido precargados.' });
+            } else {
+                toast({ title: 'No se encontró el activo', variant: 'destructive' });
+            }
+        } finally {
+            setIsSearching(false);
         }
     };
     
     const handleInputChange = (path: string, value: string) => {
         const keys = path.split('.');
-        patch({
-            [keys[0]]: {
-                ...(data as any)[keys[0]],
-                [keys[1]]: value,
-            }
-        });
+        const update: any = {};
+        let current = update;
+        for(let i = 0; i < keys.length - 1; i++) {
+            current = current[keys[i]] = {};
+        }
+        current[keys[keys.length - 1]] = value;
+        patch(update);
     }
+    
+    const handleNestedChange = (path: string, value: string) => {
+      const keys = path.split('.');
+      const nestedObject = keys[0];
+      const property = keys[1];
+      patch({
+          [nestedObject]: {
+              ...(data as any)[nestedObject],
+              [property]: value
+          }
+      });
+    };
 
     return (
         <Card className="border-none shadow-none">
@@ -83,25 +135,27 @@ export default function Paso1Identificacion() {
                     <div className="lg:col-span-1">
                         <Label>Cédula del Usuario</Label>
                         <div className="flex gap-2">
-                            <Input value={cedulaToSearch} onChange={(e) => setCedulaToSearch(e.target.value)} />
-                            <Button type="button" size="icon" onClick={handleSearch} disabled={isSearching}><Search className="h-4 w-4"/></Button>
+                            <Input value={cedulaToSearch} onChange={(e) => setCedulaToSearch(e.target.value)} onKeyDown={(e) => {if(e.key === 'Enter') {e.preventDefault(); handleSearchUser()}}} />
+                            <Button type="button" size="icon" onClick={handleSearchUser} disabled={isSearching}>
+                                {isSearching ? <Loader2 className="h-4 w-4 animate-spin"/> : <Search className="h-4 w-4"/>}
+                            </Button>
                         </div>
                     </div>
                     <div className="lg:col-span-2">
                         <Label>Nombre del Usuario</Label>
-                        <Input value={data.usuario?.nombre || ''} onChange={(e) => handleInputChange('usuario.nombre', e.target.value)} />
+                        <Input value={data.usuario?.nombre || ''} onChange={(e) => handleNestedChange('usuario.nombre', e.target.value)} />
                     </div>
                     <div className="lg:col-span-3">
                         <Label>Responsable</Label>
                         <Input value={data.equipo?.responsable || ''} onChange={(e) => patch({ equipo: { ...data.equipo, responsable: e.target.value } })} />
                     </div>
-                    <div><Label>Ubicación/Área</Label><Input value={data.ubicacion?.area||''} onChange={e=>handleInputChange('ubicacion.area', e.target.value)}/></div>
-                    <div><Label>Sede</Label><Input value={data.ubicacion?.sede||''} onChange={e=>handleInputChange('ubicacion.sede', e.target.value)}/></div>
-                    <div><Label>Piso</Label><Input value={data.ubicacion?.piso||''} onChange={e=>handleInputChange('ubicacion.piso', e.target.value)}/></div>
-                    <div><Label>Puesto</Label><Input value={data.ubicacion?.puesto||''} onChange={e=>handleInputChange('ubicacion.puesto', e.target.value)}/></div>
-                    <div><Label>ID Usuario en Red</Label><Input value={data.usuario?.idRed||''} onChange={e=>handleInputChange('usuario.idRed', e.target.value)}/></div>
+                    <div><Label>Ubicación/Área</Label><Input value={data.ubicacion?.area||''} onChange={e=>handleNestedChange('ubicacion.area', e.target.value)}/></div>
+                    <div><Label>Sede</Label><Input value={data.ubicacion?.sede||''} onChange={e=>handleNestedChange('ubicacion.sede', e.target.value)}/></div>
+                    <div><Label>Piso</Label><Input value={data.ubicacion?.piso||''} onChange={e=>handleNestedChange('ubicacion.piso', e.target.value)}/></div>
+                    <div><Label>Puesto</Label><Input value={data.ubicacion?.puesto||''} onChange={e=>handleNestedChange('ubicacion.puesto', e.target.value)}/></div>
+                    <div><Label>ID Usuario en Red</Label><Input value={data.usuario?.idRed||''} onChange={e=>handleNestedChange('usuario.idRed', e.target.value)}/></div>
                     <div><Label>Nombre del Equipo</Label><Input value={data.equipo?.nombreEquipo||''} onChange={e=>patch({ equipo: { ...data.equipo, nombreEquipo: e.target.value } })}/></div>
-                    <div><Label>Teléfono</Label><Input value={data.usuario?.telefono||''} onChange={e=>handleInputChange('usuario.telefono', e.target.value)}/></div>
+                    <div><Label>Teléfono</Label><Input value={data.usuario?.telefono||''} onChange={e=>handleNestedChange('usuario.telefono', e.target.value)}/></div>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
@@ -115,14 +169,28 @@ export default function Paso1Identificacion() {
                     <div><Label>Nº Caso Zonatic</Label><Input value={data.noCaso||''} onChange={e=>patch({ noCaso:e.target.value })} /></div>
                     <div className="flex flex-col"><Label>Fecha</Label><DatePicker date={data.fecha ? new Date(data.fecha) : undefined} setDate={(d) => patch({ fecha: d?.toISOString().split('T')[0] })}/></div>
                 </div>
+                {showAssetLookup && (
+                    <Card className="mt-4">
+                        <CardHeader className="pb-4">
+                            <CardTitle className="text-base">Búsqueda de Activo</CardTitle>
+                            <CardDescription className="text-xs">Para retiros y reubicaciones, busca el activo por su identificador.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="flex gap-2">
+                                <Input placeholder="Buscar por Servitag, Serial o Placa..." value={assetKey} onChange={e => setAssetKey(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSearchAsset()} />
+                                <Button type="button" onClick={handleSearchAsset} disabled={isSearching}>
+                                    {isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+                                </Button>
+                            </div>
+                        </CardContent>
+                    </Card>
+                )}
             </CardContent>
              <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>{alertInfo.title}</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            {alertInfo.description}
-                        </AlertDialogDescription>
+                        <AlertDialogDescription>{alertInfo.description}</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogAction onClick={() => setIsAlertOpen(false)}>Cerrar</AlertDialogAction>
@@ -132,3 +200,4 @@ export default function Paso1Identificacion() {
         </Card>
     );
 };
+

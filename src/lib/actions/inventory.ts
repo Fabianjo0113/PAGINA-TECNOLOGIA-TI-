@@ -368,7 +368,6 @@ export async function findInventarioByIdentifier(identifier: string): Promise<(I
     try {
         const inventarioCollection = collection(db, 'inventario');
         
-        // Firestore doesn't support OR queries on different fields. We must query them sequentially.
         const queries = [
             query(inventarioCollection, where('serial', '==', searchTerm), limit(1)),
             query(inventarioCollection, where('placa', '==', searchTerm), limit(1)),
@@ -393,7 +392,6 @@ export async function findInventarioByIdentifier(identifier: string): Promise<(I
             }
         }
         
-        // As a final fallback, try to find by document ID if the search term might be a document ID
         const docRefById = doc(db, 'inventario', searchTerm);
         const docSnapById = await getDoc(docRefById);
         if (docSnapById.exists()) {
