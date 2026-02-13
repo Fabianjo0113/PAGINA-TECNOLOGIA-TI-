@@ -16,22 +16,20 @@ interface State {
 export const useActa = create<State>((set)=>({
   paso:1, estado:'BORRADOR',
   data: {
-    tipo: 'ENTREGA',
+    tipoActa: 'ENTREGA',
     fecha: new Date().toISOString().slice(0,10),
-    noCaso: '',
+    noCasoZonatic: '',
     ubicacion: { sede:'', piso:'', puesto:'', area:'' },
     usuario: { nombre:'', cc:'', idRed:'', telefono:'' },
     equipo: {
       nombreEquipo:'',
       responsable:'',
       portatil: { placa:'', marca:'', sn:'', modelo:'', procesador:'', ram:'', disco:'', so:'' },
-      perifericos: { asignados: [], trasladados: [] }
-    },
-    retiro: { condicion: 'Operativo', backup: true, formateoBajoNivel: false, devolucion: {} },
-    softwareInstalado: [],
+      perifericos: {}
+    }
   },
   setPaso:(p)=>set({ paso:p }),
-  setTipo:(t)=>set(s=>({ data:{ ...s.data, tipo:t } })),
+  setTipo:(t)=>set(s=>({ data:{ ...s.data, tipoActa:t } })),
   patch:(p)=>set(s=>({ data: { ...s.data, ...p } })),
   setEstado:(e)=>set({ estado:e }),
   setActaId:(id)=>set({ actaId:id })

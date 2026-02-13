@@ -14,7 +14,7 @@ export default function Paso2Equipo() {
   const setPortatil = (k: 'placa' | 'marca' | 'sn' | 'modelo' | 'procesador' | 'ram' | 'disco' | 'so', v: string) => {
     patch({
       equipo: {
-        ...(data.equipo || {}),
+        ...(data.equipo || { portatil: {placa:'',marca:'',sn:'',modelo:''} }),
         portatil: {
           ...(data.equipo?.portatil || {}),
           [k]: v
@@ -33,7 +33,7 @@ export default function Paso2Equipo() {
     }
     patch({
       equipo: {
-        ...(data.equipo || {}),
+        ...(data.equipo || { portatil: {placa:'',marca:'',sn:'',modelo:''} }),
         perifericos: {
           ...(data.equipo?.perifericos || {}),
           [listKey]: Array.from(newSet)
@@ -119,7 +119,7 @@ export default function Paso2Equipo() {
           <Card>
             <CardContent className="p-4">
                 <div className="flex items-center space-x-2">
-                    <Checkbox id="formateo" checked={Boolean(data.retiro?.formateoBajoNivel)} onCheckedChange={checked=>patch({ retiro:{ ...(data.retiro||{}), formateoBajoNivel:!!checked } })}/> 
+                    <Checkbox id="formateo" checked={Boolean(data.retiro?.formateoBajoNivel)} onChange={checked=>patch({ retiro:{ ...(data.retiro||{}), formateoBajoNivel:!!checked } })}/> 
                     <Label htmlFor="formateo">Formateo de disco (bajo nivel)</Label>
                 </div>
             </CardContent>

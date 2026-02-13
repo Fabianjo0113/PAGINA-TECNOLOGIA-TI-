@@ -18,7 +18,7 @@ export default function Paso3Firmas(){
   const { data, patch, setEstado, actaId } = useActa()
   const { toast } = useToast();
 
-  async function onSave(quien: 'soporte' | 'colaborador' | 'soporteOrigen' | 'soporteDestino' | 'nuevoResponsable', dataUrl: string) {
+  async function onSave(quien:'soporte'|'colaborador'|'soporteOrigen'|'soporteDestino'|'nuevoResponsable', dataUrl:string){
     if (!actaId) {
         toast({ title: "Guardar Borrador", description: "Guarda un borrador primero para poder adjuntar firmas.", variant: 'default' });
         return;
@@ -104,7 +104,7 @@ export default function Paso3Firmas(){
           <Card>
             <CardHeader>
                 <CardTitle className="text-base">Depreciación</CardTitle>
-                <CardDescription className="text-xs">Vida útil 5 años. &lt;1 año: 100%. &gt;1 año: Valor equipo – ((Tiempo uso/Vida útil) * Valor equipo)</CardDescription>
+                <p className="text-xs text-muted-foreground">Vida útil 5 años. &lt;1 año: 100%. &gt;1 año: Valor equipo – ((Tiempo uso/Vida útil) * Valor equipo)</p>
             </CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div><Label>Valor equipo ($)</Label><Input type="number" value={String(data.valorTotalEquipo||'')} onChange={e=>patch({ valorTotalEquipo:Number(e.target.value||0) })}/></div>
