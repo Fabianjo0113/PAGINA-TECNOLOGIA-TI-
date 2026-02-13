@@ -400,7 +400,7 @@ function SearchActasPageComponent() {
                         <DialogTrigger asChild>
                             <Button onClick={() => setOpenDialog('entrega')} variant="outline"><FilePlus className="mr-2 h-4 w-4"/>Crear Acta Entrega/Retiro</Button>
                         </DialogTrigger>
-                        <DialogContent className="max-w-5xl">
+                        <DialogContent className="max-w-4xl">
                             <EntregaRetiroForm onSubmit={handleSaveEntregaRetiro} isLoading={isSubmitting} initialData={initialDataForForm} />
                         </DialogContent>
                     </Dialog>
