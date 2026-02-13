@@ -14,6 +14,7 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/page-header';
 import { AppShell } from '@/components/app-shell';
+import { getExtensions } from '@/lib/actions/users';
 
 async function fetchImageAsBuffer(url: string): Promise<string | null> {
     if (!url) return null;
@@ -59,12 +60,11 @@ function DirectorioInternoPageComponent() {
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
-    const fetchExtensions = async () => {
+    const fetchAndProcessExtensions = async () => {
+      setLoading(true);
       try {
-        const response = await fetch('/api/extensions');
-        const data = await response.json();
+        const data = await getExtensions();
         
-        // Process images
         const processedExtensions = await Promise.all(data.map(async (ext: Extension) => {
             if (ext.imageUrl) {
                 const proxiedUrl = await fetchImageAsBuffer(ext.imageUrl);
@@ -81,7 +81,7 @@ function DirectorioInternoPageComponent() {
       }
     };
 
-    fetchExtensions();
+    fetchAndProcessExtensions();
   }, []);
   
   const handleEdit = (extension: Extension) => {

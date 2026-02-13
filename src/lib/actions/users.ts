@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { z } from 'zod';
 import { navConfig } from '../nav-config';
+import type { Extension } from '@/lib/data';
 
 const getAllPermissionsFromNav = (items: any[]): Permission[] => {
     const permissions: Permission[] = [];
@@ -343,5 +344,26 @@ export async function deleteUserProfile(uid: string): Promise<{ success: boolean
         return { success: true };
     } catch (error: any) {
         return { success: false, error: error.message };
+    }
+}
+
+export async function getExtensions(): Promise<Extension[]> {
+    try {
+        const users = await getUsers();
+        const extensions: Extension[] = users.map((user, index) => ({
+            id: user.id ? parseInt(user.id.replace(/\D/g, '').slice(0, 9), 10) : index,
+            name: user.displayName || user.email || 'Usuario Desconocido',
+            department: user.cargo || 'No especificado',
+            extension: user.phoneNumber || 'N/A',
+            celular: user.phoneNumber || 'N/A',
+            location: user.location || 'No especificado',
+            address: user.location || 'No especificado',
+            regional: user.regional as Extension['regional'] || 'No especificado',
+            imageUrl: user.photoURL || `https://i.ibb.co/LQrM2Th/image.png`,
+        }));
+        return extensions;
+    } catch (error) {
+        console.error("Error fetching users for extensions:", error);
+        return [];
     }
 }
