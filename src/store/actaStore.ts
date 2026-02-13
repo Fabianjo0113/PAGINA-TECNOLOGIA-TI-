@@ -11,7 +11,6 @@ interface State {
   patch: (p: Partial<EntregaRetiroActaData>) => void
   setEstado: (e: State['estado']) => void
   setActaId: (id: string) => void
-  resetStep: () => void;
 }
 
 export const useActa = create<State>((set) => ({
@@ -30,7 +29,6 @@ export const useActa = create<State>((set) => ({
     softwareInstalado: [],
   },
   setPaso: (p) => set({ paso: p }),
-  resetStep: () => set({ paso: 1 }),
   setTipo: (t) => set(s => ({ data: { ...s.data, tipoActa: t } })),
   patch: (p) => set(s => ({
     data: {
