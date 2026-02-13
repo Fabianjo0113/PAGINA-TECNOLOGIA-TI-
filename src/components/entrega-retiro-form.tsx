@@ -26,6 +26,7 @@ import { Progress } from "./ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { useInventory } from '@/contexts/inventory-context';
 import { useActa } from "@/store/actaStore";
+import StepsTop from "./ui/StepsTop";
 
 interface EntregaRetiroFormProps {
   initialData?: Partial<EntregaRetiroActaData>;
@@ -61,47 +62,6 @@ const defaultFormValues: Partial<EntregaRetiroActaData> = {
   recibidoPorNombre: '',
   recibidoPorFirma: '',
 };
-
-const Stepper = ({ currentStep, setStep }: { currentStep: number; setStep: (step: number) => void }) => {
-  const steps = ["Información", "Equipos", "Software y Detalles", "Firmas"];
-  return (
-    <div className="flex items-center mb-8 w-full max-w-xl mx-auto">
-      {steps.map((label, index) => (
-        <React.Fragment key={label}>
-          <div
-            className="flex flex-col items-center cursor-pointer"
-            onClick={() => setStep(index)}
-          >
-            <div
-              className={cn(
-                "w-8 h-8 rounded-full flex items-center justify-center border-2 transition-all",
-                index === currentStep
-                  ? "border-primary bg-primary text-primary-foreground scale-110"
-                  : index < currentStep
-                  ? "border-green-500 bg-green-500 text-white"
-                  : "border-border bg-muted"
-              )}
-            >
-              {index < currentStep ? <Check className="h-5 w-5" /> : index + 1}
-            </div>
-            <p
-              className={cn(
-                "text-xs mt-1 text-center",
-                index === currentStep
-                  ? "text-primary font-semibold"
-                  : "text-muted-foreground"
-              )}
-            >
-              {label}
-            </p>
-          </div>
-          {index < steps.length - 1 && <div className={cn("flex-1 h-px mx-2", index < currentStep ? 'bg-green-500' : 'bg-border')} />}
-        </React.Fragment>
-      ))}
-    </div>
-  );
-};
-
 
 const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
   const { control, getValues, setValue } = useFormContext<EntregaRetiroActaData>();
@@ -212,7 +172,7 @@ const EquipoEntregadoCard = ({ index, control, remove, isReadOnly }: { index: nu
     };
 
     return (
-        <div className="equipo-card">
+        <div className="equipo-card relative">
             <Accordion type="single" collapsible defaultValue="item-1">
                 <AccordionItem value="item-1" className="border-none">
                     <AccordionTrigger className="equipo-header">
@@ -279,12 +239,12 @@ const EquipoEntregadoCard = ({ index, control, remove, isReadOnly }: { index: nu
 const Step2 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
     const { control } = useFormContext<EntregaRetiroActaData>();
     const { fields, append, remove } = useFieldArray({ control, name: "equiposEntregados" });
-
+    const { fields: softwareFields, append: appendSoftware, remove: removeSoftware } = useFieldArray({ control, name: "softwareInstalado" });
     return (
         <Card>
             <CardHeader>
-                <CardTitle>Paso 2: Equipos y Accesorios</CardTitle>
-                <CardDescription>Detalla los equipos principales y los accesorios involucrados en la operación.</CardDescription>
+                <CardTitle>Paso 2: Equipos, Accesorios y Software</CardTitle>
+                <CardDescription>Detalla los equipos, accesorios y software involucrados en la operación.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
                 <div>
@@ -316,22 +276,7 @@ const Step2 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
                          </div>
                     </div>
                 </div>
-            </CardContent>
-        </Card>
-    );
-};
-
-const Step3 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
-    const { control } = useFormContext<EntregaRetiroActaData>();
-    const { fields: softwareFields, append: appendSoftware, remove: removeSoftware } = useFieldArray({ control, name: "softwareInstalado" });
-    return (
-         <Card>
-            <CardHeader>
-                <CardTitle>Paso 3: Software y Detalles Finales</CardTitle>
-                <CardDescription>Especifica el software instalado y añade observaciones.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-                <div>
+                 <div>
                     <h3 className="font-semibold">Software Instalado</h3>
                     <div className="border rounded-lg mt-2">
                         <Table>
@@ -349,34 +294,22 @@ const Step3 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
                     </div>
                     {!isReadOnly && <Button type="button" size="sm" variant="outline" className="mt-2" onClick={() => appendSoftware({ software: '', version: ''})}><PlusCircle className="h-4 w-4 mr-2"/>Añadir Software</Button>}
                 </div>
-                <FormField name="observacionesActa" control={control} render={({field}) => (<FormItem><FormLabel>Observaciones Generales</FormLabel><FormControl><Textarea {...field} rows={4} disabled={isReadOnly} /></FormControl></FormItem>)}/>
-                <FormField name="formateoBajoNivel" control={control} render={({field}) => (<FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border p-4"><FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} disabled={isReadOnly} /></FormControl><div className="space-y-1 leading-none"><FormLabel>Se realizó formateo a bajo nivel</FormLabel><FormDescription className="text-xs">Aplica para todos los equipos retirados según procedimiento de formateo.</FormDescription></div></FormItem>)}/>
-                 <div>
-                    <h4 className="font-semibold">Valor Total del Equipo</h4>
-                    <div className="text-xs text-muted-foreground space-y-2 border p-3 rounded-lg mt-2">
-                        <p>Todos los equipos de computo tienen una vida útil de 5 años, por lo anterior se describe la siguiente regla para el descuento al empleado responsable:</p>
-                        <ul className="list-disc pl-5">
-                            <li>Menos de 1 año de uso: Valor a descontar será 100%</li>
-                            <li>Más de un año de uso:<br/>
-                                Valor de tiempo de uso = (Tiempo de uso / Vida útil) x Valor del equipo<br/>
-                                Valor que descontar = Valor del equipo - Valor depreciación
-                            </li>
-                        </ul>
-                    </div>
-                </div>
             </CardContent>
         </Card>
     );
 };
 
-const Step4 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
+const Step3 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
     const { control } = useFormContext<EntregaRetiroActaData>();
     return (
         <Card>
             <CardHeader>
-                <CardTitle>Paso 4: Firmas y Legalización</CardTitle>
+                <CardTitle>Paso 3: Firmas y Legalización</CardTitle>
+                <CardDescription>Completa la información final y las firmas para validar el acta.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
+                <FormField name="observacionesActa" control={control} render={({field}) => (<FormItem><FormLabel>Observaciones Generales</FormLabel><FormControl><Textarea {...field} rows={4} disabled={isReadOnly} /></FormControl></FormItem>)}/>
+                <FormField name="formateoBajoNivel" control={control} render={({field}) => (<FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border p-4"><FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} disabled={isReadOnly} /></FormControl><div className="space-y-1 leading-none"><FormLabel>Se realizó formateo a bajo nivel</FormLabel><FormDescription className="text-xs">Aplica para todos los equipos retirados según procedimiento de formateo.</FormDescription></div></FormItem>)}/>
                 <p className="text-xs text-muted-foreground italic p-4 text-center border rounded-lg bg-background">
                     El equipo de cómputo, accesorios y disco duro externo (en caso que se asigne) relacionado anteriormente se me entrega en condición de trabajo, el mismo estará bajo mi responsabilidad y cuidado. Me comprometo no instalar ningún software que no esté autorizado por la Gerencia de Tecnología de la información de MUTUAL SER EPS-S.
                 </p>
@@ -391,7 +324,7 @@ const Step4 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
 
 
 export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isLoading = false, isEditing = false }: EntregaRetiroFormProps) {
-    const { step, setStep, resetStep } = useActa();
+    const { paso, setPaso, resetStep } = useActa();
     const { toast } = useToast();
     
     useEffect(() => {
@@ -410,26 +343,29 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
 
     const stepsFields: (keyof EntregaRetiroActaData)[][] = [
         ['cedulaUsuario', 'nombreUsuario', 'responsable', 'ubicacion', 'sede', 'piso', 'puesto', 'tel', 'idUsuarioRed', 'nombreEquipo', 'tipoActa', 'noCasoZonatic', 'fecha'],
-        ['equiposEntregados', 'accesorios'],
-        ['softwareInstalado', 'observacionesActa'],
+        ['equiposEntregados', 'accesorios', 'softwareInstalado'],
         ['entregadoPorNombre', 'entregadoPorFirma', 'recibidoPorNombre', 'recibidoPorFirma']
     ];
     
-    const nextStep = async () => {
-        const fieldsToValidate = stepsFields[step];
-        const isValid = await trigger(fieldsToValidate as any, { shouldFocus: true });
-        
-        if (isValid) {
-            setStep(Math.min(step + 1, 3));
-        } else {
-            toast({
-                title: "Campos Incompletos",
-                description: "Por favor, completa todos los campos requeridos para continuar.",
-                variant: "destructive",
-            });
+    const changeStep = async (newStep: 1 | 2 | 3) => {
+        if (newStep > paso) {
+            const fieldsToValidate = stepsFields[paso - 1];
+            const isValid = await trigger(fieldsToValidate as any, { shouldFocus: true });
+            
+            if (!isValid) {
+                toast({
+                    title: "Campos Incompletos",
+                    description: "Por favor, completa todos los campos requeridos para continuar.",
+                    variant: "destructive",
+                });
+                return;
+            }
         }
+        setPaso(newStep);
     };
-    const prevStep = () => setStep(Math.max(step - 1, 0));
+
+    const nextStep = () => changeStep((paso + 1) as 2 | 3);
+    const prevStep = () => changeStep((paso - 1) as 1 | 2);
     
     const handleFormSubmit = (data: EntregaRetiroActaData) => {
       if (readOnly || !onSubmit) return;
@@ -440,21 +376,20 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
         <FormProvider {...form}>
             <form onSubmit={handleHookSubmit(handleFormSubmit)} className="space-y-4">
                 
-                <Stepper currentStep={step} setStep={setStep}/>
+                <StepsTop paso={paso} setPaso={changeStep}/>
 
-                <div>
-                    {step === 0 && <Step1 isReadOnly={readOnly} />}
-                    {step === 1 && <Step2 isReadOnly={readOnly} />}
-                    {step === 2 && <Step3 isReadOnly={readOnly} />}
-                    {step === 3 && <Step4 isReadOnly={readOnly} />}
+                <div className="min-h-[400px]">
+                    {paso === 1 && <Step1 isReadOnly={readOnly} />}
+                    {paso === 2 && <Step2 isReadOnly={readOnly} />}
+                    {paso === 3 && <Step3 isReadOnly={readOnly} />}
                 </div>
 
                 <div className="flex justify-between items-center mt-8">
-                    <Button type="button" variant="outline" onClick={prevStep} disabled={step === 0}>
+                    <Button type="button" variant="outline" onClick={prevStep} disabled={paso === 1}>
                        <ArrowLeft className="mr-2 h-4 w-4" /> Anterior
                     </Button>
                     
-                    {step < 3 ? (
+                    {paso < 3 ? (
                         <Button type="button" onClick={nextStep}>
                             Siguiente <ArrowRight className="mr-2 h-4 w-4" />
                         </Button>
