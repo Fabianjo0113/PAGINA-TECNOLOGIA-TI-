@@ -9,7 +9,7 @@ import { Textarea } from '../ui/textarea';
 
 export default function Paso2Equipo() {
   const { data, patch } = useActa();
-  const tipo = data.tipoActa;
+  const tipo = data.tipo;
 
   const setPortatil = (k: 'placa' | 'marca' | 'sn' | 'modelo' | 'procesador' | 'ram' | 'disco' | 'so', v: string) => {
     patch({
@@ -23,7 +23,7 @@ export default function Paso2Equipo() {
     });
   };
 
-  function toggle(listKey: 'asignados' | 'trasladados', item: string) {
+  function toggle(listKey:'asignados'|'trasladados', item:string){
     const currentList = data.equipo?.perifericos?.[listKey] || [];
     const newSet = new Set(currentList);
     if (newSet.has(item)) {
@@ -33,7 +33,7 @@ export default function Paso2Equipo() {
     }
     patch({
       equipo: {
-        ...(data.equipo || { portatil: {placa:'',marca:'',sn:'',modelo:''} }),
+        ...(data.equipo || { portatil:{placa:'',marca:'',sn:'',modelo:''} }),
         perifericos: {
           ...(data.equipo?.perifericos || {}),
           [listKey]: Array.from(newSet)
@@ -82,7 +82,7 @@ export default function Paso2Equipo() {
                   <Checkbox id={`check-dev-${k}`}
                     checked={Boolean((data.retiro?.devolucion||{})[k])}
                     onCheckedChange={checked=>{
-                      const dev={...(data.retiro?.devolucion||{})}; dev[k]=!!checked;
+                      const dev={...(data.retiro?.devolucion||{})}; (dev as any)[k]=!!checked;
                       patch({ retiro:{ ...(data.retiro||{ condicion:'Operativo', backup:true, formateoBajoNivel:false }), devolucion:dev } })
                     }}/> 
                   <Label htmlFor={`check-dev-${k}`} className="capitalize">{k}</Label>

@@ -106,13 +106,13 @@ export default function Paso1Identificacion() {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
                         <Label>Tipo de Acta</Label>
-                        <RadioGroup onValueChange={(v) => setTipo(v as any)} value={data.tipoActa || ''} className="flex items-center space-x-4 pt-2">
+                        <RadioGroup onValueChange={(v) => setTipo(v as any)} value={data.tipo || ''} className="flex items-center space-x-4 pt-2">
                             <div className="flex items-center space-x-2"><RadioGroupItem value="ENTREGA" /><Label className="font-normal">Entrega</Label></div>
                             <div className="flex items-center space-x-2"><RadioGroupItem value="RETIRO" /><Label className="font-normal">Retiro</Label></div>
                             <div className="flex items-center space-x-2"><RadioGroupItem value="REUBICACION" /><Label className="font-normal">Reubicación</Label></div>
                         </RadioGroup>
                     </div>
-                    <div><Label>Nº Caso Zonatic</Label><Input value={data.noCasoZonatic||''} onChange={e=>patch({ noCasoZonatic:e.target.value })} /></div>
+                    <div><Label>Nº Caso Zonatic</Label><Input value={data.noCaso||''} onChange={e=>patch({ noCaso:e.target.value })} /></div>
                     <div className="flex flex-col"><Label>Fecha</Label><DatePicker date={data.fecha ? new Date(data.fecha) : undefined} setDate={(d) => patch({ fecha: d?.toISOString().split('T')[0] })}/></div>
                 </div>
             </CardContent>

@@ -58,7 +58,7 @@ export async function saveEntregaRetiroActa(data: EntregaRetiroActaData): Promis
     
     // This part of the logic seems better placed in the inventory update actions.
     // For now, it's kept as per the original structure, but consider refactoring.
-    if (validation.data.tipoActa === 'ENTREGA' && validation.data.equipo) {
+    if (validation.data.tipo === 'ENTREGA' && validation.data.equipo) {
         const allInventory = await getInventarioEquipos();
         const inventorySerials = new Set(allInventory.map(item => item.serial?.toLowerCase()));
         const batch = writeBatch(db);

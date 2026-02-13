@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -52,7 +53,7 @@ function CreateEntregaRetiroActaPageComponent() {
       />
       <div className="flex justify-end items-center gap-2">
         <Badge>Estado: {estado}</Badge>
-        <Badge variant="secondary">Tipo: {data.tipoActa}</Badge>
+        <Badge variant="secondary">Tipo: {data.tipo}</Badge>
       </div>
 
       <StepsTop paso={paso} setPaso={setPaso}/>

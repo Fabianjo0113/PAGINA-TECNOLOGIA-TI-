@@ -65,11 +65,11 @@ export default function Paso3Firmas(){
         <Card>
           <CardHeader><CardTitle className="text-base">Observaciones</CardTitle></CardHeader>
           <CardContent>
-            <Textarea value={data.observacionesActa||''} onChange={e=>patch({ observacionesActa:e.target.value })} placeholder="Condiciones, novedades, etc."/>
+            <Textarea value={data.observaciones||''} onChange={e=>patch({ observaciones:e.target.value })} placeholder="Condiciones, novedades, etc."/>
           </CardContent>
         </Card>
 
-        {data.tipoActa !== 'RETIRO' ? (
+        {data.tipo!=='RETIRO' ? (
           <Card>
             <CardHeader><CardTitle className="text-base">Software instalado</CardTitle></CardHeader>
             <CardContent>
@@ -100,16 +100,16 @@ export default function Paso3Firmas(){
           </Card>
         )}
 
-      {data.tipoActa === 'RETIRO' && (
+      {data.tipo === 'RETIRO' && (
           <Card>
             <CardHeader>
                 <CardTitle className="text-base">Depreciación</CardTitle>
                 <p className="text-xs text-muted-foreground">Vida útil 5 años. &lt;1 año: 100%. &gt;1 año: Valor equipo – ((Tiempo uso/Vida útil) * Valor equipo)</p>
             </CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <div><Label>Valor equipo ($)</Label><Input type="number" value={String(data.valorTotalEquipo||'')} onChange={e=>patch({ valorTotalEquipo:Number(e.target.value||0) })}/></div>
-              <div><Label>Fecha compra</Label><Input type="date" value={data.retiro?.fechaCompraEquipo||''} onChange={e=>patch({ retiro:{ ...(data.retiro||{}), fechaCompraEquipo:e.target.value } })}/></div>
-              <div><Label>Años de uso</Label><Input type="number" step="0.1" value={String(data.retiro?.aniosUsoEquipo||'')} onChange={e=>patch({ retiro:{ ...(data.retiro||{}), aniosUsoEquipo:Number(e.target.value||0) } })}/></div>
+              <div><Label>Valor equipo ($)</Label><Input type="number" value={String(data.valorEquipo||'')} onChange={e=>patch({ valorEquipo:Number(e.target.value||0) })}/></div>
+              <div><Label>Fecha compra</Label><Input type="date" value={data.depreciacion?.fechaCompra||''} onChange={e=>patch({ depreciacion:{ ...(data.depreciacion||{}), fechaCompra:e.target.value } })}/></div>
+              <div><Label>Años de uso</Label><Input type="number" step="0.1" value={String(data.depreciacion?.aniosUso||'')} onChange={e=>patch({ depreciacion:{ ...(data.depreciacion||{}), aniosUso:Number(e.target.value||0) } })}/></div>
             </CardContent>
           </Card>
       )}
@@ -117,7 +117,7 @@ export default function Paso3Firmas(){
       <Card>
         <CardHeader><CardTitle className="text-base">Firmas</CardTitle></CardHeader>
         <CardContent>
-            {data.tipoActa==='REUBICACION' ? (
+            {data.tipo==='REUBICACION' ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     <SignatureField label="Soporte Origen" signatureFieldName="firmas.soporteOrigenURL" nameFieldName="reubicacion.nombreSoporteOrigen" control={form.control} />
                     <SignatureField label="Soporte Destino" signatureFieldName="firmas.soporteDestinoURL" nameFieldName="reubicacion.nombreSoporteDestino" control={form.control} />

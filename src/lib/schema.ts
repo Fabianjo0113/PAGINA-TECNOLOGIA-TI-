@@ -283,20 +283,21 @@ export type RetiroData = z.infer<typeof RetiroDataSchema>;
 export const ActaEquipoSchema = z.object({
   id: z.string().optional(),
   consecutivo: z.string().optional(),
-  tipoActa: TipoActaSchema,
-  noCasoZonatic: z.string().optional().default(''),
+  tipo: TipoActaSchema,
+  noCaso: z.string().optional().default(''),
   fecha: z.string().optional(),
   ubicacion: UbicacionSchema.optional(),
   usuario: UsuarioRefSchema.optional(),
   equipo: EquipoSchema.optional(),
   softwareInstalado: z.array(z.string()).optional(),
-  observacionesActa: z.string().optional().default(''),
-  valorTotalEquipo: z.coerce.number().optional(),
-  retiro: RetiroDataSchema.extend({
-      fechaCompraEquipo: z.string().optional(),
-      aniosUsoEquipo: z.coerce.number().optional(),
+  observaciones: z.string().optional().default(''),
+  valorEquipo: z.coerce.number().optional(),
+  depreciacion: z.object({ 
+      fechaCompra: z.string().optional(), 
+      aniosUso: z.coerce.number().optional() 
   }).optional(),
   reubicacion: ReubicacionDataSchema.optional(),
+  retiro: RetiroDataSchema.optional(),
   firmas: z.object({
     soporteOrigenURL: z.string().optional(),
     soporteDestinoURL: z.string().optional(),
