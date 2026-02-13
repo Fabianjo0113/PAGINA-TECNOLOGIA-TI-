@@ -2,7 +2,7 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { PlantaPersonalSchema, type PlantaPersonalData } from '@/lib/schema';
+import { PlantaPersonalSchema, type PlantaPersonalData, type UserProfileData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, setDoc, updateDoc, where, limit, deleteDoc, writeBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
@@ -49,15 +49,40 @@ export async function findPersonalByEmail(email: string): Promise<(PlantaPersona
 export async function findPersonalByCedula(cedula: string): Promise<(PlantaPersonalData & { id: string }) | null> {
     if (!cedula || !cedula.trim()) return null;
     try {
-        const q = query(collection(db, 'planta-personal'), where('identificacion', '==', cedula.trim()), limit(1));
+        // First, try searching in 'users' collection by 'documentoIdentidad'
+        const usersCollection = collection(db, 'users');
+        const q = query(usersCollection, where('documentoIdentidad', '==', cedula.trim()), limit(1));
         const querySnapshot = await getDocs(q);
-        if (querySnapshot.empty) return null;
-        const docSnap = querySnapshot.docs[0];
-        const data = docSnap.data();
+        
+        if (!querySnapshot.empty) {
+            const docSnap = querySnapshot.docs[0];
+            const data = docSnap.data() as UserProfileData;
+            
+            // Adapt UserProfileData to PlantaPersonalData structure
+            const [firstName, ...lastNameParts] = (data.displayName || '').split(' ');
+            return {
+                id: docSnap.id,
+                identificacion: data.documentoIdentidad || cedula.trim(),
+                nombres: data.firstName || firstName || '',
+                apellidos: data.lastName || lastNameParts.join(' ') || '',
+                descripcion_cargo: data.cargo || '',
+                nombre_centro_costo: data.dependencia || '',
+                correo: data.email || '',
+            };
+        }
+        
+        // Fallback to planta-personal collection
+        const qPlanta = query(collection(db, 'planta-personal'), where('identificacion', '==', cedula.trim()), limit(1));
+        const querySnapshotPlanta = await getDocs(qPlanta);
+        if (querySnapshotPlanta.empty) return null;
+        
+        const docSnapPlanta = querySnapshotPlanta.docs[0];
+        const dataPlanta = docSnapPlanta.data();
         return {
-            id: docSnap.id,
-            ...data,
+            id: docSnapPlanta.id,
+            ...dataPlanta,
         } as PlantaPersonalData & { id: string };
+
     } catch (error) {
         console.error("Error finding personal by cedula:", error);
         return null;
