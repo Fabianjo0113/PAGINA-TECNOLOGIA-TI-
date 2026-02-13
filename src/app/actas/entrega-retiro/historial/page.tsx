@@ -44,7 +44,7 @@ function HistorialEntregaRetiroPageComponent() {
         description="Consulta y gestiona todas las actas de entrega y retiro de equipos."
       >
         <Button asChild className="bg-[#2a2a2a] text-white hover:bg-gray-700">
-          <Link href="/entrega-retiro-equipos">
+          <Link href="/soporte/actas-tic">
             <FilePlus className="mr-2 h-4 w-4" /> Nueva Acta
           </Link>
         </Button>
