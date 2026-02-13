@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback, useMemo } from "react";
@@ -24,7 +25,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './
 import { Progress } from "./ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { useInventory } from '@/contexts/inventory-context';
-
+import { useActa } from "@/store/actaStore";
 
 interface EntregaRetiroFormProps {
   initialData?: Partial<EntregaRetiroActaData>;
@@ -139,7 +140,7 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
       <CardContent className="space-y-4">
          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-end">
             <FormField name="cedulaUsuario" control={control} render={({field}) => (
-                <FormItem className="lg:col-span-1"><FormLabel>Cédula del Usuario</FormLabel><div className="flex gap-2"><FormControl><Input {...field} disabled={isReadOnly} /></FormControl><Button type="button" size="icon" onClick={handleSearch} disabled={isSearching || isReadOnly}>{isSearching ? <Loader2 className="h-4 w-4 animate-spin"/> : <Search className="h-4 w-4"/>}</Button></div><FormMessage /></FormItem>
+                <FormItem className="lg:col-span-1"><FormLabel>Cédula del Usuario</FormLabel><div className="flex gap-2"><FormControl><Input {...field} disabled={isReadOnly} /></FormControl>{!isReadOnly && <Button type="button" size="icon" onClick={handleSearch} disabled={isSearching}><Search className="h-4 w-4"/></Button>}</div><FormMessage /></FormItem>
             )}/>
             <FormField name="nombreUsuario" control={control} render={({field}) => (
                 <FormItem className="lg:col-span-2"><FormLabel>Nombre del Usuario</FormLabel><FormControl><Input {...field} disabled={isReadOnly} /></FormControl><FormMessage /></FormItem>
@@ -390,13 +391,19 @@ const Step4 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
 
 
 export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isLoading = false, isEditing = false }: EntregaRetiroFormProps) {
-    const [step, setStep] = useState(0);
+    const { step, setStep, resetStep } = useActa();
     const { toast } = useToast();
+    
+    useEffect(() => {
+        return () => {
+            resetStep();
+        };
+    }, [resetStep]);
     
     const form = useForm<EntregaRetiroActaData>({
         resolver: zodResolver(EntregaRetiroActaDataSchema),
         defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
-        mode: 'onChange', // Validate on change to enable/disable button
+        mode: 'onChange',
     });
 
     const { trigger, handleSubmit: handleHookSubmit } = form;
@@ -413,7 +420,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
         const isValid = await trigger(fieldsToValidate as any, { shouldFocus: true });
         
         if (isValid) {
-            setStep(s => Math.min(s + 1, 3));
+            setStep(Math.min(step + 1, 3));
         } else {
             toast({
                 title: "Campos Incompletos",
@@ -422,7 +429,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
             });
         }
     };
-    const prevStep = () => setStep(s => Math.max(s - 1, 0));
+    const prevStep = () => setStep(Math.max(step - 1, 0));
     
     const handleFormSubmit = (data: EntregaRetiroActaData) => {
       if (readOnly || !onSubmit) return;
