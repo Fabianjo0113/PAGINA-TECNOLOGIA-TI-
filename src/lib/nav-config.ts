@@ -1,5 +1,4 @@
 
-
 import {
     Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Shield, Map, ArrowLeftRight, Recycle, Check, Network, PackagePlus, PackageMinus, Handshake, DollarSign, Workflow, Zap
 } from 'lucide-react';
@@ -32,7 +31,7 @@ export const navConfig = [
                 permissions: 'view:actas',
                 subItems: [
                     { href: '/crear-acta', label: 'Nueva Acta de Mantenimiento', icon: FilePlus, permissions: 'create:acta' },
-                    { href: '/entrega-retiro-equipos', label: 'Nueva Acta Entrega/Retiro', icon: PackageOpen, permissions: 'create:acta_entrega_retiro' },
+                    { href: '/soporte/actas-tic', label: 'Actas TIC (FOR-TIC-07)', icon: FileText, permissions: 'create:acta_entrega_retiro' },
                     { href: '/gestion-actas/informe-tecnico', label: 'Nuevo Informe Técnico', icon: FileDiff, permissions: 'create:informe_tecnico' },
                     { href: '/actas/historial', label: 'Historial de Actas', icon: List, permissions: 'view:actas:historial' },
                     { href: '/actas/entrega-retiro/historial', label: 'Historial Entregas/Retiros', icon: List, permissions: 'view:actas_entrega_retiro:historial' },
