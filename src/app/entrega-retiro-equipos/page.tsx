@@ -12,11 +12,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
-import { PageHeader } from '@/components/page-header';
 import { saveEntregaRetiroActa } from '@/lib/actions/actas-entrega-retiro';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
+import { Loader2, ArrowLeft, ArrowRight } from 'lucide-react';
 
 function CreateEntregaRetiroActaPageComponent() {
   const { paso, setPaso, estado, data, setEstado, actaId, setActaId } = useActa();
@@ -37,7 +36,6 @@ function CreateEntregaRetiroActaPageComponent() {
   };
 
   const handleNextStep = () => {
-    // Aquí podrías agregar validaciones por paso si fuera necesario
     setPaso(Math.min(paso + 1, 3) as any);
   };
   
@@ -47,13 +45,15 @@ function CreateEntregaRetiroActaPageComponent() {
 
   return (
     <div className="space-y-4">
-      <PageHeader
-        title="Actas TIC – FOR‑TIC‑07"
-        description="Módulo oficial para la gestión de actas de entrega, retiro y reubicación de equipos."
-      />
-      <div className="flex justify-end items-center gap-2">
-        <Badge>Estado: {estado}</Badge>
-        <Badge variant="secondary">Tipo: {data.tipo}</Badge>
+      <div className="flex justify-between items-start mb-4">
+        <div>
+          <h1 className="text-xl font-semibold">Actas TIC – FOR‑TIC‑07</h1>
+          <p className="text-sm text-muted-foreground">Módulo oficial para la gestión de actas de entrega, retiro y reubicación de equipos.</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Badge>Estado: {estado}</Badge>
+          <Badge variant="secondary">Tipo: {data.tipo}</Badge>
+        </div>
       </div>
 
       <StepsTop paso={paso} setPaso={setPaso}/>
@@ -69,6 +69,7 @@ function CreateEntregaRetiroActaPageComponent() {
         </div>
         <CardFooter className="flex justify-between">
           <Button variant="outline" disabled={paso === 1} onClick={handlePrevStep}>
+            <ArrowLeft className="mr-2 h-4 w-4" />
             Atrás
           </Button>
 
@@ -81,6 +82,7 @@ function CreateEntregaRetiroActaPageComponent() {
             {paso < 3 && (
               <Button onClick={handleNextStep}>
                 Continuar
+                <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             )}
           </div>
