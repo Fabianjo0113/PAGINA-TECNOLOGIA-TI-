@@ -1,7 +1,8 @@
 
 "use client";
 
-import { findActas, saveActa, getInventarioEquiposByCedula, findInventarioBySerial } from '@/lib/actions/actas';
+import { findActas, saveActa, getInventarioEquiposByCedula } from '@/lib/actions/actas';
+import { findInventarioByIdentifier } from '@/lib/actions/inventory';
 import { findPersonalByCedula } from '@/lib/actions/planta-personal';
 import { saveEntregaRetiroActa } from '@/lib/actions/actas-entrega-retiro';
 import { saveInformeTecnico } from '@/lib/actions/informes-tecnicos';
@@ -82,7 +83,7 @@ function SearchActasPageComponent() {
       findActas(searchTerm),
       findPersonalByCedula(searchTerm),
       getInventarioEquiposByCedula(searchTerm),
-      findInventarioBySerial(searchTerm)
+      findInventarioByIdentifier(searchTerm)
     ]);
     
     setResults(actas);
@@ -93,8 +94,8 @@ function SearchActasPageComponent() {
     const allEquipos = [...equiposPorCedula];
     if (equipoPorSerial && !allEquipos.some(e => e.id === equipoPorSerial.id)) {
         allEquipos.push(equipoPorSerial);
-        if (!finalPersonalData) {
-            const personalFromEquipo = await findPersonalByCedula(equipoPorSerial.cedula || '');
+        if (!finalPersonalData && equipoPorSerial.cedula) {
+            const personalFromEquipo = await findPersonalByCedula(equipoPorSerial.cedula);
             if(personalFromEquipo) finalPersonalData = personalFromEquipo;
         }
     }

@@ -359,34 +359,62 @@ export async function findInventarioById(id: string): Promise<(InventarioEquipoD
     }
 }
 
-export async function findInventarioBySerial(serial: string): Promise<(InventarioEquipoData & { id: string }) | null> {
-    if (!serial || serial.trim() === '') {
+export async function findInventarioByIdentifier(identifier: string): Promise<(InventarioEquipoData & { id: string }) | null> {
+    if (!identifier || identifier.trim() === '') {
         return null;
     }
+    const searchTerm = identifier.trim();
+
     try {
         const inventarioCollection = collection(db, 'inventario');
-        const q = query(inventarioCollection, where('serial', '==', serial.trim()));
-        const querySnapshot = await getDocs(q);
+        
+        // Firestore doesn't support OR queries on different fields. We must query them sequentially.
+        const queries = [
+            query(inventarioCollection, where('serial', '==', searchTerm), limit(1)),
+            query(inventarioCollection, where('placa', '==', searchTerm), limit(1)),
+            query(inventarioCollection, where('servitag', '==', searchTerm), limit(1)),
+        ];
 
-        if (querySnapshot.empty) {
-            return null;
+        for (const q of queries) {
+            const querySnapshot = await getDocs(q);
+            if (!querySnapshot.empty) {
+                const docSnap = querySnapshot.docs[0];
+                const data = docSnap.data();
+                return {
+                    id: docSnap.id,
+                    ...data,
+                    fechaCompra: toISOStringOrNull(data.fechaCompra),
+                    fechaGarantia: toISOStringOrNull(data.fechaGarantia),
+                    ultimoLogin: toISOStringOrNull(data.ultimoLogin),
+                    ultimoArranque: toISOStringOrNull(data.ultimoArranque),
+                    ultimoEscaneo: toISOStringOrNull(data.ultimoEscaneo),
+                    fechaInstalacion: toISOStringOrNull(data.fechaInstalacion),
+                } as InventarioEquipoData & { id: string };
+            }
+        }
+        
+        // As a final fallback, try to find by document ID if the search term might be a document ID
+        const docRefById = doc(db, 'inventario', searchTerm);
+        const docSnapById = await getDoc(docRefById);
+        if (docSnapById.exists()) {
+             const data = docSnapById.data();
+             return {
+                id: docSnapById.id,
+                ...data,
+                fechaCompra: toISOStringOrNull(data.fechaCompra),
+                fechaGarantia: toISOStringOrNull(data.fechaGarantia),
+                ultimoLogin: toISOStringOrNull(data.ultimoLogin),
+                ultimoArranque: toISOStringOrNull(data.ultimoArranque),
+                ultimoEscaneo: toISOStringOrNull(data.ultimoEscaneo),
+                fechaInstalacion: toISOStringOrNull(data.fechaInstalacion),
+            } as InventarioEquipoData & { id: string };
         }
 
-        const docSnap = querySnapshot.docs[0];
-        const data = docSnap.data();
-        return {
-            id: docSnap.id,
-            ...data,
-            fechaCompra: toISOStringOrNull(data.fechaCompra),
-            fechaGarantia: toISOStringOrNull(data.fechaGarantia),
-            ultimoLogin: toISOStringOrNull(data.ultimoLogin),
-            ultimoArranque: toISOStringOrNull(data.ultimoArranque),
-            ultimoEscaneo: toISOStringOrNull(data.ultimoEscaneo),
-            fechaInstalacion: toISOStringOrNull(data.fechaInstalacion),
-        } as InventarioEquipoData & { id: string };
+
+        return null;
 
     } catch (error) {
-        console.error("Error finding inventory by serial:", error);
+        console.error("Error finding inventory by identifier:", error);
         return null;
     }
 }

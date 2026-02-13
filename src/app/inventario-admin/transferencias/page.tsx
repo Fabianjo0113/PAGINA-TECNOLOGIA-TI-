@@ -2,6 +2,8 @@
 "use client";
 
 import React, { Suspense } from 'react';
+import dynamic from 'next/dynamic';
+import { Skeleton } from '@/components/ui/skeleton';
 import { InventoryProvider } from "@/contexts/inventory-context";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
@@ -41,10 +43,9 @@ import {
 import { DataTableColumnHeader } from "@/components/data-table-column-header";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { DataTableViewOptions } from "@/components/ui/data-table-view-options";
-import dynamic from 'next/dynamic';
-import { findInventarioBySerial } from "@/lib/actions/inventory";
+import { findInventarioByIdentifier } from "@/lib/actions/inventory";
 import { DatePicker } from "@/components/ui/date-picker";
-import { useInventory, useInventoryStore } from '@/store/inventory-store';
+import { useInventoryStore } from '@/store/inventory-store';
 import { AppShell } from '@/components/app-shell';
 
 
@@ -170,7 +171,7 @@ function NewTransferDialogContent({ onClose }: { onClose: () => void }) {
             return;
         }
         setIsSearching(true);
-        const equipment = await findInventarioBySerial(mainEquipmentSerial);
+        const equipment = await findInventarioByIdentifier(mainEquipmentSerial);
         setIsSearching(false);
         if (equipment) {
             toast({ title: 'Equipo Encontrado', description: `Asignado a: ${equipment.usuarioAsignado}`});
