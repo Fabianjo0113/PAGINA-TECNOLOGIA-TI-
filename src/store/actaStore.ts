@@ -18,17 +18,20 @@ export const useActa = create<State>((set) => ({
   paso: 1,
   estado: 'BORRADOR',
   data: {
-    tipo: 'ENTREGA',
+    tipoActa: 'ENTREGA',
     fecha: new Date().toISOString().slice(0,10),
-    ubicacion: { regional:'', sede:'', piso:'', puesto:'' },
-    usuario: { nombre:'', cc:'', idRed:'' },
+    ubicacion: '',
+    nombreUsuario: '',
+    cedulaUsuario: '',
+    idUsuarioRed: '',
     equipo: { portatil:{placa:'',marca:'',sn:'',modelo:''} },
     retiro: { condicion: 'Operativo', backup: true, formateoBajoNivel: false, devolucion: {} },
+    softwareInstalado: [],
   },
-  setPaso: (p) => set({ paso: p }),
+  setPaso:(p)=>set({ paso:p }),
   resetStep: () => set({ paso: 1 }),
-  setTipo: (t) => set(s => ({ data:{ ...s.data, tipo:t } })),
-  patch: (p) => set(s => ({ data: { ...s.data, ...p } })),
-  setEstado: (e) => set({ estado: e }),
-  setActaId: (id) => set({ actaId: id })
+  setTipo:(t)=>set(s=>({ data:{ ...s.data, tipoActa:t } })),
+  patch:(p)=>set(s=>({ data: { ...s.data, ...p } })),
+  setEstado:(e)=>set({ estado:e }),
+  setActaId:(id)=>set({ actaId:id })
 }))

@@ -44,7 +44,7 @@ export function EntregaRetiroPreview({ data }: EntregaRetiroPreviewProps) {
             <td className="p-1 break-words" colSpan={7}>{data.objetivo}</td>
           </tr>
           <tr>
-            <td className="font-bold p-1 border-y border-black">No Caso:</td>
+            <td className="font-bold p-1 border-y border-black">No. Caso Zonatic:</td>
             <td className="p-1 border-y border-black" colSpan={7}>{data.noCasoZonatic || 'N/A'}</td>
           </tr>
           <tr className="bg-gray-100">
@@ -157,18 +157,9 @@ export function EntregaRetiroPreview({ data }: EntregaRetiroPreviewProps) {
           <tr>
             <td colSpan={4} className="border-r border-black p-0 align-top">
                 <h3 className="font-bold text-center text-[9px] p-1 bg-gray-100 border-b border-black">SOFTWARE INSTALADO</h3>
-                <table className="text-[9px] w-full">
-                    <thead className="text-[8px] bg-gray-50 font-bold">
-                        <tr>
-                            <th className="p-1 h-auto border-r border-b border-black">Software</th>
-                            <th className="p-1 h-auto border-b border-black">Versión</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {(data.softwareInstalado || []).slice(0,4).map((item, index) => item.software && (<tr key={index}><td className="p-1 border-r border-t border-black">{item.software}</td><td className="p-1 border-t border-black">{item.version}</td></tr>))}
-                        {Array.from({ length: Math.max(0, 4 - (data.softwareInstalado?.length || 0)) }).map((_, i) => <tr key={`empty-sw-${i}`}><td className="p-1 border-r border-t border-black h-5">&nbsp;</td><td className="p-1 border-t border-black">&nbsp;</td></tr>)}
-                    </tbody>
-                </table>
+                <div className="p-2 text-xs">
+                    {(data.softwareInstalado || []).join(', ')}
+                </div>
             </td>
             <td colSpan={4} className="p-0 align-top">
                 <h3 className="font-bold text-center text-[9px] p-1 bg-gray-100 border-b border-black">Valor Total del equipo</h3>
@@ -181,6 +172,13 @@ export function EntregaRetiroPreview({ data }: EntregaRetiroPreviewProps) {
                             <p className="pl-2">Valor que descontar = Valor del equipo - Valor depreciación</p>
                         </li>
                     </ul>
+                     {data.retiro && data.valorTotalEquipo && (
+                      <div className="mt-2 pt-2 border-t font-mono">
+                        <p>Valor: {data.valorTotalEquipo}</p>
+                        {data.retiro.fechaCompraEquipo && <p>Fecha Compra: {format(new Date(data.retiro.fechaCompraEquipo), 'dd/MM/yyyy')}</p>}
+                        {data.retiro.aniosUsoEquipo && <p>Años de Uso: {data.retiro.aniosUsoEquipo}</p>}
+                      </div>
+                    )}
                 </div>
             </td>
           </tr>
@@ -208,6 +206,36 @@ export function EntregaRetiroPreview({ data }: EntregaRetiroPreviewProps) {
                   <p className="font-bold bg-gray-100 p-1">Recibido a conformidad por:</p>
               </td>
           </tr>
+           {data.tipoActa === 'REUBICACION' && (
+              <>
+                  <tr className="bg-gray-50"><td colSpan={2} className="font-bold text-center p-1 border-t border-black">Firmas de Reubicación</td></tr>
+                  <tr>
+                      <td className="p-1 text-center border-r border-black w-1/2">
+                          <div className="h-16 flex items-center justify-center">
+                              {data.reubicacion?.firmaSoporteOrigen && <Image src={data.reubicacion.firmaSoporteOrigen} alt="Firma Origen" width={120} height={60} className="object-contain"/>}
+                          </div>
+                          <p className="border-t border-black pt-1">{data.reubicacion?.nombreSoporteOrigen}</p>
+                          <p className="font-bold bg-gray-100 p-1">Soporte Origen</p>
+                      </td>
+                      <td className="p-1 text-center w-1/2">
+                          <div className="h-16 flex items-center justify-center">
+                              {data.reubicacion?.firmaSoporteDestino && <Image src={data.reubicacion.firmaSoporteDestino} alt="Firma Destino" width={120} height={60} className="object-contain"/>}
+                          </div>
+                          <p className="border-t border-black pt-1">{data.reubicacion?.nombreSoporteDestino}</p>
+                          <p className="font-bold bg-gray-100 p-1">Soporte Destino</p>
+                      </td>
+                  </tr>
+                  <tr>
+                      <td colSpan={2} className="p-1 text-center">
+                          <div className="h-16 flex items-center justify-center">
+                               {data.reubicacion?.firmaNuevoResponsable && <Image src={data.reubicacion.firmaNuevoResponsable} alt="Firma Nuevo Responsable" width={120} height={60} className="object-contain"/>}
+                          </div>
+                          <p className="border-t border-black pt-1">{data.reubicacion?.nombreNuevoResponsable}</p>
+                          <p className="font-bold bg-gray-100 p-1">Nuevo Responsable (Si aplica)</p>
+                      </td>
+                  </tr>
+              </>
+          )}
         </tbody>
       </table>
         
@@ -218,3 +246,4 @@ export function EntregaRetiroPreview({ data }: EntregaRetiroPreviewProps) {
     </div>
   );
 }
+

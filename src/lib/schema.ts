@@ -242,19 +242,34 @@ const EquipoSchema = z.object({
 });
 export type Equipo = z.infer<typeof EquipoSchema>;
 
-const ReubicacionDataSchema = z.object({
-  origen: z.string().optional(),
-  destino: z.string().optional(),
+const UbicacionSchema = z.object({
+  regional: z.string().optional(),
+  sede: z.string().optional(),
+  piso: z.string().optional(),
+  puesto: z.string().optional(),
+});
+
+export const ReubicacionDataSchema = z.object({
+  origen: UbicacionSchema.extend({ responsable: z.string().optional() }),
+  destino: UbicacionSchema.extend({ responsable: z.string().optional() }),
   checklist: z.record(z.boolean()).optional(),
+  firmaSoporteOrigen: z.string().optional(),
+  firmaSoporteDestino: z.string().optional(),
+  firmaNuevoResponsable: z.string().optional(),
+  nombreSoporteOrigen: z.string().optional(),
+  nombreSoporteDestino: z.string().optional(),
+  nombreNuevoResponsable: z.string().optional(),
 });
 export type ReubicacionData = z.infer<typeof ReubicacionDataSchema>;
 
-const RetiroDataSchema = z.object({
+export const RetiroDataSchema = z.object({
   devolucion: z.record(z.boolean()).optional(),
   condicion: z.enum(['Operativo', 'Con fallas', 'Irreparable']).optional(),
   backup: z.boolean().default(false),
   formateoBajoNivel: z.boolean().default(false),
   observacionesTecnico: z.string().optional(),
+  fechaCompraEquipo: z.union([z.date(), z.string()]).optional(),
+  aniosUsoEquipo: z.coerce.number().optional(),
 });
 export type RetiroData = z.infer<typeof RetiroDataSchema>;
 
@@ -273,7 +288,7 @@ export const EntregaRetiroActaDataSchema = z.object({
   tel: z.string().optional(),
   idUsuarioRed: z.string().optional(),
   nombreEquipo: z.string().optional(),
-  tipoActa: z.enum(['ENTREGA', 'RETIRO']).optional(),
+  tipoActa: TipoActaSchema.optional(),
   noCasoZonatic: z.string().optional(),
 
   equipo: EquipoSchema,
@@ -294,10 +309,10 @@ export const EntregaRetiroActaDataSchema = z.object({
       teclado: z.string().optional(),
       otrosPerifericos: z.string().optional(),
   }).optional(),
-  softwareInstalado: z.array(z.object({ software: z.string(), version: z.string() })).optional(),
+  softwareInstalado: z.array(z.string()).optional(),
   observacionesActa: z.string().optional(),
   formateoBajoNivel: z.boolean().optional(),
-  valorTotalEquipo: z.string().optional(),
+  valorTotalEquipo: z.coerce.number().optional(),
   entregadoPorNombre: z.string().optional(),
   entregadoPorFirma: z.string().optional(),
   recibidoPorNombre: z.string().optional(),
@@ -900,6 +915,7 @@ export const MaintenancePlanSchema = z.object({
   tasks: z.array(z.string()).describe("Una lista de tareas específicas y accionables para la visita."),
 });
 export type MaintenancePlan = z.infer<typeof MaintenancePlanSchema>;
+
 
 
 
