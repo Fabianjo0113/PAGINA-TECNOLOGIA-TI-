@@ -1,4 +1,3 @@
-
 "use client";
 import React, { useState } from 'react';
 import { useActa } from '@/store/actaStore';
@@ -15,6 +14,7 @@ import { DatePicker } from '../ui/date-picker';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import type { TipoActa } from '@/lib/schema';
 import { cn } from '@/lib/utils';
+import CalendarioFluentCO from "@/components/ui/CalendarioFluentCO";
 
 
 export default function Paso1Identificacion() {
@@ -141,7 +141,7 @@ export default function Paso1Identificacion() {
                     <CardDescription>Diligencia los datos del usuario, el equipo y la operación.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end mb-6">
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end mb-6">
                         <div className="md:col-span-2">
                             <Label>Tipo de Acta</Label>
                             <RadioGroup onValueChange={(v) => setTipo(v as any)} value={data.tipo || ''} className="flex items-center space-x-4 pt-2">
@@ -153,6 +153,14 @@ export default function Paso1Identificacion() {
                         <div>
                             <Label>Nº Caso Zonatic</Label>
                             <Input value={data.noCaso||''} onChange={e=>patch({ noCaso:e.target.value })} />
+                        </div>
+                         <div>
+                            <Label>Fecha de Entrega</Label>
+                            <CalendarioFluentCO
+                                value={data.firmas?.fechaEntrega ? new Date(data.firmas.fechaEntrega) : null}
+                                onChange={(d) => patch({ firmas: { ...data.firmas, fechaEntrega: d ?? undefined } })}
+                                placeholder="Selecciona fecha de entrega"
+                            />
                         </div>
                     </div>
 

@@ -1,4 +1,3 @@
-
 "use client";
 import React, { useRef, useState } from 'react';
 import { useActa } from '@/store/actaStore';
@@ -137,19 +136,7 @@ export default function Paso3Firmas(){
                     <div><Label className="block text-center font-semibold mb-2">Colaborador</Label><SignaturePad onSave={(d) => onSaveSignature('colaborador', d)} /></div>
                 </div>
               )}
-               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-                  <div className="border rounded-lg">
-                      <div className="px-3 py-2 border-b border-dashed border-slate-200">
-                          <b>Fecha de entrega</b>
-                      </div>
-                      <div className="p-3">
-                          <CalendarioFluentCO
-                              value={data.firmas?.fechaEntrega ? new Date(data.firmas.fechaEntrega) : null}
-                              onChange={(d) => patch({ firmas: { ...data.firmas, fechaEntrega: d ?? undefined } })}
-                              placeholder="Selecciona fecha de entrega"
-                          />
-                      </div>
-                  </div>
+               <div className="grid grid-cols-1 gap-4 mt-4">
                   <div className="border rounded-lg">
                       <div className="px-3 py-2 border-b border-dashed border-slate-200">
                           <b>Fecha de firma</b>
