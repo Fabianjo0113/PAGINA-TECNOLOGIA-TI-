@@ -1,3 +1,4 @@
+
 "use client";
 import * as React from "react";
 import { buildFestivosCO, MESES, DIAS, fmtDDMMYYYY, isoDate } from "@/lib/calendario/festivosCO";
@@ -190,37 +191,7 @@ export default function CalendarioFluentCO({
           </div>
         </div>
       </div>
-
-      {/* Panel informativo (opcional) */}
-      <div style={{ marginTop: 12, border: "1px solid #cbd5e1", borderRadius: 12, background: "#fff" }}>
-        <div style={{ padding: "10px 12px", borderBottom: "1px solid #cbd5e1", display: "flex", justifyContent: "space-between" }}>
-          <b>{selected ? `${DIAS[(selected as Date).getDay()]} ${selected?.getDate()} de ${MESES[selected?.getMonth()!]} de ${selected?.getFullYear()}` : "—"}</b>
-          <span
-            style={{
-              display: "inline-flex", gap: 6, alignItems: "center", padding: "4px 8px",
-              borderRadius: 999, border: "1px solid #cbd5e1",
-              background: selected ? "#fff" : "#fff", color: "#0f172a"
-            }}
-          >
-            {(() => {
-              if (!selected) return "—";
-              const id = isoDate(selected);
-              const fest = festivos[id] || [];
-              if (fest.length) return "NO laborable (Festivo)";
-              if (selected.getDay() === 0) return "Domingo (No laborable)";
-              return "Laborable";
-            })()}
-          </span>
-        </div>
-        <div style={{ padding: 12, color: "#475569" }}>
-          {selected ? (() => {
-            const fest = festivos[isoDate(selected)] || [];
-            if (fest.length) return (<div><b>Festivo(s):</b><ul style={{ margin: "8px 0 0 16px" }}>{fest.map((x) => <li key={x}>{x}</li>)}</ul></div>);
-            if (selected.getDay() === 0) return <span>En domingo usualmente no se programan actividades laborales regulares.</span>;
-            return <span>No es festivo. Se pueden programar actividades.</span>;
-          })() : "Selecciona un día del calendario…"}
-        </div>
-      </div>
     </div>
   );
 }
+    

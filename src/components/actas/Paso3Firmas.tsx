@@ -1,3 +1,4 @@
+
 "use client";
 import React, { useRef, useState } from 'react';
 import { useActa } from '@/store/actaStore';
@@ -17,7 +18,7 @@ import { BotonSubirHTML } from '../BotonSubirHTML';
 import CalendarioFluentCO from "@/components/ui/CalendarioFluentCO";
 
 export default function Paso3Firmas(){
-  const { data, patch, setEstado, actaId, setFechaEntrega, setFechaFirma } = useActa();
+  const { data, patch, setEstado, actaId, setFechaFirma } = useActa();
   const { toast } = useToast();
   const [isFinalizing, setIsFinalizing] = useState(false);
   const form = useForm(); // Dummy form for provider
@@ -141,7 +142,7 @@ export default function Paso3Firmas(){
                     <Label>Fecha de entrega</Label>
                     <CalendarioFluentCO
                         value={data.firmas?.fechaEntrega ? new Date(data.firmas.fechaEntrega as string | Date) : null}
-                        onChange={setFechaEntrega}
+                        onChange={(d) => patch({ firmas: { ...data.firmas, fechaEntrega: d ?? undefined }})}
                         placeholder="Selecciona fecha de entrega"
                     />
                  </div>
