@@ -14,6 +14,10 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { Loader2, ArrowLeft, ArrowRight } from 'lucide-react';
 import { PageToolbar } from '@/components/ui/PageToolbar';
+import StepsTop from '@/components/ui/StepsTop';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import type { TipoActa } from '@/lib/schema';
 
 function CreateEntregaRetiroActaPageComponent() {
   const { paso, setPaso, estado, data, setEstado, actaId, setActaId, setTipo } = useActa();
@@ -45,11 +49,21 @@ function CreateEntregaRetiroActaPageComponent() {
     <div className="space-y-4">
       <PageToolbar
         tipo={data.tipo as "ENTREGA" | "RETIRO" | "REUBICACION"}
-        onChangeTipo={(t) => setTipo(t as any)}
-        pasoActivo={paso}
         estado={estado}
-        onSetPaso={setPaso}
       />
+      <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+        <div className="flex-1 w-full">
+          <StepsTop paso={paso} setPaso={setPaso} />
+        </div>
+        <div className="flex items-center gap-4 pl-0 md:pl-8">
+            <Label>Tipo de Acta</Label>
+            <RadioGroup onValueChange={(t) => setTipo(t as any)} value={data.tipo || ''} className="flex items-center space-x-4">
+                <div className="flex items-center space-x-2"><RadioGroupItem value="ENTREGA" id="r1-toolbar" /><Label htmlFor="r1-toolbar" className="font-normal cursor-pointer">Entrega</Label></div>
+                <div className="flex items-center space-x-2"><RadioGroupItem value="RETIRO" id="r2-toolbar" /><Label htmlFor="r2-toolbar" className="font-normal cursor-pointer">Retiro</Label></div>
+                <div className="flex items-center space-x-2"><RadioGroupItem value="REUBICACION" id="r3-toolbar" /><Label htmlFor="r3-toolbar" className="font-normal cursor-pointer">Reubicación</Label></div>
+            </RadioGroup>
+        </div>
+      </div>
 
       <Card>
         <CardContent className="p-4">
