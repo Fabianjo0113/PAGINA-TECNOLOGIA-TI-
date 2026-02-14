@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useEffect, useState, useMemo, useCallback, type ReactNode } from 'react';
@@ -15,12 +14,11 @@ import { Badge } from '@/components/ui/badge';
 import { getPendingOrdersCount, getUpcomingMaintenanceCount, getPendingRemisionesCount, getPendingViaticosCount } from '@/lib/actions/notifications';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from './ui/input';
-import { navConfig } from '@/lib/nav-config';
 import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetTrigger } from './ui/sheet';
 import { ProfileDialog } from '@/components/profile-dialog';
 import { ScrollArea } from './ui/scroll-area';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
+import { Tooltip, TooltipProvider, TooltipTrigger } from './ui/tooltip';
 import { useAuth } from '@/hooks/use-auth';
 import { ThemeToggle } from './theme-toggle';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
@@ -54,7 +52,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
     if (loading) {
         return (
-            <div className="flex h-screen items-center justify-center">
+            <div className="flex h-screen items-center justify-center bg-muted/40">
                 <Loader2 className="h-8 w-8 animate-spin" />
             </div>
         );
@@ -65,7 +63,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
     
     if (!user) {
-        return <div className="flex h-screen items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+        return <div className="flex h-screen items-center justify-center bg-muted/40"><Loader2 className="h-8 w-8 animate-spin" /></div>;
     }
 
     if (userProfile?.role === 'usuario' && pathname !== '/dashboard') {
@@ -73,13 +71,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
     
     return (
-        <div className="h-screen w-full flex flex-col">
-            <TopBar onProfileClick={handleProfileOpen} />
-            <div className="area-trabajo-horizontal">
-                <aside className="sidebar-container hidden lg:block">
-                    <SideNav />
-                </aside>
-                <main className="contenido-pagina p-4 lg:p-8">
+        <div className="min-h-screen bg-muted/40">
+            <SideNav />
+            <div className="lg:pl-64">
+                <TopBar onProfileClick={handleProfileOpen} />
+                <main className="p-4 sm:p-6 lg:p-8">
                     {children}
                 </main>
             </div>
@@ -92,25 +88,4 @@ export function AppShell({ children }: { children: ReactNode }) {
             <FloatingChatButton onClick={() => setIsChatOpen(prev => !prev)} />
         </div>
     );
-}
-
-export function MenuIcon(props: React.SVGProps<SVGSVGElement>) {
-    return (
-        <svg
-        {...props}
-        xmlns="http://www.w3.org/2000/svg"
-        width="24"
-        height="24"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        >
-        <line x1="4" x2="20" y1="12" y2="12" />
-        <line x1="4" x2="20" y1="6" y2="6" />
-        <line x1="4" x2="20" y1="18" y2="18" />
-        </svg>
-    )
 }
