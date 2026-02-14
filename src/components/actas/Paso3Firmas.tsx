@@ -1,3 +1,4 @@
+
 "use client";
 import React, { useRef, useState } from 'react';
 import { useActa } from '@/store/actaStore';
@@ -14,7 +15,7 @@ import { saveEntregaRetiroActa } from '@/lib/actions/actas-entrega-retiro';
 import { Loader2 } from 'lucide-react';
 import { useForm, FormProvider } from 'react-hook-form';
 import { BotonSubirHTML } from '../BotonSubirHTML';
-import CalendarioFluentCO from "@/components/ui/CalendarioFluentCO";
+import { DatePicker } from '../ui/date-picker';
 
 export default function Paso3Firmas(){
   const { data, patch, setEstado, actaId } = useActa();
@@ -142,11 +143,10 @@ export default function Paso3Firmas(){
                           <b>Fecha de firma</b>
                       </div>
                       <div className="p-3">
-                           <CalendarioFluentCO
-                              value={data.firmas?.fechaFirma ? new Date(data.firmas.fechaFirma) : null}
-                              onChange={(d) => patch({ firmas: { ...data.firmas, fechaFirma: d ?? undefined } })}
-                              placeholder="Selecciona fecha de firma"
-                          />
+                           <DatePicker
+                                date={data.firmas?.fechaFirma ? new Date(data.firmas.fechaFirma) : undefined}
+                                setDate={(d) => patch({ firmas: { ...data.firmas, fechaFirma: d } })}
+                            />
                       </div>
                   </div>
               </div>

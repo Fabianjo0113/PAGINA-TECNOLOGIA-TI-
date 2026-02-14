@@ -1,3 +1,4 @@
+
 "use client";
 import React, { useState } from 'react';
 import { useActa } from '@/store/actaStore';
@@ -10,11 +11,9 @@ import { Search, Loader2 } from 'lucide-react';
 import { findPersonalByCedula } from '@/lib/actions/planta-personal';
 import { findInventarioByIdentifier } from '@/lib/actions/inventory';
 import { useToast } from '@/hooks/use-toast';
-import { DatePicker } from '../ui/date-picker';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import type { TipoActa } from '@/lib/schema';
 import { cn } from '@/lib/utils';
-import CalendarioFluentCO from "@/components/ui/CalendarioFluentCO";
+import { DatePicker } from '../ui/date-picker';
 
 
 export default function Paso1Identificacion() {
@@ -148,10 +147,9 @@ export default function Paso1Identificacion() {
                         </div>
                          <div>
                             <Label>Fecha de Entrega</Label>
-                            <CalendarioFluentCO
-                                value={data.firmas?.fechaEntrega ? new Date(data.firmas.fechaEntrega) : null}
-                                onChange={(d) => patch({ firmas: { ...data.firmas, fechaEntrega: d ?? undefined } })}
-                                placeholder="Selecciona fecha de entrega"
+                            <DatePicker
+                                date={data.firmas?.fechaEntrega ? new Date(data.firmas.fechaEntrega) : undefined}
+                                setDate={(d) => patch({ firmas: { ...data.firmas, fechaEntrega: d } })}
                             />
                         </div>
                     </div>
