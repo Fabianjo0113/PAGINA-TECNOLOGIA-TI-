@@ -3,6 +3,7 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { buildFestivosCO, MESES, DIAS, fmtDDMMYYYY, isoDate } from "@/lib/calendario/festivosCO";
+import { CalendarIcon } from 'lucide-react';
 
 type Props = {
   value?: Date | null;
@@ -46,13 +47,22 @@ export default function CalendarioFluentCO({
   React.useEffect(() => setSelected(value ?? null), [value]);
 
   const styles: Record<string, React.CSSProperties> = {
-    field: { display: "grid", gridTemplateColumns: "1fr auto", gap: 8, position: "relative" },
-    input: { width: "100%", padding: "10px 12px", border: "1px solid #cbd5e1", borderRadius: 8, background: "#fff" },
-    btn: { border: "1px solid #cbd5e1", background: "#fff", borderRadius: 8, padding: "10px 12px", cursor: "pointer" },
+    field: { position: "relative" },
+    input: {
+      width: "100%",
+      height: 44, // Consistent height
+      padding: "10px 12px",
+      border: "1px solid #cbd5e1",
+      borderRadius: 8,
+      background: "#fff",
+      display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
     popup: {
       position: 'fixed',
       boxShadow: "0 8px 28px rgba(0,0,0,.15)",
-      zIndex: 9999, // High z-index for portal
+      zIndex: 9999,
       background: "#fff",
       border: "1px solid #cbd5e1",
       borderRadius: 12,
@@ -63,6 +73,7 @@ export default function CalendarioFluentCO({
     grid: { display: "grid", gridTemplateColumns: "repeat(7,1fr)", gap: 4, margin: "0 4px 12px" },
     cell: { height: 36, display: "grid", placeItems: "center", borderRadius: 8, cursor: "pointer",
       position: "relative", border: "1px solid transparent" },
+    btn: { border: "1px solid #cbd5e1", background: "#fff", borderRadius: 8, padding: "8px 12px", cursor: "pointer" },
   };
 
   const isDisabled = (d: Date) => {
@@ -231,22 +242,24 @@ export default function CalendarioFluentCO({
         </div>
     </div>, document.body
   ) : null;
-
+  
   return (
     <div>
       {label && <div style={{ marginBottom: 6, fontSize: 12, color: "#475569" }}>{label}</div>}
-      <div style={styles.field} ref={triggerRef}>
-        <input
-          className="cal-input hidden-native"
-          style={styles.input}
-          readOnly
-          placeholder={placeholder}
-          value={selected ? fmtDDMMYYYY(selected) : ""}
-          onClick={handleToggle}
-        />
-        <button style={styles.btn} onClick={handleToggle} disabled={disabled}>
-          Calendario
-        </button>
+      <div
+        ref={triggerRef}
+        onClick={handleToggle}
+        style={styles.field}
+        role="button"
+        aria-disabled={disabled}
+        tabIndex={disabled ? -1 : 0}
+      >
+        <div style={{...styles.input, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1 }}>
+            <span style={{ color: selected ? 'inherit' : '#9ca3af' }}>
+                {selected ? fmtDDMMYYYY(selected) : placeholder}
+            </span>
+            <CalendarIcon style={{ width: 16, height: 16, color: '#9ca3af' }} />
+        </div>
       </div>
       {calendarPopup}
     </div>
