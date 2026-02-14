@@ -1,4 +1,5 @@
 import './globals.css';
+import "@/styles/brand.css";
 import { Inter } from 'next/font/google';
 import { ClientProviders } from '@/components/client-providers';
 import Script from 'next/script';
