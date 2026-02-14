@@ -45,7 +45,7 @@ function CreateEntregaRetiroActaPageComponent() {
 
   return (
     <div className="space-y-4">
-      <div className="sticky top-0 z-50 bg-white shadow-sm py-4">
+      <div className="backdrop-blur-md bg-white/90 sticky top-0 z-50 py-4">
         <div className="flex justify-between items-start mb-4">
           <div>
             <h1 className="text-xl font-semibold">Actas TIC – FOR‑TIC‑07</h1>
