@@ -45,7 +45,7 @@ function CreateEntregaRetiroActaPageComponent() {
 
   return (
     <div className="space-y-4">
-      <div className="sticky top-0 z-50 bg-background shadow-sm -mx-4 -mt-4 lg:-mx-8 lg:-mt-8 mb-4 border-b">
+      <div className="sticky top-0 z-50 bg-background shadow-sm mb-4 border rounded-xl">
         <div className="p-4 lg:px-8">
             <div className="flex justify-between items-start mb-4">
             <div>
