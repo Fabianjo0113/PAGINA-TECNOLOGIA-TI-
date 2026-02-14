@@ -45,21 +45,18 @@ function CreateEntregaRetiroActaPageComponent() {
 
   return (
     <div className="space-y-4">
-      <div className="sticky top-0 z-50 bg-background shadow-sm mb-4 border rounded-xl">
-        <div className="p-4 lg:px-8">
-            <div className="flex justify-between items-start mb-4">
-            <div>
-                <h1 className="text-xl font-semibold">Actas TIC – FOR‑TIC‑07</h1>
-                <p className="text-sm text-muted-foreground">Módulo oficial para la gestión de actas de entrega, retiro y reubicación de equipos.</p>
-            </div>
-            <div className="flex items-center gap-2">
-                <Badge>Estado: {estado}</Badge>
-                <Badge variant="secondary">Tipo: {data.tipo}</Badge>
-            </div>
-            </div>
-
-            <StepsTop paso={paso} setPaso={setPaso}/>
+      <div className="sticky top-0 z-50 bg-background shadow-sm -mx-4 lg:-mx-8 -mt-4 lg:-mt-8 p-4 md:p-6 lg:p-8 mb-4 border-b">
+        <div className="flex justify-between items-start mb-4">
+          <div>
+              <h1 className="text-xl font-semibold">Actas TIC – FOR‑TIC‑07</h1>
+              <p className="text-sm text-muted-foreground">Módulo oficial para la gestión de actas de entrega, retiro y reubicación de equipos.</p>
+          </div>
+          <div className="flex items-center gap-2 flex-shrink-0">
+              <Badge>Estado: {estado}</Badge>
+              <Badge variant="secondary">Tipo: {data.tipo}</Badge>
+          </div>
         </div>
+        <StepsTop paso={paso} setPaso={setPaso}/>
       </div>
 
 
@@ -102,5 +99,5 @@ export default function CreateEntregaRetiroActaPage() {
         <AppShell>
             <CreateEntregaRetiroActaPageComponent />
         </AppShell>
-    );
+    )
 }
