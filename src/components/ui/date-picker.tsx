@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -35,7 +34,8 @@ export function DatePicker({ date, setDate, disabled, isOpen: controlledIsOpen, 
   const holidays = React.useMemo(() => {
     const holidaysMap = buildFestivosCO(year);
     return Object.entries(holidaysMap).map(([dateStr, names]) => ({
-        date: new Date(dateStr + 'T00:00:00'), // Use T00:00:00 to avoid timezone issues
+        // Ensure date is parsed correctly, assuming local timezone for the date string
+        date: new Date(dateStr + 'T12:00:00'),
         name: names.join(', ')
     }));
   }, [year]);
