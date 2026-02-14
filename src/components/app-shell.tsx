@@ -73,7 +73,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
     
     return (
-        <div className="h-screen w-full bg-background flex flex-col">
+        <div className="h-screen w-full flex flex-col">
             <TopBar onProfileClick={handleProfileOpen} />
             <div className="area-trabajo-horizontal">
                 <aside className="sidebar-container hidden lg:block">

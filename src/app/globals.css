@@ -48,7 +48,7 @@
 
     /* Custom Variables */
     --sidebar-foreground: rgba(255, 255, 255, 0.8);
-    --sidebar-accent: rgba(255, 255, 255, 0.1);
+    --sidebar-accent: rgba(255, 255, 0.1);
     --sidebar-accent-foreground: #ffffff;
     --chart-1: 221 83% 53%;
     --chart-2: 0 72% 51%;
@@ -105,7 +105,7 @@
     --ring: 217.2 91.2% 59.8%;
 
     --sidebar-foreground: rgba(255, 255, 255, 0.7);
-    --sidebar-accent: rgba(255, 255, 255, 0.1);
+    --sidebar-accent: rgba(255, 255, 0.1);
     --sidebar-accent-foreground: #ffffff;
   }
 }
@@ -119,7 +119,6 @@
   }
   body {
     @apply bg-background text-foreground;
-    background-color: var(--bg-workspace);
     margin: 0;
     font-family: 'Inter', sans-serif;
     overflow-x: hidden;
@@ -311,8 +310,8 @@
     
     .grid-resultados, #tu_contenedor_grid_o_tabla {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); 
-      gap: 1rem;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); 
+      gap: 20px;
       padding-bottom: 50px; /* Espacio para hacer scroll hasta el final */
     }
 
@@ -324,73 +323,39 @@
         border-radius: 8px;
         border: 1px solid #eee;
     }
-    
-    /* STYLES FOR THE SIDE PANEL (MODAL) */
-    .modal-content {
-      width: 100%;
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      background-color: var(--card-bg);
+    .modal-header-pro {
+        @apply p-6 border-b bg-muted/30 relative;
     }
-    
-    .modal-header-fixed {
-      flex-shrink: 0;
-      padding: 1.5rem;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
+    .modal-title-main {
+        @apply text-2xl font-bold text-foreground;
     }
-
-    .modal-body-scroll {
-      flex-grow: 1;
-      padding: 1.5rem;
-      overflow-y: auto;
-      background: var(--bg-workspace);
-      display: flex;
-      flex-direction: column;
-      gap: 1.5rem;
+    .modal-subtitle {
+        @apply text-sm text-muted-foreground;
     }
-    
-    .modal-footer-fixed {
-      flex-shrink: 0;
-      padding: 1.5rem;
-      border-top: 1px solid var(--border);
-      background-color: var(--card-bg);
-      display: flex;
-      justify-content: flex-end;
-      gap: 0.5rem;
+    .badge-estado-lg {
+        @apply absolute top-6 right-6 px-3 py-1 text-xs font-bold rounded-full border-2;
     }
-    
-    .info-card {
-        background-color: var(--card-bg);
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        overflow: hidden;
+    .user-card-pro {
+        @apply flex items-center gap-4 p-4 bg-muted/50 rounded-xl border;
     }
-
-    .info-card h3 {
-        font-size: 1rem;
-        font-weight: 600;
-        padding: 1rem 1.5rem;
-        border-bottom: 1px solid var(--border);
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        background-color: var(--muted) / 0.5;
+    .avatar-circle {
+        @apply h-12 w-12 rounded-full bg-primary/20 text-primary flex items-center justify-center font-bold text-lg;
     }
-    
-    .data-grid {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 1.5rem;
-        padding: 1.5rem;
+    .specs-grid-pro {
+        @apply grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4;
     }
-    .full-width {
-        grid-column: span 2;
+    .spec-item { @apply flex flex-col; }
+    .spec-item strong { @apply text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-0.5; }
+    .spec-item span { @apply text-sm font-medium; }
+    .accesorios-grid {
+        @apply grid grid-cols-1 md:grid-cols-2 gap-3;
     }
-
+    .item-periferico {
+        @apply flex items-center gap-3 p-3 border rounded-lg hover:bg-muted/50 transition-colors;
+    }
+    .icono-tipo {
+        @apply bg-primary/10 text-primary p-3 rounded-lg;
+    }
     .btn-principal {
         @apply bg-primary text-primary-foreground hover:bg-primary/90;
     }
