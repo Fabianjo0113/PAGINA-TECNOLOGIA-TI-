@@ -138,23 +138,31 @@ export default function Paso3Firmas(){
                 </div>
               )}
                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-                 <div className="space-y-1">
-                    <Label>Fecha de entrega</Label>
-                    <CalendarioFluentCO
-                        value={data.firmas?.fechaEntrega ? new Date(data.firmas.fechaEntrega as string | Date) : null}
-                        onChange={(d) => patch({ firmas: { ...data.firmas, fechaEntrega: d ?? undefined }})}
-                        placeholder="Selecciona fecha de entrega"
-                    />
-                 </div>
-                 <div className="space-y-1">
-                    <Label>Fecha de firma</Label>
-                    <CalendarioFluentCO
-                        value={data.firmas?.fechaFirma ? new Date(data.firmas.fechaFirma as string | Date) : null}
-                        onChange={setFechaFirma}
-                        placeholder="Selecciona fecha de firma"
-                    />
-                 </div>
-               </div>
+                  <div className="border rounded-lg">
+                      <div className="px-3 py-2 border-b border-dashed border-slate-200">
+                          <b>Fecha de entrega</b>
+                      </div>
+                      <div className="p-3">
+                          <CalendarioFluentCO
+                              value={data.firmas?.fechaEntrega ? new Date(data.firmas.fechaEntrega as string | Date) : null}
+                              onChange={(d) => patch({ firmas: { ...data.firmas, fechaEntrega: d ?? undefined }})}
+                              placeholder="Selecciona fecha de entrega"
+                          />
+                      </div>
+                  </div>
+                  <div className="border rounded-lg">
+                      <div className="px-3 py-2 border-b border-dashed border-slate-200">
+                          <b>Fecha de firma</b>
+                      </div>
+                      <div className="p-3">
+                          <CalendarioFluentCO
+                              value={data.firmas?.fechaFirma ? new Date(data.firmas.fechaFirma as string | Date) : null}
+                              onChange={setFechaFirma}
+                              placeholder="Selecciona fecha de firma"
+                          />
+                      </div>
+                  </div>
+              </div>
           </CardContent>
         </Card>
         
