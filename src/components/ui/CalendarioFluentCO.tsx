@@ -1,7 +1,6 @@
-
 "use client";
 import * as React from "react";
-import { buildFestivosCO, MESES, DIAS, fmtDDMMYYYY, isoDate } from "@/lib/holidays";
+import { buildFestivosCO, MESES, DIAS, fmtDDMMYYYY, isoDate } from "@/lib/calendario/festivosCO";
 
 type Props = {
   value?: Date | null;
