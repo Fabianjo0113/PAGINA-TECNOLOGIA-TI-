@@ -140,13 +140,13 @@ export default function Paso3Firmas(){
                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                  <CalendarioFluentCO
                     label="Fecha de entrega"
-                    value={data.firmas?.fechaEntrega ? new Date(data.firmas.fechaEntrega) : null}
-                    onChange={(d) => patch({ firmas: { ...data.firmas, fechaEntrega: d?.toISOString() } })}
+                    value={data.firmas?.fechaEntrega ? new Date(data.firmas.fechaEntrega as string | Date) : null}
+                    onChange={(d) => patch({ firmas: { ...data.firmas, fechaEntrega: d } })}
                  />
                  <CalendarioFluentCO
                     label="Fecha de firma"
-                    value={data.firmas?.fechaFirma ? new Date(data.firmas.fechaFirma) : null}
-                    onChange={(d) => patch({ firmas: { ...data.firmas, fechaFirma: d?.toISOString() } })}
+                    value={data.firmas?.fechaFirma ? new Date(data.firmas.fechaFirma as string | Date) : null}
+                    onChange={(d) => patch({ firmas: { ...data.firmas, fechaFirma: d } })}
                  />
                </div>
           </CardContent>
