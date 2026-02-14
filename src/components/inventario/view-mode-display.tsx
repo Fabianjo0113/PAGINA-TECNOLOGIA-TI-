@@ -2,7 +2,7 @@
 
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { MantenimientoProgramadoObjectSchema, InventarioEquipoSchema, type InventarioEquipoData, type ActaData, type DispositivoAdicionalData, type MantenimientoProgramadoData, PartialInventarioEquipoSchema, equipoMarcas, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions, equipoTipos } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -180,21 +180,31 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
 
     const { products: allInventory, sedes } = useInventory();
     
-    const regionOptions = useMemo(() => regions.flatMap(region => region.subRegions ? region.subRegions.map(sub => ({ label: sub.name, value: sub.name })) : (region.slug !== 'general' ? [{ label: region.name, value: region.name }] : [])).sort((a,b) => a.label.localeCompare(b.label)), []);
-    const municipioOptions = useMemo(() => sedes.map(s => ({ label: s.municipio, value: s.municipio })).sort((a,b) => a.label.localeCompare(b.label)), [sedes]);
-    const osOptions = useMemo(() => sistemaOperativoOptions.map(o => ({label: o, value: o})), []);
-    const procOptions = useMemo(() => processorOptions.map(o => ({label: o, value: o})), []);
-    const tiposOptions = useMemo(() => equipoTipos.map(o => ({label:o, value: o})), []);
-    const brandsOptions = useMemo(() => equipoMarcas.map(o => ({label:o, value: o})), []);
-    const modelsOptions = useMemo(() => [] as { label: string; value: string }[], []); // This would be dynamic
+    const regionOptions = useMemo(() => {
+        if (!sedes) return [];
+        const uniqueRegionales = [...new Set(sedes.map(s => s.regional).filter(Boolean))];
+        return uniqueRegionales.sort().map(r => ({ label: r, value: r }));
+    }, [sedes]);
 
     const isRealInventoryItem = (p: any): p is { id: string } => p && p.id && !String(p.id).includes('-embedded-');
 
     const handleEditClick = (sectionValue: string) => {
         const dataToSet: Partial<InventarioEquipoData> = {
             ...item,
+            // Ensure date objects are valid
             fechaCompra: item.fechaCompra && isValid(new Date(item.fechaCompra as string)) ? new Date(item.fechaCompra as string) : undefined,
             fechaGarantia: item.fechaGarantia && isValid(new Date(item.fechaGarantia as string)) ? new Date(item.fechaGarantia as string) : undefined,
+            
+            // Sanitize fields for Select components
+            area: item.area || '',
+            regional: item.regional || '',
+            ubicacion: item.ubicacion || '',
+            sistemaOperativo: item.sistemaOperativo || '',
+            processorType: item.processorType || '',
+            memoria: item.memoria || '',
+            marca: item.marca || '',
+            tipo: item.tipo || '',
+            estado: item.estado || 'Activo', // Default to a valid state
         };
         reset(dataToSet as any);
         setEditingSection(sectionValue);
@@ -404,10 +414,29 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     <SpecItem label="Sede/Municipio" value={dato(item.ubicacion)} colSpan={2}/>
                 </div>
             ),
-             renderEdit: () => (
+             renderEdit: () => {
+                const watchedRegional = watch('regional');
+                const prevRegionalRef = useRef(item.regional);
+        
+                useEffect(() => {
+                    if (prevRegionalRef.current !== watchedRegional) {
+                        setValue('ubicacion', '');
+                        prevRegionalRef.current = watchedRegional;
+                    }
+                }, [watchedRegional, setValue]);
+        
+                const municipioOptions = useMemo(() => {
+                    if (!watchedRegional) return [];
+                    return sedes
+                        .filter(s => s.regional === watchedRegional)
+                        .map(s => ({ label: s.municipio, value: s.municipio }))
+                        .sort((a, b) => a.label.localeCompare(b.label));
+                }, [watchedRegional, sedes]);
+
+                return (
                  <div className="space-y-4">
-                    <FormField name="usuarioAsignado" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Usuario Asignado</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
-                    <FormField name="cedula" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Cédula</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
+                    <FormField name="usuarioAsignado" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Usuario Asignado</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem>)} />
+                    <FormField name="cedula" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Cédula</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem>)} />
                     <FormField name="area" control={control} render={({ field }) => (
                         <FormItem>
                             <FormLabel className="text-xs">Área/Dependencia</FormLabel>
@@ -429,14 +458,15 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     <FormField name="ubicacion" control={control} render={({ field }) => (
                         <FormItem>
                             <FormLabel className="text-xs">Sede/Municipio</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value || ''}>
-                                <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
+                            <Select onValueChange={field.onChange} value={field.value || ''} disabled={!watchedRegional}>
+                                <FormControl><SelectTrigger><SelectValue placeholder={!watchedRegional ? "Seleccione una regional primero" : "Seleccionar municipio..."} /></SelectTrigger></FormControl>
                                 <SelectContent><ScrollArea className="h-60">{municipioOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent>
                             </Select>
                         </FormItem>
                     )} />
                  </div>
-            ),
+                )
+            },
         },
         { 
             value: "ficha", title: "Ficha Técnica", icon: Cpu, 
@@ -453,14 +483,14 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             ),
              renderEdit: () => (
                  <div className="space-y-4">
-                    <FormField name="placa" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
-                    <FormField name="serial" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
+                    <FormField name="placa" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem>)} />
+                    <FormField name="serial" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem>)} />
                     <FormField name="sistemaOperativo" control={control} render={({ field }) => (
                         <FormItem>
                             <FormLabel className="text-xs">Sistema Operativo</FormLabel>
                             <Select onValueChange={field.onChange} value={field.value || ''}>
                                 <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
-                                <SelectContent>{osOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
+                                <SelectContent>{osOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
                             </Select>
                         </FormItem>
                     )} />
@@ -469,7 +499,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                             <FormLabel className="text-xs">Procesador</FormLabel>
                             <Select onValueChange={field.onChange} value={field.value || ''}>
                                 <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
-                                <SelectContent>{procOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
+                                <SelectContent>{procOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
                             </Select>
                         </FormItem>
                     )} />
@@ -478,7 +508,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                        return <FormItem><FormLabel className="text-xs">Memoria RAM</FormLabel>
                            <Select onValueChange={field.onChange} value={value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{memoryOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem>
                    }} />
-                   <FormField name="discoDuro" control={control} render={({ field }) => ( <FormItem><FormLabel className="text-xs">Disco Duro</FormLabel><FormControl><Input {...field} /></FormControl></FormItem> )}/>
+                   <FormField name="discoDuro" control={control} render={({ field }) => ( <FormItem><FormLabel className="text-xs">Disco Duro</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem> )}/>
                 </div>
             ),
         },
@@ -494,9 +524,9 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             ),
              renderEdit: () => (
                  <div className="space-y-4">
-                    <FormField name="imei" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">IMEI</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
-                    <FormField name="pin" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">PIN</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
-                    <FormField name="correo_asociado" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Correo Asociado</FormLabel><FormControl><Input type="email" {...field} /></FormControl></FormItem>)} />
+                    <FormField name="imei" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">IMEI</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem>)} />
+                    <FormField name="pin" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">PIN</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem>)} />
+                    <FormField name="correo_asociado" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Correo Asociado</FormLabel><FormControl><Input type="email" {...field} value={field.value || ''} /></FormControl></FormItem>)} />
                  </div>
             ),
         },
@@ -521,7 +551,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             fields: ['observaciones'] as (keyof InventarioEquipoData)[],
             renderView: () => <p className="text-sm text-muted-foreground mt-1">{dato(item.observaciones)}</p>,
             renderEdit: () => (
-                <FormField name="observaciones" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Observaciones</FormLabel><FormControl><Textarea {...field} rows={4} /></FormControl></FormItem>)} />
+                <FormField name="observaciones" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Observaciones</FormLabel><FormControl><Textarea {...field} value={field.value || ''} rows={4} /></FormControl></FormItem>)} />
             ),
         },
     ];
