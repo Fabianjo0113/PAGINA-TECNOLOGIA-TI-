@@ -149,7 +149,7 @@ export default function Paso1Identificacion() {
                            <CalendarioFluentCO
                                 label="Fecha de Entrega"
                                 value={data.firmas?.fechaEntrega ? new Date(data.firmas.fechaEntrega as any) : null}
-                                onChange={(d) => patch({ firmas: { ...data.firmas, fechaEntrega: d as Date } })}
+                                onChange={(d) => patch({ firmas: { ...data.firmas, fechaEntrega: d } })}
                             />
                         </div>
                     </div>
