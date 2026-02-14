@@ -15,7 +15,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
-import { getColombianHolidays } from "@/lib/holidays";
+import { buildFestivosCO } from "@/lib/holidays";
 
 interface DatePickerProps {
     date: Date | undefined;
@@ -32,7 +32,13 @@ export function DatePicker({ date, setDate, disabled, isOpen: controlledIsOpen, 
   const setIsOpen = setControlledIsOpen !== undefined ? setControlledIsOpen : setInternalIsOpen;
 
   const year = date ? date.getFullYear() : new Date().getFullYear();
-  const holidays = React.useMemo(() => getColombianHolidays(year), [year]);
+  const holidays = React.useMemo(() => {
+    const holidaysMap = buildFestivosCO(year);
+    return Object.entries(holidaysMap).map(([dateStr, names]) => ({
+        date: new Date(dateStr + 'T00:00:00'), // Use T00:00:00 to avoid timezone issues
+        name: names.join(', ')
+    }));
+  }, [year]);
 
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>

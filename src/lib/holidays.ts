@@ -1,70 +1,80 @@
-// Function to get Easter date for a given year (using the "Anonymous Gregorian" algorithm)
-const getEaster = (year: number): Date => {
-    const a = year % 19;
-    const b = Math.floor(year / 100);
-    const c = year % 100;
-    const d = Math.floor(b / 4);
-    const e = b % 4;
-    const f = Math.floor((b + 8) / 25);
-    const g = Math.floor((b - f + 1) / 3);
-    const h = (19 * a + b - d - g + 15) % 30;
-    const i = Math.floor(c / 4);
-    const k = c % 4;
-    const l = (32 + 2 * e + 2 * i - h - k) % 7;
-    const m = Math.floor((a + 11 * h + 22 * l) / 451);
-    const month = Math.floor((h + l - 7 * m + 114) / 31);
-    const day = ((h + l - 7 * m + 114) % 31) + 1;
-    return new Date(year, month - 1, day);
-};
+// Cálculo de Pascua (Meeus/Oudin) y mapa de festivos observados (Ley Emiliani).
+// Salida: Record<ISO, string[]> con nombres de festivos para el año dado.
 
-// Function to move a date to the next Monday if it's not already a Monday
-const moveToNextMonday = (date: Date): Date => {
-    const dayOfWeek = date.getDay(); // Sunday = 0, Monday = 1, ..., Saturday = 6
-    if (dayOfWeek === 0) { // Sunday
-        return new Date(date.setDate(date.getDate() + 1));
-    }
-    if (dayOfWeek > 1) { // Tuesday to Saturday
-        return new Date(date.setDate(date.getDate() + (8 - dayOfWeek)));
-    }
-    return date; // It's already Monday
-};
+export type FestivosMap = Record<string, string[]>;
+const pad2 = (n: number) => String(n).padStart(2, "0");
+const iso = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
 
-// Function to get all Colombian holidays for a given year
-export const getColombianHolidays = (year: number): { date: Date; name: string }[] => {
-    const easter = getEaster(year);
-    const holidays: { date: Date; name: string }[] = [];
+// 1) Pascua occidental (Gregoriano) – algoritmo de Meeus/Oudin
+export function easterDate(year: number): Date {
+  const f = Math.floor;
+  const G = year % 19;
+  const C = f(year / 100);
+  const H = (C - f(C / 4) - f((8 * C + 13) / 25) + 19 * G + 15) % 30;
+  const I = H - f(H / 28) * (1 - f(29 / (H + 1)) * f((21 - G) / 11));
+  const J = (year + f(year / 4) + I + 2 - C + f(C / 4)) % 7;
+  const L = I - J;
+  const m = 3 + f((L + 40) / 44);
+  const d = L + 28 - 31 * f(m / 4);
+  return new Date(year, m - 1, d); // Domingo de Pascua
+}
 
-    // Fixed holidays
-    holidays.push({ date: new Date(year, 0, 1), name: "Año Nuevo" });
-    holidays.push({ date: new Date(year, 4, 1), name: "Día del Trabajo" });
-    holidays.push({ date: new Date(year, 6, 20), name: "Grito de la Independencia" });
-    holidays.push({ date: new Date(year, 7, 7), name: "Batalla de Boyacá" });
-    holidays.push({ date: new Date(year, 11, 8), name: "Inmaculada Concepción" });
-    holidays.push({ date: new Date(year, 11, 25), name: "Navidad" });
+// 2) Ley Emiliani: mueve al lunes si no cae lunes
+export function moveToMonday(date: Date): Date {
+  const out = new Date(date);
+  const w = out.getDay(); // 0=Dom, 1=Lun...6=Sab
+  if (w === 1) return out; // ya es lunes
+  const add = w === 0 ? 1 : 8 - w; // domingo->+1; martes(2)->+6; etc.
+  out.setDate(out.getDate() + add);
+  return out;
+}
 
-    // Holidays that move to the next Monday (Ley Emiliani)
-    holidays.push({ date: moveToNextMonday(new Date(year, 0, 6)), name: "Reyes Magos" });
-    holidays.push({ date: moveToNextMonday(new Date(year, 2, 19)), name: "San José" });
-    holidays.push({ date: moveToNextMonday(new Date(year, 5, 29)), name: "San Pedro y San Pablo" });
-    holidays.push({ date: moveToNextMonday(new Date(year, 7, 15)), name: "Asunción de la Virgen" });
-    holidays.push({ date: moveToNextMonday(new Date(year, 9, 12)), name: "Día de la Raza" });
-    holidays.push({ date: moveToNextMonday(new Date(year, 10, 1)), name: "Todos los Santos" });
-    holidays.push({ date: moveToNextMonday(new Date(year, 10, 11)), name: "Independencia de Cartagena" });
+// 3) Construcción del mapa de festivos observados (key=ISO -> nombres)
+export function buildFestivosCO(year: number): FestivosMap {
+  const m: FestivosMap = {};
+  const add = (date: Date, name: string) => {
+    const k = iso(date);
+    (m[k] ||= []).push(name);
+  };
 
-    // Holidays dependent on Easter
-    holidays.push({ date: new Date(easter.getFullYear(), easter.getMonth(), easter.getDate() - 3), name: "Jueves Santo" });
-    holidays.push({ date: new Date(easter.getFullYear(), easter.getMonth(), easter.getDate() - 2), name: "Viernes Santo" });
-    holidays.push({ date: moveToNextMonday(new Date(easter.getFullYear(), easter.getMonth(), easter.getDate() + 43)), name: "Ascensión del Señor" });
-    holidays.push({ date: moveToNextMonday(new Date(easter.getFullYear(), easter.getMonth(), easter.getDate() + 64)), name: "Corpus Christi" });
-    holidays.push({ date: moveToNextMonday(new Date(easter.getFullYear(), easter.getMonth(), easter.getDate() + 71)), name: "Sagrado Corazón" });
+  const pascua = easterDate(year);
+  const juevesSanto = new Date(pascua); juevesSanto.setDate(pascua.getDate() - 3);
+  const viernesSanto = new Date(pascua); viernesSanto.setDate(pascua.getDate() - 2);
 
-    // Filter out duplicates and return sorted dates
-    const uniqueDates = new Map<number, { date: Date; name: string }>();
-    holidays.forEach(h => {
-        uniqueDates.set(h.date.getTime(), h);
-    });
-    
-    const uniqueHolidays = Array.from(uniqueDates.values());
+  // Fijos (inamovibles)
+  add(new Date(year, 0, 1), "Año Nuevo");
+  add(new Date(year, 4, 1), "Día del Trabajo");
+  add(new Date(year, 6, 20), "Independencia de Colombia");
+  add(new Date(year, 7, 7), "Batalla de Boyacá");
+  add(new Date(year, 11, 8), "Inmaculada Concepción");
+  add(new Date(year, 11, 25), "Navidad");
+  add(juevesSanto, "Jueves Santo");
+  add(viernesSanto, "Viernes Santo");
 
-    return uniqueHolidays.sort((a, b) => a.date.getTime() - b.date.getTime());
-};
+  // Trasladables (Emiliani)
+  add(moveToMonday(new Date(year, 0, 6)), "Reyes Magos");
+  add(moveToMonday(new Date(year, 2, 19)), "San José");
+
+  const asc = new Date(pascua); asc.setDate(pascua.getDate() + 39);
+  add(moveToMonday(asc), "Ascensión del Señor");
+
+  const corpus = new Date(pascua); corpus.setDate(pascua.getDate() + 60);
+  add(moveToMonday(corpus), "Corpus Christi");
+
+  const sagrado = new Date(pascua); sagrado.setDate(pascua.getDate() + 68);
+  add(moveToMonday(sagrado), "Sagrado Corazón de Jesús");
+
+  add(moveToMonday(new Date(year, 5, 29)), "San Pedro y San Pablo");
+  add(moveToMonday(new Date(year, 7, 15)), "Asunción de la Virgen");
+  add(moveToMonday(new Date(year, 9, 12)), "Día de la Diversidad Étnica y Cultural");
+  add(moveToMonday(new Date(year, 10, 1)), "Todos los Santos");
+  add(moveToMonday(new Date(year, 10, 11)), "Independencia de Cartagena");
+
+  return m;
+}
+
+// Helpers
+export const MESES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+export const DIAS = ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
+export const fmtDDMMYYYY = (d: Date) => `${pad2(d.getDate())}/${pad2(d.getMonth()+1)}/${d.getFullYear()}`;
+export const isoDate = iso;
