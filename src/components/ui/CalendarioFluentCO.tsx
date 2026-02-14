@@ -1,6 +1,7 @@
 
 "use client";
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { buildFestivosCO, MESES, DIAS, fmtDDMMYYYY, isoDate } from "@/lib/calendario/festivosCO";
 
 type Props = {
@@ -31,6 +32,11 @@ export default function CalendarioFluentCO({
     return new Date(base.getFullYear(), base.getMonth(), 1);
   });
   const [festivos, setFestivos] = React.useState<Record<string, string[]>>({});
+  
+  // For portal positioning
+  const [coords, setCoords] = React.useState({ x: 0, y: 0 });
+  const triggerRef = React.useRef<HTMLDivElement>(null);
+  const popupRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     const y = view.getFullYear();
@@ -39,14 +45,24 @@ export default function CalendarioFluentCO({
 
   React.useEffect(() => setSelected(value ?? null), [value]);
 
-  // estilos inline (puedes moverlos a CSS global)
   const styles: Record<string, React.CSSProperties> = {
     field: { display: "grid", gridTemplateColumns: "1fr auto", gap: 8, position: "relative" },
     input: { width: "100%", padding: "10px 12px", border: "1px solid #cbd5e1", borderRadius: 8, background: "#fff" },
     btn: { border: "1px solid #cbd5e1", background: "#fff", borderRadius: 8, padding: "10px 12px", cursor: "pointer" },
-    popup: { position: "absolute", top: 48, left: 0, width: 640, background: "#fff", border: "1px solid #cbd5e1",
-      borderRadius: 12, boxShadow: "0 8px 28px rgba(0,0,0,.15)", display: open ? "block" : "none", zIndex: 50 },
-    cal: { display: "grid", gridTemplateColumns: "1fr 220px", gap: 16, padding: 16 },
+    popup: {
+      width: 640,
+      background: "#fff",
+      border: "1px solid #cbd5e1",
+      borderRadius: 12,
+      boxShadow: "0 8px 28px rgba(0,0,0,.15)",
+      zIndex: 9999, // High z-index for portal
+    },
+    cal: {
+      display: "grid",
+      gridTemplateColumns: "1fr 220px",
+      gap: 16,
+      padding: 16,
+    },
     monthH: { display: "flex", justifyContent: "space-between", alignItems: "center", margin: "6px 4px 10px" },
     icon: { border: "1px solid #cbd5e1", borderRadius: 8, background: "#fff", padding: 6, cursor: "pointer" },
     dow: { display: "grid", gridTemplateColumns: "repeat(7,1fr)", gap: 4, margin: "0 4px 6px" },
@@ -61,6 +77,44 @@ export default function CalendarioFluentCO({
     if (maxDate && d > new Date(maxDate.getFullYear(), maxDate.getMonth(), maxDate.getDate())) return true;
     return false;
   };
+
+  const handleToggle = React.useCallback(() => {
+    if (disabled) return;
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    if (triggerRef.current) {
+      const rect = triggerRef.current.getBoundingClientRect();
+      let top = rect.bottom + window.scrollY + 5;
+      let left = rect.left + window.scrollX;
+
+      if (left + 640 > window.innerWidth) {
+        left = window.innerWidth - 640 - 10;
+      }
+      if (top + 450 > window.innerHeight) {
+          top = rect.top + window.scrollY - 460;
+      }
+      setCoords({ x: left, y: top });
+    }
+    setOpen(true);
+  }, [disabled, open]);
+
+  React.useEffect(() => {
+    if (!open) return;
+    const handleClickOutside = (event: MouseEvent) => {
+        if (
+            triggerRef.current && !triggerRef.current.contains(event.target as Node) &&
+            popupRef.current && !popupRef.current.contains(event.target as Node)
+        ) {
+            setOpen(false);
+        }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+        document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [open]);
 
   const renderGrid = () => {
     const y = view.getFullYear(), m = view.getMonth();
@@ -119,26 +173,22 @@ export default function CalendarioFluentCO({
   };
 
   const formatTitle = () => `${MESES[view.getMonth()]} ${view.getFullYear()}`;
-
-  return (
-    <div>
-      {label && <div style={{ marginBottom: 6, fontSize: 12, color: "#475569" }}>{label}</div>}
-      <div style={styles.field}>
-        <input
-          className="cal-input"
-          style={styles.input}
-          readOnly
-          placeholder={placeholder}
-          value={selected ? fmtDDMMYYYY(selected) : ""}
-          onClick={() => !disabled && setOpen((v) => !v)}
-        />
-        <button style={styles.btn} onClick={() => !disabled && setOpen((v) => !v)} disabled={disabled}>
-          Calendario
-        </button>
-
-        <div style={styles.popup} role="dialog" aria-modal="true">
-          <div style={styles.cal}>
-            {/* Columna Mes */}
+  
+  const calendarPopup = open ? createPortal(
+    <div
+      ref={popupRef}
+      style={{
+        ...styles.popup,
+        position: 'fixed',
+        top: `${coords.y}px`,
+        left: `${coords.x}px`,
+        display: 'block'
+      }}
+      role="dialog"
+      aria-modal="true"
+      onClick={(e) => e.stopPropagation()}
+    >
+        <div style={styles.cal}>
             <div>
               <div style={styles.monthH}>
                 <div style={{ fontWeight: 700, fontSize: 16 }}>{formatTitle()}</div>
@@ -153,7 +203,6 @@ export default function CalendarioFluentCO({
                 ))}
               </div>
               <div style={styles.grid}>{renderGrid()}</div>
-
               <div style={{ display: "flex", gap: 12, alignItems: "center", color: "#64748b" }}>
                 <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
                   <i style={{ width: 14, height: 14, borderRadius: 4, border: "1px solid #f19999", background: "#ffefef" }}></i> Festivo
@@ -164,8 +213,6 @@ export default function CalendarioFluentCO({
                 <button style={{ marginLeft: "auto", ...styles.btn }} onClick={() => setOpen(false)}>Cerrar</button>
               </div>
             </div>
-
-            {/* Columna Años/Meses */}
             <div style={{ borderLeft: "1px solid #cbd5e1", paddingLeft: 12 }}>
               <div style={{ textAlign: "center", fontWeight: 700, marginBottom: 8 }}>{view.getFullYear()}</div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 6 }}>
@@ -188,9 +235,27 @@ export default function CalendarioFluentCO({
                 </button>
               </div>
             </div>
-          </div>
         </div>
+    </div>, document.body
+  ) : null;
+
+  return (
+    <div>
+      {label && <div style={{ marginBottom: 6, fontSize: 12, color: "#475569" }}>{label}</div>}
+      <div style={styles.field} ref={triggerRef}>
+        <input
+          className="cal-input"
+          style={styles.input}
+          readOnly
+          placeholder={placeholder}
+          value={selected ? fmtDDMMYYYY(selected) : ""}
+          onClick={handleToggle}
+        />
+        <button style={styles.btn} onClick={handleToggle} disabled={disabled}>
+          Calendario
+        </button>
       </div>
+      {calendarPopup}
     </div>
   );
 }
