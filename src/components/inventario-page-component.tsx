@@ -381,10 +381,14 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   }, [searchParams, fetchOverdue]);
 
   const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.estado).filter(Boolean))).sort()], [inventario]);
-  const uniqueSedesOptions = useMemo(() => [
-    { value: 'Todos', label: 'Todas las Sedes' }, 
-    ...sedes.map(s => ({ value: s.municipio, label: s.municipio })).sort((a,b) => a.label.localeCompare(b.label))
-  ], [sedes]);
+  
+  const uniqueSedesOptions = useMemo(() => {
+    const municipios = [...new Set(sedes.map(s => s.municipio).filter(Boolean))];
+    return [
+        { value: 'Todos', label: 'Todas las Sedes' }, 
+        ...municipios.sort().map(m => ({ value: m, label: m }))
+    ];
+  }, [sedes]);
   
   const handleClearFilters = () => {
     setGlobalFilter('');
