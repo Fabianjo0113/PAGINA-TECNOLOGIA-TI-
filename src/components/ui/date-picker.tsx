@@ -29,7 +29,7 @@ export function DatePicker({ date, setDate, disabled, isOpen: controlledIsOpen, 
   const [internalIsOpen, setInternalIsOpen] = React.useState(false);
 
   const isOpen = controlledIsOpen !== undefined ? controlledIsOpen : internalIsOpen;
-  const setIsOpen = setControlledIsOpen !== undefined ? setControlledIsOpen : setInternalIsOpen;
+  const setIsOpen = setControlledIsOpen !== undefined ? setControlledIsOpen : internalIsOpen;
   
   const currentYear = date ? date.getFullYear() : new Date().getFullYear();
   const holidays = React.useMemo(() => {
